@@ -60,6 +60,18 @@ class ZarinpalGatewayTest extends TestCase
             {
                 $this->requested = $gateway.':'.$refId;
             }
+
+            public function rememberGatewayReceipt(string $receipt): void {}
+
+            public function gatewayReceipt(): ?string
+            {
+                return null;
+            }
+
+            public function gatewayCreatedAt(): ?\DateTimeInterface
+            {
+                return null;
+            }
         };
     }
 

@@ -89,7 +89,8 @@ class SpaShellTest extends TestCase
 
         $response = $this->actingAs($admin)->getJson('/api/settings')->assertOk();
 
-        $response->assertJsonPath('settings.gw_password_set', true);
+        // از ۲۰۲۶-۱۰-۳۱ ترمینالِ مجتمع نیست: اعتبارنامه‌ی قدیمیِ مانده هم نه برمی‌گردد و نه «تنظیم‌شده» گزارش می‌شود
+        $response->assertJsonPath('settings.gw_password_set', false);
         $this->assertStringNotContainsString('SUPERSECRET', $response->getContent());
     }
 

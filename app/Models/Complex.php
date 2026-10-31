@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -119,6 +120,16 @@ class Complex extends Model
     }
 
     /** @return HasMany<Building, $this> */
+    /**
+     * حسابِ تسویه‌ی تسهیم (۲۰۲۶-۱۰-۳۱)
+     *
+     * @return HasOne<SettlementAccount, $this>
+     */
+    public function settlementAccount(): HasOne
+    {
+        return $this->hasOne(SettlementAccount::class);
+    }
+
     public function buildings(): HasMany
     {
         return $this->hasMany(Building::class);

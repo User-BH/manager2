@@ -33,6 +33,20 @@ async function browserOffersInstall(page: Page) {
   })
 }
 
+/**
+ * پیشنهادی که **باید** دیده شود: رویداد تا دیده‌شدنِ کارت دوباره فرستاده می‌شود.
+ *
+ * ⚠️ شنونده‌ی `beforeinstallprompt` با بارگذاریِ ماژولِ نصب وصل می‌شود و آن ماژول گاهی کمی پس از `networkidle`
+ * می‌رسد؛ رویدادِ پیش از آن گم می‌شد و کارت هرگز نمی‌آمد (CI ِ محلیِ ۲۰۲۶-۱۰-۳۱، کرومیوم). مرورگرِ واقعی هم رویداد را
+ * پس از آماده‌شدنِ صفحه می‌فرستد؛ آزمون فقط تا وصل‌شدنِ شنونده صبر می‌کند، نه کمتر از آن را می‌پذیرد.
+ */
+async function offerUntilShown(page: Page) {
+  await expect(async () => {
+    await browserOffersInstall(page)
+    await expect(card(page)).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 async function home(page: Page) {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
@@ -41,9 +55,8 @@ async function home(page: Page) {
 test.describe('پیشنهادِ نصب', () => {
   test('مرورگر پیشنهاد داد: دکمه‌ی «نصب» همان رویداد را صدا می‌زند', async ({ page }) => {
     await home(page)
-    await browserOffersInstall(page)
+    await offerUntilShown(page)
 
-    await expect(card(page)).toBeVisible()
     await expect(card(page)).toContainText('نصبِ اپلیکیشنِ ساکنا')
     await card(page).getByRole('button', { name: 'نصب', exact: true }).click()
     expect(
@@ -53,8 +66,7 @@ test.describe('پیشنهادِ نصب', () => {
 
   test('بی‌بستن هم با بارگذاریِ دوباره برنمی‌گردد', async ({ page }) => {
     await home(page)
-    await browserOffersInstall(page)
-    await expect(card(page)).toBeVisible()
+    await offerUntilShown(page)
 
     await page.reload()
     await page.waitForLoadState('networkidle')
@@ -65,7 +77,7 @@ test.describe('پیشنهادِ نصب', () => {
 
   test('بستن به صفحه‌های دیگر هم می‌رسد', async ({ page }) => {
     await home(page)
-    await browserOffersInstall(page)
+    await offerUntilShown(page)
     await card(page).getByRole('button', { name: 'بستنِ پیشنهادِ نصب' }).click()
     await expect(card(page)).toHaveCount(0)
 

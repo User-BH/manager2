@@ -3,14 +3,23 @@
 namespace App\Services\Payment;
 
 use App\Models\Complex;
+use App\Models\Payment;
+use App\Models\SettlementAccount;
 use App\Services\Subscription\PlanGate;
 use App\Support\Preview;
 use RuntimeException;
 
 /**
- * Resolves the active gateway driver for a complex. Real PSP drivers
- * (MellatGateway, SamanGateway) plug in here once credentials exist in
- * the complex's gateway_config; until then only the sandbox driver runs.
+ * درگاهِ پرداختِ اینترنتیِ قبض (۲۰۲۶-۱۰-۳۱: تسهیمِ وجوه با سامان).
+ *
+ * از این تاریخ مدیرِ مجتمع ترمینالِ بانکیِ خودش را وارد نمی‌کند. قبض از **ترمینالِ سکو** پرداخت می‌شود و سامان سهمِ
+ * مجتمع را مستقیم به شبای تأییدشده‌ی مدیر می‌ریزد (`SettlementIbanInfo`). درگاه فقط وقتی باز است که هر سه باشد:
+ *
+ * 1. پلنِ حرفه‌ای یا پیشرفته (`PlanGate::allowsOnlineBills`)؛
+ * 2. حسابِ تسویه‌ی **تأییدشده** (`SettlementAccount::ACTIVE`)؛
+ * 3. ترمینالِ تسهیمِ سکو در محیط (`payment.split.terminal_id`).
+ *
+ * تا آن زمان ساکنان کارت‌به‌کارت و «بارگذاریِ رسید» دارند. سندباکس (`fake`) بیرون از production و Preview می‌ماند.
  */
 class GatewayManager
 {
@@ -23,50 +32,109 @@ class GatewayManager
             return Sandbox::gateway();
         }
 
-        // درگاه بانکی واقعی از امکانات پروست. بررسی اینجاست و نه فقط هنگام
-        // ذخیره‌ی تنظیمات، وگرنه مجتمعی که یک‌بار ملت را تنظیم کرده بود پس از
-        // انقضای اشتراکش تا ابد از درگاه واقعی استفاده می‌کرد.
-        if ($this->isRealGateway($complex) && ! $this->plans->isPro($complex)) {
-            throw new RuntimeException(
-                'اشتراک پرو این مجتمع منقضی شده و درگاه بانکی غیرفعال است. '
-                .'برای فعال‌سازی دوباره، اشتراک را تمدید کنید یا از «واریز و آپلود رسید» استفاده کنید.'
-            );
+        // سندباکس فقط بیرون از production؛ وگرنه تسویه‌ی قبض بدون پول
+        if ($complex->payment_gateway === 'fake') {
+            return Sandbox::gateway();
         }
 
-        return match ($complex->payment_gateway) {
-            // سندباکس فقط بیرون از production؛ وگرنه تسویه‌ی قبض بدون پول
-            'fake' => Sandbox::gateway(),
-            'mellat' => new MellatGateway($complex->gateway_config ?? [], $complex->currency),
-            'saman' => new SamanGateway($complex->gateway_config ?? [], $complex->currency),
-            default => throw new RuntimeException('درگاه پرداخت برای این مجتمع فعال نیست. از آپلود رسید استفاده کنید.'),
-        };
+        $blocker = $this->splitBlocker($complex);
+        if ($blocker !== null) {
+            throw new RuntimeException($blocker);
+        }
+
+        /** @var SettlementAccount $account `splitBlocker` حسابِ فعال را تضمین کرده است */
+        $account = $complex->settlementAccount;
+
+        return $this->split($account, $complex->currency);
+    }
+
+    /**
+     * درایورِ تأییدِ **همان** پرداختی که به بانک رفته — نه وضعیتِ امروزِ مجتمع.
+     *
+     * اگر میانِ رفتن به بانک و بازگشت حسابِ تسویه معلق یا پلن منقضی شود، پولِ کسرشده باز هم باید تأیید و ثبت شود؛
+     * تأیید شبا نمی‌خواهد، فقط ترمینال.
+     */
+    public function forPayment(Payment $payment): PaymentGateway
+    {
+        if ($payment->gateway === 'saman' && filled($this->terminal())) {
+            return new SamanGateway(['terminal_id' => $this->terminal()], $payment->complex->currency);
+        }
+
+        return $this->for($payment->complex);
+    }
+
+    /** شبای مقصدِ پرداختِ تازه برای ثبت روی خودِ پرداخت (سندِ مدیر ۵.۴: تاریخچه بازنویسی نمی‌شود) */
+    public function settlementIban(Complex $complex): ?string
+    {
+        if (Preview::active() || $complex->payment_gateway === 'fake') {
+            return null;
+        }
+
+        return $complex->settlementAccount?->isActive() ? $complex->settlementAccount->iban : null;
     }
 
     /**
      * آیا دکمه‌ی «پرداخت آنلاین» باید به کاربر نشان داده شود؟
      *
-     * مجتمعی که پیش از این روی سندباکس تنظیم شده و حالا روی سرور واقعی
-     * بالا آمده، اینجا false می‌گیرد و فقط مسیر رسید را می‌بیند — بهتر از
-     * اینکه دکمه بیاید و وسط راه به خطا بخورد.
+     * بهتر از اینکه دکمه بیاید و وسطِ راه به خطا بخورد.
      */
     public function isOnlineEnabled(Complex $complex): bool
     {
-        if (Preview::active()) {
+        if (Preview::active() || $complex->payment_gateway === 'fake') {
             return Sandbox::isAllowed();
         }
 
-        if ($complex->payment_gateway === 'fake') {
-            return Sandbox::isAllowed();
-        }
-
-        // اشتراکِ منقضی‌شده یعنی دکمه‌ی پرداخت آنلاین نیاید؛ بهتر از این است
-        // که ساکن دکمه را بزند و وسط راه به خطا بخورد.
-        return $this->isRealGateway($complex) && $this->plans->isPro($complex);
+        return $this->splitBlocker($complex) === null;
     }
 
-    /** آیا این مجتمع روی درگاه بانکی واقعی تنظیم شده؟ */
-    private function isRealGateway(Complex $complex): bool
+    /**
+     * وضعیتِ پرداختِ اینترنتیِ قبض برای مدیر: باز است، چرا بسته است، و آیا آزمایشی (بی پولِ واقعی) است.
+     *
+     * @return array{enabled: bool, blocker: string|null, sandbox: bool}
+     */
+    public function onlineBillsState(Complex $complex): array
     {
-        return in_array($complex->payment_gateway, ['mellat', 'saman'], true);
+        $sandbox = Preview::active() || $complex->payment_gateway === 'fake';
+
+        return [
+            'enabled' => $this->isOnlineEnabled($complex),
+            'blocker' => $sandbox ? null : $this->splitBlocker($complex),
+            'sandbox' => $sandbox,
+        ];
+    }
+
+    /** چرا درگاهِ قبضِ این مجتمع بسته است؛ `null` یعنی باز (پیامِ همین برای مدیر هم نشان داده می‌شود) */
+    public function splitBlocker(Complex $complex): ?string
+    {
+        if (! $this->plans->allowsOnlineBills($complex)) {
+            return 'پرداختِ اینترنتیِ قبض فقط با پلنِ حرفه‌ای یا پیشرفته فعال است. از کارت‌به‌کارت و «بارگذاریِ رسید» استفاده کنید.';
+        }
+
+        if (! $complex->settlementAccount?->isActive()) {
+            return 'حسابِ بانکیِ مجتمع هنوز برای تسهیم تأیید نشده است. از کارت‌به‌کارت و «بارگذاریِ رسید» استفاده کنید.';
+        }
+
+        if (blank($this->terminal())) {
+            return 'درگاهِ پرداختِ اینترنتیِ قبض فعلاً در دسترس نیست. از کارت‌به‌کارت و «بارگذاریِ رسید» استفاده کنید.';
+        }
+
+        return null;
+    }
+
+    private function split(SettlementAccount $account, string $currency): SamanGateway
+    {
+        return new SamanGateway(
+            ['terminal_id' => $this->terminal()],
+            $currency,
+            // کلِ مبلغ به شبای مدیر؛ کارمزدِ ساکنا (اگر تصمیم شد) ردیفِ دومِ همین آرایه است
+            [['iban' => $account->iban, 'amount' => null]],
+        );
+    }
+
+    private function terminal(): ?string
+    {
+        $terminal = config('payment.split.terminal_id');
+
+        return filled($terminal) ? (string) $terminal : null;
     }
 }

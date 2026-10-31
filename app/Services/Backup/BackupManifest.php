@@ -60,6 +60,8 @@ final class BackupManifest
         'bills',
         'payments',
         'payment_allocations',
+        // شبای تسهیمِ هر مجتمع و تصمیمِ بررسی (۲۰۲۶-۱۰-۳۱) — پس از مجتمع و حساب؛ بی آن درگاهِ قبض پس از بازیابی بسته می‌ماند
+        'settlement_accounts',
         'wallet_transactions',
         'discounts',
         'announcements',

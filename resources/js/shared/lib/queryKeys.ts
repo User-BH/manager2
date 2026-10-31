@@ -162,6 +162,8 @@ export const queryKeys = {
   // ── تنظیماتِ مجتمع ───────────────────────────────────────────────────────
   settings: {
     all: () => ['settings'] as const,
+    /** حسابِ تسویه‌ی تسهیم (۲۰۲۶-۱۰-۳۱) */
+    settlement: () => ['settings', 'settlement'] as const,
   },
 
   backups: {
@@ -218,6 +220,7 @@ export const queryKeys = {
     sms: () => ['system', 'sms'] as const,
     // صفِ بازیابیِ حساب (مرحلهٔ ۹)
     accountRecovery: () => ['system', 'account-recovery'] as const,
+    settlementAccounts: () => ['system', 'settlement-accounts'] as const,
     subscriptions: () => ['system', 'subscriptions'] as const,
     observability: () => ['system', 'observability'] as const,
     observabilityErrors: (params: { includeResolved?: boolean } = {}) =>

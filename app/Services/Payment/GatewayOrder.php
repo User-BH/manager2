@@ -32,4 +32,15 @@ interface GatewayOrder
 
     /** ثبت نام درگاه و شناسه‌ی مرجع پس از موفقیت مرحله‌ی اول. */
     public function markGatewayRequested(string $gateway, string $refId): void;
+
+    /**
+     * رسیدِ بانک از بازگشتِ مرورگر (مثلِ `RefNum` ِ سامان) — **پیش از** تأیید نگه داشته می‌شود تا اگر پاسخِ تأیید
+     * نرسید، `payments:reconcile` بتواند دوباره بپرسد (۲۰۲۶-۱۰-۳۱).
+     */
+    public function rememberGatewayReceipt(string $receipt): void;
+
+    public function gatewayReceipt(): ?string;
+
+    /** زمانِ ساختِ سفارش؛ سامان تراکنشِ تأییدنشده را ۳۰ دقیقه بعد خودش برمی‌گرداند. */
+    public function gatewayCreatedAt(): ?\DateTimeInterface;
 }

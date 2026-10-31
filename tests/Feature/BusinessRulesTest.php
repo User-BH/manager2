@@ -170,9 +170,10 @@ class BusinessRulesTest extends TestCase
                 'اشتراک', PlanGate::class,
                 SubscriptionFlowTest::class, 'test_expired_subscription_falls_back_to_the_free_limit',
             ],
-            'درگاهِ بانکیِ واقعی پشتِ پلنِ پولی است' => [
+            // ۲۰۲۶-۱۰-۳۱: تسهیمِ سامان از ترمینالِ سکو، فقط پلنِ حرفه‌ای و پیشرفته
+            'پرداختِ اینترنتیِ قبض فقط با پلنِ حرفه‌ای یا پیشرفته' => [
                 'اشتراک', PlanGate::class,
-                SubscriptionFlowTest::class, 'test_free_plan_blocks_connecting_a_real_bank_gateway',
+                SamanSplitGatewayTest::class, 'test_online_bill_payment_needs_a_professional_or_advanced_plan',
             ],
             // ۱۲/۲: رسید بازنشسته است؛ دو مسیرِ خرید (تمدیدِ آنلاین و مجتمعِ تازه) ماندند
             'تعرفهٔ پکیج به نوعِ مجتمع گره خورده و در هر مسیرِ خرید اعمال می‌شود' => [

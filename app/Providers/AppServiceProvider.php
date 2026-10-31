@@ -449,6 +449,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinutes(15, 10)->by('2fa-manage:'.($request->user()?->id ?: $request->ip())),
         ]);
 
+        // ثبتِ شبای تسهیم (۲۰۲۶-۱۰-۳۱): هر ذخیره صفِ بررسیِ سوپر ادمین را پر می‌کند و درگاه را تا تأیید می‌بندد
+        RateLimiter::for('settlement-account', fn (Request $request) => [
+            Limit::perHour(10)->by('settlement:'.($request->user()?->id ?: $request->ip())),
+        ]);
+
         /*
          * شروعِ پرداخت هر بار یک درخواستِ بیرونی به بانک و یک `ref_id` تازه
          * است (همان نقصِ فاز ۴). کاربرِ واقعی در دقیقه یکی دو بار می‌زند.

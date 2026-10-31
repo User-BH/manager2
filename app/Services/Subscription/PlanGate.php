@@ -3,6 +3,7 @@
 namespace App\Services\Subscription;
 
 use App\Contracts\PlanCapabilities;
+use App\Enums\PlanTier;
 use App\Enums\SubscriptionPlan;
 use App\Models\Complex;
 use App\Models\Subscription;
@@ -79,6 +80,28 @@ class PlanGate
                 .'برای افزودن واحد بیشتر، اشتراک پرو را فعال کنید.'
             );
         }
+    }
+
+    /**
+     * پرداختِ اینترنتیِ قبض (تسهیم) فقط با پلنِ **حرفه‌ای** یا **پیشرفته** (تصمیمِ ۲۰۲۶-۱۰-۳۱).
+     *
+     * اشتراکِ قدیمیِ بی سطح (enum یا پکیجِ بی `tier`) تا پایانِ دوره‌اش همان دسترسیِ امروز را دارد (د-۱): درگاهِ واقعیِ
+     * پلنش. پلنِ «پایه» هرگز.
+     */
+    public function allowsOnlineBills(Complex $complex): bool
+    {
+        $subscription = $this->activeSubscription($complex);
+
+        if ($subscription === null) {
+            return false;
+        }
+
+        $tier = $subscription->planRef?->tier;
+        $tier = $tier instanceof PlanTier ? $tier : PlanTier::tryFrom((string) $tier);
+
+        return $tier === null
+            ? $this->planFor($complex)->allowsRealGateway()
+            : in_array($tier, [PlanTier::Professional, PlanTier::Advanced], true);
     }
 
     public function assertCanUseRealGateway(Complex $complex): void

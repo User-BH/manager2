@@ -15,11 +15,13 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Payment\MellatGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\UsesSplitGateway;
 use Tests\TestCase;
 
 /**
@@ -36,12 +38,18 @@ use Tests\TestCase;
  * شناسه‌های همان تراکنش را به بازگشتِ قبضِ گران بفرستد. بانک «تأیید» می‌گفت
  * — چون آن تراکنش واقعاً روی همین ترمینال انجام شده بود — و قبضِ گران با
  * پولِ ارزان تسویه می‌شد. هیچ تستی سامان را اصلاً تأیید نمی‌کرد.
+ *
+ * از ۲۰۲۶-۱۰-۳۱ قبض فقط با تسهیمِ سامان از ترمینالِ سکو پرداخت می‌شود (`UsesSplitGateway`)؛ ملت فقط گزینه‌ی درگاهِ
+ * خریدِ پلن است و نگهبانیِ شماره‌ی سفارشش این‌جا مستقیم روی خودِ درایور سنجیده می‌شود.
  */
 class GatewayForgeryTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesSplitGateway;
 
     private const SAMAN_VERIFY = 'https://sep.shaparak.ir/verifyTxnRandomSessionkey/ipg/VerifyTransaction';
+
+    private const SAMAN_REVERSE = 'https://sep.shaparak.ir/verifyTxnRandomSessionkey/ipg/ReverseTransaction';
 
     private Complex $complex;
 
@@ -55,9 +63,9 @@ class GatewayForgeryTest extends TestCase
 
         $this->complex = Complex::create(['type' => 'residential',
             'name' => 'مجتمع جعل', 'slug' => 'forge', 'currency' => 'toman',
-            'charge_due_day' => 10, 'payment_gateway' => 'mellat',
-            'gateway_config' => ['terminal_id' => '111', 'username' => 'u', 'password' => 'p'],
+            'charge_due_day' => 10, 'payment_gateway' => 'none',
         ]);
+        $this->enableSplit($this->complex);
 
         $this->resident = User::create([
             'complex_id' => $this->complex->id, 'name' => 'ساکن', 'phone' => '09191110081',
@@ -81,13 +89,13 @@ class GatewayForgeryTest extends TestCase
         ]);
     }
 
-    private function useSaman(): void
+    private function mellat(): MellatGateway
     {
-        $this->complex->update(['payment_gateway' => 'saman', 'gateway_config' => ['terminal_id' => '222']]);
+        return new MellatGateway(['terminal_id' => '111', 'username' => 'u', 'password' => 'p'], 'toman');
     }
 
     /** @return array{0: Bill, 1: Payment} */
-    private function pending(float $amount, string $gateway = 'mellat', string $period = '1405-04'): array
+    private function pending(float $amount, string $gateway = 'saman', string $period = '1405-04'): array
     {
         $bill = Bill::withoutGlobalScopes()->create([
             'complex_id' => $this->complex->id, 'unit_id' => $this->unit->id, 'period' => $period,
@@ -109,12 +117,16 @@ class GatewayForgeryTest extends TestCase
         return $this->get('/pay/callback/'.$payment->id.'?'.http_build_query($query));
     }
 
-    private function samanVerifies(int $rial, int $code = 0): void
+    private function samanVerifies(int $rial, int $code = 0, int $reverseCode = -2): void
     {
-        Http::fake([self::SAMAN_VERIFY => Http::response([
-            'ResultCode' => $code,
-            'TransactionDetail' => ['OrginalAmount' => $rial, 'AffectiveAmount' => $rial],
-        ])]);
+        Http::fake([
+            self::SAMAN_VERIFY => Http::response([
+                'ResultCode' => $code,
+                'Success' => in_array($code, [0, 2], true),
+                'TransactionDetail' => ['OrginalAmount' => $rial, 'AffectiveAmount' => $rial],
+            ]),
+            self::SAMAN_REVERSE => Http::response(['ResultCode' => $reverseCode, 'Success' => $reverseCode === 0]),
+        ]);
     }
 
     /* ── ملت ─────────────────────────────────────────────────────────────── */
@@ -123,13 +135,12 @@ class GatewayForgeryTest extends TestCase
     public function test_mellat_refuses_a_sale_from_another_order_without_asking_the_bank(): void
     {
         Http::fake(['*' => Http::response('<return>0</return>')]);
-        [$cheapBill, $cheap] = $this->pending(10000, period: '1405-03');
-        [$bill, $expensive] = $this->pending(5000000);
+        [, $cheap] = $this->pending(10000, 'mellat', '1405-03');
+        [, $expensive] = $this->pending(5000000, 'mellat');
 
-        $this->returnFromBank($expensive, ['ResCode' => '0', 'SaleOrderId' => $cheap->id, 'SaleReferenceId' => '9001']);
+        $tracking = $this->mellat()->verify($expensive, ['ResCode' => '0', 'SaleOrderId' => $cheap->id, 'SaleReferenceId' => '9001']);
 
-        $this->assertSame(PaymentStatus::Failed, $expensive->fresh()->status);
-        $this->assertSame(BillStatus::Unpaid, $bill->fresh()->status);
+        $this->assertNull($tracking);
         // فروشِ بیگانه اصلاً به بانک فرستاده نشد، پس تأیید هم نشد
         Http::assertNothingSent();
     }
@@ -138,11 +149,9 @@ class GatewayForgeryTest extends TestCase
     public function test_mellat_verifies_with_our_own_order_number(): void
     {
         Http::fake(['*' => Http::response('<return>0</return>')]);
-        [$bill, $payment] = $this->pending(500000);
+        [, $payment] = $this->pending(500000, 'mellat');
 
-        $this->returnFromBank($payment, ['ResCode' => '0', 'SaleReferenceId' => '9002']);
-
-        $this->assertSame(PaymentStatus::Success, $payment->fresh()->status);
+        $this->assertSame('9002', $this->mellat()->verify($payment, ['ResCode' => '0', 'SaleReferenceId' => '9002']));
         Http::assertSent(fn (HttpRequest $r) => str_contains($r->body(), 'bpVerifyRequest')
             && str_contains($r->body(), '<saleOrderId>'.$payment->id.'</saleOrderId>'));
     }
@@ -151,7 +160,6 @@ class GatewayForgeryTest extends TestCase
 
     public function test_saman_refuses_a_callback_for_another_order_without_asking_the_bank(): void
     {
-        $this->useSaman();
         $this->samanVerifies(50000000);
         [, $payment] = $this->pending(5000000, 'saman');
 
@@ -163,13 +171,13 @@ class GatewayForgeryTest extends TestCase
 
     /**
      * 🔴 همان حمله با `ResNum`ِ حذف‌شده: بانک تراکنشِ ارزان را تأیید می‌کند،
-     * ولی مبلغش با این سفارش نمی‌خواند. تسویه نمی‌شود و «ناموفق» هم
-     * نمی‌شود — پولِ واقعی جابه‌جا شده و باید بررسی شود.
+     * ولی مبلغش با این سفارش نمی‌خواند. تسویه نمی‌شود؛ مستندِ سامان (بندِ ۷-B)
+     * می‌گوید کلِ مبلغ برگردد. اگر اصلاحیه پذیرفته نشد، «ناموفق» هم نمی‌شود —
+     * پولِ واقعی جابه‌جا شده و باید بررسی شود.
      */
     public function test_saman_does_not_settle_when_the_verified_amount_differs(): void
     {
-        $this->useSaman();
-        $this->samanVerifies(100000); // ۱۰٬۰۰۰ تومان
+        $this->samanVerifies(100000); // ۱۰٬۰۰۰ تومان؛ اصلاحیه رد می‌شود
         [$bill, $payment] = $this->pending(5000000, 'saman');
 
         $this->returnFromBank($payment, ['State' => 'OK', 'RefNum' => 'R-CHEAP']);
@@ -179,11 +187,24 @@ class GatewayForgeryTest extends TestCase
 
         $audit = AuditLog::where('action', 'payment.indeterminate')->sole();
         $this->assertSame('match', $audit->properties['stage']);
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === self::SAMAN_REVERSE && $r['RefNum'] === 'R-CHEAP');
+    }
+
+    /** اصلاحیه‌ی پذیرفته‌شده یعنی پول به کارت برگشت: پرداخت ناموفق، قبض باز */
+    public function test_a_mismatched_amount_is_reversed_and_the_payment_fails(): void
+    {
+        $this->samanVerifies(100000, reverseCode: 0);
+        [$bill, $payment] = $this->pending(5000000, 'saman');
+
+        $this->returnFromBank($payment, ['State' => 'OK', 'RefNum' => 'R-REV']);
+
+        $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
+        $this->assertSame(BillStatus::Unpaid, $bill->fresh()->status);
+        $this->assertSame(0, AuditLog::where('action', 'payment.indeterminate')->count());
     }
 
     public function test_saman_treats_a_missing_amount_as_undecided_not_failed(): void
     {
-        $this->useSaman();
         Http::fake([self::SAMAN_VERIFY => Http::response(['ResultCode' => 0])]);
         [, $payment] = $this->pending(500000, 'saman');
 
@@ -195,7 +216,6 @@ class GatewayForgeryTest extends TestCase
 
     public function test_saman_settles_the_real_payment(): void
     {
-        $this->useSaman();
         $this->samanVerifies(5000000); // ۵۰۰٬۰۰۰ تومان به ریال
         [$bill, $payment] = $this->pending(500000, 'saman');
 
@@ -212,7 +232,6 @@ class GatewayForgeryTest extends TestCase
      */
     public function test_one_bank_transaction_never_pays_two_bills(): void
     {
-        $this->useSaman();
         $this->samanVerifies(5000000);
         [$billA, $a] = $this->pending(500000, 'saman', '1405-03');
         [$billB, $b] = $this->pending(500000, 'saman', '1405-04');
@@ -231,7 +250,6 @@ class GatewayForgeryTest extends TestCase
     /** همان قاعده بینِ قبض و اشتراک، که ممکن است یک ترمینال داشته باشند. */
     public function test_a_bill_payments_tracking_code_cannot_activate_a_subscription(): void
     {
-        $this->useSaman();
         $this->samanVerifies(5000000);
         [, $a] = $this->pending(500000, 'saman');
         $this->returnFromBank($a, ['State' => 'OK', 'RefNum' => 'R-SHARED', 'ResNum' => $a->id]);

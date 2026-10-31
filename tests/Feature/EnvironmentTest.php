@@ -273,7 +273,6 @@ class EnvironmentTest extends TestCase
 
         $secrets = [
             'APP_KEY', 'DB_PASSWORD', 'DB_USERNAME', 'SMS_API_KEY',
-            'MELLAT_PASSWORD', 'MELLAT_USERNAME', 'SAMAN_MERCHANT_ID',
             'SUBSCRIPTION_GATEWAY_PASSWORD', 'SENTRY_AUTH_TOKEN', 'HEALTH_SECRET',
         ];
 

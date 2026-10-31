@@ -26,11 +26,9 @@ class UpdateComplexSettingsRequest extends BaseFormRequest
             'charge_due_day' => ['required', 'integer', 'min:1', 'max:31'],
             'payment_gateway' => [
                 'required',
-                Rule::in(array_filter(['none', $this->sandboxAcceptable() ? 'fake' : null, 'mellat', 'saman'])),
+                // ترمینالِ اختصاصیِ مجتمع (ملت/سامان) از ۲۰۲۶-۱۰-۳۱ نیست: قبض با تسهیم از ترمینالِ سکو (`GatewayManager`)
+                Rule::in(array_filter(['none', $this->sandboxAcceptable() ? 'fake' : null])),
             ],
-            'gw_terminal_id' => ['nullable', 'string', 'max:50'],
-            'gw_username' => ['nullable', 'string', 'max:100'],
-            'gw_password' => ['nullable', 'string', 'max:100'],
 
             /*
              * کارتِ کارت‌به‌کارت (R22).

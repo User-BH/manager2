@@ -15,11 +15,12 @@ use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Payment\GatewayManager;
-use App\Services\Payment\MellatGateway;
+use App\Services\Payment\SamanGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Tests\Concerns\UsesSplitGateway;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
 class OperationalHardeningTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesSplitGateway;
 
     private Complex $complex;
 
@@ -291,12 +293,10 @@ class OperationalHardeningTest extends TestCase
 
     /* ------------------ ۱۳) درگاه پس از انقضای پرو ------------------ */
 
+    /** درگاهِ واقعیِ قبض از ۲۰۲۶-۱۰-۳۱: تسهیمِ سامان با حسابِ تسویه‌ی تأییدشده */
     private function useRealGateway(): void
     {
-        $this->complex->update([
-            'payment_gateway' => 'mellat',
-            'gateway_config' => ['terminal_id' => '123', 'username' => 'u', 'password' => 'p'],
-        ]);
+        $this->enableSplit($this->complex);
     }
 
     private function giveProSubscription(bool $expired): void
@@ -328,7 +328,7 @@ class OperationalHardeningTest extends TestCase
 
         $this->assertTrue(app(GatewayManager::class)->isOnlineEnabled($this->complex->fresh()));
         $this->assertInstanceOf(
-            MellatGateway::class,
+            SamanGateway::class,
             app(GatewayManager::class)->for($this->complex->fresh()),
         );
     }

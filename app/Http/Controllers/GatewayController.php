@@ -11,7 +11,6 @@ use App\Models\Payment;
 use App\Services\Payment\GatewayManager;
 use App\Services\Payment\GatewayUnreachable;
 use App\Services\Payment\PaymentService;
-use App\Services\Payment\TrackingCodes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -78,13 +77,20 @@ class GatewayController extends Controller
              * (کیف پول، رسیدِ دستی) تسویه شده باشد. استفاده از مبلغِ کهنه
              * یعنی کاربر بیش از بدهیِ واقعی‌اش پرداخت کند.
              */
+            /*
+             * شبای مقصد روی خودِ پرداخت می‌نشیند (تسهیم، ۲۰۲۶-۱۰-۳۱): تغییرِ بعدیِ حسابِ مجتمع مقصدِ این پرداخت را
+             * بازنویسی نمی‌کند (سندِ مدیر ۵.۴). رسیدِ تلاشِ قبلی پاک می‌شود — توکنِ تازه رسیدِ تازه دارد، و تراکنشِ
+             * تأییدنشده‌ی قبلی را سامان ۳۰ دقیقه بعد خودش برمی‌گرداند.
+             */
+            $destination = ['settlement_iban' => $this->gateways->settlementIban($bill->complex), 'gateway_receipt' => null];
+
             if ($pending) {
-                $pending->update(['amount' => $bill->remaining()]);
+                $pending->forceFill(['amount' => $bill->remaining()] + $destination)->save();
 
                 return $pending;
             }
 
-            return Payment::create([
+            return tap(Payment::create([
                 'complex_id' => $bill->complex_id,
                 'unit_id' => $bill->unit_id,
                 'bill_id' => $bill->id,
@@ -93,7 +99,7 @@ class GatewayController extends Controller
                 'method' => PaymentMethod::Online,
                 'status' => PaymentStatus::Pending,
                 'period' => $bill->period,
-            ]);
+            ]), fn (Payment $payment) => $payment->forceFill($destination)->save());
         }, attempts: 3);
 
         try {
@@ -152,7 +158,7 @@ class GatewayController extends Controller
          * نگاه نمی‌کند.
          */
         try {
-            $tracking = $this->gateways->for($payment->complex)->verify($payment, $request->all());
+            $tracking = $this->gateways->forPayment($payment)->verify($payment, $request->all());
         } catch (GatewayUnreachable $e) {
             $this->recordIndeterminate($payment, $e);
 
@@ -160,71 +166,12 @@ class GatewayController extends Controller
         }
 
         if (! $tracking) {
-            // فقط تراکنشِ هنوز-در-انتظار را ناموفق کن؛ اگر درخواست موازی
-            // زودتر تسویه‌اش کرده، دست نزن.
-            Payment::withoutGlobalScopes()
-                ->whereKey($payment->id)
-                ->where('status', PaymentStatus::Pending)
-                ->update(['status' => PaymentStatus::Failed]);
+            $this->payments->failOnline($payment);
 
             return redirect('/my-bills?payment=failed');
         }
 
-        /*
-         * تسویه پشت قفل ردیف، تا دو بازگشتِ هم‌زمان (مثلاً فراخوانی سرور-به-سرور
-         * بانک و بازگشت مرورگر) مبلغ را دوبار روی قبوض واحد ننشانند. تایید خودِ
-         * درگاه عمداً بیرون از قفل انجام می‌شود تا تراکنش دیتابیس پشت یک تماس
-         * شبکه‌ای باز نماند.
-         */
-        $outcome = TrackingCodes::exclusively($tracking, fn (): string => DB::transaction(function () use ($payment, $tracking): string {
-            $fresh = Payment::withoutGlobalScopes()->lockForUpdate()->find($payment->id);
-
-            if (! $fresh || $fresh->status !== PaymentStatus::Pending) {
-                return 'already';
-            }
-
-            /*
-             * 🔴 یک کدِ رهگیری، یک پرداخت (مرحلهٔ ۵ · فاز ۹). سامان تراکنشِ
-             * «از قبل تأییدشده» را هم تأیید می‌کند؛ بدونِ این، رهگیریِ قبضِ A
-             * قبضِ B با همان مبلغ را هم تسویه می‌کرد.
-             */
-            if (TrackingCodes::claimedElsewhere($tracking, $fresh)) {
-                $fresh->update(['status' => PaymentStatus::Failed]);
-
-                return 'replayed';
-            }
-
-            $fresh->update(['tracking_code' => $tracking]);
-            $this->payments->settle($fresh);
-
-            return 'settled';
-            /*
-             * ⚠️ `attempts: 3` اینجا اجباری است و نبودش یک شکافِ واقعی بود (R50).
-             *
-             * ─── چرا `attempts` خودِ `settle()` کافی نبود ──────────────────────
-             * `PaymentService::settle()` خودش `attempts: 3` دارد، ولی وقتی از
-             * اینجا صدا زده می‌شود **تودرتو** اجرا می‌شود — و در تراکنشِ تودرتو
-             * آن عدد کاملاً بی‌اثر است.
-             *
-             * این از سورسِ خودِ لاراول خوانده شد
-             * (`ManagesTransactions::handleTransactionException`): وقتی
-             * `transactions > 1` باشد و خطای همزمانی رخ دهد، فریم‌ورک بی‌درنگ
-             * `DeadlockException` پرتاب می‌کند و **حلقه‌ی تلاشِ دوباره را اجرا
-             * نمی‌کند**. کامنتِ خودِ فریم‌ورک هم همین را می‌گوید: استثنا باید تا
-             * بیرونی‌ترین لایه برود.
-             *
-             * ─── چرا این مسیر بدترین جای ممکن برای این شکاف بود ────────────────
-             * این پرتراکم‌ترین مسیرِ مالیِ سامانه است: بانک هم‌زمان دو بازگشت
-             * می‌فرستد (سرور‌به‌سرور و بازگشتِ مرورگر). با بن‌بستِ MySQL، بازگشتِ
-             * بانک **۵۰۰** می‌گرفت و تراکنش برمی‌گشت — یعنی پولِ کاربر کم شده
-             * ولی قبض تسویه‌نشده می‌ماند.
-             *
-             * زنجیره‌ی قفل اینجا `Payment → Bill` است (از راهِ `allocate`) و در
-             * `WalletService::payBill` زنجیره `Unit → Bill`. هیچ مسیری
-             * `Bill → Unit` یا `Bill → Payment` نمی‌گیرد، پس چرخه‌ی بن‌بست
-             * وجود ندارد؛ ولی رقابت روی خودِ `Bill` همچنان ممکن است.
-             */
-        }, attempts: 3));
+        $outcome = $this->payments->completeOnline($payment, $tracking);
 
         if ($outcome === 'replayed') {
             Log::warning('[gateway] tracking code already settled another payment', [

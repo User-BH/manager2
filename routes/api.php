@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\SecurityController;
 use App\Http\Controllers\Api\SentInvitationController;
 use App\Http\Controllers\Api\ServiceRequestController;
 use App\Http\Controllers\Api\SettingController;
+use App\Http\Controllers\Api\SettlementAccountController;
 use App\Http\Controllers\Api\SiteContentController;
 use App\Http\Controllers\Api\SmsCampaignController;
 use App\Http\Controllers\Api\SubscriptionController;
@@ -59,6 +60,7 @@ use App\Http\Controllers\Api\System\MemberController;
 use App\Http\Controllers\Api\System\ObservabilityController;
 use App\Http\Controllers\Api\System\PlanController;
 use App\Http\Controllers\Api\System\PlatformStatsController;
+use App\Http\Controllers\Api\System\SettlementAccountController as SystemSettlementAccountController;
 use App\Http\Controllers\Api\System\SiteSettingsController;
 use App\Http\Controllers\Api\System\SmsController;
 use App\Http\Controllers\Api\System\SubscriptionReviewController;
@@ -616,6 +618,10 @@ Route::middleware(['auth', 'presence'])->group(function () {
         // --- تنظیمات مجتمع ---
         Route::get('settings', [SettingController::class, 'show'])->name('settings.show');
         Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+        // حسابِ تسویه‌ی تسهیم (۲۰۲۶-۱۰-۳۱): شبای مقصدِ پرداختِ اینترنتیِ قبض؛ ذخیره تأییدِ دوباره می‌خواهد (در کنترلر)
+        Route::get('settlement-account', [SettlementAccountController::class, 'show'])->name('settlement-account.show');
+        Route::put('settlement-account', [SettlementAccountController::class, 'update'])
+            ->middleware('throttle:settlement-account')->name('settlement-account.update');
 
         Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
         Route::post('backups', [BackupController::class, 'store'])
@@ -627,6 +633,15 @@ Route::middleware(['auth', 'presence'])->group(function () {
 
     // --- بخش سیستم: فقط ادمین کل ---
     Route::middleware('role:super_admin')->prefix('system')->name('system.')->group(function () {
+        // بررسیِ حساب‌های تسویه‌ی تسهیم (۲۰۲۶-۱۰-۳۱)
+        Route::get('settlement-accounts', [SystemSettlementAccountController::class, 'index'])
+            ->name('settlement-accounts.index');
+        Route::post('settlement-accounts/{account}/approve', [SystemSettlementAccountController::class, 'approve'])
+            ->name('settlement-accounts.approve');
+        Route::post('settlement-accounts/{account}/reject', [SystemSettlementAccountController::class, 'reject'])
+            ->name('settlement-accounts.reject');
+        Route::post('settlement-accounts/{account}/suspend', [SystemSettlementAccountController::class, 'suspend'])
+            ->name('settlement-accounts.suspend');
         Route::get('complexes', [SystemComplexController::class, 'index'])->name('complexes.index');
         Route::post('complexes', [SystemComplexController::class, 'store'])->name('complexes.store');
         Route::post('complexes/{complex}/select', [SystemComplexController::class, 'select'])

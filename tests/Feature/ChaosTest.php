@@ -17,12 +17,12 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\Auth\OtpService;
 use App\Services\Sms\SmsManager;
-use App\Services\Wallet\WalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\UsesSplitGateway;
 use Tests\TestCase;
 
 /**
@@ -47,6 +47,7 @@ use Tests\TestCase;
 class ChaosTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesSplitGateway;
 
     private Complex $complex;
 
@@ -65,9 +66,10 @@ class ChaosTest extends TestCase
             'slug' => 'chaos-'.uniqid(),
             'currency' => 'toman',
             'charge_due_day' => 10,
-            'payment_gateway' => 'mellat',
-            'gateway_config' => ['terminal_id' => '111', 'username' => 'u', 'password' => 'p'],
+            'payment_gateway' => 'none',
         ]);
+        // قبض با تسهیمِ سامان از ترمینالِ سکو (۲۰۲۶-۱۰-۳۱)
+        $this->enableSplit($this->complex);
 
         $this->resident = User::create([
             'complex_id' => $this->complex->id,
@@ -105,7 +107,7 @@ class ChaosTest extends TestCase
             'is_current' => true,
         ]);
 
-        // درگاهِ واقعی فقط با اشتراکِ فعال کار می‌کند (GatewayManager)
+        // درگاهِ قبض فقط با پلنِ دارای درگاهِ واقعی کار می‌کند (GatewayManager)
         Subscription::create([
             'complex_id' => $this->complex->id,
             'user_id' => $this->resident->id,
@@ -136,7 +138,7 @@ class ChaosTest extends TestCase
 
         [$bill, $payment] = $this->pendingOnlinePayment();
 
-        $response = $this->get($this->callbackUrl($payment, ['ResCode' => '0', 'SaleReferenceId' => '77']));
+        $response = $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
 
         $response->assertRedirect('/my-bills?payment=unknown');
 
@@ -167,12 +169,12 @@ class ChaosTest extends TestCase
      */
     public function test_an_explicit_decline_is_still_a_failure(): void
     {
-        // بانک پاسخ می‌دهد و پاسخش «نه» است
-        Http::fake(['*' => Http::response('<return>12</return>', 200)]);
+        // بانک پاسخ می‌دهد و پاسخش «نه» است: تراکنش یافت نشد
+        Http::fake(['*' => Http::response(['ResultCode' => -2, 'Success' => false], 200)]);
 
         [$bill, $payment] = $this->pendingOnlinePayment();
 
-        $this->get($this->callbackUrl($payment, ['ResCode' => '0', 'SaleReferenceId' => '77']))
+        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)))
             ->assertRedirect('/my-bills?payment=failed');
 
         $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
@@ -180,88 +182,42 @@ class ChaosTest extends TestCase
     }
 
     /**
-     * 🔴 خطرناک‌ترین حالت: تأیید شد، تسویه نه.
+     * 🔴 پاسخی که بانک داد ولی خواندنی نیست (HTTP 500، یا بی `ResultCode`) «نه» نیست.
      *
-     * ⚠️ پیش از R59 نتیجه‌ی `bpSettleRequest` دور ریخته می‌شد، پس این
-     * سناریو **«موفق»** گزارش می‌شد: قبض تسویه می‌شد و کیفِ پول شارژ —
-     * بابتِ پولی که در پروتکلِ ملت پس از پنجره‌ی تسویه برگشت می‌خورد و
-     * هرگز به حسابِ مجتمع نمی‌نشست.
+     * همتای سامانیِ «تأیید شد، تسویه نه» ِ ملت (سامان گامِ تسویه‌ی جدا ندارد): تنها جایی که پول کسر شده و ما پاسخِ
+     * قطعی نداریم. پرداخت در انتظار می‌ماند و `payments:reconcile` با `RefNum` ِ نگه‌داشته دوباره می‌پرسد.
      */
-    public function test_a_verified_but_unsettled_payment_is_never_called_success(): void
+    public function test_an_unreadable_verify_answer_is_never_called_success_or_failure(): void
     {
-        $calls = 0;
-
-        Http::fake(function () use (&$calls) {
-            $calls++;
-
-            // اولی bpVerifyRequest است و موفق؛ دومی bpSettleRequest که به آن نمی‌رسیم
-            if ($calls === 1) {
-                return Http::response('<return>0</return>', 200);
-            }
-
-            throw new ConnectionException('cURL error 28: timeout');
-        });
+        Http::fake(['*' => Http::response('<html>Service Unavailable</html>', 500)]);
 
         [$bill, $payment] = $this->pendingOnlinePayment();
 
-        $this->get($this->callbackUrl($payment, ['ResCode' => '0', 'SaleReferenceId' => '77']))
+        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)))
             ->assertRedirect('/my-bills?payment=unknown');
 
-        $this->assertSame(
-            PaymentStatus::Pending,
-            $payment->fresh()->status,
-            'تراکنشی که تسویه‌اش قطعی نیست، موفق ثبت شد.',
-        );
-
-        $this->assertSame(
-            0.0,
-            (float) $bill->fresh()->paid_amount,
-            'قبض بابتِ پولی که capture نشده تسویه شد.',
-        );
-
-        $this->assertSame(
-            0.0,
-            app(WalletService::class)->balance($this->resident),
-            'کیفِ پول بابتِ پولی که capture نشده شارژ شد.',
-        );
+        $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
+        $this->assertSame(0.0, (float) $bill->fresh()->paid_amount);
+        $this->assertSame('77', $payment->fresh()->gateway_receipt, 'رسیدِ بانک برای بازپرسی نگه داشته نشد.');
     }
 
     /**
-     * 🔴 و همان حالت وقتی بانک **پاسخ می‌دهد** ولی تسویه را قبول نمی‌کند.
+     * 🔴 بانک **ما** را رد کرد (IP ِ غیرمجاز -۱۰۶، ترمینالِ غیرفعال -۱۰۴)، نه تراکنش را.
      *
-     * ⚠️ این تست را خرابکاری به من تحمیل کرد.
-     *
-     * تستِ بالا فقط timeoutِ گامِ تسویه را می‌سنجید — و آن مسیر از `call()`
-     * می‌گذرد که به‌هرحال استثنا می‌دهد. پس وقتی **بررسیِ کدِ تسویه** را
-     * برداشتم، تستِ بالا همچنان سبز ماند: ادعایی می‌کرد که اثباتش نمی‌کرد.
-     *
-     * اینجا بانک با HTTP 200 و یک کدِ ناموفق پاسخ می‌دهد — تنها راهی که
-     * فقط و فقط همان بررسی را می‌سنجد.
+     * پاسخ سالم است و کدش منفی — ولی درباره‌ی پولِ خریدار چیزی نمی‌گوید. «ناموفق» خواندنش یعنی پولی که شاید کسر شده
+     * از دفتر بیرون می‌افتد؛ پس نامعلوم.
      */
-    public function test_a_settle_the_bank_refuses_is_not_a_success(): void
+    public function test_a_merchant_rejection_is_not_a_payment_failure(): void
     {
-        $calls = 0;
-
-        Http::fake(function () use (&$calls) {
-            $calls++;
-
-            // bpVerifyRequest موفق، bpSettleRequest ناموفق — هر دو با پاسخِ سالم
-            return Http::response('<return>'.($calls === 1 ? '0' : '17').'</return>', 200);
-        });
+        Http::fake(['*' => Http::response(['ResultCode' => -106, 'ResultDescription' => 'آدرس آی پی درخواستی غیر مجاز می باشد', 'Success' => false], 200)]);
 
         [$bill, $payment] = $this->pendingOnlinePayment();
 
-        $this->get($this->callbackUrl($payment, ['ResCode' => '0', 'SaleReferenceId' => '77']))
+        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)))
             ->assertRedirect('/my-bills?payment=unknown');
 
-        $this->assertSame(
-            PaymentStatus::Pending,
-            $payment->fresh()->status,
-            'تسویه‌ای که بانک قبولش نکرد، «موفق» ثبت شد.',
-        );
-
+        $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
         $this->assertSame(0.0, (float) $bill->fresh()->paid_amount);
-        $this->assertSame(0.0, app(WalletService::class)->balance($this->resident));
     }
 
     /**
@@ -290,16 +246,20 @@ class ChaosTest extends TestCase
                 throw new ConnectionException('cURL error 28: timeout');
             }
 
-            return Http::response('<return>0</return>', 200);
+            return Http::response([
+                'ResultCode' => 0,
+                'Success' => true,
+                'TransactionDetail' => ['RefNum' => '77', 'OrginalAmount' => 3000000, 'AffectiveAmount' => 3000000],
+            ], 200);
         });
 
         // تلاشِ اول: قطعی
-        $this->get($this->callbackUrl($payment, ['ResCode' => '0', 'SaleReferenceId' => '77']));
+        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
 
         // بانک برگشته؛ دو بازگشتِ پیاپی (سرور‌به‌سرور و مرورگر)
         $down = false;
-        $this->get($this->callbackUrl($payment, ['ResCode' => '0', 'SaleReferenceId' => '77']));
-        $this->get($this->callbackUrl($payment, ['ResCode' => '0', 'SaleReferenceId' => '77']));
+        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
+        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
 
         $this->assertSame(PaymentStatus::Success, $payment->fresh()->status);
 
@@ -385,7 +345,7 @@ class ChaosTest extends TestCase
         Http::fake(fn () => throw new ConnectionException('timeout'));
 
         [, $payment] = $this->pendingOnlinePayment();
-        $this->get($this->callbackUrl($payment, ['ResCode' => '0', 'SaleReferenceId' => '77']));
+        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
 
         Payment::withoutGlobalScopes()->whereKey($payment->id)
             ->update(['created_at' => now()->subHour()]);
@@ -656,11 +616,24 @@ class ChaosTest extends TestCase
             'method' => PaymentMethod::Online,
             'status' => PaymentStatus::Pending,
             'period' => $bill->period,
-            'gateway' => 'mellat',
+            'gateway' => 'saman',
             'ref_id' => 'REF-'.$bill->id,
         ]);
 
         return [$bill, $payment];
+    }
+
+    /**
+     * بازگشتِ موفقِ مرورگر از سامان (مستندِ ۳.۶، بندِ ۵).
+     *
+     * @return array<string, string>
+     */
+    private function samanReturn(Payment $payment): array
+    {
+        return [
+            'State' => 'OK', 'Status' => '2', 'RefNum' => '77', 'ResNum' => (string) $payment->id,
+            'TerminalId' => self::SPLIT_TERMINAL,
+        ];
     }
 
     /** @param  array<string, string>  $callback */

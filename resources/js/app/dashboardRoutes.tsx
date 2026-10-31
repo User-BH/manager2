@@ -198,6 +198,10 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
     page: page(() => import('@/features/system/AccountRecoveryPage'), 'AccountRecoveryPage'),
   },
   {
+    path: '/system/settlement-accounts',
+    page: page(() => import('@/features/system/SettlementAccountsPage'), 'SettlementAccountsPage'),
+  },
+  {
     path: '/system/members',
     page: page(() => import('@/features/system/MembersPage'), 'MembersPage'),
   },

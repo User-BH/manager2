@@ -2,9 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Models\CheckoutIntent;
+use App\Models\Payment;
 use App\Models\Subscription;
+use App\Services\Payment\GatewayManager;
 use App\Services\Payment\GatewayUnreachable;
+use App\Services\Payment\PaymentService;
 use App\Services\Payment\Reverifiable;
 use App\Services\Payment\TrackingCodes;
 use App\Services\Subscription\ComplexPurchase;
@@ -23,9 +28,13 @@ use Illuminate\Console\Command;
  * ۲. قصدِ `paid` (پول گرفته شد، مجتمع نشد) را اگر حساب دوباره واجدِ شرایط است کامل می‌کند؛ وگرنه برای ثبتِ
  *    بازپرداخت در پنلِ ادمینِ کل می‌ماند.
  *
+ * ۳. پرداختِ اینترنتیِ **قبض** با تسهیمِ سامان (۲۰۲۶-۱۰-۳۱) را هم همین‌طور: `RefNum` ِ نگه‌داشته‌ی بازگشت دوباره
+ *    تأیید می‌شود؛ بی آن، پس از ۳۰ دقیقه قطعاً بی‌پول است (سامان تراکنشِ تأییدنشده را برمی‌گرداند). تسویه از همان
+ *    `PaymentService::completeOnline` ِ بازگشتِ بانک.
+ *
  * هر دو از همان `SubscriptionRenewal::complete` و `ComplexPurchase::complete` می‌گذرند که بازگشتِ بانک — زیرِ قفلِ
  * کدِ رهگیری و ردیف، فقط `pending` جلو می‌رود — پس همزمانیِ این دستور با بازگشتِ دیرِ کاربر هیچ چیزی را دو بار
- * نمی‌سازد. درگاهی که دوباره‌پرسیدن ندارد (ملت، سامان) فقط شمرده و در `payments:stale` گزارش می‌شود.
+ * نمی‌سازد. درگاهی که دوباره‌پرسیدن ندارد (ملت) فقط شمرده و در `payments:stale` گزارش می‌شود.
  */
 class ReconcilePayments extends Command
 {
@@ -33,10 +42,15 @@ class ReconcilePayments extends Command
                             {--after=15 : فقط پرداخت‌هایی که از این تعداد دقیقه قدیمی‌ترند (فرصتِ بازگشتِ خودِ کاربر)}
                             {--days=7 : پنجره‌ی بازبینی؛ قدیمی‌ترها فقط در payments:stale}';
 
-    protected $description = 'تعیینِ تکلیفِ خرید و تمدیدِ اشتراکِ نامعلوم با پرسیدن از خودِ درگاه';
+    protected $description = 'تعیینِ تکلیفِ خرید و تمدیدِ اشتراک و پرداختِ قبضِ نامعلوم با پرسیدن از خودِ درگاه';
 
-    public function handle(SubscriptionGatewayManager $gateways, SubscriptionRenewal $renewal, ComplexPurchase $purchase): int
-    {
+    public function handle(
+        SubscriptionGatewayManager $gateways,
+        SubscriptionRenewal $renewal,
+        ComplexPurchase $purchase,
+        GatewayManager $billGateways,
+        PaymentService $payments,
+    ): int {
         $before = now()->subMinutes(max(1, (int) $this->option('after')));
         $since = now()->subDays(max(1, (int) $this->option('days')));
         $tally = ['completed' => 0, 'failed' => 0, 'undecided' => 0, 'unsupported' => 0, 'fulfilled' => 0];
@@ -59,6 +73,24 @@ class ReconcilePayments extends Command
                 fn () => $purchase->fail($intent, 'بازبینی: درگاه پرداختی ثبت نکرده است'))]++;
         }
 
+        $bills = Payment::withoutGlobalScopes()->with('complex')->where('method', PaymentMethod::Online)
+            ->where('status', PaymentStatus::Pending)->where('gateway', 'saman')->whereNotNull('ref_id')
+            ->whereBetween('created_at', [$since, $before])->orderBy('id')->get();
+        foreach ($bills as $payment) {
+            try {
+                $driver = $billGateways->forPayment($payment);
+            } catch (\RuntimeException) {
+                // ترمینالِ تسهیم از محیط برداشته شده: نمی‌شود پرسید؛ `payments:stale` نشانش می‌دهد
+                $tally['unsupported']++;
+
+                continue;
+            }
+
+            $tally[$this->settle($driver, $payment,
+                fn (string $tracking) => $payments->completeOnline($payment, $tracking) !== 'replayed',
+                fn () => $payments->failOnline($payment))]++;
+        }
+
         foreach (CheckoutIntent::where('status', CheckoutIntent::PAID)->orderBy('id')->get() as $paid) {
             if ($purchase->retryPaid($paid)->status === CheckoutIntent::COMPLETED) {
                 $tally['fulfilled']++;
@@ -77,7 +109,7 @@ class ReconcilePayments extends Command
      * @param  callable(string): bool  $complete
      * @param  callable(): mixed  $fail
      */
-    private function settle(?object $driver, Subscription|CheckoutIntent $order, callable $complete, callable $fail): string
+    private function settle(?object $driver, Subscription|CheckoutIntent|Payment $order, callable $complete, callable $fail): string
     {
         if (! $driver instanceof Reverifiable) {
             return 'unsupported';

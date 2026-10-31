@@ -197,4 +197,20 @@ class CheckoutIntent extends Model implements GatewayOrder
     {
         $this->forceFill(['gateway' => $gateway, 'authority' => $refId])->save();
     }
+
+    /** `RefNum` ِ سامان پیش از تأیید (۲۰۲۶-۱۰-۳۱)؛ عمداً بیرون از `fillable` — فقط درایورِ درگاه می‌نویسدش */
+    public function rememberGatewayReceipt(string $receipt): void
+    {
+        $this->forceFill(['gateway_receipt' => $receipt])->save();
+    }
+
+    public function gatewayReceipt(): ?string
+    {
+        return $this->gateway_receipt;
+    }
+
+    public function gatewayCreatedAt(): ?\DateTimeInterface
+    {
+        return $this->created_at;
+    }
 }

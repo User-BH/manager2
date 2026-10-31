@@ -137,16 +137,22 @@ class SubscriptionFlowTest extends TestCase
         $this->actingAs($this->admin)->get('/bills/export.xlsx')->assertOk();
     }
 
-    public function test_free_plan_blocks_connecting_a_real_bank_gateway(): void
+    /**
+     * از ۲۰۲۶-۱۰-۳۱ مجتمع ترمینالِ بانکیِ خودش را وصل نمی‌کند — با هیچ پلنی: قبض با تسهیمِ سامان از ترمینالِ سکو
+     * است (`GatewayManager`). سندباکس بیرون از production همچنان آزاد است.
+     */
+    public function test_a_complex_can_no_longer_connect_its_own_bank_terminal(): void
     {
         $payload = [
             'name' => 'مجتمع آزمون', 'currency' => 'toman', 'charge_due_day' => 10,
             'penalty_type' => 'fixed', 'penalty_value' => 0, 'penalty_grace_days' => 0,
         ];
 
-        $this->actingAs($this->admin)
-            ->putJson('/api/settings', $payload + ['payment_gateway' => 'mellat'])
-            ->assertStatus(402);
+        foreach (['mellat', 'saman'] as $gateway) {
+            $this->actingAs($this->admin)
+                ->putJson('/api/settings', $payload + ['payment_gateway' => $gateway])
+                ->assertStatus(422)->assertJsonValidationErrors('payment_gateway');
+        }
 
         // سندباکس باید در پلن رایگان آزاد باشد
         $this->actingAs($this->admin)
@@ -156,7 +162,7 @@ class SubscriptionFlowTest extends TestCase
         $this->activatePro();
         $this->actingAs($this->admin)
             ->putJson('/api/settings', $payload + ['payment_gateway' => 'mellat'])
-            ->assertOk();
+            ->assertStatus(422);
     }
 
     /* -------------- رسید و تأییدِ دستی بازنشسته‌اند (۱۲/۲) -------------- */

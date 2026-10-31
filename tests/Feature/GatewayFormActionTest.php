@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\UsesSplitGateway;
 use Tests\TestCase;
 
 /**
@@ -35,6 +36,7 @@ use Tests\TestCase;
 class GatewayFormActionTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesSplitGateway;
 
     private const SAMAN_TOKEN = 'https://sep.shaparak.ir/onlinepg/onlinepg';
 
@@ -44,15 +46,19 @@ class GatewayFormActionTest extends TestCase
 
     private User $admin;
 
+    /** سرآیندِ `X-IPG-Url` ِ پاسخِ توکن (neo-pg) */
+    private ?string $ipgUrl = null;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->complex = Complex::create(['type' => 'residential',
             'name' => 'مجتمع درگاه', 'slug' => 'gw-form', 'currency' => 'toman',
-            'charge_due_day' => 10, 'payment_gateway' => 'saman',
-            'gateway_config' => ['terminal_id' => '12345678'],
+            'charge_due_day' => 10, 'payment_gateway' => 'none',
         ]);
+        // قبض با تسهیمِ سامان از ترمینالِ سکو (۲۰۲۶-۱۰-۳۱)
+        $this->enableSplit($this->complex);
 
         $this->resident = User::create([
             'complex_id' => $this->complex->id, 'name' => 'ساکن', 'phone' => '09191110071',
@@ -64,14 +70,19 @@ class GatewayFormActionTest extends TestCase
             'role' => UserRole::ComplexAdmin, 'password' => Hash::make('secret123'), 'is_active' => true,
         ]);
 
-        // درگاهِ بانکیِ مجتمع فقط با اشتراکِ پروِ فعال روشن است
+        // درگاهِ قبض فقط با پلنِ دارای پرداختِ اینترنتی روشن است
         Subscription::create([
             'complex_id' => $this->complex->id, 'user_id' => $this->admin->id,
             'plan' => SubscriptionPlan::Pro, 'status' => 'active', 'method' => 'receipt',
             'amount' => 100, 'months' => 12, 'starts_at' => now()->subDay(), 'ends_at' => now()->addYear(),
         ]);
 
-        Http::fake([self::SAMAN_TOKEN => Http::response(['status' => 1, 'token' => 'tok-abc'])]);
+        // ⚠️ یک fake با سرآیندِ قابلِ تغییر: fake ِ دوم جایگزینِ اولی نمی‌شود، به فهرست اضافه می‌شود
+        Http::fake([self::SAMAN_TOKEN => fn () => Http::response(
+            ['status' => 1, 'token' => 'tok-abc'],
+            200,
+            $this->ipgUrl === null ? [] : ['X-IPG-Url' => $this->ipgUrl],
+        )]);
     }
 
     private function bill(): Bill
@@ -142,6 +153,28 @@ class GatewayFormActionTest extends TestCase
             ->assertOk();
 
         $this->assertEveryFormCanSubmit($response);
+    }
+
+    /** neo-pg: نشانیِ صفحه‌ی پرداخت از سرآیندِ `X-IPG-Url` ِ پاسخِ توکن (مستندِ neo-pg) — و همان مبدأ اجازه می‌گیرد */
+    public function test_a_neo_pg_terminal_redirects_to_the_address_the_bank_gave(): void
+    {
+        $this->ipgUrl = 'https://neo-pg.sep.ir/transaction/init';
+
+        $response = $this->actingAs($this->resident)->post('/pay/'.$this->bill()->id.'/online')->assertOk();
+
+        $this->assertStringContainsString('action="https://neo-pg.sep.ir/transaction/init"', (string) $response->getContent());
+        $this->assertSame(["'self'", 'https://neo-pg.sep.ir'], $this->formAction($response));
+    }
+
+    /** سرآیندی که به دامنه‌ای جز سامان اشاره کند نادیده گرفته می‌شود: صفحه‌ی پرداختِ پیش‌فرض */
+    public function test_a_foreign_payment_page_from_the_header_is_ignored(): void
+    {
+        $this->ipgUrl = 'https://evil.example/collect';
+
+        $response = $this->actingAs($this->resident)->post('/pay/'.$this->bill()->id.'/online')->assertOk();
+
+        $this->assertStringNotContainsString('evil.example', (string) $response->getContent());
+        $this->assertSame(["'self'", 'https://sep.shaparak.ir'], $this->formAction($response));
     }
 
     /**

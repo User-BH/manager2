@@ -93,6 +93,79 @@ class PaymentService
         PaymentReviewed::dispatch($payment, approved: true, note: $note);
     }
 
+    /**
+     * تسویه‌ی پرداختِ اینترنتیِ تأییدشده — مشترکِ بازگشتِ بانک (`GatewayController`) و بازبینی (`payments:reconcile`).
+     *
+     * @return 'settled'|'already'|'replayed'
+     */
+    public function completeOnline(Payment $payment, string $tracking): string
+    {
+        /*
+         * تسویه پشت قفل ردیف، تا دو بازگشتِ هم‌زمان (مثلاً فراخوانی سرور-به-سرور
+         * بانک و بازگشت مرورگر) مبلغ را دوبار روی قبوض واحد ننشانند. تایید خودِ
+         * درگاه عمداً بیرون از قفل انجام می‌شود تا تراکنش دیتابیس پشت یک تماس
+         * شبکه‌ای باز نماند.
+         */
+        return TrackingCodes::exclusively($tracking, fn (): string => DB::transaction(function () use ($payment, $tracking): string {
+            $fresh = Payment::withoutGlobalScopes()->lockForUpdate()->find($payment->id);
+
+            if (! $fresh || $fresh->status !== PaymentStatus::Pending) {
+                return 'already';
+            }
+
+            /*
+             * 🔴 یک کدِ رهگیری، یک پرداخت (مرحلهٔ ۵ · فاز ۹). سامان تراکنشِ
+             * «از قبل تأییدشده» را هم تأیید می‌کند؛ بدونِ این، رهگیریِ قبضِ A
+             * قبضِ B با همان مبلغ را هم تسویه می‌کرد.
+             */
+            if (TrackingCodes::claimedElsewhere($tracking, $fresh)) {
+                $fresh->update(['status' => PaymentStatus::Failed]);
+
+                return 'replayed';
+            }
+
+            $fresh->update(['tracking_code' => $tracking]);
+            $this->settle($fresh);
+
+            return 'settled';
+            /*
+             * ⚠️ `attempts: 3` اینجا اجباری است و نبودش یک شکافِ واقعی بود (R50).
+             *
+             * ─── چرا `attempts` خودِ `settle()` کافی نبود ──────────────────────
+             * `PaymentService::settle()` خودش `attempts: 3` دارد، ولی وقتی از
+             * اینجا صدا زده می‌شود **تودرتو** اجرا می‌شود — و در تراکنشِ تودرتو
+             * آن عدد کاملاً بی‌اثر است.
+             *
+             * این از سورسِ خودِ لاراول خوانده شد
+             * (`ManagesTransactions::handleTransactionException`): وقتی
+             * `transactions > 1` باشد و خطای همزمانی رخ دهد، فریم‌ورک بی‌درنگ
+             * `DeadlockException` پرتاب می‌کند و **حلقه‌ی تلاشِ دوباره را اجرا
+             * نمی‌کند**. کامنتِ خودِ فریم‌ورک هم همین را می‌گوید: استثنا باید تا
+             * بیرونی‌ترین لایه برود.
+             *
+             * ─── چرا این مسیر بدترین جای ممکن برای این شکاف بود ────────────────
+             * این پرتراکم‌ترین مسیرِ مالیِ سامانه است: بانک هم‌زمان دو بازگشت
+             * می‌فرستد (سرور‌به‌سرور و بازگشتِ مرورگر). با بن‌بستِ MySQL، بازگشتِ
+             * بانک **۵۰۰** می‌گرفت و تراکنش برمی‌گشت — یعنی پولِ کاربر کم شده
+             * ولی قبض تسویه‌نشده می‌ماند.
+             *
+             * زنجیره‌ی قفل اینجا `Payment → Bill` است (از راهِ `allocate`) و در
+             * `WalletService::payBill` زنجیره `Unit → Bill`. هیچ مسیری
+             * `Bill → Unit` یا `Bill → Payment` نمی‌گیرد، پس چرخه‌ی بن‌بست
+             * وجود ندارد؛ ولی رقابت روی خودِ `Bill` همچنان ممکن است.
+             */
+        }, attempts: 3));
+    }
+
+    /** فقط پرداختِ هنوز-در-انتظار ناموفق می‌شود؛ اگر درخواستِ موازی زودتر تسویه‌اش کرده، دست نمی‌خورد */
+    public function failOnline(Payment $payment): void
+    {
+        Payment::withoutGlobalScopes()
+            ->whereKey($payment->id)
+            ->where('status', PaymentStatus::Pending)
+            ->update(['status' => PaymentStatus::Failed]);
+    }
+
     public function reject(Payment $payment, ?User $actor = null, ?string $note = null): void
     {
         /*

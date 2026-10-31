@@ -1,4 +1,5 @@
 import {
+  Landmark,
   Activity,
   Award,
   BadgePercent,
@@ -127,6 +128,13 @@ export const platformSections: NavSection[] = [
       { label: 'بازخوردها', path: '/system/feedback', icon: MessageSquareHeart, roles: SUPER },
       // بازیابیِ حساب بی شماره‌ی قبلی (مرحلهٔ ۹)
       { label: 'بازیابی حساب', path: '/system/account-recovery', icon: UserCog, roles: SUPER },
+      // شبای تسهیمِ مدیرانِ مجتمع (۲۰۲۶-۱۰-۳۱)
+      {
+        label: 'حساب‌های تسهیم',
+        path: '/system/settlement-accounts',
+        icon: Landmark,
+        roles: SUPER,
+      },
     ],
   },
   {
