@@ -466,13 +466,16 @@ Route::middleware(['auth', 'presence'])->group(function () {
      * تقویم و یادآورها (۱۳/۷؛ ایرادات ۱۰، بخشِ چهارم): یادآورِ شخصیِ همین حساب در همین زمینه — مجتمعِ فعال، یا سکو برای
      * سوپر ادمین؛ داشبوردِ اولیه ندارد (`ReminderController::context`).
      */
-    Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index');
-    Route::get('reminders/history', [ReminderController::class, 'history'])->name('reminders.history');
-    Route::post('reminders', [ReminderController::class, 'store'])->middleware('throttle:60,1')->name('reminders.store');
-    Route::delete('reminders', [ReminderController::class, 'destroyAll'])->name('reminders.destroy-all');
-    Route::get('reminders/{reminder}', [ReminderController::class, 'show'])->whereNumber('reminder')->name('reminders.show');
-    Route::put('reminders/{reminder}', [ReminderController::class, 'update'])->whereNumber('reminder')->name('reminders.update');
-    Route::delete('reminders/{reminder}', [ReminderController::class, 'destroy'])->whereNumber('reminder')->name('reminders.destroy');
+    // ۱۴/۱: تقویم قابلیتِ پلنِ حرفه‌ای ِ مجتمع است (سوپر ادمین در زمینه‌ی سکو بیرون از این قاعده — `EnsureEntitled`)
+    Route::middleware('entitled:calendar_reminders')->group(function () {
+        Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index');
+        Route::get('reminders/history', [ReminderController::class, 'history'])->name('reminders.history');
+        Route::post('reminders', [ReminderController::class, 'store'])->middleware('throttle:60,1')->name('reminders.store');
+        Route::delete('reminders', [ReminderController::class, 'destroyAll'])->name('reminders.destroy-all');
+        Route::get('reminders/{reminder}', [ReminderController::class, 'show'])->whereNumber('reminder')->name('reminders.show');
+        Route::put('reminders/{reminder}', [ReminderController::class, 'update'])->whereNumber('reminder')->name('reminders.update');
+        Route::delete('reminders/{reminder}', [ReminderController::class, 'destroy'])->whereNumber('reminder')->name('reminders.destroy');
+    });
 
     /*
      * دستیارِ داخلیِ داشبورد (۱۳/۸؛ ایرادات ۱۱، بخشِ ۴): واحد، مدیر و سوپر ادمین؛ نه داشبوردِ اولیه و نه مجتمعِ بی پلنِ
@@ -567,8 +570,9 @@ Route::middleware(['auth', 'presence'])->group(function () {
 
         Route::get('managers', [ManagerController::class, 'index'])->name('managers.index');
         // 🔴 دادن و گرفتنِ نقشِ مدیر: تأییدِ دوباره‌ی رمز (مرحلهٔ ۵ · فاز ۱۰)
+        // ۱۴/۱: افزودنِ مدیر قابلیتِ پلنِ حرفه‌ای است؛ فهرست و پایانِ مدیریت برای همه می‌ماند (کاهش هیچ‌گاه بسته نیست)
         Route::post('managers', [ManagerController::class, 'store'])
-            ->middleware('reauth')->name('managers.store');
+            ->middleware(['reauth', 'entitled:manager_accounts'])->name('managers.store');
         Route::delete('managers/{manager}', [ManagerController::class, 'destroy'])
             ->middleware('reauth')->name('managers.destroy');
 
@@ -583,9 +587,11 @@ Route::middleware(['auth', 'presence'])->group(function () {
         Route::post('finance/expenses', [FinanceController::class, 'storeExpense'])->name('finance.expenses.store');
         Route::delete('finance/expenses/{expense}', [FinanceController::class, 'destroyExpense'])
             ->name('finance.expenses.destroy');
-        Route::post('finance/incomes', [FinanceController::class, 'storeIncome'])->name('finance.incomes.store');
+        // ۱۴/۱: ثبت و مدیریتِ درآمد قابلیتِ پلنِ حرفه‌ای؛ درآمدهای ثبت‌شده در `finance` و گزارش‌ها می‌مانند (۷.۹)
+        Route::post('finance/incomes', [FinanceController::class, 'storeIncome'])
+            ->middleware('entitled:incomes')->name('finance.incomes.store');
         Route::delete('finance/incomes/{income}', [FinanceController::class, 'destroyIncome'])
-            ->name('finance.incomes.destroy');
+            ->middleware('entitled:incomes')->name('finance.incomes.destroy');
 
         Route::get('payments', [PaymentReviewController::class, 'index'])->name('payments.index');
         Route::get('payments/{payment}/receipt', [PaymentReviewController::class, 'receipt'])

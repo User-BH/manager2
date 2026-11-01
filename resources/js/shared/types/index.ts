@@ -61,6 +61,8 @@ export interface CurrentUser {
   twoFactorSetupRequired?: boolean
   /** دستیارِ داخلی (۱۳/۸) — همان دروازه‌ی API: داشبوردِ اولیه هرگز، مجتمع فقط با پلنِ پیشرفته */
   assistant?: boolean
+  /** قابلیت‌های پلنِ مجتمعِ همین زمینه (۱۴/۱، `App\Enums\Feature`) — همان کلیدهایی که سرور اعمال می‌کند */
+  entitlements?: string[]
   complex: ComplexSummary | null
 
   /**

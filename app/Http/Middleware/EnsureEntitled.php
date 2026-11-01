@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Enums\Feature;
+use App\Models\Complex;
+use App\Services\Subscription\Entitlements;
+use App\Support\ComplexResolver;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * `entitled:<کلید>` — مسیرِ قابلیتِ پلن را سمتِ سرور می‌بندد (مرحلهٔ ۱۴/۱؛ سندِ اولیه ۷.۵).
+ *
+ * پنهان‌کردنِ دکمه کافی نیست: کاربری که مستقیم به API می‌زند یا `plan_id` را دست‌کاری می‌کند باید همین ۴۰۲ را بگیرد.
+ * ورودی **مجتمعِ فعالِ همین نشست** است (`SetCurrentComplex`)، پس پلنِ مجتمعِ دیگرِ همان حساب به این‌جا نمی‌رسد.
+ *
+ * سوپر ادمین و درخواستِ بی‌مجتمع (زمینه‌ی سکو یا حسابِ اولیه) از این قاعده بیرون‌اند: قابلیتِ پلن مالِ مجتمع است و
+ * کنترلرِ همان مسیر برای این دو حالت قاعده‌ی خودش را دارد.
+ */
+class EnsureEntitled
+{
+    public function __construct(private readonly Entitlements $entitlements) {}
+
+    public function handle(Request $request, Closure $next, string $feature): Response
+    {
+        $user = $request->user();
+
+        if ($user === null || $user->isSuperAdmin()) {
+            return $next($request);
+        }
+
+        $complex = $request->attributes->get(SetCurrentComplex::COMPLEX);
+        if (! $complex instanceof Complex) {
+            $id = ComplexResolver::idFor($user);
+            $complex = $id === null ? null : Complex::withoutGlobalScopes()->find($id);
+        }
+
+        if ($complex === null) {
+            return $next($request);
+        }
+
+        $key = Feature::from($feature);
+
+        return $this->entitlements->allows($complex, $key)
+            ? $next($request)
+            : response()->json(Entitlements::denial($key), 402);
+    }
+}

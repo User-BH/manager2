@@ -90,7 +90,7 @@ class SubscriptionController extends Controller
             ] : null,
             'catalog' => $catalog,
             'durations' => PlanTier::DURATIONS,
-            'baseFeatures' => PlanCatalog::BASE,
+            'baseFeatures' => PlanCatalog::base(),
             'checkoutEnabled' => $this->gateways->isEnabled(),
             'checkoutAction' => route('subscription.checkout'),
             'supportPhone' => config('subscription.support_phone'),

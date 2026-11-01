@@ -3,10 +3,12 @@
 namespace App\Services\Assistant;
 
 use App\Enums\AccountState;
+use App\Enums\Feature;
 use App\Enums\PlanTier;
 use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\User;
+use App\Services\Subscription\Entitlements;
 use App\Services\Subscription\PlanGate;
 use App\Support\ComplexResolver;
 use App\Support\SessionContext;
@@ -28,7 +30,10 @@ final class AssistantAccess
 
     public const PLAN = 'assistant.plan_required';
 
-    public function __construct(private readonly PlanGate $plans) {}
+    public function __construct(
+        private readonly PlanGate $plans,
+        private readonly Entitlements $entitlements,
+    ) {}
 
     /** null یعنی مجاز؛ وگرنه کدِ رد */
     public function denialFor(User $user): ?string
@@ -43,7 +48,8 @@ final class AssistantAccess
 
         $complex = $this->complexOf($user);
 
-        return $complex !== null && $this->tierOf($complex) === PlanTier::Advanced ? null : self::PLAN;
+        // کاتالوگِ قابلیت (۱۴/۱): دستیار پیش از این هم فقط پیشرفته بود، پس اشتراکِ پیشینه استثنایی ندارد
+        return $complex !== null && $this->entitlements->allows($complex, Feature::AiAssistant) ? null : self::PLAN;
     }
 
     public function allows(User $user): bool

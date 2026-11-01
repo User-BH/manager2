@@ -9,6 +9,7 @@ use App\Http\Middleware\EnforceSessionLifetime;
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsureAdminTwoFactor;
 use App\Http\Middleware\EnsureComplexActive;
+use App\Http\Middleware\EnsureEntitled;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureNotInMaintenance;
 use App\Http\Middleware\EnsurePreviewSafety;
@@ -293,6 +294,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'feature' => EnsureFeatureEnabled::class,
+            // قابلیتِ پلن (۱۴/۱): کاتالوگِ `App\Enums\Feature`
+            'entitled' => EnsureEntitled::class,
             // عملیاتِ حساس: تأییدِ تازه‌ی رمز (مرحلهٔ ۵ · فاز ۱۰)
             'reauth' => RequirePasswordConfirmation::class,
             // ضربانِ حضور در پیام‌رسان («چند نکته»، بندِ ۳)

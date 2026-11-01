@@ -11,7 +11,8 @@ import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { useDocumentTitle } from '@/shared/hooks'
+import { useDocumentTitle, useEntitlement } from '@/shared/hooks'
+import { UpgradeNotice } from '@/shared/ui/UpgradeNotice'
 import { api, ApiError } from '@/shared/lib/api'
 import { confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { InviteLinkPanel } from '@/shared/ui/InviteLinkPanel'
@@ -47,6 +48,8 @@ export function ManagersPage() {
   const [actionError, setActionError] = useState<string | null>(null)
 
   useDocumentTitle('مدیران مجتمع')
+  // ۱۴/۱: افزودنِ مدیر قابلیتِ پلنِ حرفه‌ای؛ فهرست و پایانِ مدیریت برای همه می‌ماند
+  const canAdd = useEntitlement('manager_accounts')
 
   const queryClient = useQueryClient()
   const { data, error, isLoading, refetch } = useQuery({
@@ -98,15 +101,21 @@ export function ManagersPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setCreating(true)}
-          className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white transition-transform hover:scale-[1.03]"
-          style={{ backgroundColor: 'var(--color-brand-500)' }}
-        >
-          <Plus size={16} />
-          مدیر جدید
-        </button>
+        {canAdd && (
+          <button
+            onClick={() => setCreating(true)}
+            className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white transition-transform hover:scale-[1.03]"
+            style={{ backgroundColor: 'var(--color-brand-500)' }}
+          >
+            <Plus size={16} />
+            مدیر جدید
+          </button>
+        )}
       </header>
+
+      {!canAdd && (
+        <UpgradeNotice feature="manager_accounts" label="مدیرانِ فرعیِ مجتمع" canUpgrade />
+      )}
 
       {actionError && (
         <div

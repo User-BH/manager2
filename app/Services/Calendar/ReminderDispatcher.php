@@ -2,10 +2,13 @@
 
 namespace App\Services\Calendar;
 
+use App\Enums\Feature;
+use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Reminder;
 use App\Notifications\ReminderDueNotification;
 use App\Services\Account\ComplexMembers;
+use App\Services\Subscription\Entitlements;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -17,11 +20,13 @@ use Illuminate\Support\Facades\DB;
  * نمونه را دو بار نمی‌فرستد: کارگرِ دوم ردیفِ قفل‌شده را با نشانگرِ جلورفته می‌بیند و کاری نمی‌کند.
  *
  * نمونه‌ای که لحظه‌اش در خاموشیِ سرور گذشت، فقط یک بار در بازگشت فرستاده می‌شود و سری از «اکنون» جلو می‌رود — نه سیلی
- * از یادآورهای کهنه. یادآوری که زمینه‌اش دیگر معتبر نیست (عضویت پایان یافته، حساب غیرفعال) فرستاده نمی‌شود ولی سری جلو
+ * از یادآورهای کهنه. یادآوری که زمینه‌اش دیگر معتبر نیست (عضویت پایان یافته، حساب غیرفعال، پلنِ بی تقویم) فرستاده نمی‌شود ولی سری جلو
  * می‌رود تا هر دقیقه دوباره سنجیده نشود.
  */
 final class ReminderDispatcher
 {
+    public function __construct(private readonly Entitlements $entitlements) {}
+
     /** در هر اجرا؛ بقیه در دقیقه‌ی بعد */
     private const BATCH = 500;
 
@@ -80,8 +85,15 @@ final class ReminderDispatcher
             return false;
         }
 
-        return $reminder->complex_id === null
-            ? $user->isSuperAdmin()
-            : ComplexMembers::has($user, $reminder->complex_id, ComplexMembership::ROLES);
+        if ($reminder->complex_id === null) {
+            return $user->isSuperAdmin();
+        }
+
+        // ۱۴/۱: تقویم قابلیتِ پلنِ حرفه‌ای است — Job هم همان دروازه‌ی مسیر را می‌پرسد (سندِ اولیه ۷.۵)
+        return ComplexMembers::has($user, $reminder->complex_id, ComplexMembership::ROLES)
+            && ($user->isSuperAdmin() || $this->entitlements->allows(
+                Complex::withoutGlobalScopes()->find($reminder->complex_id),
+                Feature::CalendarReminders,
+            ));
     }
 }

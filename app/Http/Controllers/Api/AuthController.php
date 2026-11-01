@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\AccountState;
 use App\Enums\ComplexType;
+use App\Enums\Feature;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
@@ -29,6 +30,7 @@ use App\Services\Auth\PasswordConfirmation;
 use App\Services\Auth\SessionRegistry;
 use App\Services\Auth\TrustedDeviceService;
 use App\Services\Messenger\Presence;
+use App\Services\Subscription\Entitlements;
 use App\Support\Audit;
 use App\Support\DemoData;
 use App\Support\Jalali;
@@ -659,6 +661,13 @@ class AuthController extends Controller
             'twoFactorSetupRequired' => $this->twoFactor->setupRequired($user),
             // دکمه‌ی دستیار (۱۳/۸): همان دروازه‌ی API — اولیه هرگز، مجتمع فقط با پلنِ پیشرفته (`AssistantAccess`)
             'assistant' => app(AssistantAccess::class)->allows($user),
+            /*
+             * قابلیت‌های پلنِ مجتمعِ همین زمینه (۱۴/۱، `Feature`): رابط از همین پنهان می‌کند و سرور با همین رد می‌کند.
+             * سوپر ادمین همه را دارد؛ بی‌مجتمع فقط پایه.
+             */
+            'entitlements' => $user->isSuperAdmin()
+                ? array_map(fn (Feature $f) => $f->value, Feature::cases())
+                : app(Entitlements::class)->allowedKeys($complex),
             'complex' => $complex ? [
                 'id' => $complex->id,
                 'name' => $complex->name,

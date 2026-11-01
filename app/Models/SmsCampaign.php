@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $complex_id
  * @property string $period
+ * @property int $sequence شماره‌ی ارسال در همان دوره (۱۴/۱)
  * @property int|null $sent_by
  * @property int $recipients
  * @property int $delivered
@@ -29,7 +30,7 @@ class SmsCampaign extends Model
     use BelongsToComplex;
 
     protected $fillable = [
-        'complex_id', 'period', 'sent_by',
+        'complex_id', 'period', 'sequence', 'sent_by',
         'recipients', 'delivered', 'failed', 'template',
     ];
 

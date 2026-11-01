@@ -8,6 +8,7 @@ import {
   Building2,
   Check,
   ChevronLeft,
+  Clock,
   CreditCard,
   Infinity as InfinityIcon,
   Loader2,
@@ -518,6 +519,21 @@ function PlanStep({ cards, base, hasCurrent, typeLabel, selected, onPick }: Plan
                   </li>
                 ))}
               </ul>
+
+              {(plan.upcoming ?? []).length > 0 && (
+                <ul
+                  className="flex flex-col gap-1.5 text-[12.5px]"
+                  aria-label="به‌زودی در همین پلن"
+                  style={{ color: 'var(--text-tertiary)' }}
+                >
+                  {(plan.upcoming ?? []).map((line) => (
+                    <li key={line} className="flex items-start gap-2">
+                      <Clock size={14} className="mt-0.5 shrink-0" />
+                      {line} (به‌زودی)
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               {plan.includesEverything && (
                 <p

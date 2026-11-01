@@ -8,7 +8,7 @@ import { TableSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { cn } from '@/shared/lib/cn'
-import { useDocumentTitle, useVirtualRows } from '@/shared/hooks'
+import { useDocumentTitle, useEntitlement, useVirtualRows } from '@/shared/hooks'
 import { api } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
@@ -61,6 +61,8 @@ export function BillsPage() {
   const [generating, setGenerating] = useState(false)
 
   useDocumentTitle('قبوض و شارژ')
+  // ۱۴/۱: Excel مالِ پلنِ پیشرفته؛ سرور هم `bills/export.xlsx` را با ۴۰۲ می‌بندد. PDF برای همه
+  const excel = useEntitlement('excel_reports')
 
   /*
    * ساختِ دسته‌ی PDF در صف (R28).
@@ -194,7 +196,7 @@ export function BillsPage() {
             </button>
           )}
 
-          {(!data || data.data.length > 0) && (
+          {excel && (!data || data.data.length > 0) && (
             <a
               // بی‌href تا رسیدنِ داده: نه کلیک می‌شود نه فوکوس می‌گیرد
               href={

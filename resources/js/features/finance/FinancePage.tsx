@@ -22,7 +22,7 @@ import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { useDocumentTitle } from '@/shared/hooks'
+import { useDocumentTitle, useEntitlement } from '@/shared/hooks'
 import { ExportBar } from '@/shared/ui/ExportBar'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
@@ -83,6 +83,8 @@ interface FinanceResponse {
 export function FinancePage() {
   const [period, setPeriod] = useState('')
   const [adding, setAdding] = useState<'expense' | 'income' | null>(null)
+  // ۱۴/۱: ثبت و مدیریتِ درآمد مالِ پلنِ حرفه‌ای؛ درآمدهای ثبت‌شده همچنان دیده می‌شوند
+  const incomesEntitled = useEntitlement('incomes')
 
   useDocumentTitle('هزینه‌ها و درآمدها')
 
@@ -285,14 +287,16 @@ export function FinancePage() {
               title="درآمدها"
               delay={0.2}
               actions={
-                <button
-                  onClick={() => setAdding('income')}
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white"
-                  style={{ backgroundColor: 'var(--color-brand-500)' }}
-                >
-                  <Plus size={14} />
-                  درآمد جدید
-                </button>
+                incomesEntitled && (
+                  <button
+                    onClick={() => setAdding('income')}
+                    className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white"
+                    style={{ backgroundColor: 'var(--color-brand-500)' }}
+                  >
+                    <Plus size={14} />
+                    درآمد جدید
+                  </button>
+                )
               }
             >
               {data.incomes.length === 0 ? (
@@ -328,14 +332,16 @@ export function FinancePage() {
                         >
                           {formatMoney(income.amount)}
                         </span>
-                        <button
-                          onClick={() => removeIncome(income.id)}
-                          aria-label={`حذف ${income.title}`}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg"
-                          style={{ color: 'var(--color-danger)' }}
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {incomesEntitled && (
+                          <button
+                            onClick={() => removeIncome(income.id)}
+                            aria-label={`حذف ${income.title}`}
+                            className="flex h-7 w-7 items-center justify-center rounded-lg"
+                            style={{ color: 'var(--color-danger)' }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
                       </div>
                     </motion.li>
                   ))}

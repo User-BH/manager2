@@ -41,6 +41,23 @@ enum PlanTier: string
         };
     }
 
+    /**
+     * سهمیه‌ی ماهانه‌ی پیامکِ یادآوریِ شارژ (تصمیمِ د-۲): هر «یک» همان یک بار ارسالِ یادآوری به ساکنان است، نه یک
+     * پیامکِ تک. null یعنی بی‌سقفِ پلن — با سقفِ فنیِ ضدِ سوءاستفاده‌ی `SMS_DAILY_CAP`، که روی کارت هم نوشته می‌شود.
+     * اجرای سهمیه‌ی چندباره در ۱۴/۸ است؛ تا آن زمان همان یک بار در ماه ِ امروز برای همه.
+     */
+    public function smsReminderQuota(): ?int
+    {
+        return match ($this) {
+            self::Basic => 1,
+            self::Professional => 3,
+            self::Advanced => null,
+        };
+    }
+
+    /** سقفِ فنیِ «بی‌محدودیت»: یک ارسال در روز، تا ساکن هر ساعت پیامک نگیرد */
+    public const SMS_DAILY_CAP = 1;
+
     /** @return list<string> */
     public static function values(): array
     {

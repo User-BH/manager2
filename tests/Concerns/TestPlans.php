@@ -3,8 +3,10 @@
 namespace Tests\Concerns;
 
 use App\Enums\PlanTier;
+use App\Models\Complex;
 use App\Models\Plan;
 use App\Models\PlanPrice;
+use App\Models\Subscription;
 
 /**
  * پلنِ آزمون به شکلِ ساختارِ ۱۳/۶ (سطح + قیمتِ هر مدت) — همان چیزی که پنلِ سوپر ادمین می‌سازد.
@@ -28,6 +30,21 @@ final class TestPlans
         ]);
 
         return $plan->load('prices');
+    }
+
+    /**
+     * اشتراکِ فعالِ یک‌ساله با همین سطح برای مجتمع (۱۴/۱): آزمونی که قابلیتِ پلنِ حرفه‌ای یا پیشرفته را می‌سنجد
+     * (تقویم، مدیرِ فرعی، درآمد، …) باید مجتمعش همان پلن را داشته باشد، همان‌طور که در محصول.
+     */
+    public static function subscribe(Complex $complex, PlanTier $tier = PlanTier::Professional): Subscription
+    {
+        $plan = Plan::where('slug', 'test-'.$tier->value)->first()
+            ?? self::create(['name' => $tier->label(), 'slug' => 'test-'.$tier->value, 'tier' => $tier->value, 'price' => 1000, 'months' => 12]);
+
+        return Subscription::withoutGlobalScopes()->create([
+            'complex_id' => $complex->id, 'plan' => 'pro', 'plan_id' => $plan->id, 'status' => 'active', 'method' => 'manual',
+            'amount' => 0, 'months' => 12, 'starts_at' => now()->subMonth(), 'ends_at' => now()->addYear(),
+        ]);
     }
 
     /** @param  array<string, mixed>  $attributes */

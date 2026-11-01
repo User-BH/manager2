@@ -3,35 +3,31 @@
 namespace App\Support;
 
 use App\Enums\ComplexType;
+use App\Enums\Feature;
 use App\Enums\PlanTier;
 use App\Models\Plan;
 use App\Models\PlanPrice;
 
 /**
- * کارت‌های پلن برای «تنظیماتِ حساب» (مرحلهٔ ۱۳ · فاز ۶؛ ایرادات ۱۰، بندهای ۱۱ تا ۱۶).
+ * کارت‌های پلن برای «تنظیماتِ حساب» (مرحلهٔ ۱۳ · فاز ۶؛ ایرادات ۱۰، بندهای ۱۱ تا ۱۶) — از ۱۴/۱ از کاتالوگِ قابلیت.
  *
  * سه منبع، با مرزِ روشن:
  *
- *   ① **قابلیت‌های اجراشده** (`capabilities`) — از ستون‌هایی که کد واقعاً اعمال می‌کند (`PlanCapabilities`: سقفِ واحد،
- *      درگاهِ بانکی، خروجیِ Excel). این‌ها را سوپر ادمین با همان ستون‌ها عوض می‌کند و متنشان از کد ساخته می‌شود، پس
- *      دروغ نمی‌گویند.
- *   ② **امکاناتِ مشترک** (`BASE`) — ساخته‌شده و در دسترسِ **همه‌ی** پلن‌ها؛ یک بار بالای کارت‌ها، نه به‌عنوانِ مزیتِ یک
- *      کارت. هیچ قابلیتِ ساخته‌نشده‌ای این‌جا نیست (دستیار، تقویم و … در مرحله‌ی خودشان).
+ *   ① **قابلیت‌های سطح** (`capabilities`) — از `App\Enums\Feature`، همان کلیدهایی که سرور با `Entitlements` اعمال
+ *      می‌کند، به‌علاوه‌ی سقفِ واحدِ همین پلن و سهمیه‌ی پیامکِ سطح (د-۲). کارتِ بالاتر «همه‌ی امکاناتِ سطحِ قبل» را
+ *      یک خط می‌گوید و فقط افزوده‌های خودش را می‌شمارد (سندِ اولیه ۷.۱–۷.۳). پلنِ پیشینه‌ی بی سطح همان ستون‌های قدیمش.
+ *   ② **امکاناتِ مشترک** (`BASE`) — قابلیت‌های ساخته‌شده‌ی سطحِ پایه که هر پلن دارد؛ یک بار بالای کارت‌ها.
  *   ③ **متنِ کارت** (`features`، `description`) — نوشته‌ی سوپر ادمین (بندِ ۶).
  *
- * «تمامِ امکاناتِ سایت بدون محدودیت» (بندِ ۱۵) فقط وقتی که ① واقعاً بی‌سقف است — از داده محاسبه می‌شود، نه متن.
+ * قابلیتِ ساخته‌نشده هرگز در ① نیست (۷.۱)؛ در `upcoming` با برچسبِ «به‌زودی» می‌آید تا کارت دروغ نگوید و پنهان هم نکند.
  */
 final class PlanCatalog
 {
-    /** امکاناتِ ساخته‌شده‌ای که هیچ پلنی محدودشان نمی‌کند */
-    public const BASE = [
-        'صدورِ قبض و شارژِ دوره‌ای',
-        'اطلاعیه و اعلان',
-        'پیام‌رسان، گروهِ مجتمع و نظرسنجی',
-        'درخواست‌ها و پیگیری',
-        'کیف پول و تاریخچه‌ی پرداخت',
-        'خروجیِ PDF ِ فاکتور و تسویه‌حساب',
-    ];
+    /** @return list<string> امکاناتِ ساخته‌شده‌ای که هیچ پلنی محدودشان نمی‌کند */
+    public static function base(): array
+    {
+        return self::labels(Feature::introducedIn(PlanTier::Basic), built: true);
+    }
 
     /** @return list<array<string, mixed>> */
     public static function cards(ComplexType $type, ?int $currentPlanId = null): array
@@ -52,6 +48,7 @@ final class PlanCatalog
             'tierLabel' => $plan->tier?->label(),
             'complexType' => $plan->complex_type?->value,
             'capabilities' => $capabilities,
+            'upcoming' => self::upcoming($plan),
             // متنِ سوپر ادمین، بی تکرارِ آنچه ① گفته است
             'features' => array_values(array_diff($plan->features ?? [], $capabilities)),
             'includesEverything' => self::unlimited($plan),
@@ -69,15 +66,69 @@ final class PlanCatalog
     /** @return list<string> */
     public static function capabilities(Plan $plan): array
     {
+        $units = $plan->unit_limit === null ? 'واحدِ نامحدود' : 'تا '.Jalali::digits($plan->unit_limit).' واحد';
+
+        // پلنِ پیشینه‌ی بی سطح: همان سه ستونی که پیش از ۱۴/۱ اعمال می‌شد
+        if ($plan->tier === null) {
+            return array_values(array_filter([
+                $units,
+                $plan->real_gateway ? 'درگاهِ پرداختِ بانکی برای ساکنین' : null,
+                $plan->excel_export ? 'خروجیِ Excel ِ قبض‌ها' : null,
+            ]));
+        }
+
+        $previous = match ($plan->tier) {
+            PlanTier::Professional => 'همه‌ی امکاناتِ پلنِ پایه',
+            PlanTier::Advanced => 'همه‌ی امکاناتِ پلنِ پایه و حرفه‌ای',
+            default => null,
+        };
+
         return array_values(array_filter([
-            $plan->unit_limit === null ? 'واحدِ نامحدود' : 'تا '.Jalali::digits($plan->unit_limit).' واحد',
-            $plan->real_gateway ? 'درگاهِ پرداختِ بانکی برای ساکنین' : null,
-            $plan->excel_export ? 'خروجیِ Excel ِ قبض‌ها' : null,
+            $units,
+            $previous,
+            ...self::labels(Feature::introducedIn($plan->tier), built: true),
+            self::smsLine($plan->tier),
         ]));
+    }
+
+    /** @return list<string> قابلیت‌های سطح‌های همین پلن که هنوز ساخته نشده‌اند */
+    public static function upcoming(Plan $plan): array
+    {
+        if ($plan->tier === null) {
+            return [];
+        }
+
+        $features = array_filter(Feature::cases(), fn (Feature $f) => $f->tier()->rank() <= $plan->tier->rank());
+
+        return self::labels(array_values($features), built: false);
     }
 
     public static function unlimited(Plan $plan): bool
     {
-        return $plan->unit_limit === null && $plan->real_gateway && $plan->excel_export;
+        return $plan->tier === null
+            ? $plan->unit_limit === null && $plan->real_gateway && $plan->excel_export
+            : $plan->tier === PlanTier::Advanced && $plan->unit_limit === null;
+    }
+
+    /** سهمیه‌ی پیامکِ یادآوری (د-۲)، با معنای دقیقِ «بی‌محدودیت» روی خودِ کارت (سندِ اولیه ۷.۳) */
+    private static function smsLine(PlanTier $tier): string
+    {
+        $quota = $tier->smsReminderQuota();
+
+        return $quota === null
+            ? 'پیامکِ یادآوریِ شارژ بی‌محدودیتِ ماهانه (حداکثر '.Jalali::digits(PlanTier::SMS_DAILY_CAP).' ارسال در روز، برای جلوگیری از مزاحمت)'
+            : 'پیامکِ یادآوریِ شارژ: '.Jalali::digits($quota).' بار در ماه';
+    }
+
+    /**
+     * @param  list<Feature>  $features
+     * @return list<string>
+     */
+    private static function labels(array $features, bool $built): array
+    {
+        return array_values(array_map(
+            fn (Feature $f) => $f->label(),
+            array_filter($features, fn (Feature $f) => $f->built() === $built),
+        ));
     }
 }

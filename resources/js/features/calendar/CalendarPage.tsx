@@ -18,7 +18,9 @@ import { api } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { useDocumentTitle } from '@/shared/hooks'
+import { useDocumentTitle, useEntitlement } from '@/shared/hooks'
+import { useAuthStore } from '@/shared/stores/authStore'
+import { UpgradeNotice } from '@/shared/ui/UpgradeNotice'
 import {
   JALALI_MONTHS,
   JALALI_WEEKDAYS,
@@ -56,6 +58,9 @@ const WEEKDAY_SHORT = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج']
 export function CalendarPage() {
   const history = useLocation().pathname === REMINDER_HISTORY_PATH
   useDocumentTitle(history ? 'تاریخچه یادآورها' : 'تقویم')
+  // ۱۴/۱: تقویم قابلیتِ پلنِ حرفه‌ای ِ مجتمع است؛ سرور هم `reminders` را با ۴۰۲ می‌بندد
+  const entitled = useEntitlement('calendar_reminders')
+  const canUpgrade = useAuthStore((state) => state.user?.dashboard === 'manager')
 
   return (
     <div className="flex flex-col gap-5">
@@ -76,7 +81,17 @@ export function CalendarPage() {
           {history ? 'بازگشت به تقویم' : 'تاریخچه یادآورها'}
         </Link>
       </header>
-      {history ? <ReminderHistory /> : <MonthView />}
+      {!entitled ? (
+        <UpgradeNotice
+          feature="calendar_reminders"
+          label="تقویم و یادآورها"
+          canUpgrade={canUpgrade}
+        />
+      ) : history ? (
+        <ReminderHistory />
+      ) : (
+        <MonthView />
+      )}
     </div>
   )
 }

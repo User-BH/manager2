@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -504,6 +505,9 @@ class SecureInvitationTest extends TestCase
 
     public function test_a_manager_invitation_makes_a_manager_only_after_acceptance(): void
     {
+        // افزودنِ مدیر قابلیتِ پلنِ حرفه‌ای است (۱۴/۱)
+        TestPlans::subscribe($this->complex);
+
         $response = $this->as($this->manager)->withConfirmedPassword()
             ->postJson('/api/v1/managers', ['phone' => self::TARGET])
             ->assertCreated()

@@ -3,7 +3,7 @@
 namespace App\Services\Subscription;
 
 use App\Contracts\PlanCapabilities;
-use App\Enums\PlanTier;
+use App\Enums\Feature;
 use App\Enums\SubscriptionPlan;
 use App\Models\Complex;
 use App\Models\Subscription;
@@ -83,25 +83,13 @@ class PlanGate
     }
 
     /**
-     * پرداختِ اینترنتیِ قبض (تسهیم) فقط با پلنِ **حرفه‌ای** یا **پیشرفته** (تصمیمِ ۲۰۲۶-۱۰-۳۱).
-     *
-     * اشتراکِ قدیمیِ بی سطح (enum یا پکیجِ بی `tier`) تا پایانِ دوره‌اش همان دسترسیِ امروز را دارد (د-۱): درگاهِ واقعیِ
-     * پلنش. پلنِ «پایه» هرگز.
+     * پرداختِ اینترنتیِ قبض (تسهیم) فقط با پلنِ **حرفه‌ای** یا **پیشرفته** (تصمیمِ ۲۰۲۶-۱۰-۳۱) — از کاتالوگِ قابلیت
+     * (`Feature::OnlineBillPayment`، ۱۴/۱). اشتراکِ قدیمیِ بی سطح تا پایانِ دوره‌اش درگاهِ واقعیِ پلنش را دارد (د-۱).
      */
     public function allowsOnlineBills(Complex $complex): bool
     {
-        $subscription = $this->activeSubscription($complex);
-
-        if ($subscription === null) {
-            return false;
-        }
-
-        $tier = $subscription->planRef?->tier;
-        $tier = $tier instanceof PlanTier ? $tier : PlanTier::tryFrom((string) $tier);
-
-        return $tier === null
-            ? $this->planFor($complex)->allowsRealGateway()
-            : in_array($tier, [PlanTier::Professional, PlanTier::Advanced], true);
+        // تنبل: Entitlements خودش به PlanGate تکیه دارد
+        return app(Entitlements::class)->allows($complex, Feature::OnlineBillPayment);
     }
 
     public function assertCanUseRealGateway(Complex $complex): void
@@ -111,11 +99,10 @@ class PlanGate
         }
     }
 
+    /** خروجیِ Excel قابلیتِ پلنِ پیشرفته است (۱۴/۱)؛ PDF ِ فاکتور برای همه آزاد می‌ماند */
     public function assertCanExportExcel(Complex $complex): void
     {
-        if (! $this->planFor($complex)->allowsExcelExport()) {
-            $this->deny('خروجی Excel نیازمند اشتراک پرو است. خروجی PDF در پلن رایگان در دسترس است.');
-        }
+        app(Entitlements::class)->assert($complex, Feature::ExcelReports);
     }
 
     /** پاسخ یکدست برای همه‌ی محدودیت‌های پلن. */

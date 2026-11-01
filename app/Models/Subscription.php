@@ -14,6 +14,8 @@ use LogicException;
 /**
  * یک خرید اشتراک. عمداً از BelongsToComplex استفاده نمی‌کند چون ادمین کل
  * باید بتواند اشتراک همه‌ی مجتمع‌ها را ببیند و complex_id هم nullable است.
+ *
+ * @property bool $legacy_entitlements
  */
 class Subscription extends Model implements GatewayOrder
 {
@@ -37,6 +39,8 @@ class Subscription extends Model implements GatewayOrder
             'paid_at' => 'datetime',
             'receipt_paid_on' => 'date',
             'reviewed_at' => 'datetime',
+            // د-۱ (۱۴/۱): فعال در لحظه‌ی مهاجرتِ کاتالوگِ قابلیت؛ عمداً بیرون از `fillable` — فقط همان مهاجرت می‌نویسدش
+            'legacy_entitlements' => 'boolean',
         ];
     }
 

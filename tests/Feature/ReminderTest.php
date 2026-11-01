@@ -15,6 +15,7 @@ use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -45,6 +46,9 @@ class ReminderTest extends TestCase
         // یک Account، دو زمینه: مدیرِ الف، مالکِ ب
         $this->sara = User::factory()->create(['complex_id' => $this->a->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
         app(MembershipLedger::class)->start($this->sara, $this->b, UserRole::Owner, ComplexMembership::SOURCE_DIRECT, activate: false);
+        // تقویم قابلیتِ پلنِ حرفه‌ای است (۱۴/۱)؛ مجتمعِ بی پلن در `EntitlementTest`
+        TestPlans::subscribe($this->a);
+        TestPlans::subscribe($this->b);
     }
 
     /* ── ساخت: تاریخِ رویداد و زمانِ یادآوری جدا (بندهای ۷۷ تا ۸۰ و ۱۰۰) ───────────────────── */
@@ -315,6 +319,8 @@ class ReminderTest extends TestCase
     public function test_leap_years_and_the_year_boundary_are_labelled_correctly(): void
     {
         $this->travelTo(CarbonImmutable::parse('2025-03-01 10:00:00', 'UTC'));
+        // اشتراکِ setUp از ۲۰۲۶ شروع می‌شود؛ در ۲۰۲۵ پلنِ همان روز لازم است
+        TestPlans::subscribe($this->a);
         $made = $this->in($this->a)->postJson('/api/v1/reminders', $this->payload(['target_date' => '2025-03-20', 'repeat_every_days' => 1, 'repeat_end' => 'count', 'repeat_count' => 2]))
             ->assertCreated()->json('reminder');
         $this->assertSame('۳۰ اسفند ۱۴۰۳', $made['targetDateLabel']);

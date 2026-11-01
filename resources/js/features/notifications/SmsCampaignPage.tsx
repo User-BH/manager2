@@ -22,6 +22,10 @@ interface CampaignHistoryRow {
 interface CampaignStatus {
   periodLabel: string
   quotaUsed: boolean
+  /** سهمیه‌ی ماهانه‌ی پلن (۱۴/۱، د-۲)؛ null یعنی بی‌سقفِ ماهانه */
+  quota?: number | null
+  quotaRemaining?: number | null
+  quotaLabel?: string
   usedAt: string | null
   usedBy: string | null
   blockReason: string | null
@@ -72,7 +76,8 @@ export function SmsCampaignPage() {
           پیامک یادآوری شارژ
         </h1>
         <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          ماهی یک بار، فقط برای واحدهای بدهکار — پس از ثبت هزینه‌ها و صدور قبض
+          {data?.quotaLabel ?? 'ماهی یک بار'}، فقط برای واحدهای بدهکار — پس از ثبت هزینه‌ها و صدور
+          قبض
         </p>
       </header>
 
@@ -80,7 +85,16 @@ export function SmsCampaignPage() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Fact label="گیرندگان" value={formatNumber(data.recipientCount)} />
           <Fact label="مجموع بدهی" value={formatMoney(data.totalDebt)} />
-          <Fact label="سهمیه‌ی این ماه" value={data.quotaUsed ? 'مصرف‌شده' : 'باقی‌ست'} />
+          <Fact
+            label="سهمیه‌ی این ماه"
+            value={
+              data.quotaUsed
+                ? 'مصرف‌شده'
+                : data.quotaRemaining != null
+                  ? `${formatNumber(data.quotaRemaining)} بار باقی‌ست`
+                  : 'باقی‌ست'
+            }
+          />
         </div>
 
         {/* دلیلِ غیرفعال‌بودن همیشه نوشته می‌شود؛ دکمه‌ی خاموشِ بی‌دلیل بی‌فایده است */}
