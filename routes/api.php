@@ -67,7 +67,6 @@ use App\Http\Controllers\Api\System\SubscriptionReviewController;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\UnitController;
 use App\Http\Controllers\Api\UnitInformationController;
-use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\WebVitalsController;
 use Illuminate\Support\Facades\Route;
 
@@ -324,17 +323,6 @@ Route::middleware(['auth', 'presence'])->group(function () {
 
     Route::get('good-payers', [GoodPayerController::class, 'index'])->name('good-payers.index');
 
-    /*
-     * کیفِ پولِ شخصی (R22؛ یک کیف برای هر حساب — مرحلهٔ ۹).
-     *
-     * موجودی همیشه از دفتر حساب می‌شود، پس این مسیرها هیچ ستونِ مانده‌ای را
-     * دست‌کاری نمی‌کنند. صاحب همیشه کاربرِ واردشده است؛ هیچ شناسه‌ای در نشانی
-     * کیفِ دیگری را انتخاب نمی‌کند.
-     */
-    Route::get('wallet', [WalletController::class, 'index'])->name('wallet.index');
-    Route::get('wallet/statement', [WalletController::class, 'statement'])->name('wallet.statement');
-    Route::post('wallet/pay/{bill}', [WalletController::class, 'payBill'])->name('wallet.pay');
-
     // زنگوله‌ی هدر. منبعش همان اطلاعیه‌هاست، فقط با وضعیت خوانده/نخوانده.
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
 
@@ -555,10 +543,6 @@ Route::middleware(['auth', 'presence'])->group(function () {
         Route::patch('residents/{resident}/toggle-messaging', [ResidentController::class, 'toggleMessaging'])
             ->name('residents.toggle-messaging');
 
-        // گردشِ کیفِ یک عضو **در همین مجتمع** — بی مانده‌ی شخصی (مرحلهٔ ۹)
-        Route::get('wallet/members/{member}', [WalletController::class, 'memberStatement'])
-            ->name('wallet.members.statement');
-
         // دعوت‌های فرستاده‌ی همین مجتمع: دیدن و ابطال (مرحلهٔ ۹ · فاز ۶)
         Route::get('sent-invitations', [SentInvitationController::class, 'index'])->name('sent-invitations.index');
         Route::delete('sent-invitations/{invitation}', [SentInvitationController::class, 'destroy'])
@@ -610,6 +594,10 @@ Route::middleware(['auth', 'presence'])->group(function () {
             ->name('payments.approve');
         Route::post('payments/{payment}/reject', [PaymentReviewController::class, 'reject'])
             ->name('payments.reject');
+        // بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف): مدیر مبلغ را به کارتِ پرداخت‌کننده برگرداند
+        Route::get('refunds', [PaymentReviewController::class, 'refunds'])->name('refunds.index');
+        Route::post('refunds/{refund}/paid', [PaymentReviewController::class, 'refundPaid'])
+            ->name('refunds.paid');
 
         Route::get('discounts', [DiscountController::class, 'index'])->name('discounts.index');
         Route::post('discounts', [DiscountController::class, 'store'])->name('discounts.store');

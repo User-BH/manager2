@@ -9,11 +9,11 @@ use App\Exceptions\DomainException;
 use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\WalletTransaction;
 use App\Services\Payment\PaymentService;
-use App\Services\Wallet\WalletService;
+use App\Services\Payment\RefundLedger;
 use App\Support\Jalali;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -129,71 +129,66 @@ class ConcurrencyTest extends TestCase
         );
     }
 
-    // ─────────────────────────────────────────────────────────────────────
-    //  ناوردایی‌های مالی
-    // ─────────────────────────────────────────────────────────────────────
-
     /**
-     * ⚠️ موجودی هرگز نباید منفی شود.
-     *
-     * بندِ صریحِ ممیزی: «سیستم نباید اجازه دهد `Balance = -100000`».
+     * 🔴 «بازپرداخت شد» ِ دوباره (دو کلیک، دو مدیر) پول را دو بار ثبت نمی‌کند (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف).
      */
-    public function test_the_wallet_can_never_go_negative(): void
+    public function test_marking_a_refund_paid_twice_settles_it_once(): void
     {
-        $wallet = app(WalletService::class);
+        $refund = $this->pendingRefund(40000);
+        $ledger = app(RefundLedger::class);
 
-        $wallet->credit($this->resident, $this->unit, 100000, 'manual', null, 'شارژ');
+        $ledger->markPaid($refund, $this->resident, 'TR-FIRST');
 
-        $wallet->debit($this->resident, $this->unit, 100000, 'manual', null, 'برداشتِ کامل');
+        try {
+            $ledger->markPaid($refund, $this->resident, 'TR-SECOND');
+            $this->fail('بازپرداختِ دوم پذیرفته شد.');
+        } catch (DomainException) {
+            // انتظار همین است
+        }
 
-        $this->assertSame(0.0, $wallet->balance($this->resident));
-
-        // برداشتِ دوم باید رد شود، نه اینکه موجودی را منفی کند
-        $this->expectException(DomainException::class);
-
-        $wallet->debit($this->resident, $this->unit, 1, 'manual', null, 'برداشتِ اضافه');
+        $this->assertSame('TR-FIRST', $refund->fresh()->paid_reference);
     }
 
-    /**
-     * ⚠️ عکسِ لحظه‌ای (`balance_after`) باید همیشه با جمعِ دفتر بخواند.
-     *
-     * ─── چرا این ناوردایی کلیدِ تشخیصِ رقابت است ─────────────────────────────
-     * اگر دو نوشتنِ هم‌زمان هر دو مانده‌ی یکسانی بخوانند، هر دو
-     * `balance_after` را بر همان مبنا می‌نویسند و عکسِ لحظه‌ای از دفتر
-     * واگرا می‌شود — **بدونِ هیچ خطایی**. یعنی این تنها نشانه‌ی
-     * قابلِ‌سنجشِ رقابتی است که رخ داده و کسی نفهمیده.
-     */
-    public function test_the_snapshot_always_matches_the_ledger(): void
+    /** مدلِ کهنه در حافظه («در انتظار») زیرِ قفل دوباره خوانده می‌شود؛ وضعیتِ واقعیِ ردیف تصمیم می‌گیرد */
+    public function test_a_stale_refund_model_is_reread_under_the_lock(): void
     {
-        $wallet = app(WalletService::class);
+        $refund = $this->pendingRefund(40000);
+        $stale = Refund::withoutGlobalScopes()->findOrFail($refund->id);
 
-        $wallet->credit($this->resident, $this->unit, 500000, 'manual', null, 'شارژ');
-        $wallet->debit($this->resident, $this->unit, 120000, 'manual', null, 'برداشت');
-        $wallet->credit($this->resident, $this->unit, 30000, 'manual', null, 'شارژ دوم');
-        $wallet->debit($this->resident, $this->unit, 10000, 'manual', null, 'برداشت دوم');
+        app(RefundLedger::class)->markPaid($refund, $this->resident, 'TR-1');
+        $this->assertSame(Refund::PENDING, $stale->status, 'صحنه درست ساخته نشد.');
 
-        $balance = $wallet->balance($this->resident);
+        $this->expectException(DomainException::class);
+        app(RefundLedger::class)->markPaid($stale, $this->resident, 'TR-2');
+    }
 
-        $last = WalletTransaction::withoutGlobalScopes()
-            ->where('unit_id', $this->unit->id)
-            ->latest('id')
-            ->first();
+    /** دو کاهشِ پیاپیِ یک قبض هرگز بیش از پولِ پرداخت‌شده بدهی نمی‌سازند */
+    public function test_two_reductions_of_one_bill_never_owe_more_than_was_paid(): void
+    {
+        $bill = $this->bill(200000);
+        $payment = Payment::withoutGlobalScopes()->create([
+            'complex_id' => $this->complex->id, 'unit_id' => $this->unit->id, 'bill_id' => $bill->id,
+            'user_id' => $this->resident->id, 'amount' => 100000, 'method' => PaymentMethod::Online,
+            'status' => PaymentStatus::Pending, 'period' => $bill->period,
+        ]);
+        app(PaymentService::class)->settle($payment);
 
-        $this->assertEqualsWithDelta(
-            $balance,
-            (float) $last->balance_after,
-            0.01,
-            'عکسِ لحظه‌ای با دفتر نمی‌خواند — نشانه‌ی نوشتنِ هم‌زمان.',
-        );
+        $ledger = app(RefundLedger::class);
+        $ledger->oweBillReduction($bill->fresh(), 70000, 'اول');
+        $ledger->oweBillReduction($bill->fresh(), 70000, 'دوم');
 
-        // و جمعِ دستیِ دفتر هم باید همان باشد
-        $rows = WalletTransaction::withoutGlobalScopes()->where('unit_id', $this->unit->id)->get();
+        $this->assertEqualsWithDelta(100000, (float) Refund::withoutGlobalScopes()->where('bill_id', $bill->id)->sum('amount'), 0.01);
+    }
 
-        $sum = $rows->sum(fn (WalletTransaction $r) => $r->direction === WalletTransaction::CREDIT
-            ? (float) $r->amount
-            : -(float) $r->amount);
+    private function pendingRefund(float $amount): Refund
+    {
+        $refund = new Refund;
+        $refund->forceFill([
+            'complex_id' => $this->complex->id, 'unit_id' => $this->unit->id, 'user_id' => $this->resident->id,
+            'amount' => $amount, 'reason' => Refund::REASON_SURPLUS, 'status' => Refund::PENDING,
+        ])->save();
 
-        $this->assertEqualsWithDelta($sum, $balance, 0.01);
+        return $refund;
     }
 
     /**
@@ -233,31 +228,6 @@ class ConcurrencyTest extends TestCase
             'تسویه‌ی دوباره مبلغ را دوباره روی قبض نشاند.',
         );
     }
-
-    /** هیچ قبضی نباید بیش از مبلغِ کلش پرداخت‌شده ثبت شود. */
-    public function test_a_bill_is_never_overpaid_by_the_wallet(): void
-    {
-        $bill = $this->bill(total: 100000);
-
-        $wallet = app(WalletService::class);
-        $wallet->credit($this->resident, $this->unit, 500000, 'manual', null, 'شارژ زیاد');
-
-        $wallet->payBill($this->resident, $bill);
-
-        $fresh = $bill->fresh();
-
-        $this->assertLessThanOrEqual(
-            (float) $fresh->total_amount + 0.01,
-            (float) $fresh->paid_amount,
-            'قبض بیش از مبلغِ کلش پرداخت‌شده ثبت شد.',
-        );
-
-        // پرداختِ دوباره روی قبضِ تسویه‌شده باید رد شود
-        $this->expectException(DomainException::class);
-
-        $wallet->payBill($this->resident, $fresh);
-    }
-
     // ─────────────────────────────────────────────────────────────────────
     //  بازخوانیِ زیرِ قفل — «به مدلی که به تو داده‌اند اعتماد نکن»
     // ─────────────────────────────────────────────────────────────────────
@@ -310,25 +280,6 @@ class ConcurrencyTest extends TestCase
             'سرویس به مدلِ کهنه اعتماد کرد و پرداختِ تسویه‌شده را دوباره نشاند.',
         );
     }
-
-    /** کیف پول هم باید مانده را از دفتر بخواند، نه از هر چیزی که به آن داده شده. */
-    public function test_the_wallet_reads_the_balance_from_the_ledger_not_the_model(): void
-    {
-        $wallet = app(WalletService::class);
-
-        $wallet->credit($this->resident, $this->unit, 50000, 'manual', null, 'شارژ');
-
-        // نمونه‌ی کهنه‌ی صاحبِ کیف که هیچ خبری از شارژ ندارد (کیف مالِ حساب است)
-        $stale = User::withoutGlobalScopes()->find($this->resident->id);
-
-        $wallet->credit($this->resident, $this->unit, 20000, 'manual', null, 'شارژ دوم');
-
-        // با نمونه‌ی کهنه برداشت می‌کنیم؛ باید مانده‌ی واقعی (۷۰٬۰۰۰) را ببیند
-        $wallet->debit($stale, $this->unit, 70000, 'manual', null, 'برداشتِ کامل');
-
-        $this->assertEqualsWithDelta(0.0, $wallet->balance($this->resident), 0.01);
-    }
-
     // ─────────────────────────────────────────────────────────────────────
     //  قراردادهای ساختاری
     // ─────────────────────────────────────────────────────────────────────

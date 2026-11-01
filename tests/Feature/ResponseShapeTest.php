@@ -26,12 +26,11 @@ use App\Models\Message;
 use App\Models\MessagePoll;
 use App\Models\Payment;
 use App\Models\PollOption;
+use App\Models\Refund;
 use App\Models\ServiceRequest;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\WalletTransaction;
-use App\Services\Wallet\WalletService;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -126,11 +125,11 @@ class ResponseShapeTest extends TestCase
             'method' => PaymentMethod::Receipt, 'status' => PaymentStatus::Pending,
         ]);
 
-        /*
-         * کیفِ شخصی (مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶): بی ردیف، هم جیب‌های خودِ
-         * کاربر (`wallets`) و هم جیب‌های اعضا برای مدیر (`members`) خالی ثبت می‌شدند.
-         */
-        app(WalletService::class)->credit($this->admin, $unit, 25000, WalletTransaction::SOURCE_ADJUSTMENT);
+        // بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف): بی ردیف، `my-bills.refundsOwed` خالی ثبت می‌شد
+        (new Refund)->forceFill([
+            'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $this->admin->id,
+            'amount' => 25000, 'reason' => Refund::REASON_SURPLUS, 'status' => Refund::PENDING,
+        ])->save();
 
         /*
          * ─── دادهٔ چهار مسیرِ تازه (مرحلهٔ ۵، فاز ۱ — S4-29) ────────────────
@@ -296,7 +295,6 @@ class ResponseShapeTest extends TestCase
 
             /* ── افزودهٔ مرحلهٔ ۵، فاز ۱ (S4-29) ─────────────────────────── */
             // 🔴 مالی — شکستنِ بی‌صدای شکلش یعنی موجودی اشتباه نشان داده شود
-            '/api/v1/wallet',
             '/api/v1/service-requests',
             '/api/v1/announcements',
             '/api/v1/messenger',

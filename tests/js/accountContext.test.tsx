@@ -187,10 +187,10 @@ describe('کشِ وابسته به زمینه', () => {
     const { useAuthStore } = await import('@/shared/stores/authStore')
 
     useAuthStore.setState({ user: user([membership(1, true)]), isLoading: false })
-    const mine = contextualHash(['wallet'])
+    const mine = contextualHash(['notifications'])
     useAuthStore.setState({ user: user([membership(1, true)], { id: 8 }), isLoading: false })
 
-    expect(contextualHash(['wallet'])).not.toBe(mine)
+    expect(contextualHash(['notifications'])).not.toBe(mine)
   })
 })
 

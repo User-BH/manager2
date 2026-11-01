@@ -13,17 +13,16 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\WalletTransaction;
 use App\Services\Account\MembershipLedger;
 use App\Services\Payment\TrackingCodes;
 use App\Services\Subscription\ComplexPurchase;
 use App\Services\Units\TenureService;
-use App\Services\Wallet\WalletService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\LegacyWallet;
 use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
@@ -39,6 +38,7 @@ use Tests\TestCase;
  */
 class MemberComplexPurchaseTest extends TestCase
 {
+    use LegacyWallet;
     use RefreshDatabase;
 
     private const AUTHORITY = 'A00000000000000000000000000000054321';
@@ -79,7 +79,7 @@ class MemberComplexPurchaseTest extends TestCase
         ]);
         app(MembershipLedger::class)->start($this->member, $this->a, UserRole::Owner, ComplexMembership::SOURCE_DIRECT);
         app(TenureService::class)->open($this->unitA, $this->member->fresh(), ResidentRelation::Owner);
-        app(WalletService::class)->credit($this->member->fresh(), $this->unitA, 120000, WalletTransaction::SOURCE_ADJUSTMENT, null, 'اعتبارِ آزمون');
+        $this->legacyWalletCredit($this->member->fresh(), $this->unitA, 120000);
         $this->member->refresh();
     }
 

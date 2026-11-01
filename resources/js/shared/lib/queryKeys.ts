@@ -97,6 +97,8 @@ export const queryKeys = {
 
   payments: {
     all: () => ['payments'] as const,
+    /** بازپرداخت‌های معوق (۲۰۲۶-۱۰-۳۱) */
+    refunds: () => ['payments', 'refunds'] as const,
     /** صفحه‌ی پرداختِ یک قبضِ مشخص. */
     forBill: (billId: string | number) => ['payments', 'bill', String(billId)] as const,
   },
@@ -195,12 +197,6 @@ export const queryKeys = {
   // QR ِ ورودِ عمومیِ همین مجتمع (مرحلهٔ ۱۰ · فاز ۵)
   joinLink: {
     current: () => ['join-link'] as const,
-  },
-
-  // کیفِ پولِ واحد (R22)
-  wallet: {
-    all: () => ['wallet'] as const,
-    statement: (key: string) => ['wallet', 'statement', key] as const,
   },
 
   system: {

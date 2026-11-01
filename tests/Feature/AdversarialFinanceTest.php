@@ -12,9 +12,7 @@ use App\Models\Complex;
 use App\Models\Payment;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\WalletTransaction;
 use App\Services\Payment\PaymentService;
-use App\Services\Wallet\WalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -117,136 +115,6 @@ class AdversarialFinanceTest extends TestCase
             (float) $bill->fresh()->remaining(),
             (float) $payment->amount,
             'مبلغِ پرداخت باید همان باقی‌ماندهٔ قبض باشد.',
-        );
-    }
-
-    // ─────────────────────────────────────────────────────────────────────
-    //  ② سندِ معکوس
-    // ─────────────────────────────────────────────────────────────────────
-
-    /**
-     * 🔴 اصلاحِ اشتباهِ مالی فقط با سندِ معکوس — و باید واقعاً کار کند.
-     *
-     * ─── چرا این تست لازم بود ──────────────────────────────────────────────
-     * تریتِ `Immutable` می‌گوید «برای اصلاح، ردیفِ معکوس ثبت کنید». ⚠️ ولی
-     * هیچ تستی نمی‌سنجید که آن راه **واقعاً** کار می‌کند و ناوردایی را
-     * حفظ می‌کند.
-     *
-     * محافظی که راهِ جایگزین را پیشنهاد بدهد و آن راه سنجیده نشده باشد،
-     * نصفِ یک محافظ است.
-     */
-    public function test_a_mistake_is_corrected_by_a_reversing_entry(): void
-    {
-        $wallet = app(WalletService::class);
-
-        // اشتباه: مبلغِ غلط واریز شد
-        $wrong = $wallet->credit($this->resident, $this->unit, 250000, WalletTransaction::SOURCE_ADJUSTMENT, null, 'اشتباه');
-
-        $this->assertSame(250000.0, $wallet->balance($this->resident));
-
-        // اصلاح: ردیفِ معکوس، نه ویرایش و نه حذف
-        $wallet->debit($this->resident, $this->unit, 250000, WalletTransaction::SOURCE_ADJUSTMENT, null, 'برگشتِ اشتباه');
-
-        $this->assertSame(0.0, $wallet->balance($this->resident), 'سندِ معکوس موجودی را برنگرداند.');
-
-        /*
-         * 🔴 ادعای اصلی: **هر دو ردیف سرِ جایشان‌اند.**
-         *
-         * ⚠️ همین تفاوتِ دفترِ حسابداری با یک ستونِ قابلِ ویرایش است. اگر
-         * ردیفِ اشتباه پاک می‌شد، تاریخچه دروغ می‌گفت: «هرگز اشتباهی رخ
-         * نداد».
-         */
-        $this->assertSame(
-            2,
-            WalletTransaction::withoutGlobalScopes()->where('unit_id', $this->unit->id)->count(),
-            'تاریخچه باید هر دو سند را نگه دارد.',
-        );
-
-        $this->assertNotNull(
-            WalletTransaction::withoutGlobalScopes()->find($wrong->id),
-            '🔴 سندِ اشتباه حذف شده — یعنی تاریخچه دست‌کاری شده.',
-        );
-    }
-
-    // ─────────────────────────────────────────────────────────────────────
-    //  ③ واریزِ هم‌زمان
-    // ─────────────────────────────────────────────────────────────────────
-
-    /**
-     * 🔴 دو واریزِ هم‌زمان نباید یکی‌شان گم شود.
-     *
-     * ─── چرا برداشت پوشش داشت و واریز نه ───────────────────────────────────
-     * ⚠️ خطرِ برداشتِ هم‌زمان روشن است: موجودیِ منفی. خطرِ واریزِ هم‌زمان
-     * ساکت‌تر است — هیچ خطایی نمی‌دهد، فقط **پول گم می‌شود**: دو واریز
-     * ثبت می‌شوند ولی `balance_after` هر دو بر مبنای مانده‌ی قدیمی نوشته
-     * می‌شود.
-     *
-     * ⚠️ سنجهٔ واقعی همین ناوردایی است، نه صرفاً تعدادِ ردیف‌ها.
-     */
-    public function test_two_credits_never_lose_one_of_them(): void
-    {
-        $wallet = app(WalletService::class);
-
-        $wallet->credit($this->resident, $this->unit, 100000, 'manual', null, 'اول');
-        $wallet->credit($this->resident, $this->unit, 150000, 'manual', null, 'دوم');
-
-        $this->assertSame(250000.0, $wallet->balance($this->resident), 'جمعِ دو واریز درست نیست.');
-
-        $last = WalletTransaction::withoutGlobalScopes()
-            ->where('unit_id', $this->unit->id)
-            ->latest('id')
-            ->first();
-
-        $this->assertSame(
-            250000.0,
-            (float) $last->balance_after,
-            '🔴 عکسِ لحظه‌ای با دفتر نمی‌خواند — یعنی واریزِ دوم مانده‌ی کهنه را دیده.',
-        );
-    }
-
-    // ─────────────────────────────────────────────────────────────────────
-    //  ④ ارسالِ دوبارهٔ فرم
-    // ─────────────────────────────────────────────────────────────────────
-
-    /**
-     * 🔴 دو بار کلیک روی «پرداخت از کیف» نباید دو بار برداشت کند.
-     *
-     * ⚠️ سناریوی واقعی است، نه فرضی: کاربر دکمه را می‌زند، صفحه کند است،
-     * دوباره می‌زند. اگر هر دو اجرا شوند، از کیف دو برابر کم می‌شود در
-     * حالی که قبض یک بار تسویه شده.
-     */
-    public function test_paying_the_same_bill_twice_from_the_wallet_takes_the_money_once(): void
-    {
-        $wallet = app(WalletService::class);
-        $bill = $this->bill(total: 200000);
-
-        $wallet->credit($this->resident, $this->unit, 500000, 'manual', null, 'شارژ');
-
-        $wallet->payBill($this->resident, $bill);
-
-        /*
-         * 🔴 کلیکِ دوم — و رد شدنش با استثنا **نتیجهٔ درستی است**.
-         *
-         * ⚠️ ادعا این نیست که بی‌صدا رد شود؛ ادعا این است که پول دوباره
-         * برداشته نشود. هر دو رفتار (استثنا یا no-op) قابلِ قبول‌اند و
-         * سنجه پایین است، نه اینجا.
-         */
-        try {
-            $wallet->payBill($this->resident, $bill->fresh());
-        } catch (\Throwable) {
-            // بدهیِ باز ندارد — همان محافظ است
-        }
-
-        $this->assertSame(
-            300000.0,
-            $wallet->balance($this->resident),
-            '🔴 پرداختِ دوباره از کیف دوباره پول برداشت.',
-        );
-
-        $this->assertSame(
-            200000.0,
-            (float) $bill->fresh()->paid_amount,
-            'قبض بیش از مبلغش تسویه شد.',
         );
     }
 

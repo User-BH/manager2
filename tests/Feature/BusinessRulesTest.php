@@ -13,10 +13,10 @@ use App\Services\Charge\BillGenerator;
 use App\Services\Charge\ChargeCalculator;
 use App\Services\Charge\PenaltyCalculator;
 use App\Services\Payment\PaymentService;
+use App\Services\Payment\RefundLedger;
 use App\Services\Poll\PollService;
 use App\Services\Subscription\PlanGate;
 use App\Services\Units\TenureService;
-use App\Services\Wallet\WalletService;
 use App\Support\Notifications;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -57,7 +57,7 @@ class BusinessRulesTest extends TestCase
      * @var array<int, string>
      */
     private const DOMAINS = [
-        'شارژ', 'تخفیف', 'جریمه', 'کیف پول', 'پرداخت',
+        'شارژ', 'تخفیف', 'جریمه', 'بازپرداخت', 'پرداخت',
         'دسترسی', 'اشتراک', 'اعلان', 'نظرسنجی', 'مدیریت واحد',
     ];
 
@@ -111,21 +111,21 @@ class BusinessRulesTest extends TestCase
                 PenaltyCalculatorTest::class, 'test_no_penalty_without_an_overdue_amount',
             ],
 
-            // ── کیف پول ─────────────────────────────────────────────────
-            'موجودی همیشه از جمعِ دفترِ کل مشتق می‌شود، نه از ستونِ ذخیره‌شده' => [
-                'کیف پول', WalletService::class,
-                WalletLedgerTest::class, 'test_the_service_never_stores_a_mutable_balance',
+            // ── بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف پول) ─────────────
+            'مازادِ پرداخت گم نمی‌شود؛ طلبِ خودِ پرداخت‌کننده ثبت می‌شود' => [
+                'بازپرداخت', RefundLedger::class,
+                RefundLedgerTest::class, 'test_a_payment_surplus_is_owed_back_to_the_payer',
             ],
-            'کیف پول منفی نمی‌شود' => [
-                'کیف پول', WalletService::class,
-                WalletLedgerTest::class, 'test_a_wallet_cannot_go_negative',
+            'کاهشِ قبضِ پرداخت‌شده به پرداخت‌کنندگان برمی‌گردد، نه بیش از سهمِ هرکس' => [
+                'بازپرداخت', RefundLedger::class,
+                RefundLedgerTest::class, 'test_a_bill_reduction_is_owed_to_the_people_who_paid_it',
             ],
-            'برداشتِ ردشده هیچ ردیفی در دفتر نمی‌نویسد' => [
-                'کیف پول', WalletService::class,
-                WalletLedgerTest::class, 'test_a_refused_debit_writes_no_ledger_row',
+            'بازپرداخت یک بار و با مرجع ثبت می‌شود' => [
+                'بازپرداخت', RefundLedger::class,
+                RefundLedgerTest::class, 'test_a_refund_is_marked_paid_once_with_a_reference',
             ],
-            'ردیفِ دفترِ کل پس از ثبت ویرایش نمی‌شود' => [
-                'کیف پول', WalletService::class,
+            'ردیفِ دفترِ کل (کیفِ قبلی) پس از ثبت ویرایش نمی‌شود' => [
+                'بازپرداخت', RefundLedger::class,
                 FinancialIntegrityTest::class, 'test_a_ledger_row_can_never_be_edited',
             ],
 
@@ -289,7 +289,7 @@ class BusinessRulesTest extends TestCase
             ChargeCalculator::class,
             PenaltyCalculator::class,
             BillGenerator::class,
-            WalletService::class,
+            RefundLedger::class,
             PaymentService::class,
             PlanGate::class,
             TenureService::class,

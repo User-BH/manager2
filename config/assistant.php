@@ -25,7 +25,6 @@ return [
         Tools\IncomesTool::class,
         Tools\FundTool::class,
         Tools\DebtTool::class,
-        Tools\WalletTool::class,
         Tools\NotificationsTool::class,
         Tools\MembershipRequestsTool::class,
         Tools\ServiceRequestsTool::class,

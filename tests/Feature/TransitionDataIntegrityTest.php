@@ -14,16 +14,17 @@ use App\Models\ComplexInvitation;
 use App\Models\LoginEvent;
 use App\Models\Message;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\Subscription;
 use App\Models\TrustedDevice;
 use App\Models\Unit;
 use App\Models\UnitTenure;
 use App\Models\User;
-use App\Models\WalletTransaction;
 use App\Services\Account\Membership;
 use App\Services\Messenger\ConversationDirectory;
+use App\Services\Payment\PaymentService;
+use App\Services\Payment\RefundLedger;
 use App\Services\Units\TenureService;
-use App\Services\Wallet\WalletService;
 use App\Support\Jalali;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,6 +33,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Concerns\LegacyWallet;
 use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
@@ -54,6 +56,7 @@ use Tests\TestCase;
  */
 class TransitionDataIntegrityTest extends TestCase
 {
+    use LegacyWallet;
     use RefreshDatabase;
 
     /** ستون‌هایی که به حساب اشاره می‌کنند (نامِ ستون؛ `notifiable_id` با نوعش). */
@@ -62,7 +65,7 @@ class TransitionDataIntegrityTest extends TestCase
     /** محتوای این جدول‌ها پس از گذار باید عیناً همان بماند (مالی و تاریخی). */
     private const IMMUTABLE = [
         'wallet_transactions', 'payments', 'audit_logs', 'login_events', 'messages',
-        'notifications', 'unit_user', 'trusted_devices',
+        'notifications', 'unit_user', 'trusted_devices', 'refunds',
     ];
 
     /** تنها ستون‌های حساب که گذار حق دارد عوض کند. */
@@ -267,13 +270,11 @@ class TransitionDataIntegrityTest extends TestCase
             }
         }
 
-        // کیف: همان مانده، از همان دفتر
-        $this->assertSame($before['balance'], app(WalletService::class)->balance($person));
-        // (JSON عددِ صحیح برمی‌گرداند؛ مقایسه‌ی عددی)
-        $this->assertSame($before['balance'], (float) $this->as($person)->getJson('/api/v1/wallet')->assertOk()->json('wallets.0.balance'));
-        $statement = $this->as($person)->getJson('/api/v1/wallet/statement')->assertOk();
-        $this->assertSame($before['balance'], (float) $statement->json('balance'));
-        $this->assertCount(count($before['rows']['wallet_transactions']), $statement->json('transactions'), 'صورت‌حسابِ خودِ حساب پس از گذار ردیف کم دارد.');
+        // دفترِ کیفِ قبلی (تاریخچه) همان مانده؛ طلبِ بازپرداخت (۲۰۲۶-۱۰-۳۱) همان مبلغ و همان صاحب
+        $this->assertSame($before['balance'], $this->legacyWalletBalance($person));
+        // حساب پس از گذار در زمینه‌ی تازه‌اش کار می‌کند (همین درخواست زمینه‌ی آزمون را هم به مجتمعِ تازه می‌برد)
+        $this->as($person)->getJson('/api/v1/my-bills')->assertOk();
+        $this->assertSame($before['owed'], (float) Refund::withoutGlobalScopes()->where('user_id', $person->id)->sum('amount'));
 
         // هر ردیفی که به این حساب اشاره می‌کرد هنوز هست؛ مالی و تاریخی عیناً همان
         foreach ($before['rows'] as $table => $rows) {
@@ -327,7 +328,8 @@ class TransitionDataIntegrityTest extends TestCase
         return [
             'users_count' => User::withoutGlobalScopes()->count(),
             'user_row' => (array) DB::table('users')->find($id),
-            'balance' => app(WalletService::class)->balance($this->person),
+            'balance' => $this->legacyWalletBalance($this->person),
+            'owed' => (float) Refund::withoutGlobalScopes()->where('user_id', $this->person->id)->sum('amount'),
             'rows' => $rows,
         ];
     }
@@ -374,17 +376,22 @@ class TransitionDataIntegrityTest extends TestCase
         ]);
         app(TenureService::class)->open($this->unitA, $person, ResidentRelation::Tenant, 100, now()->subYear());
 
-        // مالی: قبض و پرداختِ موفق، شارژِ کیف و پرداخت از کیف
+        // مالی: قبض و پرداختِ موفق، ردیفِ کیفِ قبلی (تاریخچه) و طلبِ بازپرداخت
         $bill = Bill::factory()->create([
             'complex_id' => $this->complexA->id, 'unit_id' => $this->unitA->id,
             'period' => Jalali::shiftPeriod(Jalali::currentPeriod(), -2), 'base_amount' => 40000, 'total_amount' => 40000, 'paid_amount' => 0,
         ]);
-        Payment::factory()->successful()->create([
+        $payment = Payment::factory()->successful()->create([
             'complex_id' => $this->complexA->id, 'unit_id' => $this->unitA->id, 'bill_id' => null, 'user_id' => $person->id,
         ]);
-        $wallet = app(WalletService::class);
-        $wallet->credit($person, $this->unitA, 150000, WalletTransaction::SOURCE_ADJUSTMENT);
-        $wallet->payBill($person, $bill, 40000, (string) Str::uuid());
+        $this->legacyWalletCredit($person, $this->unitA, 150000);
+        // قبض پرداخت‌شده، همان‌طور که پیش‌تر کیف می‌پرداخت — حالا با پرداختِ واقعی و مازادی که طلبِ او می‌شود
+        $billPayment = Payment::withoutGlobalScopes()->create([
+            'complex_id' => $this->complexA->id, 'unit_id' => $this->unitA->id, 'bill_id' => $bill->id, 'user_id' => $person->id,
+            'amount' => 80000, 'method' => 'online', 'status' => 'pending', 'period' => $bill->period,
+        ]);
+        app(PaymentService::class)->settle($billPayment);
+        app(RefundLedger::class)->owePaymentSurplus($payment, $this->unitA, $person, 40000);
 
         // پیام، اعلان، حسابرسی، ورود، دستگاه
         $thread = app(ConversationDirectory::class)->unitThread($this->complexA, $this->unitA);
@@ -412,7 +419,9 @@ class TransitionDataIntegrityTest extends TestCase
         $this->as($this->managerA)->deleteJson("/api/v1/residents/{$person->id}")->assertOk();
         $person = User::withoutGlobalScopes()->findOrFail($person->id);
         $this->assertSame(AccountState::Initial, AccountState::of($person));
-        $this->assertSame(110000.0, $wallet->balance($person));
+        $this->assertSame(150000.0, $this->legacyWalletBalance($person));
+        // مازادِ پرداختِ قبض (۴۰٬۰۰۰) + طلبِ دیگر (۴۰٬۰۰۰)
+        $this->assertSame(80000.0, (float) Refund::withoutGlobalScopes()->where('user_id', $person->id)->sum('amount'));
 
         return $person;
     }

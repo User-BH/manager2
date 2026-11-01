@@ -295,9 +295,6 @@ class AuthorizationAttackTest extends TestCase
             'خواندن قبضِ همسایه' => ['GET', '/api/my-bills/%d', 'bill', []],
             'صفحه‌ی پرداختِ قبضِ همسایه' => ['GET', '/api/pay/%d', 'bill', []],
             'آپلود رسید روی قبضِ همسایه' => ['POST', '/api/pay/%d/receipt', 'bill', []],
-            'پرداختِ قبضِ همسایه از کیفِ خود' => ['POST', '/api/wallet/pay/%d', 'bill', []],
-            // کیف مالِ حساب است؛ صورت‌حسابِ کیفِ دیگری فقط برای مدیرِ همان مجتمع
-            'صورت‌حسابِ کیفِ همسایه' => ['GET', '/api/wallet/members/%d', 'owner', []],
             'شروعِ پرداختِ آنلاینِ قبضِ همسایه' => ['POST', '/pay/%d/online', 'bill', []],
             'دانلودِ فاکتورِ قبضِ همسایه' => ['GET', '/bills/%d/invoice.pdf', 'bill', []],
             'دانلودِ رسیدِ پرداختِ همسایه' => ['GET', '/payments/%d/receipt.pdf', 'payment', []],
@@ -394,9 +391,6 @@ class AuthorizationAttackTest extends TestCase
             ->assertOk();
 
         $this->attack($this->victim, 'GET', '/api/service-requests/'.$this->owned['request']->id)
-            ->assertOk();
-
-        $this->attack($this->victim, 'GET', '/api/wallet/statement')
             ->assertOk();
     }
 
@@ -613,7 +607,7 @@ class AuthorizationAttackTest extends TestCase
      */
     private const SCOPE_BYPASS = [
         // ── دستور و صف: نه کاربرِ HTTPی هست، نه زمینه‌ی مستأجری ──
-        'app/Console/Commands/CheckRaceConditions.php' => [25, 'ابزارِ سنجشِ همزمانی؛ عمداً کلِ داده را می‌بیند (+ صاحبِ کیف، + پذیرشِ هم‌زمانِ دعوت، + پرداختِ تکراری از کیف، + تغییرِ هم‌زمانِ شماره)'],
+        'app/Console/Commands/CheckRaceConditions.php' => [13, 'ابزارِ سنجشِ همزمانی؛ عمداً کلِ داده را می‌بیند (+ صاحبِ کیف، + پذیرشِ هم‌زمانِ دعوت، + پرداختِ تکراری از کیف، + تغییرِ هم‌زمانِ شماره)'],
         // پرداختِ قبضِ نامعلوم در همه‌ی مجتمع‌ها (۲۰۲۶-۱۰-۳۱)؛ فرمانِ سرور، بی کاربر، فقط تعیینِ تکلیف از خودِ درگاه
         'app/Console/Commands/ReconcilePayments.php' => [1, 'بازبینیِ پرداختِ قبضِ نامعلوم از خودِ درگاه؛ فرمانِ سرور'],
         'app/Console/Commands/RaceCheckout.php' => [7, 'آزمونِ همزمانیِ واقعیِ خرید (مرحلهٔ ۹ · فاز ۵)؛ فقط داده‌ی ساخته‌ی خودش را می‌خواند و پاک می‌کند'],
@@ -672,9 +666,9 @@ class AuthorizationAttackTest extends TestCase
         'app/Http/Controllers/GatewayController.php' => [2, 'بازگشتِ بانک نشست ندارد؛ اصالت با شناسه‌ی مرجع'],
         // تسویه‌ی آنلاین از کنترلر به این‌جا آمد (۲۰۲۶-۱۰-۳۱) تا بازبینی هم همان را بزند: همان دو بازخوانیِ قفل‌دار
         'app/Services/Payment/PaymentService.php' => [8, 'بازخوانی داخلِ قفل، روی رکوردِ ازپیش‌مجازشده؛ و پرداخت‌کننده‌ی مازاد (صاحبِ کیف)'],
+        // بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱): خواندنِ دفترِ همان قبض و قفلِ همان ردیف، در هر زمینه‌ای که کاهش یا تسویه رخ دهد
+        'app/Services/Payment/RefundLedger.php' => [4, 'سهمِ پرداخت‌کنندگانِ همان قبض و قفلِ همان ردیفِ بازپرداخت؛ قبض پیش‌تر مجاز شده'],
         'app/Services/Payment/TrackingCodes.php' => [2, 'کدِ رهگیریِ بانک در همه‌ی مجتمع‌ها یکتاست؛ فقط exists، هیچ داده‌ای برنمی‌گرداند (فاز ۹)'],
-        'app/Services/Wallet/WalletService.php' => [9, 'یک کیف برای هر حساب و صاحبش شاید دیگر عضوِ مجتمعی نباشد: قفلِ صاحب، مانده‌ی کلِ دفترِ او، کلیدِ تکرار و پرداخت‌کنندگانِ قبض (مرحلهٔ ۹)'],
-        'app/Http/Controllers/Api/WalletController.php' => [4, 'صورت‌حسابِ کیفِ خودِ صاحب در همه‌ی مجتمع‌ها حتی پس از پایانِ عضویت (مرزِ دسترسی `user_id`)؛ گردشِ عضو فقط در همین مجتمع؛ نامِ مجتمعِ هر ردیف'],
         // پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲)
         'app/Services/Messenger/ConversationDirectory.php' => [1, 'یافتنِ گفت‌وگو با مجتمعِ صریح و کلیدِ یکتا، پس از خطای یکتاییِ ساختِ هم‌زمان'],
         'app/Services/Messenger/MessageActions.php' => [1, 'برداشتنِ سنجاقِ همان گفت‌وگویی که پیش‌تر دیده‌شدنش سنجیده شده، با شناسه‌ی صریح'],

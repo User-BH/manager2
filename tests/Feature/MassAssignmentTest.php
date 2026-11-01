@@ -16,7 +16,6 @@ use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Models\Unit;
 use App\Models\User;
-use App\Services\Wallet\WalletService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -349,62 +348,6 @@ class MassAssignmentTest extends TestCase
             500000.0,
             (float) $payment->amount,
             'مبلغِ پرداختِ آنلاین از بدنه‌ی درخواست خوانده شد.',
-        );
-    }
-
-    /**
-     * ⚠️ پرداخت از کیفِ پول **مبلغ را از درخواست می‌گیرد** — و باید سقف
-     * بخورد.
-     *
-     * این تنها مسیری است که عمداً مبلغِ کاربر را می‌پذیرد (پرداختِ جزئی).
-     * پس ادعا این نیست که مبلغ نادیده گرفته می‌شود، بلکه این است که از
-     * **بدهی** و **موجودی** فراتر نمی‌رود.
-     */
-    public function test_the_wallet_payment_is_capped_by_the_balance_and_the_debt(): void
-    {
-        app(WalletService::class)->credit($this->resident, $this->unit,
-            120000,
-            'manual',
-            null,
-            'شارژِ آزمایشیِ کیف',
-        );
-
-        $this->as($this->resident, 'POST', '/api/wallet/pay/'.$this->bill->id, [
-            'amount' => 999_999_999,
-        ])->assertOk();
-
-        $this->assertSame(
-            120000.0,
-            (float) $this->bill->fresh()->paid_amount,
-            'پرداختِ کیف از موجودی فراتر رفت.',
-        );
-
-        $this->assertSame(
-            0.0,
-            (float) app(WalletService::class)->balance($this->resident),
-            'موجودیِ کیف پس از پرداخت درست نیست.',
-        );
-    }
-
-    /** و مبلغِ منفی نباید کیف را شارژ کند. */
-    public function test_a_negative_wallet_amount_is_rejected(): void
-    {
-        app(WalletService::class)->credit($this->resident, $this->unit, 50000, 'manual', null, 'شارژ');
-
-        $this->as($this->resident, 'POST', '/api/wallet/pay/'.$this->bill->id, [
-            'amount' => -70000,
-        ])->assertStatus(422);
-
-        $this->assertSame(
-            50000.0,
-            (float) app(WalletService::class)->balance($this->resident),
-            'مبلغِ منفی موجودیِ کیف را عوض کرد.',
-        );
-
-        $this->assertSame(
-            0.0,
-            (float) $this->bill->fresh()->paid_amount,
-            'قبض با مبلغِ منفی پرداخت‌شده به نظر می‌رسد.',
         );
     }
 

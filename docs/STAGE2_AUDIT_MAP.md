@@ -332,34 +332,34 @@
 
 ## ۲‑۱) OWASP Top 10 و API Security Top 10
 
-| #   | بردار                                    | وضعیت                                                          | مرحله                                  |
-| --- | ---------------------------------------- | -------------------------------------------------------------- | -------------------------------------- |
-| 171 | SQL Injection                            | ✅ (۱۲ موردِ SQL خام سنجیده شد، همه امن)                       | R48                                    |
-| 172 | XSS                                      | ✅ (CSP + nonce)                                               | R16                                    |
-| 173 | CSRF                                     | ✅                                                             | R8                                     |
-| 174 | ⭐ SSRF                                  | ✅ هفت نقطه سنجیده شد؛ همه آدرسِ ثابت یا config (R56)          | **R56**                                |
-| 175 | IDOR / BOLA                              | ✅ ۲۴ مسیر با شناسه‌ی همسایه سنجیده شد (R53)                   | **R53**                                |
-| 176 | Broken Authentication                    | 🟡                                                             | R53                                    |
-| 177 | Broken Authorization                     | ✅ حفره‌ی `join-requests` پیدا و رفع شد (R53)                  | R53                                    |
-| 178 | Privilege Escalation                     | ✅ (R54)                                                       | R54                                    |
-| 179 | Mass Assignment                          | ✅ (R54)                                                       | R54                                    |
-| 180 | ⭐ Session Hijacking                     | 🟡 (کوکیِ HttpOnly/Secure/SameSite ✅)                         | R53                                    |
-| 181 | ⭐ Session Fixation                      | 🟡 فراخوانیِ `regenerate` قفل شد؛ رفتار NOT VERIFIED (R53)     | **R53**                                |
-| 182 | Brute Force                              | ✅ (سقفِ نرخ)                                                  | R17                                    |
-| 183 | ⭐ Credential Stuffing                   | ✅ `AuthThrottleTest` (۵ تلاش، هم شماره هم IP)                 | R53                                    |
-| 184 | Rate Limiting                            | ✅                                                             | R17، R48                               |
-| 185 | ⭐ Open Redirect                         | ✅ (`safeRedirect` + تست)                                      | R17                                    |
-| 186 | ⭐ Path Traversal                        | ✅ مسیرِ storage امضا می‌خواهد و آداپتور هم استثنا می‌اندازد   | **R56**                                |
-| 187 | File Upload Vulnerabilities              | ✅ `mimes` محتوا را می‌خواند؛ polyglot مستند و سه‌لایه مهار شد | **R56**                                |
-| 188 | ⭐ Command Injection                     | ✅ صفر فراخوانیِ پوسته، و تستِ ساختاری نگهش می‌دارد            | R56                                    |
-| 189 | Sensitive Data Exposure                  | ✅ M-01 بسته شد                                                | **R55**                                |
-| 190 | Security Misconfiguration                | ✅                                                             | R44                                    |
-| 191 | ⭐ Replay Attack                         | 🟡                                                             | R51                                    |
-| 192 | Race Condition                           | ✅                                                             | `ConcurrencyTest` + `WalletLedgerTest` | **R50** |
-| 193 | ⭐ Cache Poisoning                       | 🟡 همان سطر ۱۳۰                                                | **R60**                                |
-| 194 | ⭐ Webhook Abuse                         | 🟡                                                             | R51                                    |
-| 195 | هیچ داده‌ای از Client قابلِ اعتماد نیست  | ✅ (R54)                                                       | R54                                    |
-| 196 | مخفی‌کردنِ UI هرگز Security Control نیست | ✅ (میان‌افزارِ `feature:` سمتِ سرور)                          | R44                                    |
+| #   | بردار                                    | وضعیت                                                          | مرحله                                                                            |
+| --- | ---------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 171 | SQL Injection                            | ✅ (۱۲ موردِ SQL خام سنجیده شد، همه امن)                       | R48                                                                              |
+| 172 | XSS                                      | ✅ (CSP + nonce)                                               | R16                                                                              |
+| 173 | CSRF                                     | ✅                                                             | R8                                                                               |
+| 174 | ⭐ SSRF                                  | ✅ هفت نقطه سنجیده شد؛ همه آدرسِ ثابت یا config (R56)          | **R56**                                                                          |
+| 175 | IDOR / BOLA                              | ✅ ۲۴ مسیر با شناسه‌ی همسایه سنجیده شد (R53)                   | **R53**                                                                          |
+| 176 | Broken Authentication                    | 🟡                                                             | R53                                                                              |
+| 177 | Broken Authorization                     | ✅ حفره‌ی `join-requests` پیدا و رفع شد (R53)                  | R53                                                                              |
+| 178 | Privilege Escalation                     | ✅ (R54)                                                       | R54                                                                              |
+| 179 | Mass Assignment                          | ✅ (R54)                                                       | R54                                                                              |
+| 180 | ⭐ Session Hijacking                     | 🟡 (کوکیِ HttpOnly/Secure/SameSite ✅)                         | R53                                                                              |
+| 181 | ⭐ Session Fixation                      | 🟡 فراخوانیِ `regenerate` قفل شد؛ رفتار NOT VERIFIED (R53)     | **R53**                                                                          |
+| 182 | Brute Force                              | ✅ (سقفِ نرخ)                                                  | R17                                                                              |
+| 183 | ⭐ Credential Stuffing                   | ✅ `AuthThrottleTest` (۵ تلاش، هم شماره هم IP)                 | R53                                                                              |
+| 184 | Rate Limiting                            | ✅                                                             | R17، R48                                                                         |
+| 185 | ⭐ Open Redirect                         | ✅ (`safeRedirect` + تست)                                      | R17                                                                              |
+| 186 | ⭐ Path Traversal                        | ✅ مسیرِ storage امضا می‌خواهد و آداپتور هم استثنا می‌اندازد   | **R56**                                                                          |
+| 187 | File Upload Vulnerabilities              | ✅ `mimes` محتوا را می‌خواند؛ polyglot مستند و سه‌لایه مهار شد | **R56**                                                                          |
+| 188 | ⭐ Command Injection                     | ✅ صفر فراخوانیِ پوسته، و تستِ ساختاری نگهش می‌دارد            | R56                                                                              |
+| 189 | Sensitive Data Exposure                  | ✅ M-01 بسته شد                                                | **R55**                                                                          |
+| 190 | Security Misconfiguration                | ✅                                                             | R44                                                                              |
+| 191 | ⭐ Replay Attack                         | 🟡                                                             | R51                                                                              |
+| 192 | Race Condition                           | ✅                                                             | `ConcurrencyTest` + «WalletLedgerTest» (حذف‌شده با برداشتنِ کیف پول، ۲۰۲۶-۱۰-۳۱) | **R50** |
+| 193 | ⭐ Cache Poisoning                       | 🟡 همان سطر ۱۳۰                                                | **R60**                                                                          |
+| 194 | ⭐ Webhook Abuse                         | 🟡                                                             | R51                                                                              |
+| 195 | هیچ داده‌ای از Client قابلِ اعتماد نیست  | ✅ (R54)                                                       | R54                                                                              |
+| 196 | مخفی‌کردنِ UI هرگز Security Control نیست | ✅ (میان‌افزارِ `feature:` سمتِ سرور)                          | R44                                                                              |
 
 ## ۲‑۲) بندهای ۲ تا ۱۶ فایل
 

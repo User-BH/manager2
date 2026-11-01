@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BillResource;
 use App\Models\Bill;
+use App\Models\Refund;
 use App\Services\Finance\ResidentDebt;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,17 @@ class MyBillController extends Controller
             'currency' => $user->complex?->currencyLabel() ?? 'تومان',
             // بدهیِ دوره‌های خودش، همان قبض‌های بالا — نه مانده‌ی کلِ واحد با ساکنِ قبلی (۱۰/۱۳)
             'totalDebt' => $debt->total($user),
+            /*
+             * مبلغی که مجتمع باید به خودِ او برگرداند (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف): مازادِ پرداخت یا کاهشِ قبضِ
+             * پرداخت‌شده. فقط طلبِ خودش، در همین مجتمع.
+             */
+            'refundsOwed' => Refund::where('user_id', $user->id)->where('status', Refund::PENDING)->oldest()->get()
+                ->map(fn (Refund $r) => [
+                    'id' => $r->id,
+                    'amount' => (float) $r->amount,
+                    'reasonLabel' => $r->reasonLabel(),
+                    'createdAt' => $r->created_at ? Jalali::date($r->created_at) : null,
+                ])->values(),
         ]);
     }
 

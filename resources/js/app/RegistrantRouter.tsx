@@ -15,7 +15,7 @@ import { ProtectedRoute } from './ProtectedRoute'
  *
  * ─── چرا روترِ جدا و نه پنهان‌کردنِ آیتم‌ها ────────────────────────────────
  * پیش از این، کسی که ثبت‌نام کرده ولی به مجتمعی وصل نبود همان پوسته و همان
- * مسیرهای ساکن را می‌گرفت (قبض‌های من، کیف پول، درخواست‌ها، پیام‌رسان …) و
+ * مسیرهای ساکن را می‌گرفت (قبض‌های من، درخواست‌ها، پیام‌رسان …) و
  * فقط صفحه‌ی `/dashboard` برایش شاخه‌ی دیگری داشت؛ بقیه‌ی صفحه‌ها یا خالی
  * بودند یا نوشتن را رد می‌کردند. خواستِ کارفرما چهار تجربه‌ی مستقل است، نه
  * یک داشبورد که با نقش چیزهایی در آن پنهان شود.
@@ -54,17 +54,11 @@ const RegistrantPurchasePage = lazy(() =>
   })),
 )
 
-/* کیفِ شخصی — همان صفحه‌ی مشترک؛ سرور فقط کیفِ خودِ کاربر را می‌دهد */
-const WalletPage = lazy(() =>
-  import('@/features/wallet/WalletPage').then((m) => ({ default: m.WalletPage })),
-)
-
 const PAGES: Record<(typeof REGISTRANT_NAV)[number]['to'], React.ReactElement> = {
   '/dashboard': <RegistrantDashboardPage />,
   '/notifications': <NotificationsPage />,
   '/profile': <ProfilePage />,
   '/account': <RegistrantPurchasePage />,
-  '/wallet': <WalletPage />,
 }
 
 export function RegistrantRouter() {

@@ -628,29 +628,29 @@ MySQL است.
 
 ### تست‌ها به تفکیکِ حوزه (شمارشِ **متد**، نه ردیفِ داده)
 
-| حوزه                 | فایل                        | متد |
-| -------------------- | --------------------------- | --- |
-| کیفِ پول             | `WalletLedgerTest`          | ۲۰  |
-| تزریق                | `InjectionSurfaceTest`      | ۱۷  |
-| رازها                | `SecretHandlingTest`        | ۱۷  |
-| آشوب                 | `ChaosTest`                 | ۱۷  |
-| سرآیندهای امنیتی     | `SecurityHeadersTest`       | ۱۵  |
-| آپلود                | `UploadSecurityTest`        | ۱۴  |
-| Mass assignment      | `MassAssignmentTest`        | ۱۳  |
-| یکپارچگیِ مالی       | `FinancialIntegrityTest`    | ۱۳  |
-| هم‌زمانی             | `ConcurrencyTest`           | ۱۱  |
-| مجوزها               | `AuthorizationAttackTest`   | ۱۰  |
-| صفحه‌بندی            | `CursorPaginationTest`      | ۹   |
-| نشست                 | `SessionSecurityTest`       | ۷   |
-| جداسازیِ مستأجر      | `TenantIsolationTest`       | ۶   |
-| ارجاعِ بینامجتمعی    | `CrossTenantReferenceTest`  | ۵   |
-| مالیِ خصمانه         | `AdversarialFinanceTest`    | ۵   |
-| ماشینِ حالتِ پرداخت  | `PaymentStateMachineTest`   | ۵   |
-| سیاههٔ endpoint      | `EndpointInventoryTest`     | ۵   |
-| SSRF و آپلود         | `OutboundSurfaceTest`       | ۵   |
-| بردارهای تغییرِ دفتر | `LedgerMutationVectorsTest` | ۳   |
-| پوششِ اسکوپ          | `TenantScopeCoverageTest`   | ۳   |
-| شکلِ پاسخ            | `ResponseShapeTest`         | ۲   |
+| حوزه                 | فایل                                                         | متد |
+| -------------------- | ------------------------------------------------------------ | --- |
+| کیفِ پول             | «WalletLedgerTest» (حذف‌شده با برداشتنِ کیف پول، ۲۰۲۶-۱۰-۳۱) | ۲۰  |
+| تزریق                | `InjectionSurfaceTest`                                       | ۱۷  |
+| رازها                | `SecretHandlingTest`                                         | ۱۷  |
+| آشوب                 | `ChaosTest`                                                  | ۱۷  |
+| سرآیندهای امنیتی     | `SecurityHeadersTest`                                        | ۱۵  |
+| آپلود                | `UploadSecurityTest`                                         | ۱۴  |
+| Mass assignment      | `MassAssignmentTest`                                         | ۱۳  |
+| یکپارچگیِ مالی       | `FinancialIntegrityTest`                                     | ۱۳  |
+| هم‌زمانی             | `ConcurrencyTest`                                            | ۱۱  |
+| مجوزها               | `AuthorizationAttackTest`                                    | ۱۰  |
+| صفحه‌بندی            | `CursorPaginationTest`                                       | ۹   |
+| نشست                 | `SessionSecurityTest`                                        | ۷   |
+| جداسازیِ مستأجر      | `TenantIsolationTest`                                        | ۶   |
+| ارجاعِ بینامجتمعی    | `CrossTenantReferenceTest`                                   | ۵   |
+| مالیِ خصمانه         | `AdversarialFinanceTest`                                     | ۵   |
+| ماشینِ حالتِ پرداخت  | `PaymentStateMachineTest`                                    | ۵   |
+| سیاههٔ endpoint      | `EndpointInventoryTest`                                      | ۵   |
+| SSRF و آپلود         | `OutboundSurfaceTest`                                        | ۵   |
+| بردارهای تغییرِ دفتر | `LedgerMutationVectorsTest`                                  | ۳   |
+| پوششِ اسکوپ          | `TenantScopeCoverageTest`                                    | ۳   |
+| شکلِ پاسخ            | `ResponseShapeTest`                                          | ۲   |
 
 ### پوششِ کد
 
@@ -675,20 +675,20 @@ MySQL است.
 ⚠️ **اینجا باید دو لایه را از هم جدا کرد، وگرنه ادعا بزرگ‌تر از واقعیت
 می‌شود.**
 
-| سناریو           | تستِ یکپارچگی (PHPUnit)                         | تستِ مرورگر (Playwright) |
-| ---------------- | ----------------------------------------------- | ------------------------ |
-| ثبت‌نام          | ✅ `InitialAccountTest` · `PhoneLoginTest`      | ⚠️ فقط اعتبارسنجیِ فرم   |
-| ورود             | ✅ `PhoneLoginTest` (۸ متد)                     | ✅ ورودِ ناموفق + CSRF   |
-| صدورِ قبض        | ✅ `BillingFlowTest`                            | ❌ **ندارد**             |
-| کیفِ پول         | ✅ `WalletLedgerTest` (۲۰ متد)                  | ❌ **ندارد**             |
-| پرداخت           | ✅ `BillingFlowTest` · `AdversarialFinanceTest` | ❌ **ندارد**             |
-| درگاهِ ساختگی    | ✅ `SandboxGatewayTest` (۱۰ متد)                | ❌ **ندارد**             |
-| callback         | ✅ `GatewayCallbackTest` (۷ متد)                | ❌ **ندارد**             |
-| callbackِ تکراری | ✅ `GatewayCallbackTest`                        | ❌ **ندارد**             |
-| تکمیلِ پرداخت    | ✅ `PaymentStateMachineTest`                    | ❌ **ندارد**             |
-| تاریخچهٔ پرداخت  | ✅ `ResponseShapeTest` روی `/payments`          | ❌ **ندارد**             |
-| مجوزها           | ✅ ماتریسِ ۲۵ مسیره                             | ✅ ۴۰۱ برای مهمان        |
-| خروج             | ✅ `AuthController` + تستِ JS                   | ⚠️ غیرمستقیم             |
+| سناریو           | تستِ یکپارچگی (PHPUnit)                                                  | تستِ مرورگر (Playwright) |
+| ---------------- | ------------------------------------------------------------------------ | ------------------------ |
+| ثبت‌نام          | ✅ `InitialAccountTest` · `PhoneLoginTest`                               | ⚠️ فقط اعتبارسنجیِ فرم   |
+| ورود             | ✅ `PhoneLoginTest` (۸ متد)                                              | ✅ ورودِ ناموفق + CSRF   |
+| صدورِ قبض        | ✅ `BillingFlowTest`                                                     | ❌ **ندارد**             |
+| کیفِ پول         | ✅ «WalletLedgerTest» (حذف‌شده با برداشتنِ کیف پول، ۲۰۲۶-۱۰-۳۱) (۲۰ متد) | ❌ **ندارد**             |
+| پرداخت           | ✅ `BillingFlowTest` · `AdversarialFinanceTest`                          | ❌ **ندارد**             |
+| درگاهِ ساختگی    | ✅ `SandboxGatewayTest` (۱۰ متد)                                         | ❌ **ندارد**             |
+| callback         | ✅ `GatewayCallbackTest` (۷ متد)                                         | ❌ **ندارد**             |
+| callbackِ تکراری | ✅ `GatewayCallbackTest`                                                 | ❌ **ندارد**             |
+| تکمیلِ پرداخت    | ✅ `PaymentStateMachineTest`                                             | ❌ **ندارد**             |
+| تاریخچهٔ پرداخت  | ✅ `ResponseShapeTest` روی `/payments`                                   | ❌ **ندارد**             |
+| مجوزها           | ✅ ماتریسِ ۲۵ مسیره                                                      | ✅ ۴۰۱ برای مهمان        |
+| خروج             | ✅ `AuthController` + تستِ JS                                            | ⚠️ غیرمستقیم             |
 
 🔴 **شکافِ صادقانه:** سفرِ مالی **در لایهٔ یکپارچگی کامل پوشش دارد**، ولی
 **هیچ تستِ مرورگری از ثبت‌نام تا تاریخچهٔ پرداخت وجود ندارد**. دو فایلِ

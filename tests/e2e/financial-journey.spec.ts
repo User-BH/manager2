@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
  *
  * ─── 🔴 شکافی که ممیزیِ تجمیعی ثبت کرد ─────────────────────────────────────
  * منطقِ مالی در PHPUnit عمیق سنجیده می‌شود: `BillingFlowTest`،
- * `GatewayCallbackTest`، `AdversarialFinanceTest`، `WalletLedgerTest`.
+ * `GatewayCallbackTest`، `AdversarialFinanceTest`، `RefundLedgerTest`.
  *
  * ⚠️ ولی **هیچ تستی کلِ مسیر را در یک مرورگر طی نمی‌کرد**. یعنی چسبِ بینِ
  * گام‌ها — ریدایرکتِ درگاه، کوکیِ نشست پس از بازگشت، خواندنِ پارامترِ
@@ -95,7 +95,7 @@ async function signIn(
  *
  * ⚠️ چرا: هر ورود یک درخواستِ `/api/login` است و همه‌ی ورودهای E2E از یک IP (`127.0.0.1`) می‌آیند؛ سقفِ ۲۰ ورود در
  * دقیقه برای هر IP (`AppServiceProvider`، کنترلِ امنیتیِ واقعی که دست نمی‌خورد) در CI ِ `45347ff` روی فایرفاکس پر شد و
- * «پرداخت از کیف» دو بار ۴۲۹ گرفت. ورود خودش را آزمونِ اول ثابت می‌کند و آزمونِ خروج با نشستِ تازه‌ی خودش؛ بقیه همان
+ * «پرداخت از کیف» (آزمونی که با برداشتنِ کیف رفت) دو بار ۴۲۹ گرفت. ورود خودش را آزمونِ اول ثابت می‌کند و آزمونِ خروج با نشستِ تازه‌ی خودش؛ بقیه همان
  * نشست را دوباره به کار می‌برند — اگر سرور آن را نشناسد (`/api/v1/me` تهی)، ورودِ تازه.
  */
 const sessions = new Map<
@@ -182,7 +182,7 @@ test.describe('سفرِ مالی', () => {
 
     /*
      * ⚠️ «پرداخت» یک‌مرحله‌ای نیست: اول صفحهٔ **انتخابِ روش** می‌آید
-     * (کیفِ پول / درگاه / رسید). این را هم خودِ اجرا نشان داد؛ نسخهٔ اول
+     * (درگاه / رسید؛ کیفِ پول ۲۰۲۶-۱۰-۳۱ برداشته شد). این را هم خودِ اجرا نشان داد؛ نسخهٔ اول
      * انتظار داشت مستقیم به درگاه برود و روی `/pay/7` معطل ماند.
      */
     await page.waitForURL(/\/pay\/\d+/, { timeout: 15_000 })
@@ -262,13 +262,10 @@ test.describe('سفرِ مالی', () => {
   })
 
   /**
-   * پرداخت از کیفِ پول (مرحلهٔ ۵ · فاز ۸ · بندِ ۶۴: Wallet).
-   *
-   * ⚠️ کیف فقط از اضافه‌پرداخت یا اصلاحِ مدیر پر می‌شود؛ پس `E2eSeeder`
-   * پیش‌تر اعتبار گذاشته است. بی‌آن، کارتِ کیف اصلاً رسم نمی‌شود و تست با
-   * پیامِ روشن قرمز می‌شود — نه سبزِ بی‌معنا.
+   * کیفِ پول از ۲۰۲۶-۱۰-۳۱ برای همه برداشته شد (تصمیمِ کارفرما): صفحه‌ی پرداخت فقط درگاه و رسید دارد و مسیرِ کیف
+   * در سرور هم بسته است — نه فقط پنهان در رابط. طلبِ ساکن «بازپرداختِ معوق» است (`RefundLedgerTest`).
    */
-  test('قبض از کیفِ پول پرداخت می‌شود', async ({ page }, testInfo) => {
+  test('پرداخت راهِ کیفِ پول ندارد', async ({ page }, testInfo) => {
     const login = await signedIn(page, testInfo.project.name)
     expect(login.status, `ورود ناموفق: ${login.body}`).toBe(200)
 
@@ -280,37 +277,23 @@ test.describe('سفرِ مالی', () => {
       const body = (await res.json()) as { data: { id: number; remaining: number }[] }
       return body.data.find((bill) => bill.remaining > 0)?.id ?? null
     })
-
     expect(
       unpaid,
-      'قبضِ پرداخت‌نشده‌ای برای کیف نماند؛ DemoSeeder دو قبض برای هر مالک می‌سازد.',
+      'قبضِ پرداخت‌نشده‌ای نماند؛ DemoSeeder دو قبض برای هر مالک می‌سازد.',
     ).not.toBeNull()
 
     await page.goto(`/pay/${unpaid}`)
+    await expect(page.getByRole('button', { name: /انتقال به درگاه بانکی/ })).toBeVisible()
+    await expect(page.locator('main').getByText(/کیف/)).toHaveCount(0)
 
-    await expect(
-      page.getByText(/موجودی کیف پول شما/),
-      'کیف خالی است؛ E2eSeeder اجرا نشده.',
-    ).toBeVisible()
-
-    // دکمه مبلغ را با رقمِ فارسی نشان می‌دهد: «پرداخت ۲۵۰٬۰۰۰»
-    await page.getByRole('button', { name: /^پرداخت\s+[۰-۹]/ }).click()
-
-    // 🔴 ادعای اصلی از خودِ سرور: مانده‌ی قبض صفر شد
-    await expect
-      .poll(
-        () =>
-          page.evaluate(async (id) => {
-            const res = await fetch('/api/v1/my-bills', {
-              credentials: 'include',
-              headers: { Accept: 'application/json' },
-            })
-            const body = (await res.json()) as { data: { id: number; remaining: number }[] }
-            return body.data.find((bill) => bill.id === id)?.remaining ?? -1
-          }, unpaid),
-        { timeout: 15_000 },
-      )
-      .toBe(0)
+    const wallet = await page.evaluate(async () => {
+      const res = await fetch('/api/v1/wallet', {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      })
+      return res.status
+    })
+    expect(wallet).toBe(404)
   })
 
   test('پس از خروج، مسیرِ مالی دیگر باز نمی‌شود', async ({ page }, testInfo) => {

@@ -101,29 +101,21 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
       'اعلان‌ها',
       'پروفایل',
       'حساب و اشتراک',
-      'کیف پول',
     ])
     await expect(page.locator('aside').filter({ has: menu })).toHaveCount(1)
     await expect(page.locator('a[href="/my-bills"]')).toHaveCount(0)
 
-    /*
-     * کیف مالِ حساب است (مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶): حسابِ اولیه هم — مثلاً
-     * ساکنِ رفته — از همین داشبورد به کیفِ خودش می‌رسد.
-     */
-    await menu.getByRole('link', { name: 'کیف پول' }).click()
-    await expect(page).toHaveURL(/\/wallet$/)
-    await expect(page.getByRole('heading', { name: 'کیف پول', level: 1 })).toBeVisible()
-    // یک کیفِ شخصی با مانده‌ی صفر و دفترِ خالی — نه «کیفِ نداشته»
-    await expect(page.getByRole('button', { name: /کیفِ پولِ شخصی/ })).toBeVisible()
-    await expect(page.getByText('هنوز تراکنشی ثبت نشده است.')).toBeVisible()
-    await page.goto('/dashboard')
+    // کیفِ پول از ۲۰۲۶-۱۰-۳۱ برای همه برداشته شد: نه در منو، نه با آدرسِ مستقیم
+    await expect(page.locator('a[href="/wallet"]')).toHaveCount(0)
+    await page.goto('/wallet')
+    await expect(page).toHaveURL(/\/dashboard$/)
 
-    // گوشیِ باریک: همان کشوی منوی بقیه‌ی داشبوردها، هر پنج مقصد دیده‌شدنی و بی سرریزِ افقی (۲۰۲۶-۱۰-۲۹، بندِ ۷)
+    // گوشیِ باریک: همان کشوی منوی بقیه‌ی داشبوردها، هر چهار مقصد دیده‌شدنی و بی سرریزِ افقی (۲۰۲۶-۱۰-۲۹، بندِ ۷)
     for (const width of [320, 360, 430]) {
       await page.setViewportSize({ width, height: 800 })
       await page.getByRole('button', { name: 'باز کردن منو' }).click()
       const drawer = page.getByRole('dialog', { name: 'منوی اصلی' })
-      for (const label of ['داشبورد', 'اعلان‌ها', 'پروفایل', 'حساب و اشتراک', 'کیف پول'])
+      for (const label of ['داشبورد', 'اعلان‌ها', 'پروفایل', 'حساب و اشتراک'])
         await expect(drawer.getByRole('link', { name: label })).toBeInViewport()
       await page.keyboard.press('Escape')
       await expect(drawer).toBeHidden()

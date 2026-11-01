@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
  *
  * ─── 🔴 نقصی که این مرحله پیدا کرد ─────────────────────────────────────────
  * `public/sw.js` **همه‌ی** مسیرهای `/api/` را با `networkFirst` کش می‌کرد.
- * یعنی موجودیِ کیفِ پول، فهرستِ قبض‌ها، پیام‌های ساکن، پروفایلش — و
+ * یعنی بازپرداخت‌های معوق، فهرستِ قبض‌ها، پیام‌های ساکن، پروفایلش — و
  * `/api/v1/payments/{id}/receipt`، یعنی **تصویرِ رسیدِ بانکی** — روی دیسکِ
  * دستگاه نوشته می‌شدند.
  *
@@ -99,7 +99,7 @@ describe('منعِ پیش‌فرض برای مسیرهای API', () => {
     '/api/v1/me',
     '/api/v1/csrf-token',
     '/api/v1/my-bills',
-    '/api/v1/wallet',
+    '/api/v1/refunds',
     '/api/v1/payments',
     '/api/v1/payments/12/receipt',
     '/api/v1/messenger/5/attachment',

@@ -133,15 +133,6 @@ class PhaseRegressionMapTest extends TestCase
             'مبلغ از کلاینت پذیرفته نمی‌شود' => [
                 'AdversarialFinanceTest', 'test_a_client_supplied_amount_cannot_change_what_is_owed', '۸',
             ],
-            'سندِ معکوس کار می‌کند' => [
-                'AdversarialFinanceTest', 'test_a_mistake_is_corrected_by_a_reversing_entry', '۸',
-            ],
-            'واریزِ هم‌زمان گم نمی‌شود' => [
-                'AdversarialFinanceTest', 'test_two_credits_never_lose_one_of_them', '۸',
-            ],
-            'پرداختِ دوباره پول دوباره نمی‌برد' => [
-                'AdversarialFinanceTest', 'test_paying_the_same_bill_twice_from_the_wallet_takes_the_money_once', '۸',
-            ],
 
             /* ── فاز ۹: دروازهٔ نهایی ────────────────────────────────────── */
             'سندِ نهایی هر ۲۴ بخش را دارد' => [
@@ -270,14 +261,8 @@ class PhaseRegressionMapTest extends TestCase
             ],
 
             /* ── مرحلهٔ ۵، فاز ۸: سفرهای مرورگر و سازگاری ──────────────────── */
-            'پیش‌شرطِ کیفِ آزمونِ سرتاسری روی محصول اجرا نمی‌شود' => [
+            'پیش‌شرطِ آزمونِ سرتاسری روی محصول اجرا نمی‌شود' => [
                 'E2eSeederTest', 'test_it_refuses_to_run_in_production', '۵',
-            ],
-            'اجرای دوباره‌ی پیش‌شرطِ کیف اعتبار را دوبرابر نمی‌کند' => [
-                'E2eSeederTest', 'test_running_it_again_does_not_double_the_credit', '۵',
-            ],
-            'مالک‌های پیش‌شرطِ کیف همان مالک‌های سفرِ مرورگرند' => [
-                'E2eSeederTest', 'test_the_owners_match_the_browser_journey', '۵',
             ],
 
             /* ── مرحلهٔ ۵، فاز ۱۰: چرخه‌ی نشست ─────────────────────────────── */
@@ -765,15 +750,6 @@ class PhaseRegressionMapTest extends TestCase
             '🔴 ساکنِ تازه قبض و پرداختِ ساکنِ قبلی را نمی‌بیند' => [
                 'MembershipLifecycleTest', 'test_the_next_tenant_does_not_see_the_previous_tenants_bills', '۹',
             ],
-            '🔴 کیف مالِ حساب است: ساکنِ تازه کیفِ ساکنِ قبلی را نه می‌بیند نه خرج می‌کند' => [
-                'WalletOwnershipTest', 'test_the_next_tenant_can_neither_see_nor_spend_the_previous_tenants_wallet', '۹',
-            ],
-            '🔴 پایانِ عضویت مانده و دسترسیِ کیفِ شخص را دست نمی‌زند' => [
-                'WalletOwnershipTest', 'test_ending_membership_keeps_the_balance_and_the_access', '۹',
-            ],
-            '🔴 برداشتِ هم‌زمانِ کیف در چند پردازه: نه منفی، نه ناسازگار با دفتر' => [
-                'WalletConcurrencyTest', 'test_concurrent_debits_never_overdraw_or_desync_the_ledger', '۹',
-            ],
             '🔴 پذیرشِ هم‌زمانِ یک دعوت در چند پردازه: یک عضویت' => [
                 'InvitationConcurrencyTest', 'test_one_invitation_accepted_concurrently_makes_one_membership', '۹',
             ],
@@ -801,7 +777,8 @@ class PhaseRegressionMapTest extends TestCase
                 'MessengerHistoryPolicyTest', 'test_a_unit_group_shows_only_messages_from_the_new_residents_tenure', '۹',
             ],
             '🔴 بازگشتِ بخشیِ قبض از تازه‌ترین پرداخت‌کننده و تا سقفِ سهمش' => [
-                'WalletOwnershipTest', 'test_a_partial_refund_goes_to_the_latest_payer_first_and_never_beyond_their_share', '۹',
+                // ۲۰۲۶-۱۰-۳۱: همان قاعده، بازپرداختِ معوق به‌جای کیف
+                'RefundLedgerTest', 'test_a_bill_reduction_is_owed_to_the_people_who_paid_it', '۹',
             ],
             '🔴 توکنِ دعوت نه در لاگ، نه در حسابرسی، نه در گزارشِ خطا' => [
                 'SecureInvitationTest', 'test_the_token_never_reaches_logs_audit_or_error_reports', '۹',
@@ -824,27 +801,6 @@ class PhaseRegressionMapTest extends TestCase
             ],
             '🔴 مدیر مسیرهای ادمینِ کل را نمی‌زند' => [
                 'MembershipLifecycleTest', 'test_a_manager_cannot_use_super_admin_routes', '۹',
-            ],
-            '🔴 یک کیف برای هر حساب: یک مانده در هر زمینه‌ی مجتمع' => [
-                'WalletOwnershipTest', 'test_one_account_sees_one_balance_in_every_complex_context', '۹',
-            ],
-            '🔴 پس از پیوستن به مجتمعِ دیگر همان کیف قبضِ مجاز را می‌پردازد' => [
-                'WalletOwnershipTest', 'test_after_joining_another_complex_the_same_wallet_pays_its_bills', '۹',
-            ],
-            '🔴 هیچ شناسه‌ای از کلاینت کیفِ کسِ دیگری را باز نمی‌کند؛ مدیر مانده‌ی شخصی نمی‌بیند' => [
-                'WalletOwnershipTest', 'test_no_identifier_from_the_client_opens_someone_elses_wallet', '۹',
-            ],
-            'مدیر فقط گردشِ عضو در همین مجتمع را می‌بیند' => [
-                'WalletOwnershipTest', 'test_a_manager_sees_only_this_complexes_rows_of_a_member', '۹',
-            ],
-            '🔴 پرداختِ تکراری با یک کلید یک برداشت است' => [
-                'WalletOwnershipTest', 'test_a_repeated_payment_with_the_same_key_is_recorded_once', '۹',
-            ],
-            '🔴 تکرارِ هم‌زمانِ یک پرداخت در چند پردازه یک برداشت است' => [
-                'WalletConcurrencyTest', 'test_concurrent_repeats_of_one_payment_debit_once', '۹',
-            ],
-            'مهاجرتِ یک‌کیفی هیچ ردیفی را عوض نمی‌کند' => [
-                'WalletOwnershipTest', 'test_the_single_wallet_migration_keeps_every_row_and_the_total', '۹',
             ],
             '🔴 تغییرِ شماره با کدِ تازه؛ دستگاه‌ها باطل' => [
                 'PhoneChangeTest', 'test_the_owner_changes_their_phone_with_a_fresh_code', '۹',
@@ -1260,9 +1216,6 @@ class PhaseRegressionMapTest extends TestCase
             ],
             '🔴 هرسِ فایل‌های یتیم تصویرِ بلاگ را پاک نمی‌کند' => [
                 'BlogImporterTest', 'test_pruning_orphan_uploads_keeps_every_blog_image', '۷',
-            ],
-            '🔴 منبعِ کیفِ پول برچسبِ فارسی دارد' => [
-                'WalletLedgerTest', 'test_every_wallet_source_has_a_persian_label', '۷',
             ],
             // «چند نکته» (پس از مرحلهٔ ۱۰) — بندهای ۲ تا ۷؛ گزارش: docs/FEW_POINTS_VERIFICATION.md
             '«چند نکته» ۲: آیکونِ نصب بی صفحه‌ی سفید، maskable داخلِ ناحیه‌ی امن' => [
@@ -1691,7 +1644,6 @@ class PhaseRegressionMapTest extends TestCase
             // اصلاحاتِ پس از ۹/۶: تلاشِ دومِ E2E شکستِ اول را پنهان نمی‌کند
             'e2eEvidence' => ['۹/۶', 'تستی که فقط در تلاشِ دوم سبز شد کارِ CI را قرمز می‌کند'],
             // مرحلهٔ ۹: یک قصد = یک کلیدِ تکرار؛ تغییرِ شماره فقط شماره و کد می‌فرستد
-            'walletPayment' => ['۹', 'پس از قطعیِ شبکه، تلاشِ دوباره همان کلید را می‌فرستد'],
             'phoneChange' => ['۹', 'شماره‌ی تازه و سپس کد می‌رود'],
             // مرحلهٔ ۱۰ · فاز ۴: تعویضِ مجتمع — سرور اول، بعد کش، تب‌ها و ناوبریِ کامل؛ کشِ وابسته به زمینه
             'accountContext' => ['۱۰/۴', 'همان کلید در دو مجتمع دو ورودیِ جدا است'],

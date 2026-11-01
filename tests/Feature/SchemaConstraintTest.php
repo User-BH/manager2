@@ -10,12 +10,11 @@ use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\Payment;
 use App\Models\PaymentAllocation;
+use App\Models\Refund;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\WalletTransaction;
 use App\Services\Account\PublicJoinLink;
 use App\Services\Charge\BillGenerator;
-use App\Services\Wallet\WalletService;
 use App\Support\Jalali;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -349,10 +348,10 @@ class SchemaConstraintTest extends TestCase
      * ثبتش می‌کرد نه برش می‌گرداند — **همان دسته‌ی گم‌شدنِ پولِ R51، از
      * راهی دیگر**.
      *
-     * حالا مابه‌التفاوت به کیف می‌رود. این تست هم ناوردایی را نگه می‌دارد و
+     * حالا مابه‌التفاوت بازپرداختِ معوقِ پرداخت‌کننده است (۲۰۲۶-۱۰-۳۱؛ پیش از آن کیف). این تست هم ناوردایی را نگه می‌دارد و
      * هم دلیلِ نبودنِ آن قید در دیتابیس را مستند می‌کند.
      */
-    public function test_regenerating_a_bill_downward_credits_the_wallet(): void
+    public function test_regenerating_a_bill_downward_owes_the_payer_a_refund(): void
     {
         $bill = Bill::create([
             'complex_id' => $this->complex->id,
@@ -366,8 +365,7 @@ class SchemaConstraintTest extends TestCase
         ]);
 
         /*
-         * مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶: پولِ پرداخت‌شده صاحب دارد — همان کسی که
-         * پرداخت کرد — و بازگشت به کیفِ **او** می‌رود، نه به «کیفِ واحد».
+         * پولِ پرداخت‌شده صاحب دارد — همان کسی که پرداخت کرد — و بازگشت طلبِ **او** است، نه ساکنِ امروزِ واحد.
          */
         $payer = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Owner]);
         $payment = Payment::withoutGlobalScopes()->create([
@@ -382,12 +380,13 @@ class SchemaConstraintTest extends TestCase
         app(BillGenerator::class)->generate($this->complex, Jalali::currentPeriod());
 
         $fresh = $bill->fresh();
-        $wallet = app(WalletService::class)->balance($payer);
+        $owed = (float) Refund::withoutGlobalScopes()->where('user_id', $payer->id)->where('reason', Refund::REASON_BILL_REDUCTION)->sum('amount');
 
-        // ⚠️ ناوردایی: هر ریالی که پرداخت شده یا روی قبض است یا در کیف
+        // ⚠️ ناوردایی: هر ریالی که پرداخت شده یا روی قبض است یا بازپرداختِ معوق
+        $this->assertGreaterThan(0, $owed, 'کاهشِ قبض بازپرداختی ثبت نکرد.');
         $this->assertEqualsWithDelta(
             100000,
-            (float) $fresh->paid_amount + $wallet,
+            (float) $fresh->paid_amount + $owed,
             0.01,
             'پولِ پرداخت‌شده پس از کاهشِ قبض گم شد.',
         );
@@ -414,7 +413,7 @@ class SchemaConstraintTest extends TestCase
 
         app(BillGenerator::class)->generate($this->complex, Jalali::currentPeriod());
 
-        $this->assertSame(0, WalletTransaction::withoutGlobalScopes()->where('complex_id', $this->complex->id)->count());
+        $this->assertSame(0, Refund::withoutGlobalScopes()->where('complex_id', $this->complex->id)->count());
     }
 
     // ─────────────────────────────────────────────────────────────────────

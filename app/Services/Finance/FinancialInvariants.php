@@ -2,6 +2,7 @@
 
 namespace App\Services\Finance;
 
+use App\Models\Refund;
 use App\Models\Unit;
 use App\Models\WalletTransaction;
 use Illuminate\Support\Facades\DB;
@@ -13,11 +14,12 @@ use Illuminate\Support\Facades\DB;
  * بدهی را **قبض** تعریف می‌کند (`total_amount`) و پرداخت را **دفتر**:
  *
  *     bills.paid_amount = Σ payment_allocations(قبض)
- *                       + Σ wallet_transactions(قبض، برداشت، پرداختِ قبض)
- *                       − Σ wallet_transactions(قبض، واریز، بازگشت از کاهشِ قبض)
+ *                       + Σ wallet_transactions(قبض، برداشت، پرداختِ قبض)          ← کیفِ پیش از ۲۰۲۶-۱۰-۳۱
+ *                       − Σ wallet_transactions(قبض، واریز، بازگشت از کاهشِ قبض)   ← همان
+ *                       − Σ refunds(قبض، کاهشِ قبض)
  *
  * و `units.balance` فقط کشِ آن است: `Σ (total_amount − paid_amount)` ِ قبض‌های واحد. همان فرمولی که
- * `WalletService::refundBillOverpayment` برای سهمِ هر پرداخت‌کننده به کار می‌برد.
+ * `RefundLedger::oweBillReduction` برای سهمِ هر پرداخت‌کننده به کار می‌برد.
  *
  * این کلاس فقط می‌سنجد. ترمیم فقط برای کش است (`repairUnitBalances`)؛ ناهمخوانیِ قبض با دفتر یعنی پولی که
  * ردش گم شده و تصمیمِ انسان می‌خواهد، پس هرگز خودکار «درست» نمی‌شود.
@@ -86,15 +88,24 @@ final class FinancialInvariants
             )
             ->pluck('total', 'bill_id');
 
+        // بازگشتِ کاهشِ قبض از `paid_amount` کم شده و طلبِ پرداخت‌کننده است (چه بازپرداخت شده باشد چه نه)
+        $refunded = DB::table('refunds')
+            ->whereNotNull('bill_id')
+            ->where('reason', Refund::REASON_BILL_REDUCTION)
+            ->groupBy('bill_id')
+            ->selectRaw('bill_id, SUM(amount) as total')
+            ->pluck('total', 'bill_id');
+
         $drift = [];
 
         DB::table('bills')
             ->when($complexId, fn ($q) => $q->where('complex_id', $complexId))
             ->select('id', 'complex_id', 'paid_amount')
             ->orderBy('id')
-            ->chunk(1000, function ($bills) use ($allocated, $wallet, &$drift): void {
+            ->chunk(1000, function ($bills) use ($allocated, $wallet, $refunded, &$drift): void {
                 foreach ($bills as $bill) {
-                    $ledger = (float) ($allocated[$bill->id] ?? 0) + (float) ($wallet[$bill->id] ?? 0);
+                    $ledger = (float) ($allocated[$bill->id] ?? 0) + (float) ($wallet[$bill->id] ?? 0)
+                        - (float) ($refunded[$bill->id] ?? 0);
 
                     if (abs($ledger - (float) $bill->paid_amount) > self::TOLERANCE) {
                         $drift[] = [

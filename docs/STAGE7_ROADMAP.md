@@ -628,7 +628,7 @@ HTML ِ سرور را در `main` می‌نشاند — همان HTML که با�
 کهنگی دارد)، `AuthorizationAttackTest` یک مسیرِ عمومیِ نام‌دار، و `fontSubset`
 حالا متنِ `.md` را هم می‌خواند. **خرابکاری ۱۹ از ۱۹.**
 
-**تست:** `BlogApiTest` (۱۷)، `BlogImporterTest` (۹)، `WalletLedgerTest` (+۲)،
+**تست:** `BlogApiTest` (۱۷)، `BlogImporterTest` (۹)، «WalletLedgerTest» (حذف‌شده با برداشتنِ کیف پول، ۲۰۲۶-۱۰-۳۱) (+۲)،
 `blogNavigation.test.ts` (۱۵)، `blog-navigation.spec.ts` (۷ × موتورها).
 
 | مجموعه       | این ماشین                                                                                                                                                     | CI (`735a152`، اجرای `37152555917`) |

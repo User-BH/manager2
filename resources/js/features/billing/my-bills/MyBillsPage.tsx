@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Receipt, Wallet, FileDown, CreditCard, ChevronLeft, Loader2 } from 'lucide-react'
+import { Receipt, Wallet, FileDown, CreditCard, ChevronLeft, Loader2, Undo2 } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { StatCard } from '@/shared/ui/StatCard'
 import { Modal } from '@/shared/ui/Modal'
@@ -50,6 +50,8 @@ interface MyBillsResponse {
   meta: { currentPage: number; lastPage: number; total: number }
   currency: string
   totalDebt: number
+  /** مبلغی که مجتمع باید به خودِ کاربر برگرداند (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف) */
+  refundsOwed?: { id: number; amount: number; reasonLabel: string; createdAt: string | null }[]
 }
 
 const STATUS_COLOR: Record<BillStatus, string> = {
@@ -169,6 +171,29 @@ export function MyBillsPage() {
               delay={0.05}
             />
           </div>
+
+          {(data.refundsOwed ?? []).length > 0 && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] leading-6"
+              style={{
+                borderColor: 'var(--state-info)',
+                backgroundColor: 'color-mix(in srgb, var(--state-info) 10%, transparent)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <Undo2 size={16} className="mt-1 shrink-0" style={{ color: 'var(--state-info)' }} />
+              <span>
+                مجتمع باید{' '}
+                <b className="tabular-nums">
+                  {formatMoney((data.refundsOwed ?? []).reduce((sum, r) => sum + r.amount, 0))}{' '}
+                  {data.currency}
+                </b>{' '}
+                به شما برگرداند ({(data.refundsOwed ?? []).map((r) => r.reasonLabel).join('، ')}).
+                مدیرِ مجتمع آن را به کارتتان واریز و ثبت می‌کند.
+              </span>
+            </div>
+          )}
 
           {data.data.length === 0 ? (
             <Card delay={0.1}>

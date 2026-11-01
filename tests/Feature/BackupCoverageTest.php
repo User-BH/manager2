@@ -6,19 +6,18 @@ use App\Models\Backup;
 use App\Models\Complex;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\WalletTransaction;
 use App\Services\Backup\BackupBuilder;
 use App\Services\Backup\BackupCipher;
 use App\Services\Backup\BackupManifest;
 use App\Services\Backup\FileArchive;
 use App\Services\Backup\OffsiteTarget;
-use App\Services\Wallet\WalletService;
 use App\Support\PrivateFiles;
 use Cron\CronExpression;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\LegacyWallet;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -39,6 +38,7 @@ use ZipArchive;
  */
 class BackupCoverageTest extends TestCase
 {
+    use LegacyWallet;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -129,9 +129,9 @@ class BackupCoverageTest extends TestCase
         [$complex, $unit] = $this->seedComplex();
         $owner = User::withoutGlobalScopes()->where('complex_id', $complex->id)->firstOrFail();
 
-        app(WalletService::class)->credit($owner, $unit, 250000, WalletTransaction::SOURCE_ADJUSTMENT);
+        $this->legacyWalletCredit($owner, $unit, 250000);
 
-        $balanceBefore = app(WalletService::class)->balance($owner);
+        $balanceBefore = $this->legacyWalletBalance($owner);
         $this->assertSame(250000.0, $balanceBefore, 'مقدمه‌ی تست درست ساخته نشد.');
 
         $snapshot = $this->buildSnapshot();

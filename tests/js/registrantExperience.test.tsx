@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRouter } from '@/app/AppRouter'
 import { REGISTRANT_NAV } from '@/features/registrant/navigation'
 import { useAuthStore } from '@/shared/stores/authStore'
@@ -86,6 +86,21 @@ function renderAt(path: string) {
  * زیرِ بارِ hook ِ pre-commit همان تست با ۵ ثانیه پیاپی می‌افتاد.
  */
 describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeout: 20_000 }, () => {
+  /*
+   * ⚠️ ۲۰۲۶-۱۱-۰۱: زیرِ بارِ hook ِ pre-commit (import ِ کلِ مجموعه ~۳۰۰ ثانیه) تستِ اول ۸ ثانیه روی اسپینرِ
+   * Suspense ماند — یعنی زمانِ تبدیلِ سردِ ماژول‌های تنبل، نه رفتارِ تجربه. پس همان ماژول‌ها پیش از تست‌ها گرم
+   * می‌شوند؛ هیچ انتظاری عوض نشد و هر تست همچنان از مسیرِ واقعیِ lazy ِ روتر می‌گذرد.
+   */
+  beforeAll(async () => {
+    await Promise.all([
+      import('@/app/RegistrantRouter'),
+      import('@/features/registrant/RegistrantDashboardPage'),
+      import('@/features/notifications/NotificationsPage'),
+      import('@/features/profile/ProfilePage'),
+      import('@/features/registrant/RegistrantPurchasePage'),
+    ])
+  }, 60_000)
+
   beforeEach(() => {
     currentPath = ''
   })
@@ -103,27 +118,31 @@ describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeo
     expect([...menu.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(
       REGISTRANT_NAV.map((item) => item.to),
     )
-    // هیچ مقصدِ ساکن یا مدیر در صفحه نیست — کیفِ پول از مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶
-    // مالِ همین حالت هم هست (کیف مالِ حسابِ شخص است، نه عضویت)
-    for (const path of ['/my-bills', '/requests', '/messenger', '/units']) {
+    // هیچ مقصدِ ساکن یا مدیر در صفحه نیست؛ کیفِ پول از ۲۰۲۶-۱۰-۳۱ برای همه برداشته شد
+    for (const path of ['/my-bills', '/requests', '/messenger', '/units', '/wallet']) {
       expect(container.querySelector(`a[href="${path}"]`), path).toBeNull()
     }
   })
 
-  it.each(['/my-bills', '/requests', '/messenger', '/units', '/system/feedback', '/چیزی'])(
-    '%s مالِ این حالت نیست و به داشبوردِ خودش برمی‌گردد',
-    async (path) => {
-      useAuthStore.setState({ user: user('initial'), isLoading: false })
-      renderAt(path)
+  it.each([
+    '/my-bills',
+    '/requests',
+    '/messenger',
+    '/units',
+    '/wallet',
+    '/system/feedback',
+    '/چیزی',
+  ])('%s مالِ این حالت نیست و به داشبوردِ خودش برمی‌گردد', async (path) => {
+    useAuthStore.setState({ user: user('initial'), isLoading: false })
+    renderAt(path)
 
-      await waitFor(() => expect(currentPath).toBe('/dashboard'), SLOW)
-      expect(
-        await screen.findByText('ثبت‌نام شما کامل است؛ هنوز عضو هیچ مجتمعی نیستید', {}, SLOW),
-      ).toBeInTheDocument()
-    },
-  )
+    await waitFor(() => expect(currentPath).toBe('/dashboard'), SLOW)
+    expect(
+      await screen.findByText('ثبت‌نام شما کامل است؛ هنوز عضو هیچ مجتمعی نیستید', {}, SLOW),
+    ).toBeInTheDocument()
+  })
 
-  it('هر پنج مقصدِ منو (با کیفِ شخصی) در همین تجربه باز می‌شوند', async () => {
+  it('هر چهار مقصدِ منو در همین تجربه باز می‌شوند', async () => {
     useAuthStore.setState({ user: user('initial'), isLoading: false })
 
     for (const { to } of REGISTRANT_NAV) {

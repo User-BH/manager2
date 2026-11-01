@@ -661,9 +661,10 @@ class AssistantTest extends TestCase
         $this->assertSame('unsupported', $unsupported['status']);
         $this->assertNotEmpty($unsupported['options']);
 
-        $ambiguous = $this->ask($this->sara, $this->aftab, 'موجودی');
+        // «موجودی» از ۲۰۲۶-۱۰-۳۱ (برداشتنِ کیف) فقط صندوق است؛ «کیست» میانِ مدیران و ساکنانِ واحد مبهم می‌ماند
+        $ambiguous = $this->ask($this->sara, $this->aftab, 'کیست');
         $this->assertSame('clarify', $ambiguous['status']);
-        $this->assertEqualsCanonicalizing(['صندوقِ مجتمع', 'کیفِ پول'], $ambiguous['options']);
+        $this->assertEqualsCanonicalizing(['مدیرانِ مجتمع', 'مالک و مستأجرِ واحد'], $ambiguous['options']);
     }
 
     /* ── کمکی ───────────────────────────────────────────────────────────────────── */

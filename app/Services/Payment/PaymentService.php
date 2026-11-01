@@ -11,20 +11,15 @@ use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\WalletTransaction;
-use App\Services\Wallet\WalletService;
 use Illuminate\Support\Facades\DB;
 
 class PaymentService
 {
     /**
-     * مازادِ پرداختی که در تخصیص جا نشد، تا **پس از** تراکنش به کیف برود.
+     * مازادِ پرداختی که در تخصیص جا نشد، تا **پس از** تراکنش بازپرداختِ معوق ثبت شود (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف).
      *
-     * ⚠️ عمداً بیرون از تراکنشِ تخصیص ثبت می‌شود. `WalletService` روی
-     * `Unit` قفل می‌گیرد و تخصیص روی `Bill`؛ نوشتنش داخلِ همان تراکنش
-     * زنجیره‌ی `Payment → Bill → Unit` می‌ساخت که با `Unit → Bill` در
-     * `WalletService::payBill` **چرخهٔ بن‌بست** درست می‌کرد. تستِ
-     * ترتیبِ قفل در `ConcurrencyTest` دقیقاً همین را می‌گیرد.
+     * ⚠️ عمداً بیرون از تراکنشِ تخصیص: تراکنشِ پرقفلِ تسویه کوتاه بماند (همان دلیلی که برای کیف بود — آن زمان
+     * `Unit → Bill` ِ `WalletService::payBill` با `Payment → Bill` ِ این‌جا چرخه‌ی بن‌بست می‌ساخت).
      *
      * @var array{unit_id: int, amount: float}|null
      */
@@ -149,8 +144,7 @@ class PaymentService
              * بانک **۵۰۰** می‌گرفت و تراکنش برمی‌گشت — یعنی پولِ کاربر کم شده
              * ولی قبض تسویه‌نشده می‌ماند.
              *
-             * زنجیره‌ی قفل اینجا `Payment → Bill` است (از راهِ `allocate`) و در
-             * `WalletService::payBill` زنجیره `Unit → Bill`. هیچ مسیری
+             * زنجیره‌ی قفل اینجا `Payment → Bill` است (از راهِ `allocate`). هیچ مسیری
              * `Bill → Unit` یا `Bill → Payment` نمی‌گیرد، پس چرخه‌ی بن‌بست
              * وجود ندارد؛ ولی رقابت روی خودِ `Bill` همچنان ممکن است.
              */
@@ -188,7 +182,7 @@ class PaymentService
 
     /** Spread a successful payment across the unit's outstanding bills. */
     /**
-     * مازادِ پرداخت را به کیفِ واحد اعتبار می‌دهد.
+     * مازادِ پرداخت را بازپرداختِ معوقِ پرداخت‌کننده ثبت می‌کند.
      *
      * ⚠️ اگر این نبود، مبلغ **گم می‌شد**: نه روی قبضی می‌نشست، نه در
      * دفتری ثبت می‌شد، در حالی که از حسابِ ساکن کم شده بود.
@@ -203,7 +197,7 @@ class PaymentService
         }
 
         $unit = Unit::withoutGlobalScopes()->find($surplus['unit_id']);
-        // کیف مالِ پرداخت‌کننده است، نه واحد (مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶)
+        // طلبِ پرداخت‌کننده، نه واحد: مدیر به کارتِ همان کس برمی‌گرداند (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف پول)
         $payer = $payment->user_id !== null ? User::withoutGlobalScopes()->find($payment->user_id) : null;
 
         if (! $unit || ! $payer) {
@@ -212,14 +206,7 @@ class PaymentService
             return;
         }
 
-        app(WalletService::class)->credit(
-            $payer,
-            $unit,
-            $surplus['amount'],
-            WalletTransaction::SOURCE_PAYMENT_SURPLUS,
-            $payment,
-            'مازادِ پرداخت #'.$payment->id,
-        );
+        app(RefundLedger::class)->owePaymentSurplus($payment, $unit, $payer, $surplus['amount']);
     }
 
     protected function allocate(Payment $payment): void
@@ -281,7 +268,7 @@ class PaymentService
         }
 
         /*
-         * ⚠️ مازاد به کیف پول می‌رود، نه به هیچ‌جا (R51).
+         * ⚠️ مازاد ثبت می‌شود، نه دور ریخته (R51؛ از ۲۰۲۶-۱۰-۳۱ بازپرداختِ معوق به‌جای کیف).
          *
          * ─── پولی که گم می‌شد ──────────────────────────────────────────────
          * پیش از این، وقتی حلقه‌ی بالا تمام می‌شد و `$remaining > 0` می‌ماند،
@@ -293,18 +280,11 @@ class PaymentService
          * ۱۰۰٬۰۰۰ ثبت شد، ولی موجودیِ کیف **صفر** ماند. یعنی صد هزار تومان
          * از حسابِ ساکن رفته بود و در هیچ دفتری نبود.
          *
-         * ─── چرا اعتبار به کیف و نه بازگشتِ خودکار ──────────────────────────
-         * بازگرداندنِ پول به کارت نیازمندِ تماس با درگاه و تصمیمِ انسانی
-         * است. اعتبارِ کیف بی‌درنگ، قابلِ‌ردیابی و قابلِ‌استفاده برای قبضِ
-         * بعدی است — و مهم‌تر، **در دفتر ثبت می‌شود**، پس دیگر گم نمی‌شود.
-         *
-         * ⚠️ ترتیبِ قفل عمداً حفظ شده. `WalletService::record()` روی
-         * `Unit` قفل می‌گیرد و ما اینجا از قبل `Bill` را قفل کرده‌ایم؛
-         * اگر این فراخوانی **پیش از** حلقه بود، زنجیره `Unit → Bill`
-         * می‌شد و با `payBill` که همان ترتیب را دارد سازگار می‌ماند — ولی
-         * `settle` زنجیره‌ی `Payment → Bill` دارد و افزودنِ `Unit` پس از
-         * `Bill` چرخه می‌ساخت. پس اعتبار **بیرون از تراکنشِ تخصیص** و پس
-         * از آزادشدنِ قفل‌ها ثبت می‌شود.
+         * ─── بازپرداختِ دستی، نه کیف (۲۰۲۶-۱۰-۳۱) ──────────────────────────
+         * پولِ قبض نزدِ مدیرِ مجتمع است؛ مازاد بدهیِ مجتمع به پرداخت‌کننده
+         * است که مدیر به کارتش برمی‌گرداند (`RefundLedger`). **در دفتر ثبت
+         * می‌شود**، پس گم نمی‌شود — بیرون از تراکنشِ تخصیص و پس از آزادشدنِ
+         * قفل‌ها.
          */
         Unit::withoutGlobalScopes()->find($payment->unit_id)?->recalculateBalance();
 

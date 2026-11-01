@@ -11,16 +11,17 @@ use App\Models\Complex;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\Scopes\ComplexScope;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\Payment\PaymentService;
-use App\Services\Wallet\WalletService;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\LegacyWallet;
 use Tests\TestCase;
 
 /**
@@ -36,6 +37,7 @@ use Tests\TestCase;
  */
 class FinancialIntegrityTest extends TestCase
 {
+    use LegacyWallet;
     use RefreshDatabase;
 
     private Complex $complex;
@@ -146,14 +148,13 @@ class FinancialIntegrityTest extends TestCase
         $bill = $this->bill(100000);
 
         $payments = app(PaymentService::class);
-        $wallet = app(WalletService::class);
 
         $payments->settle($this->onlinePayment($bill, 100000));
         $payments->settle($this->onlinePayment($bill, 100000));
 
         $paidOnBill = (float) $bill->fresh()->paid_amount;
-        // مازاد به کیفِ **پرداخت‌کننده** می‌رود (کیف مالِ حساب است؛ این‌جا پرداخت‌ها را مدیر زده)
-        $inWallet = $wallet->balance($this->manager);
+        // مازاد بازپرداختِ معوقِ **پرداخت‌کننده** است (۲۰۲۶-۱۰-۳۱؛ این‌جا پرداخت‌ها را مدیر زده)
+        $owed = (float) Refund::withoutGlobalScopes()->where('user_id', $this->manager->id)->sum('amount');
 
         $chargedAtBank = (float) Payment::withoutGlobalScopes()
             ->where('bill_id', $bill->id)
@@ -163,29 +164,27 @@ class FinancialIntegrityTest extends TestCase
         $this->assertEqualsWithDelta(200000, $chargedAtBank, 0.01, 'صحنه درست ساخته نشد.');
         $this->assertEqualsWithDelta(100000, $paidOnBill, 0.01, 'قبض بیش از مبلغش پرداخت‌شده ثبت شد.');
 
-        // ⚠️ ناوردایی: هر ریالی که گرفته شده، یا روی قبض است یا در کیف
+        // ⚠️ ناوردایی: هر ریالی که گرفته شده، یا روی قبض است یا بازپرداختِ معوق
         $this->assertEqualsWithDelta(
             $chargedAtBank,
-            $paidOnBill + $inWallet,
+            $paidOnBill + $owed,
             0.01,
-            "پول گم شد: بانک {$chargedAtBank} گرفت، ولی قبض {$paidOnBill} و کیف {$inWallet} است.",
+            "پول گم شد: بانک {$chargedAtBank} گرفت، ولی قبض {$paidOnBill} و بازپرداخت {$owed} است.",
         );
     }
 
-    /** مازاد باید ردیفِ دفتر داشته باشد، نه فقط عدد. */
+    /** مازاد باید ردیفِ بازپرداختِ معوق داشته باشد، نه فقط عدد (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف). */
     public function test_the_surplus_is_recorded_in_the_ledger(): void
     {
         $bill = $this->bill(50000);
 
         app(PaymentService::class)->settle($this->onlinePayment($bill, 80000));
 
-        $row = WalletTransaction::withoutGlobalScopes()
-            ->where('unit_id', $this->unit->id)
-            ->latest('id')
-            ->first();
+        $row = Refund::withoutGlobalScopes()->where('unit_id', $this->unit->id)->latest('id')->first();
 
-        $this->assertNotNull($row, 'مازاد هیچ ردیفی در دفتر نساخت.');
-        $this->assertSame(WalletTransaction::CREDIT, $row->direction);
+        $this->assertNotNull($row, 'مازاد هیچ ردیفی ثبت نکرد.');
+        $this->assertSame(Refund::REASON_SURPLUS, $row->reason);
+        $this->assertSame(Refund::PENDING, $row->status);
         $this->assertEqualsWithDelta(30000, (float) $row->amount, 0.01);
 
         // و باید بشود فهمید از کجا آمده
@@ -201,7 +200,7 @@ class FinancialIntegrityTest extends TestCase
 
         $this->assertSame(
             0,
-            WalletTransaction::withoutGlobalScopes()->where('unit_id', $this->unit->id)->count(),
+            Refund::withoutGlobalScopes()->where('unit_id', $this->unit->id)->count(),
             'برای پرداختِ دقیق، ردیفِ مازادِ بی‌مورد ساخته شد.',
         );
     }
@@ -267,7 +266,7 @@ class FinancialIntegrityTest extends TestCase
      */
     public function test_a_ledger_row_can_never_be_edited(): void
     {
-        app(WalletService::class)->credit($this->resident, $this->unit, 50000, 'manual', null, 'شارژ');
+        $this->legacyWalletCredit($this->resident, $this->unit, 50000);
 
         $row = WalletTransaction::withoutGlobalScopes()->firstOrFail();
 
@@ -278,33 +277,13 @@ class FinancialIntegrityTest extends TestCase
 
     public function test_a_ledger_row_can_never_be_deleted(): void
     {
-        app(WalletService::class)->credit($this->resident, $this->unit, 50000, 'manual', null, 'شارژ');
+        $this->legacyWalletCredit($this->resident, $this->unit, 50000);
 
         $row = WalletTransaction::withoutGlobalScopes()->firstOrFail();
 
         $this->expectException(DomainException::class);
 
         $row->delete();
-    }
-
-    /**
-     * ⚠️ اصلاح با ردیفِ معکوس ممکن است — وگرنه قاعده‌ی بالا سامانه را
-     * قفل می‌کرد.
-     *
-     * این همان کاری است که حسابداری قرن‌هاست می‌کند: سندِ اشتباه می‌ماند و
-     * سندِ برگشتی کنارش می‌نشیند.
-     */
-    public function test_a_mistake_is_fixed_with_a_reversing_entry(): void
-    {
-        $wallet = app(WalletService::class);
-
-        $wallet->credit($this->resident, $this->unit, 50000, 'manual', null, 'شارژِ اشتباه');
-        $wallet->debit($this->resident, $this->unit, 50000, 'manual', null, 'برگشتِ شارژِ اشتباه');
-
-        $this->assertEqualsWithDelta(0.0, $wallet->balance($this->resident), 0.01);
-
-        // و هر دو ردیف سرِ جایشان هستند — تاریخچه دست‌نخورده
-        $this->assertSame(2, WalletTransaction::withoutGlobalScopes()->count());
     }
 
     /** قبض و پرداخت هم نباید حذف شوند، ولی باید قابلِ ویرایش بمانند. */

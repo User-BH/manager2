@@ -10,7 +10,6 @@ use App\Http\Requests\UploadPaymentReceiptRequest;
 use App\Models\Bill;
 use App\Models\Payment;
 use App\Services\Payment\GatewayManager;
-use App\Services\Wallet\WalletService;
 use App\Support\Jalali;
 use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
@@ -58,8 +57,8 @@ class PaymentController extends Controller
                 'bank' => $bill->complex?->settings['card_bank'] ?? null,
             ]) ?: null,
 
-            // موجودیِ کیفِ **خودِ پرداخت‌کننده** در همین مجتمع (کیف مالِ حساب است، نه واحد)
-            'walletBalance' => app(WalletService::class)->balance(Auth::user()),
+            // ⚠️ منسوخ (۲۰۲۶-۱۰-۳۱): کیف پول برداشته شد. برای کلاینتِ کش‌شده می‌ماند (`ResponseShapeTest`)، همیشه صفر
+            'walletBalance' => 0.0,
             // فرم پرداخت آنلاین باید به این مسیر POST شود تا مرورگر به درگاه برود
             'onlineAction' => route('payments.online', $bill),
         ]);

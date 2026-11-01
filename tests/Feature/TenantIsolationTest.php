@@ -19,6 +19,7 @@ use App\Models\Income;
 use App\Models\Message;
 use App\Models\MessageReport;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\ServiceRequest;
 use App\Models\Unit;
 use App\Models\User;
@@ -134,6 +135,10 @@ class TenantIsolationTest extends TestCase
                 'amount' => 1000, 'method' => PaymentMethod::Receipt, 'status' => PaymentStatus::Pending,
                 'receipt_path' => "receipts/{$slug}.jpg",
             ]),
+            'refund' => tap(new Refund, fn (Refund $refund) => $refund->forceFill([
+                'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id,
+                'amount' => 1000, 'reason' => Refund::REASON_SURPLUS, 'status' => Refund::PENDING,
+            ])->save()),
             'announcement' => Announcement::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'title' => 'اطلاعیه '.$slug, 'body' => 'متن',
                 'audience' => 'all', 'is_active' => true, 'published_at' => now(), 'created_by' => $admin->id,
@@ -234,8 +239,6 @@ class TenantIsolationTest extends TestCase
 
             'خواندنِ واحد' => ['GET', 'units/%d', 'unit', []],
             'ویرایشِ جزئیِ واحد' => ['PATCH', 'units/%d', 'unit', ['floor' => 9]],
-            // 🔴 صورت‌حسابِ کیفِ عضوِ مجتمعِ دیگر (کیف مالِ حساب است؛ مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶)
-            'صورت‌حسابِ کیفِ عضو' => ['GET', 'wallet/members/%d', 'resident', []],
             'انتقالِ مالکیتِ واحد' => ['POST', 'units/%d/transfer-ownership', 'unit', []],
 
             'خواندنِ درخواستِ خدمات' => ['GET', 'service-requests/%d', 'serviceRequest', []],
@@ -250,8 +253,8 @@ class TenantIsolationTest extends TestCase
 
             // 🔴 آپلودِ رسید روی قبضِ مجتمعِ دیگر
             'رسید روی قبضِ دیگری' => ['POST', 'pay/%d/receipt', 'bill', []],
-            // 🔴 پرداختِ قبضِ مجتمعِ دیگر از کیفِ پول
-            'پرداختِ قبضِ دیگری از کیف' => ['POST', 'wallet/pay/%d', 'bill', []],
+            // 🔴 ثبتِ «بازپرداخت شد» برای طلبِ مجتمعِ دیگر (۲۰۲۶-۱۰-۳۱)
+            'بازپرداختِ مجتمعِ دیگر' => ['POST', 'refunds/%d/paid', 'refund', ['reference' => 'TR-123']],
             'پیوستِ پیامِ مجتمعِ دیگر' => ['GET', 'messenger/%d/attachment', 'message', []],
             // پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲)
             'خواندنِ گفت‌وگوی مجتمعِ دیگر' => ['GET', 'messenger/conversations/%d/messages', 'conversation', []],

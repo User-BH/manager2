@@ -15,13 +15,12 @@ use App\Models\PaymentAllocation;
 use App\Models\Unit;
 use App\Models\UnitTenure;
 use App\Models\User;
-use App\Models\WalletTransaction;
 use App\Services\Units\TenureService;
-use App\Services\Wallet\WalletService;
 use App\Support\Jalali;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\LegacyWallet;
 use Tests\TestCase;
 
 /**
@@ -39,6 +38,7 @@ use Tests\TestCase;
  */
 class DeleteSemanticsTest extends TestCase
 {
+    use LegacyWallet;
     use RefreshDatabase;
 
     /** جدول.ستون ← [والد، قاعده] */
@@ -220,7 +220,7 @@ class DeleteSemanticsTest extends TestCase
         PaymentAllocation::withoutGlobalScopes()->create([
             'complex_id' => $complex->id, 'payment_id' => $payment->id, 'bill_id' => $bill->id, 'amount' => 100000,
         ]);
-        app(WalletService::class)->credit($resident, $unit, 5000, WalletTransaction::SOURCE_ADJUSTMENT);
+        $this->legacyWalletCredit($resident, $unit, 5000);
 
         $conversation = Conversation::withoutGlobalScopes()->create([
             'complex_id' => $complex->id, 'type' => 'channel', 'key' => 'channel', 'title' => 'گروه',

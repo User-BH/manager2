@@ -15,12 +15,10 @@ use App\Models\Payment;
 use App\Models\Unit;
 use App\Models\UnitTenure;
 use App\Models\User;
-use App\Models\WalletTransaction;
 use App\Services\Charge\BillGenerator;
 use App\Services\Finance\FinancialInvariants;
 use App\Services\Payment\PaymentService;
 use App\Services\Units\TenureService;
-use App\Services\Wallet\WalletService;
 use App\Support\Jalali;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,12 +82,11 @@ class FinancialInvariantTest extends TestCase
         $this->settle($bill, 100000);
         $this->assertConsistent('پرداختِ جزئی از درگاه', 200000);
 
-        app(WalletService::class)->credit($this->tenant, $this->unit, 50000, WalletTransaction::SOURCE_ADJUSTMENT);
-        app(WalletService::class)->payBill($this->tenant, $bill->fresh(), 50000);
-        $this->assertConsistent('پرداخت از کیف', 150000);
+        $this->settle($bill, 50000);
+        $this->assertConsistent('پرداختِ جزئیِ دوم', 150000);
 
         $this->settle($bill, 400000);
-        $this->assertConsistent('پرداختِ بیش از بدهی (مازاد به کیف)', 0);
+        $this->assertConsistent('پرداختِ بیش از بدهی (مازاد ← بازپرداختِ معوق)', 0);
 
         // کاهشِ قبضِ پرداخت‌شده: مازاد به پرداخت‌کننده برمی‌گردد و پرداخت‌شده پایین می‌آید
         $bill->forceFill(['status' => 'partial'])->save();

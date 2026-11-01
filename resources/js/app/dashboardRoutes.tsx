@@ -66,7 +66,6 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/my-bills',
     page: page(() => import('@/features/billing/my-bills/MyBillsPage'), 'MyBillsPage'),
   },
-  { path: '/wallet', page: page(() => import('@/features/wallet/WalletPage'), 'WalletPage') },
   {
     path: '/pay/:billId',
     page: page(() => import('@/features/payments/pay/PayBillPage'), 'PayBillPage'),

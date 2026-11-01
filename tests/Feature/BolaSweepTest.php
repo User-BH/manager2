@@ -35,11 +35,9 @@ use App\Models\TrustedDevice;
 use App\Models\Unit;
 use App\Models\UnitTenure;
 use App\Models\User;
-use App\Models\WalletTransaction;
 use App\Services\Account\MembershipLedger;
 use App\Services\Messenger\ConversationDirectory;
 use App\Services\Units\TenureService;
-use App\Services\Wallet\WalletService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -51,6 +49,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\LegacyWallet;
 use Tests\TestCase;
 
 /**
@@ -83,6 +82,7 @@ use Tests\TestCase;
  */
 class BolaSweepTest extends TestCase
 {
+    use LegacyWallet;
     use RefreshDatabase;
 
     /**
@@ -420,7 +420,7 @@ class BolaSweepTest extends TestCase
         $resident->notifications()->create([
             'id' => $notificationId = (string) Str::uuid(), 'type' => 'test', 'data' => ['title' => "{$tag}-NOTICE"],
         ]);
-        app(WalletService::class)->credit($resident, $unit, 77000, WalletTransaction::SOURCE_ADJUSTMENT, null, "{$tag}-WALLET-NOTE");
+        $this->legacyWalletCredit($resident, $unit, 77000);
 
         $announcement = Announcement::withoutGlobalScopes()->create([
             'complex_id' => $complex->id, 'title' => "{$tag}-ANNOUNCEMENT", 'body' => 'متن', 'audience' => 'all',
@@ -527,7 +527,6 @@ class BolaSweepTest extends TestCase
             [$resident, "/api/v1/service-requests/{$targets['serviceRequest']}"],
             [$resident, "/api/v1/messenger/conversations/{$targets['conversation']}/messages"],
             [$manager, "/api/v1/units/{$targets['unit']}"],
-            [$manager, "/api/v1/wallet/members/{$targets['member']}"],
         ] as [$owner, $uri]) {
             $this->as($owner)->getJson($uri)->assertOk();
         }

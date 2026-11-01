@@ -188,7 +188,7 @@ class LoadReadinessTest extends TestCase
         $flows = [
             '/api/v1/login',
             '/api/v1/dashboard',
-            '/api/v1/wallet',
+            '/api/v1/refunds',
             '/api/v1/notifications',
             '/api/v1/search',
             '/api/v1/messenger',

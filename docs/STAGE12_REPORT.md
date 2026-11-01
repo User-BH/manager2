@@ -36,13 +36,13 @@
 
 ### Data
 
-| معیار                                      | مدرک                                                                                                                 | وضعیت    |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | -------- |
-| حساب با تغییرِ داشبورد می‌ماند             | `checkout-journey`، `public-join`، `registrant-journey` (شناسه، نام، شماره پیش و پس)                                 | VERIFIED |
-| پروفایل می‌ماند                            | `test_the_same_account_and_profile_survive_both_transitions`                                                         | VERIFIED |
-| داده‌ی تاریخی می‌ماند                      | `DeleteSemanticsTest`، `DataPreservationTest` (پکیجِ فروخته‌شده)، سیاهه‌ی حذف‌های سخت در ROADMAP ۱۲/۴                | VERIFIED |
-| پایانِ عضویت حساب را حذف نمی‌کند           | `MembershipLifecycleTest::test_removing_a_resident_keeps_the_account_and_every_record`                               | VERIFIED |
-| مستأجرِ تازه به داده‌ی خصوصیِ قبلی نمی‌رسد | `MembershipLifecycleTest` (قبض، گفت‌وگو، درخواستِ خدمات — ۱۲/۴)، `WalletOwnershipTest`، `MessengerHistoryPolicyTest` | VERIFIED |
+| معیار                                      | مدرک                                                                                                                                                           | وضعیت    |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| حساب با تغییرِ داشبورد می‌ماند             | `checkout-journey`، `public-join`، `registrant-journey` (شناسه، نام، شماره پیش و پس)                                                                           | VERIFIED |
+| پروفایل می‌ماند                            | `test_the_same_account_and_profile_survive_both_transitions`                                                                                                   | VERIFIED |
+| داده‌ی تاریخی می‌ماند                      | `DeleteSemanticsTest`، `DataPreservationTest` (پکیجِ فروخته‌شده)، سیاهه‌ی حذف‌های سخت در ROADMAP ۱۲/۴                                                          | VERIFIED |
+| پایانِ عضویت حساب را حذف نمی‌کند           | `MembershipLifecycleTest::test_removing_a_resident_keeps_the_account_and_every_record`                                                                         | VERIFIED |
+| مستأجرِ تازه به داده‌ی خصوصیِ قبلی نمی‌رسد | `MembershipLifecycleTest` (قبض، گفت‌وگو، درخواستِ خدمات — ۱۲/۴)، «WalletOwnershipTest» (حذف‌شده با برداشتنِ کیف پول، ۲۰۲۶-۱۰-۳۱)، `MessengerHistoryPolicyTest` | VERIFIED |
 
 ### Financial
 

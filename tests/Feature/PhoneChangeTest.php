@@ -17,7 +17,6 @@ use App\Models\WalletTransaction;
 use App\Services\Auth\OtpService;
 use App\Services\Messenger\ConversationDirectory;
 use App\Services\Units\TenureService;
-use App\Services\Wallet\WalletService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
@@ -26,6 +25,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\LegacyWallet;
 use Tests\TestCase;
 
 /**
@@ -36,6 +36,7 @@ use Tests\TestCase;
  */
 class PhoneChangeTest extends TestCase
 {
+    use LegacyWallet;
     use RefreshDatabase;
 
     private const OLD = '09125550001';
@@ -114,7 +115,7 @@ class PhoneChangeTest extends TestCase
     /** کیف، دفتر، عضویت، دوره و نویسنده‌ی پیام‌ها به حساب بسته‌اند، نه به شماره. */
     public function test_changing_the_phone_keeps_wallet_memberships_and_authorship(): void
     {
-        app(WalletService::class)->credit($this->resident, $this->unit, 120000, WalletTransaction::SOURCE_ADJUSTMENT);
+        $this->legacyWalletCredit($this->resident, $this->unit, 120000);
         $thread = app(ConversationDirectory::class)->unitThread($this->complex, $this->unit);
         $message = Message::withoutGlobalScopes()->create([
             'complex_id' => $this->complex->id, 'conversation_id' => $thread->id, 'user_id' => $this->resident->id,
@@ -125,7 +126,7 @@ class PhoneChangeTest extends TestCase
         $this->changeTo(self::NEW);
 
         $resident = $this->resident->fresh();
-        $this->assertSame(120000.0, app(WalletService::class)->balance($resident));
+        $this->assertSame(120000.0, $this->legacyWalletBalance($resident));
         $this->assertSame($ledger, WalletTransaction::withoutGlobalScopes()->orderBy('id')->get(['id', 'user_id', 'amount'])->toArray());
         $this->assertSame([$this->complex->id, UserRole::Tenant], [$resident->complex_id, $resident->role]);
         $this->assertSame(1, UnitTenure::where('user_id', $resident->id)->whereNull('end_date')->count());

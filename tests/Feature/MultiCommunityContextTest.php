@@ -352,7 +352,7 @@ class MultiCommunityContextTest extends TestCase
     public function test_ordinary_requests_in_detached_contexts_never_write_the_pin(): void
     {
         foreach ([$this->sara->id.':initial', $this->sara->id.':choose'] as $pin) {
-            foreach (['/api/v1/me', '/api/v1/notifications', '/api/v1/wallet', '/api/v1/account/memberships'] as $url) {
+            foreach (['/api/v1/me', '/api/v1/notifications', '/api/v1/my-bills', '/api/v1/account/memberships'] as $url) {
                 $this->device($this->sara, $pin)->getJson($url)->assertOk()->assertCookieMissing(SessionContext::COOKIE);
             }
         }

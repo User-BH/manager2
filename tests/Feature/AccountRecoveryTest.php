@@ -10,8 +10,6 @@ use App\Models\OtpCode;
 use App\Models\TrustedDevice;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\WalletTransaction;
-use App\Services\Wallet\WalletService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
@@ -19,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\LegacyWallet;
 use Tests\TestCase;
 
 /**
@@ -30,6 +29,7 @@ use Tests\TestCase;
  */
 class AccountRecoveryTest extends TestCase
 {
+    use LegacyWallet;
     use RefreshDatabase;
 
     private const OLD = '09126660101';
@@ -50,7 +50,7 @@ class AccountRecoveryTest extends TestCase
             'phone' => self::OLD, 'password' => Hash::make('secret123'), 'national_id' => '0012345678',
         ]);
         $unit = Unit::factory()->create(['complex_id' => $complex->id]);
-        app(WalletService::class)->credit($this->owner, $unit, 80000, WalletTransaction::SOURCE_ADJUSTMENT);
+        $this->legacyWalletCredit($this->owner, $unit, 80000);
         $this->superAdmin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
     }
 
@@ -83,7 +83,7 @@ class AccountRecoveryTest extends TestCase
         $this->assertSame(self::NEW, $owner->phone);
         $this->assertNotSame($rememberBefore, $owner->remember_token);
         $this->assertSame(0, TrustedDevice::where('user_id', $owner->id)->count());
-        $this->assertSame(80000.0, app(WalletService::class)->balance($owner));
+        $this->assertSame(80000.0, $this->legacyWalletBalance($owner));
         $this->assertSame(AccountRecoveryRequest::APPROVED, AccountRecoveryRequest::sole()->status);
         $audit = AuditLog::where('action', 'account_recovery.approved')->sole();
         $this->assertSame([self::OLD, self::NEW, $this->superAdmin->id], [$audit->properties['old_phone'], $audit->properties['new_phone'], $audit->user_id]);

@@ -11,6 +11,7 @@ import { useDocumentTitle } from '@/shared/hooks'
 import { api, ApiError } from '@/shared/lib/api'
 import { confirmAction, promptText, toastSuccess } from '@/shared/lib/alert'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
+import { RefundsCard } from './RefundsCard'
 
 interface PaymentRow {
   id: number
@@ -240,6 +241,8 @@ export function PaymentReviewPage() {
               </ul>
             )}
           </Card>
+
+          <RefundsCard />
 
           <Card title="بررسی‌شده‌های اخیر" delay={0.15}>
             {data.recent.length === 0 ? (

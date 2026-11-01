@@ -7,7 +7,7 @@ use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\Discount;
 use App\Models\Unit;
-use App\Services\Wallet\WalletService;
+use App\Services\Payment\RefundLedger;
 use App\Support\Jalali;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -146,12 +146,11 @@ class BillGenerator
     }
 
     /**
-     * مازادِ ناشی از کاهشِ مبلغِ قبض را به کیفِ واحد اعتبار می‌دهد.
+     * مازادِ ناشی از کاهشِ مبلغِ قبضِ پرداخت‌شده را بازپرداختِ معوقِ پرداخت‌کنندگان ثبت می‌کند (۲۰۲۶-۱۰-۳۱،
+     * جایگزینِ کیف پول): مدیر به کارتِ آن‌ها برمی‌گرداند.
      *
-     * ⚠️ عمداً **پس از** تراکنشِ تولید. `WalletService` روی `Unit` قفل
-     * می‌گیرد و این تراکنش ده‌ها ردیفِ قبض را می‌نویسد؛ گرفتنِ قفلِ تازه
-     * وسطِ آن، هم پنجره‌ی بن‌بست را باز می‌کند هم تراکنشِ سنگین را
-     * سنگین‌تر. همان الگویی که در `PaymentService` هم به کار رفت.
+     * ⚠️ عمداً **پس از** تراکنشِ تولید، تا این تراکنشِ سنگین (ده‌ها ردیفِ قبض) کوتاه بماند — همان الگوی
+     * `PaymentService`.
      */
     private function creditSurpluses(): void
     {
@@ -165,12 +164,8 @@ class BillGenerator
                 continue;
             }
 
-            /*
-             * به کسانی که این قبض را پرداختند، نه به «کیفِ واحد» (مرحلهٔ ۹ ·
-             * اصلاحاتِ پس از فاز ۶): کیف مالِ حسابِ شخص است و ساکنِ امروزِ واحد
-             * شاید همان کسی نباشد که پرداخته.
-             */
-            app(WalletService::class)->refundBillOverpayment(
+            // به کسانی که این قبض را پرداختند، نه ساکنِ امروزِ واحد — شاید همان کس نباشد
+            app(RefundLedger::class)->oweBillReduction(
                 $bill,
                 $surplus['amount'],
                 'مازادِ کاهشِ قبضِ دوره‌ی '.$surplus['period'],

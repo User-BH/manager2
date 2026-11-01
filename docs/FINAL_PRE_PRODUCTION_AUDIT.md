@@ -209,7 +209,7 @@
 می‌شود.
 
 **نگهبان:** `AdversarialFinanceTest` · `FinancialIntegrityTest` ·
-`WalletLedgerTest` · `ConcurrencyTest`
+«WalletLedgerTest» (حذف‌شده با برداشتنِ کیف پول، ۲۰۲۶-۱۰-۳۱) · `ConcurrencyTest`
 
 ---
 
@@ -231,7 +231,7 @@
 مهاجرتِ داده به آن نیاز دارند، و بستنش یعنی بازیابی از فاجعه ناممکن شود.
 🔴 این استثنا **تستِ خودش را دارد** تا تصادفی به‌نظر نرسد.
 
-**نگهبان:** `LedgerMutationVectorsTest` · `WalletLedgerTest`
+**نگهبان:** `LedgerMutationVectorsTest` · «WalletLedgerTest» (حذف‌شده با برداشتنِ کیف پول، ۲۰۲۶-۱۰-۳۱)
 
 ---
 

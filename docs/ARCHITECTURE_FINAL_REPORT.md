@@ -144,10 +144,10 @@
 - **بندها:** ۲، ۱۰۲، ۱۰۳، ۱۰۴، ۱۰۵، ۱۰۶، ۱۰۷، ۱۰۸، ۱۰۹
 - **Final Status:** VERIFIED
 - **Evidence:** قبض بدهی را و دفتر پرداخت را تعریف می‌کند؛ مانده‌ی واحد کشِ ناورداست؛ کیفِ شخصی با دفترِ تغییرناپذیر؛ ماشینِ وضعیت، idempotency و مبلغ از قبض نه از درخواست؛ هم‌زمانی روی MySQL.
-- **Tests:** `FinancialInvariantTest::test_every_money_path_keeps_the_cache_and_the_ledger_in_step`، `FinancialInvariantTest::test_every_debt_figure_reads_the_same_bills`، `WalletConcurrencyTest::test_concurrent_debits_never_overdraw_or_desync_the_ledger`، `PaymentStateMachineTest::test_a_forbidden_transition_is_refused`، `MassAssignmentTest::test_the_online_payment_amount_comes_from_the_bill_not_the_request`
+- **Tests:** `FinancialInvariantTest::test_every_money_path_keeps_the_cache_and_the_ledger_in_step`، `FinancialInvariantTest::test_every_debt_figure_reads_the_same_bills`، «WalletConcurrencyTest::test_concurrent_debits_never_overdraw_or_desync_the_ledger» (حذف‌شده با برداشتنِ کیف پول، ۲۰۲۶-۱۰-۳۱)، `PaymentStateMachineTest::test_a_forbidden_transition_is_refused`، `MassAssignmentTest::test_the_online_payment_amount_comes_from_the_bill_not_the_request`
 - **Known Limitations:** داده‌ی پرداختِ پیش از دفترِ تخصیص (R15) شاید ردِ دفتر نداشته باشد؛ `finance:check` گزارشش می‌کند و خودکار درستش نمی‌کند.
 - **Environment Dependency:** درگاهِ پرداختِ واقعی و `finance:check` روی دادهٔ سرور.
-- **Definition of Done:** Code: `FinancialInvariants`، `ResidentDebt`، `PaymentService`، `WalletService` · Database: قیدهای CHECK ِ R52، کلیدهای `restrict` (۱۰/۱۴) · Authorization: مبلغ و شناسه از سرور · API: `pay`، `wallet` · Tests: بالا · Adversarial: `WalletConcurrencyTest` روی MySQL، خرابکاریِ ۱۰/۱۳ · Regression: ردیف‌های ۱۰/۱۳ · Documentation: `BACKEND_STRUCTURE.md`
+- **Definition of Done:** Code: `FinancialInvariants`، `ResidentDebt`، `PaymentService`، `WalletService` · Database: قیدهای CHECK ِ R52، کلیدهای `restrict` (۱۰/۱۴) · Authorization: مبلغ و شناسه از سرور · API: `pay`، `wallet` · Tests: بالا · Adversarial: «WalletConcurrencyTest» (حذف‌شده با برداشتنِ کیف پول، ۲۰۲۶-۱۰-۳۱) روی MySQL، خرابکاریِ ۱۰/۱۳ · Regression: ردیف‌های ۱۰/۱۳ · Documentation: `BACKEND_STRUCTURE.md`
 
 ### Authorization
 

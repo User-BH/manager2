@@ -65,7 +65,6 @@ const NAV = [
   { label: 'اعلان‌ها', path: '/notifications' },
   { label: 'پروفایل', path: '/profile' },
   { label: 'حساب و اشتراک', path: '/account' },
-  { label: 'کیف پول', path: '/wallet' },
 ]
 
 test('credential ِ ثبت‌نام‌کننده‌ی اولیه: ورودِ واقعی، حالتِ سرور، منوی واقعی و درهای بسته', async ({
