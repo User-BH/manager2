@@ -16,6 +16,7 @@ use App\Models\Conversation;
 use App\Models\Discount;
 use App\Models\Expense;
 use App\Models\Income;
+use App\Models\ManagerTransfer;
 use App\Models\Message;
 use App\Models\MessageReport;
 use App\Models\Payment;
@@ -139,6 +140,11 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id,
                 'amount' => 1000, 'reason' => Refund::REASON_SURPLUS, 'status' => Refund::PENDING,
             ])->save()),
+            // واگذاریِ بازِ مدیریتِ اصلی (۱۴/۱، پ۵) — دو طرفش در همان مجتمع
+            'manager_transfer' => tap(new ManagerTransfer, fn (ManagerTransfer $t) => $t->forceFill([
+                'complex_id' => $complex->id, 'from_user_id' => $admin->id, 'to_user_id' => $resident->id,
+                'status' => ManagerTransfer::PENDING, 'pending_key' => (string) $complex->id, 'expires_at' => now()->addMinutes(30),
+            ])->save()),
             'announcement' => Announcement::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'title' => 'اطلاعیه '.$slug, 'body' => 'متن',
                 'audience' => 'all', 'is_active' => true, 'published_at' => now(), 'created_by' => $admin->id,
@@ -255,6 +261,9 @@ class TenantIsolationTest extends TestCase
             'رسید روی قبضِ دیگری' => ['POST', 'pay/%d/receipt', 'bill', []],
             // 🔴 ثبتِ «بازپرداخت شد» برای طلبِ مجتمعِ دیگر (۲۰۲۶-۱۰-۳۱)
             'بازپرداختِ مجتمعِ دیگر' => ['POST', 'refunds/%d/paid', 'refund', ['reference' => 'TR-123']],
+            'کدِ واگذاریِ مجتمعِ دیگر' => ['POST', 'manager-transfer/%d/code', 'manager_transfer', []],
+            'تأییدِ واگذاریِ مجتمعِ دیگر' => ['POST', 'manager-transfer/%d/confirm', 'manager_transfer', ['code' => '123456']],
+            'لغوِ واگذاریِ مجتمعِ دیگر' => ['DELETE', 'manager-transfer/%d', 'manager_transfer', []],
             'پیوستِ پیامِ مجتمعِ دیگر' => ['GET', 'messenger/%d/attachment', 'message', []],
             // پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲)
             'خواندنِ گفت‌وگوی مجتمعِ دیگر' => ['GET', 'messenger/conversations/%d/messages', 'conversation', []],

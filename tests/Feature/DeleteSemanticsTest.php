@@ -64,6 +64,13 @@ class DeleteSemanticsTest extends TestCase
         'incomes.created_by' => ['users', 'SET NULL'],
         'expenses.complex_id' => ['complexes', 'RESTRICT'],
         'expenses.created_by' => ['users', 'SET NULL'],
+        // صفِ تأیید (۱۴/۱، د-۳): حذفِ حسابِ درخواست‌کننده یا تصمیم‌گیرنده تصمیم را نمی‌برد
+        'expenses.requested_by' => ['users', 'SET NULL'],
+        'expenses.decided_by' => ['users', 'SET NULL'],
+        // واگذاریِ مدیریتِ اصلی (۱۴/۱، پ۵)
+        'manager_transfers.complex_id' => ['complexes', 'RESTRICT'],
+        'manager_transfers.from_user_id' => ['users', 'SET NULL'],
+        'manager_transfers.to_user_id' => ['users', 'SET NULL'],
         'subscriptions.complex_id' => ['complexes', 'RESTRICT'],
         'subscriptions.user_id' => ['users', 'SET NULL'],
         'subscriptions.plan_id' => ['plans', 'SET NULL'],

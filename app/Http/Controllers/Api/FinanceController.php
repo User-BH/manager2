@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Enums\ChargeRuleType;
 use App\Enums\ExpenseCategory;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RejectExpenseRequest;
 use App\Http\Requests\StoreExpenseRequest;
 use App\Http\Requests\StoreIncomeRequest;
 use App\Models\Expense;
 use App\Models\Income;
+use App\Services\Account\ManagerAuthority;
+use App\Services\Finance\ExpenseApproval;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,9 +74,11 @@ class FinanceController extends Controller
         ]);
     }
 
-    public function storeExpense(StoreExpenseRequest $request): JsonResponse
+    public function storeExpense(StoreExpenseRequest $request, ExpenseApproval $approval): JsonResponse
     {
-        $this->requireComplex();
+        $complex = $this->requireComplex();
+        // هزینه‌ی مدیرِ فرعی تا تأییدِ مدیرِ اصلی اثرِ مالی ندارد (۱۴/۱، د-۳)
+        $pending = $approval->needsApproval($request->user(), $complex->id);
 
         $data = $request->validated();
 
@@ -92,7 +97,7 @@ class FinanceController extends Controller
          */
         $splitMethod = $data['split_method'] ?? null;
 
-        Expense::create([
+        $expense = new Expense([
             'title' => $data['title'],
             'amount' => $data['amount'],
             'category' => ExpenseCategory::from($data['category']),
@@ -104,8 +109,87 @@ class FinanceController extends Controller
             'description' => $data['description'] ?? null,
             'created_by' => Auth::id(),
         ]);
+        // وضعیتِ تأیید بیرون از `fillable`: فقط سرور تعیینش می‌کند، نه بدنه‌ی درخواست
+        $expense->forceFill([
+            'approval_status' => $pending ? Expense::PENDING : Expense::APPROVED,
+            'requested_by' => $pending ? Auth::id() : null,
+        ])->save();
 
-        return response()->json(['message' => 'هزینه ثبت شد.'], 201);
+        return response()->json([
+            'message' => $pending ? 'هزینه ثبت شد و پس از تأییدِ مدیرِ اصلی در حساب‌ها می‌آید.' : 'هزینه ثبت شد.',
+            'approvalStatus' => $expense->approval_status,
+        ], 201);
+    }
+
+    /**
+     * صفِ تأیید (۱۴/۱، د-۳): مدیرِ اصلی همه‌ی هزینه‌های در انتظار را می‌بیند، مدیرِ فرعی فقط درخواست‌های خودش (و
+     * سرنوشتِ ۹۰ روزِ اخیرشان).
+     */
+    public function pendingExpenses(Request $request, ManagerAuthority $authority): JsonResponse
+    {
+        $complex = $this->requireComplex();
+        $user = $request->user();
+        $all = $user->isSuperAdmin() || $authority->isPrimary($user, $complex->id);
+
+        $rows = Expense::withoutGlobalScope(Expense::APPROVAL_SCOPE)
+            ->with(['requester:id,name', 'decider:id,name'])
+            ->whereNotNull('requested_by')
+            ->where(fn ($q) => $q->where('approval_status', Expense::PENDING)
+                ->orWhere('decided_at', '>=', now()->subDays(90)))
+            ->when(! $all, fn ($q) => $q->where('requested_by', $user->id))
+            ->latest()->limit(50)->get();
+
+        return response()->json([
+            'canDecide' => $all,
+            'currency' => $complex->currencyLabel(),
+            'pending' => $rows->where('approval_status', Expense::PENDING)->map(fn (Expense $e) => $this->presentRequest($e))->values(),
+            'decided' => $rows->where('approval_status', '!=', Expense::PENDING)->take(10)->map(fn (Expense $e) => $this->presentRequest($e))->values(),
+        ]);
+    }
+
+    public function approveExpense(int $expense, Request $request, ExpenseApproval $approval): JsonResponse
+    {
+        $row = $approval->approve($this->queued($expense), $request->user());
+
+        return response()->json(['message' => 'هزینه تأیید شد و در حساب‌ها آمد.', 'expense' => $this->presentRequest($row)]);
+    }
+
+    public function rejectExpense(int $expense, RejectExpenseRequest $request, ExpenseApproval $approval): JsonResponse
+    {
+        $row = $approval->reject($this->queued($expense), $request->user(), $request->validated('reason'));
+
+        return response()->json(['message' => 'هزینه رد شد.', 'expense' => $this->presentRequest($row)]);
+    }
+
+    /** هزینه‌ی صفِ همین مجتمع — دامنه‌ی مستأجر می‌ماند، فقط دامنه‌ی «تأییدشده» برداشته می‌شود */
+    private function queued(int $id): Expense
+    {
+        return Expense::withoutGlobalScope(Expense::APPROVAL_SCOPE)->whereNotNull('requested_by')->findOrFail($id);
+    }
+
+    /** @return array<string, mixed> */
+    private function presentRequest(Expense $e): array
+    {
+        $e->loadMissing(['requester:id,name', 'decider:id,name']);
+
+        return [
+            'id' => $e->id,
+            'title' => $e->title,
+            'amount' => (float) $e->amount,
+            'period' => $e->period,
+            'periodLabel' => Jalali::periodLabel($e->period),
+            'status' => $e->approval_status,
+            'statusLabel' => match ($e->approval_status) {
+                Expense::PENDING => 'در انتظارِ تأیید',
+                Expense::REJECTED => 'ردشده',
+                default => 'تأییدشده',
+            },
+            'requestedBy' => $e->requester?->name,
+            'decidedBy' => $e->decider?->name,
+            'decidedAt' => $e->decided_at ? Jalali::dateTime($e->decided_at) : null,
+            'note' => $e->decision_note,
+            'createdAt' => $e->created_at ? Jalali::dateTime($e->created_at) : null,
+        ];
     }
 
     public function destroyExpense(Expense $expense): JsonResponse

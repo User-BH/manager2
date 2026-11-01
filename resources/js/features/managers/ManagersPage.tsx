@@ -2,7 +2,17 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
-import { Plus, Trash2, UserCog, Loader2, Save, AlertCircle, ShieldCheck } from 'lucide-react'
+import {
+  Plus,
+  Trash2,
+  UserCog,
+  Loader2,
+  Save,
+  AlertCircle,
+  ShieldCheck,
+  Crown,
+  KeyRound,
+} from 'lucide-react'
 import { z } from 'zod'
 import { Card } from '@/shared/ui/Card'
 import { Modal } from '@/shared/ui/Modal'
@@ -17,6 +27,8 @@ import { api, ApiError } from '@/shared/lib/api'
 import { confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { InviteLinkPanel } from '@/shared/ui/InviteLinkPanel'
 import { PendingInvitations } from '@/shared/ui/PendingInvitations'
+import { ManagerPermissionsForm, type PermissionOption } from './ManagerPermissionsForm'
+import { ManagerTransferCard } from './ManagerTransferCard'
 
 /**
  * «مدیر جدید» = دعوتِ امن با نقشِ مدیر (مرحلهٔ ۹ · فاز ۶، F5).
@@ -39,6 +51,18 @@ interface Manager {
   isActive: boolean
   isSelf: boolean
   createdAt: string
+  /** مدیرِ اصلی (۱۴/۱، پ۴) */
+  isPrimary?: boolean
+  /** مجوزها — فقط برای مدیرِ اصلی یا خودِ همین مدیر */
+  permissions?: string[] | null
+}
+
+interface ManagersResponse {
+  data: Manager[]
+  complexName: string
+  viewerIsPrimary?: boolean
+  permissionOptions?: PermissionOption[]
+  transferCandidates?: { id: number; name: string; roleLabel: string }[]
 }
 
 export function ManagersPage() {
@@ -46,6 +70,7 @@ export function ManagersPage() {
   // پیوندِ دعوتِ تازه — فقط همین یک بار (مرحلهٔ ۹ · فاز ۶)
   const [invited, setInvited] = useState<InviteResult | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Manager | null>(null)
 
   useDocumentTitle('مدیران مجتمع')
   // ۱۴/۱: افزودنِ مدیر قابلیتِ پلنِ حرفه‌ای؛ فهرست و پایانِ مدیریت برای همه می‌ماند
@@ -54,11 +79,7 @@ export function ManagersPage() {
   const queryClient = useQueryClient()
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.managers.all(),
-    queryFn: ({ signal }) =>
-      api<{
-        data: Manager[]
-        complexName: string
-      }>('/managers', { signal }),
+    queryFn: ({ signal }) => api<ManagersResponse>('/managers', { signal }),
   })
 
   async function handleDelete(manager: Manager) {
@@ -73,10 +94,7 @@ export function ManagersPage() {
 
     setActionError(null)
     // خوش‌بینانه: مدیر بلافاصله از لیست می‌رود
-    queryClient.setQueryData<{
-      data: Manager[]
-      complexName: string
-    }>(queryKeys.managers.all(), (current) =>
+    queryClient.setQueryData<ManagersResponse>(queryKeys.managers.all(), (current) =>
       current ? { ...current, data: current.data.filter((m) => m.id !== manager.id) } : current,
     )
     try {
@@ -97,11 +115,13 @@ export function ManagersPage() {
             مدیران مجتمع
           </h1>
           <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-            {data ? `${data.complexName} — دسترسی کامل مدیریتی` : 'در حال بارگذاری…'}
+            {data
+              ? `${data.complexName} — مدیرِ اصلی همه‌ی دسترسی‌ها را دارد و به مدیرانِ فرعی مجوز می‌دهد`
+              : 'در حال بارگذاری…'}
           </p>
         </div>
 
-        {canAdd && (
+        {canAdd && (data?.viewerIsPrimary ?? true) && (
           <button
             onClick={() => setCreating(true)}
             className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white transition-transform hover:scale-[1.03]"
@@ -162,6 +182,19 @@ export function ManagersPage() {
                         style={{ color: 'var(--text-primary)' }}
                       >
                         {manager.name}
+                        {manager.isPrimary && (
+                          <span
+                            className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                            style={{
+                              backgroundColor:
+                                'color-mix(in srgb, var(--color-accent-500) 18%, transparent)',
+                              color: 'var(--color-accent-700)',
+                            }}
+                          >
+                            <Crown size={10} />
+                            مدیرِ اصلی
+                          </span>
+                        )}
                         {manager.isSelf && (
                           <span
                             className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
@@ -186,15 +219,26 @@ export function ManagersPage() {
                     </div>
                   </div>
 
-                  {!manager.isSelf && (
-                    <button
-                      onClick={() => handleDelete(manager)}
-                      aria-label={`حذف ${manager.name}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-(--surface-base)"
-                      style={{ color: 'var(--color-danger)' }}
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                  {!manager.isSelf && !manager.isPrimary && data.viewerIsPrimary && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setEditing(manager)}
+                        aria-label={`مجوزهای ${manager.name}`}
+                        className="flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] transition-colors hover:bg-(--surface-base)"
+                        style={{ color: 'var(--color-brand-600)' }}
+                      >
+                        <KeyRound size={14} />
+                        مجوزها
+                      </button>
+                      <button
+                        onClick={() => handleDelete(manager)}
+                        aria-label={`حذف ${manager.name}`}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-(--surface-base)"
+                        style={{ color: 'var(--color-danger)' }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
                   )}
                 </motion.li>
               ))}
@@ -204,6 +248,33 @@ export function ManagersPage() {
       )}
 
       <PendingInvitations kind="managers" />
+
+      {data && (
+        <ManagerTransferCard
+          viewerIsPrimary={data.viewerIsPrimary ?? false}
+          candidates={data.transferCandidates ?? []}
+        />
+      )}
+
+      <Modal
+        open={editing !== null}
+        title={editing ? `مجوزهای ${editing.name}` : ''}
+        onClose={() => setEditing(null)}
+      >
+        {editing && (
+          <ManagerPermissionsForm
+            managerId={editing.id}
+            managerName={editing.name}
+            current={editing.permissions ?? []}
+            options={data?.permissionOptions ?? []}
+            onSaved={() => {
+              setEditing(null)
+              void refetch()
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        )}
+      </Modal>
 
       <Modal
         open={creating || invited !== null}

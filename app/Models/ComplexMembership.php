@@ -34,6 +34,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $active_key
  * @property Carbon|null $suspended_at
  * @property int|null $suspended_by
+ * @property bool $is_primary مدیرِ اصلی (۱۴/۱) — نویسنده‌ی این و `permissions` `ManagerAuthority` است، نه نقش یا وضعیت
+ * @property string|null $primary_key
+ * @property list<string>|null $permissions
  */
 class ComplexMembership extends Model
 {
@@ -80,6 +83,9 @@ class ComplexMembership extends Model
     {
         return [
             'role' => UserRole::class,
+            // مدیرِ اصلی و مجوزِ مدیرِ فرعی (۱۴/۱) — فقط `ManagerAuthority` و مهاجرتش می‌نویسند
+            'is_primary' => 'boolean',
+            'permissions' => 'array',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'suspended_at' => 'datetime',

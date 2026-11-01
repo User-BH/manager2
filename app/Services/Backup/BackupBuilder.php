@@ -4,6 +4,7 @@ namespace App\Services\Backup;
 
 use App\Models\Backup;
 use App\Models\Complex;
+use App\Models\Expense;
 use App\Support\PrivateFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -96,7 +97,8 @@ class BackupBuilder
             // اعضای فعال از عضویت (۱۰/۳)؛ ستونِ واسط جزوِ ردیفِ کاربر نیست
             'users' => $complex->users()->get()->makeHidden(['password', 'pivot'])->toArray(),
             'charge_rules' => $complex->chargeRules()->get()->toArray(),
-            'expenses' => $complex->expenses()->get()->toArray(),
+            // در انتظار و ردشده هم (۱۴/۱): پشتیبان کلِ داده است، نه نمای مالی
+            'expenses' => $complex->expenses()->withoutGlobalScope(Expense::APPROVAL_SCOPE)->get()->toArray(),
             'incomes' => $complex->incomes()->get()->toArray(),
             'bills' => $complex->bills()->get()->toArray(),
             'payments' => $complex->payments()->get()->toArray(),

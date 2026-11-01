@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\JoinLinkController;
 use App\Http\Controllers\Api\JoinRequestController;
 use App\Http\Controllers\Api\ManagerController;
+use App\Http\Controllers\Api\ManagerTransferController;
 use App\Http\Controllers\Api\MessageActionController;
 use App\Http\Controllers\Api\MessageReportController;
 use App\Http\Controllers\Api\MessengerController;
@@ -243,12 +244,12 @@ Route::middleware(['auth', 'presence'])->group(function () {
         Route::get('messenger/conversations/{conversation}/info', [ConversationController::class, 'info'])
             ->middleware('throttle:messenger')->name('messenger.conversations.info');
         Route::post('messenger/conversations/{conversation}/posting', [ConversationController::class, 'posting'])
-            ->middleware('throttle:messenger-send')->name('messenger.conversations.posting');
+            ->middleware('throttle:messenger-send')->middleware('manager:messenger')->name('messenger.conversations.posting');
         // هدایت و ناظرِ گروه (مرحلهٔ ۱۰ · فاز ۱۰)
         Route::post('messenger/conversations/{conversation}/forward', [ConversationController::class, 'forward'])
             ->middleware('throttle:messenger-send')->name('messenger.conversations.forward');
         Route::post('messenger/conversations/{conversation}/moderators', [ConversationController::class, 'moderator'])
-            ->middleware('throttle:messenger-send')->name('messenger.conversations.moderators');
+            ->middleware('throttle:messenger-send')->middleware('manager:messenger')->name('messenger.conversations.moderators');
 
         /*
          * غنی‌سازی (مرحلهٔ ۶ · فاز ۱۴). `scopeBindings`: پیام فقط از **همین**
@@ -265,14 +266,14 @@ Route::middleware(['auth', 'presence'])->group(function () {
                 ->middleware('throttle:messenger-send')->name('messenger.messages.report');
         });
         Route::post('messenger/conversations/{conversation}/pin', [MessageActionController::class, 'pin'])
-            ->middleware('throttle:messenger-send')->name('messenger.conversations.pin');
+            ->middleware('throttle:messenger-send')->middleware('manager:messenger')->name('messenger.conversations.pin');
         Route::get('messenger/conversations/{conversation}/search', [MessageActionController::class, 'search'])
             ->middleware('throttle:search')->name('messenger.conversations.search');
 
         Route::get('messenger/reports', [MessageReportController::class, 'index'])
-            ->middleware('throttle:messenger')->name('messenger.reports.index');
+            ->middleware('throttle:messenger')->middleware('manager:messenger')->name('messenger.reports.index');
         Route::post('messenger/reports/{report}/resolve', [MessageReportController::class, 'resolve'])
-            ->middleware('throttle:messenger-send')->name('messenger.reports.resolve');
+            ->middleware('throttle:messenger-send')->middleware('manager:messenger')->name('messenger.reports.resolve');
     });
 
     /*
@@ -308,20 +309,32 @@ Route::middleware(['auth', 'presence'])->group(function () {
     Route::patch('service-requests/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
         ->name('service-requests.status');
     Route::patch('service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
-        ->name('service-requests.assign');
+        ->middleware('manager:service_requests')->name('service-requests.assign');
     Route::patch('service-requests/{serviceRequest}/priority', [ServiceRequestController::class, 'setPriority'])
-        ->name('service-requests.priority');
+        ->middleware('manager:service_requests')->name('service-requests.priority');
     Route::post('service-requests/{serviceRequest}/comments', [ServiceRequestController::class, 'comment'])
         ->middleware('throttle:service-requests')->name('service-requests.comment');
 
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
-    Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+    Route::post('announcements', [AnnouncementController::class, 'store'])->middleware('manager:announcements')->name('announcements.store');
     Route::put('announcements/{announcement}', [AnnouncementController::class, 'update'])
-        ->name('announcements.update');
+        ->middleware('manager:announcements')->name('announcements.update');
     Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy'])
-        ->name('announcements.destroy');
+        ->middleware('manager:announcements')->name('announcements.destroy');
 
     Route::get('good-payers', [GoodPayerController::class, 'index'])->name('good-payers.index');
+
+    /*
+     * دو طرفِ واگذاریِ مدیریتِ اصلی (۱۴/۱، پ۵) — بیرون از گروهِ مدیر، چون گیرنده ممکن است ساکن باشد. فقط دو طرفِ
+     * همان درخواست (`ManagerTransferService::assertOpenFor`)؛ کد با همان سقف‌های ورود.
+     */
+    Route::get('manager-transfer', [ManagerTransferController::class, 'show'])->name('manager-transfer.show');
+    Route::post('manager-transfer/{transfer}/code', [ManagerTransferController::class, 'code'])
+        ->middleware('throttle:otp-request')->name('manager-transfer.code');
+    Route::post('manager-transfer/{transfer}/confirm', [ManagerTransferController::class, 'confirm'])
+        ->middleware('throttle:otp-verify')->name('manager-transfer.confirm');
+    Route::delete('manager-transfer/{transfer}', [ManagerTransferController::class, 'cancel'])
+        ->name('manager-transfer.cancel');
 
     // زنگوله‌ی هدر. منبعش همان اطلاعیه‌هاست، فقط با وضعیت خوانده/نخوانده.
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -383,11 +396,11 @@ Route::middleware(['auth', 'presence'])->group(function () {
      * تعلق دارد — و مجتمعِ فعالِ یک ساکن، همان مجتمعِ خودش است.
      */
     Route::middleware('role:super_admin,complex_admin')->group(function () {
-        Route::get('join-requests', [JoinRequestController::class, 'index'])->name('join-requests.index');
+        Route::get('join-requests', [JoinRequestController::class, 'index'])->middleware('manager:invitations')->name('join-requests.index');
         Route::post('join-requests/{invitation}/approve', [JoinRequestController::class, 'approve'])
-            ->name('join-requests.approve');
+            ->middleware('manager:invitations')->name('join-requests.approve');
         Route::post('join-requests/{invitation}/reject', [JoinRequestController::class, 'reject'])
-            ->name('join-requests.reject');
+            ->middleware('manager:invitations')->name('join-requests.reject');
     });
 
     Route::get('invitations', [InvitationController::class, 'index'])->name('invitations.index');
@@ -488,7 +501,7 @@ Route::middleware(['auth', 'presence'])->group(function () {
     Route::post('subscription/receipt', [RetiredEndpointController::class, 'onlineOnly'])
         ->name('subscription.receipt');
     Route::post('subscription/{subscription}/cancel', [SubscriptionController::class, 'cancel'])
-        ->name('subscription.cancel');
+        ->middleware('manager:primary')->name('subscription.cancel');
 
     // --- صورت‌حساب‌های خود کاربر (مدیر هم می‌تواند ببیند) ---
     Route::get('my-bills', [MyBillController::class, 'index'])->name('my-bills.index');
@@ -520,16 +533,19 @@ Route::middleware(['auth', 'presence'])->group(function () {
          * ساختِ سند در صف است، ولی خودِ دانلود مسیرِ web است تا مرورگر
          * مستقیم بازش کند.
          */
-        Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
+        Route::get('documents', [DocumentController::class, 'index'])->middleware('manager:bills')->name('documents.index');
         Route::post('documents/bills-bundle', [DocumentController::class, 'billsBundle'])
-            ->middleware('throttle:backups')->name('documents.bills-bundle');
+            ->middleware('throttle:backups')->middleware('manager:bills')->name('documents.bills-bundle');
 
         Route::get('sms-campaign', [SmsCampaignController::class, 'show'])
-            ->name('sms-campaign.show');
+            ->middleware('manager:sms')->name('sms-campaign.show');
         Route::post('sms-campaign', [SmsCampaignController::class, 'store'])
-            ->middleware('throttle:sms-campaign')->name('sms-campaign.store');
+            ->middleware('throttle:sms-campaign')->middleware('manager:sms')->name('sms-campaign.store');
 
-        Route::apiResource('units', UnitController::class);
+        // ۱۴/۱: دیدن با «مشاهده‌ی ساکنان»، ساختن و تغییر با «مدیریتِ ساکنان» (مدیرِ فرعی)
+        Route::apiResource('units', UnitController::class)->only(['index', 'show'])->middleware('manager:residents_view');
+        Route::apiResource('units', UnitController::class)->only(['store', 'update', 'destroy'])
+            ->middleware('manager:residents_manage');
 
         /*
          * پرونده و تاریخچه‌ی واحد (R26). انتقالِ مالکیت عملیاتِ مستقلی است
@@ -537,19 +553,21 @@ Route::middleware(['auth', 'presence'])->group(function () {
          * جابه‌جا کند.
          */
         Route::post('units/{unit}/transfer-ownership', [UnitController::class, 'transferOwnership'])
-            ->name('units.transfer-ownership');
+            ->middleware('manager:residents_manage')->name('units.transfer-ownership');
         Route::patch('units/{unit}/tenures/{tenure}/end', [UnitController::class, 'endTenure'])
-            ->name('units.tenures.end');
-        Route::apiResource('residents', ResidentController::class)->except('show');
+            ->middleware('manager:residents_manage')->name('units.tenures.end');
+        Route::apiResource('residents', ResidentController::class)->only(['index'])->middleware('manager:residents_view');
+        Route::apiResource('residents', ResidentController::class)->only(['store', 'update', 'destroy'])
+            ->middleware('manager:residents_manage');
         Route::patch('residents/{resident}/toggle-active', [ResidentController::class, 'toggleActive'])
-            ->name('residents.toggle-active');
+            ->middleware('manager:residents_manage')->name('residents.toggle-active');
         Route::patch('residents/{resident}/toggle-messaging', [ResidentController::class, 'toggleMessaging'])
-            ->name('residents.toggle-messaging');
+            ->middleware('manager:residents_manage')->name('residents.toggle-messaging');
 
         // دعوت‌های فرستاده‌ی همین مجتمع: دیدن و ابطال (مرحلهٔ ۹ · فاز ۶)
-        Route::get('sent-invitations', [SentInvitationController::class, 'index'])->name('sent-invitations.index');
+        Route::get('sent-invitations', [SentInvitationController::class, 'index'])->middleware('manager:invitations')->name('sent-invitations.index');
         Route::delete('sent-invitations/{invitation}', [SentInvitationController::class, 'destroy'])
-            ->name('sent-invitations.destroy');
+            ->middleware('manager:invitations')->name('sent-invitations.destroy');
 
         /*
          * QR ِ ورودِ عمومی (مرحلهٔ ۱۰ · فاز ۵؛ بندهای ۲۲ و ۲۵): جدا از دعوتِ مستقیم. `POST` کدِ موجود را
@@ -557,72 +575,85 @@ Route::middleware(['auth', 'presence'])->group(function () {
          */
         // «اطلاعاتِ مجتمع» (مرحلهٔ ۱۰ · فاز ۷؛ بندهای ۷ و ۱۸): نوشته‌های مدیر + شمارش‌های بیرون‌آمده از داده
         Route::get('complex/information', [ComplexInformationController::class, 'show'])->name('complex.information.show');
-        Route::put('complex/information', [ComplexInformationController::class, 'update'])->name('complex.information.update');
+        Route::put('complex/information', [ComplexInformationController::class, 'update'])->middleware('manager:primary')->name('complex.information.update');
 
-        Route::get('join-link', [JoinLinkController::class, 'show'])->name('join-link.show');
-        Route::post('join-link', [JoinLinkController::class, 'store'])->name('join-link.store');
-        Route::post('join-link/rotate', [JoinLinkController::class, 'rotate'])->name('join-link.rotate');
-        Route::delete('join-link', [JoinLinkController::class, 'destroy'])->name('join-link.destroy');
+        Route::get('join-link', [JoinLinkController::class, 'show'])->middleware('manager:invitations')->name('join-link.show');
+        Route::post('join-link', [JoinLinkController::class, 'store'])->middleware('manager:invitations')->name('join-link.store');
+        Route::post('join-link/rotate', [JoinLinkController::class, 'rotate'])->middleware('manager:invitations')->name('join-link.rotate');
+        Route::delete('join-link', [JoinLinkController::class, 'destroy'])->middleware('manager:invitations')->name('join-link.destroy');
 
-        Route::get('bills', [BillController::class, 'index'])->name('bills.index');
+        Route::get('bills', [BillController::class, 'index'])->middleware('manager:bills')->name('bills.index');
         Route::post('bills/generate', [BillController::class, 'generate'])
-            ->middleware('throttle:bills-generate')->name('bills.generate');
+            ->middleware('throttle:bills-generate')->middleware('manager:bills')->name('bills.generate');
 
         Route::get('managers', [ManagerController::class, 'index'])->name('managers.index');
+        // ۱۴/۱: مجوزِ مدیرِ فرعی و آغازِ واگذاریِ مدیریتِ اصلی — فقط مدیرِ اصلی، با تأییدِ دوباره
+        Route::put('managers/{manager}/permissions', [ManagerController::class, 'permissions'])
+            ->middleware(['reauth', 'manager:primary'])->name('managers.permissions');
+        Route::post('managers/transfer', [ManagerController::class, 'transfer'])
+            ->middleware(['reauth', 'manager:primary'])->name('managers.transfer');
         // 🔴 دادن و گرفتنِ نقشِ مدیر: تأییدِ دوباره‌ی رمز (مرحلهٔ ۵ · فاز ۱۰)
         // ۱۴/۱: افزودنِ مدیر قابلیتِ پلنِ حرفه‌ای است؛ فهرست و پایانِ مدیریت برای همه می‌ماند (کاهش هیچ‌گاه بسته نیست)
         Route::post('managers', [ManagerController::class, 'store'])
-            ->middleware(['reauth', 'entitled:manager_accounts'])->name('managers.store');
+            ->middleware(['reauth', 'entitled:manager_accounts'])->middleware('manager:primary')->name('managers.store');
         Route::delete('managers/{manager}', [ManagerController::class, 'destroy'])
-            ->middleware('reauth')->name('managers.destroy');
+            ->middleware('reauth')->middleware('manager:primary')->name('managers.destroy');
 
-        Route::get('charge-rules', [ChargeRuleController::class, 'index'])->name('charge-rules.index');
-        Route::post('charge-rules', [ChargeRuleController::class, 'store'])->name('charge-rules.store');
+        Route::get('charge-rules', [ChargeRuleController::class, 'index'])->middleware('manager:bills')->name('charge-rules.index');
+        Route::post('charge-rules', [ChargeRuleController::class, 'store'])->middleware('manager:bills')->name('charge-rules.store');
         Route::patch('charge-rules/{charge_rule}/toggle', [ChargeRuleController::class, 'toggle'])
-            ->name('charge-rules.toggle');
+            ->middleware('manager:bills')->name('charge-rules.toggle');
         Route::delete('charge-rules/{charge_rule}', [ChargeRuleController::class, 'destroy'])
-            ->name('charge-rules.destroy');
+            ->middleware('manager:bills')->name('charge-rules.destroy');
 
-        Route::get('finance', [FinanceController::class, 'index'])->name('finance.index');
-        Route::post('finance/expenses', [FinanceController::class, 'storeExpense'])->name('finance.expenses.store');
+        Route::get('finance', [FinanceController::class, 'index'])->middleware('manager:reports|expenses')->name('finance.index');
+        Route::post('finance/expenses', [FinanceController::class, 'storeExpense'])->middleware('manager:expenses')->name('finance.expenses.store');
+        // صفِ تأییدِ هزینه‌ی مدیرِ فرعی (۱۴/۱، د-۳): دیدن با مجوزِ هزینه؛ تصمیم فقط با مدیرِ اصلی
+        Route::get('finance/expenses/pending', [FinanceController::class, 'pendingExpenses'])
+            ->middleware('manager:expenses')->name('finance.expenses.pending');
+        Route::post('finance/expenses/{expense}/approve', [FinanceController::class, 'approveExpense'])
+            ->whereNumber('expense')->middleware('manager:primary')->name('finance.expenses.approve');
+        Route::post('finance/expenses/{expense}/reject', [FinanceController::class, 'rejectExpense'])
+            ->whereNumber('expense')->middleware('manager:primary')->name('finance.expenses.reject');
+        // حذفِ هزینه‌ی ثبت‌شده با مدیرِ اصلی: اثرِ مالیِ تأییدشده را مدیرِ فرعی برنمی‌گرداند
         Route::delete('finance/expenses/{expense}', [FinanceController::class, 'destroyExpense'])
-            ->name('finance.expenses.destroy');
+            ->middleware('manager:primary')->name('finance.expenses.destroy');
         // ۱۴/۱: ثبت و مدیریتِ درآمد قابلیتِ پلنِ حرفه‌ای؛ درآمدهای ثبت‌شده در `finance` و گزارش‌ها می‌مانند (۷.۹)
         Route::post('finance/incomes', [FinanceController::class, 'storeIncome'])
-            ->middleware('entitled:incomes')->name('finance.incomes.store');
+            ->middleware('entitled:incomes')->middleware('manager:expenses')->name('finance.incomes.store');
         Route::delete('finance/incomes/{income}', [FinanceController::class, 'destroyIncome'])
-            ->middleware('entitled:incomes')->name('finance.incomes.destroy');
+            ->middleware('entitled:incomes')->middleware('manager:expenses')->name('finance.incomes.destroy');
 
-        Route::get('payments', [PaymentReviewController::class, 'index'])->name('payments.index');
+        Route::get('payments', [PaymentReviewController::class, 'index'])->middleware('manager:payments')->name('payments.index');
         Route::get('payments/{payment}/receipt', [PaymentReviewController::class, 'receipt'])
-            ->name('payments.receipt');
+            ->middleware('manager:payments')->name('payments.receipt');
         Route::post('payments/{payment}/approve', [PaymentReviewController::class, 'approve'])
-            ->name('payments.approve');
+            ->middleware('manager:payments')->name('payments.approve');
         Route::post('payments/{payment}/reject', [PaymentReviewController::class, 'reject'])
-            ->name('payments.reject');
+            ->middleware('manager:payments')->name('payments.reject');
         // بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف): مدیر مبلغ را به کارتِ پرداخت‌کننده برگرداند
-        Route::get('refunds', [PaymentReviewController::class, 'refunds'])->name('refunds.index');
+        Route::get('refunds', [PaymentReviewController::class, 'refunds'])->middleware('manager:payments')->name('refunds.index');
         Route::post('refunds/{refund}/paid', [PaymentReviewController::class, 'refundPaid'])
-            ->name('refunds.paid');
+            ->middleware('manager:payments')->name('refunds.paid');
 
-        Route::get('discounts', [DiscountController::class, 'index'])->name('discounts.index');
-        Route::post('discounts', [DiscountController::class, 'store'])->name('discounts.store');
-        Route::delete('discounts/{discount}', [DiscountController::class, 'destroy'])->name('discounts.destroy');
+        Route::get('discounts', [DiscountController::class, 'index'])->middleware('manager:bills')->name('discounts.index');
+        Route::post('discounts', [DiscountController::class, 'store'])->middleware('manager:bills')->name('discounts.store');
+        Route::delete('discounts/{discount}', [DiscountController::class, 'destroy'])->middleware('manager:bills')->name('discounts.destroy');
 
         // --- تنظیمات مجتمع ---
         Route::get('settings', [SettingController::class, 'show'])->name('settings.show');
-        Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+        Route::put('settings', [SettingController::class, 'update'])->middleware('manager:primary')->name('settings.update');
         // حسابِ تسویه‌ی تسهیم (۲۰۲۶-۱۰-۳۱): شبای مقصدِ پرداختِ اینترنتیِ قبض؛ ذخیره تأییدِ دوباره می‌خواهد (در کنترلر)
-        Route::get('settlement-account', [SettlementAccountController::class, 'show'])->name('settlement-account.show');
+        Route::get('settlement-account', [SettlementAccountController::class, 'show'])->middleware('manager:primary')->name('settlement-account.show');
         Route::put('settlement-account', [SettlementAccountController::class, 'update'])
-            ->middleware('throttle:settlement-account')->name('settlement-account.update');
+            ->middleware('throttle:settlement-account')->middleware('manager:primary')->name('settlement-account.update');
 
-        Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
+        Route::get('backups', [BackupController::class, 'index'])->middleware('manager:primary')->name('backups.index');
         Route::post('backups', [BackupController::class, 'store'])
-            ->middleware('throttle:backups')->name('backups.store');
+            ->middleware('throttle:backups')->middleware('manager:primary')->name('backups.store');
         // کلِ داده‌ی مجتمع در یک فایل: تأییدِ دوباره (مرحلهٔ ۵ · فاز ۱۰)
         Route::get('backups/{backup}/download', [BackupController::class, 'download'])
-            ->middleware('reauth')->name('backups.download');
+            ->middleware('reauth')->middleware('manager:primary')->name('backups.download');
     });
 
     // --- بخش سیستم: فقط ادمین کل ---

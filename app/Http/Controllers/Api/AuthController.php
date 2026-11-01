@@ -20,6 +20,7 @@ use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
 use App\Models\LoginEvent;
 use App\Models\User;
+use App\Services\Account\ManagerAuthority;
 use App\Services\Account\Membership;
 use App\Services\Account\ProfilePhoto;
 use App\Services\Assistant\AssistantAccess;
@@ -665,6 +666,12 @@ class AuthController extends Controller
              * قابلیت‌های پلنِ مجتمعِ همین زمینه (۱۴/۱، `Feature`): رابط از همین پنهان می‌کند و سرور با همین رد می‌کند.
              * سوپر ادمین همه را دارد؛ بی‌مجتمع فقط پایه.
              */
+            // مدیرِ اصلی و مجوزهای مدیرِ فرعی در همین زمینه (۱۴/۱): رابط منو را از همین می‌چیند، سرور با `manager:` می‌بندد
+            'isPrimaryManager' => $complex !== null && $user->role === UserRole::ComplexAdmin
+                && app(ManagerAuthority::class)->isPrimary($user, $complex->id),
+            'managerPermissions' => $complex !== null && ($user->role === UserRole::ComplexAdmin || $user->isSuperAdmin())
+                ? app(ManagerAuthority::class)->permissionsOf($user, $complex->id)
+                : [],
             'entitlements' => $user->isSuperAdmin()
                 ? array_map(fn (Feature $f) => $f->value, Feature::cases())
                 : app(Entitlements::class)->allowedKeys($complex),

@@ -21,7 +21,13 @@ export function SidebarContent({
 }: SidebarContentProps) {
   const { user } = useAuth()
   // فقط بخش‌هایی که این نقش اجازه‌ی دیدنشان را دارد
-  const sections = own ?? visibleSections(user?.role, { complexSelected: user?.complex != null })
+  const sections =
+    own ??
+    visibleSections(user?.role, {
+      complexSelected: user?.complex != null,
+      managerPermissions: user?.managerPermissions,
+      isPrimaryManager: user?.isPrimaryManager,
+    })
 
   return (
     <div className="flex h-full flex-col">

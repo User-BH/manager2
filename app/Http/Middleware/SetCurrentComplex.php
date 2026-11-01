@@ -26,6 +26,12 @@ class SetCurrentComplex
     /** مجتمعِ جاری که همین‌جا خوانده شد؛ `EnsureComplexActive` دوباره نمی‌خواند. */
     public const COMPLEX = 'sakena.current_complex';
 
+    /**
+     * مدیرِ اصلی بودن و مجوزهای همین عضویت (۱۴/۱) از همان کوئریِ عضویت — تا `manager:` برای هر درخواست کوئریِ دوم نزند.
+     * فقط برای همین درخواست؛ لغوِ مجوز در درخواستِ بعدی دیده می‌شود.
+     */
+    public const MANAGER = 'sakena.current_manager';
+
     /** زمینه‌ی همین درخواست برای کلاینت: «مجتمع:نقش» — رابط اگر جای دیگری بود از نو بار می‌شود (۱۲/۱) */
     public const CONTEXT_HEADER = 'X-Sakena-Context';
 
@@ -117,7 +123,7 @@ class SetCurrentComplex
                     ->where('cm.status', ComplexMembership::ACTIVE);
             })
             ->whereIn('complexes.id', array_values(array_unique(array_filter([$pinned, $default]))))
-            ->get(['complexes.*', 'cm.role as membership_role'])
+            ->get(['complexes.*', 'cm.role as membership_role', 'cm.is_primary as membership_is_primary', 'cm.permissions as membership_permissions'])
             ->keyBy('id');
 
         $base = $rows->get($default);
@@ -141,7 +147,15 @@ class SetCurrentComplex
 
         $complex = $pinned !== null && $rows->has($pinned) ? $rows->get($pinned) : $base;
         $role = UserRole::from((string) $complex->getAttribute('membership_role'));
+        $permissions = json_decode((string) $complex->getAttribute('membership_permissions'), true);
+        $request->attributes->set(self::MANAGER, [
+            'complex_id' => $complex->id,
+            'is_primary' => (bool) $complex->getAttribute('membership_is_primary'),
+            'permissions' => is_array($permissions) ? $permissions : [],
+        ]);
         $complex->offsetUnset('membership_role');
+        $complex->offsetUnset('membership_is_primary');
+        $complex->offsetUnset('membership_permissions');
         $complex->syncOriginal();
 
         /*

@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StartManagerTransferRequest;
 use App\Http\Requests\StoreManagerRequest;
+use App\Http\Requests\UpdateManagerPermissionsRequest;
 use App\Http\Resources\InvitationPresenter;
+use App\Models\ComplexMembership;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
+use App\Services\Account\ManagerAuthority;
+use App\Services\Account\ManagerTransferService;
 use App\Services\Account\Membership;
 use App\Support\Audit;
 use App\Support\Jalali;
@@ -19,8 +25,11 @@ class ManagerController extends Controller
     public function index(): JsonResponse
     {
         $complex = $this->requireComplex();
+        $viewer = Auth::user();
+        $viewerIsPrimary = $viewer->isSuperAdmin() || $this->authority->isPrimary($viewer, $complex->id);
 
         $managers = ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])
+            ->orderByDesc('cm.is_primary')
             ->orderBy('users.name')
             ->get();
 
@@ -32,12 +41,58 @@ class ManagerController extends Controller
                 'isActive' => (bool) $m->is_active,
                 'isSelf' => $m->id === Auth::id(),
                 'createdAt' => Jalali::date($m->created_at),
+                // ۱۴/۱: مدیرِ اصلی همه را دارد؛ مجوزِ مدیرِ فرعی فقط برای مدیرِ اصلی دیده می‌شود
+                'isPrimary' => (bool) $m->getAttribute('membership_is_primary'),
+                'permissions' => $viewerIsPrimary || $m->id === Auth::id()
+                    ? $this->authority->permissionsOf($m, $complex->id)
+                    : null,
             ])->values(),
             'complexName' => $complex->name,
+            'viewerIsPrimary' => $viewerIsPrimary,
+            'permissionOptions' => collect(ManagerPermission::cases())
+                ->map(fn (ManagerPermission $p) => ['value' => $p->value, 'label' => $p->label()])->values(),
+            // گیرندگانِ ممکنِ انتقال: اعضای فعالِ همین مجتمع جز خودِ مدیرِ اصلی
+            'transferCandidates' => $viewerIsPrimary ? ComplexMembers::query($complex->id, ComplexMembership::ROLES)
+                ->where('users.id', '!=', $viewer->id)->where('users.is_active', true)
+                ->orderBy('users.name')->limit(300)->get()
+                ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'roleLabel' => ComplexMembers::displayedRole($u)->label()])
+                ->values() : [],
+            'canBecomeResident' => $this->transfers->residentRelationOf($viewer, $complex->id) !== null,
         ]);
     }
 
-    public function __construct(private readonly Membership $membership) {}
+    public function __construct(
+        private readonly Membership $membership,
+        private readonly ManagerAuthority $authority,
+        private readonly ManagerTransferService $transfers,
+    ) {}
+
+    /** مجوزهای مدیرِ فرعی (۱۴/۱؛ سندِ مدیر ۱۰.۱ و ۱۰.۴) — فقط مدیرِ اصلی؛ اثرِ فوری در درخواستِ بعدی */
+    public function permissions(UpdateManagerPermissionsRequest $request, User $manager): JsonResponse
+    {
+        $this->guard($manager);
+
+        $this->authority->setPermissions($request->user(), $manager, $this->requireComplex()->id, $request->validated('permissions') ?? []);
+
+        return response()->json([
+            'message' => 'مجوزهای این مدیر به‌روز شد.',
+            'permissions' => $this->authority->permissionsOf($manager, $this->requireComplex()->id),
+        ]);
+    }
+
+    /** آغازِ واگذاریِ مدیریتِ اصلی (۱۴/۱، پ۵) — تأییدِ هر دو طرف در `ManagerTransferController` */
+    public function transfer(StartManagerTransferRequest $request): JsonResponse
+    {
+        $complex = $this->requireComplex();
+        $target = User::withoutGlobalScopes()->findOrFail((int) $request->validated('user_id'));
+
+        $transfer = $this->transfers->start($request->user(), $target, $complex);
+
+        return response()->json([
+            'message' => 'درخواستِ واگذاری ثبت شد. هر دو نفر باید با کدِ پیامکیِ شماره‌ی خودشان تأیید کنند.',
+            'transfer' => ManagerTransferController::present($transfer->load(['from:id,name', 'to:id,name']), $request->user()),
+        ], 201);
+    }
 
     /**
      * «مدیر جدید» = دعوتِ امن با نقشِ مدیر (مرحلهٔ ۹ · فاز ۶، F5).

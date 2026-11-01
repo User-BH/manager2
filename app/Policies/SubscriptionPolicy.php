@@ -6,6 +6,7 @@ use App\Enums\AccountState;
 use App\Enums\UserRole;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Account\ManagerAuthority;
 use App\Support\ComplexResolver;
 
 /**
@@ -27,7 +28,15 @@ class SubscriptionPolicy
          * 🔴 ۱۳/۶ (ایرادات ۱۰، بندِ ۵): سوپر ادمین هیچ مسیرِ خرید، تمدید یا پرداختی ندارد. پیش از این `isAdmin()` او را هم
          * می‌پذیرفت و سوپر ادمینی که مجتمعی را برگزیده بود تمدیدِ همان مجتمع را تا درگاه می‌برد.
          */
-        return $user->role === UserRole::ComplexAdmin || AccountState::of($user) === AccountState::Initial;
+        if (AccountState::of($user) === AccountState::Initial) {
+            return true;
+        }
+
+        // تمدید و تغییرِ پلنِ مجتمع با مدیرِ اصلی است — همان خریدار (۱۴/۱-پ۴)؛ مدیرِ فرعی نه
+        $complexId = ComplexResolver::idFor($user);
+
+        return $user->role === UserRole::ComplexAdmin && $complexId !== null
+            && app(ManagerAuthority::class)->isPrimary($user, $complexId);
     }
 
     /**
@@ -36,7 +45,8 @@ class SubscriptionPolicy
      */
     public function viewAccount(User $user): bool
     {
-        return $this->purchase($user);
+        // دیدنِ پلن و تاریخچه برای هر مدیرِ همان مجتمع؛ خرید و تمدید فقط مدیرِ اصلی (`purchase`، ۱۴/۱)
+        return $user->role === UserRole::ComplexAdmin || AccountState::of($user) === AccountState::Initial;
     }
 
     /**

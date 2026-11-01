@@ -43,7 +43,9 @@ final class ComplexMembers
             })
             ->whereIn('cm.role', self::values($roles))
             // بستنِ پیام‌رسان هم مالِ همین عضویت است (۱۰/۹)
-            ->select('users.*', 'cm.role as membership_role', 'cm.status as membership_status', 'cm.messaging_blocked_at as membership_messaging_blocked_at');
+            ->select('users.*', 'cm.role as membership_role', 'cm.status as membership_status', 'cm.messaging_blocked_at as membership_messaging_blocked_at',
+                // مدیرِ اصلی و مجوزِ مدیرِ فرعی (۱۴/۱) — برای فهرستِ مدیران، بی کوئریِ جدا برای هر ردیف
+                'cm.is_primary as membership_is_primary', 'cm.permissions as membership_permissions');
     }
 
     /** @param  list<UserRole>  $roles */

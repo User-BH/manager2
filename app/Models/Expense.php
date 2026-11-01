@@ -7,8 +7,17 @@ use App\Enums\ExpenseCategory;
 use App\Models\Concerns\BelongsToComplex;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property string $approval_status `approved` · `pending` · `rejected` (۱۴/۱، د-۳)
+ * @property int|null $requested_by
+ * @property int|null $decided_by
+ * @property Carbon|null $decided_at
+ * @property string|null $decision_note
+ */
 class Expense extends Model
 {
     /*
@@ -31,9 +40,40 @@ class Expense extends Model
         'is_distributed', 'description', 'created_by',
     ];
 
+    /* ── صفِ تأیید (۱۴/۱، د-۳): هزینه‌ی مدیرِ فرعی تا تأییدِ مدیرِ اصلی ── */
+    public const APPROVED = 'approved';
+
+    public const PENDING = 'pending';
+
+    public const REJECTED = 'rejected';
+
+    /**
+     * دامنه‌ی «فقط تأییدشده» — پیش‌فرضِ **هر** خواندن: مالی، گزارش، قبض، پیامک، جست‌وجو و دستیار. هزینه‌ی در انتظار یا
+     * ردشده هیچ اثرِ مالی ندارد تا مدیرِ اصلی تأییدش کند؛ فقط صفِ تأیید و پشتیبان این دامنه را برمی‌دارند.
+     */
+    public const APPROVAL_SCOPE = 'approved';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(self::APPROVAL_SCOPE, fn ($query) => $query->where('expenses.approval_status', self::APPROVED));
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function decider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by');
+    }
+
     protected function casts(): array
     {
         return [
+            'decided_at' => 'datetime',
             'amount' => 'decimal:2',
             'category' => ExpenseCategory::class,
             'split_method' => ChargeRuleType::class,

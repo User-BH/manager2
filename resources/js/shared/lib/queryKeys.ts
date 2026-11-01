@@ -49,6 +49,8 @@ export const queryKeys = {
 
   managers: {
     all: () => ['managers'] as const,
+    // انتقالِ بازِ مدیریتِ اصلی (۱۴/۱، پ۵)
+    transfer: () => ['managers', 'transfer'] as const,
   },
 
   /*
@@ -93,6 +95,8 @@ export const queryKeys = {
     all: () => ['finance'] as const,
     summary: (params: { period?: string } = {}) => ['finance', 'summary', params] as const,
     goodPayers: () => ['finance', 'good-payers'] as const,
+    // صفِ تأییدِ هزینه‌ی مدیرانِ فرعی (۱۴/۱، د-۳)
+    pendingExpenses: () => ['finance', 'pending-expenses'] as const,
   },
 
   payments: {

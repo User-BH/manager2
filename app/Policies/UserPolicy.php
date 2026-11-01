@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
+use App\Services\Account\ManagerAuthority;
 use App\Support\ComplexResolver;
 
 /**
@@ -31,7 +32,10 @@ class UserPolicy
     {
         $complexId = ComplexResolver::idFor($user);
 
-        return $complexId !== null && ComplexMembers::has($manager, $complexId, [UserRole::ComplexAdmin], withSuspended: true);
+        // ۱۴/۱: مدیران و مجوزهایشان فقط به دستِ مدیرِ اصلی (سوپر ادمین هم همان مجتمعِ برگزیده)
+        return $complexId !== null
+            && ComplexMembers::has($manager, $complexId, [UserRole::ComplexAdmin], withSuspended: true)
+            && ($user->isSuperAdmin() || app(ManagerAuthority::class)->isPrimary($user, $complexId));
     }
 
     /**

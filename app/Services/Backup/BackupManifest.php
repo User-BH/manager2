@@ -52,6 +52,8 @@ final class BackupManifest
         'complex_invitations',
         // عضویت‌ها و تاریخچه‌شان (مرحلهٔ ۱۰ · فاز ۲) — پس از حساب، مجتمع و دعوت
         'complex_memberships',
+        // واگذاری‌های مدیریتِ اصلی (۱۴/۱، پ۵) — سابقه‌ی تأییدِ دوطرفه؛ پس از عضویت و حساب
+        'manager_transfers',
         // درخواست‌های بازیابیِ حساب و تصمیمِ ادمینِ کل — سابقه‌ی امنیتی (مرحلهٔ ۹)
         'account_recovery_requests',
         'charge_rules',

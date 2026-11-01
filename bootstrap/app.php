@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureAdminTwoFactor;
 use App\Http\Middleware\EnsureComplexActive;
 use App\Http\Middleware\EnsureEntitled;
 use App\Http\Middleware\EnsureFeatureEnabled;
+use App\Http\Middleware\EnsureManagerPermission;
 use App\Http\Middleware\EnsureNotInMaintenance;
 use App\Http\Middleware\EnsurePreviewSafety;
 use App\Http\Middleware\EnsureRole;
@@ -296,6 +297,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'feature' => EnsureFeatureEnabled::class,
             // قابلیتِ پلن (۱۴/۱): کاتالوگِ `App\Enums\Feature`
             'entitled' => EnsureEntitled::class,
+            // مجوزِ مدیرِ فرعی و کارهای فقط-مدیرِ-اصلی (۱۴/۱): `App\Enums\ManagerPermission`
+            'manager' => EnsureManagerPermission::class,
             // عملیاتِ حساس: تأییدِ تازه‌ی رمز (مرحلهٔ ۵ · فاز ۱۰)
             'reauth' => RequirePasswordConfirmation::class,
             // ضربانِ حضور در پیام‌رسان («چند نکته»، بندِ ۳)

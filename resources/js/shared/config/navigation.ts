@@ -54,16 +54,59 @@ export const navSections: NavSection[] = [
     id: 'management',
     title: 'مدیریت',
     items: [
-      { label: 'واحدها', path: '/units', icon: Building2, roles: ADMINS },
-      { label: 'ساکنین', path: '/residents', icon: Users, roles: ADMINS },
+      // `permission` (۱۴/۱): مدیرِ فرعی فقط آنچه مدیرِ اصلی داده — همان کلیدِ `manager:` ِ سرور
+      {
+        label: 'واحدها',
+        path: '/units',
+        icon: Building2,
+        roles: ADMINS,
+        permission: 'residents_view',
+      },
+      {
+        label: 'ساکنین',
+        path: '/residents',
+        icon: Users,
+        roles: ADMINS,
+        permission: 'residents_view',
+      },
       { label: 'مدیران مجتمع', path: '/managers', icon: UserCog, roles: ADMINS },
-      { label: 'قوانین شارژ', path: '/charge-rules', icon: ScrollText, roles: ADMINS },
-      { label: 'هزینه‌ها و درآمدها', path: '/finance', icon: Wallet, roles: ADMINS },
-      { label: 'قبوض و شارژ', path: '/bills', icon: Receipt, roles: ADMINS },
-      { label: 'بررسی پرداخت‌ها', path: '/payments', icon: ClipboardCheck, roles: ADMINS },
+      {
+        label: 'قوانین شارژ',
+        path: '/charge-rules',
+        icon: ScrollText,
+        roles: ADMINS,
+        permission: 'bills',
+      },
+      {
+        label: 'هزینه‌ها و درآمدها',
+        path: '/finance',
+        icon: Wallet,
+        roles: ADMINS,
+        permission: 'reports|expenses',
+      },
+      { label: 'قبوض و شارژ', path: '/bills', icon: Receipt, roles: ADMINS, permission: 'bills' },
+      {
+        label: 'بررسی پرداخت‌ها',
+        path: '/payments',
+        icon: ClipboardCheck,
+        roles: ADMINS,
+        permission: 'payments',
+      },
       // سهمیه‌ی ماهانه‌ی پیامک یادآوری شارژ (R27)
-      { label: 'پیامک یادآوری', path: '/sms-campaign', icon: MessageSquareWarning, roles: ADMINS },
-      { label: 'تخفیف و بخشودگی', path: '/discounts', icon: BadgePercent, roles: ADMINS },
+      {
+        label: 'پیامک یادآوری',
+        path: '/sms-campaign',
+        icon: MessageSquareWarning,
+        roles: ADMINS,
+        permission: 'sms',
+      },
+      {
+        label: 'تخفیف و بخشودگی',
+        path: '/discounts',
+        icon: BadgePercent,
+        roles: ADMINS,
+        permission: 'bills',
+      },
     ],
   },
   {
@@ -85,14 +128,32 @@ export const navSections: NavSection[] = [
     items: [
       // «اطلاعاتِ مجتمع» — بخشِ داشبوردِ مدیر (مرحلهٔ ۱۰ · فاز ۷؛ بندهای ۷ و ۱۸)
       { label: 'اطلاعات مجتمع', path: '/settings/information', icon: Building2, roles: ADMINS },
-      { label: 'تنظیمات مجتمع', path: '/settings/complex', icon: Settings2, roles: ADMINS },
-      { label: 'بکاپ مجتمع', path: '/settings/backup', icon: DatabaseBackup, roles: ADMINS },
+      {
+        label: 'تنظیمات مجتمع',
+        path: '/settings/complex',
+        icon: Settings2,
+        roles: ADMINS,
+        permission: 'primary',
+      },
+      {
+        label: 'بکاپ مجتمع',
+        path: '/settings/backup',
+        icon: DatabaseBackup,
+        roles: ADMINS,
+        permission: 'primary',
+      },
       /*
        * «تنظیماتِ حساب» در منوی کناری، نه منوی آدمک (۱۳/۳؛ ایرادات ۱۰، بندِ ۲ و «داشبورد های آزمایشی» ۵.۲): مدیر و
        * سوپر ادمین — نه واحد (سرور هم رد می‌کند، ۱۳/۶). مدیر: پلن، تمدید و پرداخت؛ سوپر ادمین: مدیریتِ کارت‌ها، پلن‌ها و
        * قیمت‌ها، بی هیچ خرید و پرداختی (بندِ ۵).
        */
-      { label: 'تنظیمات حساب', path: '/account', icon: CircleUserRound, roles: MANAGERS },
+      {
+        label: 'تنظیمات حساب',
+        path: '/account',
+        icon: CircleUserRound,
+        roles: MANAGERS,
+        permission: 'primary',
+      },
     ],
   },
 ]
@@ -168,7 +229,11 @@ export const platformSections: NavSection[] = [
  */
 export function visibleSections(
   role: UserRole | undefined,
-  { complexSelected = false }: { complexSelected?: boolean } = {},
+  {
+    complexSelected = false,
+    managerPermissions,
+    isPrimaryManager = false,
+  }: { complexSelected?: boolean; managerPermissions?: string[]; isPrimaryManager?: boolean } = {},
 ): NavSection[] {
   if (!role) return []
 
@@ -191,7 +256,26 @@ export function visibleSections(
   return navSections
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => !item.roles || item.roles.includes(role)),
+      items: section.items.filter(
+        (item) =>
+          (!item.roles || item.roles.includes(role)) &&
+          managerAllows(item.permission, role, managerPermissions, isPrimaryManager),
+      ),
     }))
     .filter((section) => section.items.length > 0)
+}
+
+/**
+ * مجوزِ مدیرِ فرعی برای یک آیتم (۱۴/۱). فقط مدیر سنجیده می‌شود؛ پاسخِ بی `managerPermissions` (پیش از ۱۴/۱) یعنی
+ * «نمی‌دانم» و چیزی پنهان نمی‌شود — سرور با ۴۰۳ و پیامِ روشن جواب می‌دهد.
+ */
+function managerAllows(
+  permission: string | undefined,
+  role: UserRole,
+  granted: string[] | undefined,
+  isPrimary: boolean,
+): boolean {
+  if (!permission || role !== 'complex_admin' || granted === undefined || isPrimary) return true
+  if (permission === 'primary') return false
+  return permission.split('|').some((key) => granted.includes(key))
 }

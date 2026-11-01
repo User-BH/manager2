@@ -6,6 +6,11 @@ export interface NavItem {
   icon: LucideIcon
   /** اگر خالی باشد برای همه‌ی نقش‌ها نمایش داده می‌شود */
   roles?: UserRole[]
+  /**
+   * مجوزِ مدیرِ فرعی (۱۴/۱، `App\Enums\ManagerPermission`): کلید، چند کلید با `|` (هر یک کافی) یا `primary` (فقط مدیرِ
+   * اصلی). خالی یعنی همه‌ی مدیران.
+   */
+  permission?: string
 }
 
 export interface NavSection {
@@ -63,6 +68,10 @@ export interface CurrentUser {
   assistant?: boolean
   /** قابلیت‌های پلنِ مجتمعِ همین زمینه (۱۴/۱، `App\Enums\Feature`) — همان کلیدهایی که سرور اعمال می‌کند */
   entitlements?: string[]
+  /** مدیرِ اصلیِ همین مجتمع (۱۴/۱، پ۴) */
+  isPrimaryManager?: boolean
+  /** مجوزهای مدیریتیِ همین زمینه — مدیرِ اصلی همه را دارد */
+  managerPermissions?: string[]
   complex: ComplexSummary | null
 
   /**

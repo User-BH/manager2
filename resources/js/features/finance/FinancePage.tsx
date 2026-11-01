@@ -20,10 +20,12 @@ import { Modal } from '@/shared/ui/Modal'
 import { SelectField, TextField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle, useEntitlement } from '@/shared/hooks'
 import { ExportBar } from '@/shared/ui/ExportBar'
+import { useAuthStore } from '@/shared/stores/authStore'
+import { PendingExpensesCard } from './PendingExpensesCard'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { formatMoney } from '@/shared/lib/format'
@@ -85,6 +87,11 @@ export function FinancePage() {
   const [adding, setAdding] = useState<'expense' | 'income' | null>(null)
   // ۱۴/۱: ثبت و مدیریتِ درآمد مالِ پلنِ حرفه‌ای؛ درآمدهای ثبت‌شده همچنان دیده می‌شوند
   const incomesEntitled = useEntitlement('incomes')
+  const queryClient = useQueryClient()
+  // حذفِ هزینه‌ی ثبت‌شده با مدیرِ اصلی (۱۴/۱): اثرِ مالیِ تأییدشده را مدیرِ فرعی برنمی‌گرداند
+  const canDeleteExpense = useAuthStore(
+    (state) => state.user?.isSuperAdmin || state.user?.isPrimaryManager !== false,
+  )
 
   useDocumentTitle('هزینه‌ها و درآمدها')
 
@@ -172,6 +179,13 @@ export function FinancePage() {
           )}
         </select>
       </header>
+
+      <PendingExpensesCard
+        onDecided={() => {
+          void refetch()
+          void queryClient.invalidateQueries({ queryKey: queryKeys.finance.all() })
+        }}
+      />
 
       {isLoading && <DashboardSkeleton />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
@@ -268,14 +282,16 @@ export function FinancePage() {
                         >
                           {formatMoney(expense.amount)}
                         </span>
-                        <button
-                          onClick={() => removeExpense(expense.id)}
-                          aria-label={`حذف ${expense.title}`}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg"
-                          style={{ color: 'var(--color-danger)' }}
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {canDeleteExpense && (
+                          <button
+                            onClick={() => removeExpense(expense.id)}
+                            aria-label={`حذف ${expense.title}`}
+                            className="flex h-7 w-7 items-center justify-center rounded-lg"
+                            style={{ color: 'var(--color-danger)' }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
                       </div>
                     </motion.li>
                   ))}
@@ -460,10 +476,12 @@ function ExpenseForm({
     setFormError(null)
 
     try {
-      await api('/finance/expenses', {
+      const result = await api<{ message: string }>('/finance/expenses', {
         method: 'POST',
         body: { ...values, period, split_method: values.split_method || null },
       })
+      // هزینه‌ی مدیرِ فرعی به صفِ تأیید می‌رود (۱۴/۱) — پیامِ سرور همین را می‌گوید
+      toastSuccess(result.message)
       onSaved()
     } catch (err) {
       if (err instanceof ApiError) {

@@ -2,6 +2,7 @@
 
 namespace App\Services\Account;
 
+use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Models\Complex;
@@ -84,6 +85,11 @@ class MembershipLedger
             ]);
             $membership->save();
 
+            // نخستین مدیرِ مجتمع مدیرِ اصلی می‌شود — خریدار در خرید (۱۴/۱-پ۴)، یا نخستین مدیرِ پذیرفته
+            if ($role === UserRole::ComplexAdmin) {
+                app(ManagerAuthority::class)->ensurePrimary($complex->id);
+            }
+
             if ($activate || $account->complex_id === null) {
                 $this->writeAccount($account, ['complex_id' => $complex->id, 'role' => $role]);
             }
@@ -109,6 +115,8 @@ class MembershipLedger
             }
 
             $this->close($account, $reason, $by, $target);
+            // مدیرِ اصلی رفت: قدیمی‌ترین مدیرِ فعالِ باقی‌مانده جایش (۱۴/۱)
+            app(ManagerAuthority::class)->ensurePrimary($target);
 
             if ($account->complex_id === $target) {
                 $this->fallBack($account);
@@ -129,11 +137,20 @@ class MembershipLedger
             $target = $complexId ?? $account->complex_id;
 
             if ($role === UserRole::SuperAdmin) {
+                $complexes = $this->liveOf($account)->pluck('complex_id')->all();
                 $this->close($account, ComplexMembership::END_PROMOTED, $by);
+                foreach ($complexes as $complexId) {
+                    app(ManagerAuthority::class)->ensurePrimary((int) $complexId);
+                }
                 $this->writeAccount($account, ['complex_id' => null, 'role' => $role]);
             } elseif ($target !== null) {
+                // نقشِ غیرِ مدیر نه اصلی است نه مجوزِ مدیریتی دارد (۱۴/۱)
+                $managerial = $role === UserRole::ComplexAdmin
+                    ? []
+                    : ['is_primary' => false, 'primary_key' => null, 'permissions' => null];
                 $updated = $this->liveOf($account)->where('complex_id', $target)
-                    ->update(['role' => $role->value, 'updated_at' => now()]);
+                    ->update(['role' => $role->value, ...$managerial, 'updated_at' => now()]);
+                app(ManagerAuthority::class)->ensurePrimary($target);
 
                 if ($updated === 0) {
                     throw DomainException::invalid('این کاربر عضوِ فعالِ این مجتمع نیست.', 'membership.not_member');
@@ -246,7 +263,7 @@ class MembershipLedger
             return;
         }
 
-        (new ComplexMembership)->forceFill([
+        $membership = (new ComplexMembership)->forceFill([
             'user_id' => $user->id,
             'complex_id' => $user->complex_id,
             'role' => $user->role,
@@ -254,7 +271,20 @@ class MembershipLedger
             'source' => ComplexMembership::SOURCE_DIRECT,
             'started_at' => now(),
             'active_key' => ComplexMembership::activeKey($user->id, $user->complex_id),
-        ])->save();
+        ]);
+        $membership->save();
+
+        /*
+         * همان قاعده‌ی `start`: نخستین مدیرِ مجتمع اصلی است (۱۴/۱). مدیرِ بعدیِ ساخته‌شده‌ی مستقیم (داده‌ی نمونه، ابزارِ
+         * آزمون — نه جریانِ محصول) همان قاعده‌ی مهاجرت را می‌گیرد (پ۱۱): همه‌ی مجوزها. مدیرِ فرعیِ دعوت‌شده از `start`
+         * بی مجوز شروع می‌کند تا مدیرِ اصلی صریحاً بدهد (۱۰.۲).
+         */
+        if ($user->role === UserRole::ComplexAdmin) {
+            app(ManagerAuthority::class)->ensurePrimary($user->complex_id);
+            if (! $membership->fresh()?->is_primary) {
+                $membership->forceFill(['permissions' => ManagerPermission::values()])->save();
+            }
+        }
     }
 
     /**
@@ -343,6 +373,9 @@ class MembershipLedger
                 'ended_by' => $by?->id,
                 'end_reason' => $reason,
                 'active_key' => null,
+                // نقشِ مدیرِ اصلی با عضویت بسته می‌شود؛ `ensurePrimary` جانشین می‌گذارد
+                'is_primary' => false,
+                'primary_key' => null,
                 'updated_at' => now(),
             ]);
     }
