@@ -19,7 +19,8 @@ class StoreChargeRuleRequest extends BaseFormRequest
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'type' => ['required', 'in:'.implode(',', array_column(ChargeRuleType::cases(), 'value'))],
+            // سفارشی (سهمِ هر واحد) فقط برای هزینه است، نه قانونِ ماهانه (۱۴/۲)
+            'type' => ['required', 'in:'.implode(',', array_column(array_filter(ChargeRuleType::cases(), fn (ChargeRuleType $t) => $t !== ChargeRuleType::Custom), 'value'))],
             'category' => ['required', 'in:owner,tenant'],
             'amount' => ['nullable', 'numeric', 'min:0'],
             'base' => ['nullable', 'numeric', 'min:0'],

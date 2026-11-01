@@ -18,6 +18,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $due_date
  * @property int $reminders_sent
  * @property CarbonInterface|null $last_reminded_at
+ * @property int|null $owner_payer_id مسئولِ سهمِ مالکانه هنگامِ صدور (۱۴/۲؛ سندِ مدیر ۱۱.۸) — تاریخی، جابه‌جا نمی‌شود
+ * @property int|null $tenant_payer_id مسئولِ سهمِ مستأجرانه هنگامِ صدور؛ تهی یعنی واحد مستأجر نداشت و مالک همه را می‌پردازد
+ * @property CarbonInterface|null $voided_at
+ * @property int|null $voided_by
+ * @property string|null $void_reason
+ * @property string|null $void_total
+ * @property string|null $attachment_path
+ * @property string|null $attachment_name
+ * @property list<array<string, mixed>>|null $breakdown اقلامِ قبض؛ قلمِ جریمه `source_bill_id` ِ قبضِ مبدأ را دارد (۱۴/۲)
  */
 class Bill extends Model
 {
@@ -70,6 +79,8 @@ class Bill extends Model
             'due_date' => 'date',
             'paid_at' => 'date',
             'issued_at' => 'datetime',
+            'voided_at' => 'datetime',
+            'void_total' => 'decimal:2',
             'last_reminded_at' => 'datetime',
             'breakdown' => 'array',
         ];
@@ -129,10 +140,84 @@ class Bill extends Model
         return $this->belongsTo(Unit::class);
     }
 
+    /**
+     * تاریخچه‌ی تغییرات (۱۴/۲)
+     *
+     * @return HasMany<BillEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(BillEvent::class)->orderBy('id');
+    }
+
     /** @return HasMany<Payment, $this> */
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /* ── مسئولِ پرداخت (۱۴/۲؛ سندِ مدیر ۱۱.۸) ─────────────────────────────────── */
+
+    /**
+     * سهمی که این حساب مسئولِ پرداختش است: مالک سهمِ مالکانه را، مستأجرِ هنگامِ صدور بقیه را (مستأجرانه، جریمه، منهای
+     * تخفیف). واحدِ بی مستأجر: مالک همه را. قبضِ پیشینِ بی مسئولِ ثبت‌شده: هر ساکنی که قبض را می‌بیند (رفتارِ پیش از ۱۴/۲).
+     */
+    public function shareOf(User $user): float
+    {
+        $total = (float) $this->total_amount;
+
+        if ($this->owner_payer_id === null && $this->tenant_payer_id === null) {
+            return $total;
+        }
+
+        $owner = min($total, (float) $this->owner_amount);
+        $tenant = max(0, $total - $owner);
+        $share = 0.0;
+
+        if ($user->id === $this->owner_payer_id) {
+            $share += $this->tenant_payer_id === null ? $total : $owner;
+        }
+        if ($user->id === $this->tenant_payer_id) {
+            $share += $tenant;
+        }
+
+        return round(min($total, $share), 2);
+    }
+
+    /** آنچه این حساب برای همین قبض پرداخت کرده و تأیید شده (تخصیصِ پرداخت‌های موفقِ خودش) */
+    public function paidBy(User $user): float
+    {
+        return round((float) PaymentAllocation::withoutGlobalScopes()
+            ->join('payments', 'payments.id', '=', 'payment_allocations.payment_id')
+            ->where('payment_allocations.bill_id', $this->id)
+            ->where('payments.user_id', $user->id)
+            ->where('payments.status', 'success')
+            ->sum('payment_allocations.amount'), 2);
+    }
+
+    /** مانده‌ی سهمِ همین حساب — مبلغِ پرداختِ اینترنتی و سقفِ رسید از همین، نه از کلِ قبض */
+    public function dueFor(User $user): float
+    {
+        return round(max(0, min($this->remaining(), $this->shareOf($user) - $this->paidBy($user))), 2);
+    }
+
+    /** «مسئولِ پرداختِ این قبض» برای نمایش به کسی که سهمی ندارد */
+    public function responsibleLabel(): ?string
+    {
+        if ($this->tenant_payer_id !== null && $this->owner_payer_id !== null && $this->tenant_payer_id !== $this->owner_payer_id) {
+            return 'سهمِ مالکانه با مالک و سهمِ مستأجرانه با مستأجر';
+        }
+
+        return match (true) {
+            $this->tenant_payer_id !== null => 'مستأجر',
+            $this->owner_payer_id !== null => 'مالک',
+            default => null,
+        };
+    }
+
+    public function isVoid(): bool
+    {
+        return $this->status === BillStatus::Void;
     }
 
     public function remaining(): float
@@ -143,6 +228,13 @@ class Bill extends Model
     /** وضعیت را از پرداخت‌شده می‌سازد؛ کشِ واحد را رویدادِ `saved` به‌روز می‌کند. */
     public function syncStatus(): void
     {
+        // ابطال‌شده با پرداخت عوض نمی‌شود (۱۴/۲)
+        if ($this->status === BillStatus::Void) {
+            $this->save();
+
+            return;
+        }
+
         $remaining = $this->remaining();
 
         if ($remaining <= 0 && (float) $this->total_amount > 0) {

@@ -58,7 +58,7 @@ class ResidentController extends Controller
                 'total' => $residents->total(),
             ],
             'filters' => [
-                'units' => Unit::orderBy('unit_number')->get(['id', 'unit_number']),
+                'units' => Unit::orderByRaw('length(unit_number), unit_number')->get(['id', 'unit_number']),
                 'roleOptions' => [
                     ['value' => 'owner', 'label' => UserRole::Owner->label()],
                     ['value' => 'tenant', 'label' => UserRole::Tenant->label()],

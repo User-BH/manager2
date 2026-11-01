@@ -30,7 +30,7 @@ class UnitController extends Controller
                     ->orWhere('notes', 'like', "%{$search}%"));
             })
             ->when($request->string('occupancy')->value(), fn ($q, $s) => $q->where('occupancy_status', $s))
-            ->orderBy('unit_number')
+            ->orderByRaw('length(unit_number), unit_number') // ترتیبِ عددیِ طبیعی (۱۴/۲؛ سندِ مدیر ۹)
             ->paginate(20)
             ->withQueryString();
 

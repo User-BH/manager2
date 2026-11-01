@@ -2,22 +2,12 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
-import {
-  Plus,
-  Trash2,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-  Loader2,
-  Save,
-  AlertCircle,
-  Split,
-} from 'lucide-react'
+import { Loader2, Plus, Save, Trash2, TrendingDown, TrendingUp, Wallet, Split } from 'lucide-react'
 import { z } from 'zod'
 import { Card } from '@/shared/ui/Card'
 import { StatCard } from '@/shared/ui/StatCard'
 import { Modal } from '@/shared/ui/Modal'
-import { SelectField, TextField } from '@/shared/ui/Field'
+import { TextField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -26,18 +16,12 @@ import { useDocumentTitle } from '@/shared/hooks'
 import { ExportBar } from '@/shared/ui/ExportBar'
 import { useAuthStore } from '@/shared/stores/authStore'
 import { PendingExpensesCard } from './PendingExpensesCard'
+import { ExpenseForm } from './ExpenseForm'
+import { FormError, type Option } from './financeFormParts'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { formatMoney } from '@/shared/lib/format'
 import { useEntitlement } from '@/shared/layout/DashboardGuards'
-
-const expenseSchema = z.object({
-  title: z.string().min(1, 'عنوان را وارد کنید').max(150),
-  amount: z.coerce.number({ message: 'مبلغ را وارد کنید' }).min(0, 'مبلغ نمی‌تواند منفی باشد'),
-  category: z.string().min(1, 'دسته را انتخاب کنید'),
-  split_method: z.string().optional(),
-  description: z.string().max(255).optional(),
-})
 
 const incomeSchema = z.object({
   title: z.string().min(1, 'عنوان را وارد کنید').max(150),
@@ -45,15 +29,8 @@ const incomeSchema = z.object({
   source: z.string().max(120).optional(),
 })
 
-type ExpenseInput = z.input<typeof expenseSchema>
-type ExpenseValues = z.output<typeof expenseSchema>
 type IncomeInput = z.input<typeof incomeSchema>
 type IncomeValues = z.output<typeof incomeSchema>
-
-interface Option {
-  value: string
-  label: string
-}
 
 interface FinanceResponse {
   period: string
@@ -81,6 +58,8 @@ interface FinanceResponse {
   }[]
   splitMethods: Option[]
   categories: Option[]
+  /** ۱۴/۲: نوعِ هزینه */
+  expenseTypes?: Option[]
 }
 
 export function FinancePage() {
@@ -379,6 +358,7 @@ export function FinancePage() {
             period={data.period}
             categories={data.categories}
             splitMethods={data.splitMethods}
+            expenseTypes={data.expenseTypes ?? []}
             onSaved={() => {
               setAdding(null)
               void refetch()
@@ -398,144 +378,6 @@ export function FinancePage() {
         )}
       </Modal>
     </div>
-  )
-}
-
-function FormError({ message }: { message: string }) {
-  return (
-    <div
-      className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs"
-      style={{
-        backgroundColor: 'color-mix(in srgb, var(--color-danger) 12%, transparent)',
-        color: 'var(--color-danger)',
-      }}
-    >
-      <AlertCircle size={15} className="shrink-0" />
-      {message}
-    </div>
-  )
-}
-
-function Actions({
-  submitting,
-  label,
-  onCancel,
-}: {
-  submitting: boolean
-  label: string
-  onCancel: () => void
-}) {
-  return (
-    <div className="mt-2 flex items-center gap-2">
-      <button
-        type="submit"
-        disabled={submitting}
-        className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white disabled:opacity-70"
-        style={{ backgroundColor: 'var(--color-brand-500)' }}
-      >
-        {submitting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-        {label}
-      </button>
-      <button
-        type="button"
-        onClick={onCancel}
-        className="rounded-xl border px-5 py-3 text-sm font-semibold"
-        style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-      >
-        انصراف
-      </button>
-    </div>
-  )
-}
-
-function ExpenseForm({
-  period,
-  categories,
-  splitMethods,
-  onSaved,
-  onCancel,
-}: {
-  period: string
-  categories: Option[]
-  splitMethods: Option[]
-  onSaved: () => void
-  onCancel: () => void
-}) {
-  const [formError, setFormError] = useState<string | null>(null)
-
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<ExpenseInput, unknown, ExpenseValues>({
-    resolver: zodResolver(expenseSchema),
-    defaultValues: { title: '', category: categories[0]?.value ?? 'tenant', split_method: '' },
-  })
-
-  async function onSubmit(values: ExpenseValues) {
-    setFormError(null)
-
-    try {
-      const result = await api<{ message: string }>('/finance/expenses', {
-        method: 'POST',
-        body: { ...values, period, split_method: values.split_method || null },
-      })
-      // هزینه‌ی مدیرِ فرعی به صفِ تأیید می‌رود (۱۴/۱) — پیامِ سرور همین را می‌گوید
-      toastSuccess(result.message)
-      onSaved()
-    } catch (err) {
-      if (err instanceof ApiError) {
-        let handled = false
-        for (const [field, messages] of Object.entries(err.errors)) {
-          setError(field as keyof ExpenseInput, { message: messages[0] })
-          handled = true
-        }
-        if (!handled) setFormError(err.message)
-      } else {
-        setFormError('ارتباط با سرور برقرار نشد.')
-      }
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      {formError && <FormError message={formError} />}
-
-      <TextField label="عنوان هزینه" error={errors.title?.message} {...register('title')} />
-      <TextField
-        label="مبلغ"
-        type="number"
-        step="0.01"
-        error={errors.amount?.message}
-        {...register('amount')}
-      />
-      <SelectField
-        label="دسته"
-        options={categories}
-        error={errors.category?.message}
-        {...register('category')}
-      />
-
-      <SelectField
-        label="روش تقسیم بین واحدها"
-        placeholder="تقسیم نشود (فقط ثبت هزینه)"
-        options={splitMethods}
-        error={errors.split_method?.message}
-        {...register('split_method')}
-      />
-      <p className="-mt-2 text-[11px] leading-5" style={{ color: 'var(--text-tertiary)' }}>
-        اگر روش تقسیم انتخاب شود، این هزینه هنگام صدور قبضِ همین دوره بین واحدها سرشکن می‌شود.
-      </p>
-
-      <TextField
-        label="توضیحات (اختیاری)"
-        error={errors.description?.message}
-        {...register('description')}
-      />
-
-      <Actions submitting={isSubmitting} label="ثبت هزینه" onCancel={onCancel} />
-    </form>
   )
 }
 
@@ -594,7 +436,25 @@ function IncomeForm({
       />
       <TextField label="منبع (اختیاری)" error={errors.source?.message} {...register('source')} />
 
-      <Actions submitting={isSubmitting} label="ثبت درآمد" onCancel={onCancel} />
+      <div className="mt-2 flex items-center gap-2">
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white disabled:opacity-70"
+          style={{ backgroundColor: 'var(--color-brand-500)' }}
+        >
+          {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+          ثبت درآمد
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-xl border px-5 py-3 text-sm font-semibold"
+          style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+        >
+          انصراف
+        </button>
+      </div>
     </form>
   )
 }

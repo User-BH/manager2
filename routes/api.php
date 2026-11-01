@@ -514,6 +514,9 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
     Route::get('units/{unit}/information', [UnitInformationController::class, 'show'])->name('units.information.show');
     Route::put('units/{unit}/information', [UnitInformationController::class, 'update'])->name('units.information.update');
     Route::get('my-bills/{bill}', [MyBillController::class, 'show'])->name('my-bills.show');
+    // پیوستِ قبض برای مدیر و ساکنِ همان دوره (۱۴/۲؛ `BillPolicy::view`)
+    Route::get('bills/{bill}/attachment', [BillController::class, 'attachment'])->whereNumber('bill')
+        ->name('bills.attachment');
 
     // صفحه‌ی پرداخت یک قبض و ثبت رسید
     Route::get('pay/{bill}', [PaymentController::class, 'show'])->name('pay.show');
@@ -587,6 +590,13 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
         Route::delete('join-link', [JoinLinkController::class, 'destroy'])->middleware('manager:invitations')->name('join-link.destroy');
 
         Route::get('bills', [BillController::class, 'index'])->middleware('manager:bills')->name('bills.index');
+        // ۱۴/۲: جزئیات و تاریخچه، ابطال (تأییدِ دوباره) و پیوستِ سندِ قبض
+        Route::get('bills/{bill}', [BillController::class, 'show'])->whereNumber('bill')
+            ->middleware('manager:bills')->name('bills.show');
+        Route::post('bills/{bill}/void', [BillController::class, 'void'])->whereNumber('bill')
+            ->middleware(['reauth', 'manager:bills'])->name('bills.void');
+        Route::post('bills/{bill}/attachment', [BillController::class, 'attach'])->whereNumber('bill')
+            ->middleware(['throttle:receipt-upload', 'manager:bills'])->name('bills.attach');
         Route::post('bills/generate', [BillController::class, 'generate'])
             ->middleware('throttle:bills-generate')->middleware('manager:bills')->middleware('complex-complete')->name('bills.generate');
 
@@ -613,6 +623,9 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
         Route::get('finance', [FinanceController::class, 'index'])->middleware('manager:reports|expenses')->name('finance.index');
         Route::post('finance/expenses', [FinanceController::class, 'storeExpense'])->middleware('manager:expenses')->name('finance.expenses.store');
         // صفِ تأییدِ هزینه‌ی مدیرِ فرعی (۱۴/۱، د-۳): دیدن با مجوزِ هزینه؛ تصمیم فقط با مدیرِ اصلی
+        // واحدهای فرمِ هزینه (۱۴/۲)
+        Route::get('finance/units', [FinanceController::class, 'units'])
+            ->middleware('manager:expenses')->name('finance.units');
         Route::get('finance/expenses/pending', [FinanceController::class, 'pendingExpenses'])
             ->middleware('manager:expenses')->name('finance.expenses.pending');
         Route::post('finance/expenses/{expense}/approve', [FinanceController::class, 'approveExpense'])

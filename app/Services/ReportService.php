@@ -165,6 +165,8 @@ class ReportService
             'partial' => $bills->where('status', BillStatus::Partial)->count(),
             'pending' => $bills->where('status', BillStatus::Pending)->count(),
             'unpaid' => $bills->where('status', BillStatus::Unpaid)->count(),
+            // ابطال‌شده (۱۴/۲)
+            'void' => $bills->where('status', BillStatus::Void)->count(),
         ];
     }
 }

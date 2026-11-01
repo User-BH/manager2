@@ -36,35 +36,10 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/Api/MyBillController.php
 
-		-
-			message: '#^Match arm comparison between null and ''owner'' is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Http/Controllers/Api/MyBillController.php
 
-		-
-			message: '#^Match arm comparison between null and ''tenant'' is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Http/Controllers/Api/MyBillController.php
 
-		-
-			message: '#^Offset ''amount'' on string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/Api/MyBillController.php
 
-		-
-			message: '#^Offset ''category'' on string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/Api/MyBillController.php
 
-		-
-			message: '#^Offset ''label'' on string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/Api/MyBillController.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Payment\>\:\:map\(\) contains unresolvable type\.$#'
@@ -245,12 +220,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Providers/AppServiceProvider.php
-
-		-
-			message: '#^Property App\\Models\\Bill\:\:\$breakdown \(string\|null\) does not accept array\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Services/Charge/BillGenerator.php
 
 		-
 			message: '#^Parameter \$category of class App\\Services\\Charge\\ChargeComponent constructor expects App\\Enums\\ExpenseCategory, string given\.$#'

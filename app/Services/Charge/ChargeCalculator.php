@@ -69,6 +69,12 @@ class ChargeCalculator
     {
         $units = $units->filter(fn (Unit $u) => $u->is_active);
 
+        // واحدهای معافِ همین هزینه (۱۴/۲؛ سندِ مدیر ۱۱.۶) — فقط برای همین قلم، نه معافیتِ دائمی
+        $exempt = array_map('intval', array_column((array) ($component->config['exempt'] ?? []), 'unit_id'));
+        if ($exempt !== []) {
+            $units = $units->reject(fn (Unit $u) => in_array($u->id, $exempt, true));
+        }
+
         if (! empty($component->targetUnitIds)) {
             $ids = array_map('intval', $component->targetUnitIds);
             $units = $units->filter(fn (Unit $u) => in_array($u->id, $ids, true));
@@ -120,6 +126,16 @@ class ChargeCalculator
             return [];
         }
 
+        // سفارشی (۱۴/۲؛ سندِ مدیر ۱۱.۵): سهمِ ثبت‌شده‌ی هر واحد، همان‌که `ExpenseSplit` جمعش را با مبلغِ کل سنجیده
+        if ($c->type === ChargeRuleType::Custom) {
+            $shares = [];
+            foreach ((array) ($c->config['shares'] ?? []) as $row) {
+                $shares[(int) $row['unit_id']] = round((float) $row['amount'], 2);
+            }
+
+            return array_intersect_key($shares, array_flip($units->pluck('id')->all()));
+        }
+
         $weights = [];
         foreach ($units as $unit) {
             $weights[$unit->id] = $this->weightFor($unit, $c);
@@ -142,6 +158,7 @@ class ChargeCalculator
             ChargeRuleType::ByUnitCount => 1.0,
             ChargeRuleType::ByCoefficient => (float) $unit->coefficient,
             ChargeRuleType::ElevatorByFloor => $this->elevatorWeight($unit, $c->config),
+            ChargeRuleType::ByArea => (float) $unit->area,
             default => 0.0,
         };
     }

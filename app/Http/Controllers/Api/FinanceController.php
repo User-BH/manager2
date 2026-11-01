@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\ChargeRuleType;
 use App\Enums\ExpenseCategory;
+use App\Enums\ExpenseType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RejectExpenseRequest;
 use App\Http\Requests\StoreExpenseRequest;
 use App\Http\Requests\StoreIncomeRequest;
 use App\Models\Expense;
 use App\Models\Income;
+use App\Models\Unit;
 use App\Services\Account\ManagerAuthority;
+use App\Services\Charge\ExpenseSplit;
 use App\Services\Finance\ExpenseApproval;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +51,7 @@ class FinanceController extends Controller
                 // split_method در مدل به enum کست شده، پس نباید دوباره from() شود
                 'splitMethod' => $e->split_method?->value,
                 'splitLabel' => $e->split_method?->label(),
+                'typeLabel' => ExpenseType::tryFrom((string) $e->expense_type)?->label(),
                 'isDistributed' => (bool) $e->is_distributed,
                 'description' => $e->description,
                 'spendDate' => $e->spend_date ? Jalali::date($e->spend_date) : null,
@@ -60,6 +64,9 @@ class FinanceController extends Controller
                 'source' => $i->source,
                 'receivedDate' => $i->received_date ? Jalali::date($i->received_date) : null,
             ])->values(),
+
+            // ۱۴/۲: نوعِ هزینه (واحدهای فرمِ هزینه جدا، از `units()`)
+            'expenseTypes' => ExpenseType::options(),
 
             // فقط روش‌های «استخری» قابل تقسیم بین واحدها هستند.
             'splitMethods' => collect(ChargeRuleType::cases())
@@ -74,7 +81,22 @@ class FinanceController extends Controller
         ]);
     }
 
-    public function storeExpense(StoreExpenseRequest $request, ExpenseApproval $approval): JsonResponse
+    /**
+     * واحدهای فعالِ مجتمع برای فرمِ هزینه (۱۴/۲؛ مشمول، معاف با دلیل، سهمِ سفارشی) — جدا از `index` تا فهرستِ مالی
+     * کوئریِ اضافه نزند؛ فقط شماره و متراژ، نه ساکنان.
+     */
+    public function units(): JsonResponse
+    {
+        $this->requireComplex();
+
+        return response()->json([
+            'data' => Unit::query()->where('is_active', true)->orderByRaw('length(unit_number), unit_number')
+                ->get(['id', 'unit_number', 'area'])
+                ->map(fn (Unit $u) => ['id' => $u->id, 'label' => 'واحد '.$u->unit_number, 'area' => (float) $u->area])->values(),
+        ]);
+    }
+
+    public function storeExpense(StoreExpenseRequest $request, ExpenseApproval $approval, ExpenseSplit $split): JsonResponse
     {
         $complex = $this->requireComplex();
         // هزینه‌ی مدیرِ فرعی تا تأییدِ مدیرِ اصلی اثرِ مالی ندارد (۱۴/۱، د-۳)
@@ -97,6 +119,11 @@ class FinanceController extends Controller
          */
         $splitMethod = $data['split_method'] ?? null;
 
+        // تقسیم پیش از ثبت سنجیده می‌شود (۱۴/۲؛ ۱۱.۲–۱۱.۶): مجتمع، معافیت، جمعِ سهمِ سفارشی، متراژ
+        $distribution = filled($splitMethod)
+            ? $split->build($data, (float) $data['amount'])
+            : ['target_units' => null, 'split_config' => ['exempt_ground_floor' => true]];
+
         $expense = new Expense([
             'title' => $data['title'],
             'amount' => $data['amount'],
@@ -105,12 +132,14 @@ class FinanceController extends Controller
             'spend_date' => now(),
             'split_method' => $splitMethod ?: null,
             'is_distributed' => filled($splitMethod),
-            'split_config' => ['exempt_ground_floor' => true],
+            'split_config' => $distribution['split_config'],
+            'target_units' => $distribution['target_units'],
             'description' => $data['description'] ?? null,
             'created_by' => Auth::id(),
         ]);
         // وضعیتِ تأیید بیرون از `fillable`: فقط سرور تعیینش می‌کند، نه بدنه‌ی درخواست
         $expense->forceFill([
+            'expense_type' => $data['expense_type'] ?? ExpenseType::Other->value,
             'approval_status' => $pending ? Expense::PENDING : Expense::APPROVED,
             'requested_by' => $pending ? Auth::id() : null,
         ])->save();

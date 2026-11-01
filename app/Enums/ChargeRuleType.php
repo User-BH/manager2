@@ -20,6 +20,10 @@ enum ChargeRuleType: string
     case ByCoefficient = 'by_coefficient';
     // Split an elevator expense weighted by floor number (ground floor optionally exempt).
     case ElevatorByFloor = 'elevator_by_floor';
+    // ۱۴/۲ (سندِ مدیر ۱۱.۴): تقسیمِ مبلغِ کل به نسبتِ متراژِ واحدهای مشمول — متراژِ نامعتبر خطا است، نه صفر.
+    case ByArea = 'by_area';
+    // ۱۴/۲ (سندِ مدیر ۱۱.۵): سهمِ هر واحد را مدیر تعیین می‌کند؛ جمعِ سهم‌ها دقیقاً برابرِ مبلغِ کل.
+    case Custom = 'custom';
 
     public function label(): string
     {
@@ -32,6 +36,8 @@ enum ChargeRuleType: string
             self::ByUnitCount => 'تقسیم مساوی بر تعداد واحدها',
             self::ByCoefficient => 'تقسیم بر اساس ضریب اختصاصی واحد',
             self::ElevatorByFloor => 'هزینه آسانسور بر اساس طبقه',
+            self::ByArea => 'تقسیم بر اساس متراژ واحدها',
+            self::Custom => 'تقسیم سفارشی (سهم هر واحد)',
         };
     }
 
@@ -46,6 +52,8 @@ enum ChargeRuleType: string
             self::ByUnitCount,
             self::ByCoefficient,
             self::ElevatorByFloor,
+            self::ByArea,
+            self::Custom,
         ], true);
     }
 

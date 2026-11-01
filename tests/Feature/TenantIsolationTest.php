@@ -261,6 +261,11 @@ class TenantIsolationTest extends TestCase
             'رسید روی قبضِ دیگری' => ['POST', 'pay/%d/receipt', 'bill', []],
             // 🔴 ثبتِ «بازپرداخت شد» برای طلبِ مجتمعِ دیگر (۲۰۲۶-۱۰-۳۱)
             'بازپرداختِ مجتمعِ دیگر' => ['POST', 'refunds/%d/paid', 'refund', ['reference' => 'TR-123']],
+            // ۱۴/۲: جزئیات، ابطال و پیوستِ قبضِ مجتمعِ دیگر
+            'جزئیاتِ قبضِ مجتمعِ دیگر' => ['GET', 'bills/%d', 'bill', []],
+            'ابطالِ قبضِ مجتمعِ دیگر' => ['POST', 'bills/%d/void', 'bill', ['reason' => 'حمله']],
+            'پیوست روی قبضِ مجتمعِ دیگر' => ['POST', 'bills/%d/attachment', 'bill', []],
+            'دانلودِ پیوستِ قبضِ مجتمعِ دیگر' => ['GET', 'bills/%d/attachment', 'bill', []],
             'کدِ واگذاریِ مجتمعِ دیگر' => ['POST', 'manager-transfer/%d/code', 'manager_transfer', []],
             'تأییدِ واگذاریِ مجتمعِ دیگر' => ['POST', 'manager-transfer/%d/confirm', 'manager_transfer', ['code' => '123456']],
             'لغوِ واگذاریِ مجتمعِ دیگر' => ['DELETE', 'manager-transfer/%d', 'manager_transfer', []],

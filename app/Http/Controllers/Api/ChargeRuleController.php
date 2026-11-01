@@ -22,7 +22,8 @@ class ChargeRuleController extends Controller
 
             // هر نوع، فیلدهای متفاوتی لازم دارد؛ کلاینت از همین فهرست
             // تصمیم می‌گیرد کدام ورودی‌ها را نشان دهد.
-            'types' => collect(ChargeRuleType::cases())->map(fn (ChargeRuleType $t) => [
+            // سفارشی فقط برای یک هزینه (سهمِ هر واحد)، نه قانونِ ماهانه (۱۴/۲)
+            'types' => collect(ChargeRuleType::cases())->reject(fn (ChargeRuleType $t) => $t === ChargeRuleType::Custom)->map(fn (ChargeRuleType $t) => [
                 'value' => $t->value,
                 'label' => $t->label(),
                 'isPoolBased' => $t->isPoolBased(),

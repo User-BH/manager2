@@ -30,9 +30,22 @@ class GatewayController extends Controller
         protected PaymentService $payments,
     ) {}
 
+    /** پیامِ «سهمی برای پرداخت ندارید» با نامِ مسئول (۱۴/۲) */
+    public static function noShareMessage(Bill $bill): string
+    {
+        $label = $bill->responsibleLabel();
+
+        return 'سهمی از این قبض برای پرداختِ شما نمانده است'.($label ? '؛ مسئولِ پرداخت: '.$label.'.' : '.');
+    }
+
     public function start(Bill $bill)
     {
         $this->authorizeBill($bill);
+
+        // فقط سهمِ خودِ پرداخت‌کننده (۱۴/۲؛ سندِ مدیر ۱۱.۸): دیدنِ قبض یعنی مجوزِ پرداختِ سهمِ دیگری نیست
+        if ($bill->dueFor(Auth::user()) <= 0) {
+            return redirect('/pay/'.$bill->id.'?error='.urlencode(self::noShareMessage($bill)));
+        }
 
         /*
          * ⚠️ پرداختِ در انتظارِ موجود **دوباره استفاده می‌شود** (R51).
@@ -65,6 +78,8 @@ class GatewayController extends Controller
 
             $pending = Payment::withoutGlobalScopes()
                 ->where('bill_id', $bill->id)
+                // پرداختِ در انتظارِ همین شخص — سهمِ مالک و مستأجر دو پرداختِ جدایند (۱۴/۲)
+                ->where('user_id', Auth::id())
                 ->where('method', PaymentMethod::Online)
                 ->where('status', PaymentStatus::Pending)
                 ->latest('id')
@@ -85,7 +100,7 @@ class GatewayController extends Controller
             $destination = ['settlement_iban' => $this->gateways->settlementIban($bill->complex), 'gateway_receipt' => null];
 
             if ($pending) {
-                $pending->forceFill(['amount' => $bill->remaining()] + $destination)->save();
+                $pending->forceFill(['amount' => $bill->dueFor(Auth::user())] + $destination)->save();
 
                 return $pending;
             }
@@ -95,7 +110,7 @@ class GatewayController extends Controller
                 'unit_id' => $bill->unit_id,
                 'bill_id' => $bill->id,
                 'user_id' => Auth::id(),
-                'amount' => $bill->remaining(),
+                'amount' => $bill->dueFor(Auth::user()),
                 'method' => PaymentMethod::Online,
                 'status' => PaymentStatus::Pending,
                 'period' => $bill->period,

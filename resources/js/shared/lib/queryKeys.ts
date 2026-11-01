@@ -80,6 +80,8 @@ export const queryKeys = {
     all: () => ['bills'] as const,
     list: (params: { period?: string } = {}) => ['bills', 'list', params] as const,
     mine: (page = 1) => ['bills', 'mine', page] as const,
+    // جزئیات و تاریخچه‌ی یک قبض برای مدیر (۱۴/۲)
+    detail: (id: number) => ['bills', 'detail', id] as const,
   },
 
   chargeRules: {
@@ -97,6 +99,8 @@ export const queryKeys = {
     goodPayers: () => ['finance', 'good-payers'] as const,
     // صفِ تأییدِ هزینه‌ی مدیرانِ فرعی (۱۴/۱، د-۳)
     pendingExpenses: () => ['finance', 'pending-expenses'] as const,
+    // واحدهای مشمولِ فرمِ هزینه (۱۴/۲)
+    units: () => ['finance', 'units'] as const,
   },
 
   payments: {

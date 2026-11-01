@@ -34,6 +34,10 @@ interface PayResponse {
     totalAmount: number
     paidAmount: number
     remaining: number
+    /** سهمِ همین شخص و مانده‌اش (۱۴/۲؛ سندِ مدیر ۱۱.۸) — مبلغِ پرداخت از این، نه از کلِ قبض */
+    yourShare?: number
+    yourDue?: number
+    responsibleLabel?: string | null
     statusLabel: string
     dueDate: string | null
   }
@@ -177,6 +181,34 @@ export function PayBillPage() {
   if (!data) return null
 
   const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ''
+  // پاسخِ پیش از ۱۴/۲ سهم ندارد: همان مانده‌ی قبض
+  const due = data.bill.yourDue ?? data.bill.remaining
+
+  if (due <= 0) {
+    return (
+      <div className="flex flex-col gap-5">
+        <Link
+          to="/my-bills"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium"
+          style={{ color: 'var(--text-secondary)' }}
+        >
+          <ArrowRight size={15} />
+          بازگشت به صورت‌حساب‌ها
+        </Link>
+        <Card>
+          <p
+            role="status"
+            className="text-[13.5px] leading-7"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            {data.bill.remaining > 0
+              ? `سهمی از قبض ${data.bill.periodLabel} برای پرداختِ شما نمانده است.${data.bill.responsibleLabel ? ` مسئولِ پرداختِ باقی‌مانده: ${data.bill.responsibleLabel}.` : ''}`
+              : `قبض ${data.bill.periodLabel} تسویه شده است.`}
+          </p>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -208,7 +240,7 @@ export function PayBillPage() {
             className="tabular-nums text-2xl font-extrabold"
             style={{ color: 'var(--state-success)' }}
           >
-            {formatMoney(data.bill.remaining)}{' '}
+            {formatMoney(due)}{' '}
             <span className="text-sm font-normal" style={{ color: 'var(--text-tertiary)' }}>
               {data.currency}
             </span>
@@ -325,7 +357,7 @@ export function PayBillPage() {
               <TextField
                 label="مبلغ واریزی"
                 type="number"
-                defaultValue={data.bill.remaining}
+                defaultValue={due}
                 error={errors.amount?.message}
                 {...register('amount')}
               />

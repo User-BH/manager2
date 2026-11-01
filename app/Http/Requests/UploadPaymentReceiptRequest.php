@@ -89,6 +89,9 @@ class UploadPaymentReceiptRequest extends BaseFormRequest
     {
         $bill = $this->route('bill');
 
-        return $bill instanceof Bill ? max(1000, (int) ceil($bill->remaining() * 1.2)) : 1000;
+        // سقف از سهمِ خودِ فرستنده (۱۴/۲؛ سندِ مدیر ۱۱.۸)، نه از کلِ قبض
+        return $bill instanceof Bill && $this->user() !== null
+            ? max(1000, (int) ceil($bill->dueFor($this->user()) * 1.2))
+            : 1000;
     }
 }

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
+ * @property string $expense_type `App\Enums\ExpenseType` (۱۴/۲)
  * @property string $approval_status `approved` · `pending` · `rejected` (۱۴/۱، د-۳)
  * @property int|null $requested_by
  * @property int|null $decided_by

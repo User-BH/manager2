@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\GatewayController;
 use App\Http\Requests\UploadPaymentReceiptRequest;
 use App\Models\Bill;
 use App\Models\Payment;
@@ -40,6 +41,10 @@ class PaymentController extends Controller
                 'totalAmount' => (float) $bill->total_amount,
                 'paidAmount' => (float) $bill->paid_amount,
                 'remaining' => (float) $bill->remaining(),
+                // سهمِ همین شخص و مانده‌اش (۱۴/۲؛ سندِ مدیر ۱۱.۸) — مبلغِ پرداخت و سقفِ رسید از این
+                'yourShare' => $bill->shareOf(Auth::user()),
+                'yourDue' => $bill->dueFor(Auth::user()),
+                'responsibleLabel' => $bill->responsibleLabel(),
                 'statusLabel' => $bill->status->label(),
                 'dueDate' => $bill->due_date ? Jalali::date($bill->due_date) : null,
             ],
@@ -74,7 +79,9 @@ class PaymentController extends Controller
          * ساکن می‌توانست رسیدی با مبلغ نجومی ثبت کند که تاییدِ سهویِ آن،
          * مانده‌ی واحد را منفی و اعتبار ساختگی ایجاد می‌کرد.
          */
-        $maxAmount = max(1000, (int) ceil($bill->remaining() * 1.2));
+        if ($bill->dueFor($request->user()) <= 0) {
+            throw DomainException::invalid(GatewayController::noShareMessage($bill), 'payment.no_share');
+        }
 
         $data = $request->validated();
 

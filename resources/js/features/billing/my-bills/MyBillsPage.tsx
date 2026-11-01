@@ -59,6 +59,8 @@ const STATUS_COLOR: Record<BillStatus, string> = {
   partial: 'var(--color-accent-500)',
   pending: 'var(--state-info)',
   unpaid: 'var(--color-danger)',
+  // ابطال‌شده (۱۴/۲): بی بدهی، با سابقه
+  void: 'var(--text-tertiary)',
 }
 
 export function MyBillsPage() {

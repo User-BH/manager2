@@ -212,6 +212,8 @@ class PaymentService
     protected function allocate(Payment $payment): void
     {
         $remaining = (float) $payment->amount;
+        // پولِ هر کس فقط سهمِ خودش را می‌پردازد (۱۴/۲؛ سندِ مدیر ۱۱.۸ و ۱۲.۵) — نه سهمِ مالک یا مستأجرِ دیگر
+        $payer = $payment->user_id !== null ? User::withoutGlobalScopes()->find($payment->user_id) : null;
 
         $bills = collect();
         if ($payment->bill_id) {
@@ -245,7 +247,7 @@ class PaymentService
             if ($remaining <= 0) {
                 break;
             }
-            $due = $bill->remaining();
+            $due = $payer !== null ? $bill->dueFor($payer) : $bill->remaining();
             if ($due <= 0) {
                 continue;
             }

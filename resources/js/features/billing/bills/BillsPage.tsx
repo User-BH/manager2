@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Modal } from '@/shared/ui/Modal'
+import { BillDetail } from './BillDetail'
 import { motion } from 'framer-motion'
 import { Receipt, Loader2, Sparkles, FileSpreadsheet, FileText } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
@@ -26,6 +28,10 @@ interface Bill {
   status: BillStatus
   statusLabel: string
   dueDate: string | null
+  /** ۱۴/۲: مسئولِ پرداخت، پیوست، مبلغِ پیش از ابطال */
+  responsibleLabel?: string | null
+  hasAttachment?: boolean
+  voidTotal?: number | null
 }
 
 interface BillsResponse {
@@ -43,6 +49,8 @@ const STATUS_COLOR: Record<BillStatus, string> = {
   partial: 'var(--color-accent-500)',
   pending: 'var(--state-info)',
   unpaid: 'var(--color-danger)',
+  // ابطال‌شده (۱۴/۲): بی بدهی، با سابقه
+  void: 'var(--text-tertiary)',
 }
 
 /**
@@ -60,6 +68,8 @@ const VIRTUAL_THRESHOLD = 150
 export function BillsPage() {
   const [period, setPeriod] = useState<string>('')
   const [generating, setGenerating] = useState(false)
+  // جزئیات، تاریخچه، پیوست و ابطالِ یک قبض (۱۴/۲)
+  const [detail, setDetail] = useState<Bill | null>(null)
 
   useDocumentTitle('قبوض و شارژ')
   // ۱۴/۱: Excel مالِ پلنِ پیشرفته؛ سرور هم `bills/export.xlsx` را با ۴۰۲ می‌بندد. PDF برای همه
@@ -289,6 +299,9 @@ export function BillsPage() {
                       <th className="pb-3 font-medium">پرداخت‌شده</th>
                       <th className="pb-3 font-medium">سررسید</th>
                       <th className="pb-3 font-medium">وضعیت</th>
+                      <th className="pb-3 font-medium">
+                        <span className="sr-only">جزئیات</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -354,6 +367,17 @@ export function BillsPage() {
                             {bill.statusLabel}
                           </span>
                         </td>
+                        <td className="py-3">
+                          <button
+                            type="button"
+                            onClick={() => setDetail(bill)}
+                            aria-label={`جزئیاتِ قبضِ ${bill.unitLabel}`}
+                            className="text-[12px] underline underline-offset-4"
+                            style={{ color: 'var(--color-brand-600)' }}
+                          >
+                            جزئیات
+                          </button>
+                        </td>
                       </motion.tr>
                     ))}
                     {/* فاصله‌گذارِ پایین، تا نوارِ اسکرول طولِ واقعی را نشان بدهد */}
@@ -370,6 +394,13 @@ export function BillsPage() {
           </Card>
         </>
       )}
+      <Modal
+        open={detail !== null}
+        title={detail ? `قبضِ ${detail.unitLabel}` : ''}
+        onClose={() => setDetail(null)}
+      >
+        {detail && <BillDetail billId={detail.id} onChanged={() => void refetch()} />}
+      </Modal>
     </div>
   )
 }

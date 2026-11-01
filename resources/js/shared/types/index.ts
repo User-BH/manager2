@@ -134,7 +134,7 @@ export interface Invitation {
 export type Theme = 'light' | 'dark'
 
 /** وضعیت پرداخت یک قبض */
-export type BillStatus = 'unpaid' | 'partial' | 'pending' | 'paid'
+export type BillStatus = 'unpaid' | 'partial' | 'pending' | 'paid' | 'void'
 
 export interface DashboardStats {
   period: string
@@ -145,7 +145,7 @@ export interface DashboardStats {
   totalDebt: number
   currency: string
   trend: { label: string; income: number; expense: number }[]
-  statusCounts: Record<BillStatus, number>
+  statusCounts: Partial<Record<BillStatus, number>>
   debtors: { id: number; label: string; floor: number; balance: number }[]
   goodPayers: { id: number; label: string; onTime: number }[]
 }

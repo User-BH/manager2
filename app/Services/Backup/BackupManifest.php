@@ -61,6 +61,8 @@ final class BackupManifest
         'incomes',
         'bills',
         'payments',
+        // تاریخچه‌ی تغییراتِ قبض (۱۴/۲) — پس از قبض
+        'bill_events',
         'payment_allocations',
         // شبای تسهیمِ هر مجتمع و تصمیمِ بررسی (۲۰۲۶-۱۰-۳۱) — پس از مجتمع و حساب؛ بی آن درگاهِ قبض پس از بازیابی بسته می‌ماند
         'settlement_accounts',
@@ -158,6 +160,7 @@ final class BackupManifest
         'subscription-receipts' => 'رسیدِ پرداختِ اشتراکِ مجتمع‌ها',
         'messages' => 'پیوستِ پیام‌ها',
         'requests' => 'پیوستِ درخواست‌های خدمات',
+        'bills' => 'سندِ قبض‌ها (۱۴/۲)',
         'ads' => 'تصویرِ آگهی‌ها',
         'blog' => 'تصویرهای بلاگ',
         // مرحلهٔ ۱۰ · فاز ۷: تصویرِ پروفایلِ حساب‌ها (بی‌آن، هرسِ فایل‌های بی‌صاحب پاکشان می‌کرد)
@@ -189,6 +192,8 @@ final class BackupManifest
         'subscriptions.receipt_path' => 'subscription-receipts',
         'messages.attachment_path' => 'messages',
         'service_requests.attachment_path' => 'requests',
+        // سندِ قبض (۱۴/۲؛ سندِ مدیر ۱۱.۱۰)
+        'bills.attachment_path' => 'bills',
         'advertisements.image_path' => 'ads',
         'blog_posts.cover_path' => 'blog',
         'users.avatar_path' => 'avatars',

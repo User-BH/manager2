@@ -7,9 +7,10 @@ const STATUS_META: Record<BillStatus, { label: string; color: string }> = {
   partial: { label: 'پرداخت جزئی', color: 'var(--color-accent-500)' },
   pending: { label: 'در انتظار تایید', color: 'var(--state-info)' },
   unpaid: { label: 'پرداخت‌نشده', color: 'var(--color-danger)' },
+  void: { label: 'ابطال‌شده', color: 'var(--text-tertiary)' },
 }
 
-export function PaymentStatusChart({ counts }: { counts: Record<BillStatus, number> }) {
+export function PaymentStatusChart({ counts }: { counts: Partial<Record<BillStatus, number>> }) {
   const data = (Object.keys(STATUS_META) as BillStatus[])
     .map((key) => ({ key, name: STATUS_META[key].label, value: counts[key] ?? 0 }))
     .filter((row) => row.value > 0)
