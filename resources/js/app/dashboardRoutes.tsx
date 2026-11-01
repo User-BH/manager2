@@ -66,6 +66,14 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/my-bills',
     page: page(() => import('@/features/billing/my-bills/MyBillsPage'), 'MyBillsPage'),
   },
+  // ۱۴/۳: مالیِ مجتمع برای ساکن (سیاستِ نمایشِ مدیر، سمتِ سرور)
+  {
+    path: '/community-finance',
+    page: page(
+      () => import('@/features/finance/community/CommunityFinancePage'),
+      'CommunityFinancePage',
+    ),
+  },
   {
     path: '/pay/:billId',
     page: page(() => import('@/features/payments/pay/PayBillPage'), 'PayBillPage'),
@@ -128,6 +136,11 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
     page: page(() => import('@/features/billing/charge-rules/ChargeRulesPage'), 'ChargeRulesPage'),
   },
   { path: '/finance', page: page(() => import('@/features/finance/FinancePage'), 'FinancePage') },
+  { path: '/fund', page: page(() => import('@/features/finance/fund/FundPage'), 'FundPage') },
+  {
+    path: '/reports',
+    page: page(() => import('@/features/finance/reports/ReportsPage'), 'ReportsPage'),
+  },
   {
     path: '/payments',
     page: page(() => import('@/features/payments/review/PaymentReviewPage'), 'PaymentReviewPage'),

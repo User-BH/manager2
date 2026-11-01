@@ -1,13 +1,9 @@
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
-import { Loader2, Plus, Save, Trash2, TrendingDown, TrendingUp, Wallet, Split } from 'lucide-react'
-import { z } from 'zod'
+import { Ban, Plus, TrendingDown, TrendingUp, Wallet, Split } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { StatCard } from '@/shared/ui/StatCard'
 import { Modal } from '@/shared/ui/Modal'
-import { TextField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -17,20 +13,13 @@ import { ExportBar } from '@/shared/ui/ExportBar'
 import { useAuthStore } from '@/shared/stores/authStore'
 import { PendingExpensesCard } from './PendingExpensesCard'
 import { ExpenseForm } from './ExpenseForm'
-import { FormError, type Option } from './financeFormParts'
-import { api, ApiError } from '@/shared/lib/api'
-import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
+import { IncomeForm } from './IncomeForm'
+import { VisibilityCard, type FinanceVisibility } from './VisibilityCard'
+import type { Option } from './financeFormParts'
+import { api } from '@/shared/lib/api'
+import { alertError, promptText, toastSuccess } from '@/shared/lib/alert'
 import { formatMoney } from '@/shared/lib/format'
 import { useEntitlement } from '@/shared/layout/DashboardGuards'
-
-const incomeSchema = z.object({
-  title: z.string().min(1, 'عنوان را وارد کنید').max(150),
-  amount: z.coerce.number({ message: 'مبلغ را وارد کنید' }).min(0, 'مبلغ نمی‌تواند منفی باشد'),
-  source: z.string().max(120).optional(),
-})
-
-type IncomeInput = z.input<typeof incomeSchema>
-type IncomeValues = z.output<typeof incomeSchema>
 
 interface FinanceResponse {
   period: string
@@ -54,12 +43,17 @@ interface FinanceResponse {
     title: string
     amount: number
     source: string | null
+    typeLabel?: string | null
     receivedDate: string | null
   }[]
   splitMethods: Option[]
   categories: Option[]
   /** ۱۴/۲: نوعِ هزینه */
   expenseTypes?: Option[]
+  /** ۱۴/۳: نوعِ درآمد و سیاستِ نمایش به ساکنان */
+  incomeTypes?: Option[]
+  visibility?: FinanceVisibility
+  visibilityLevels?: Option[]
 }
 
 export function FinancePage() {
@@ -68,8 +62,8 @@ export function FinancePage() {
   // ۱۴/۱: ثبت و مدیریتِ درآمد مالِ پلنِ حرفه‌ای؛ درآمدهای ثبت‌شده همچنان دیده می‌شوند
   const incomesEntitled = useEntitlement('incomes')
   const queryClient = useQueryClient()
-  // حذفِ هزینه‌ی ثبت‌شده با مدیرِ اصلی (۱۴/۱): اثرِ مالیِ تأییدشده را مدیرِ فرعی برنمی‌گرداند
-  const canDeleteExpense = useAuthStore(
+  // ابطالِ هزینه و درآمد (۱۴/۳) و سیاستِ نمایش با مدیرِ اصلی: اثرِ مالیِ ثبت‌شده را مدیرِ فرعی برنمی‌گرداند
+  const isPrimary = useAuthStore(
     (state) => state.user?.isSuperAdmin || state.user?.isPrimaryManager !== false,
   )
 
@@ -81,38 +75,26 @@ export function FinancePage() {
     queryFn: ({ signal }) => api<FinanceResponse>(query, { signal }),
   })
 
-  async function removeExpense(id: number) {
-    const ok = await confirmAction({
-      title: 'این هزینه حذف شود؟',
-      text: 'اگر بین واحدها تقسیم شده باشد، قبوض صادرشده تغییر نمی‌کنند.',
-      confirmLabel: 'حذف کن',
-      danger: true,
+  /** ۱۴/۳: هزینه و درآمدِ ثبت‌شده حذف نمی‌شود — با دلیل ابطال می‌شود و ردش در گزارش‌ها می‌ماند */
+  async function voidRow(kind: 'expenses' | 'incomes', id: number) {
+    const reason = await promptText({
+      title: kind === 'expenses' ? 'ابطالِ این هزینه' : 'ابطالِ این درآمد',
+      text: 'ردیف حذف نمی‌شود؛ از جمع‌ها و صندوق بیرون می‌رود و دلیلش ثبت می‌ماند.',
+      placeholder: 'دلیلِ ابطال',
+      confirmLabel: 'ابطال کن',
+      required: true,
     })
-    if (!ok) return
+    if (reason === null) return
 
     try {
-      await api(`/finance/expenses/${id}`, { method: 'DELETE' })
-      toastSuccess('هزینه حذف شد.')
-      void refetch()
+      const res = await api<{ message: string }>(`/finance/${kind}/${id}/void`, {
+        method: 'POST',
+        body: { reason },
+      })
+      toastSuccess(res.message)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.finance.all() })
     } catch (error) {
-      alertError(error, 'حذف هزینه ممکن نشد.')
-    }
-  }
-
-  async function removeIncome(id: number) {
-    const ok = await confirmAction({
-      title: 'این درآمد حذف شود؟',
-      confirmLabel: 'حذف کن',
-      danger: true,
-    })
-    if (!ok) return
-
-    try {
-      await api(`/finance/incomes/${id}`, { method: 'DELETE' })
-      toastSuccess('درآمد حذف شد.')
-      void refetch()
-    } catch (error) {
-      alertError(error, 'حذف درآمد ممکن نشد.')
+      alertError(error, 'ابطال ممکن نشد.')
     }
   }
 
@@ -262,14 +244,14 @@ export function FinancePage() {
                         >
                           {formatMoney(expense.amount)}
                         </span>
-                        {canDeleteExpense && (
+                        {isPrimary && (
                           <button
-                            onClick={() => removeExpense(expense.id)}
-                            aria-label={`حذف ${expense.title}`}
+                            onClick={() => voidRow('expenses', expense.id)}
+                            aria-label={`ابطال ${expense.title}`}
                             className="flex h-7 w-7 items-center justify-center rounded-lg"
                             style={{ color: 'var(--color-danger)' }}
                           >
-                            <Trash2 size={14} />
+                            <Ban size={14} />
                           </button>
                         )}
                       </div>
@@ -316,6 +298,7 @@ export function FinancePage() {
                           {income.title}
                         </p>
                         <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                          {income.typeLabel ? `${income.typeLabel} · ` : ''}
                           {income.source ?? 'بدون منبع'}
                           {income.receivedDate && ` · ${income.receivedDate}`}
                         </p>
@@ -328,14 +311,14 @@ export function FinancePage() {
                         >
                           {formatMoney(income.amount)}
                         </span>
-                        {incomesEntitled && (
+                        {isPrimary && (
                           <button
-                            onClick={() => removeIncome(income.id)}
-                            aria-label={`حذف ${income.title}`}
+                            onClick={() => voidRow('incomes', income.id)}
+                            aria-label={`ابطال ${income.title}`}
                             className="flex h-7 w-7 items-center justify-center rounded-lg"
                             style={{ color: 'var(--color-danger)' }}
                           >
-                            <Trash2 size={14} />
+                            <Ban size={14} />
                           </button>
                         )}
                       </div>
@@ -345,6 +328,14 @@ export function FinancePage() {
               )}
             </Card>
           </div>
+
+          {isPrimary && data.visibility && data.visibilityLevels && (
+            <VisibilityCard
+              initial={data.visibility}
+              levels={data.visibilityLevels}
+              onSaved={() => void refetch()}
+            />
+          )}
         </>
       )}
 
@@ -369,6 +360,7 @@ export function FinancePage() {
         {data && adding === 'income' && (
           <IncomeForm
             period={data.period}
+            incomeTypes={data.incomeTypes ?? []}
             onSaved={() => {
               setAdding(null)
               void refetch()
@@ -378,83 +370,5 @@ export function FinancePage() {
         )}
       </Modal>
     </div>
-  )
-}
-
-function IncomeForm({
-  period,
-  onSaved,
-  onCancel,
-}: {
-  period: string
-  onSaved: () => void
-  onCancel: () => void
-}) {
-  const [formError, setFormError] = useState<string | null>(null)
-
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<IncomeInput, unknown, IncomeValues>({
-    resolver: zodResolver(incomeSchema),
-    defaultValues: { title: '', source: '' },
-  })
-
-  async function onSubmit(values: IncomeValues) {
-    setFormError(null)
-
-    try {
-      await api('/finance/incomes', { method: 'POST', body: { ...values, period } })
-      onSaved()
-    } catch (err) {
-      if (err instanceof ApiError) {
-        let handled = false
-        for (const [field, messages] of Object.entries(err.errors)) {
-          setError(field as keyof IncomeInput, { message: messages[0] })
-          handled = true
-        }
-        if (!handled) setFormError(err.message)
-      } else {
-        setFormError('ارتباط با سرور برقرار نشد.')
-      }
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      {formError && <FormError message={formError} />}
-
-      <TextField label="عنوان درآمد" error={errors.title?.message} {...register('title')} />
-      <TextField
-        label="مبلغ"
-        type="number"
-        step="0.01"
-        error={errors.amount?.message}
-        {...register('amount')}
-      />
-      <TextField label="منبع (اختیاری)" error={errors.source?.message} {...register('source')} />
-
-      <div className="mt-2 flex items-center gap-2">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white disabled:opacity-70"
-          style={{ backgroundColor: 'var(--color-brand-500)' }}
-        >
-          {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-          ثبت درآمد
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-xl border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-        >
-          انصراف
-        </button>
-      </div>
-    </form>
   )
 }

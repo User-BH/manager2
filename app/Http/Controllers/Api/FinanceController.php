@@ -5,16 +5,21 @@ namespace App\Http\Controllers\Api;
 use App\Enums\ChargeRuleType;
 use App\Enums\ExpenseCategory;
 use App\Enums\ExpenseType;
+use App\Enums\IncomeType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RejectExpenseRequest;
 use App\Http\Requests\StoreExpenseRequest;
 use App\Http\Requests\StoreIncomeRequest;
+use App\Http\Requests\UpdateFinanceVisibilityRequest;
+use App\Http\Requests\VoidFinanceRequest;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Unit;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Charge\ExpenseSplit;
 use App\Services\Finance\ExpenseApproval;
+use App\Services\Finance\FinanceVisibility;
+use App\Services\Finance\FinanceVoiding;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +28,7 @@ use Illuminate\Support\Facades\Auth;
 /** هزینه‌ها و درآمدهای هر دوره. */
 class FinanceController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, FinanceVisibility $visibility): JsonResponse
     {
         $complex = $this->requireComplex();
         $period = $request->query('period', Jalali::currentPeriod());
@@ -62,11 +67,18 @@ class FinanceController extends Controller
                 'title' => $i->title,
                 'amount' => (float) $i->amount,
                 'source' => $i->source,
+                'typeLabel' => IncomeType::tryFrom((string) $i->income_type)?->label(),
                 'receivedDate' => $i->received_date ? Jalali::date($i->received_date) : null,
             ])->values(),
 
             // ۱۴/۲: نوعِ هزینه (واحدهای فرمِ هزینه جدا، از `units()`)
             'expenseTypes' => ExpenseType::options(),
+            'incomeTypes' => IncomeType::options(),
+
+            // ۱۴/۳: سیاستِ نمایش به ساکنان (تغییر فقط با مدیرِ اصلی)
+            'visibility' => $visibility->of($complex),
+            'visibilityLevels' => collect(FinanceVisibility::LEVELS)
+                ->map(fn (string $l) => ['value' => $l, 'label' => FinanceVisibility::label($l)])->values(),
 
             // فقط روش‌های «استخری» قابل تقسیم بین واحدها هستند.
             'splitMethods' => collect(ChargeRuleType::cases())
@@ -221,11 +233,29 @@ class FinanceController extends Controller
         ];
     }
 
-    public function destroyExpense(Expense $expense): JsonResponse
+    /**
+     * ابطالِ هزینه‌ی تأییدشده (۱۴/۳؛ سندِ مدیر ۱۵.۲) — جای حذف: ردیف با دلیل می‌ماند و از جمع‌ها و صندوق بیرون می‌رود.
+     * هزینه‌ی تقسیم‌شده با صدورِ دوباره‌ی همان دوره از قبض‌های پرداخت‌نشده بیرون می‌رود.
+     */
+    public function voidExpense(int $expense, VoidFinanceRequest $request, FinanceVoiding $voiding): JsonResponse
     {
-        $expense->delete();
+        $this->requireComplex();
+        $row = $voiding->voidExpense($expense, $request->user(), $request->validated('reason'));
 
-        return response()->json(['message' => 'هزینه حذف شد.']);
+        return response()->json([
+            'message' => $row->is_distributed
+                ? 'هزینه ابطال شد. برای بیرون رفتنش از قبض‌های پرداخت‌نشده، قبض‌های همین دوره را دوباره صادر کنید.'
+                : 'هزینه ابطال شد.',
+        ]);
+    }
+
+    /** سیاستِ نمایشِ هزینه، درآمد و صندوق به ساکنان (۱۴/۳؛ سندِ مدیر ۱۴.۴) */
+    public function updateVisibility(UpdateFinanceVisibilityRequest $request, FinanceVisibility $visibility): JsonResponse
+    {
+        $complex = $this->requireComplex();
+        $visibility->set($complex, $request->validated());
+
+        return response()->json(['message' => 'سیاستِ نمایش ذخیره شد.', 'visibility' => $visibility->of($complex->refresh())]);
     }
 
     public function storeIncome(StoreIncomeRequest $request): JsonResponse
@@ -238,6 +268,7 @@ class FinanceController extends Controller
             'title' => $data['title'],
             'amount' => $data['amount'],
             'source' => $data['source'] ?? null,
+            'income_type' => $data['income_type'] ?? IncomeType::Other->value,
             'period' => $data['period'],
             'received_date' => now(),
             'created_by' => Auth::id(),
@@ -246,10 +277,11 @@ class FinanceController extends Controller
         return response()->json(['message' => 'درآمد ثبت شد.'], 201);
     }
 
-    public function destroyIncome(Income $income): JsonResponse
+    public function voidIncome(int $income, VoidFinanceRequest $request, FinanceVoiding $voiding): JsonResponse
     {
-        $income->delete();
+        $this->requireComplex();
+        $voiding->voidIncome($income, $request->user(), $request->validated('reason'));
 
-        return response()->json(['message' => 'درآمد حذف شد.']);
+        return response()->json(['message' => 'درآمد ابطال شد.']);
     }
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ExpenseCategory;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
@@ -23,6 +24,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -168,6 +170,8 @@ class DocumentExportTest extends TestCase
 
     public function test_the_financial_report_renders_with_data(): void
     {
+        // ۱۴/۳: گزارش‌گیریِ PDF قابلیتِ پلنِ حرفه‌ای است
+        TestPlans::subscribe($this->complex, PlanTier::Professional);
         $this->bill();
         Expense::create([
             'complex_id' => $this->complex->id,
@@ -186,6 +190,8 @@ class DocumentExportTest extends TestCase
 
     public function test_the_financial_report_renders_for_an_empty_period(): void
     {
+        // ۱۴/۳: گزارش‌گیریِ PDF قابلیتِ پلنِ حرفه‌ای است
+        TestPlans::subscribe($this->complex, PlanTier::Professional);
         // دوره‌ای بدونِ هیچ هزینه و قبض — رایج‌ترین حالتِ ماهِ تازه
         $response = $this->actingAs($this->manager)->get('/reports/financial.pdf?period=1400-01');
 

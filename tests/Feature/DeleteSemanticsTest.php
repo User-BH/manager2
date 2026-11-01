@@ -66,6 +66,14 @@ class DeleteSemanticsTest extends TestCase
         'wallet_transactions.created_by' => ['users', 'SET NULL'],
         'incomes.complex_id' => ['complexes', 'RESTRICT'],
         'incomes.created_by' => ['users', 'SET NULL'],
+        // ابطال به‌جای حذف (۱۴/۳): حذفِ حسابِ ابطال‌کننده ابطال را برنمی‌گرداند
+        'incomes.voided_by' => ['users', 'SET NULL'],
+        'expenses.voided_by' => ['users', 'SET NULL'],
+        // دفترِ صندوق (۱۴/۳): هرگز حذف نمی‌شود؛ برگشت ردیفِ تازه است
+        'fund_entries.complex_id' => ['complexes', 'RESTRICT'],
+        'fund_entries.reverses_id' => ['fund_entries', 'RESTRICT'],
+        'fund_entries.requested_by' => ['users', 'SET NULL'],
+        'fund_entries.decided_by' => ['users', 'SET NULL'],
         'expenses.complex_id' => ['complexes', 'RESTRICT'],
         'expenses.created_by' => ['users', 'SET NULL'],
         // صفِ تأیید (۱۴/۱، د-۳): حذفِ حسابِ درخواست‌کننده یا تصمیم‌گیرنده تصمیم را نمی‌برد

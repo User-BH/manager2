@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
+ * @property Carbon|null $voided_at ابطال (۱۴/۳؛ سندِ مدیر ۱۵.۲) به‌جای حذف
+ * @property int|null $voided_by
+ * @property string|null $void_reason
  * @property string $expense_type `App\Enums\ExpenseType` (۱۴/۲)
  * @property string $approval_status `approved` · `pending` · `rejected` (۱۴/۱، د-۳)
  * @property int|null $requested_by
@@ -56,7 +59,9 @@ class Expense extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope(self::APPROVAL_SCOPE, fn ($query) => $query->where('expenses.approval_status', self::APPROVED));
+        // ۱۴/۳: ابطال‌شده هم اثرِ مالی ندارد — همان دامنه، تا هیچ خواندنی از قلم نیفتد
+        static::addGlobalScope(self::APPROVAL_SCOPE, fn ($query) => $query->where('expenses.approval_status', self::APPROVED)
+            ->whereNull('expenses.voided_at'));
     }
 
     /** @return BelongsTo<User, $this> */
@@ -75,6 +80,7 @@ class Expense extends Model
     {
         return [
             'decided_at' => 'datetime',
+            'voided_at' => 'datetime',
             'amount' => 'decimal:2',
             'category' => ExpenseCategory::class,
             'split_method' => ChargeRuleType::class,

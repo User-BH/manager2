@@ -10,6 +10,7 @@ use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Payment;
 use App\Models\Unit;
+use App\Services\Finance\FundLedger;
 use App\Support\Jalali;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -40,14 +41,10 @@ class ReportService
     }
 
     /** Lifetime fund balance: all money in minus all money out. */
+    /** مانده‌ی امروزِ صندوق — از دفترِ صندوق (۱۴/۳؛ `FundLedger`)، همان عددِ صفحه‌ی صندوق و گزارش */
     public function fundBalance(): float
     {
-        $in = (float) Payment::where('complex_id', $this->complex->id)
-            ->where('status', PaymentStatus::Success)->sum('amount');
-        $in += (float) Income::where('complex_id', $this->complex->id)->sum('amount');
-        $out = (float) Expense::where('complex_id', $this->complex->id)->sum('amount');
-
-        return $in - $out;
+        return app(FundLedger::class)->balanceAt($this->complex);
     }
 
     public function totalDebt(): float

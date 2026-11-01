@@ -69,6 +69,8 @@ final class BackupManifest
         'wallet_transactions',
         // بازپرداخت‌های معوق (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف) — پس از پرداخت و قبض
         'refunds',
+        // ردیف‌های دستیِ صندوق (۱۴/۳) — مانده‌ی صندوق بی آن‌ها پس از بازیابی غلط است
+        'fund_entries',
         'discounts',
         'announcements',
         'announcement_reads',

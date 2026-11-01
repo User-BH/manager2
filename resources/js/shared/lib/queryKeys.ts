@@ -103,6 +103,19 @@ export const queryKeys = {
     units: () => ['finance', 'units'] as const,
   },
 
+  // ۱۴/۳: صندوقِ ساختمان، مرکزِ گزارش، و مالیِ مجتمع برای ساکن
+  fund: {
+    all: () => ['fund'] as const,
+    summary: () => ['fund', 'summary'] as const,
+  },
+  reports: {
+    all: () => ['reports'] as const,
+    view: (params: Record<string, string>) => ['reports', 'view', params] as const,
+  },
+  communityFinance: {
+    show: () => ['community-finance'] as const,
+  },
+
   payments: {
     all: () => ['payments'] as const,
     /** بازپرداخت‌های معوق (۲۰۲۶-۱۰-۳۱) */

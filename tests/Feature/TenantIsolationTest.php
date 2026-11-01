@@ -6,6 +6,7 @@ use App\Enums\BillStatus;
 use App\Enums\OccupancyStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\PlanTier;
 use App\Enums\UserRole;
 use App\Http\Middleware\SetCurrentComplex;
 use App\Models\Announcement;
@@ -15,6 +16,7 @@ use App\Models\Complex;
 use App\Models\Conversation;
 use App\Models\Discount;
 use App\Models\Expense;
+use App\Models\FundEntry;
 use App\Models\Income;
 use App\Models\ManagerTransfer;
 use App\Models\Message;
@@ -32,6 +34,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -82,6 +85,8 @@ class TenantIsolationTest extends TestCase
             'name' => 'مجتمع '.$slug, 'slug' => $slug.'-'.uniqid(), 'currency' => 'toman',
             'charge_due_day' => 10, 'payment_gateway' => 'fake', 'messenger_enabled' => true,
         ]);
+        // پلنِ پیشرفته: مسیرهای پلن‌دار (صندوق، ۱۴/۳) با ۴۰۲ از ماتریسِ حمله بیرون نمانند
+        TestPlans::subscribe($complex, PlanTier::Advanced);
 
         $admin = User::create([
             'complex_id' => $complex->id, 'name' => 'مدیر '.$slug, 'phone' => $phonePrefix.'01',
@@ -129,6 +134,11 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'title' => 'درآمد', 'amount' => 1000,
                 'period' => '1405-04', 'received_date' => now(),
             ]),
+            // برداشتِ در انتظارِ صندوق (۱۴/۳)
+            'fund_entry' => tap(new FundEntry, fn (FundEntry $e) => $e->forceFill([
+                'complex_id' => $complex->id, 'kind' => FundEntry::WITHDRAWAL, 'direction' => FundEntry::OUT, 'amount' => 100,
+                'occurred_on' => now()->toDateString(), 'reason' => 'برداشت', 'status' => FundEntry::PENDING, 'requested_by' => $admin->id,
+            ])->save()),
             'discount' => Discount::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'unit_id' => $unit->id, 'amount' => 100,
                 'period' => '1405-04', 'reason' => 'تخفیف',
@@ -229,8 +239,9 @@ class TenantIsolationTest extends TestCase
             'نوشتن اطلاعات واحد' => ['PUT', 'units/%d/information', 'unit', ['unit_type' => 'residential']],
             'تغییر وضعیت قانون شارژ' => ['PATCH', 'charge-rules/%d/toggle', 'rule', []],
             'حذف قانون شارژ' => ['DELETE', 'charge-rules/%d', 'rule', []],
-            'حذف هزینه' => ['DELETE', 'finance/expenses/%d', 'expense', []],
-            'حذف درآمد' => ['DELETE', 'finance/incomes/%d', 'income', []],
+            // ۱۴/۳: حذف جایش را به ابطال داد
+            'ابطالِ هزینه' => ['POST', 'finance/expenses/%d/void', 'expense', ['reason' => 'حمله']],
+            'ابطالِ درآمد' => ['POST', 'finance/incomes/%d/void', 'income', ['reason' => 'حمله']],
             'حذف تخفیف' => ['DELETE', 'discounts/%d', 'discount', []],
             'حذف اطلاعیه' => ['DELETE', 'announcements/%d', 'announcement', []],
             'ویرایش اطلاعیه' => ['PUT', 'announcements/%d', 'announcement', [
@@ -291,6 +302,9 @@ class TenantIsolationTest extends TestCase
             'تعیینِ ناظر در گروهِ مجتمعِ دیگر' => ['POST', 'messenger/conversations/%d/moderators', 'group', ['user_id' => 1, 'moderator' => true]],
             'رسیدگی به گزارشِ مجتمعِ دیگر' => ['POST', 'messenger/reports/%d/resolve', 'report', ['resolution' => 'hidden']],
             'خواندنِ اطلاعیهٔ دیگری' => ['POST', 'notifications/%d/read', 'announcement', []],
+            // ۱۴/۳: تصمیم و برگشتِ ردیفِ صندوقِ مجتمعِ دیگر
+            'تصمیم روی برداشتِ مجتمعِ دیگر' => ['POST', 'fund/entries/%d/decide', 'fund_entry', ['approve' => true]],
+            'برگشتِ ردیفِ صندوقِ مجتمعِ دیگر' => ['POST', 'fund/entries/%d/reverse', 'fund_entry', ['reason' => 'حمله']],
         ];
     }
 

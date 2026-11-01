@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\BillController;
 use App\Http\Controllers\Api\BlogController as PublicBlogController;
 use App\Http\Controllers\Api\ChargeRuleController;
 use App\Http\Controllers\Api\ClientErrorController;
+use App\Http\Controllers\Api\CommunityFinanceController;
 use App\Http\Controllers\Api\ComplexInformationController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\FeatureFlagController;
 use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\FinanceController;
+use App\Http\Controllers\Api\FundController;
 use App\Http\Controllers\Api\GoodPayerController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\JoinLinkController;
@@ -37,6 +39,7 @@ use App\Http\Controllers\Api\PhoneChangeController;
 use App\Http\Controllers\Api\PresenceController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReminderController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\RetiredEndpointController;
 use App\Http\Controllers\Api\SearchController;
@@ -514,6 +517,9 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
     Route::get('units/{unit}/information', [UnitInformationController::class, 'show'])->name('units.information.show');
     Route::put('units/{unit}/information', [UnitInformationController::class, 'update'])->name('units.information.update');
     Route::get('my-bills/{bill}', [MyBillController::class, 'show'])->name('my-bills.show');
+    // ۱۴/۳: هزینه، درآمد و صندوقِ مجتمع برای ساکن — فقط آنچه سیاستِ نمایشِ مدیر به نقشِ او داده (سمتِ سرور)
+    Route::get('community-finance', [CommunityFinanceController::class, 'show'])
+        ->middleware('role:owner,tenant')->name('community-finance.show');
     // پیوستِ قبض برای مدیر و ساکنِ همان دوره (۱۴/۲؛ `BillPolicy::view`)
     Route::get('bills/{bill}/attachment', [BillController::class, 'attachment'])->whereNumber('bill')
         ->name('bills.attachment');
@@ -632,14 +638,31 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
             ->whereNumber('expense')->middleware('manager:primary')->name('finance.expenses.approve');
         Route::post('finance/expenses/{expense}/reject', [FinanceController::class, 'rejectExpense'])
             ->whereNumber('expense')->middleware('manager:primary')->name('finance.expenses.reject');
-        // حذفِ هزینه‌ی ثبت‌شده با مدیرِ اصلی: اثرِ مالیِ تأییدشده را مدیرِ فرعی برنمی‌گرداند
-        Route::delete('finance/expenses/{expense}', [FinanceController::class, 'destroyExpense'])
-            ->middleware('manager:primary')->name('finance.expenses.destroy');
+        // ۱۴/۳: هزینه و درآمدِ ثبت‌شده حذف نمی‌شود، ابطال می‌شود — با دلیل و فقط با مدیرِ اصلی (اثرِ مالیِ تأییدشده را
+        // مدیرِ فرعی برنمی‌گرداند)
+        Route::post('finance/expenses/{expense}/void', [FinanceController::class, 'voidExpense'])
+            ->whereNumber('expense')->middleware('manager:primary')->name('finance.expenses.void');
+        Route::put('finance/visibility', [FinanceController::class, 'updateVisibility'])
+            ->middleware('manager:primary')->name('finance.visibility.update');
         // ۱۴/۱: ثبت و مدیریتِ درآمد قابلیتِ پلنِ حرفه‌ای؛ درآمدهای ثبت‌شده در `finance` و گزارش‌ها می‌مانند (۷.۹)
         Route::post('finance/incomes', [FinanceController::class, 'storeIncome'])
             ->middleware('entitled:incomes')->middleware('manager:expenses')->name('finance.incomes.store');
-        Route::delete('finance/incomes/{income}', [FinanceController::class, 'destroyIncome'])
-            ->middleware('entitled:incomes')->middleware('manager:expenses')->name('finance.incomes.destroy');
+        Route::post('finance/incomes/{income}/void', [FinanceController::class, 'voidIncome'])
+            ->whereNumber('income')->middleware('manager:primary')->name('finance.incomes.void');
+
+        // ۱۴/۳: صندوقِ ساختمان (پلنِ حرفه‌ای) — دیدن با مجوزِ گزارش یا هزینه؛ برداشتِ مدیرِ فرعی در صفِ تأییدِ مدیرِ اصلی؛
+        // ردیفِ افتتاحیه و اصلاحی و تصمیم و برگشت فقط با مدیرِ اصلی (`FundEntries`)
+        Route::get('fund', [FundController::class, 'index'])
+            ->middleware('entitled:building_fund')->middleware('manager:reports|expenses')->name('fund.index');
+        Route::post('fund/entries', [FundController::class, 'store'])
+            ->middleware('entitled:building_fund')->middleware('manager:expenses')->name('fund.entries.store');
+        Route::post('fund/entries/{entry}/decide', [FundController::class, 'decide'])
+            ->middleware('entitled:building_fund')->middleware('manager:primary')->name('fund.entries.decide');
+        Route::post('fund/entries/{entry}/reverse', [FundController::class, 'reverse'])
+            ->middleware('entitled:building_fund')->middleware('manager:primary')->name('fund.entries.reverse');
+
+        // ۱۴/۳: مرکزِ گزارش (پیش‌نمایشِ همه‌ی پلن‌ها؛ خروجیِ PDF/Excel با پلن، در `web.php`)
+        Route::get('reports', [ReportController::class, 'index'])->middleware('manager:reports')->name('reports.index');
 
         Route::get('payments', [PaymentReviewController::class, 'index'])->middleware('manager:payments')->name('payments.index');
         Route::get('payments/{payment}/receipt', [PaymentReviewController::class, 'receipt'])

@@ -5,6 +5,7 @@ namespace App\Services\Backup;
 use App\Models\Backup;
 use App\Models\Complex;
 use App\Models\Expense;
+use App\Models\Income;
 use App\Support\PrivateFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -99,7 +100,8 @@ class BackupBuilder
             'charge_rules' => $complex->chargeRules()->get()->toArray(),
             // در انتظار و ردشده هم (۱۴/۱): پشتیبان کلِ داده است، نه نمای مالی
             'expenses' => $complex->expenses()->withoutGlobalScope(Expense::APPROVAL_SCOPE)->get()->toArray(),
-            'incomes' => $complex->incomes()->get()->toArray(),
+            // ابطال‌شده‌ها هم (۱۴/۳)
+            'incomes' => $complex->incomes()->withoutGlobalScope(Income::ACTIVE_SCOPE)->get()->toArray(),
             'bills' => $complex->bills()->get()->toArray(),
             'payments' => $complex->payments()->get()->toArray(),
             'announcements' => $complex->announcements()->get()->toArray(),

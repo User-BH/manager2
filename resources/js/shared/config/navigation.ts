@@ -1,6 +1,8 @@
 import {
   Landmark,
   Activity,
+  FileBarChart,
+  PiggyBank,
   Award,
   BadgePercent,
   BarChart3,
@@ -84,6 +86,21 @@ export const navSections: NavSection[] = [
         roles: ADMINS,
         permission: 'reports|expenses',
       },
+      // ۱۴/۳: صندوق (پلنِ حرفه‌ای؛ صفحه‌اش خودش پیشنهادِ ارتقا می‌دهد) و مرکزِ گزارش
+      {
+        label: 'صندوق ساختمان',
+        path: '/fund',
+        icon: PiggyBank,
+        roles: ADMINS,
+        permission: 'reports|expenses',
+      },
+      {
+        label: 'گزارش‌ها',
+        path: '/reports',
+        icon: FileBarChart,
+        roles: ADMINS,
+        permission: 'reports',
+      },
       { label: 'قبوض و شارژ', path: '/bills', icon: Receipt, roles: ADMINS, permission: 'bills' },
       {
         label: 'بررسی پرداخت‌ها',
@@ -114,6 +131,8 @@ export const navSections: NavSection[] = [
     title: 'عمومی',
     items: [
       { label: 'صورت‌حساب‌های من', path: '/my-bills', icon: Receipt, roles: RESIDENTS },
+      // ۱۴/۳: آنچه مدیر از هزینه، درآمد و صندوق برای ساکنان باز کرده
+      { label: 'مالی مجتمع', path: '/community-finance', icon: Wallet, roles: RESIDENTS },
       { label: 'اطلاعیه‌ها', path: '/announcements', icon: Megaphone },
       { label: 'اعلان‌ها', path: '/notifications', icon: BellRing },
       { label: 'پیام‌رسان', path: '/messenger', icon: MessageSquare },

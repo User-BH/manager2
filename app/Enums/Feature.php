@@ -89,7 +89,6 @@ enum Feature: string
         return match ($this) {
             self::PhoneBook => '۱۴/۵',
             self::PeriodicServices, self::Guard, self::Incidents, self::Calculator => '۱۴/۶',
-            self::BuildingFund, self::PdfReports => '۱۴/۳',
             self::MeetingMinutes, self::Contracts => '۱۴/۷',
             default => null,
         };
@@ -107,7 +106,8 @@ enum Feature: string
      */
     public function wasOpenToAll(): bool
     {
-        return in_array($this, [self::CalendarReminders, self::ManagerAccounts, self::Incomes], true);
+        // صندوق (مانده در داشبورد) و گزارشِ مالیِ PDF هم تا ۱۴/۳ برای همه باز بودند
+        return in_array($this, [self::CalendarReminders, self::ManagerAccounts, self::Incomes, self::BuildingFund, self::PdfReports], true);
     }
 
     /** @return list<self> قابلیت‌های همین سطح (نه سطح‌های پایین‌تر) */

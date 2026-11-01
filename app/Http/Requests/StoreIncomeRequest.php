@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\IncomeType;
+use Illuminate\Validation\Rule;
+
 /**
  * ثبتِ درآمدِ مجتمع.
  *
@@ -19,6 +22,8 @@ class StoreIncomeRequest extends BaseFormRequest
             'title' => ['required', 'string', 'max:150'],
             'amount' => ['required', 'numeric', 'min:0'],
             'source' => ['nullable', 'string', 'max:120'],
+            // ۱۴/۳: نوعِ درآمد (اجاره‌ی مشاعات، پارکینگ، تبلیغات، ...)
+            'income_type' => ['nullable', Rule::enum(IncomeType::class)],
             'period' => ['required', 'string', 'max:7'],
         ];
     }
@@ -28,6 +33,6 @@ class StoreIncomeRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['title' => 'عنوان', 'amount' => 'مبلغ', 'period' => 'دوره'];
+        return ['title' => 'عنوان', 'amount' => 'مبلغ', 'income_type' => 'نوعِ درآمد', 'period' => 'دوره'];
     }
 }

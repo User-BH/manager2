@@ -37,7 +37,8 @@ class BillsExport implements FromCollection, WithEvents, WithHeadings, WithMappi
     /** @param Bill $bill */
     public function map($bill): array
     {
-        return [
+        // شماره‌ی واحد ورودیِ مدیر است؛ «=…» در Excel فرمول نشود (۱۴/۳، `ReportExport::safe`)
+        return array_map([ReportExport::class, 'safe'], [
             $bill->unit->unit_number,
             $bill->unit->floor,
             Jalali::periodLabel($bill->period),
@@ -49,7 +50,7 @@ class BillsExport implements FromCollection, WithEvents, WithHeadings, WithMappi
             (float) $bill->paid_amount,
             $bill->remaining(),
             $bill->status->label(),
-        ];
+        ]);
     }
 
     public function registerEvents(): array
