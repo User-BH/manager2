@@ -2,6 +2,8 @@
 
 namespace Tests;
 
+use App\Models\Complex;
+use App\Models\Unit;
 use App\Services\Auth\PasswordConfirmation;
 use App\Support\SystemSettings;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -22,7 +24,31 @@ abstract class TestCase extends BaseTestCase
          * بعدی نشت می‌کرد — و بدتر، نتیجه به ترتیبِ اجرای تست‌ها وابسته می‌شد.
          */
         SystemSettings::forget();
+
+        /*
+         * ۱۴/۱ (د-۵): واحد و مجتمعی که آزمون می‌سازد — با کارخانه یا با `create` ِ خام — اطلاعاتِ لازمِ کامل دارد، همان
+         * پیش‌فرضِ `UnitFactory` و `ComplexFactory`. موضوعِ این آزمون‌ها قفلِ تکمیل نیست و بی این، هر ساکنِ آزمون ۴۲۳ می‌گرفت.
+         * فقط فیلدِ **نیامده** پر می‌شود؛ آزمونی که قفل را می‌سنجد (`CompletionLockTest`، اطلاعاتِ مجتمع و واحد) فیلد را
+         * صریحاً خالی می‌کند یا با `completeByDefault = false` این را خاموش می‌کند.
+         */
+        if ($this->completeByDefault) {
+            Unit::creating(function (Unit $unit): void {
+                if (! $unit->isDirty('unit_type') && ! $unit->isDirty('rooms_count')) {
+                    $unit->forceFill(['unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1]);
+                }
+            });
+            Complex::creating(function (Complex $complex): void {
+                $complex->forceFill([
+                    'province' => $complex->province ?? 'تهران',
+                    'city' => $complex->city ?? 'تهران',
+                    'address' => $complex->address ?? 'نشانیِ آزمون',
+                ]);
+            });
+        }
     }
+
+    /** واحد و مجتمعِ آزمون به‌طورِ پیش‌فرض کامل‌اند (۱۴/۱)؛ آزمونِ قفلِ تکمیل خاموشش می‌کند */
+    protected bool $completeByDefault = true;
 
     /**
      * رمز «همین حالا» تأیید شده است (مرحلهٔ ۵ · فاز ۱۰).

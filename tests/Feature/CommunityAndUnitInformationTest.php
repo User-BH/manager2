@@ -28,6 +28,9 @@ class CommunityAndUnitInformationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** موضوعِ همین آزمون تکمیلِ اطلاعات است: واحد و مجتمع همان‌طور که ساخته می‌شوند (۱۴/۱) */
+    protected bool $completeByDefault = false;
+
     private Complex $complex;
 
     private User $manager;
@@ -42,10 +45,12 @@ class CommunityAndUnitInformationTest extends TestCase
     {
         parent::setUp();
 
-        $this->complex = Complex::factory()->create(['name' => 'مجتمع اطلاعات', 'type' => ComplexType::Residential]);
+        // مجتمع و واحدِ تازه‌ساخته پیش از پرکردنِ «اطلاعات»: فیلدهای لازمِ ۱۴/۱ خالی
+        $this->complex = Complex::factory()->create(['name' => 'مجتمع اطلاعات', 'type' => ComplexType::Residential, 'province' => null, 'city' => null, 'address' => null]);
         $this->manager = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
         $this->unit = Unit::factory()->create([
             'complex_id' => $this->complex->id, 'unit_number' => '5', 'floor' => 2, 'area' => 120, 'residents_count' => 3, 'coefficient' => 1,
+            'unit_type' => null, 'rooms_count' => null, 'bedrooms_count' => null, 'bathrooms_count' => null,
         ]);
         $this->owner = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Owner, 'is_active' => true]);
         $this->tenant = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Tenant, 'is_active' => true]);
@@ -111,6 +116,10 @@ class CommunityAndUnitInformationTest extends TestCase
 
     public function test_only_this_complexes_manager_reads_or_writes_it(): void
     {
+        // مالکِ واحدِ هنوز ناقص پیش از قفلِ نقش به قفلِ واحد (۴۲۳، ۱۴/۱) می‌خورد؛ هر دو رد است و چیزی نمی‌رسد
+        $this->assertContains($this->as($this->owner)->getJson('/api/v1/complex/information')->status(), [403, 423]);
+        $this->assertContains($this->as($this->owner)->putJson('/api/v1/complex/information', $this->complexPayload())->status(), [403, 423]);
+        $this->unit->forceFill($this->unitPayload())->save();
         $this->as($this->owner)->getJson('/api/v1/complex/information')->assertForbidden();
         $this->as($this->owner)->putJson('/api/v1/complex/information', $this->complexPayload())->assertForbidden();
 

@@ -392,7 +392,10 @@ test.describe('سفرِ مدیریت', () => {
     // مساحت را مدیر ثبت کرده و این‌جا فقط دیده می‌شود
     await expect(page.getByText('مساحت (متر مربع)')).toBeVisible()
     await page.getByLabel('نوع واحد').selectOption('residential')
+    // ۱۴/۱ (د-۵): اتاق، خواب و سرویس لازم‌اند — تا پر نشوند بقیه‌ی داشبوردِ واحد بسته است
+    await page.getByLabel('تعداد اتاق').fill('3')
     await page.getByLabel('تعداد خواب').fill('2')
+    await page.getByLabel('تعداد سرویس').fill('1')
     await page.getByRole('button', { name: /ذخیره اطلاعات واحد/ }).click()
     await expect(page.getByText('اطلاعاتِ واحد ذخیره شد.')).toBeVisible()
     await page.goto('/dashboard')

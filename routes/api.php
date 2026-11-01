@@ -207,7 +207,8 @@ Route::middleware(['throttle:blog', 'feature:blog'])->group(function () {
 
 // --- واردشده ---
 // `presence`: ضربانِ «آنلاین» روی همین درخواست‌ها، بی درخواستِ تازه («چند نکته»، بندِ ۳؛ `Presence`)
-Route::middleware(['auth', 'presence'])->group(function () {
+// ۱۴/۱ (د-۵): واحدِ ناقص برای ساکن همه را جز استثناهای ۱۵.۱ می‌بندد (`EnsureUnitComplete::OPEN`)
+Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
     // بستنِ صفحه: همان لحظه آفلاین (`pagehide` + keepalive)
     Route::post('presence/offline', [PresenceController::class, 'offline'])
@@ -398,7 +399,7 @@ Route::middleware(['auth', 'presence'])->group(function () {
     Route::middleware('role:super_admin,complex_admin')->group(function () {
         Route::get('join-requests', [JoinRequestController::class, 'index'])->middleware('manager:invitations')->name('join-requests.index');
         Route::post('join-requests/{invitation}/approve', [JoinRequestController::class, 'approve'])
-            ->middleware('manager:invitations')->name('join-requests.approve');
+            ->middleware('manager:invitations')->middleware('complex-complete')->name('join-requests.approve');
         Route::post('join-requests/{invitation}/reject', [JoinRequestController::class, 'reject'])
             ->middleware('manager:invitations')->name('join-requests.reject');
     });
@@ -540,7 +541,7 @@ Route::middleware(['auth', 'presence'])->group(function () {
         Route::get('sms-campaign', [SmsCampaignController::class, 'show'])
             ->middleware('manager:sms')->name('sms-campaign.show');
         Route::post('sms-campaign', [SmsCampaignController::class, 'store'])
-            ->middleware('throttle:sms-campaign')->middleware('manager:sms')->name('sms-campaign.store');
+            ->middleware('throttle:sms-campaign')->middleware('manager:sms')->middleware('complex-complete')->name('sms-campaign.store');
 
         // ۱۴/۱: دیدن با «مشاهده‌ی ساکنان»، ساختن و تغییر با «مدیریتِ ساکنان» (مدیرِ فرعی)
         Route::apiResource('units', UnitController::class)->only(['index', 'show'])->middleware('manager:residents_view');
@@ -557,8 +558,11 @@ Route::middleware(['auth', 'presence'])->group(function () {
         Route::patch('units/{unit}/tenures/{tenure}/end', [UnitController::class, 'endTenure'])
             ->middleware('manager:residents_manage')->name('units.tenures.end');
         Route::apiResource('residents', ResidentController::class)->only(['index'])->middleware('manager:residents_view');
-        Route::apiResource('residents', ResidentController::class)->only(['store', 'update', 'destroy'])
+        Route::apiResource('residents', ResidentController::class)->only(['update', 'destroy'])
             ->middleware('manager:residents_manage');
+        // افزودنِ ساکن = دعوت: مجتمعِ ناقص دعوت نمی‌فرستد (۱۴/۱، د-۵)
+        Route::apiResource('residents', ResidentController::class)->only(['store'])
+            ->middleware(['manager:residents_manage', 'complex-complete']);
         Route::patch('residents/{resident}/toggle-active', [ResidentController::class, 'toggleActive'])
             ->middleware('manager:residents_manage')->name('residents.toggle-active');
         Route::patch('residents/{resident}/toggle-messaging', [ResidentController::class, 'toggleMessaging'])
@@ -578,13 +582,13 @@ Route::middleware(['auth', 'presence'])->group(function () {
         Route::put('complex/information', [ComplexInformationController::class, 'update'])->middleware('manager:primary')->name('complex.information.update');
 
         Route::get('join-link', [JoinLinkController::class, 'show'])->middleware('manager:invitations')->name('join-link.show');
-        Route::post('join-link', [JoinLinkController::class, 'store'])->middleware('manager:invitations')->name('join-link.store');
-        Route::post('join-link/rotate', [JoinLinkController::class, 'rotate'])->middleware('manager:invitations')->name('join-link.rotate');
+        Route::post('join-link', [JoinLinkController::class, 'store'])->middleware('manager:invitations')->middleware('complex-complete')->name('join-link.store');
+        Route::post('join-link/rotate', [JoinLinkController::class, 'rotate'])->middleware('manager:invitations')->middleware('complex-complete')->name('join-link.rotate');
         Route::delete('join-link', [JoinLinkController::class, 'destroy'])->middleware('manager:invitations')->name('join-link.destroy');
 
         Route::get('bills', [BillController::class, 'index'])->middleware('manager:bills')->name('bills.index');
         Route::post('bills/generate', [BillController::class, 'generate'])
-            ->middleware('throttle:bills-generate')->middleware('manager:bills')->name('bills.generate');
+            ->middleware('throttle:bills-generate')->middleware('manager:bills')->middleware('complex-complete')->name('bills.generate');
 
         Route::get('managers', [ManagerController::class, 'index'])->name('managers.index');
         // ۱۴/۱: مجوزِ مدیرِ فرعی و آغازِ واگذاریِ مدیریتِ اصلی — فقط مدیرِ اصلی، با تأییدِ دوباره

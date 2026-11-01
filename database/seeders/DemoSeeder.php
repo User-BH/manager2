@@ -89,6 +89,8 @@ class DemoSeeder extends Seeder
             'penalty_grace_days' => 5,
             'good_payer_enabled' => true,
         ]);
+        // اطلاعاتِ لازمِ مجتمع (۱۴/۱، د-۵) — بیرون از `fillable`
+        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران'])->save();
 
         $admin = User::create([
             'complex_id' => $complex->id,
@@ -128,6 +130,9 @@ class DemoSeeder extends Seeder
                 'coefficient' => $spec['coef'],
                 'uses_elevator' => $spec['floor'] > 0,
             ]);
+
+            // اطلاعاتِ لازمِ واحد (۱۴/۱، د-۵): داده‌ی نمونه کامل است تا داشبوردِ واحد قفل نشود — بیرون از `fillable`
+            $unit->forceFill(['unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1])->save();
 
             $n = $i + 1;
             $owner = User::create([

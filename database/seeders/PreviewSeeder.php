@@ -413,6 +413,9 @@ class PreviewSeeder extends Seeder
             'slug' => $slug,
             'type' => $spec['type'],
             'address' => 'نشانیِ نمونه — دادهٔ آزمایشی',
+            // اطلاعاتِ لازمِ مجتمع (۱۴/۱، د-۵)
+            'province' => 'تهران',
+            'city' => 'تهران',
             'currency' => 'toman',
             'payment_gateway' => 'fake',
             'charge_due_day' => 10,
@@ -447,6 +450,9 @@ class PreviewSeeder extends Seeder
                 'coefficient' => 1.0,
                 'uses_elevator' => $spec2['floor'] > 0,
             ]);
+
+            // اطلاعاتِ لازمِ واحد (۱۴/۱، د-۵): داده‌ی نمونه کامل است تا داشبوردِ واحد قفل نشود — بیرون از `fillable`
+            $unit->forceFill(['unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1])->save();
 
             // واحدِ ۱ مالِ حسابِ آزمایشی است هر جا نقشش «واحد» است؛ بقیه ساکنِ نمونه دارند
             if ($spec2['no'] === '1' && $spec['role'] !== UserRole::ComplexAdmin) {

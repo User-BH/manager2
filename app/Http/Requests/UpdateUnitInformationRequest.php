@@ -54,9 +54,10 @@ class UpdateUnitInformationRequest extends BaseFormRequest
         return [
             'unit_type' => ['required', Rule::in(array_keys(UnitInformationController::UNIT_TYPES))],
             'block' => ['nullable', 'string', 'max:20'],
-            'rooms_count' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'bedrooms_count' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'bathrooms_count' => ['nullable', 'integer', 'min:0', 'max:50'],
+            // لازم برای «تکمیل‌شده» (۱۴/۱، د-۵؛ `CompletionPolicy`)؛ «۰» یعنی «ندارد»، نه خالی
+            'rooms_count' => ['required', 'integer', 'min:0', 'max:50'],
+            'bedrooms_count' => ['nullable', 'required_if:unit_type,residential', 'integer', 'min:0', 'max:50'],
+            'bathrooms_count' => ['required', 'integer', 'min:0', 'max:50'],
             'parking_numbers' => ['nullable', 'string', 'max:100'],
             'storage_numbers' => ['nullable', 'string', 'max:100'],
             'has_terrace' => ['nullable', 'boolean'],

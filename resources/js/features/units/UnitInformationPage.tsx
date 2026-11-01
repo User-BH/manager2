@@ -9,6 +9,7 @@ import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { api, ApiError } from '@/shared/lib/api'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { toastSuccess } from '@/shared/lib/alert'
+import { useAuthStore } from '@/shared/stores/authStore'
 import { useDocumentTitle } from '@/shared/hooks'
 
 interface Option {
@@ -151,6 +152,8 @@ function UnitForm({
         },
       })
       toastSuccess('اطلاعاتِ واحد ذخیره شد.')
+      // قفلِ واحدِ ناقص (۱۴/۱) از `/me` خوانده می‌شود؛ پس از ذخیره همان لحظه برداشته شود
+      void useAuthStore.getState().refresh()
       await onSaved()
     } catch (err) {
       if (err instanceof ApiError) {

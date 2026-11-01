@@ -10,6 +10,7 @@ use App\Models\Message;
 use App\Models\MessagePoll;
 use App\Models\ServiceRequest;
 use App\Models\Unit;
+use App\Services\Completion\CompletionPolicy;
 use App\Services\Finance\ResidentDebt;
 use App\Services\Poll\PollService;
 use App\Services\ReportService;
@@ -80,7 +81,9 @@ class DashboardController extends Controller
         return [
             // یادآوریِ «اطلاعاتِ مجتمع را تکمیل کنید» تا نخستین تکمیل (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۷)
             // از ردیفی که زنجیره‌ی مجوز همین درخواست خوانده (`SetCurrentComplex`) — بی کوئریِ تازه و بی نسخه‌ی کهنه
-            'complexInformationCompleted' => $this->freshComplexRow($complex)->information_completed_at !== null,
+            // ۱۴/۱ (د-۵): از خودِ فیلدهای لازم (`CompletionPolicy`)، نه از «نخستین ذخیره» — و فهرستِ دقیقِ کمبود
+            'complexInformationCompleted' => app(CompletionPolicy::class)->complexMissing($this->freshComplexRow($complex)) === [],
+            'complexInformationMissing' => app(CompletionPolicy::class)->complexMissing($this->freshComplexRow($complex)),
             'period' => $period,
             'periodLabel' => Jalali::periodLabel($period),
             'currency' => $complex->currencyLabel(),
@@ -145,7 +148,9 @@ class DashboardController extends Controller
                     'id' => $unit->id,
                     'label' => $unit->label(),
                     // یادآوریِ «اطلاعاتِ واحد خود را تکمیل کنید» (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۹) — بی کوئریِ تازه
-                    'informationCompleted' => $unit->information_completed_at !== null,
+                    'informationCompleted' => app(CompletionPolicy::class)->unitComplete($unit),
+                    // ۱۴/۱: تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است (`EnsureUnitComplete`)
+                    'informationMissing' => app(CompletionPolicy::class)->unitMissing($unit),
                     'balance' => $debts[$unit->id] ?? 0.0,
                     'latestBill' => $latest ? [
                         'id' => $latest->id,

@@ -35,8 +35,9 @@ interface WithPolls {
 
 interface AdminDashboard {
   type: 'admin'
-  /** تا نخستین تکمیل، یادآوری (مرحلهٔ ۱۰ · فاز ۷) */
+  /** از فیلدهای لازم (۱۴/۱، د-۵) — تا پر نشوند قبض، دعوت و QR و پیامک بسته است */
   complexInformationCompleted?: boolean
+  complexInformationMissing?: string[]
   periodLabel: string
   currency: string
   income: number
@@ -65,8 +66,9 @@ interface ResidentDashboard {
   units: {
     id: number
     label: string
-    /** تا نخستین تکمیل، یادآوری (مرحلهٔ ۱۰ · فاز ۷) */
+    /** از فیلدهای لازم (۱۴/۱، د-۵) — تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است */
     informationCompleted?: boolean
+    informationMissing?: string[]
     balance: number
     latestBill: { id: number; periodLabel: string; total: number; status: BillStatus } | null
   }[]
@@ -131,7 +133,7 @@ function AdminView({ data }: { data: AdminDashboard }) {
       {data.complexInformationCompleted === false && (
         <CompletionPrompt
           title="اطلاعات مجتمع خود را تکمیل کنید"
-          text="نشانی، امکانات، اطلاعاتِ تماس و ساعاتِ پاسخ‌گویی؛ شمارش‌ها خودکار از واحدها و ساکنان می‌آیند."
+          text={`تا تکمیل، صدورِ قبض، دعوت و QR و پیامکِ یادآوری بسته است. مانده: ${(data.complexInformationMissing ?? []).join('، ') || 'اطلاعاتِ لازم'}.`}
           to="/settings/information"
         />
       )}
@@ -344,7 +346,7 @@ function ResidentView({ data }: { data: ResidentDashboard }) {
           <CompletionPrompt
             key={unit.id}
             title="اطلاعات واحد خود را تکمیل کنید"
-            text={`${unit.label}: نوعِ واحد، اتاق‌ها، پارکینگ و انباری، کنتورها و توضیحات.`}
+            text={`${unit.label} — تا تکمیل، بقیه‌ی داشبورد بسته است. مانده: ${(unit.informationMissing ?? []).join('، ') || 'اطلاعاتِ لازم'}.`}
             to={`/units/${unit.id}/information`}
           />
         ))}

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateUnitInformationRequest;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Completion\CompletionPolicy;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -108,6 +109,8 @@ class UnitInformationController extends Controller
                     'phone' => $p->phone,
                     'relationLabel' => ResidentRelation::from($p->relation)->label(),
                 ])->values(),
+            // ۱۴/۱ (د-۵): تا کامل نشود، بقیه‌ی داشبوردِ واحد بسته است
+            'completion' => ['missing' => app(CompletionPolicy::class)->unitMissing($unit)],
             'unitTypeOptions' => $this->options(self::UNIT_TYPES),
             'orientationOptions' => $this->options(self::ORIENTATIONS),
         ];

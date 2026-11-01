@@ -9,12 +9,14 @@ use App\Http\Middleware\EnforceSessionLifetime;
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsureAdminTwoFactor;
 use App\Http\Middleware\EnsureComplexActive;
+use App\Http\Middleware\EnsureComplexComplete;
 use App\Http\Middleware\EnsureEntitled;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureManagerPermission;
 use App\Http\Middleware\EnsureNotInMaintenance;
 use App\Http\Middleware\EnsurePreviewSafety;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureUnitComplete;
 use App\Http\Middleware\GuestReadsKeepTheSession;
 use App\Http\Middleware\LockInitialAccount;
 use App\Http\Middleware\RecordSlowRequests;
@@ -299,6 +301,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'entitled' => EnsureEntitled::class,
             // مجوزِ مدیرِ فرعی و کارهای فقط-مدیرِ-اصلی (۱۴/۱): `App\Enums\ManagerPermission`
             'manager' => EnsureManagerPermission::class,
+            // قفلِ مجتمعِ ناقص (۱۴/۱، د-۵): قبض، دعوت و QR، پیامک
+            'complex-complete' => EnsureComplexComplete::class,
+            // قفلِ واحدِ ناقص برای ساکن (۱۴/۱، د-۵؛ سندِ واحد ۱۵)
+            'unit-complete' => EnsureUnitComplete::class,
             // عملیاتِ حساس: تأییدِ تازه‌ی رمز (مرحلهٔ ۵ · فاز ۱۰)
             'reauth' => RequirePasswordConfirmation::class,
             // ضربانِ حضور در پیام‌رسان («چند نکته»، بندِ ۳)

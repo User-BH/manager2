@@ -173,6 +173,10 @@ class E2eSeeder extends Seeder
             ['floor' => 1, 'area' => 90, 'residents_count' => 1, 'coefficient' => 1, 'occupancy_status' => OccupancyStatus::Vacant],
         );
 
+        // ۱۴/۱: تقویمِ حسابِ «تقویمی» در هر دو مجتمع — قابلیتِ پلنِ حرفه‌ای
+        $this->ready($second, professional: true);
+        $this->ready($aftab, professional: true);
+
         foreach (['چندمجتمعی' => self::MULTI, 'دودستگاهی' => self::TWO_DEVICES, 'انتخاب‌کننده' => self::CHOOSERS, 'تقویمی' => self::CALENDAR] as $firstName => $phones) {
             foreach ($phones as $i => $phone) {
                 $this->inTwoCommunities($phone, $firstName, 'سرتاسری '.($i + 1), $second, $aftab);
@@ -208,8 +212,32 @@ class E2eSeeder extends Seeder
             ['complex_id' => $complex->id, 'title' => 'هزینه‌ی آزمونِ دستیار'],
             ['amount' => 420_000, 'category' => 'owner', 'period' => Jalali::currentPeriod(), 'spend_date' => now(), 'is_distributed' => false],
         );
+        $this->ready($complex);
 
         return $complex;
+    }
+
+    /**
+     * ۱۴/۱: مجتمعِ آزمونِ سرتاسری اطلاعاتِ لازمِ کامل دارد (د-۵؛ وگرنه قبض، دعوت، QR و داشبوردِ واحد قفل‌اند) و، اگر خواسته
+     * شود، اشتراکِ فعالِ حرفه‌ای (تقویم و مدیرِ فرعی). سفرِ «مدیرِ تازه» خودش از رابط تکمیل می‌کند و این‌جا نمی‌آید.
+     */
+    private function ready(Complex $complex, bool $professional = false): void
+    {
+        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران'])->save();
+        Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('rooms_count')
+            ->update(['unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1]);
+
+        if (! $professional) {
+            return;
+        }
+
+        $plan = Plan::where('tier', PlanTier::Professional->value)->where('is_active', true)->orderBy('id')->first()
+            ?? throw new RuntimeException('پلنِ حرفه‌ای نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.');
+        Subscription::withoutGlobalScopes()->updateOrCreate(
+            ['complex_id' => $complex->id, 'review_note' => 'اشتراکِ آزمونِ سرتاسری'],
+            ['plan' => SubscriptionPlan::Pro->value, 'plan_id' => $plan->id, 'status' => 'active', 'method' => 'manual', 'amount' => 0,
+                'months' => 12, 'starts_at' => now()->subDay(), 'ends_at' => now()->addYear(), 'paid_at' => now()],
+        );
     }
 
     /** یک حساب از نو در دو مجتمع: عضویت‌های قبلی پایان (تاریخچه می‌ماند)، سپس مدیرِ مجتمعِ دوم و مستأجرِ آفتاب */
@@ -254,6 +282,8 @@ class E2eSeeder extends Seeder
                 ['complex_id' => $complex->id, 'unit_number' => 'QR-1'],
                 ['floor' => 1, 'area' => 80, 'residents_count' => 1, 'coefficient' => 1, 'occupancy_status' => OccupancyStatus::Vacant],
             );
+            // QR ِ مجتمعِ ناقص بسته است (۱۴/۱، د-۵)
+            $this->ready($complex);
 
             $manager = User::withoutGlobalScopes()->firstOrNew(['phone' => $phone]);
             while ($manager->exists && $manager->complex_id !== null) {

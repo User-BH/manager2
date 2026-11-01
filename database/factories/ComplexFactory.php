@@ -34,6 +34,10 @@ class ComplexFactory extends Factory
              * بدهد، نه اینکه بی‌صدا مسکونی شود.
              */
             'type' => ComplexType::Residential->value,
+            // اطلاعاتِ لازمِ مجتمع (۱۴/۱، د-۵): مجتمعِ نمونه کامل است؛ آزمونِ قفل آن را صریحاً خالی می‌کند
+            'province' => 'تهران',
+            'city' => 'تهران',
+            'address' => 'خیابان نمونه، پلاک ۱',
             'currency' => 'toman',
             'charge_due_day' => 10,
             'payment_gateway' => 'none',

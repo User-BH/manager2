@@ -24,6 +24,11 @@ class UnitFactory extends Factory
             'unit_number' => (string) fake()->unique()->numberBetween(1, 9999),
             'floor' => fake()->numberBetween(1, 10),
             'area' => fake()->numberBetween(60, 160),
+            // اطلاعاتِ لازمِ واحد (۱۴/۱، د-۵): واحدِ نمونه کامل است؛ آزمونِ قفل آن را صریحاً خالی می‌کند
+            'unit_type' => 'residential',
+            'rooms_count' => 3,
+            'bedrooms_count' => 2,
+            'bathrooms_count' => 1,
         ];
     }
 }

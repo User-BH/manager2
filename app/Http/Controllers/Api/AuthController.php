@@ -30,6 +30,7 @@ use App\Services\Auth\OtpService;
 use App\Services\Auth\PasswordConfirmation;
 use App\Services\Auth\SessionRegistry;
 use App\Services\Auth\TrustedDeviceService;
+use App\Services\Completion\CompletionPolicy;
 use App\Services\Messenger\Presence;
 use App\Services\Subscription\Entitlements;
 use App\Support\Audit;
@@ -629,6 +630,24 @@ class AuthController extends Controller
         ]);
     }
 
+    /** @return array{unitId: int|null, missing: list<string>, complexMissing: list<string>}|null */
+    private function completionOf(User $user, ?Complex $complex): ?array
+    {
+        if ($complex === null || $user->isSuperAdmin()) {
+            return null;
+        }
+
+        $policy = app(CompletionPolicy::class);
+
+        if ($user->role === UserRole::ComplexAdmin) {
+            return ['unitId' => null, 'missing' => [], 'complexMissing' => $policy->complexMissing($complex)];
+        }
+
+        $unit = $policy->incompleteUnitsOf($user, $complex->id)->first();
+
+        return ['unitId' => $unit?->id, 'missing' => $unit ? $policy->unitMissing($unit) : [], 'complexMissing' => []];
+    }
+
     /** شکل ثابتی از کاربر که کلاینت روی آن حساب می‌کند. */
     private function userPayload(?User $user): ?array
     {
@@ -672,6 +691,11 @@ class AuthController extends Controller
             'managerPermissions' => $complex !== null && ($user->role === UserRole::ComplexAdmin || $user->isSuperAdmin())
                 ? app(ManagerAuthority::class)->permissionsOf($user, $complex->id)
                 : [],
+            /*
+             * تکمیلِ اطلاعات (۱۴/۱، د-۵): ساکن — نخستین واحدِ ناقصش و کمبودش (بقیه‌ی داشبورد تا تکمیل بسته)؛ مدیر — کمبودِ
+             * اطلاعاتِ مجتمع (قبض، دعوت و QR و پیامک بسته). همان `CompletionPolicy` ِ قفل‌های سرور.
+             */
+            'completion' => $this->completionOf($user, $complex),
             'entitlements' => $user->isSuperAdmin()
                 ? array_map(fn (Feature $f) => $f->value, Feature::cases())
                 : app(Entitlements::class)->allowedKeys($complex),

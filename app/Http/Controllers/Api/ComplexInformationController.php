@@ -10,6 +10,7 @@ use App\Models\Complex;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
+use App\Services\Completion\CompletionPolicy;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +94,8 @@ class ComplexInformationController extends Controller
                 'completedAt' => $complex->information_completed_at?->toIso8601String(),
             ],
             'derived' => $this->derived($complex),
+            // ۱۴/۱ (د-۵): تا کامل نشود، قبض و دعوت و QR و پیامک بسته است
+            'completion' => ['missing' => app(CompletionPolicy::class)->complexMissing($complex)],
             'facilityOptions' => collect(self::FACILITIES)->map(fn ($label, $key) => ['value' => $key, 'label' => $label])->values(),
         ];
     }

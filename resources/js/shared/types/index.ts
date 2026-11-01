@@ -68,6 +68,10 @@ export interface CurrentUser {
   assistant?: boolean
   /** قابلیت‌های پلنِ مجتمعِ همین زمینه (۱۴/۱، `App\Enums\Feature`) — همان کلیدهایی که سرور اعمال می‌کند */
   entitlements?: string[]
+  /**
+   * تکمیلِ اطلاعات (۱۴/۱، د-۵): ساکن — واحدِ ناقص و کمبودش (بقیه‌ی داشبورد تا تکمیل بسته)؛ مدیر — کمبودِ اطلاعاتِ مجتمع
+   */
+  completion?: { unitId: number | null; missing: string[]; complexMissing: string[] } | null
   /** مدیرِ اصلیِ همین مجتمع (۱۴/۱، پ۴) */
   isPrimaryManager?: boolean
   /** مجوزهای مدیریتیِ همین زمینه — مدیرِ اصلی همه را دارد */
