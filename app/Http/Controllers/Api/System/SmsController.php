@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Api\System;
 
+use App\Enums\SmsTemplate;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TestSmsRequest;
+use App\Http\Requests\UpdateSmsPatternsRequest;
 use App\Http\Requests\UpdateSmsSettingsRequest;
 use App\Services\Sms\SmsManager;
+use App\Support\Audit;
 use App\Support\Phone;
 use App\Support\SystemSettings;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +33,21 @@ class SmsController extends Controller
                 // رمز وب‌سرویس برنمی‌گردد؛ فقط اینکه تنظیم شده یا نه.
                 'password_set' => filled($config['password'] ?? null),
             ],
+            // الگوهای پیامک (۱۴، د-۸): متنِ پترن برای ثبت در پنل، متغیرها و کدِ پترنِ ذخیره‌شده‌ی هر کدام
+            'templates' => collect(SmsTemplate::cases())->map(function (SmsTemplate $t) {
+                $pattern = SmsManager::patternFor($t);
+
+                return [
+                    'key' => $t->value,
+                    'title' => $t->title(),
+                    'kind' => $t->kind(),
+                    'body' => $t->body(),
+                    'patternCode' => $pattern['code'],
+                    'variables' => collect($t->variables())->map(fn (string $label, string $name) => [
+                        'name' => $name, 'label' => $label, 'panelName' => $pattern['variables'][$name],
+                    ])->values(),
+                ];
+            })->values(),
             'drivers' => collect(SmsManager::DRIVERS)
                 ->map(fn ($label, $value) => ['value' => $value, 'label' => $label])
                 ->values(),
@@ -58,6 +76,38 @@ class SmsController extends Controller
         ]);
 
         return response()->json(['message' => 'تنظیمات پنل پیامک ذخیره شد.']);
+    }
+
+    /**
+     * کدِ پترن و نامِ پنلیِ متغیرهای هر الگو — جدا از اعتبارنامه‌ها، تا ذخیره‌ی الگوها رمزِ وب‌سرویس را دست نزند.
+     * کلیدِ ناشناخته و متغیرِ ناشناخته نادیده می‌ماند؛ نامِ پنلیِ خالی یعنی همان نامِ ما.
+     */
+    public function patterns(UpdateSmsPatternsRequest $request): JsonResponse
+    {
+        $input = $request->validated('templates') ?? [];
+        $stored = [];
+
+        foreach (SmsTemplate::cases() as $template) {
+            $row = $input[$template->value] ?? null;
+            if (! is_array($row)) {
+                continue;
+            }
+            $variables = [];
+            foreach ($template->variables() as $name => $_) {
+                $mapped = trim((string) ($row['variables'][$name] ?? ''));
+                if ($mapped !== '' && $mapped !== $name) {
+                    $variables[$name] = $mapped;
+                }
+            }
+            $stored[$template->value] = ['code' => trim((string) ($row['code'] ?? '')), 'variables' => $variables];
+        }
+
+        SystemSettings::set('sms_patterns', $stored);
+        Audit::log('sms.patterns_updated', 'به‌روزرسانیِ پترن‌های پیامک', null, [
+            'with_code' => array_keys(array_filter($stored, fn (array $r) => $r['code'] !== '')),
+        ]);
+
+        return response()->json(['message' => 'پترن‌های پیامک ذخیره شد.']);
     }
 
     public function test(TestSmsRequest $request, SmsManager $sms): JsonResponse

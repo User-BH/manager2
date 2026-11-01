@@ -9,6 +9,7 @@ import { ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
+import { SmsPatternsCard, type SmsTemplateRow } from './SmsPatternsCard'
 import { useDocumentTitle } from '@/shared/hooks'
 import { api, ApiError } from '@/shared/lib/api'
 
@@ -28,6 +29,8 @@ type SmsFormValues = z.infer<typeof smsSchema>
 interface SmsResponse {
   settings: SmsFormValues & { password_set: boolean }
   drivers: { value: string; label: string }[]
+  /** الگوهای پیامک و پترنِ هر کدام (۱۴، د-۸) */
+  templates?: SmsTemplateRow[]
 }
 
 export function SmsPage() {
@@ -227,7 +230,7 @@ export function SmsPage() {
                   className="sm:col-span-2 -mb-1 text-[12.5px] font-semibold"
                   style={{ color: 'var(--text-secondary)' }}
                 >
-                  ارسال کد ورود با پترن (اختیاری، فقط برای OTP)
+                  ارسال کد ورود با پترن (اختیاری) — پترنِ بقیه‌ی پیامک‌ها در «الگوهای پیامک»
                 </div>
                 <TextField
                   label="کد پترن"
@@ -295,6 +298,10 @@ export function SmsPage() {
           </div>
         </Card>
       </form>
+
+      {data?.templates && data.templates.length > 0 && (
+        <SmsPatternsCard templates={data.templates} />
+      )}
 
       <Card
         title="ارسال آزمایشی"

@@ -709,6 +709,9 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
             ->middleware('reauth')->name('sms.update');
         Route::post('sms/test', [SmsController::class, 'test'])
             ->middleware('throttle:sms-test')->name('sms.test');
+        // پترنِ هر الگوی پیامک و نامِ متغیرهایش در پنل (۱۴، د-۸) — همان شکلِ «کد پترن» و «نام متغیر» ِ پیامکِ ورود
+        Route::put('sms/patterns', [SmsController::class, 'patterns'])
+            ->middleware('reauth')->name('sms.patterns');
 
         // تنظیماتِ فوترِ سایت: تماس و شبکه‌های اجتماعی
         Route::get('site-settings', [SiteSettingsController::class, 'show'])->name('site-settings.show');

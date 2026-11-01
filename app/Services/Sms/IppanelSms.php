@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
  * پیامکیِ ایران سازگارتر است). اگر `pattern_code` تنظیم نشده باشد، به پیامکِ
  * متنیِ ساده (webservice) برمی‌گردد.
  */
-class IppanelSms implements SmsGateway
+class IppanelSms implements SendsPatterns, SmsGateway
 {
     use SendsOtpAsMessage {
         sendOtp as sendOtpAsMessage;
@@ -58,6 +58,18 @@ class IppanelSms implements SmsGateway
         ];
 
         return $this->post($body, 'pattern');
+    }
+
+    /** هر الگوی ساکنا با پترنِ خودش (۱۴؛ د-۸) — همان بدنه‌ی کدِ ورود با چند متغیر */
+    public function sendPattern(string $phone, string $patternCode, array $params): bool
+    {
+        return $this->post([
+            'sending_type' => 'pattern',
+            'from_number' => (string) ($this->config['sender'] ?? ''),
+            'code' => $patternCode,
+            'recipients' => [$this->toE164($phone)],
+            'params' => $params,
+        ], 'pattern');
     }
 
     public function send(string $phone, string $message): bool

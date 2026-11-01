@@ -5,6 +5,7 @@ namespace App\Services\Sms;
 use App\Enums\BillStatus;
 use App\Enums\NotificationChannelKey;
 use App\Enums\PlanTier;
+use App\Enums\SmsTemplate;
 use App\Exceptions\DomainException;
 use App\Models\Bill;
 use App\Models\Complex;
@@ -153,7 +154,8 @@ class ChargeReminderCampaign
         $failed = 0;
 
         foreach ($recipients as $recipient) {
-            $ok = $this->sms->send($recipient['phone'], $this->message($complex, $recipient));
+            // الگوی «یادآوریِ بدهیِ شارژ» با پترنِ خودش (۱۴، د-۸) — متنِ ثبت‌شده همان `message()` است
+            $ok = $this->sms->sendTemplate($recipient['phone'], SmsTemplate::ChargeReminder, $this->values($complex, $recipient));
             $ok ? $delivered++ : $failed++;
         }
 
@@ -253,12 +255,22 @@ class ChargeReminderCampaign
      */
     public function message(Complex $complex, array $recipient): string
     {
-        return sprintf(
-            '%s | واحد %s: بدهی %s تومان. لطفاً پرداخت کنید.',
-            $complex->name,
-            Jalali::digits($recipient['unit']),
-            Jalali::money($recipient['debt']),
-        );
+        return SmsTemplate::ChargeReminder->render($this->values($complex, $recipient));
+    }
+
+    /**
+     * متغیرهای الگوی «یادآوریِ بدهیِ شارژ»
+     *
+     * @param  array{unit: string, debt: float}  $recipient
+     * @return array<string, string>
+     */
+    private function values(Complex $complex, array $recipient): array
+    {
+        return [
+            'complex' => $complex->name,
+            'unit' => Jalali::digits($recipient['unit']),
+            'amount' => Jalali::money($recipient['debt']),
+        ];
     }
 
     /** سهمیه‌ی ماهانه یا سقفِ روزانه‌ی «بی‌محدودیت» پر شده؟ */

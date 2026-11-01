@@ -2,6 +2,7 @@
 
 namespace App\Services\Sms;
 
+use App\Enums\SmsTemplate;
 use App\Support\Preview;
 use App\Support\SmsOutcome;
 use App\Support\SystemSettings;
@@ -58,6 +59,44 @@ class SmsManager
     public function sendOtp(string $phone, string $code): bool
     {
         return $this->record($this->driver()->sendOtp($phone, $code));
+    }
+
+    /**
+     * یکی از الگوهای ساکنا (`SmsTemplate`) — دقیقاً مثلِ کدِ ورود: با پترنِ همان الگو اگر درایور پترن دارد و سوپر ادمین
+     * کدش را گذاشته، وگرنه همان متن با متغیرهای پرشده، پیامکِ معمولی. نامِ هر متغیر در پنل از تنظیمات (پیش‌فرض: نامِ
+     * خودِ ما)؛ مقدار کوتاه و یک‌خطی (`SmsTemplate::clip`).
+     *
+     * @param  array<string, string|int|float>  $values
+     */
+    public function sendTemplate(string $phone, SmsTemplate $template, array $values): bool
+    {
+        $driver = $this->driver();
+        $pattern = self::patternFor($template);
+
+        if ($driver instanceof SendsPatterns && $pattern['code'] !== '') {
+            $params = [];
+            foreach ($template->variables() as $name => $_) {
+                $params[$pattern['variables'][$name] ?? $name] = SmsTemplate::clip((string) ($values[$name] ?? ''));
+            }
+
+            return $this->record($driver->sendPattern($phone, $pattern['code'], $params));
+        }
+
+        return $this->record($driver->send($phone, $template->render($values)));
+    }
+
+    /** @return array{code: string, variables: array<string, string>} کدِ پترن و نامِ پنلیِ هر متغیرِ این الگو */
+    public static function patternFor(SmsTemplate $template): array
+    {
+        $all = SystemSettings::getJson('sms_patterns', []);
+        $row = is_array($all[$template->value] ?? null) ? $all[$template->value] : [];
+        $variables = [];
+        foreach ($template->variables() as $name => $_) {
+            $mapped = trim((string) ($row['variables'][$name] ?? ''));
+            $variables[$name] = $mapped !== '' ? $mapped : $name;
+        }
+
+        return ['code' => trim((string) ($row['code'] ?? '')), 'variables' => $variables];
     }
 
     public function isLogDriver(): bool
