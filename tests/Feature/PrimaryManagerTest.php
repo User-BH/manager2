@@ -69,6 +69,16 @@ class PrimaryManagerTest extends TestCase
         $this->assertSame(ManagerPermission::values(), app(ManagerAuthority::class)->permissionsOf($this->primary, $this->complex->id));
     }
 
+    /** ساختِ مستقیم (داده‌ی نمونه و ابزارِ آزمون، نه دعوت) همان قاعده‌ی مهاجرت را دارد: مدیرِ دوم همه‌ی مجوزها */
+    public function test_a_directly_seeded_second_manager_keeps_every_permission(): void
+    {
+        $user = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09120000009']);
+        app(MembershipLedger::class)->start($user, $this->complex, UserRole::ComplexAdmin, ComplexMembership::SOURCE_DIRECT);
+
+        $this->assertSame(ManagerPermission::values(), app(ManagerAuthority::class)->permissionsOf($user->fresh(), $this->complex->id));
+        $this->as($user)->getJson('/api/v1/units')->assertOk();
+    }
+
     public function test_when_the_primary_membership_ends_the_oldest_manager_takes_over(): void
     {
         app(MembershipLedger::class)->end($this->primary, ComplexMembership::END_REMOVED, null, $this->complex->id);

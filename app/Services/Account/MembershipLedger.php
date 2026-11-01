@@ -88,6 +88,10 @@ class MembershipLedger
             // نخستین مدیرِ مجتمع مدیرِ اصلی می‌شود — خریدار در خرید (۱۴/۱-پ۴)، یا نخستین مدیرِ پذیرفته
             if ($role === UserRole::ComplexAdmin) {
                 app(ManagerAuthority::class)->ensurePrimary($complex->id);
+                // ساختِ مستقیم (داده‌ی نمونه، ابزارِ آزمون — نه جریانِ محصول): همان قاعده‌ی `recordCreated` و مهاجرت (پ۱۱)
+                if ($source === ComplexMembership::SOURCE_DIRECT && ! $membership->fresh()?->is_primary) {
+                    $membership->forceFill(['permissions' => ManagerPermission::values()])->save();
+                }
             }
 
             if ($activate || $account->complex_id === null) {

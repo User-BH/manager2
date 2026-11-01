@@ -10,7 +10,6 @@ export { useCursorList } from './useCursorList'
 export { useVirtualRows } from './useVirtualRows'
 export { useAutoFocus } from './useAutoFocus'
 export { useFeatures } from './useFeatures'
-export { useEntitlement, type EntitlementKey } from './useEntitlement'
 export { useUnsavedChanges } from './useUnsavedChanges'
 export { useFocusTrap } from './useFocusTrap'
 // تماس و شبکه‌های واقعی برای فوتر و صفحه‌ی پشتیبانی (مرحلهٔ ۷ · فاز ۴)

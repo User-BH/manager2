@@ -22,13 +22,14 @@ import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { useDocumentTitle, useEntitlement } from '@/shared/hooks'
+import { useDocumentTitle } from '@/shared/hooks'
 import { ExportBar } from '@/shared/ui/ExportBar'
 import { useAuthStore } from '@/shared/stores/authStore'
 import { PendingExpensesCard } from './PendingExpensesCard'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { formatMoney } from '@/shared/lib/format'
+import { useEntitlement } from '@/shared/layout/DashboardGuards'
 
 const expenseSchema = z.object({
   title: z.string().min(1, 'عنوان را وارد کنید').max(150),

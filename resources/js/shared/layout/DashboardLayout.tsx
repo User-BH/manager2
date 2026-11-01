@@ -6,9 +6,9 @@ import { Header } from './Header'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { reportError } from '@/shared/lib/observability'
 import { InlineSpinner } from '@/shared/ui/PageState'
-import { UnitCompletionGate } from './UnitCompletionGate'
 import { registerPresenceBeacon } from '@/shared/lib/presenceBeacon'
 import type { NavSection } from '@/shared/types'
+import { UnitCompletionGate } from './DashboardGuards'
 
 interface DashboardLayoutProps {
   /** منوی سایدبار؛ بی آن، منوی نقش (`navigation.ts`) */

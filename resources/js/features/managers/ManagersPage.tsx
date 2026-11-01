@@ -21,14 +21,14 @@ import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { useDocumentTitle, useEntitlement } from '@/shared/hooks'
-import { UpgradeNotice } from '@/shared/ui/UpgradeNotice'
+import { useDocumentTitle } from '@/shared/hooks'
 import { api, ApiError } from '@/shared/lib/api'
 import { confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { InviteLinkPanel } from '@/shared/ui/InviteLinkPanel'
 import { PendingInvitations } from '@/shared/ui/PendingInvitations'
 import { ManagerPermissionsForm, type PermissionOption } from './ManagerPermissionsForm'
 import { ManagerTransferCard } from './ManagerTransferCard'
+import { useEntitlement, UpgradeNotice } from '@/shared/layout/DashboardGuards'
 
 /**
  * «مدیر جدید» = دعوتِ امن با نقشِ مدیر (مرحلهٔ ۹ · فاز ۶، F5).

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
-import { UnitCompletionGate } from '@/shared/layout/UnitCompletionGate'
+import { UnitCompletionGate } from '@/shared/layout/DashboardGuards'
 import { useAuthStore } from '@/shared/stores/authStore'
 import type { CurrentUser } from '@/shared/types'
 

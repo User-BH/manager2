@@ -8,11 +8,12 @@ import { TableSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { cn } from '@/shared/lib/cn'
-import { useDocumentTitle, useEntitlement, useVirtualRows } from '@/shared/hooks'
+import { useDocumentTitle, useVirtualRows } from '@/shared/hooks'
 import { api } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
 import type { BillStatus } from '@/shared/types'
+import { useEntitlement } from '@/shared/layout/DashboardGuards'
 
 interface Bill {
   id: number

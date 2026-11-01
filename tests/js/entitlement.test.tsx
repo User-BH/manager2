@@ -2,9 +2,8 @@ import { render, renderHook, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { useEntitlement } from '@/shared/hooks/useEntitlement'
 import { useAuthStore } from '@/shared/stores/authStore'
-import { UpgradeNotice } from '@/shared/ui/UpgradeNotice'
+import { UpgradeNotice, useEntitlement } from '@/shared/layout/DashboardGuards'
 import type { CurrentUser } from '@/shared/types'
 
 /**

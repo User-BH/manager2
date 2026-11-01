@@ -18,9 +18,8 @@ import { api } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { useDocumentTitle, useEntitlement } from '@/shared/hooks'
+import { useDocumentTitle } from '@/shared/hooks'
 import { useAuthStore } from '@/shared/stores/authStore'
-import { UpgradeNotice } from '@/shared/ui/UpgradeNotice'
 import {
   JALALI_MONTHS,
   JALALI_WEEKDAYS,
@@ -42,6 +41,7 @@ import type {
   ReminderOccurrence,
   ReminderScope,
 } from './types'
+import { useEntitlement, UpgradeNotice } from '@/shared/layout/DashboardGuards'
 
 /** «تاریخچه‌ی یادآورها» — همان صفحه، محتوای دیگر (بندِ ۸۸) */
 const REMINDER_HISTORY_PATH = '/calendar/history'
