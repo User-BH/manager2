@@ -105,16 +105,18 @@ class TenantIsolationTest extends TestCase
 
         Storage::disk(PrivateFiles::name())->put("receipts/{$slug}.jpg", 'x');
         Storage::disk(PrivateFiles::name())->put("messenger/{$slug}.jpg", 'x');
+        // سندِ قبض (۱۴/۲) — تا مسیرِ دانلودِ پیوست روی رکوردِ خودی واقعاً پاسخ دهد
+        Storage::disk(PrivateFiles::name())->put("bills/{$slug}.jpg", 'x');
 
         $records = [
             'complex' => $complex,
             'admin' => $admin,
             'resident' => $resident,
             'unit' => $unit,
-            'bill' => Bill::withoutGlobalScopes()->create([
+            'bill' => tap(Bill::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'unit_id' => $unit->id, 'period' => '1405-04',
                 'total_amount' => 500000, 'paid_amount' => 0, 'status' => BillStatus::Unpaid, 'issued_at' => now(),
-            ]),
+            ]), fn (Bill $bill) => $bill->forceFill(['attachment_path' => "bills/{$slug}.jpg", 'attachment_name' => 'bill.jpg'])->save()),
             'rule' => ChargeRule::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'name' => 'شارژ ثابت', 'type' => 'fixed',
                 'category' => 'owner', 'is_active' => true, 'sort_order' => 0,

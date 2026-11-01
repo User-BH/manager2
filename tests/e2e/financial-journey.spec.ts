@@ -275,11 +275,23 @@ test.describe('سفرِ مالی', () => {
         headers: { Accept: 'application/json' },
       })
       const body = (await res.json()) as { data: { id: number; remaining: number }[] }
-      return body.data.find((bill) => bill.remaining > 0)?.id ?? null
+      /*
+       * ۱۴/۲ (سندِ مدیر ۱۱.۸): هر کس فقط سهمِ خودش را می‌پردازد. سفرِ اول سهمِ همین مالک را از یک قبض پرداخت کرد و
+       * سهمِ مستأجر هنوز مانده — پس قبضی را برمی‌داریم که **سهمِ خودِ او** هنوز پرداخت‌نشده است.
+       */
+      for (const bill of body.data.filter((row) => row.remaining > 0)) {
+        const pay = await fetch(`/api/v1/pay/${bill.id}`, {
+          credentials: 'include',
+          headers: { Accept: 'application/json' },
+        })
+        const detail = (await pay.json()) as { bill: { yourDue?: number; remaining: number } }
+        if ((detail.bill.yourDue ?? detail.bill.remaining) > 0) return bill.id
+      }
+      return null
     })
     expect(
       unpaid,
-      'قبضِ پرداخت‌نشده‌ای نماند؛ DemoSeeder دو قبض برای هر مالک می‌سازد.',
+      'قبضی با سهمِ پرداخت‌نشده‌ی همین مالک نماند؛ DemoSeeder دو قبض برای هر مالک می‌سازد.',
     ).not.toBeNull()
 
     await page.goto(`/pay/${unpaid}`)
