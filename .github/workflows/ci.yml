@@ -169,7 +169,9 @@ jobs:
   #  هر سه موتور اجرا می‌شوند.
   e2e:
     name: سرتاسری (سه موتور)
-    runs-on: ubuntu-latest
+    # ⚠️ ایمیجِ ثابت (۲۰۲۶-۱۱-۰۱): `ubuntu-latest` به ۲۶.۰۴ رفت و WebKit ِ Playwright کتابخانه‌ی ICU ِ ۲۴.۰۴
+    # (`libicudata.so.74`) را می‌خواهد؛ ارتقای ایمیج با ارتقای Playwright، نه بی‌صدا.
+    runs-on: ubuntu-24.04
     # ۲۵ → ۴۰ (مرحلهٔ ۱۳ · فاز ۸، با تأییدِ صریحِ کارفرما): ۴۳۲ آزمون روی سه موتور با یک worker به ۲۳٫۶ دقیقه رسید و
     # با آماده‌سازی از ۲۵ گذشت — همه قبول، کار لغو. هیچ بررسی‌ای ضعیف نشده؛ فقط سقفِ زمان با اندازه‌ی مجموعه هماهنگ شد.
     timeout-minutes: 40
@@ -236,7 +238,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          # ایمیج هم در کلید: مرورگرِ کش‌شده روی یک توزیع، روی توزیعِ دیگر کتابخانه‌ی سیستمیِ دیگری می‌خواهد
+          key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ hashFiles('package-lock.json') }}
 
       - name: نصب مرورگرها
         run: npx playwright install --with-deps chromium firefox webkit
