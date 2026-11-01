@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\TicketPriority;
+use App\Enums\TicketStatus;
+use App\Enums\TicketTopic;
+use App\Models\Concerns\NeverDeleted;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱، سندِ سوپر ادمین ۶۴–۶۹).
+ *
+ * مالِ **حساب** است، نه مجتمع: دامنه‌ی مجتمع (`ComplexScope`) ندارد و دسترسیِ کاربر فقط از `user_id` است
+ * (`scopeOwnedBy`). حذف نمی‌شود؛ بستن یک وضعیت است.
+ *
+ * @property int $id
+ * @property int|null $user_id
+ * @property int|null $complex_id
+ * @property string $title
+ * @property TicketTopic $topic
+ * @property TicketStatus $status
+ * @property TicketPriority $priority
+ * @property int|null $assignee_id
+ * @property Carbon|null $last_activity_at
+ * @property Carbon|null $last_staff_reply_at
+ * @property Carbon|null $owner_read_at
+ * @property Carbon|null $closed_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+class SupportTicket extends Model
+{
+    use NeverDeleted;
+
+    /** سقفِ متنِ هر پیام و حجمِ تصویرِ پیوست (کیلوبایت) — همان در فرم و در سرور (۱۱.۲) */
+    public const BODY_MAX = 5000;
+
+    public const ATTACHMENT_KB = 4096;
+
+    protected $fillable = ['user_id', 'complex_id', 'title', 'topic', 'status', 'priority', 'last_activity_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'topic' => TicketTopic::class,
+            'status' => TicketStatus::class,
+            'priority' => TicketPriority::class,
+            'last_activity_at' => 'datetime',
+            'last_staff_reply_at' => 'datetime',
+            'owner_read_at' => 'datetime',
+            'closed_at' => 'datetime',
+        ];
+    }
+
+    /** شماره‌ی نمایشی، مثلِ `T-00042` */
+    public function number(): string
+    {
+        return 'T-'.str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    /** پاسخِ تیمی که مالک هنوز ندیده (۱۱.۷) */
+    public function hasUnreadReply(): bool
+    {
+        return $this->last_staff_reply_at !== null
+            && ($this->owner_read_at === null || $this->owner_read_at->lt($this->last_staff_reply_at));
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeOwnedBy(Builder $query, User $user): Builder
+    {
+        return $query->where('user_id', $user->id);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assignee_id');
+    }
+
+    /** @return BelongsTo<Complex, $this> */
+    public function complex(): BelongsTo
+    {
+        return $this->belongsTo(Complex::class);
+    }
+
+    /** @return HasMany<SupportTicketMessage, $this> */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(SupportTicketMessage::class)->orderBy('id');
+    }
+
+    /**
+     * پیام‌هایی که مالک می‌بیند — یادداشتِ داخلی و رویدادِ داخلی در خودِ کوئری بیرون می‌مانند (۶۶).
+     *
+     * @return HasMany<SupportTicketMessage, $this>
+     */
+    public function publicMessages(): HasMany
+    {
+        return $this->messages()->where('visibility', SupportTicketMessage::PUBLIC);
+    }
+}

@@ -103,6 +103,8 @@ const OPEN = [
   /^\/profile/,
   /^\/notifications/,
   /^\/support/,
+  // تیکتِ پشتیبانی (۱۴/۴؛ سندِ واحد ۲۶۳: «ارسالِ تیکت در صورتِ مشکل در تکمیلِ اطلاعات»)
+  /^\/tickets/,
 ]
 
 export function UnitCompletionGate({ children }: { children: ReactNode }) {

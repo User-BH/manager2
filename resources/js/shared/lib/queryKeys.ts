@@ -116,6 +116,15 @@ export const queryKeys = {
     show: () => ['community-finance'] as const,
   },
 
+  // ۱۴/۴: تیکتِ پشتیبانی — تیکت‌های خودِ حساب و صفِ سوپر ادمین
+  tickets: {
+    all: () => ['tickets'] as const,
+    list: (params: { page: number }) => ['tickets', 'list', params] as const,
+    detail: (id: string) => ['tickets', 'detail', id] as const,
+    queue: (params: Record<string, string>) => ['tickets', 'queue', params] as const,
+    staffDetail: (id: string) => ['tickets', 'staff', id] as const,
+  },
+
   payments: {
     all: () => ['payments'] as const,
     /** بازپرداخت‌های معوق (۲۰۲۶-۱۰-۳۱) */

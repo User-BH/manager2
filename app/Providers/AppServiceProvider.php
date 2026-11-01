@@ -393,6 +393,16 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         // درخواستِ خدمات و نظرش به صفِ کارِ مدیر می‌رود و پیوست دارد
+        // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱.۲): ثبت کم و پاسخ بیشتر، هر دو به ازای حساب
+        RateLimiter::for('support-tickets', fn (Request $request) => [
+            Limit::perMinute(3)->by('min:'.$request->user()?->id),
+            Limit::perDay(20)->by('day:'.$request->user()?->id),
+        ]);
+        RateLimiter::for('support-ticket-replies', fn (Request $request) => [
+            Limit::perMinute(10)->by('min:'.$request->user()?->id),
+            Limit::perDay(200)->by('day:'.$request->user()?->id),
+        ]);
+
         RateLimiter::for('service-requests', fn (Request $request) => [
             Limit::perMinute(5)->by('min:'.$request->user()?->id),
             Limit::perDay(50)->by('day:'.$request->user()?->id),

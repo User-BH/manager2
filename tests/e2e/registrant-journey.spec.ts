@@ -101,6 +101,8 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
       'اعلان‌ها',
       'پروفایل',
       'حساب و اشتراک',
+      // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱)
+      'پشتیبانی',
     ])
     await expect(page.locator('aside').filter({ has: menu })).toHaveCount(1)
     await expect(page.locator('a[href="/my-bills"]')).toHaveCount(0)
@@ -110,12 +112,12 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await page.goto('/wallet')
     await expect(page).toHaveURL(/\/dashboard$/)
 
-    // گوشیِ باریک: همان کشوی منوی بقیه‌ی داشبوردها، هر چهار مقصد دیده‌شدنی و بی سرریزِ افقی (۲۰۲۶-۱۰-۲۹، بندِ ۷)
+    // گوشیِ باریک: همان کشوی منوی بقیه‌ی داشبوردها، هر پنج مقصد دیده‌شدنی و بی سرریزِ افقی (۲۰۲۶-۱۰-۲۹، بندِ ۷)
     for (const width of [320, 360, 430]) {
       await page.setViewportSize({ width, height: 800 })
       await page.getByRole('button', { name: 'باز کردن منو' }).click()
       const drawer = page.getByRole('dialog', { name: 'منوی اصلی' })
-      for (const label of ['داشبورد', 'اعلان‌ها', 'پروفایل', 'حساب و اشتراک'])
+      for (const label of ['داشبورد', 'اعلان‌ها', 'پروفایل', 'حساب و اشتراک', 'پشتیبانی'])
         await expect(drawer.getByRole('link', { name: label })).toBeInViewport()
       await page.keyboard.press('Escape')
       await expect(drawer).toBeHidden()

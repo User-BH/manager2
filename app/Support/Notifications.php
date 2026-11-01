@@ -177,6 +177,9 @@ class Notifications
             isset($data['serviceRequestId']) => '/requests',
             // پاسخ به بازخورد: متنِ کامل در تاریخچه‌ی اعلان‌ها (مرحلهٔ ۸ · فاز ۶)
             isset($data['feedbackReplyId']) => '/notifications',
+            // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱.۶): کاربر به همان تیکت، سوپر ادمین به همان تیکت در صفِ خودش
+            isset($data['ticketId']) => '/tickets/'.$data['ticketId'],
+            isset($data['adminTicketId']) => '/system/tickets/'.$data['adminTicketId'],
             // درخواستِ عضویت برای مدیر: صندوقِ درخواست‌ها در صفحه‌ی ساکنین (مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶)
             isset($data['joinRequestId']) => '/residents',
             // دعوتِ مدیرِ مجتمعِ دیگر: جزئیات و پذیرش در داشبوردِ اولیه (مرحلهٔ ۱۳ · فاز ۵؛ ایرادات ۱۱، بندِ ۳.۴)

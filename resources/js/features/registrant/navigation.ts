@@ -1,4 +1,4 @@
-import { Bell, LayoutDashboard, UserRound, WalletCards } from 'lucide-react'
+import { Bell, LayoutDashboard, LifeBuoy, UserRound, WalletCards } from 'lucide-react'
 
 /**
  * منوی تجربه‌ی «ثبت‌نام‌کننده‌ی اولیه» (مرحلهٔ ۸ · فاز ۱).
@@ -14,4 +14,6 @@ export const REGISTRANT_NAV = [
   { to: '/notifications', label: 'اعلان‌ها', icon: Bell },
   { to: '/profile', label: 'پروفایل', icon: UserRound },
   { to: '/account', label: 'حساب و اشتراک', icon: WalletCards },
+  // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱)
+  { to: '/tickets', label: 'پشتیبانی', icon: LifeBuoy },
 ] as const

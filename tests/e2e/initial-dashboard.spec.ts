@@ -65,6 +65,8 @@ const NAV = [
   { label: 'اعلان‌ها', path: '/notifications' },
   { label: 'پروفایل', path: '/profile' },
   { label: 'حساب و اشتراک', path: '/account' },
+  // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱)
+  { label: 'پشتیبانی', path: '/tickets' },
 ]
 
 test('credential ِ ثبت‌نام‌کننده‌ی اولیه: ورودِ واقعی، حالتِ سرور، منوی واقعی و درهای بسته', async ({

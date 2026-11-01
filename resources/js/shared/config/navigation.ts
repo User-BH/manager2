@@ -1,6 +1,7 @@
 import {
   Landmark,
   Activity,
+  LifeBuoy,
   FileBarChart,
   PiggyBank,
   Award,
@@ -139,6 +140,13 @@ export const navSections: NavSection[] = [
       // برای هر سه نقش: ساکن ثبت می‌کند، مسئول پیگیری، مدیر واگذار
       { label: 'درخواست‌ها', path: '/requests', icon: ClipboardList },
       { label: 'ساکنین خوش‌حساب', path: '/top-residents', icon: Award },
+      // ۱۴/۴: تیکتِ خودِ حساب با تیمِ ساکنا — نه سوپر ادمین (او صفِ خودش را دارد)
+      {
+        label: 'پشتیبانی',
+        path: '/tickets',
+        icon: LifeBuoy,
+        roles: ['complex_admin', 'owner', 'tenant'],
+      },
     ],
   },
   {
@@ -179,8 +187,8 @@ export const navSections: NavSection[] = [
 
 /**
  * منوی سوپر ادمین — گروه‌بندیِ بندِ ۷۷ ِ «سندِ داشبوردِ سوپر ادمین»، با «پنل پیامک» و «لاگ فعالیت» در «سیستم» (دستورِ
- * کارفرما ۲۰۲۶-۱۰-۳۰). آیتم‌هایی از آن بند که هنوز صفحه ندارند — اطلاعیه‌ها و پیامکِ عمومی (۱۴/۸)، تیکت‌ها (۱۴/۴) — با
- * ساختنِ صفحه‌شان اضافه می‌شوند؛ پیوندِ بی‌مقصد در منو نمی‌آید.
+ * کارفرما ۲۰۲۶-۱۰-۳۰). آیتم‌هایی از آن بند که هنوز صفحه ندارند — اطلاعیه‌ها و پیامکِ عمومی (۱۴/۸) — با ساختنِ صفحه‌شان
+ * اضافه می‌شوند؛ پیوندِ بی‌مقصد در منو نمی‌آید. «تیکت‌ها» با ۱۴/۴ آمد.
  */
 export const platformSections: NavSection[] = [
   {
@@ -202,7 +210,8 @@ export const platformSections: NavSection[] = [
       { label: 'اشتراک‌ها', path: '/system/subscriptions', icon: Crown, roles: SUPER },
       { label: 'مجتمع‌ها', path: '/system/complexes', icon: Building, roles: SUPER },
       { label: 'کاربران', path: '/system/members', icon: Users, roles: SUPER },
-      // صفِ فرمِ بازخوردِ سایت (مرحلهٔ ۷ · فاز ۴)
+      // صفِ تیکت‌های پشتیبانی (۱۴/۴) و فرمِ بازخوردِ سایت (مرحلهٔ ۷ · فاز ۴) — دو چیزِ جدا (تصمیمِ د-۴)
+      { label: 'تیکت‌ها', path: '/system/tickets', icon: LifeBuoy, roles: SUPER },
       { label: 'بازخوردها', path: '/system/feedback', icon: MessageSquareHeart, roles: SUPER },
       // بازیابیِ حساب بی شماره‌ی قبلی (مرحلهٔ ۹)
       { label: 'بازیابی حساب', path: '/system/account-recovery', icon: UserCog, roles: SUPER },

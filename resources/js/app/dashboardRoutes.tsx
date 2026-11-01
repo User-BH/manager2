@@ -66,6 +66,15 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/my-bills',
     page: page(() => import('@/features/billing/my-bills/MyBillsPage'), 'MyBillsPage'),
   },
+  // ۱۴/۴: تیکتِ پشتیبانیِ خودِ حساب — مدیر و واحد (حسابِ اولیه در `RegistrantRouter`)
+  {
+    path: '/tickets',
+    page: page(() => import('@/features/support/tickets/TicketsPage'), 'TicketsPage'),
+  },
+  {
+    path: '/tickets/:id',
+    page: page(() => import('@/features/support/tickets/TicketDetailPage'), 'TicketDetailPage'),
+  },
   // ۱۴/۳: مالیِ مجتمع برای ساکن (سیاستِ نمایشِ مدیر، سمتِ سرور)
   {
     path: '/community-finance',
@@ -200,6 +209,21 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
   {
     path: '/system/site',
     page: page(() => import('@/features/system/SiteSettingsPage'), 'SiteSettingsPage'),
+  },
+  // ۱۴/۴: صفِ تیکت‌های پشتیبانی
+  {
+    path: '/system/tickets',
+    page: page(
+      () => import('@/features/support/tickets/staff/SystemTicketsPage'),
+      'SystemTicketsPage',
+    ),
+  },
+  {
+    path: '/system/tickets/:id',
+    page: page(
+      () => import('@/features/support/tickets/staff/SystemTicketDetailPage'),
+      'SystemTicketDetailPage',
+    ),
   },
   {
     path: '/system/feedback',

@@ -106,6 +106,9 @@ final class BackupManifest
         'feedback',
         // پاسخِ ادمینِ کل به بازخورد (مرحلهٔ ۸ · فاز ۶)؛ همان‌قدر داده‌ی کاربر است
         'feedback_replies',
+        // تیکتِ پشتیبانی و گفت‌وگویش (۱۴/۴) — نوشته‌ی کاربر و تیم؛ پیام پس از تیکت
+        'support_tickets',
+        'support_ticket_messages',
         'notification_settings',
         'notifications',
         // یادآورهای تقویم (۱۳/۷) — نوشته‌ی کاربر
@@ -167,6 +170,7 @@ final class BackupManifest
         'blog' => 'تصویرهای بلاگ',
         // مرحلهٔ ۱۰ · فاز ۷: تصویرِ پروفایلِ حساب‌ها (بی‌آن، هرسِ فایل‌های بی‌صاحب پاکشان می‌کرد)
         'avatars' => 'تصویرِ پروفایلِ حساب‌ها',
+        'tickets' => 'تصویرِ پیوستِ تیکت‌های پشتیبانی (۱۴/۴)',
     ];
 
     /**
@@ -199,6 +203,7 @@ final class BackupManifest
         'advertisements.image_path' => 'ads',
         'blog_posts.cover_path' => 'blog',
         'users.avatar_path' => 'avatars',
+        'support_ticket_messages.attachment_path' => 'tickets',
         'generated_documents.path' => 'documents',
         'backups.path' => 'backups',
     ];

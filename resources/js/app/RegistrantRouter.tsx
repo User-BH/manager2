@@ -54,11 +54,22 @@ const RegistrantPurchasePage = lazy(() =>
   })),
 )
 
+// تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱) — همان صفحه‌های داشبوردهای دیگر
+const TicketsPage = lazy(() =>
+  import('@/features/support/tickets/TicketsPage').then((m) => ({ default: m.TicketsPage })),
+)
+const TicketDetailPage = lazy(() =>
+  import('@/features/support/tickets/TicketDetailPage').then((m) => ({
+    default: m.TicketDetailPage,
+  })),
+)
+
 const PAGES: Record<(typeof REGISTRANT_NAV)[number]['to'], React.ReactElement> = {
   '/dashboard': <RegistrantDashboardPage />,
   '/notifications': <NotificationsPage />,
   '/profile': <ProfilePage />,
   '/account': <RegistrantPurchasePage />,
+  '/tickets': <TicketsPage />,
 }
 
 export function RegistrantRouter() {
@@ -73,6 +84,8 @@ export function RegistrantRouter() {
           <Route path={INVITATIONS_PATH} element={<RegistrantInvitationsPage />} />
           {/* «تاریخچه‌ی پرداخت‌ها» ِ «حساب و اشتراک» (۱۳/۶، بندِ ۲۶) — همان صفحه، محتوای دیگر */}
           <Route path="/account/history" element={<RegistrantPurchasePage />} />
+          {/* مقصدِ اعلانِ پاسخِ تیکت */}
+          <Route path="/tickets/:id" element={<TicketDetailPage />} />
         </Route>
       </Route>
 

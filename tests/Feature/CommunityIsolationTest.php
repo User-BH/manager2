@@ -16,6 +16,7 @@ use App\Models\ManagerTransfer;
 use App\Models\Payment;
 use App\Models\Reminder;
 use App\Models\ServiceRequest;
+use App\Models\SupportTicket;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\BillDueReminderNotification;
@@ -28,6 +29,8 @@ use App\Notifications\PaymentReviewedNotification;
 use App\Notifications\PhoneChangedNotification;
 use App\Notifications\ReminderDueNotification;
 use App\Notifications\ServiceRequestNotification;
+use App\Notifications\SupportTicketAdminNotification;
+use App\Notifications\SupportTicketNotification;
 use App\Notifications\SystemHealthNotification;
 use App\Services\Account\MembershipLedger;
 use App\Services\Units\TenureService;
@@ -137,6 +140,9 @@ class CommunityIsolationTest extends TestCase
             FeedbackReplyNotification::class => null,
             // دعوتِ مدیرِ مجتمعِ دیگر (۱۳/۵): مجتمعِ مقصد هنوز زمینه‌ی گیرنده نیست — حسابی، در هر زمینه
             InvitationReceivedNotification::class => new InvitationReceivedNotification($this->joinA),
+            // تیکتِ پشتیبانی (۱۴/۴): مالِ حساب است، نه مجتمع — در هر زمینه‌ای به همان حساب
+            SupportTicketNotification::class => new SupportTicketNotification((new SupportTicket)->forceFill(['id' => 1, 'title' => 'ت', 'status' => 'answered']), SupportTicketNotification::REPLIED),
+            SupportTicketAdminNotification::class => new SupportTicketAdminNotification((new SupportTicket)->forceFill(['id' => 1, 'title' => 'ت']), SupportTicketAdminNotification::OPENED),
         ];
 
         foreach ($community as $class => [$notification, $complexId]) {

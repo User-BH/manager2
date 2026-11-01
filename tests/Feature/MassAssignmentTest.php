@@ -426,6 +426,8 @@ class MassAssignmentTest extends TestCase
 
         // ── فقط ادمینِ کل: انتخابِ مجتمعِ هدف ──
         'GrantPlanRequest.php' => ['complex_id'],
+        // صفِ تیکتِ سوپر ادمین (۱۴/۴): فقط فیلترِ «تیکت‌های این کاربر»، نه نوشتن
+        'ListTicketsRequest.php' => ['user_id'],
         'RevokePlanRequest.php' => ['complex_id'],
 
         // ── رفتن به مجتمعِ دیگر (۱۰/۳): شناسه فقط «کدام» است؛ اجازه از عضویتِ فعالِ خودِ حساب ──

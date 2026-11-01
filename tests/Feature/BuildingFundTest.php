@@ -198,8 +198,11 @@ class BuildingFundTest extends TestCase
         $this->assertCount(1, $ownerView->json('expenses'));
         $this->assertCount(1, $ownerView->json('incomes'));
         $this->assertNull($ownerView->json('fund'));
-        $this->assertStringNotContainsString('محرمانه', $ownerView->getContent());
-        $this->assertStringNotContainsString('شرحِ داخلی', $ownerView->getContent());
+        // متنِ رمزگشایی‌شده، نه `getContent()`: JSON حرفِ فارسی را به کدِ یونیکد می‌نویسد و سنجشِ «نیست» پوچ می‌شد
+        $ownerText = (string) json_encode($ownerView->json(), JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('درآمد', $ownerText);
+        $this->assertStringNotContainsString('محرمانه', $ownerText);
+        $this->assertStringNotContainsString('شرحِ داخلی', $ownerText);
 
         $tenantView = $this->as($tenant)->getJson('/api/v1/community-finance')->assertOk();
         $this->assertNull($tenantView->json('incomes'));

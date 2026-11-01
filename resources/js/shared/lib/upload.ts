@@ -18,6 +18,8 @@ export const MAX_UPLOAD_MB = 4
 
 export const RECEIPT_EXTENSIONS = ['jpg', 'jpeg', 'png', 'pdf'] as const
 export const ATTACHMENT_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'pdf'] as const
+/** تصویرِ تیکتِ پشتیبانی (۱۴/۴) — همان `mimes:jpg,jpeg,png,webp` ِ سرور؛ PDF نه */
+export const TICKET_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'] as const
 
 type Extensions = readonly string[]
 

@@ -52,6 +52,7 @@ use App\Http\Controllers\Api\SiteContentController;
 use App\Http\Controllers\Api\SmsCampaignController;
 use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\SupportChatController;
+use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\System\AccountRecoveryController as SystemAccountRecoveryController;
 use App\Http\Controllers\Api\System\AdvertisementController as SystemAdvertisementController;
 use App\Http\Controllers\Api\System\AuditLogController;
@@ -68,6 +69,7 @@ use App\Http\Controllers\Api\System\SettlementAccountController as SystemSettlem
 use App\Http\Controllers\Api\System\SiteSettingsController;
 use App\Http\Controllers\Api\System\SmsController;
 use App\Http\Controllers\Api\System\SubscriptionReviewController;
+use App\Http\Controllers\Api\System\SupportTicketController as SystemSupportTicketController;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\UnitController;
 use App\Http\Controllers\Api\UnitInformationController;
@@ -517,6 +519,20 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
     Route::get('units/{unit}/information', [UnitInformationController::class, 'show'])->name('units.information.show');
     Route::put('units/{unit}/information', [UnitInformationController::class, 'update'])->name('units.information.update');
     Route::get('my-bills/{bill}', [MyBillController::class, 'show'])->name('my-bills.show');
+    /*
+     * ۱۴/۴: تیکتِ پشتیبانیِ خودِ حساب — هر نقش، حتی حسابِ اولیه و واحدِ ناقص (نام‌های `support.*` در هر دو قفل باز‌اند).
+     * فقط تیکتِ خودش: شناسه‌ی دیگری ۴۰۴ (`SupportTicketController::owned`).
+     */
+    Route::get('support/tickets', [SupportTicketController::class, 'index'])->name('support.tickets.index');
+    Route::post('support/tickets', [SupportTicketController::class, 'store'])
+        ->middleware('throttle:support-tickets')->name('support.tickets.store');
+    Route::get('support/tickets/{ticket}', [SupportTicketController::class, 'show'])->whereNumber('ticket')->name('support.tickets.show');
+    Route::post('support/tickets/{ticket}/messages', [SupportTicketController::class, 'reply'])
+        ->whereNumber('ticket')->middleware('throttle:support-ticket-replies')->name('support.tickets.reply');
+    Route::post('support/tickets/{ticket}/close', [SupportTicketController::class, 'close'])->whereNumber('ticket')->name('support.tickets.close');
+    Route::get('support/tickets/{ticket}/messages/{message}/attachment', [SupportTicketController::class, 'attachment'])
+        ->whereNumber(['ticket', 'message'])->name('support.tickets.attachment');
+
     // ۱۴/۳: هزینه، درآمد و صندوقِ مجتمع برای ساکن — فقط آنچه سیاستِ نمایشِ مدیر به نقشِ او داده (سمتِ سرور)
     Route::get('community-finance', [CommunityFinanceController::class, 'show'])
         ->middleware('role:owner,tenant')->name('community-finance.show');
@@ -751,6 +767,17 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
 
         // تنظیماتِ فوترِ سایت: تماس و شبکه‌های اجتماعی
         Route::get('site-settings', [SiteSettingsController::class, 'show'])->name('site-settings.show');
+
+        // صفِ تیکت‌های پشتیبانی (۱۴/۴؛ سندِ سوپر ادمین ۶۴–۶۹)
+        Route::get('tickets', [SystemSupportTicketController::class, 'index'])->name('tickets.index');
+        Route::get('tickets/{ticket}', [SystemSupportTicketController::class, 'show'])->name('tickets.show');
+        Route::patch('tickets/{ticket}', [SystemSupportTicketController::class, 'update'])->name('tickets.update');
+        Route::post('tickets/{ticket}/replies', [SystemSupportTicketController::class, 'reply'])
+            ->middleware('throttle:support-ticket-replies')->name('tickets.reply');
+        Route::post('tickets/{ticket}/notes', [SystemSupportTicketController::class, 'note'])
+            ->middleware('throttle:support-ticket-replies')->name('tickets.note');
+        Route::get('tickets/{ticket}/messages/{message}/attachment', [SystemSupportTicketController::class, 'attachment'])
+            ->whereNumber('message')->name('tickets.attachment');
 
         // صفِ بازخوردهای صفحه‌ی پشتیبانی (مرحلهٔ ۷ · فاز ۴)
         Route::get('feedback', [SystemFeedbackController::class, 'index'])->name('feedback.index');
