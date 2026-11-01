@@ -40,10 +40,26 @@ const base: SweetAlertOptions = {
 let swalReady: Promise<{ fire: (options: SweetAlertOptions) => Promise<SweetAlertResult> }> | null =
   null
 
-function fire(options: SweetAlertOptions): Promise<SweetAlertResult> {
-  swalReady ??= import('sweetalert2').then((module) => module.default.mixin(base))
+/**
+ * بارگذاریِ ماژول، یک بار.
+ *
+ * ⚠️ بارگذاریِ ناموفق (شبکه، یا ناوبریِ کاملِ صفحه که درست با همان کلیکِ پیش‌گرم رخ داد) کش نمی‌شود: پرامیسِ ردشده در
+ * `swalReady` می‌ماند و همه‌ی هشدارهای بعدیِ همان صفحه بی‌صدا شکست می‌خوردند. WebKit همان ردِ بی‌گیرنده‌ی پیش‌گرم را
+ * «Importing a module script failed» به‌عنوانِ خطای صفحه گزارش می‌کرد (`multi-community.spec.ts`).
+ */
+function loadSwal(): NonNullable<typeof swalReady> {
+  swalReady ??= import('sweetalert2')
+    .then((module) => module.default.mixin(base))
+    .catch((error: unknown) => {
+      swalReady = null
+      throw error
+    })
 
-  return swalReady.then((app) => app.fire(options))
+  return swalReady
+}
+
+function fire(options: SweetAlertOptions): Promise<SweetAlertResult> {
+  return loadSwal().then((app) => app.fire(options))
 }
 
 /**
@@ -55,8 +71,9 @@ function fire(options: SweetAlertOptions): Promise<SweetAlertResult> {
  * زودتر از نیاز آماده است.
  */
 if (typeof window !== 'undefined') {
+  // پیش‌گرم فقط فرصت است: شکستش (مثلاً ناوبریِ صفحه وسطِ دانلود) خطا نیست و `fire` دوباره تلاش می‌کند
   const warm = () => {
-    swalReady ??= import('sweetalert2').then((module) => module.default.mixin(base))
+    loadSwal().catch(() => undefined)
   }
 
   window.addEventListener('pointerdown', warm, { once: true, passive: true })
