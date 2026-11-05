@@ -6,17 +6,21 @@ use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ApproveJoinRequestRequest;
+use App\Http\Requests\BulkApproveJoinRequestsRequest;
+use App\Http\Requests\BulkRejectJoinRequestsRequest;
 use App\Models\Complex;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\JoinRequestNotification;
+use App\Services\Account\BulkInvitations;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\Membership;
 use App\Services\Account\PublicJoinLink;
 use App\Support\Audit;
 use App\Support\ComplexResolver;
+use App\Support\Jalali;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -190,6 +194,33 @@ class JoinRequestController extends Controller
         ]);
 
         return response()->json(['message' => 'کاربر به مجتمع و واحدش اضافه شد.']);
+    }
+
+    /** تأییدِ گروهی (۱۴/۵؛ سندِ مدیر ۸.۳): نتیجه‌ی هر مورد جدا؛ شکستِ یکی بقیه را برنمی‌گرداند */
+    public function bulkApprove(BulkApproveJoinRequestsRequest $request, BulkInvitations $bulk): JsonResponse
+    {
+        /** @var list<array{id: int, role: string, unit_id: int|string}> $items */
+        $items = $request->validated('items');
+
+        return $this->bulkResponse($bulk->approveRequests($this->requireComplex(), $items), 'تأیید');
+    }
+
+    public function bulkReject(BulkRejectJoinRequestsRequest $request, BulkInvitations $bulk): JsonResponse
+    {
+        /** @var list<int> $ids */
+        $ids = array_map('intval', $request->validated('ids'));
+
+        return $this->bulkResponse($bulk->rejectRequests($this->requireComplex(), $ids), 'رد');
+    }
+
+    /** @param  array{results: list<array<string, mixed>>, succeeded: int, failed: int}  $outcome */
+    private function bulkResponse(array $outcome, string $verb): JsonResponse
+    {
+        return response()->json([
+            ...$outcome,
+            'message' => Jalali::digits((string) $outcome['succeeded']).' درخواست '.$verb.' شد'
+                .($outcome['failed'] > 0 ? ' و '.Jalali::digits((string) $outcome['failed']).' مورد انجام نشد.' : '.'),
+        ]);
     }
 
     public function reject(ComplexInvitation $invitation): JsonResponse

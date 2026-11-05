@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\AnnouncementAudience;
 use App\Enums\ChargeRuleType;
 use App\Enums\ComplexType;
+use App\Enums\ContactCategory;
 use App\Enums\ExpenseCategory;
 use App\Enums\OccupancyStatus;
 use App\Enums\ResidentRelation;
@@ -19,6 +20,7 @@ use App\Models\ComplexMembership;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Message;
+use App\Models\PhoneBookContact;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Unit;
@@ -429,6 +431,17 @@ class PreviewSeeder extends Seeder
             : $this->sample($complex, 'مدیرِ نمونه‌ی '.$spec['name'], UserRole::ComplexAdmin);
 
         $building = Building::create(['complex_id' => $complex->id, 'name' => 'بلوک A', 'floors_count' => 3]);
+
+        // مخاطبانِ نمونه‌ی دفترچه‌ی تلفن (۱۴/۵)
+        foreach ([
+            [ContactCategory::Emergency, 'آتش‌نشانی', '125', null, null],
+            [ContactCategory::Guard, 'نگهبانِ نمونه', '02100000101', 'نگهبانی', 'از ۲۰ تا ۸'],
+            [ContactCategory::Maintenance, 'آسانسورِ نمونه', '02100000102', 'تعمیرِ آسانسور', null],
+        ] as [$category, $name, $phone, $title, $hours]) {
+            PhoneBookContact::withoutGlobalScopes()->forceCreate([
+                'complex_id' => $complex->id, 'category' => $category, 'name' => $name, 'phone' => $phone, 'title' => $title, 'hours' => $hours,
+            ]);
+        }
 
         $units = [
             ['no' => '1', 'floor' => 0, 'area' => 80, 'persons' => 2, 'status' => OccupancyStatus::OwnerOccupied],

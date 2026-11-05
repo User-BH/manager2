@@ -51,7 +51,7 @@ class PublicJoinTest extends TestCase
     public function test_showing_the_qr_twice_keeps_the_printed_code(): void
     {
         $this->as($this->manager)->getJson('/api/v1/join-link')
-            ->assertOk()->assertExactJson(['link' => null, 'createdAt' => null]);
+            ->assertOk()->assertExactJson(['link' => null, 'createdAt' => null, 'complexName' => 'مجتمع QR']);
 
         $first = $this->as($this->manager)->postJson('/api/v1/join-link')->assertCreated()->json('link');
         $this->assertMatchesRegularExpression('~/join#[A-Za-z0-9_-]{22}$~', $first);

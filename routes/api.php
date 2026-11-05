@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\BlogController as PublicBlogController;
 use App\Http\Controllers\Api\ChargeRuleController;
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\CommunityFinanceController;
+use App\Http\Controllers\Api\CommunityManagersController;
 use App\Http\Controllers\Api\ComplexInformationController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\Api\MyBillController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentReviewController;
+use App\Http\Controllers\Api\PhoneBookController;
 use App\Http\Controllers\Api\PhoneChangeController;
 use App\Http\Controllers\Api\PresenceController;
 use App\Http\Controllers\Api\ProfileController;
@@ -403,6 +405,11 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
      */
     Route::middleware('role:super_admin,complex_admin')->group(function () {
         Route::get('join-requests', [JoinRequestController::class, 'index'])->middleware('manager:invitations')->name('join-requests.index');
+        // عملِ گروهی (۱۴/۵؛ سندِ مدیر ۸.۳) — نتیجه‌ی هر مورد جدا
+        Route::post('join-requests/bulk-approve', [JoinRequestController::class, 'bulkApprove'])
+            ->middleware('throttle:bulk-membership')->middleware('manager:invitations')->middleware('complex-complete')->name('join-requests.bulk-approve');
+        Route::post('join-requests/bulk-reject', [JoinRequestController::class, 'bulkReject'])
+            ->middleware('throttle:bulk-membership')->middleware('manager:invitations')->name('join-requests.bulk-reject');
         Route::post('join-requests/{invitation}/approve', [JoinRequestController::class, 'approve'])
             ->middleware('manager:invitations')->middleware('complex-complete')->name('join-requests.approve');
         Route::post('join-requests/{invitation}/reject', [JoinRequestController::class, 'reject'])
@@ -533,6 +540,11 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
     Route::get('support/tickets/{ticket}/messages/{message}/attachment', [SupportTicketController::class, 'attachment'])
         ->whereNumber(['ticket', 'message'])->name('support.tickets.attachment');
 
+    // ۱۴/۵: دفترچه‌ی تلفنِ همین مجتمع برای هر عضو (آنچه هر بیننده می‌بیند در `PhoneBook`) و مدیران برای ساکن، فقط‌خواندنی
+    Route::get('phone-book', [PhoneBookController::class, 'index'])->name('phone-book.index');
+    Route::get('community-managers', [CommunityManagersController::class, 'index'])
+        ->middleware('role:owner,tenant')->name('community-managers.index');
+
     // ۱۴/۳: هزینه، درآمد و صندوقِ مجتمع برای ساکن — فقط آنچه سیاستِ نمایشِ مدیر به نقشِ او داده (سمتِ سرور)
     Route::get('community-finance', [CommunityFinanceController::class, 'show'])
         ->middleware('role:owner,tenant')->name('community-finance.show');
@@ -595,6 +607,11 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
 
         // دعوت‌های فرستاده‌ی همین مجتمع: دیدن و ابطال (مرحلهٔ ۹ · فاز ۶)
         Route::get('sent-invitations', [SentInvitationController::class, 'index'])->middleware('manager:invitations')->name('sent-invitations.index');
+        // تاریخچه و دعوتِ چندشماره (۱۴/۵؛ سندِ مدیر ۸.۴ و ۸.۸)
+        Route::get('sent-invitations/history', [SentInvitationController::class, 'history'])->middleware('manager:invitations')->name('sent-invitations.history');
+        Route::get('sent-invitations/bulk', [SentInvitationController::class, 'bulkOptions'])->middleware('manager:invitations')->name('sent-invitations.bulk-options');
+        Route::post('sent-invitations/bulk', [SentInvitationController::class, 'bulk'])
+            ->middleware('throttle:bulk-membership')->middleware('manager:invitations')->middleware('complex-complete')->name('sent-invitations.bulk');
         Route::delete('sent-invitations/{invitation}', [SentInvitationController::class, 'destroy'])
             ->middleware('manager:invitations')->name('sent-invitations.destroy');
 
@@ -634,6 +651,14 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
             ->middleware(['reauth', 'entitled:manager_accounts'])->middleware('manager:primary')->name('managers.store');
         Route::delete('managers/{manager}', [ManagerController::class, 'destroy'])
             ->middleware('reauth')->middleware('manager:primary')->name('managers.destroy');
+
+        // ۱۴/۵: نوشتنِ مخاطبانِ غیرِ عضو با «مدیریتِ ساکنان»؛ تاریخی با «مشاهده‌ی ساکنان»؛ نمایشِ شماره‌ی ساکنان با مدیرِ اصلی
+        Route::get('phone-book/history', [PhoneBookController::class, 'history'])->middleware('manager:residents_view')->name('phone-book.history');
+        Route::put('phone-book/settings', [PhoneBookController::class, 'settings'])->middleware('manager:primary')->name('phone-book.settings');
+        Route::post('phone-book/contacts', [PhoneBookController::class, 'store'])->middleware('manager:residents_manage')->name('phone-book.contacts.store');
+        Route::put('phone-book/contacts/{contact}', [PhoneBookController::class, 'update'])->middleware('manager:residents_manage')->name('phone-book.contacts.update');
+        Route::post('phone-book/contacts/{contact}/deactivate', [PhoneBookController::class, 'deactivate'])->middleware('manager:residents_manage')->name('phone-book.contacts.deactivate');
+        Route::post('phone-book/contacts/{contact}/reactivate', [PhoneBookController::class, 'reactivate'])->middleware('manager:residents_manage')->name('phone-book.contacts.reactivate');
 
         Route::get('charge-rules', [ChargeRuleController::class, 'index'])->middleware('manager:bills')->name('charge-rules.index');
         Route::post('charge-rules', [ChargeRuleController::class, 'store'])->middleware('manager:bills')->name('charge-rules.store');

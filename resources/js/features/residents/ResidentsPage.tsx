@@ -10,6 +10,8 @@ import {
   MessageSquare,
   MessageSquareOff,
   Link2 as QrIcon,
+  History,
+  Users,
 } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { Modal } from '@/shared/ui/Modal'
@@ -29,6 +31,8 @@ import { formatNumber } from '@/shared/lib/format'
 import type { Resident, ResidentsResponse } from './types'
 import { JoinRequestInbox } from './JoinRequestInbox'
 import { JoinQrPanel } from './JoinQrPanel'
+import { BulkInviteModal } from './BulkInviteModal'
+import { InvitationHistoryPanel } from './InvitationHistoryPanel'
 
 export function ResidentsPage() {
   const [search, setSearch] = useState('')
@@ -38,6 +42,9 @@ export function ResidentsPage() {
   const [invited, setInvited] = useState<InviteResult | null>(null)
   // QR ِ ورودِ عمومی (مرحلهٔ ۱۰ · فاز ۵) — جدا از «ساکن جدید» که دعوتِ مستقیم است
   const [showingQr, setShowingQr] = useState(false)
+  // دعوتِ چندشماره و تاریخچه‌ی دعوت (۱۴/۵؛ سندِ مدیر ۸.۴ و ۸.۸)
+  const [bulkInviting, setBulkInviting] = useState(false)
+  const [showingHistory, setShowingHistory] = useState(false)
 
   useDocumentTitle('ساکنین')
   const queryClient = useQueryClient()
@@ -138,6 +145,23 @@ export function ResidentsPage() {
           >
             <QrIcon size={16} />
             QR ِ عضویت
+          </button>
+          <button
+            onClick={() => setShowingHistory(true)}
+            className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-body font-semibold"
+            style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+          >
+            <History size={16} />
+            تاریخچه‌ی دعوت
+          </button>
+          <button
+            onClick={() => setBulkInviting(true)}
+            disabled={!data}
+            className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-body font-semibold disabled:opacity-60"
+            style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+          >
+            <Users size={16} />
+            دعوت به چند شماره
           </button>
           <button
             onClick={() => setCreating(true)}
@@ -309,6 +333,24 @@ export function ResidentsPage() {
 
           <Pager meta={data.meta} onChange={setPage} noun="ساکن" />
         </Card>
+      )}
+
+      <Modal
+        open={showingHistory}
+        title="تاریخچه‌ی دعوت‌ها"
+        onClose={() => setShowingHistory(false)}
+      >
+        {showingHistory && <InvitationHistoryPanel />}
+      </Modal>
+
+      {bulkInviting && data && (
+        <BulkInviteModal
+          filters={data.filters}
+          onClose={() => setBulkInviting(false)}
+          onDone={() =>
+            void queryClient.invalidateQueries({ queryKey: queryKeys.sentInvitations.all() })
+          }
+        />
       )}
 
       <Modal open={showingQr} title="ورودِ عمومی با QR" onClose={() => setShowingQr(false)}>

@@ -393,6 +393,12 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         // درخواستِ خدمات و نظرش به صفِ کارِ مدیر می‌رود و پیوست دارد
+        // عملِ گروهی روی عضویت (۱۴/۵؛ سندِ مدیر ۸.۴): تأیید، رد و دعوتِ چندشماره به ازای حساب
+        RateLimiter::for('bulk-membership', fn (Request $request) => [
+            Limit::perMinute(10)->by('min:'.$request->user()?->id),
+            Limit::perDay(100)->by('day:'.$request->user()?->id),
+        ]);
+
         // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱.۲): ثبت کم و پاسخ بیشتر، هر دو به ازای حساب
         RateLimiter::for('support-tickets', fn (Request $request) => [
             Limit::perMinute(3)->by('min:'.$request->user()?->id),

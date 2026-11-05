@@ -57,6 +57,8 @@ test.describe('صفحه‌ی اصلی', () => {
    * پایین پیموده می‌شود تا بخش‌ها و تصویرهای تنبل هم بار شوند.
    */
   test('هیچ صفحه‌ی عمومی تصویری از سایتِ دیگر نمی‌کشد', async ({ page, baseURL }) => {
+    // شش صفحه تا پایین پیموده می‌شوند: سقفِ پیش‌فرضِ ۳۰ ثانیه زیرِ بارِ اجرای کامل روی WebKit تمام شد. موضوعِ این آزمون تصویر است، نه سرعت
+    test.setTimeout(60_000)
     const origin = new URL(baseURL!).origin
     const foreign: string[] = []
     page.on('request', (request) => {

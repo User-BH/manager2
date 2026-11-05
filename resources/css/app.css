@@ -1084,6 +1084,13 @@ html {
  * را که باید چاپ شود پنهان می‌کند یا برعکس. کلاسِ صریح `no-print` تصمیم را
  * کنارِ خودِ عنصر نگه می‌دارد.
  * ───────────────────────────────────────────────────────────────────────── */
+/* پوسترِ QR (۱۴/۵) در هر تمی سیاه روی سفید است، مثلِ خودِ `QrCode` */
+.print-poster {
+    background: #fff;
+    border-color: #cbd5e1;
+    color: #000;
+}
+
 @media print {
     /* رنگ‌های پس‌زمینه در چاپ حذف می‌شوند مگر صریح بخواهیم */
     * {
@@ -1100,6 +1107,24 @@ html {
     aside,
     nav {
         display: none !important;
+    }
+
+    /* طرحِ چاپیِ QR (۱۴/۵): در چاپ فقط خودِ پوستر، بی نوار و نامِ مجتمعِ فعال و سربرگِ داشبورد */
+    body:has(.print-poster) * {
+        visibility: hidden;
+    }
+
+    /* همان گزینشگرِ `:has`: بی آن، قاعده‌ی بالا با اولویتِ بیشتر خودِ پوستر را هم پنهان می‌کند و برگه سفید چاپ می‌شود */
+    body:has(.print-poster) .print-poster,
+    body:has(.print-poster) .print-poster * {
+        visibility: visible;
+    }
+
+    .print-poster {
+        position: absolute;
+        inset: 0;
+        max-width: none !important;
+        border: 0 !important;
     }
 
     /* محتوا باید کلِ عرضِ کاغذ را بگیرد، نه ستونِ کنارِ سایدبارِ حذف‌شده */

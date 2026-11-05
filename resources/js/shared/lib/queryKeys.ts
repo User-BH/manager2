@@ -116,6 +116,16 @@ export const queryKeys = {
     show: () => ['community-finance'] as const,
   },
 
+  // ۱۴/۵: دفترچه‌ی تلفن و مدیران برای ساکن
+  phoneBook: {
+    all: () => ['phone-book'] as const,
+    list: (params: { search: string; category: string; page: number }) =>
+      ['phone-book', 'list', params] as const,
+    history: (params: { search: string; page: number }) =>
+      ['phone-book', 'history', params] as const,
+    managers: () => ['phone-book', 'managers'] as const,
+  },
+
   // ۱۴/۴: تیکتِ پشتیبانی — تیکت‌های خودِ حساب و صفِ سوپر ادمین
   tickets: {
     all: () => ['tickets'] as const,
@@ -218,6 +228,10 @@ export const queryKeys = {
   sentInvitations: {
     all: () => ['sent-invitations'] as const,
     list: (kind: 'residents' | 'managers') => ['sent-invitations', kind] as const,
+    // ۱۴/۵: تاریخچه و گزینه‌های دعوتِ چندشماره
+    history: (params: { kind: string; status: string; page: number }) =>
+      ['sent-invitations', 'history', params] as const,
+    bulkOptions: () => ['sent-invitations', 'bulk-options'] as const,
   },
 
   // درخواست‌های پیوستن که مدیر باید پاسخ بدهد (R21b)

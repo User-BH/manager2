@@ -137,6 +137,9 @@ export const navSections: NavSection[] = [
       { label: 'اطلاعیه‌ها', path: '/announcements', icon: Megaphone },
       { label: 'اعلان‌ها', path: '/notifications', icon: BellRing },
       { label: 'پیام‌رسان', path: '/messenger', icon: MessageSquare },
+      // ۱۴/۵: دفترچه‌ی تلفن برای هر عضو (آنچه هر کس می‌بیند از سرور) و مدیران برای ساکن
+      { label: 'دفترچه تلفن', path: '/phone-book', icon: Smartphone },
+      { label: 'مدیران مجتمع', path: '/community-managers', icon: UserCog, roles: RESIDENTS },
       // برای هر سه نقش: ساکن ثبت می‌کند، مسئول پیگیری، مدیر واگذار
       { label: 'درخواست‌ها', path: '/requests', icon: ClipboardList },
       { label: 'ساکنین خوش‌حساب', path: '/top-residents', icon: Award },

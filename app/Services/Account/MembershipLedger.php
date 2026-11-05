@@ -376,6 +376,9 @@ class MembershipLedger
                 'ended_at' => now(),
                 'ended_by' => $by?->id,
                 'end_reason' => $reason,
+                // هویتِ همین لحظه (۱۴/۵؛ سندِ مدیر ۷.۵): تغییرِ شماره‌ی بعدیِ حساب به سابقه نمی‌چسبد
+                'ended_name' => $account->name,
+                'ended_phone' => $account->phone,
                 'active_key' => null,
                 // نقشِ مدیرِ اصلی با عضویت بسته می‌شود؛ `ensurePrimary` جانشین می‌گذارد
                 'is_primary' => false,

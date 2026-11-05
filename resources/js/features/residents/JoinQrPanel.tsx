@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   Check,
   Copy,
   Loader2,
+  Printer,
   Link2 as QrIcon,
   RefreshCw,
   ShieldCheck,
@@ -118,6 +120,14 @@ export function JoinQrPanel() {
           </div>
 
           <div className="flex w-full flex-wrap justify-center gap-2">
+            <Link
+              to="/residents/join-qr/print"
+              className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+              style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+            >
+              <Printer size={13} />
+              طرحِ چاپی
+            </Link>
             <button
               type="button"
               disabled={pendingKey !== null}

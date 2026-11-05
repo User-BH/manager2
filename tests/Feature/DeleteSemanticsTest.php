@@ -69,6 +69,10 @@ class DeleteSemanticsTest extends TestCase
         // ابطال به‌جای حذف (۱۴/۳): حذفِ حسابِ ابطال‌کننده ابطال را برنمی‌گرداند
         'incomes.voided_by' => ['users', 'SET NULL'],
         'expenses.voided_by' => ['users', 'SET NULL'],
+        // مخاطبِ دفترچه‌ی تلفن (۱۴/۵): غیرفعال می‌شود، نه حذف
+        'phone_book_contacts.complex_id' => ['complexes', 'RESTRICT'],
+        'phone_book_contacts.created_by' => ['users', 'SET NULL'],
+        'phone_book_contacts.deactivated_by' => ['users', 'SET NULL'],
         // دفترِ صندوق (۱۴/۳): هرگز حذف نمی‌شود؛ برگشت ردیفِ تازه است
         'fund_entries.complex_id' => ['complexes', 'RESTRICT'],
         'fund_entries.reverses_id' => ['fund_entries', 'RESTRICT'],

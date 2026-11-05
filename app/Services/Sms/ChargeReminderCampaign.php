@@ -134,15 +134,7 @@ class ChargeReminderCampaign
          * روشن تبدیل می‌کنیم، نه اینکه بی‌سروصدا دو کارزار بسازیم.
          */
         try {
-            $campaign = DB::transaction(fn () => SmsCampaign::create([
-                'complex_id' => $complex->id,
-                'period' => $period,
-                // شماره‌ی بعدی؛ کلیکِ هم‌زمان همین شماره را می‌خواهد و قیدِ یکتا ردش می‌کند
-                'sequence' => $this->sentCount($complex, $period) + 1,
-                'sent_by' => $manager->id,
-                'recipients' => $recipients->count(),
-                'template' => $this->message($complex, $recipients->first()),
-            ]));
+            $campaign = $this->consume($complex, $manager, $recipients->count(), $this->message($complex, $recipients->first()));
         } catch (UniqueConstraintViolationException) {
             throw DomainException::invalid(
                 'همین حالا پیامکِ یادآوریِ دیگری فرستاده شد؛ وضعیت را دوباره ببینید.',
@@ -271,6 +263,31 @@ class ChargeReminderCampaign
             'unit' => Jalali::digits($recipient['unit']),
             'amount' => Jalali::money($recipient['debt']),
         ];
+    }
+
+    /**
+     * مصرفِ یک واحد از سهمیه (۱۴/۲-پ۹: یک بار ارسالِ یک الگو به یک گروه) — ردیف پیش از اولین پیامک؛ کلیکِ هم‌زمان به قیدِ
+     * یکتا می‌خورد و صداکننده `UniqueConstraintViolationException` می‌گیرد.
+     */
+    public function consume(Complex $complex, User $manager, int $recipients, string $template): SmsCampaign
+    {
+        $period = Jalali::currentPeriod();
+
+        return DB::transaction(fn () => SmsCampaign::create([
+            'complex_id' => $complex->id,
+            'period' => $period,
+            // شماره‌ی بعدی؛ کلیکِ هم‌زمان همین شماره را می‌خواهد و قیدِ یکتا ردش می‌کند
+            'sequence' => $this->sentCount($complex, $period) + 1,
+            'sent_by' => $manager->id,
+            'recipients' => $recipients,
+            'template' => $template,
+        ]));
+    }
+
+    /** چرا سهمیه‌ی این ماه اجازه نمی‌دهد — یا null؛ برای پیامکی جز یادآوری (دعوت، ۱۴/۵) */
+    public function quotaReason(Complex $complex): ?string
+    {
+        return $this->quotaBlocker($complex, Jalali::currentPeriod());
     }
 
     /** سهمیه‌ی ماهانه یا سقفِ روزانه‌ی «بی‌محدودیت» پر شده؟ */

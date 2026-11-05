@@ -87,12 +87,13 @@ class JoinLinkController extends Controller
         return Complex::query()->findOrFail($this->requireComplex()->id);
     }
 
-    /** @return array{link: string|null, createdAt: string|null} */
+    /** @return array{link: string|null, createdAt: string|null, complexName: string} نام برای طرحِ چاپی (۱۴/۵؛ سندِ مدیر ۸.۵) */
     private function payload(Complex $complex): array
     {
         return [
             'link' => $complex->join_code !== null ? PublicJoinLink::url($complex->join_code) : null,
             'createdAt' => $complex->join_code_created_at?->toIso8601String(),
+            'complexName' => $complex->name,
         ];
     }
 }

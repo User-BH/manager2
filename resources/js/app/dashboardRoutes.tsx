@@ -66,6 +66,18 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/my-bills',
     page: page(() => import('@/features/billing/my-bills/MyBillsPage'), 'MyBillsPage'),
   },
+  // ۱۴/۵: دفترچه‌ی تلفن برای هر عضو و مدیرانِ مجتمع برای ساکن
+  {
+    path: '/phone-book',
+    page: page(() => import('@/features/community/phone-book/PhoneBookPage'), 'PhoneBookPage'),
+  },
+  {
+    path: '/community-managers',
+    page: page(
+      () => import('@/features/community/managers/CommunityManagersPage'),
+      'CommunityManagersPage',
+    ),
+  },
   // ۱۴/۴: تیکتِ پشتیبانیِ خودِ حساب — مدیر و واحد (حسابِ اولیه در `RegistrantRouter`)
   {
     path: '/tickets',
@@ -134,6 +146,11 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   {
     path: '/residents',
     page: page(() => import('@/features/residents/ResidentsPage'), 'ResidentsPage'),
+  },
+  // طرحِ چاپیِ QR ِ عمومی (۱۴/۵؛ سندِ مدیر ۸.۵)
+  {
+    path: '/residents/join-qr/print',
+    page: page(() => import('@/features/residents/JoinQrPrintPage'), 'JoinQrPrintPage'),
   },
   { path: '/bills', page: page(() => import('@/features/billing/bills/BillsPage'), 'BillsPage') },
   {

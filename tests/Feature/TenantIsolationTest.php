@@ -22,6 +22,7 @@ use App\Models\ManagerTransfer;
 use App\Models\Message;
 use App\Models\MessageReport;
 use App\Models\Payment;
+use App\Models\PhoneBookContact;
 use App\Models\Refund;
 use App\Models\ServiceRequest;
 use App\Models\Unit;
@@ -134,6 +135,10 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'title' => 'درآمد', 'amount' => 1000,
                 'period' => '1405-04', 'received_date' => now(),
             ]),
+            // مخاطبِ غیرِ عضوِ دفترچه‌ی تلفن (۱۴/۵)
+            'phone_book_contact' => tap(new PhoneBookContact, fn (PhoneBookContact $c) => $c->forceFill([
+                'complex_id' => $complex->id, 'category' => 'guard', 'name' => 'نگهبان', 'phone' => '02100000001',
+            ])->save()),
             // برداشتِ در انتظارِ صندوق (۱۴/۳)
             'fund_entry' => tap(new FundEntry, fn (FundEntry $e) => $e->forceFill([
                 'complex_id' => $complex->id, 'kind' => FundEntry::WITHDRAWAL, 'direction' => FundEntry::OUT, 'amount' => 100,
@@ -302,6 +307,10 @@ class TenantIsolationTest extends TestCase
             'تعیینِ ناظر در گروهِ مجتمعِ دیگر' => ['POST', 'messenger/conversations/%d/moderators', 'group', ['user_id' => 1, 'moderator' => true]],
             'رسیدگی به گزارشِ مجتمعِ دیگر' => ['POST', 'messenger/reports/%d/resolve', 'report', ['resolution' => 'hidden']],
             'خواندنِ اطلاعیهٔ دیگری' => ['POST', 'notifications/%d/read', 'announcement', []],
+            // ۱۴/۵: مخاطبِ دفترچه‌ی تلفنِ مجتمعِ دیگر
+            'ویرایشِ مخاطبِ مجتمعِ دیگر' => ['PUT', 'phone-book/contacts/%d', 'phone_book_contact', ['category' => 'other', 'name' => 'حمله', 'phone' => '02100000000']],
+            'غیرفعال‌کردنِ مخاطبِ مجتمعِ دیگر' => ['POST', 'phone-book/contacts/%d/deactivate', 'phone_book_contact', []],
+            'فعال‌کردنِ مخاطبِ مجتمعِ دیگر' => ['POST', 'phone-book/contacts/%d/reactivate', 'phone_book_contact', []],
             // ۱۴/۳: تصمیم و برگشتِ ردیفِ صندوقِ مجتمعِ دیگر
             'تصمیم روی برداشتِ مجتمعِ دیگر' => ['POST', 'fund/entries/%d/decide', 'fund_entry', ['approve' => true]],
             'برگشتِ ردیفِ صندوقِ مجتمعِ دیگر' => ['POST', 'fund/entries/%d/reverse', 'fund_entry', ['reason' => 'حمله']],

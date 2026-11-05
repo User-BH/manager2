@@ -71,6 +71,8 @@ final class BackupManifest
         'refunds',
         // ردیف‌های دستیِ صندوق (۱۴/۳) — مانده‌ی صندوق بی آن‌ها پس از بازیابی غلط است
         'fund_entries',
+        // مخاطبانِ غیرِ عضوِ دفترچه‌ی تلفن (۱۴/۵)
+        'phone_book_contacts',
         'discounts',
         'announcements',
         'announcement_reads',

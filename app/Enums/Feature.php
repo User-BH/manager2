@@ -87,7 +87,6 @@ enum Feature: string
     public function phase(): ?string
     {
         return match ($this) {
-            self::PhoneBook => '۱۴/۵',
             self::PeriodicServices, self::Guard, self::Incidents, self::Calculator => '۱۴/۶',
             self::MeetingMinutes, self::Contracts => '۱۴/۷',
             default => null,

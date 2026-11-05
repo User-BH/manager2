@@ -44,6 +44,42 @@ final class InvitationPresenter
     }
 
     /**
+     * ردیفِ تاریخچه برای مدیر (۱۴/۵؛ سندِ مدیر ۸.۸) — بی توکن و بی پیوند.
+     *
+     * @return array<string, mixed>
+     */
+    public static function forHistory(ComplexInvitation $invitation): array
+    {
+        $isRequest = $invitation->direction === ComplexInvitation::REQUEST;
+        $status = match (true) {
+            $invitation->status === ComplexInvitation::ACCEPTED => ComplexInvitation::ACCEPTED,
+            $invitation->status === ComplexInvitation::DECLINED => ComplexInvitation::DECLINED,
+            $invitation->status === ComplexInvitation::REVOKED => ComplexInvitation::REVOKED,
+            ! $isRequest && $invitation->isExpired() => 'expired',
+            default => ComplexInvitation::PENDING,
+        };
+
+        return [
+            'id' => $invitation->id,
+            'phone' => $invitation->phone,
+            'name' => $invitation->user?->name,
+            'roleLabel' => $invitation->role->label(),
+            'unitLabel' => $invitation->unit ? 'واحد '.$invitation->unit->unit_number : null,
+            'invitedBy' => $isRequest ? null : $invitation->inviter?->name,
+            'status' => $status,
+            'statusLabel' => match ($status) {
+                ComplexInvitation::ACCEPTED => $isRequest ? 'تأییدشده' : 'پذیرفته‌شده',
+                ComplexInvitation::DECLINED => 'ردشده',
+                ComplexInvitation::REVOKED => 'لغوشده',
+                'expired' => 'منقضی‌شده',
+                default => 'در انتظار',
+            },
+            'createdAt' => $invitation->created_at ? Jalali::dateTime($invitation->created_at) : null,
+            'respondedAt' => $invitation->responded_at ? Jalali::dateTime($invitation->responded_at) : null,
+        ];
+    }
+
+    /**
      * برای صاحبِ شماره (داشبوردِ اولیه).
      *
      * @return array<string, mixed>
