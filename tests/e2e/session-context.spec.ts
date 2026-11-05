@@ -127,7 +127,10 @@ test('تعویضِ مجتمع روی یک دستگاه دستگاهِ دیگرِ
    * تعویض این‌جا با fetch ِ خام است، نه از رابط؛ پس رابطِ لپ‌تاپ هنوز آفتاب را نشان می‌دهد و اولین پاسخِ برنامه با
    * سربرگِ زمینه‌ی تازه آن را خودش از نو بار می‌کند (همان محافظ). ورودِ صریح، تا آزمون با آن مسابقه ندهد.
    */
-  await laptop.goto('/dashboard')
+  // همان بارِ دوباره‌ی محافظ می‌تواند وسطِ این ناوبری برسد («interrupted by another navigation»)؛ مقصد یکی است، پس تلاشِ دوباره
+  await expect(async () => {
+    await laptop.goto('/dashboard')
+  }).toPass({ timeout: 15_000 })
   await laptop.waitForLoadState('networkidle')
   const moved = await me(laptop)
   expect([moved.user.complex?.id, moved.user.role, moved.user.dashboard]).toEqual([
