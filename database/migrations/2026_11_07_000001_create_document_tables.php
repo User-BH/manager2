@@ -84,7 +84,8 @@ return new class extends Migration
             $table->string('ip_address', 45)->nullable();
             $table->timestamp('confirmed_at');
             $table->timestamps();
-            $table->unique(['meeting_minute_version_id', 'user_id']);
+            // نامِ پیش‌فرض ۶۹ نویسه است و MySQL تا ۶۴ می‌پذیرد
+            $table->unique(['meeting_minute_version_id', 'user_id'], 'minute_confirmations_version_user_unique');
         });
 
         Schema::create('contracts', function (Blueprint $table) {

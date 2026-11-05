@@ -52,6 +52,31 @@ class SchemaConstraintTest extends TestCase
     /** صاحبِ ردیف‌های دفترِ کیف — کیف مالِ حساب است (مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶) */
     private User $owner;
 
+    /**
+     * ۱۴/۷: نامِ پیش‌فرضِ کلیدِ یکتای `meeting_minute_confirmations` ۶۹ نویسه بود؛ SQLite می‌پذیرد و مهاجرت روی MySQL می‌شکست.
+     * این تست روی هر دو موتور نامِ نمایه‌ها و نامی را که لاراول برای کلیدِ خارجی می‌سازد می‌سنجد.
+     */
+    public function test_no_identifier_exceeds_the_mysql_limit(): void
+    {
+        $long = [];
+        foreach (Schema::getTables() as $table) {
+            $name = $table['name'];
+            foreach (Schema::getIndexes($name) as $index) {
+                if ($index['name'] !== 'primary' && strlen($index['name']) > 64) {
+                    $long[] = $index['name'];
+                }
+            }
+            foreach (Schema::getForeignKeys($name) as $key) {
+                $foreign = $key['name'] ?? ($name.'_'.implode('_', $key['columns']).'_foreign');
+                if (strlen($foreign) > 64) {
+                    $long[] = $foreign;
+                }
+            }
+        }
+
+        $this->assertSame([], $long, 'نام‌های بلندتر از سقفِ ۶۴ نویسه‌ی MySQL');
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
