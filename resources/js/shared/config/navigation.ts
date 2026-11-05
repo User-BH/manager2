@@ -143,6 +143,9 @@ export const navSections: NavSection[] = [
       { label: 'سرویس‌های دوره‌ای', path: '/services', icon: Settings2 },
       { label: 'نگهبانی', path: '/guards', icon: UserCog },
       { label: 'خسارات و حوادث', path: '/incidents', icon: MessageSquareWarning },
+      // ۱۴/۷: اسناد؛ آنچه هر کس می‌بیند در سرور است
+      { label: 'صورت‌جلسات', path: '/minutes', icon: ClipboardCheck },
+      { label: 'قراردادها', path: '/contracts', icon: ScrollText },
       { label: 'مدیران مجتمع', path: '/community-managers', icon: UserCog, roles: RESIDENTS },
       // برای هر سه نقش: ساکن ثبت می‌کند، مسئول پیگیری، مدیر واگذار
       { label: 'درخواست‌ها', path: '/requests', icon: ClipboardList },

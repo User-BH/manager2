@@ -194,12 +194,14 @@ class EntitlementTest extends TestCase
         $this->assertNotContains(Feature::AiAssistant->label(), PlanCatalog::capabilities($pro));
         $this->assertContains(Feature::AiAssistant->label(), PlanCatalog::capabilities($adv));
 
-        // ساخته‌نشده هرگز «فعال» نیست
-        foreach ([$basic, $pro, $adv] as $plan) {
+        // ۱۴/۷: اسناد ساخته شدند و فقط مالِ پلنِ پیشرفته‌اند؛ چیزی «به‌زودی» نمانده
+        foreach ([$basic, $pro] as $plan) {
             $this->assertNotContains(Feature::Contracts->label(), PlanCatalog::capabilities($plan));
+            $this->assertNotContains(Feature::MeetingMinutes->label(), PlanCatalog::capabilities($plan));
         }
-        $this->assertContains(Feature::Contracts->label(), PlanCatalog::upcoming($adv));
-        $this->assertNotContains(Feature::Contracts->label(), PlanCatalog::upcoming($pro));
+        $this->assertContains(Feature::Contracts->label(), PlanCatalog::capabilities($adv));
+        $this->assertContains(Feature::MeetingMinutes->label(), PlanCatalog::capabilities($adv));
+        $this->assertSame([], PlanCatalog::upcoming($adv));
 
         // سهمیه‌ی پیامک با معنای دقیقِ «بی‌محدودیت»
         $this->assertContains('پیامکِ یادآوریِ شارژ: ۱ بار در ماه', PlanCatalog::capabilities($basic));

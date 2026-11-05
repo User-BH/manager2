@@ -85,6 +85,17 @@ final class BackupManifest
         'incident_units',
         'incident_attachments',
         'operation_events',
+        // اسنادِ مجتمع (۱۴/۷)
+        'meeting_minutes',
+        'meeting_minute_units',
+        'meeting_minute_signers',
+        'meeting_minute_versions',
+        'meeting_minute_confirmations',
+        'contracts',
+        'contract_parties',
+        'contract_versions',
+        'contract_notices',
+        'document_attachments',
         'discounts',
         'announcements',
         'announcement_reads',
@@ -186,6 +197,7 @@ final class BackupManifest
         'avatars' => 'تصویرِ پروفایلِ حساب‌ها',
         'tickets' => 'تصویرِ پیوستِ تیکت‌های پشتیبانی (۱۴/۴)',
         'operations' => 'پیوستِ سرویس‌ها، گزارش‌های مشکل و حوادث (۱۴/۶)',
+        'records' => 'فایل و پیوستِ صورت‌جلسات و قراردادها (۱۴/۷)',
     ];
 
     /**
@@ -222,6 +234,9 @@ final class BackupManifest
         'periodic_services.attachment_path' => 'operations',
         'operation_reports.attachment_path' => 'operations',
         'incident_attachments.attachment_path' => 'operations',
+        'meeting_minute_versions.file_path' => 'records',
+        'contract_versions.file_path' => 'records',
+        'document_attachments.attachment_path' => 'records',
         'generated_documents.path' => 'documents',
         'backups.path' => 'backups',
     ];

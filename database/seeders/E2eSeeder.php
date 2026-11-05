@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\ComplexType;
 use App\Enums\OccupancyStatus;
 use App\Enums\PlanTier;
+use App\Enums\ResidentRelation;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
 use App\Models\AssistantMessage;
@@ -23,6 +24,7 @@ use App\Services\Blog\BlogImporter;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 
@@ -82,6 +84,9 @@ class E2eSeeder extends Seeder
     public const ASSISTANT = ['09120000141', '09120000142', '09120000143'];
 
     public const ASSISTANT_COMPLEX = 'مجتمع دستیار سرتاسری';
+
+    /** اسنادِ مجتمع (۱۴/۷): مدیر، مالک و مستأجرِ یک واحد و همسایه، در مجتمعی با پلنِ پیشرفته */
+    public const DOCUMENTS = ['manager' => '09120000151', 'owner' => '09120000152', 'tenant' => '09120000153', 'neighbor' => '09120000154'];
 
     /**
      * QR ِ ورودِ عمومی (مرحلهٔ ۱۰ · فاز ۵) — برای هر موتور یک مجتمعِ جدا با مدیرِ خودش، و یک حسابِ اولیه که
@@ -189,6 +194,53 @@ class E2eSeeder extends Seeder
             $this->inTwoCommunities($phone, 'دستیاری', 'سرتاسری '.($i + 1), $assistant, $aftab);
         }
         AssistantMessage::whereIn('user_id', User::withoutGlobalScopes()->whereIn('phone', self::ASSISTANT)->select('id'))->delete();
+
+        $this->documentsComplex();
+    }
+
+    /** مجتمعِ اسناد (۱۴/۷): هر بار حساب‌ها و واحدها از نو؛ سندها نام‌های یکتا دارند و می‌مانند */
+    private function documentsComplex(): void
+    {
+        $complex = Complex::firstOrCreate(['slug' => 'e2e-documents'], [
+            'name' => 'مجتمع اسناد سرتاسری',
+            'type' => ComplexType::Residential,
+            'address' => 'نشانیِ آزمونِ سرتاسری',
+            'payment_gateway' => 'none',
+        ]);
+        $plan = Plan::where('tier', PlanTier::Advanced->value)->where('is_active', true)->orderBy('id')->first()
+            ?? throw new RuntimeException('پلنِ پیشرفته نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.');
+        Subscription::withoutGlobalScopes()->updateOrCreate(
+            ['complex_id' => $complex->id, 'review_note' => 'اشتراکِ آزمونِ سرتاسری'],
+            ['plan' => SubscriptionPlan::Pro->value, 'plan_id' => $plan->id, 'status' => 'active', 'method' => 'manual', 'amount' => 0,
+                'months' => 12, 'starts_at' => now()->subDay(), 'ends_at' => now()->addYear(), 'paid_at' => now()],
+        );
+
+        $unit = Unit::withoutGlobalScopes()->firstOrCreate(['complex_id' => $complex->id, 'unit_number' => '71'], ['floor' => 1, 'area' => 100]);
+        $neighborUnit = Unit::withoutGlobalScopes()->firstOrCreate(['complex_id' => $complex->id, 'unit_number' => '72'], ['floor' => 1, 'area' => 100]);
+        $this->ready($complex);
+
+        $ledger = app(MembershipLedger::class);
+        $tenures = app(TenureService::class);
+        foreach ([
+            'manager' => ['اسناد', 'مدیر', UserRole::ComplexAdmin, null, null],
+            'owner' => ['اسناد', 'مالک', UserRole::Owner, $unit, ResidentRelation::Owner],
+            'tenant' => ['اسناد', 'مستأجر', UserRole::Tenant, $unit, ResidentRelation::Tenant],
+            'neighbor' => ['اسناد', 'همسایه', UserRole::Owner, $neighborUnit, ResidentRelation::Owner],
+        ] as $key => [$first, $last, $role, $home, $relation]) {
+            $user = User::withoutGlobalScopes()->firstOrNew(['phone' => self::DOCUMENTS[$key]]);
+            $known = $user->exists;
+            $user->fill(['first_name' => $first, 'last_name' => $last, 'password' => Hash::make('password'), 'role' => $role, 'is_active' => true, 'terms_accepted_at' => now()])->save();
+            if ($known) {
+                continue;
+            }
+            $ledger->start($user, $complex, $role, ComplexMembership::SOURCE_DIRECT);
+            if ($home !== null) {
+                $tenures->open($home, $user, $relation, 100, now()->subYear());
+            }
+        }
+        DB::table('complex_memberships')->where('complex_id', $complex->id)
+            ->where('user_id', User::withoutGlobalScopes()->where('phone', self::DOCUMENTS['manager'])->value('id'))
+            ->update(['is_primary' => true]);
     }
 
     /** مجتمعی با اشتراکِ فعالِ پیشرفته (همان پلنِ پیش‌فرضِ مهاجرتِ ۱۳/۶) و یک هزینه‌ی ماهِ جاری */

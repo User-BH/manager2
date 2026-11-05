@@ -117,6 +117,13 @@ export const queryKeys = {
   },
 
   // ۱۴/۶: عملیاتِ مجتمع
+  documents: {
+    all: () => ['documents'] as const,
+    list: (kind: string, page: number) => ['documents', kind, page] as const,
+    one: (kind: string, id: string) => ['documents', kind, id] as const,
+    options: (kind: string) => ['documents', 'options', kind] as const,
+  },
+
   operations: {
     all: () => ['operations'] as const,
     services: () => ['operations', 'services'] as const,

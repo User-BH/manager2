@@ -14,8 +14,11 @@ use App\Models\Bill;
 use App\Models\ChargeRule;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
+use App\Models\Contract;
+use App\Models\ContractVersion;
 use App\Models\Conversation;
 use App\Models\Discount;
+use App\Models\DocumentAttachment;
 use App\Models\Expense;
 use App\Models\FundEntry;
 use App\Models\GuardShift;
@@ -23,6 +26,8 @@ use App\Models\Incident;
 use App\Models\IncidentAttachment;
 use App\Models\Income;
 use App\Models\ManagerTransfer;
+use App\Models\MeetingMinute;
+use App\Models\MeetingMinuteVersion;
 use App\Models\Message;
 use App\Models\MessageReport;
 use App\Models\OperationReport;
@@ -158,6 +163,21 @@ class TenantIsolationTest extends TestCase
             'incident' => $incident = tap(new Incident, fn (Incident $i) => $i->forceFill([
                 'complex_id' => $complex->id, 'reporter_id' => $resident->id, 'title' => 'حادثه', 'category' => 'other', 'description' => 'شرح', 'occurred_on' => '2031-01-01',
                 'severity' => 'normal', 'status' => 'registered', 'visibility' => 'managers',
+            ])->save()),
+            // اسنادِ مجتمع (۱۴/۷) — با فایلِ واقعی و همه برای اعضا باز، تا مسیرِ خودی پاسخ بدهد
+            'minute' => $minute = tap(new MeetingMinute, fn (MeetingMinute $m) => $m->forceFill([
+                'complex_id' => $complex->id, 'title' => 'جلسه', 'held_on' => '2031-01-01', 'status' => 'published', 'visibility' => 'all',
+            ])->save()),
+            'minute_version' => MeetingMinuteVersion::create(['meeting_minute_id' => $minute->id, 'number' => 1, 'title' => 'جلسه', 'held_on' => '2031-01-01', 'body' => 'متن', 'file_path' => "operations/{$slug}.jpg", 'file_name' => 'x.jpg']),
+            'minute_attachment' => tap(new DocumentAttachment, fn (DocumentAttachment $a) => $a->forceFill([
+                'complex_id' => $complex->id, 'subject_type' => 'minute', 'subject_id' => $minute->id, 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg',
+            ])->save()),
+            'contract' => $contract = tap(new Contract, fn (Contract $c) => $c->forceFill([
+                'complex_id' => $complex->id, 'title' => 'قرارداد', 'category' => 'other', 'starts_on' => '2031-01-01', 'status' => 'active', 'visibility' => 'full',
+            ])->save()),
+            'contract_version' => ContractVersion::create(['contract_id' => $contract->id, 'number' => 1, 'file_path' => "operations/{$slug}.jpg", 'file_name' => 'x.jpg']),
+            'contract_attachment' => tap(new DocumentAttachment, fn (DocumentAttachment $a) => $a->forceFill([
+                'complex_id' => $complex->id, 'subject_type' => 'contract', 'subject_id' => $contract->id, 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg',
             ])->save()),
             'attachment' => IncidentAttachment::create(['incident_id' => $incident->id, 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg']),
             // مخاطبِ غیرِ عضوِ دفترچه‌ی تلفن (۱۴/۵)
@@ -347,6 +367,21 @@ class TenantIsolationTest extends TestCase
             'پیوستِ گزارشِ مجتمعِ دیگر' => ['GET', 'operation-reports/%d/attachment', 'operation_report', []],
             'پاسخ به گزارشِ مجتمعِ دیگر' => ['POST', 'operation-reports/%d/respond', 'operation_report', ['status' => 'resolved']],
             'رسیدگی به حادثه‌ی مجتمعِ دیگر' => ['PATCH', 'incidents/%d', 'incident', ['status' => 'resolved']],
+            // ۱۴/۷: اسنادِ مجتمعِ دیگر
+            'صورت‌جلسه‌ی مجتمعِ دیگر' => ['GET', 'meeting-minutes/%d', 'minute', []],
+            'فایلِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['GET', 'meeting-minutes/%d/versions/1/file', 'minute', []],
+            'پیوستِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['GET', 'meeting-minutes/%d/attachments/%d', 'minute+minute_attachment', []],
+            'ویرایشِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d', 'minute', ['title' => 'حمله', 'held_on' => '2031-01-01', 'body' => 'متنِ حمله', 'visibility' => 'all', 'change_note' => 'حمله']],
+            'انتشارِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d/publish', 'minute', []],
+            'بایگانیِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d/archive', 'minute', []],
+            'افزودنِ پیوست به صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d/attachments', 'minute', []],
+            'پنهان‌کردنِ پیوستِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d/attachments/%d/hide', 'minute+minute_attachment', []],
+            'قراردادِ مجتمعِ دیگر' => ['GET', 'contracts/%d', 'contract', []],
+            'فایلِ قراردادِ مجتمعِ دیگر' => ['GET', 'contracts/%d/versions/1/file', 'contract', []],
+            'پیوستِ قراردادِ مجتمعِ دیگر' => ['GET', 'contracts/%d/attachments/%d', 'contract+contract_attachment', []],
+            'ویرایشِ قراردادِ مجتمعِ دیگر' => ['POST', 'contracts/%d', 'contract', ['title' => 'حمله', 'category' => 'other', 'starts_on' => '2031-01-01', 'visibility' => 'full']],
+            'وضعیتِ قراردادِ مجتمعِ دیگر' => ['POST', 'contracts/%d/status', 'contract', ['status' => 'ended']],
+            'پنهان‌کردنِ پیوستِ قراردادِ مجتمعِ دیگر' => ['POST', 'contracts/%d/attachments/%d/hide', 'contract+contract_attachment', []],
             'پنهان‌کردنِ پیوستِ حادثه‌ی مجتمعِ دیگر' => ['POST', 'incidents/%d/attachments/%d/hide', 'incident+attachment', []],
             // ۱۴/۵: مخاطبِ دفترچه‌ی تلفنِ مجتمعِ دیگر
             'ویرایشِ مخاطبِ مجتمعِ دیگر' => ['PUT', 'phone-book/contacts/%d', 'phone_book_contact', ['category' => 'other', 'name' => 'حمله', 'phone' => '02100000000']],

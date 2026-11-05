@@ -11,6 +11,7 @@ import { alertError, promptText, toastSuccess } from '@/shared/lib/alert'
 import { formatMoney } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
+import { HistoryCard } from '@/shared/ui/DocumentUi'
 import { Badge, FilePicker, type Option } from './operationsParts'
 
 interface IncidentDetail {
@@ -313,21 +314,7 @@ export function IncidentDetailPage() {
             </Card>
           )}
 
-          <Card title="تاریخچه">
-            <ol
-              className="flex flex-col gap-2 text-small"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              {data.history.map((row, index) => (
-                <li key={`${row.at}-${index}`}>
-                  <strong style={{ color: 'var(--text-primary)' }}>{row.summary}</strong>
-                  {' · '}
-                  {[row.at, row.actor].filter(Boolean).join(' · ')}
-                  {row.note && <p className="mt-0.5">{row.note}</p>}
-                </li>
-              ))}
-            </ol>
-          </Card>
+          <HistoryCard rows={data.history} />
         </>
       )}
     </div>

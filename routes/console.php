@@ -31,6 +31,9 @@ Schedule::command('reminders:dispatch')->everyMinute()->withoutOverlapping();
 // اعلانِ سرویس‌های دوره‌ایِ امروز (۱۴/۶) — یکتا برای هر سرویس و روز؛ اجرای دوباره تکرار نمی‌سازد
 Schedule::command('services:notify-today')->dailyAt('07:00');
 
+// هشدارِ پایانِ قرارداد (۱۴/۷) — یکتا برای هر قرارداد، تاریخِ پایان و آستانه
+Schedule::command('contracts:notify-ending')->dailyAt('07:15');
+
 Schedule::command('assistant:prune')->dailyAt('04:10');
 
 // اشتراک‌های سررسیدشده را منقضی و تراکنش‌های آنلاینِ رهاشده را می‌بندد

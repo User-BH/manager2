@@ -30,6 +30,7 @@ export interface DashboardRoute {
 }
 
 const CalendarPage = page(() => import('@/features/calendar/CalendarPage'), 'CalendarPage')
+const documents = () => import('@/features/documents/pages')
 
 /** مشترکِ هر سه: هر عضوِ واردشده — مدیر و ادمینِ کل هم واحدِ شخصی و کیف دارند. */
 export const SHARED_ROUTES: DashboardRoute[] = [
@@ -80,6 +81,11 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/incidents/:id',
     page: page(() => import('@/features/operations/IncidentDetailPage'), 'IncidentDetailPage'),
   },
+  // ۱۴/۷: اسنادِ مجتمع برای هر عضو
+  { path: '/minutes', page: page(documents, 'MinutesPage') },
+  { path: '/minutes/:id', page: page(documents, 'MinuteDetailPage') },
+  { path: '/contracts', page: page(documents, 'ContractsPage') },
+  { path: '/contracts/:id', page: page(documents, 'ContractDetailPage') },
   // ۱۴/۵: دفترچه‌ی تلفن برای هر عضو و مدیرانِ مجتمع برای ساکن
   {
     path: '/phone-book',

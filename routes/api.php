@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\CommunityCalendarController;
 use App\Http\Controllers\Api\CommunityFinanceController;
 use App\Http\Controllers\Api\CommunityManagersController;
 use App\Http\Controllers\Api\ComplexInformationController;
+use App\Http\Controllers\Api\ContractController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DiscountController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Api\JoinLinkController;
 use App\Http\Controllers\Api\JoinRequestController;
 use App\Http\Controllers\Api\ManagerController;
 use App\Http\Controllers\Api\ManagerTransferController;
+use App\Http\Controllers\Api\MeetingMinuteController;
 use App\Http\Controllers\Api\MessageActionController;
 use App\Http\Controllers\Api\MessageReportController;
 use App\Http\Controllers\Api\MessengerController;
@@ -567,6 +569,32 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
         ->whereNumber(['incident', 'attachment'])->name('incidents.attachments.show');
     Route::get('community-calendar', [CommunityCalendarController::class, 'index'])->name('community-calendar.index');
 
+    /*
+     * ۱۴/۷: اسنادِ مجتمع برای هر عضو — آنچه هر کس می‌بیند در خودِ کوئریِ `DocumentDesk` است و هر دانلود از همان می‌گذرد. دیدن با پایانِ
+     * پلن هم باز می‌ماند؛ نوشتن `entitled` است.
+     */
+    Route::get('meeting-minutes', [MeetingMinuteController::class, 'index'])->name('meeting-minutes.index');
+    Route::get('meeting-minutes/{minute}', [MeetingMinuteController::class, 'show'])->whereNumber('minute')->name('meeting-minutes.show');
+    Route::get('meeting-minutes/{minute}/versions/{number}/file', [MeetingMinuteController::class, 'versionFile'])->whereNumber(['minute', 'number'])->name('meeting-minutes.versions.file');
+    Route::get('meeting-minutes/{minute}/attachments/{attachment}', [MeetingMinuteController::class, 'attachment'])->whereNumber(['minute', 'attachment'])->name('meeting-minutes.attachments.show');
+    Route::post('meeting-minutes/{minute}/confirmation-code', [MeetingMinuteController::class, 'confirmationCode'])
+        ->whereNumber('minute')->middleware(['entitled:meeting_minutes', 'throttle:otp-request'])->name('meeting-minutes.confirmation-code');
+    Route::post('meeting-minutes/{minute}/confirm', [MeetingMinuteController::class, 'confirm'])
+        ->whereNumber('minute')->middleware(['entitled:meeting_minutes', 'throttle:otp-verify'])->name('meeting-minutes.confirm');
+    Route::get('contracts', [ContractController::class, 'index'])->name('contracts.index');
+    Route::get('contracts/{contract}', [ContractController::class, 'show'])->whereNumber('contract')->name('contracts.show');
+    Route::get('contracts/{contract}/versions/{number}/file', [ContractController::class, 'versionFile'])->whereNumber(['contract', 'number'])->name('contracts.versions.file');
+    Route::get('contracts/{contract}/attachments/{attachment}', [ContractController::class, 'attachment'])->whereNumber(['contract', 'attachment'])->name('contracts.attachments.show');
+    // قراردادِ خصوصی با طرفین؛ روی قراردادِ عادی مدیر. بقیه در کنترلر همان «نیست»
+    Route::middleware('entitled:contracts')->group(function () {
+        Route::get('contracts/private-options', [ContractController::class, 'privateOptions'])->middleware('role:owner,tenant')->name('contracts.private-options');
+        Route::post('contracts/private', [ContractController::class, 'storePrivate'])->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('contracts.private.store');
+        Route::post('contracts/{contract}/versions', [ContractController::class, 'addVersion'])->whereNumber('contract')->middleware('throttle:service-requests')->name('contracts.versions.store');
+        Route::post('contracts/{contract}/status', [ContractController::class, 'status'])->whereNumber('contract')->name('contracts.status');
+        Route::post('contracts/{contract}/attachments', [ContractController::class, 'addAttachment'])->whereNumber('contract')->middleware('throttle:service-requests')->name('contracts.attachments.store');
+        Route::post('contracts/{contract}/attachments/{attachment}/hide', [ContractController::class, 'hideAttachment'])->whereNumber(['contract', 'attachment'])->name('contracts.attachments.hide');
+    });
+
     // ۱۴/۵: دفترچه‌ی تلفنِ همین مجتمع برای هر عضو (آنچه هر بیننده می‌بیند در `PhoneBook`) و مدیران برای ساکن، فقط‌خواندنی
     Route::get('phone-book', [PhoneBookController::class, 'index'])->name('phone-book.index');
     Route::get('community-managers', [CommunityManagersController::class, 'index'])
@@ -697,6 +725,22 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
             Route::patch('incidents/{incident}', [IncidentController::class, 'update'])->name('incidents.update');
             Route::post('incidents/{incident}/attachments/{attachment}/hide', [IncidentController::class, 'hideAttachment'])
                 ->whereNumber('attachment')->name('incidents.attachments.hide');
+        });
+
+        // ۱۴/۷: نوشتنِ اسناد با مجوزِ جدا و پلنِ پیشرفته
+        Route::middleware(['manager:documents', 'entitled:meeting_minutes'])->group(function () {
+            Route::get('meeting-minutes/options', [MeetingMinuteController::class, 'options'])->name('meeting-minutes.options');
+            Route::post('meeting-minutes', [MeetingMinuteController::class, 'store'])->name('meeting-minutes.store');
+            Route::post('meeting-minutes/{minute}', [MeetingMinuteController::class, 'update'])->whereNumber('minute')->name('meeting-minutes.update');
+            Route::post('meeting-minutes/{minute}/publish', [MeetingMinuteController::class, 'publish'])->whereNumber('minute')->name('meeting-minutes.publish');
+            Route::post('meeting-minutes/{minute}/archive', [MeetingMinuteController::class, 'archive'])->whereNumber('minute')->name('meeting-minutes.archive');
+            Route::post('meeting-minutes/{minute}/attachments', [MeetingMinuteController::class, 'addAttachment'])->whereNumber('minute')->name('meeting-minutes.attachments.store');
+            Route::post('meeting-minutes/{minute}/attachments/{attachment}/hide', [MeetingMinuteController::class, 'hideAttachment'])->whereNumber(['minute', 'attachment'])->name('meeting-minutes.attachments.hide');
+        });
+        Route::middleware(['manager:documents', 'entitled:contracts'])->group(function () {
+            Route::get('contracts/options', [ContractController::class, 'options'])->name('contracts.options');
+            Route::post('contracts', [ContractController::class, 'store'])->name('contracts.store');
+            Route::post('contracts/{contract}', [ContractController::class, 'update'])->whereNumber('contract')->name('contracts.update');
         });
 
         // ۱۴/۵: نوشتنِ مخاطبانِ غیرِ عضو با «مدیریتِ ساکنان»؛ تاریخی با «مشاهده‌ی ساکنان»؛ نمایشِ شماره‌ی ساکنان با مدیرِ اصلی

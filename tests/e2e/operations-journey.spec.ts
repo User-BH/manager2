@@ -135,4 +135,7 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
 
   await tenant.goto('/incidents')
   await expect(tenant.getByRole('link', { name: new RegExp(incident) })).toContainText('حل‌شده')
+
+  // داشبوردِ باز تا پایانِ اجرا درخواست می‌زند و به سرورِ تک‌نخی‌ِ آزمون و سفرهای بعدی فشار می‌آورد
+  await Promise.all([manager, tenant].map((page) => page.context().close()))
 })

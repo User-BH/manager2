@@ -5,11 +5,14 @@ namespace App\Services\Backup;
 use App\Models\Backup;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
+use App\Models\Contract;
+use App\Models\DocumentAttachment;
 use App\Models\Expense;
 use App\Models\FundEntry;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\Income;
+use App\Models\MeetingMinute;
 use App\Models\OperationEvent;
 use App\Models\OperationReport;
 use App\Models\PeriodicService;
@@ -97,6 +100,8 @@ class BackupBuilder
      */
     private function complexSnapshot(Complex $complex): array
     {
+        $private = Contract::query()->where('complex_id', $complex->id)->where('is_private', true)->select('id');
+
         return [
             'meta' => ['generated_at' => now()->toIso8601String(), 'complex_id' => $complex->id],
             'complex' => $complex->toArray(),
@@ -119,7 +124,13 @@ class BackupBuilder
             'guard_shifts' => GuardShift::query()->where('complex_id', $complex->id)->get()->toArray(),
             'incidents' => Incident::query()->where('complex_id', $complex->id)->with(['attachments', 'visibleUnits:units.id'])->get()->toArray(),
             'operation_reports' => OperationReport::query()->where('complex_id', $complex->id)->get()->toArray(),
-            'operation_events' => OperationEvent::query()->where('complex_id', $complex->id)->get()->toArray(),
+            // ⚠️ قراردادِ خصوصیِ مالک و مستأجر (واحد ۸۶) در پشتیبانِ مدیر نمی‌رود: نه ردیف، نه طرف‌ها، نه پیوست و نه تاریخچه
+            'operation_events' => OperationEvent::query()->where('complex_id', $complex->id)
+                ->whereNot(fn ($q) => $q->where('subject_type', 'contract')->whereIn('subject_id', $private))->get()->toArray(),
+            'meeting_minutes' => MeetingMinute::query()->where('complex_id', $complex->id)->with(['versions.confirmations', 'signers', 'visibleUnits:units.id'])->get()->toArray(),
+            'contracts' => Contract::query()->where('complex_id', $complex->id)->where('is_private', false)->with(['versions', 'parties'])->get()->toArray(),
+            'document_attachments' => DocumentAttachment::query()->where('complex_id', $complex->id)
+                ->whereNot(fn ($q) => $q->where('subject_type', DocumentAttachment::CONTRACT)->whereIn('subject_id', $private))->get()->toArray(),
             'bills' => $complex->bills()->get()->toArray(),
             'payments' => $complex->payments()->get()->toArray(),
             'announcements' => $complex->announcements()->get()->toArray(),

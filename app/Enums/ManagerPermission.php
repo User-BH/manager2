@@ -26,6 +26,7 @@ enum ManagerPermission: string
     case Messenger = 'messenger';
     case ServiceRequests = 'service_requests';
     case Operations = 'operations';
+    case Documents = 'documents';
 
     public function label(): string
     {
@@ -42,6 +43,7 @@ enum ManagerPermission: string
             self::Messenger => 'دسترسیِ مدیریتی به پیام‌رسانِ گروه',
             self::ServiceRequests => 'پیگیریِ درخواست‌ها',
             self::Operations => 'مدیریتِ سرویس‌های دوره‌ای، نگهبانی و حوادث',
+            self::Documents => 'مدیریتِ صورت‌جلسات و قراردادها',
         };
     }
 

@@ -3,8 +3,9 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
-import { Loader2, Paperclip, Phone, Send, X } from 'lucide-react'
+import { Loader2, Phone, Send } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
+import { FilePicker, ToneBadge as Badge } from '@/shared/ui/DocumentUi'
 import { Modal } from '@/shared/ui/Modal'
 import { TextAreaField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
@@ -13,7 +14,8 @@ import { api } from '@/shared/lib/api'
 import { alertError, promptText, toastSuccess } from '@/shared/lib/alert'
 import { isoOf, todayInTehran } from '@/shared/lib/jalali'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { ATTACHMENT_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
+
+export { Badge, FilePicker }
 
 export interface Option {
   value: string | number
@@ -24,27 +26,6 @@ export interface Option {
 export const today = () => {
   const { jy, jm, jd } = todayInTehran()
   return isoOf(jy, jm, jd)
-}
-
-const TONES: Record<string, string> = {
-  sky: 'info',
-  amber: 'warning',
-  emerald: 'success',
-  rose: 'danger',
-  slate: 'neutral',
-}
-
-/** نشانِ وضعیت؛ نامِ رنگ از سرور و همان توکن‌های `--tone-*` */
-export function Badge({ label, color = 'slate' }: { label: string; color?: string }) {
-  const tone = TONES[color] ?? 'neutral'
-  return (
-    <span
-      className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-tiny font-semibold"
-      style={{ backgroundColor: `var(--tone-${tone}-bg)`, color: `var(--tone-${tone}-fg)` }}
-    >
-      {label}
-    </span>
-  )
 }
 
 /** تماس با لمس، هرگز خودکار */
@@ -59,57 +40,6 @@ export function PhoneLink({ phone }: { phone: string }) {
       <Phone size={12} />
       {phone}
     </a>
-  )
-}
-
-/** پیوستِ اختیاری: تصویر یا PDF؛ همان قاعده‌ی سرور */
-export function FilePicker({
-  file,
-  onChange,
-  label = 'افزودنِ پیوست (اختیاری)',
-}: {
-  file: File | null
-  onChange: (file: File | null) => void
-  label?: string
-}) {
-  const [problem, setProblem] = useState<string | null>(null)
-
-  function pick(next: File | null) {
-    const issue = next ? uploadProblem(next, ATTACHMENT_EXTENSIONS) : null
-    setProblem(issue)
-    if (!issue) onChange(next)
-  }
-
-  return (
-    <div className="flex flex-col gap-1 text-small">
-      {file ? (
-        <span
-          className="flex items-center gap-2 rounded-lg px-3 py-2"
-          style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
-        >
-          <Paperclip size={13} />
-          <span className="flex-1 truncate">{file.name}</span>
-          <button type="button" onClick={() => pick(null)} aria-label="حذف پیوست">
-            <X size={14} />
-          </button>
-        </span>
-      ) : (
-        <label
-          className="flex cursor-pointer items-center gap-1.5"
-          style={{ color: 'var(--color-brand-500)' }}
-        >
-          <Paperclip size={14} />
-          {label}
-          <input
-            type="file"
-            accept={acceptFor(ATTACHMENT_EXTENSIONS)}
-            className="hidden"
-            onChange={(e) => pick(e.target.files?.[0] ?? null)}
-          />
-        </label>
-      )}
-      {problem && <span style={{ color: 'var(--color-danger)' }}>{problem}</span>}
-    </div>
   )
 }
 

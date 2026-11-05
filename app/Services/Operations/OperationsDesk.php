@@ -63,17 +63,17 @@ final class OperationsDesk
             ])->values()->all();
     }
 
-    /** @return Collection<int, User> مدیرانی که باید خبردار شوند */
-    public function managers(Complex $complex): Collection
+    /** @return Collection<int, User> مدیرانی که باید خبردار شوند: مدیرِ اصلی و مدیرِ فرعیِ دارای همان مجوز */
+    public function managers(Complex $complex, ManagerPermission $permission = ManagerPermission::Operations): Collection
     {
         return ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->where('users.is_active', true)->get()
-            ->filter(function (User $m): bool {
+            ->filter(function (User $m) use ($permission): bool {
                 if ($m->getAttribute('membership_is_primary')) {
                     return true;
                 }
                 $stored = json_decode((string) $m->getAttribute('membership_permissions'), true);
 
-                return is_array($stored) && in_array(ManagerPermission::Operations->value, $stored, true);
+                return is_array($stored) && in_array($permission->value, $stored, true);
             })->values();
     }
 
