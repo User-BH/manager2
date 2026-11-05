@@ -120,6 +120,7 @@ export const queryKeys = {
   operations: {
     all: () => ['operations'] as const,
     services: () => ['operations', 'services'] as const,
+    serviceDetails: (id: number) => ['operations', 'service-details', id] as const,
     guards: () => ['operations', 'guards'] as const,
     reports: (params: { type: string; page: number }) => ['operations', 'reports', params] as const,
     incidents: (params: { status: string; page: number }) =>

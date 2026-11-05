@@ -168,8 +168,8 @@ class PeriodicServiceController extends Controller
     {
         $this->requireComplex();
 
-        return response()->json(['data' => Expense::query()->latest('id')->limit(100)->get(['id', 'title', 'amount'])
-            ->map(fn (Expense $e) => ['id' => $e->id, 'title' => $e->title, 'amount' => (float) $e->amount])->values()]);
+        return response()->json(['data' => Expense::query()->latest('id')->limit(100)->get(['id', 'title', 'amount', 'periodic_service_id'])
+            ->map(fn (Expense $e) => ['id' => $e->id, 'title' => $e->title, 'amount' => (float) $e->amount, 'serviceId' => $e->getAttribute('periodic_service_id')])->values()]);
     }
 
     public function attachment(PeriodicService $service): Response

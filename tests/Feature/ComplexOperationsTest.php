@@ -153,6 +153,10 @@ class ComplexOperationsTest extends TestCase
         $this->assertEquals(700000, $this->as($this->primary)->getJson('/api/v1/services')->json('data.0.expensesTotal'));
         $this->assertSame(700000.0, (float) $this->as($this->primary)->getJson("/api/v1/finance?period={$period}")->json('expenseTotal'), 'پیوند هزینه را دوبار نشمرد.');
 
+        // فرمِ پیوند می‌داند هزینه به کدام سرویس وصل است؛ جزئیات همان را نشان می‌دهد
+        $this->assertSame($id, $this->as($this->primary)->getJson('/api/v1/services/expense-options')->json('data.0.serviceId'));
+        $this->assertSame([$expense->id], array_column($this->as($this->primary)->getJson("/api/v1/services/{$id}/details")->json('expenses'), 'id'));
+
         $foreign = Expense::factory()->create(['complex_id' => Complex::factory()->create()->id]);
         $this->as($this->primary)->postJson("/api/v1/services/{$id}/expense", ['expense_id' => $foreign->id])->assertStatus(422);
     }

@@ -264,12 +264,110 @@ function PlanForm({
   )
 }
 
+const shiftSchema = z.object({
+  date: z.string().min(1, 'تاریخ را انتخاب کنید'),
+  start_time: z.string().min(1, 'ساعت را انتخاب کنید'),
+  end_time: z.string().min(1, 'ساعت را انتخاب کنید'),
+  post: z.string().max(120).optional(),
+  note: z.string().max(255).optional(),
+})
+
+type ShiftValues = z.infer<typeof shiftSchema>
+
+/** تغییرِ یک شیفت: تداخل را سرور رد می‌کند و مقدارِ پیشین در تاریخچه می‌ماند. پایانِ پیش از شروع یعنی شیفتِ شب. */
+function ShiftForm({
+  shift,
+  onClose,
+  onSaved,
+}: {
+  shift: Shift
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const {
+    register,
+    control,
+    setValue,
+    setError,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ShiftValues>({
+    resolver: zodResolver(shiftSchema),
+    defaultValues: {
+      date: shift.date,
+      start_time: shift.startTime,
+      end_time: shift.endTime,
+      post: shift.post ?? '',
+      note: shift.note ?? '',
+    },
+  })
+  const date = useWatch({ control, name: 'date' })
+
+  async function onSubmit(values: ShiftValues) {
+    try {
+      const res = await api<{ message: string }>(`/guard-shifts/${shift.id}`, {
+        method: 'PUT',
+        body: { ...values, post: values.post || null, note: values.note || null },
+      })
+      toastSuccess(res.message)
+      onSaved()
+    } catch (error) {
+      if (error instanceof ApiError && Object.keys(error.errors).length > 0) {
+        for (const [field, messages] of Object.entries(error.errors)) {
+          setError(field as keyof ShiftValues, { message: messages[0] })
+        }
+        return
+      }
+      alertError(error, 'تغییرِ شیفت ممکن نشد.')
+    }
+  }
+
+  return (
+    <Modal open title={`تغییرِ شیفتِ ${shift.guardName}`} onClose={onClose}>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
+        <JalaliDatePicker
+          label="تاریخ"
+          value={date}
+          onChange={(iso) => setValue('date', iso, { shouldValidate: true })}
+          error={errors.date?.message}
+        />
+        <TextField
+          label="ساعتِ شروع"
+          type="time"
+          dir="ltr"
+          error={errors.start_time?.message}
+          {...register('start_time')}
+        />
+        <TextField
+          label="ساعتِ پایان"
+          type="time"
+          dir="ltr"
+          error={errors.end_time?.message}
+          {...register('end_time')}
+        />
+        <TextField label="پست (اختیاری)" error={errors.post?.message} {...register('post')} />
+        <TextField label="توضیح (اختیاری)" error={errors.note?.message} {...register('note')} />
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="mt-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-body font-bold text-white disabled:opacity-60"
+          style={{ backgroundColor: 'var(--color-brand-500)' }}
+        >
+          {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+          ذخیره‌ی تغییر
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
 /** نگهبانی (۱۴/۶؛ سندِ مدیر ۱۹، سندِ واحد ۶۶–۷۰). شیفتِ لغوشده برای ساکن نمی‌آید؛ ثبتِ گزارش حقِ تغییرِ شیفت نمی‌دهد. */
 export function GuardsPage() {
   useDocumentTitle('نگهبانی')
   const client = useQueryClient()
   const [form, setForm] = useState<{ guard: Guard | null } | null>(null)
   const [planning, setPlanning] = useState<Guard | null>(null)
+  const [editingShift, setEditingShift] = useState<Shift | null>(null)
   const [reporting, setReporting] = useState(false)
 
   const { data, error, isLoading, refetch } = useQuery({
@@ -448,15 +546,26 @@ export function GuardsPage() {
                       <Badge label="لغوشده" color="rose" />
                     ) : (
                       data.can.manage && (
-                        <button
-                          type="button"
-                          aria-label={`لغو شیفت ${shift.guardName} ${shift.dateLabel}`}
-                          onClick={() => void cancel(shift)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg"
-                          style={{ color: 'var(--color-danger)' }}
-                        >
-                          <X size={14} />
-                        </button>
+                        <span className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            aria-label={`تغییر شیفت ${shift.guardName} ${shift.dateLabel}`}
+                            onClick={() => setEditingShift(shift)}
+                            className="flex h-7 w-7 items-center justify-center rounded-lg"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`لغو شیفت ${shift.guardName} ${shift.dateLabel}`}
+                            onClick={() => void cancel(shift)}
+                            className="flex h-7 w-7 items-center justify-center rounded-lg"
+                            style={{ color: 'var(--color-danger)' }}
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
                       )
                     )}
                   </li>
@@ -481,6 +590,17 @@ export function GuardsPage() {
       )}
       {planning && (
         <PlanForm guard={planning} onClose={() => setPlanning(null)} onSaved={refresh} />
+      )}
+      {editingShift && (
+        <ShiftForm
+          key={editingShift.id}
+          shift={editingShift}
+          onClose={() => setEditingShift(null)}
+          onSaved={() => {
+            setEditingShift(null)
+            refresh()
+          }}
+        />
       )}
       {reporting && (
         <ReportModal

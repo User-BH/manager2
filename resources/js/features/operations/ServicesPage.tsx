@@ -24,6 +24,7 @@ import { formatMoney } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
 import { Badge, FilePicker, PhoneLink, ReportModal, ReportsCard, today } from './operationsParts'
+import { ServiceDetailsModal } from './ServiceDetailsModal'
 
 interface Service {
   id: number
@@ -275,6 +276,7 @@ export function ServicesPage() {
   const client = useQueryClient()
   const [form, setForm] = useState<{ service: Service | null } | null>(null)
   const [reporting, setReporting] = useState<Service | null>(null)
+  const [details, setDetails] = useState<Service | null>(null)
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.operations.services(),
@@ -427,6 +429,15 @@ export function ServicesPage() {
                   <Pencil size={12} />
                   ویرایش
                 </button>
+                <button
+                  type="button"
+                  aria-label={`جزئیات ${service.title}`}
+                  onClick={() => setDetails(service)}
+                  className="rounded-lg border px-2.5 py-1 font-semibold"
+                  style={{ borderColor: 'var(--border-default)' }}
+                >
+                  جزئیات
+                </button>
                 {(['active', 'paused', 'ended'] as const)
                   .filter((status) => status !== service.status)
                   .map((status) => (
@@ -463,6 +474,14 @@ export function ServicesPage() {
             setForm(null)
             refresh()
           }}
+        />
+      )}
+      {details && data && (
+        <ServiceDetailsModal
+          serviceId={details.id}
+          title={details.title}
+          currency={data.currency}
+          onClose={() => setDetails(null)}
         />
       )}
       {reporting && (

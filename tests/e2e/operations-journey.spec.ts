@@ -74,6 +74,14 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await expect(manager.getByRole('dialog')).toBeHidden()
   await expect(manager.getByText(guard).nth(1)).toBeVisible()
 
+  // ── مدیر: تغییرِ شیفت ──
+  await manager.getByRole('button', { name: new RegExp(`تغییر شیفت ${guard}`) }).click()
+  const shiftForm = manager.getByRole('dialog')
+  await shiftForm.getByLabel('ساعتِ پایان').fill('21:30')
+  await shiftForm.getByRole('button', { name: 'ذخیره‌ی تغییر' }).click()
+  await expect(shiftForm).toBeHidden()
+  await expect(manager.getByText(/تا 21:30/).first()).toBeVisible()
+
   // ── ساکن: می‌بیند، امتیاز می‌دهد؛ دکمه‌ی مدیریتی ندارد ──
   const tenant = await signedIn(browser, TENANT)
   await tenant.goto('/services')
@@ -82,6 +90,19 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await tenant.getByRole('button', { name: `امتیاز 5 به ${service}` }).click()
   await tenant.getByRole('button', { name: 'ثبتِ امتیاز' }).click()
   await expect(tenant.getByText('امتیاز شما ثبت شد.')).toBeVisible()
+
+  // ── مدیر: جزئیاتِ سرویس؛ امتیاز، تاریخچه و پیوند به هزینه‌ی ثبت‌شده ──
+  await manager.goto('/services')
+  await manager.getByRole('button', { name: `جزئیات ${service}` }).click()
+  const details = manager.getByRole('dialog')
+  await expect(details.getByRole('list', { name: 'امتیازها' }).getByRole('listitem')).toHaveCount(1)
+  await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('ثبتِ سرویس')
+  await details.getByLabel('هزینه‌ی ثبت‌شده').selectOption({ index: 1 })
+  await details.getByRole('button', { name: 'پیوند به این سرویس' }).click()
+  await expect(
+    details.getByRole('list', { name: 'هزینه‌های پیوندشده' }).getByRole('listitem'),
+  ).toHaveCount(1)
+  await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('پیوند به هزینه')
 
   await tenant.goto('/guards')
   await expect(tenant.getByText(guard).first()).toBeVisible()
