@@ -139,6 +139,10 @@ export const navSections: NavSection[] = [
       { label: 'پیام‌رسان', path: '/messenger', icon: MessageSquare },
       // ۱۴/۵: دفترچه‌ی تلفن برای هر عضو (آنچه هر کس می‌بیند از سرور) و مدیران برای ساکن
       { label: 'دفترچه تلفن', path: '/phone-book', icon: Smartphone },
+      // ۱۴/۶: عملیاتِ مجتمع؛ نوشتن را سرور با «مدیریتِ عملیات» می‌بندد
+      { label: 'سرویس‌های دوره‌ای', path: '/services', icon: Settings2 },
+      { label: 'نگهبانی', path: '/guards', icon: UserCog },
+      { label: 'خسارات و حوادث', path: '/incidents', icon: MessageSquareWarning },
       { label: 'مدیران مجتمع', path: '/community-managers', icon: UserCog, roles: RESIDENTS },
       // برای هر سه نقش: ساکن ثبت می‌کند، مسئول پیگیری، مدیر واگذار
       { label: 'درخواست‌ها', path: '/requests', icon: ClipboardList },

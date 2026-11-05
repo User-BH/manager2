@@ -7,19 +7,27 @@ use App\Enums\ChargeRuleType;
 use App\Enums\ComplexType;
 use App\Enums\ContactCategory;
 use App\Enums\ExpenseCategory;
+use App\Enums\IncidentCategory;
+use App\Enums\IncidentSeverity;
+use App\Enums\IncidentStatus;
 use App\Enums\OccupancyStatus;
 use App\Enums\ResidentRelation;
+use App\Enums\ServiceCategory;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
 use App\Models\Announcement;
 use App\Models\Building;
 use App\Models\ChargeRule;
 use App\Models\Complex;
+use App\Models\ComplexGuard;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
 use App\Models\Expense;
+use App\Models\GuardShift;
+use App\Models\Incident;
 use App\Models\Income;
 use App\Models\Message;
+use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -431,6 +439,21 @@ class PreviewSeeder extends Seeder
             : $this->sample($complex, 'مدیرِ نمونه‌ی '.$spec['name'], UserRole::ComplexAdmin);
 
         $building = Building::create(['complex_id' => $complex->id, 'name' => 'بلوک A', 'floors_count' => 3]);
+
+        // عملیاتِ نمونه (۱۴/۶): سرویسِ ماهانه، نگهبان با شیفتِ فردا و یک حادثه‌ی حل‌نشده
+        (new PeriodicService)->forceFill([
+            'complex_id' => $complex->id, 'title' => 'سرویسِ ماهانه‌ی آسانسور', 'category' => ServiceCategory::Elevator, 'provider_company' => 'شرکتِ نمونه',
+            'contact_phone' => '02100000103', 'repeat' => PeriodicService::MONTHLY, 'start_date' => now()->startOfMonth()->addDays(2)->toDateString(), 'start_time' => '10:00', 'status' => PeriodicService::ACTIVE,
+        ])->save();
+        $guard = (new ComplexGuard)->forceFill(['complex_id' => $complex->id, 'name' => 'نگهبانِ شب', 'phone' => '02100000104', 'title' => 'نگهبان']);
+        $guard->save();
+        (new GuardShift)->forceFill([
+            'complex_id' => $complex->id, 'complex_guard_id' => $guard->id, 'starts_at' => now()->addDay()->setTime(20, 0), 'ends_at' => now()->addDays(2)->setTime(8, 0), 'status' => GuardShift::SCHEDULED,
+        ])->save();
+        (new Incident)->forceFill([
+            'complex_id' => $complex->id, 'title' => 'نشتیِ لوله در پارکینگ', 'category' => IncidentCategory::Water, 'description' => 'نمونه: آب از سقفِ پارکینگ می‌چکد.', 'occurred_on' => now()->toDateString(),
+            'severity' => IncidentSeverity::Normal, 'status' => IncidentStatus::UnderReview, 'visibility' => Incident::ALL,
+        ])->save();
 
         // مخاطبانِ نمونه‌ی دفترچه‌ی تلفن (۱۴/۵)
         foreach ([

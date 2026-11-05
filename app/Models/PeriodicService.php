@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ServiceCategory;
+use App\Models\Concerns\BelongsToComplex;
+use App\Models\Concerns\NeverDeleted;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * سرویسِ دوره‌ای و برنامه‌اش (۱۴/۶؛ سندِ مدیر ۱۸، سندِ واحد ۵۹–۶۵). نمونه‌ها از `ServiceSchedule` محاسبه می‌شوند.
+ *
+ * @property int $id
+ * @property int $complex_id
+ * @property string $title
+ * @property ServiceCategory $category
+ * @property string|null $description
+ * @property string|null $provider_company
+ * @property string|null $contact_name
+ * @property string|null $contact_phone
+ * @property string|null $location
+ * @property string $repeat
+ * @property list<int>|null $weekdays
+ * @property int|null $every_days
+ * @property Carbon $start_date
+ * @property Carbon|null $end_date
+ * @property string $start_time
+ * @property int|null $duration_minutes
+ * @property string $status
+ * @property Carbon|null $ended_at
+ * @property string|null $admin_note
+ * @property string|null $estimated_cost
+ * @property Carbon|null $contract_ends_on
+ * @property string|null $attachment_path
+ * @property string|null $attachment_name
+ */
+class PeriodicService extends Model
+{
+    use BelongsToComplex, NeverDeleted;
+
+    public const ACTIVE = 'active';
+
+    public const PAUSED = 'paused';
+
+    public const ENDED = 'ended';
+
+    public const ONCE = 'once';
+
+    public const WEEKLY = 'weekly';
+
+    public const EVERY_DAYS = 'every_days';
+
+    public const MONTHLY = 'monthly';
+
+    public const REPEATS = [self::ONCE, self::WEEKLY, self::EVERY_DAYS, self::MONTHLY];
+
+    protected $fillable = [
+        'title', 'category', 'description', 'provider_company', 'contact_name', 'contact_phone', 'location', 'repeat', 'weekdays',
+        'every_days', 'start_date', 'end_date', 'start_time', 'duration_minutes', 'admin_note', 'estimated_cost', 'contract_ends_on', 'created_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'category' => ServiceCategory::class,
+            'weekdays' => 'array',
+            'start_date' => 'date',
+            'end_date' => 'date',
+            'contract_ends_on' => 'date',
+            'ended_at' => 'datetime',
+        ];
+    }
+
+    /** @return HasMany<ServiceRating, $this> */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(ServiceRating::class);
+    }
+
+    /** @return HasMany<Expense, $this> */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+}

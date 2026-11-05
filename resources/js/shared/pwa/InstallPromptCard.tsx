@@ -34,6 +34,7 @@ export default function InstallPromptCard({
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       dir="rtl"
       data-testid="install-prompt"
+      data-placement={placement}
       /*
        * `bottom-safe` نداریم، پس فاصله‌ی پایین با `env(safe-area-inset-bottom)`
        * گرفته می‌شود: روی آیفون، نوارِ خانه دقیقاً همین‌جا می‌نشیند.

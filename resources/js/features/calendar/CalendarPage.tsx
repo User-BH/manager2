@@ -42,6 +42,7 @@ import type {
   ReminderScope,
 } from './types'
 import { useEntitlement, UpgradeNotice } from '@/shared/layout/DashboardGuards'
+import { CommunityDayEvents, useCommunityEvents, type CommunityEvent } from './CommunityEvents'
 
 /** «تاریخچه‌ی یادآورها» — همان صفحه، محتوای دیگر (بندِ ۸۸) */
 const REMINDER_HISTORY_PATH = '/calendar/history'
@@ -81,24 +82,21 @@ export function CalendarPage() {
           {history ? 'بازگشت به تقویم' : 'تاریخچه یادآورها'}
         </Link>
       </header>
-      {!entitled ? (
+      {!entitled && (
         <UpgradeNotice
           feature="calendar_reminders"
           label="تقویم و یادآورها"
           canUpgrade={canUpgrade}
         />
-      ) : history ? (
-        <ReminderHistory />
-      ) : (
-        <MonthView />
       )}
+      {history ? entitled && <ReminderHistory /> : <MonthView entitled={entitled} />}
     </div>
   )
 }
 
 /* ─── ماه (بندهای ۷۱ تا ۷۶ و ۹۳ تا ۹۶) ─────────────────────────────────── */
 
-function MonthView() {
+function MonthView({ entitled }: { entitled: boolean }) {
   const [params] = useSearchParams()
   const today = todayInTehran()
   const todayIso = isoOf(today.jy, today.jm, today.jd)
@@ -119,7 +117,10 @@ function MonthView() {
     queryKey: queryKeys.reminders.range(from, to),
     queryFn: ({ signal }) =>
       api<{ data: ReminderOccurrence[] }>(`/reminders?from=${from}&to=${to}`, { signal }),
+    enabled: entitled,
   })
+  // برنامه‌ی مشترکِ مجتمع (۱۴/۶)، جدا از یادآورهای شخصی و برای هر پلن
+  const community = useCommunityEvents(from, to).data?.data ?? []
   const byDay = new Map<string, ReminderOccurrence[]>()
   for (const occurrence of data?.data ?? []) {
     byDay.set(occurrence.date, [...(byDay.get(occurrence.date) ?? []), occurrence])
@@ -241,7 +242,8 @@ function MonthView() {
                 const iso = isoOf(view.jy, view.jm, day)
                 const isToday = iso === todayIso
                 const isSelected = iso === selected
-                const marks = byDay.get(iso)?.length ?? 0
+                const marks =
+                  (byDay.get(iso)?.length ?? 0) + community.filter((e) => e.date === iso).length
                 const past = iso < todayIso
                 return (
                   <button
@@ -294,8 +296,9 @@ function MonthView() {
       <DayPanel
         key={selected}
         iso={selected}
-        canCreate={selected >= todayIso}
+        canCreate={entitled && selected >= todayIso}
         occurrences={byDay.get(selected) ?? []}
+        events={community.filter((e) => e.date === selected)}
       />
     </div>
   )
@@ -335,10 +338,12 @@ function DayPanel({
   iso,
   canCreate,
   occurrences,
+  events,
 }: {
   iso: string
   canCreate: boolean
   occurrences: ReminderOccurrence[]
+  events: CommunityEvent[]
 }) {
   const client = useQueryClient()
   const [panel, setPanel] = useState<Panel>({ mode: 'list' })
@@ -373,6 +378,7 @@ function DayPanel({
 
       {panel.mode === 'list' && (
         <div className="flex flex-col gap-3">
+          <CommunityDayEvents events={events} />
           {occurrences.length === 0 ? (
             <p className="text-body" style={{ color: 'var(--text-tertiary)' }}>
               برای این روز یادآوری ثبت نشده است.

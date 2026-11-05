@@ -17,5 +17,8 @@ describe('نشانِ جریانِ پول', () => {
     expect(readFileSync('resources/css/app.css', 'utf8')).toContain(
       "body:has([data-money-flow]) [data-testid='install-prompt']",
     )
+    expect(readFileSync('resources/css/app.css', 'utf8')).toContain(
+      "body:has(main form, [role='dialog'] form) [data-placement='dashboard']",
+    )
   })
 })

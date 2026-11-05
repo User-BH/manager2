@@ -4,9 +4,15 @@ namespace App\Services\Backup;
 
 use App\Models\Backup;
 use App\Models\Complex;
+use App\Models\ComplexGuard;
 use App\Models\Expense;
 use App\Models\FundEntry;
+use App\Models\GuardShift;
+use App\Models\Incident;
 use App\Models\Income;
+use App\Models\OperationEvent;
+use App\Models\OperationReport;
+use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Support\PrivateFiles;
 use Illuminate\Support\Facades\DB;
@@ -107,6 +113,13 @@ class BackupBuilder
             // ردیف‌های دستیِ صندوق (۱۴/۳) و مخاطبانِ دفترچه‌ی تلفن (۱۴/۵)
             'fund_entries' => FundEntry::query()->where('complex_id', $complex->id)->get()->toArray(),
             'phone_book_contacts' => PhoneBookContact::query()->where('complex_id', $complex->id)->get()->toArray(),
+            // عملیاتِ مجتمع (۱۴/۶)
+            'periodic_services' => PeriodicService::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'complex_guards' => ComplexGuard::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'guard_shifts' => GuardShift::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'incidents' => Incident::query()->where('complex_id', $complex->id)->with(['attachments', 'visibleUnits:units.id'])->get()->toArray(),
+            'operation_reports' => OperationReport::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'operation_events' => OperationEvent::query()->where('complex_id', $complex->id)->get()->toArray(),
             'bills' => $complex->bills()->get()->toArray(),
             'payments' => $complex->payments()->get()->toArray(),
             'announcements' => $complex->announcements()->get()->toArray(),

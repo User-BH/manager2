@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\BillController;
 use App\Http\Controllers\Api\BlogController as PublicBlogController;
 use App\Http\Controllers\Api\ChargeRuleController;
 use App\Http\Controllers\Api\ClientErrorController;
+use App\Http\Controllers\Api\CommunityCalendarController;
 use App\Http\Controllers\Api\CommunityFinanceController;
 use App\Http\Controllers\Api\CommunityManagersController;
 use App\Http\Controllers\Api\ComplexInformationController;
@@ -24,6 +25,8 @@ use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\FundController;
 use App\Http\Controllers\Api\GoodPayerController;
+use App\Http\Controllers\Api\GuardController;
+use App\Http\Controllers\Api\IncidentController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\JoinLinkController;
 use App\Http\Controllers\Api\JoinRequestController;
@@ -34,8 +37,10 @@ use App\Http\Controllers\Api\MessageReportController;
 use App\Http\Controllers\Api\MessengerController;
 use App\Http\Controllers\Api\MyBillController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\OperationReportController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentReviewController;
+use App\Http\Controllers\Api\PeriodicServiceController;
 use App\Http\Controllers\Api\PhoneBookController;
 use App\Http\Controllers\Api\PhoneChangeController;
 use App\Http\Controllers\Api\PresenceController;
@@ -540,6 +545,28 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
     Route::get('support/tickets/{ticket}/messages/{message}/attachment', [SupportTicketController::class, 'attachment'])
         ->whereNumber(['ticket', 'message'])->name('support.tickets.attachment');
 
+    /*
+     * ۱۴/۶: عملیاتِ مجتمع برای هر عضو — آنچه هر کس می‌بیند در کنترلر و `OperationsDesk` است؛ نوشتنِ مدیر پایین‌تر با
+     * `manager:operations`. امتیاز و گزارشِ مشکل فقط برای ساکن.
+     */
+    Route::get('services', [PeriodicServiceController::class, 'index'])->name('services.index');
+    Route::get('services/{service}/attachment', [PeriodicServiceController::class, 'attachment'])->whereNumber('service')->name('services.attachment');
+    Route::post('services/{service}/rate', [PeriodicServiceController::class, 'rate'])
+        ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('services.rate');
+    Route::get('guards', [GuardController::class, 'index'])->name('guards.index');
+    Route::get('operation-reports', [OperationReportController::class, 'index'])->name('operation-reports.index');
+    Route::post('operation-reports', [OperationReportController::class, 'store'])
+        ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('operation-reports.store');
+    Route::get('operation-reports/{report}/attachment', [OperationReportController::class, 'attachment'])->name('operation-reports.attachment');
+    Route::get('incidents', [IncidentController::class, 'index'])->name('incidents.index');
+    Route::post('incidents', [IncidentController::class, 'store'])->middleware('throttle:service-requests')->name('incidents.store');
+    Route::get('incidents/{incident}', [IncidentController::class, 'show'])->whereNumber('incident')->name('incidents.show');
+    Route::post('incidents/{incident}/attachments', [IncidentController::class, 'addAttachment'])
+        ->whereNumber('incident')->middleware('throttle:service-requests')->name('incidents.attachments.store');
+    Route::get('incidents/{incident}/attachments/{attachment}', [IncidentController::class, 'attachment'])
+        ->whereNumber(['incident', 'attachment'])->name('incidents.attachments.show');
+    Route::get('community-calendar', [CommunityCalendarController::class, 'index'])->name('community-calendar.index');
+
     // ۱۴/۵: دفترچه‌ی تلفنِ همین مجتمع برای هر عضو (آنچه هر بیننده می‌بیند در `PhoneBook`) و مدیران برای ساکن، فقط‌خواندنی
     Route::get('phone-book', [PhoneBookController::class, 'index'])->name('phone-book.index');
     Route::get('community-managers', [CommunityManagersController::class, 'index'])
@@ -651,6 +678,26 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
             ->middleware(['reauth', 'entitled:manager_accounts'])->middleware('manager:primary')->name('managers.store');
         Route::delete('managers/{manager}', [ManagerController::class, 'destroy'])
             ->middleware('reauth')->middleware('manager:primary')->name('managers.destroy');
+
+        // ۱۴/۶: مدیریتِ عملیات — هر نوشتنی با مجوزِ جدا و ردی در تاریخچه
+        Route::middleware('manager:operations')->group(function () {
+            Route::get('services/expense-options', [PeriodicServiceController::class, 'expenseOptions'])->name('services.expense-options');
+            Route::post('services', [PeriodicServiceController::class, 'store'])->name('services.store');
+            Route::post('services/{service}', [PeriodicServiceController::class, 'update'])->name('services.update');
+            Route::post('services/{service}/status', [PeriodicServiceController::class, 'status'])->name('services.status');
+            Route::get('services/{service}/details', [PeriodicServiceController::class, 'details'])->name('services.details');
+            Route::post('services/{service}/expense', [PeriodicServiceController::class, 'linkExpense'])->name('services.expense');
+            Route::post('guards', [GuardController::class, 'store'])->name('guards.store');
+            Route::put('guards/{guard}', [GuardController::class, 'update'])->name('guards.update');
+            Route::post('guards/{guard}/active', [GuardController::class, 'active'])->name('guards.active');
+            Route::post('guards/{guard}/shifts', [GuardController::class, 'plan'])->name('guards.shifts.plan');
+            Route::put('guard-shifts/{shift}', [GuardController::class, 'updateShift'])->name('guard-shifts.update');
+            Route::post('guard-shifts/{shift}/cancel', [GuardController::class, 'cancelShift'])->name('guard-shifts.cancel');
+            Route::post('operation-reports/{report}/respond', [OperationReportController::class, 'respond'])->name('operation-reports.respond');
+            Route::patch('incidents/{incident}', [IncidentController::class, 'update'])->name('incidents.update');
+            Route::post('incidents/{incident}/attachments/{attachment}/hide', [IncidentController::class, 'hideAttachment'])
+                ->whereNumber('attachment')->name('incidents.attachments.hide');
+        });
 
         // ۱۴/۵: نوشتنِ مخاطبانِ غیرِ عضو با «مدیریتِ ساکنان»؛ تاریخی با «مشاهده‌ی ساکنان»؛ نمایشِ شماره‌ی ساکنان با مدیرِ اصلی
         Route::get('phone-book/history', [PhoneBookController::class, 'history'])->middleware('manager:residents_view')->name('phone-book.history');

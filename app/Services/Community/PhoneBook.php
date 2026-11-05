@@ -6,7 +6,9 @@ use App\Enums\ContactCategory;
 use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Models\Complex;
+use App\Models\ComplexGuard;
 use App\Models\ComplexMembership;
+use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\User;
 use App\Services\Account\ManagerAuthority;
@@ -102,7 +104,20 @@ final class PhoneBook
             $search, 'c.name', 'c.phone', 'c.title', null,
         );
 
-        $paginator = DB::query()->fromSub($members->unionAll($contacts), 'book')
+        // نگهبان و سرویس‌دهنده‌ی ساختاریافته (۱۴/۶؛ سندِ واحد ۲۰): شماره‌ی نگهبان فقط اگر مدیر برای ساکنان باز گذاشته
+        $guards = $this->searched(
+            DB::table('complex_guards as g')->where('g.complex_id', $complex->id)->where('g.is_active', true)->whereNotNull('g.phone')
+                ->when(! $seeResidents, fn (Builder $q) => $q->where('g.show_phone', true))
+                ->selectRaw("'guard' as source, g.id as ref_id, g.name as name, g.phone as phone, 'guard' as category, 3 as rank_no"),
+            $search, 'g.name', 'g.phone', 'g.title', null,
+        );
+        $services = $this->searched(
+            DB::table('periodic_services as s')->where('s.complex_id', $complex->id)->where('s.status', '!=', 'ended')->whereNotNull('s.contact_phone')
+                ->selectRaw("'service' as source, s.id as ref_id, COALESCE(s.provider_company, s.contact_name, s.title) as name, s.contact_phone as phone, 'service_provider' as category, 3 as rank_no"),
+            $search, 's.title', 's.contact_phone', 's.provider_company', null,
+        );
+
+        $paginator = DB::query()->fromSub($members->unionAll($contacts)->unionAll($guards)->unionAll($services), 'book')
             ->when($category, fn (Builder $q, string $value) => $q->where('category', $value))
             ->orderBy('rank_no')->orderBy('name')->orderBy('ref_id')
             ->paginate(self::PER_PAGE, ['*'], 'page', $page);
@@ -202,10 +217,14 @@ final class PhoneBook
         $memberIds = $rows->where('source', 'member')->pluck('ref_id')->all();
         $users = User::query()->whereIn('id', $memberIds)->get(['id', 'avatar_path'])->keyBy('id');
         $contacts = PhoneBookContact::query()->whereIn('id', $rows->where('source', 'contact')->pluck('ref_id')->all())->get()->keyBy('id');
+        $guards = ComplexGuard::query()->whereIn('id', $rows->where('source', 'guard')->pluck('ref_id')->all())->get()->keyBy('id');
+        $services = PeriodicService::query()->whereIn('id', $rows->where('source', 'service')->pluck('ref_id')->all())->get()->keyBy('id');
         $units = $seeResidents ? $this->currentUnits($complex, $memberIds) : [];
 
-        return $rows->map(function (stdClass $row) use ($users, $contacts, $units, $manage): array {
+        return $rows->map(function (stdClass $row) use ($users, $contacts, $guards, $services, $units, $manage): array {
             $contact = $row->source === 'contact' ? $contacts[$row->ref_id] ?? null : null;
+            $guard = $row->source === 'guard' ? $guards[$row->ref_id] ?? null : null;
+            $service = $row->source === 'service' ? $services[$row->ref_id] ?? null : null;
 
             return [
                 'key' => $row->source.':'.$row->ref_id,
@@ -216,9 +235,9 @@ final class PhoneBook
                 'category' => $row->category,
                 'categoryLabel' => self::label((string) $row->category),
                 'units' => $row->source === 'member' ? ($units[$row->ref_id] ?? []) : [],
-                'title' => $contact?->title,
+                'title' => $contact->title ?? $guard->title ?? $service->title ?? null,
                 'hours' => $contact?->hours,
-                'note' => $contact?->note,
+                'note' => $contact->note ?? $guard->company ?? null,
                 'avatarUrl' => $row->source === 'member' ? ProfilePhoto::url($users[$row->ref_id] ?? null) : null,
                 'canEdit' => $manage && $row->source === 'contact',
             ];

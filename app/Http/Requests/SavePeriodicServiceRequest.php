@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Enums\ServiceCategory;
+use App\Models\PeriodicService;
+use App\Support\Jalali;
+use App\Support\Phone;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+/** سرویسِ دوره‌ای و برنامه‌اش (۱۴/۶؛ سندِ مدیر ۱۸.۱–۱۸.۲، سندِ واحد ۶۲) — برنامه در سرور معتبر است، نه فقط در فرم. */
+class SavePeriodicServiceRequest extends BaseFormRequest
+{
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'category' => ['required', Rule::enum(ServiceCategory::class)],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'provider_company' => ['nullable', 'string', 'max:120'],
+            'contact_name' => ['nullable', 'string', 'max:120'],
+            'contact_phone' => ['nullable', 'regex:/^\d{3,15}$/'],
+            'location' => ['nullable', 'string', 'max:120'],
+            'repeat' => ['required', Rule::in(PeriodicService::REPEATS)],
+            'weekdays' => ['required_if:repeat,weekly', 'nullable', 'array', 'max:7'],
+            'weekdays.*' => ['integer', 'between:0,6'],
+            'every_days' => ['required_if:repeat,every_days', 'nullable', 'integer', 'between:1,365'],
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'duration_minutes' => ['nullable', 'integer', 'between:1,1440'],
+            'admin_note' => ['nullable', 'string', 'max:500'],
+            'estimated_cost' => ['nullable', 'numeric', 'min:0'],
+            'contract_ends_on' => ['nullable', 'date_format:Y-m-d'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return ['title' => 'عنوان', 'category' => 'نوع', 'description' => 'توضیحات', 'provider_company' => 'شرکت', 'contact_name' => 'نامِ مسئول', 'contact_phone' => 'شماره‌ی تماس', 'location' => 'مکان', 'repeat' => 'تکرار', 'weekdays' => 'روزهای هفته', 'every_days' => 'فاصله‌ی روزها', 'start_date' => 'تاریخِ شروع', 'end_date' => 'تاریخِ پایان', 'start_time' => 'ساعت', 'duration_minutes' => 'مدت', 'admin_note' => 'یادداشتِ مدیر', 'estimated_cost' => 'هزینه‌ی برآوردی', 'contract_ends_on' => 'پایانِ قرارداد', 'attachment' => 'پیوست'];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('contact_phone')) {
+            $this->merge(['contact_phone' => Phone::normalize((string) $this->input('contact_phone'))]);
+        }
+    }
+
+    /** @return array<int, callable> */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            // ماهانه روی روزی که هر ماهِ شمسی دارد
+            if ($validator->errors()->isEmpty() && $this->input('repeat') === PeriodicService::MONTHLY && (int) Jalali::date((string) $this->input('start_date'), 'j') > 29) {
+                $validator->errors()->add('start_date', 'برای تکرارِ ماهانه روزی تا ۲۹ِ ماهِ شمسی انتخاب کنید.');
+            }
+        }];
+    }
+
+    /** @return array<string, mixed> ستون‌های برنامه؛ فیلدهای بی‌ربط به تکرارِ انتخابی پاک می‌شوند */
+    public function fields(): array
+    {
+        $data = $this->safe()->except(['attachment']);
+
+        return [
+            ...$data,
+            'weekdays' => $data['repeat'] === PeriodicService::WEEKLY ? array_values(array_map('intval', $data['weekdays'] ?? [])) : null,
+            'every_days' => $data['repeat'] === PeriodicService::EVERY_DAYS ? $data['every_days'] : null,
+        ];
+    }
+}

@@ -178,6 +178,8 @@ class Notifications
             // پاسخ به بازخورد: متنِ کامل در تاریخچه‌ی اعلان‌ها (مرحلهٔ ۸ · فاز ۶)
             isset($data['feedbackReplyId']) => '/notifications',
             // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱.۶): کاربر به همان تیکت، سوپر ادمین به همان تیکت در صفِ خودش
+            // عملیاتِ مجتمع (۱۴/۶): سرویس، نگهبانی یا همان حادثه
+            isset($data['operationUrl']) => (string) $data['operationUrl'],
             isset($data['ticketId']) => '/tickets/'.$data['ticketId'],
             isset($data['adminTicketId']) => '/system/tickets/'.$data['adminTicketId'],
             // درخواستِ عضویت برای مدیر: صندوقِ درخواست‌ها در صفحه‌ی ساکنین (مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶)

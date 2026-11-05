@@ -76,9 +76,14 @@ test.describe('صفحه‌ی اصلی', () => {
     for (const path of pages) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
+      // تا پایینِ همان صفحه، نه عددی ثابت: صفحه‌ی کوتاه ۱۸ بار بیهوده پیموده نمی‌شود
       for (let y = 0; y < 12000; y += 700) {
-        await page.evaluate((v) => window.scrollTo(0, v), y)
+        const atEnd = await page.evaluate((v) => {
+          window.scrollTo(0, v)
+          return window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+        }, y)
         await page.waitForTimeout(80)
+        if (atEnd) break
       }
       await page.waitForLoadState('networkidle')
     }

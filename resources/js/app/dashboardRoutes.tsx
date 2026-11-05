@@ -66,6 +66,20 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/my-bills',
     page: page(() => import('@/features/billing/my-bills/MyBillsPage'), 'MyBillsPage'),
   },
+  // ۱۴/۶: عملیاتِ مجتمع برای هر عضو
+  {
+    path: '/services',
+    page: page(() => import('@/features/operations/ServicesPage'), 'ServicesPage'),
+  },
+  { path: '/guards', page: page(() => import('@/features/operations/GuardsPage'), 'GuardsPage') },
+  {
+    path: '/incidents',
+    page: page(() => import('@/features/operations/IncidentsPage'), 'IncidentsPage'),
+  },
+  {
+    path: '/incidents/:id',
+    page: page(() => import('@/features/operations/IncidentDetailPage'), 'IncidentDetailPage'),
+  },
   // ۱۴/۵: دفترچه‌ی تلفن برای هر عضو و مدیرانِ مجتمع برای ساکن
   {
     path: '/phone-book',

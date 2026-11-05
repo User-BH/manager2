@@ -13,15 +13,21 @@ use App\Models\Announcement;
 use App\Models\Bill;
 use App\Models\ChargeRule;
 use App\Models\Complex;
+use App\Models\ComplexGuard;
 use App\Models\Conversation;
 use App\Models\Discount;
 use App\Models\Expense;
 use App\Models\FundEntry;
+use App\Models\GuardShift;
+use App\Models\Incident;
+use App\Models\IncidentAttachment;
 use App\Models\Income;
 use App\Models\ManagerTransfer;
 use App\Models\Message;
 use App\Models\MessageReport;
+use App\Models\OperationReport;
 use App\Models\Payment;
+use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\Refund;
 use App\Models\ServiceRequest;
@@ -113,6 +119,7 @@ class TenantIsolationTest extends TestCase
         Storage::disk(PrivateFiles::name())->put("messenger/{$slug}.jpg", 'x');
         // سندِ قبض (۱۴/۲) — تا مسیرِ دانلودِ پیوست روی رکوردِ خودی واقعاً پاسخ دهد
         Storage::disk(PrivateFiles::name())->put("bills/{$slug}.jpg", 'x');
+        Storage::disk(PrivateFiles::name())->put("operations/{$slug}.jpg", 'x');
 
         $records = [
             'complex' => $complex,
@@ -135,6 +142,24 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'title' => 'درآمد', 'amount' => 1000,
                 'period' => '1405-04', 'received_date' => now(),
             ]),
+            // عملیاتِ مجتمع (۱۴/۶) — با پیوستِ واقعی، تا رکوردِ خودی پاسخ بدهد
+            'periodic_service' => tap(new PeriodicService, fn (PeriodicService $s) => $s->forceFill([
+                'complex_id' => $complex->id, 'title' => 'سرویس', 'category' => 'other', 'repeat' => 'once', 'start_date' => '2031-01-01',
+                'start_time' => '09:00', 'status' => 'active', 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg',
+            ])->save()),
+            'complex_guard' => $guard = tap(new ComplexGuard, fn (ComplexGuard $g) => $g->forceFill(['complex_id' => $complex->id, 'name' => 'نگهبان'])->save()),
+            'guard_shift' => tap(new GuardShift, fn (GuardShift $s) => $s->forceFill([
+                'complex_id' => $complex->id, 'complex_guard_id' => $guard->id, 'starts_at' => '2031-01-02 08:00:00', 'ends_at' => '2031-01-02 16:00:00', 'status' => 'scheduled',
+            ])->save()),
+            'operation_report' => tap(new OperationReport, fn (OperationReport $r) => $r->forceFill([
+                'complex_id' => $complex->id, 'user_id' => $resident->id, 'subject_type' => 'guard', 'topic' => 'موضوع', 'body' => 'شرح', 'occurred_on' => '2031-01-01',
+                'status' => 'new', 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg',
+            ])->save()),
+            'incident' => $incident = tap(new Incident, fn (Incident $i) => $i->forceFill([
+                'complex_id' => $complex->id, 'reporter_id' => $resident->id, 'title' => 'حادثه', 'category' => 'other', 'description' => 'شرح', 'occurred_on' => '2031-01-01',
+                'severity' => 'normal', 'status' => 'registered', 'visibility' => 'managers',
+            ])->save()),
+            'attachment' => IncidentAttachment::create(['incident_id' => $incident->id, 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg']),
             // مخاطبِ غیرِ عضوِ دفترچه‌ی تلفن (۱۴/۵)
             'phone_book_contact' => tap(new PhoneBookContact, fn (PhoneBookContact $c) => $c->forceFill([
                 'complex_id' => $complex->id, 'category' => 'guard', 'name' => 'نگهبان', 'phone' => '02100000001',
@@ -307,6 +332,22 @@ class TenantIsolationTest extends TestCase
             'تعیینِ ناظر در گروهِ مجتمعِ دیگر' => ['POST', 'messenger/conversations/%d/moderators', 'group', ['user_id' => 1, 'moderator' => true]],
             'رسیدگی به گزارشِ مجتمعِ دیگر' => ['POST', 'messenger/reports/%d/resolve', 'report', ['resolution' => 'hidden']],
             'خواندنِ اطلاعیهٔ دیگری' => ['POST', 'notifications/%d/read', 'announcement', []],
+            // ۱۴/۶: عملیاتِ مجتمعِ دیگر
+            'پیوستِ سرویسِ مجتمعِ دیگر' => ['GET', 'services/%d/attachment', 'periodic_service', []],
+            'جزئیاتِ سرویسِ مجتمعِ دیگر' => ['GET', 'services/%d/details', 'periodic_service', []],
+            'ویرایشِ سرویسِ مجتمعِ دیگر' => ['POST', 'services/%d', 'periodic_service', ['title' => 'حمله', 'category' => 'other', 'repeat' => 'once', 'start_date' => '2031-01-01', 'start_time' => '09:00']],
+            'وضعیتِ سرویسِ مجتمعِ دیگر' => ['POST', 'services/%d/status', 'periodic_service', ['status' => 'ended']],
+            'پیوندِ هزینه به سرویسِ مجتمعِ دیگر' => ['POST', 'services/%d/expense', 'periodic_service', ['expense_id' => 1]],
+            'امتیاز به سرویسِ مجتمعِ دیگر' => ['POST', 'services/%d/rate', 'periodic_service', ['score' => 1]],
+            'ویرایشِ نگهبانِ مجتمعِ دیگر' => ['PUT', 'guards/%d', 'complex_guard', ['name' => 'حمله']],
+            'غیرفعال‌کردنِ نگهبانِ مجتمعِ دیگر' => ['POST', 'guards/%d/active', 'complex_guard', ['active' => false]],
+            'شیفت برای نگهبانِ مجتمعِ دیگر' => ['POST', 'guards/%d/shifts', 'complex_guard', ['from' => '2031-01-01', 'to' => '2031-01-01', 'start_time' => '08:00', 'end_time' => '16:00']],
+            'تغییرِ شیفتِ مجتمعِ دیگر' => ['PUT', 'guard-shifts/%d', 'guard_shift', ['date' => '2031-01-01', 'start_time' => '08:00', 'end_time' => '16:00']],
+            'لغوِ شیفتِ مجتمعِ دیگر' => ['POST', 'guard-shifts/%d/cancel', 'guard_shift', ['reason' => 'حمله']],
+            'پیوستِ گزارشِ مجتمعِ دیگر' => ['GET', 'operation-reports/%d/attachment', 'operation_report', []],
+            'پاسخ به گزارشِ مجتمعِ دیگر' => ['POST', 'operation-reports/%d/respond', 'operation_report', ['status' => 'resolved']],
+            'رسیدگی به حادثه‌ی مجتمعِ دیگر' => ['PATCH', 'incidents/%d', 'incident', ['status' => 'resolved']],
+            'پنهان‌کردنِ پیوستِ حادثه‌ی مجتمعِ دیگر' => ['POST', 'incidents/%d/attachments/%d/hide', 'incident+attachment', []],
             // ۱۴/۵: مخاطبِ دفترچه‌ی تلفنِ مجتمعِ دیگر
             'ویرایشِ مخاطبِ مجتمعِ دیگر' => ['PUT', 'phone-book/contacts/%d', 'phone_book_contact', ['category' => 'other', 'name' => 'حمله', 'phone' => '02100000000']],
             'غیرفعال‌کردنِ مخاطبِ مجتمعِ دیگر' => ['POST', 'phone-book/contacts/%d/deactivate', 'phone_book_contact', []],

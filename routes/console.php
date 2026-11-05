@@ -28,6 +28,9 @@ Schedule::command('bills:remind')->dailyAt('09:00');
 Schedule::command('reminders:dispatch')->everyMinute()->withoutOverlapping();
 
 // تاریخچه‌ی دستیار (مرحلهٔ ۱۳ · فاز ۸): سیاستِ نگه‌داریِ ۳۰ روزه (ایرادات ۱۱، بندِ ۴.۱۴)
+// اعلانِ سرویس‌های دوره‌ایِ امروز (۱۴/۶) — یکتا برای هر سرویس و روز؛ اجرای دوباره تکرار نمی‌سازد
+Schedule::command('services:notify-today')->dailyAt('07:00');
+
 Schedule::command('assistant:prune')->dailyAt('04:10');
 
 // اشتراک‌های سررسیدشده را منقضی و تراکنش‌های آنلاینِ رهاشده را می‌بندد

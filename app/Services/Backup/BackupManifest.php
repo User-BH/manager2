@@ -57,6 +57,8 @@ final class BackupManifest
         // درخواست‌های بازیابیِ حساب و تصمیمِ ادمینِ کل — سابقه‌ی امنیتی (مرحلهٔ ۹)
         'account_recovery_requests',
         'charge_rules',
+        // سرویسِ دوره‌ای (۱۴/۶) — پیش از هزینه که به آن اشاره می‌کند
+        'periodic_services',
         'expenses',
         'incomes',
         'bills',
@@ -73,6 +75,16 @@ final class BackupManifest
         'fund_entries',
         // مخاطبانِ غیرِ عضوِ دفترچه‌ی تلفن (۱۴/۵)
         'phone_book_contacts',
+        // عملیاتِ مجتمع (۱۴/۶) — پدر پیش از فرزند؛ `periodic_services` پیش از `expenses` است
+        'service_ratings',
+        'service_notices',
+        'complex_guards',
+        'guard_shifts',
+        'operation_reports',
+        'incidents',
+        'incident_units',
+        'incident_attachments',
+        'operation_events',
         'discounts',
         'announcements',
         'announcement_reads',
@@ -173,6 +185,7 @@ final class BackupManifest
         // مرحلهٔ ۱۰ · فاز ۷: تصویرِ پروفایلِ حساب‌ها (بی‌آن، هرسِ فایل‌های بی‌صاحب پاکشان می‌کرد)
         'avatars' => 'تصویرِ پروفایلِ حساب‌ها',
         'tickets' => 'تصویرِ پیوستِ تیکت‌های پشتیبانی (۱۴/۴)',
+        'operations' => 'پیوستِ سرویس‌ها، گزارش‌های مشکل و حوادث (۱۴/۶)',
     ];
 
     /**
@@ -206,6 +219,9 @@ final class BackupManifest
         'blog_posts.cover_path' => 'blog',
         'users.avatar_path' => 'avatars',
         'support_ticket_messages.attachment_path' => 'tickets',
+        'periodic_services.attachment_path' => 'operations',
+        'operation_reports.attachment_path' => 'operations',
+        'incident_attachments.attachment_path' => 'operations',
         'generated_documents.path' => 'documents',
         'backups.path' => 'backups',
     ];

@@ -116,6 +116,19 @@ export const queryKeys = {
     show: () => ['community-finance'] as const,
   },
 
+  // ۱۴/۶: عملیاتِ مجتمع
+  operations: {
+    all: () => ['operations'] as const,
+    services: () => ['operations', 'services'] as const,
+    guards: () => ['operations', 'guards'] as const,
+    reports: (params: { type: string; page: number }) => ['operations', 'reports', params] as const,
+    incidents: (params: { status: string; page: number }) =>
+      ['operations', 'incidents', params] as const,
+    incident: (id: string) => ['operations', 'incident', id] as const,
+    expenseOptions: () => ['operations', 'expense-options'] as const,
+    calendar: (from: string, to: string) => ['operations', 'calendar', from, to] as const,
+  },
+
   // ۱۴/۵: دفترچه‌ی تلفن و مدیران برای ساکن
   phoneBook: {
     all: () => ['phone-book'] as const,

@@ -25,6 +25,7 @@ use App\Notifications\InvitationReceivedNotification;
 use App\Notifications\JoinRequestNotification;
 use App\Notifications\ManagerTransferNotification;
 use App\Notifications\NewDeviceLoginNotification;
+use App\Notifications\OperationNotification;
 use App\Notifications\PaymentReviewedNotification;
 use App\Notifications\PhoneChangedNotification;
 use App\Notifications\ReminderDueNotification;
@@ -130,6 +131,8 @@ class CommunityIsolationTest extends TestCase
             // یادآور (۱۳/۷): مالِ زمینه‌ای که در آن ساخته شد
             ReminderDueNotification::class => [new ReminderDueNotification((new Reminder)->forceFill(['complex_id' => $this->b->id, 'title' => 'ی', 'target_date' => '2031-01-01']), '2031-01-01'), $this->b->id],
             // واگذاریِ مدیریتِ اصلی (۱۴/۱، پ۵): مالِ همان مجتمع
+            // عملیاتِ مجتمع (۱۴/۶): سرویس، گزارش و حادثه مالِ همان مجتمع‌اند
+            OperationNotification::class => [new OperationNotification($this->a->id, 'incident', 'حادثه', '/incidents/1'), $this->a->id],
             ManagerTransferNotification::class => [new ManagerTransferNotification((new ManagerTransfer)->forceFill(['id' => 1, 'complex_id' => $this->a->id]), ManagerTransferNotification::REQUESTED, 'م'), $this->a->id],
         ];
         $account = [
