@@ -140,7 +140,7 @@ export function PlanWizard({ data, renewing = false, onLeaveRenewal }: PlanWizar
   }
 
   return (
-    <section className="flex flex-col gap-5" aria-label="خریدِ پلن">
+    <section className="flex flex-col gap-5" aria-label="خریدِ پلن" data-money-flow>
       <form ref={gatewayForm} method="POST" action={data.checkoutAction} className="hidden">
         <input type="hidden" name="_token" value={csrfToken()} />
         {[

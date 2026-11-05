@@ -53,6 +53,19 @@ async function home(page: Page) {
 }
 
 test.describe('پیشنهادِ نصب', () => {
+  test('روی خرید و پرداخت نمی‌نشیند و دکمه‌ی پرداخت را نمی‌پوشاند', async ({ page }) => {
+    await home(page)
+    await offerUntilShown(page)
+
+    // همان نشانی که `PlanWizard` و `PayBillPage` دارند (`tests/js/moneyFlowMarker.test.ts`)
+    await page.evaluate(() => {
+      document.body
+        .appendChild(document.createElement('section'))
+        .setAttribute('data-money-flow', '')
+    })
+    await expect(card(page)).toBeHidden()
+  })
+
   test('مرورگر پیشنهاد داد: دکمه‌ی «نصب» همان رویداد را صدا می‌زند', async ({ page }) => {
     await home(page)
     await offerUntilShown(page)

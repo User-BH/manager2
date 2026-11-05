@@ -211,7 +211,7 @@ export function PayBillPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5" data-money-flow>
       <header>
         <Link
           to="/my-bills"
