@@ -34,6 +34,9 @@ Schedule::command('services:notify-today')->dailyAt('07:00');
 // هشدارِ پایانِ قرارداد (۱۴/۷) — یکتا برای هر قرارداد، تاریخِ پایان و آستانه
 Schedule::command('contracts:notify-ending')->dailyAt('07:15');
 
+// کمپین‌های زمان‌بندی‌شده‌ی پیامکِ پلتفرم (۱۴/۸)
+Schedule::command('platform-sms:dispatch')->everyMinute();
+
 Schedule::command('assistant:prune')->dailyAt('04:10');
 
 // اشتراک‌های سررسیدشده را منقضی و تراکنش‌های آنلاینِ رهاشده را می‌بندد

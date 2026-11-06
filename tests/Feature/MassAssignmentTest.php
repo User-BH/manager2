@@ -428,6 +428,12 @@ class MassAssignmentTest extends TestCase
         'GrantPlanRequest.php' => ['complex_id'],
         // صفِ تیکتِ سوپر ادمین (۱۴/۴): فقط فیلترِ «تیکت‌های این کاربر»، نه نوشتن
         'ListTicketsRequest.php' => ['user_id'],
+        // ۱۴/۸: مجتمعِ مخاطبِ کمپین؛ مسیرش سوپر ادمین است
+        'SendPlatformSmsRequest.php' => ['complex_id'],
+        // ۱۴/۸: مجتمعِ مخاطبِ اطلاعیه‌ی رسمی؛ مسیرش سوپر ادمین است
+        'SavePlatformAnnouncementRequest.php' => ['complex_id'],
+        // ۱۴/۸: فقط برای شمارشِ مخاطبان؛ مسیرش سوپر ادمین است
+        'PlatformAudienceRequest.php' => ['complex_id'],
         'RevokePlanRequest.php' => ['complex_id'],
 
         // ── رفتن به مجتمعِ دیگر (۱۰/۳): شناسه فقط «کدام» است؛ اجازه از عضویتِ فعالِ خودِ حساب ──

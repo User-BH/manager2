@@ -281,6 +281,10 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
   { path: '/system/plans', page: page(() => import('@/features/system/PlansPage'), 'PlansPage') },
   { path: '/system/sms', page: page(() => import('@/features/system/SmsPage'), 'SmsPage') },
   {
+    path: '/system/communications',
+    page: page(() => import('@/features/system/CommunicationsPage'), 'CommunicationsPage'),
+  },
+  {
     path: '/system/observability',
     page: page(
       () => import('@/features/system/observability/ObservabilityPage'),

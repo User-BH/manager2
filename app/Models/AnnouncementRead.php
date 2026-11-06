@@ -11,10 +11,10 @@ class AnnouncementRead extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['announcement_id', 'user_id', 'read_at'];
+    protected $fillable = ['announcement_id', 'user_id', 'read_at', 'hidden_at'];
 
     protected function casts(): array
     {
-        return ['read_at' => 'datetime'];
+        return ['read_at' => 'datetime', 'hidden_at' => 'datetime'];
     }
 }

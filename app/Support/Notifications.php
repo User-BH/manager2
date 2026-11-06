@@ -6,8 +6,13 @@ use App\Models\Announcement;
 use App\Models\AnnouncementRead;
 use App\Models\ComplexInvitation;
 use App\Models\Message;
+use App\Models\PlatformAnnouncement;
+use App\Models\PlatformAnnouncementRead;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * منطق مشترک اعلان‌ها.
@@ -47,9 +52,30 @@ class Notifications
      */
     public static function unreadCount(User $user, ?int $messenger = null): int
     {
-        return self::unreadAnnouncementCount($user)
-            + self::inContext($user->unreadNotifications(), $user)->count()
+        /*
+         * ۱۴/۸: سه شمارش در یک کوئری. این مسیر هر دقیقه زده می‌شود و بودجه‌ی کوئری دارد؛ منبعِ سوم (اطلاعیه‌ی پلتفرم) رفت‌وبرگشتِ تازه نمی‌سازد.
+         */
+        $counts = DB::query()
+            ->selectSub(self::unreadAnnouncements($user)->selectRaw('count(*)'), 'announcements')
+            ->selectSub(self::unreadPlatform($user)->selectRaw('count(*)'), 'platform')
+            ->selectSub(self::inContext($user->unreadNotifications()->getQuery(), $user)->selectRaw('count(*)'), 'personal')
+            ->first();
+
+        return (int) $counts->announcements + (int) $counts->platform + (int) $counts->personal
             + ($messenger ?? self::messengerUnread($user));
+    }
+
+    /** @return Builder<Announcement> */
+    private static function unreadAnnouncements(User $user): Builder
+    {
+        return Announcement::query()->visibleTo($user)->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id));
+    }
+
+    /** @return Builder<PlatformAnnouncement> */
+    private static function unreadPlatform(User $user): Builder
+    {
+        return PlatformAnnouncement::query()->visibleTo($user)
+            ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id)->where(fn ($r) => $r->whereNotNull('read_at')->orWhereNotNull('hidden_at')));
     }
 
     /**
@@ -67,7 +93,7 @@ class Notifications
      */
     public static function inContext($query, User $user)
     {
-        return $query->where(fn ($q) => $q->whereNull('data->complexId')
+        return $query->whereNull('hidden_at')->where(fn ($q) => $q->whereNull('data->complexId')
             ->when($user->complex_id !== null, fn ($q) => $q->orWhere('data->complexId', $user->complex_id)));
     }
 
@@ -100,10 +126,7 @@ class Notifications
     /** فقط اطلاعیه‌های همگانیِ نخوانده. */
     public static function unreadAnnouncementCount(User $user): int
     {
-        return Announcement::query()
-            ->visibleTo($user)
-            ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id))
-            ->count();
+        return self::unreadAnnouncements($user)->count();
     }
 
     /**
@@ -214,6 +237,63 @@ class Notifications
             ->count();
     }
 
+    /** اطلاعیه‌های پلتفرمِ نخوانده و حذف‌نشده‌ی این حساب (۱۴/۸) */
+    public static function unreadPlatformCount(User $user): int
+    {
+        return self::unreadPlatform($user)->count();
+    }
+
+    /**
+     * اطلاعیه‌ی پلتفرم به شکلِ یکسان با بقیه‌ی اعلان‌ها؛ برچسبِ «تیم ساکنا» همیشه با خودش است (سوپر ادمین ۲۸). یک کوئری، با وضعیتِ خواندن.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function platform(User $user, int $limit, int $excerpt): array
+    {
+        return PlatformAnnouncement::query()->visibleTo($user)
+            ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id)->whereNotNull('hidden_at'))
+            ->withExists(['reads as is_read' => fn ($q) => $q->where('user_id', $user->id)->whereNotNull('read_at')])
+            ->latest('publish_at')->limit($limit)->get()
+            ->map(fn (PlatformAnnouncement $a) => [
+                'id' => 'p:'.$a->id,
+                'kind' => 'platform',
+                'title' => $a->title,
+                'excerpt' => 'این اطلاعیه از طرف تیم ساکنا ارسال شده است. '.Str::limit(preg_replace('/\s+/u', ' ', $a->body) ?? '', $excerpt),
+                'isPinned' => false,
+                'isRead' => (bool) $a->getAttribute('is_read'),
+                'publishedAt' => $a->publish_at ? Jalali::dateTime($a->publish_at) : null,
+                'sortAt' => $a->publish_at ? $a->publish_at->timestamp : 0,
+                // بی پیوند: متنِ کامل در تاریخچه‌ی اعلان‌ها
+                'link' => $a->link ?? '/notifications',
+            ])->all();
+    }
+
+    public static function markPlatform(User $user, PlatformAnnouncement $announcement, string $column): void
+    {
+        $row = PlatformAnnouncementRead::query()->firstOrNew(['platform_announcement_id' => $announcement->id, 'user_id' => $user->id]);
+        $row->forceFill([$column => now(), 'read_at' => $row->read_at ?? now()])->save();
+    }
+
+    /**
+     * پاک‌کردنِ تاریخچه‌ی قابلِ مشاهده‌ی همین زمینه (اولیه ۱۰.۴–۱۰.۵): فقط نمایش برای همین حساب؛ قبض، دعوت یا اطلاعیه‌ی منبع دست نمی‌خورد.
+     */
+    public static function clearAll(User $user): int
+    {
+        $count = self::inContext($user->notifications(), $user)->update(['hidden_at' => now(), 'read_at' => now()]);
+
+        foreach (Announcement::query()->visibleTo($user)->notHiddenFor($user)->limit(500)->get(['id', 'complex_id']) as $announcement) {
+            AnnouncementRead::updateOrCreate(['announcement_id' => $announcement->id, 'user_id' => $user->id], ['read_at' => now(), 'hidden_at' => now()]);
+            $count++;
+        }
+
+        foreach (PlatformAnnouncement::query()->visibleTo($user)->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id)->whereNotNull('hidden_at'))->limit(500)->get(['id']) as $platform) {
+            self::markPlatform($user, $platform, 'hidden_at');
+            $count++;
+        }
+
+        return $count;
+    }
+
     /** خواندنِ همه‌ی اعلان‌های شخصی. */
     public static function markAllPersonalRead(User $user): int
     {
@@ -235,6 +315,7 @@ class Notifications
     {
         $unreadIds = Announcement::query()
             ->visibleTo($user)
+            ->notHiddenFor($user)
             ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id))
             ->orderByDesc('is_pinned')
             ->orderByDesc('published_at')
@@ -259,6 +340,7 @@ class Notifications
 
         return Announcement::query()
             ->visibleTo($user)
+            ->notHiddenFor($user)
             ->orderByRaw(
                 "CASE WHEN id IN ({$placeholders}) THEN 0 ELSE 1 END",
                 $unreadIds->isEmpty() ? [] : $unreadIds->all(),
@@ -308,8 +390,13 @@ class Notifications
             ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id))
             ->pluck('id');
 
+        $platform = self::unreadPlatform($user)->limit(500)->get(['id']);
+        foreach ($platform as $row) {
+            self::markPlatform($user, $row, 'read_at');
+        }
+
         if ($unread->isEmpty()) {
-            return 0;
+            return $platform->count();
         }
 
         AnnouncementRead::insert(
@@ -320,6 +407,6 @@ class Notifications
             ])->all(),
         );
 
-        return $unread->count();
+        return $unread->count() + $platform->count();
     }
 }

@@ -17,6 +17,7 @@ const smsSchema = z.object({
   sms_driver: z.string().min(1, 'سامانه پیامک را انتخاب کنید'),
   apikey: z.string().max(255).optional(),
   sender: z.string().max(30).optional(),
+  campaign_sender: z.string().max(30).optional(),
   username: z.string().max(100).optional(),
   password: z.string().max(100).optional(),
   pattern_code: z.string().max(50).optional(),
@@ -212,6 +213,12 @@ export function SmsPage() {
                   dir="ltr"
                   error={errors.sender?.message}
                   {...register('sender')}
+                />
+                <TextField
+                  label="خطِ جدای پیامکِ عمومی (نه خطِ خدماتی)"
+                  dir="ltr"
+                  error={errors.campaign_sender?.message}
+                  {...register('campaign_sender')}
                 />
               </div>
             )}

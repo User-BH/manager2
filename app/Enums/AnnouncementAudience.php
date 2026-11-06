@@ -7,6 +7,7 @@ enum AnnouncementAudience: string
     case All = 'all';
     case Owners = 'owners';
     case Tenants = 'tenants';
+    case Units = 'units';
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum AnnouncementAudience: string
             self::All => 'همه ساکنین',
             self::Owners => 'فقط مالکین',
             self::Tenants => 'فقط مستاجرین',
+            self::Units => 'واحدهای مشخص',
         };
     }
 

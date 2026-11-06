@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Enums\NotificationChannelKey;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
+use App\Models\AnnouncementRead;
+use App\Models\PlatformAnnouncement;
 use App\Support\Jalali;
 use App\Support\NotificationPreferences;
 use App\Support\Notifications;
@@ -60,6 +62,7 @@ class NotificationController extends Controller
          * نمایش داده می‌شود.
          */
         $messenger = Notifications::messengerUnread($user);
+        $platform = Notifications::platform($user, $limit, 70);
 
         $items = collect([
             ...($messenger > 0 ? [[
@@ -72,6 +75,7 @@ class NotificationController extends Controller
                 'publishedAt' => null,
                 'link' => '/messenger',
             ]] : []),
+            ...$platform,
             ...$announcements,
             ...Notifications::personal($user, $limit),
         ])
@@ -113,6 +117,7 @@ class NotificationController extends Controller
          */
         $announcements = Announcement::query()
             ->visibleTo($user)
+            ->notHiddenFor($user)
             ->orderByDesc('published_at')
             ->limit(self::HISTORY_CAP)
             ->get();
@@ -132,6 +137,7 @@ class NotificationController extends Controller
                 'link' => '/announcements',
             ]),
             ...Notifications::personalHistory($user, self::HISTORY_CAP),
+            ...Notifications::platform($user, self::HISTORY_CAP, 2000),
         ])
             ->sortByDesc('sortAt')
             ->values();
@@ -198,6 +204,56 @@ class NotificationController extends Controller
             'unreadCount' => Notifications::unreadCount($user),
             'unreadInvitations' => Notifications::unreadInvitationCount($user),
         ]);
+    }
+
+    public function readPlatform(int $id): JsonResponse
+    {
+        $user = Auth::user();
+        Notifications::markPlatform($user, PlatformAnnouncement::query()->visibleTo($user)->findOrFail($id), 'read_at');
+
+        return $this->counters();
+    }
+
+    /** حذف از فهرستِ همین حساب؛ منبع می‌ماند (مدیر ۲۵.۲) */
+    public function hidePersonal(string $id): JsonResponse
+    {
+        $user = Auth::user();
+        $notification = Notifications::inContext($user->notifications(), $user)->whereKey($id)->firstOrFail();
+        $notification->forceFill(['hidden_at' => now(), 'read_at' => $notification->read_at ?? now()])->save();
+
+        return $this->counters();
+    }
+
+    public function hideAnnouncement(Announcement $announcement): JsonResponse
+    {
+        $user = Auth::user();
+        $this->authorize('view', $announcement);
+        AnnouncementRead::updateOrCreate(['announcement_id' => $announcement->id, 'user_id' => $user->id], ['read_at' => now(), 'hidden_at' => now()]);
+
+        return $this->counters();
+    }
+
+    public function hidePlatform(int $id): JsonResponse
+    {
+        $user = Auth::user();
+        Notifications::markPlatform($user, PlatformAnnouncement::query()->visibleTo($user)->findOrFail($id), 'hidden_at');
+
+        return $this->counters();
+    }
+
+    public function clear(): JsonResponse
+    {
+        return $this->counters(['cleared' => Notifications::clearAll(Auth::user())]);
+    }
+
+    /**
+     * @param  array<string, int>  $extra
+     */
+    private function counters(array $extra = []): JsonResponse
+    {
+        $user = Auth::user();
+
+        return response()->json([...$extra, 'unreadCount' => Notifications::unreadCount($user), 'unreadInvitations' => Notifications::unreadInvitationCount($user)]);
     }
 
     public function readAll(): JsonResponse

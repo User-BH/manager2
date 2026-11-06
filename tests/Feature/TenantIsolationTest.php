@@ -207,10 +207,10 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'from_user_id' => $admin->id, 'to_user_id' => $resident->id,
                 'status' => ManagerTransfer::PENDING, 'pending_key' => (string) $complex->id, 'expires_at' => now()->addMinutes(30),
             ])->save()),
-            'announcement' => Announcement::withoutGlobalScopes()->create([
+            'announcement' => tap(Announcement::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'title' => 'اطلاعیه '.$slug, 'body' => 'متن',
                 'audience' => 'all', 'is_active' => true, 'published_at' => now(), 'created_by' => $admin->id,
-            ]),
+            ]), fn (Announcement $a) => $a->forceFill(['attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg'])->save()),
             /*
              * ⚠️ درخواستِ خدمات تا فاز ۲ اینجا نبود — و شش مسیرِ مدل‌بند
              * داشت که هیچ‌کدام تستِ بینامجتمعی نداشتند، از جمله دانلودِ
@@ -294,6 +294,10 @@ class TenantIsolationTest extends TestCase
             'ابطالِ درآمد' => ['POST', 'finance/incomes/%d/void', 'income', ['reason' => 'حمله']],
             'حذف تخفیف' => ['DELETE', 'discounts/%d', 'discount', []],
             'حذف اطلاعیه' => ['DELETE', 'announcements/%d', 'announcement', []],
+            // ۱۴/۸: پیوست و حذفِ نمایشیِ اطلاعیه‌ی مجتمعِ دیگر
+            'پیوستِ اطلاعیه‌ی مجتمعِ دیگر' => ['GET', 'announcements/%d/attachment', 'announcement', []],
+            'افزودنِ پیوست به اطلاعیه‌ی مجتمعِ دیگر' => ['POST', 'announcements/%d/attachment', 'announcement', []],
+            'حذفِ نمایشیِ اطلاعیه‌ی مجتمعِ دیگر' => ['POST', 'notifications/%d/hide', 'announcement', []],
             'ویرایش اطلاعیه' => ['PUT', 'announcements/%d', 'announcement', [
                 'title' => 'ربوده شد', 'body' => 'متن', 'audience' => 'all',
             ]],

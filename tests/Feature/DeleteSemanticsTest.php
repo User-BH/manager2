@@ -123,6 +123,18 @@ class DeleteSemanticsTest extends TestCase
         'document_attachments.complex_id' => ['complexes', 'RESTRICT'],
         'document_attachments.uploaded_by' => ['users', 'SET NULL'],
         'document_attachments.hidden_by' => ['users', 'SET NULL'],
+        // اطلاع‌رسانی (۱۴/۸): خواندن با اطلاعیه می‌رود؛ کمپین و سابقه می‌مانند
+        'announcement_units.announcement_id' => ['announcements', 'CASCADE'],
+        'announcement_units.unit_id' => ['units', 'RESTRICT'],
+        'platform_announcements.complex_id' => ['complexes', 'RESTRICT'],
+        'platform_announcements.created_by' => ['users', 'SET NULL'],
+        'platform_announcement_reads.platform_announcement_id' => ['platform_announcements', 'CASCADE'],
+        'platform_announcement_reads.user_id' => ['users', 'CASCADE'],
+        'platform_sms_texts.updated_by' => ['users', 'SET NULL'],
+        'platform_sms_campaigns.complex_id' => ['complexes', 'RESTRICT'],
+        'platform_sms_campaigns.created_by' => ['users', 'SET NULL'],
+        'platform_sms_recipients.platform_sms_campaign_id' => ['platform_sms_campaigns', 'RESTRICT'],
+        'platform_sms_recipients.user_id' => ['users', 'SET NULL'],
         // مخاطبِ دفترچه‌ی تلفن (۱۴/۵): غیرفعال می‌شود، نه حذف
         'phone_book_contacts.complex_id' => ['complexes', 'RESTRICT'],
         'phone_book_contacts.created_by' => ['users', 'SET NULL'],

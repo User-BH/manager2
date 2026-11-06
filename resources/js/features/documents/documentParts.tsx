@@ -49,50 +49,7 @@ export function TextBlock({ title, text }: { title: string; text: string | null 
 
 export { HistoryCard } from '@/shared/ui/DocumentUi'
 
-/** انتخابِ چندتایی از یک فهرست؛ شناسه‌ها را سرور دوباره می‌سنجد */
-export function CheckList({
-  label,
-  options,
-  value,
-  onChange,
-  error,
-}: {
-  label: string
-  options: Option[]
-  value: number[]
-  onChange: (next: number[]) => void
-  error?: string
-}) {
-  return (
-    <fieldset className="flex flex-col gap-1.5 text-small">
-      <legend className="mb-1 font-semibold" style={{ color: 'var(--text-secondary)' }}>
-        {label}
-      </legend>
-      <div
-        className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-xl border p-2.5"
-        style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
-      >
-        {options.length === 0 && <span>گزینه‌ای نیست.</span>}
-        {options.map((option) => {
-          const id = Number(option.value)
-          return (
-            <label key={id} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={value.includes(id)}
-                onChange={(e) =>
-                  onChange(e.target.checked ? [...value, id] : value.filter((v) => v !== id))
-                }
-              />
-              {option.label}
-            </label>
-          )
-        })}
-      </div>
-      {error && <span style={{ color: 'var(--color-danger)' }}>{error}</span>}
-    </fieldset>
-  )
-}
+export { CheckList } from '@/shared/ui/DocumentUi'
 
 /** پیوست‌های سند: پنهان می‌شوند، نه حذف. پیوستِ محدود فقط برای مدیر و طرفین می‌آید و مرزش در سرور است. */
 export function AttachmentsCard({

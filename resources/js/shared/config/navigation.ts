@@ -249,6 +249,7 @@ export const platformSections: NavSection[] = [
       { label: 'فوتر و شبکه‌ها', path: '/system/site', icon: Share2, roles: SUPER },
       { label: 'پایش و تحلیل', path: '/system/observability', icon: Activity, roles: SUPER },
       { label: 'پنل پیامک', path: '/system/sms', icon: Smartphone, roles: SUPER },
+      { label: 'اطلاع‌رسانی', path: '/system/communications', icon: Megaphone, roles: SUPER },
       { label: 'لاگ فعالیت', path: '/system/audit', icon: AuditIcon, roles: SUPER },
     ],
   },

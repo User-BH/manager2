@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\AnnouncementAudience;
 use App\Models\Announcement;
+use App\Services\Operations\ServiceSchedule;
 use App\Support\Jalali;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -55,6 +57,13 @@ class AnnouncementResource extends JsonResource
             'publishedAt' => $this->resource->published_at
                 ? Jalali::date($this->resource->published_at)
                 : null,
+            'expiresOn' => $this->resource->expires_on?->toDateString(),
+            'expiresOnLabel' => $this->resource->expires_on ? Jalali::date($this->resource->expires_on->toDateString()) : null,
+            'isExpired' => $this->resource->expires_on !== null && $this->resource->expires_on->toDateString() < ServiceSchedule::today()->toDateString(),
+            'editedAt' => $this->resource->edited_at ? Jalali::dateTime($this->resource->edited_at) : null,
+            'attachmentName' => $this->resource->attachment_name,
+            'attachmentUrl' => $this->resource->attachment_path ? '/api/v1/announcements/'.$this->resource->id.'/attachment' : null,
+            'unitIds' => $this->resource->audience === AnnouncementAudience::Units ? $this->resource->visibleUnits->pluck('id')->values() : [],
         ];
     }
 }

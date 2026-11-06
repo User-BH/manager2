@@ -71,6 +71,11 @@ export const queryKeys = {
     settings: () => ['notifications', 'settings'] as const,
   },
 
+  platform: {
+    all: () => ['platform'] as const,
+    list: (kind: string, page: number) => ['platform', kind, page] as const,
+  },
+
   smsCampaign: {
     all: () => ['sms-campaign'] as const,
   },
@@ -168,6 +173,7 @@ export const queryKeys = {
   announcements: {
     all: () => ['announcements'] as const,
     list: (page: number) => ['announcements', 'list', page] as const,
+    units: () => ['announcements', 'units'] as const,
   },
 
   // ── حسابِ کاربر ──────────────────────────────────────────────────────────

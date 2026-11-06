@@ -24,6 +24,8 @@ class SmsController extends Controller
                 'sms_driver' => SystemSettings::get('sms_driver', 'log'),
                 'apikey' => $config['apikey'] ?? '',
                 'sender' => $config['sender'] ?? '',
+                // خطِ جدای پیامکِ عمومی (۱۴/۸، د-۸)، نه خطِ خدماتی
+                'campaign_sender' => $config['campaign_sender'] ?? '',
                 'username' => $config['username'] ?? '',
                 // کدِ پترن و نامِ متغیرِ آن، برای ارسالِ OTP با پترن (ایپ‌پنل).
                 'pattern_code' => $config['pattern_code'] ?? '',
@@ -64,6 +66,7 @@ class SmsController extends Controller
         SystemSettings::set('sms_config', [
             'apikey' => $data['apikey'] ?? '',
             'sender' => $data['sender'] ?? '',
+            'campaign_sender' => $data['campaign_sender'] ?? '',
             'username' => $data['username'] ?? '',
             'pattern_code' => $data['pattern_code'] ?? '',
             'pattern_variable' => $data['pattern_variable'] ?? '',

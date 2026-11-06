@@ -5,12 +5,15 @@ namespace App\Models;
 use App\Enums\AnnouncementAudience;
 use App\Enums\UserRole;
 use App\Models\Concerns\BelongsToComplex;
+use App\Services\Operations\ServiceSchedule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -21,6 +24,10 @@ use Illuminate\Support\Carbon;
  * @property bool $is_pinned
  * @property bool $is_active
  * @property Carbon|null $published_at
+ * @property Carbon|null $expires_on
+ * @property string|null $attachment_path
+ * @property string|null $attachment_name
+ * @property Carbon|null $edited_at
  */
 class Announcement extends Model
 {
@@ -29,7 +36,7 @@ class Announcement extends Model
 
     protected $fillable = [
         'complex_id', 'title', 'body', 'audience',
-        'is_active', 'is_pinned', 'published_at', 'created_by',
+        'is_active', 'is_pinned', 'published_at', 'created_by', 'expires_on',
     ];
 
     protected function casts(): array
@@ -39,6 +46,8 @@ class Announcement extends Model
             'is_active' => 'boolean',
             'is_pinned' => 'boolean',
             'published_at' => 'datetime',
+            'expires_on' => 'date',
+            'edited_at' => 'datetime',
         ];
     }
 
@@ -67,11 +76,29 @@ class Announcement extends Model
             return $query;
         }
 
-        return $query->where('is_active', true)->whereIn('audience', [
-            AnnouncementAudience::All->value,
-            $user->role === UserRole::Owner
-                ? AnnouncementAudience::Owners->value
-                : AnnouncementAudience::Tenants->value,
-        ]);
+        // ۱۴/۸: انقضا و واحدهای مشخص هم در همین قید؛ مدیر برای پیگیری همه را می‌بیند
+        // زیرکوئری، نه کوئریِ جدا: شمارنده‌ی زنگوله هر دقیقه از همین قید می‌گذرد
+        $units = DB::table('unit_user')->where('user_id', $user->id)->where('is_current', true)->select('unit_id');
+
+        return $query->where('is_active', true)
+            ->where(fn (Builder $q) => $q->whereNull('expires_on')->orWhereDate('expires_on', '>=', ServiceSchedule::today()->toDateString()))
+            ->where(fn (Builder $q) => $q->whereIn('audience', [
+                AnnouncementAudience::All->value,
+                $user->role === UserRole::Owner
+                    ? AnnouncementAudience::Owners->value
+                    : AnnouncementAudience::Tenants->value,
+            ])->orWhere(fn (Builder $w) => $w->where('audience', AnnouncementAudience::Units->value)->whereHas('visibleUnits', fn (Builder $u) => $u->whereIn('units.id', $units))));
+    }
+
+    /** حذفِ نمایشی از زنگوله و تاریخچه‌ی اعلانِ همین حساب؛ خودِ اطلاعیه می‌ماند (۱۴/۸) */
+    public function scopeNotHiddenFor(Builder $query, User $user): Builder
+    {
+        return $query->whereDoesntHave('reads', fn (Builder $q) => $q->where('user_id', $user->id)->whereNotNull('hidden_at'));
+    }
+
+    /** @return BelongsToMany<Unit, $this> */
+    public function visibleUnits(): BelongsToMany
+    {
+        return $this->belongsToMany(Unit::class, 'announcement_units');
     }
 }

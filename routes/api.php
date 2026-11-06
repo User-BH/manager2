@@ -73,6 +73,8 @@ use App\Http\Controllers\Api\System\FeedbackController as SystemFeedbackControll
 use App\Http\Controllers\Api\System\MemberController;
 use App\Http\Controllers\Api\System\ObservabilityController;
 use App\Http\Controllers\Api\System\PlanController;
+use App\Http\Controllers\Api\System\PlatformAnnouncementController;
+use App\Http\Controllers\Api\System\PlatformSmsController;
 use App\Http\Controllers\Api\System\PlatformStatsController;
 use App\Http\Controllers\Api\System\SettlementAccountController as SystemSettlementAccountController;
 use App\Http\Controllers\Api\System\SiteSettingsController;
@@ -331,6 +333,9 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
         ->middleware('throttle:service-requests')->name('service-requests.comment');
 
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+    Route::get('announcements/units', [AnnouncementController::class, 'units'])->middleware('manager:announcements')->name('announcements.units');
+    Route::get('announcements/{announcement}/attachment', [AnnouncementController::class, 'attachment'])->name('announcements.attachment');
+    Route::post('announcements/{announcement}/attachment', [AnnouncementController::class, 'attach'])->middleware('manager:announcements')->name('announcements.attach');
     Route::post('announcements', [AnnouncementController::class, 'store'])->middleware('manager:announcements')->name('announcements.store');
     Route::put('announcements/{announcement}', [AnnouncementController::class, 'update'])
         ->middleware('manager:announcements')->name('announcements.update');
@@ -365,6 +370,12 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
     Route::patch('notifications/settings', [NotificationController::class, 'updateSettings'])
         ->name('notifications.settings.update');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    // ۱۴/۸: حذفِ نمایشی و اطلاعیه‌ی پلتفرم؛ منبع دست نمی‌خورد
+    Route::post('notifications/clear', [NotificationController::class, 'clear'])->name('notifications.clear');
+    Route::post('notifications/personal/{id}/hide', [NotificationController::class, 'hidePersonal'])->name('notifications.hide-personal');
+    Route::post('notifications/platform/{id}/read', [NotificationController::class, 'readPlatform'])->whereNumber('id')->name('notifications.read-platform');
+    Route::post('notifications/platform/{id}/hide', [NotificationController::class, 'hidePlatform'])->whereNumber('id')->name('notifications.hide-platform');
+    Route::post('notifications/{announcement}/hide', [NotificationController::class, 'hideAnnouncement'])->name('notifications.hide-announcement');
     // پیش از مسیرِ {announcement} می‌آید، وگرنه «personal» به‌عنوان شناسه‌ی
     // اطلاعیه تفسیر می‌شود و هرگز به این‌جا نمی‌رسد.
     Route::post('notifications/personal/{id}/read', [NotificationController::class, 'readPersonal'])
@@ -632,6 +643,8 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
 
         Route::get('sms-campaign', [SmsCampaignController::class, 'show'])
             ->middleware('manager:sms')->name('sms-campaign.show');
+        Route::post('sms-campaign/preview', [SmsCampaignController::class, 'preview'])
+            ->middleware('manager:sms')->name('sms-campaign.preview');
         Route::post('sms-campaign', [SmsCampaignController::class, 'store'])
             ->middleware('throttle:sms-campaign')->middleware('manager:sms')->middleware('complex-complete')->name('sms-campaign.store');
 
@@ -880,6 +893,22 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
         // پترنِ هر الگوی پیامک و نامِ متغیرهایش در پنل (۱۴، د-۸) — همان شکلِ «کد پترن» و «نام متغیر» ِ پیامکِ ورود
         Route::put('sms/patterns', [SmsController::class, 'patterns'])
             ->middleware('reauth')->name('sms.patterns');
+
+        // ۱۴/۸: اطلاعیه‌ی رسمیِ پلتفرم
+        Route::get('platform-announcements', [PlatformAnnouncementController::class, 'index'])->name('platform-announcements.index');
+        Route::post('platform-announcements/preview', [PlatformAnnouncementController::class, 'preview'])->name('platform-announcements.preview');
+        Route::post('platform-announcements', [PlatformAnnouncementController::class, 'store'])->name('platform-announcements.store');
+        Route::put('platform-announcements/{announcement}', [PlatformAnnouncementController::class, 'update'])->name('platform-announcements.update');
+        Route::post('platform-announcements/{announcement}/publish', [PlatformAnnouncementController::class, 'publish'])->name('platform-announcements.publish');
+        Route::post('platform-announcements/{announcement}/cancel', [PlatformAnnouncementController::class, 'cancel'])->name('platform-announcements.cancel');
+        // ۱۴/۸: پیامکِ عمومی از خطِ جدا (د-۸)؛ ارسال با تأییدِ دوباره
+        Route::get('platform-sms', [PlatformSmsController::class, 'index'])->name('platform-sms.index');
+        Route::post('platform-sms/preview', [PlatformSmsController::class, 'preview'])->name('platform-sms.preview');
+        Route::post('platform-sms', [PlatformSmsController::class, 'store'])->middleware(['reauth', 'throttle:sms-campaign'])->name('platform-sms.store');
+        Route::post('platform-sms/{campaign}/cancel', [PlatformSmsController::class, 'cancel'])->name('platform-sms.cancel');
+        Route::post('platform-sms-texts', [PlatformSmsController::class, 'storeText'])->name('platform-sms-texts.store');
+        Route::put('platform-sms-texts/{text}', [PlatformSmsController::class, 'updateText'])->name('platform-sms-texts.update');
+        Route::delete('platform-sms-texts/{text}', [PlatformSmsController::class, 'destroyText'])->name('platform-sms-texts.destroy');
 
         // تنظیماتِ فوترِ سایت: تماس و شبکه‌های اجتماعی
         Route::get('site-settings', [SiteSettingsController::class, 'show'])->name('site-settings.show');

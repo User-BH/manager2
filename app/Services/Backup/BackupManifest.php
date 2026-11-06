@@ -99,6 +99,13 @@ final class BackupManifest
         'discounts',
         'announcements',
         'announcement_reads',
+        // اطلاع‌رسانی (۱۴/۸)
+        'announcement_units',
+        'platform_announcements',
+        'platform_announcement_reads',
+        'platform_sms_texts',
+        'platform_sms_campaigns',
+        'platform_sms_recipients',
         // گفت‌وگو پیش از پیام: پیام به آن اشاره می‌کند (مرحلهٔ ۶ · فاز ۱۲)
         'conversations',
         'conversation_units',
@@ -198,6 +205,7 @@ final class BackupManifest
         'tickets' => 'تصویرِ پیوستِ تیکت‌های پشتیبانی (۱۴/۴)',
         'operations' => 'پیوستِ سرویس‌ها، گزارش‌های مشکل و حوادث (۱۴/۶)',
         'records' => 'فایل و پیوستِ صورت‌جلسات و قراردادها (۱۴/۷)',
+        'announcements' => 'پیوستِ اطلاعیه‌ها (۱۴/۸)',
     ];
 
     /**
@@ -237,6 +245,7 @@ final class BackupManifest
         'meeting_minute_versions.file_path' => 'records',
         'contract_versions.file_path' => 'records',
         'document_attachments.attachment_path' => 'records',
+        'announcements.attachment_path' => 'announcements',
         'generated_documents.path' => 'documents',
         'backups.path' => 'backups',
     ];

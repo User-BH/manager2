@@ -206,7 +206,7 @@ export interface RecentSearch {
  */
 export interface NotificationItem {
   id: string
-  kind: 'announcement' | 'personal'
+  kind: 'announcement' | 'personal' | 'platform'
   title: string
   excerpt: string
   isPinned: boolean

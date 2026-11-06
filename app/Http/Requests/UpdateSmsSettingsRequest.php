@@ -21,6 +21,7 @@ class UpdateSmsSettingsRequest extends BaseFormRequest
             'sms_driver' => ['required', 'in:'.implode(',', array_keys(SmsManager::DRIVERS))],
             'apikey' => ['nullable', 'string', 'max:255'],
             'sender' => ['nullable', 'string', 'max:30'],
+            'campaign_sender' => ['nullable', 'string', 'max:30'],
             'username' => ['nullable', 'string', 'max:100'],
             'password' => ['nullable', 'string', 'max:100'],
             'pattern_code' => ['nullable', 'string', 'max:50'],

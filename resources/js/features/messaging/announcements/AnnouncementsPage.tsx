@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
 import {
@@ -19,6 +19,8 @@ import { z } from 'zod'
 import { Card } from '@/shared/ui/Card'
 import { Modal } from '@/shared/ui/Modal'
 import { CheckField, SelectField, TextField } from '@/shared/ui/Field'
+import { CheckList, FilePicker } from '@/shared/ui/DocumentUi'
+import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { Pager } from '@/shared/ui/Pager'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
@@ -36,6 +38,8 @@ const announcementSchema = z.object({
   audience: z.string().min(1, 'مخاطب را انتخاب کنید'),
   is_pinned: z.boolean().optional(),
   is_active: z.boolean().optional(),
+  expires_on: z.string().optional(),
+  unit_ids: z.string().optional(),
 })
 
 type AnnouncementFormValues = z.infer<typeof announcementSchema>
@@ -50,6 +54,13 @@ interface Announcement {
   isActive: boolean
   isRead: boolean
   publishedAt: string | null
+  expiresOn: string | null
+  expiresOnLabel: string | null
+  isExpired: boolean
+  editedAt: string | null
+  attachmentName: string | null
+  attachmentUrl: string | null
+  unitIds: number[]
 }
 
 interface AnnouncementsResponse {
@@ -144,6 +155,8 @@ export function AnnouncementsPage() {
           audience: announcement.audience,
           is_pinned: !announcement.isPinned,
           is_active: announcement.isActive,
+          expires_on: announcement.expiresOn,
+          unit_ids: announcement.unitIds,
         },
       })
       toastSuccess(announcement.isPinned ? 'سنجاق برداشته شد.' : 'اطلاعیه سنجاق شد.')
@@ -347,7 +360,22 @@ export function AnnouncementsPage() {
                         <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
                           {announcement.publishedAt} · {announcement.audienceLabel}
                           {!announcement.isActive && ' · غیرفعال'}
+                          {announcement.expiresOnLabel &&
+                            ` · ${announcement.isExpired ? 'منقضی شد' : 'تا'} ${announcement.expiresOnLabel}`}
+                          {announcement.editedAt && ` · اصلاح‌شده در ${announcement.editedAt}`}
                         </p>
+                        {announcement.attachmentUrl && (
+                          <a
+                            href={announcement.attachmentUrl}
+                            target="_blank"
+                            rel="noopener"
+                            onClick={(event) => event.stopPropagation()}
+                            className="mt-0.5 block text-tiny font-semibold"
+                            style={{ color: 'var(--color-brand-600)' }}
+                          >
+                            پیوست: {announcement.attachmentName}
+                          </a>
+                        )}
                       </div>
                     </div>
 
@@ -458,9 +486,13 @@ function AnnouncementForm({
 }) {
   const [formError, setFormError] = useState<string | null>(null)
   const isEditing = announcement !== null
+  const [units, setUnits] = useState<number[]>(announcement?.unitIds ?? [])
+  const [file, setFile] = useState<File | null>(null)
 
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
@@ -473,6 +505,7 @@ function AnnouncementForm({
           audience: announcement.audience,
           is_pinned: announcement.isPinned,
           is_active: announcement.isActive,
+          expires_on: announcement.expiresOn ?? '',
         }
       : {
           title: '',
@@ -480,17 +513,38 @@ function AnnouncementForm({
           audience: audienceOptions[0]?.value ?? 'all',
           is_pinned: false,
           is_active: true,
+          expires_on: '',
         },
+  })
+  const audience = useWatch({ control, name: 'audience' })
+  const expiresOn = useWatch({ control, name: 'expires_on' })
+  const { data: unitOptions } = useQuery({
+    queryKey: queryKeys.announcements.units(),
+    queryFn: ({ signal }) =>
+      api<{ units: { value: number; label: string }[] }>('/announcements/units', { signal }),
+    enabled: audience === 'units',
   })
 
   async function onSubmit(values: AnnouncementFormValues) {
     setFormError(null)
+    const payload = {
+      ...values,
+      expires_on: values.expires_on || null,
+      unit_ids: values.audience === 'units' ? units : [],
+    }
 
     try {
-      if (isEditing) {
-        await api(`/announcements/${announcement.id}`, { method: 'PUT', body: values })
-      } else {
-        await api('/announcements', { method: 'POST', body: values })
+      const saved = await api<{ announcement: { id: number } }>(
+        isEditing ? `/announcements/${announcement.id}` : '/announcements',
+        { method: isEditing ? 'PUT' : 'POST', body: payload },
+      )
+      if (file) {
+        const form = new FormData()
+        form.append('attachment', file)
+        await api(`/announcements/${saved.announcement.id}/attachment`, {
+          method: 'POST',
+          body: form,
+        })
       }
       onSaved()
     } catch (err) {
@@ -551,6 +605,32 @@ function AnnouncementForm({
         options={audienceOptions}
         error={errors.audience?.message}
         {...register('audience')}
+      />
+
+      {audience === 'units' && (
+        <CheckList
+          label="واحدها"
+          options={unitOptions?.units ?? []}
+          value={units}
+          onChange={setUnits}
+        />
+      )}
+      {errors.unit_ids && (
+        <p className="text-xs" style={{ color: 'var(--color-danger)' }}>
+          {errors.unit_ids.message}
+        </p>
+      )}
+
+      <JalaliDatePicker
+        label="تاریخِ انقضا (اختیاری)"
+        value={expiresOn ?? ''}
+        onChange={(iso) => setValue('expires_on', iso)}
+        error={errors.expires_on?.message}
+      />
+      <FilePicker
+        file={file}
+        onChange={setFile}
+        label={announcement?.attachmentName ? 'جایگزینیِ پیوست' : 'افزودنِ پیوست (اختیاری)'}
       />
 
       <CheckField label="سنجاق شود (بالای فهرست بماند)" {...register('is_pinned')} />

@@ -23,6 +23,9 @@ use Illuminate\Support\Carbon;
  * @property int $delivered
  * @property int $failed
  * @property string $template
+ * @property string|null $template_key
+ * @property string|null $audience_label
+ * @property string|null $client_key
  * @property Carbon $created_at
  */
 class SmsCampaign extends Model
@@ -31,7 +34,7 @@ class SmsCampaign extends Model
 
     protected $fillable = [
         'complex_id', 'period', 'sequence', 'sent_by',
-        'recipients', 'delivered', 'failed', 'template',
+        'recipients', 'delivered', 'failed', 'template', 'template_key', 'audience_label', 'client_key',
     ];
 
     /** @return BelongsTo<User, $this> */

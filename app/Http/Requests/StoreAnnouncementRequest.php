@@ -12,15 +12,18 @@ namespace App\Http\Requests;
 class StoreAnnouncementRequest extends BaseFormRequest
 {
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
             'title' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:5000'],
-            // مخاطب سه حالتِ ثابت دارد و با enum سمتِ مدل جور است
-            'audience' => ['required', 'in:all,owners,tenants'],
+            // مخاطب چهار حالتِ ثابت دارد و با enum سمتِ مدل جور است؛ واحدها را کنترلر با همین مجتمع می‌سنجد
+            'audience' => ['required', 'in:all,owners,tenants,units'],
+            'unit_ids' => ['nullable', 'array', 'max:500'],
+            'unit_ids.*' => ['integer'],
+            'expires_on' => ['nullable', 'date_format:Y-m-d'],
             'is_pinned' => ['nullable', 'boolean'],
         ];
     }
@@ -31,6 +34,8 @@ class StoreAnnouncementRequest extends BaseFormRequest
             'title' => 'عنوان',
             'body' => 'متن',
             'audience' => 'مخاطب',
+            'unit_ids' => 'واحدها',
+            'expires_on' => 'تاریخِ انقضا',
             'is_pinned' => 'سنجاق‌شده',
         ];
     }

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { Bell, Megaphone, Settings2 } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Bell, Megaphone, Settings2, Trash2 } from 'lucide-react'
 import { api } from '@/shared/lib/api'
+import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
+import { useNotificationStore } from '@/shared/stores/notificationStore'
 import { INVITATIONS_PATH, enterInitialContext } from '@/shared/lib/accountContext'
 import { useAuth } from '@/shared/stores/authStore'
 import { queryKeys } from '@/shared/lib/queryKeys'
@@ -15,7 +17,7 @@ import { NotificationSettings } from './NotificationSettings'
 
 interface HistoryItem {
   id: string
-  kind: 'announcement' | 'personal'
+  kind: 'announcement' | 'personal' | 'platform'
   title: string
   excerpt: string
   isRead: boolean
@@ -45,6 +47,38 @@ export function NotificationsPage() {
 
   useDocumentTitle('اعلان‌ها')
   const { user } = useAuth()
+  const client = useQueryClient()
+
+  /** حذف فقط از فهرستِ همین حساب؛ قبض، دعوت یا اطلاعیه‌ی منبع می‌ماند (اولیه ۱۰.۵) */
+  async function dismiss(path: string, fallback: string) {
+    try {
+      await api(path, { method: 'POST' })
+      void client.invalidateQueries({ queryKey: queryKeys.notifications.all() })
+      void useNotificationStore.getState().refresh()
+    } catch (err) {
+      alertError(err, fallback)
+    }
+  }
+
+  function hidePath(item: HistoryItem) {
+    const id = item.id.slice(2)
+    if (item.kind === 'announcement') return `/notifications/${id}/hide`
+    return item.kind === 'platform'
+      ? `/notifications/platform/${id}/hide`
+      : `/notifications/personal/${id}/hide`
+  }
+
+  async function clearAll() {
+    const ok = await confirmAction({
+      title: 'پاک‌کردنِ تاریخچه',
+      text: 'فقط فهرستِ اعلان‌های شما خالی می‌شود؛ قبض، دعوت، پیام و اطلاعیه‌ی اصلی سرِ جایشان می‌مانند.',
+      confirmLabel: 'پاک کن',
+    })
+    if (!ok) return
+    await dismiss('/notifications/clear', 'پاک‌کردن ممکن نشد.')
+    toastSuccess('تاریخچه‌ی اعلان‌ها پاک شد.')
+    setPage(1)
+  }
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.notifications.history(page),
@@ -105,12 +139,21 @@ export function NotificationsPage() {
         />
       ) : (
         <>
+          <button
+            type="button"
+            onClick={() => void clearAll()}
+            className="flex items-center gap-1 self-start text-small font-semibold"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <Trash2 size={13} />
+            پاک‌کردنِ تاریخچه
+          </button>
           <ul className="flex flex-col gap-2">
             {data.items.map((item) => {
               const body = (
                 <>
                   <div className="flex items-center gap-2">
-                    {item.kind === 'announcement' ? (
+                    {item.kind !== 'personal' ? (
                       <Megaphone size={14} style={{ color: 'var(--color-brand-500)' }} />
                     ) : (
                       <Bell size={14} style={{ color: 'var(--color-brand-500)' }} />
@@ -173,6 +216,16 @@ export function NotificationsPage() {
                   ) : (
                     body
                   )}
+                  <button
+                    type="button"
+                    aria-label={`حذف اعلان ${item.title}`}
+                    onClick={() => void dismiss(hidePath(item), 'حذفِ اعلان ممکن نشد.')}
+                    className="mt-2 flex items-center gap-1 text-tiny"
+                    style={{ color: 'var(--text-tertiary)' }}
+                  >
+                    <Trash2 size={12} />
+                    حذف از فهرست
+                  </button>
                 </li>
               )
             })}

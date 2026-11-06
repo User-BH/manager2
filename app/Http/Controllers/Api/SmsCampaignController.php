@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\SmsTemplate;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SendSmsCampaignRequest;
 use App\Models\SmsCampaign;
 use App\Services\Sms\ChargeReminderCampaign;
 use App\Support\Jalali;
@@ -40,21 +42,36 @@ class SmsCampaignController extends Controller
                     'sentBy' => $c->sender?->name,
                     'sentAt' => Jalali::dateTime($c->created_at),
                     'template' => $c->template,
+                    'templateTitle' => $c->template_key ? SmsTemplate::tryFrom($c->template_key)?->title() : null,
+                    'audienceLabel' => $c->audience_label,
                 ])
                 ->all(),
         ]);
     }
 
-    public function store(): JsonResponse
+    /** چند نفر، چه متنی، چقدر سهمیه — پیش از ارسال (مدیر ۲۶.۲) */
+    public function preview(SendSmsCampaignRequest $request): JsonResponse
     {
         $complex = $this->requireComplex();
         $this->authorize('sendSmsCampaign', $complex);
 
-        $result = $this->campaign->send($complex, Auth::user());
+        return response()->json($this->campaign->preview($complex, $request->validated()));
+    }
+
+    public function store(SendSmsCampaignRequest $request): JsonResponse
+    {
+        $complex = $this->requireComplex();
+        $this->authorize('sendSmsCampaign', $complex);
+
+        $spec = $request->validated();
+        // بدنه‌ی خالی همان یادآوریِ شارژ به همه است
+        $result = isset($spec['template']) || isset($spec['client_key'])
+            ? $this->campaign->sendTemplate($complex, Auth::user(), $spec)
+            : $this->campaign->send($complex, Auth::user());
 
         return response()->json([
-            'message' => 'پیامک یادآوری برای '.Jalali::digits((string) $result['delivered'])
-                .' واحد ارسال شد.',
+            'message' => 'پیامک برای '.Jalali::digits((string) $result['delivered'])
+                .' نفر ارسال شد.',
         ] + $result + $this->campaign->status($complex->refresh()));
     }
 }

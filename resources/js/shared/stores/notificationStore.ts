@@ -118,6 +118,14 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       return
     }
 
+    // اطلاعیه‌ی تیم ساکنا (۱۴/۸) مسیرِ خودش را دارد؛ شمارنده را پاسخِ سرور می‌سازد
+    if (item.kind === 'platform') {
+      await api(`/notifications/platform/${item.id.slice(2)}/read`, { method: 'POST' }).catch(
+        () => null,
+      )
+      return get().refresh()
+    }
+
     await get().markPersonalRead(item.id.replace(/^n:/, ''))
   },
 

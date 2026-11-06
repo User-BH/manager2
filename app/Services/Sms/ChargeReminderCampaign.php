@@ -11,6 +11,7 @@ use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\Expense;
 use App\Models\SmsCampaign;
+use App\Models\Unit;
 use App\Models\User;
 use App\Services\Subscription\Entitlements;
 use App\Support\Jalali;
@@ -18,6 +19,7 @@ use App\Support\NotificationPreferences;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * یادآوریِ پیامکیِ شارژ — تنها پیامکی جز کدِ ورود (R27).
@@ -45,6 +47,12 @@ class ChargeReminderCampaign
 {
     /** سقفِ گیرنده در یک کارزار — بیش از این باید صف و گزارشِ جدا داشته باشد. */
     private const MAX_RECIPIENTS = 500;
+
+    /** الگوهایی که مبلغ و واحد را سرور از قبضِ واقعی می‌گذارد و گیرنده فقط بدهکار است */
+    private const BILLING = [SmsTemplate::ChargeReminder, SmsTemplate::BillIssued, SmsTemplate::OverdueNotice];
+
+    /** متغیرهایی که مدیر پر نمی‌کند */
+    private const SERVER_VARIABLES = ['complex', 'unit', 'amount', 'period', 'due'];
 
     public function __construct(
         private readonly SmsManager $sms,
@@ -96,6 +104,188 @@ class ChargeReminderCampaign
             'preview' => $recipients->isNotEmpty()
                 ? $this->message($complex, $recipients->first())
                 : null,
+            'serviceReady' => ! $this->sms->isLogDriver() || app()->environment('local', 'testing', 'preview'),
+            'templates' => array_values(array_map(fn (SmsTemplate $t) => [
+                'key' => $t->value,
+                'title' => $t->title(),
+                'body' => $t->body(),
+                'billing' => in_array($t, self::BILLING, true),
+                'variables' => collect($t->variables())->except(self::SERVER_VARIABLES)->map(fn (string $label, string $name) => ['name' => $name, 'label' => $label])->values()->all(),
+            ], array_filter(SmsTemplate::cases(), fn (SmsTemplate $t) => $t->kind() === 'manager'))),
+            'units' => Unit::query()->where('complex_id', $complex->id)->orderByRaw('length(unit_number), unit_number')->limit(500)->get(['id', 'unit_number'])
+                ->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number])->values()->all(),
+            'residents' => User::query()->whereIn('id', DB::table('unit_user')->where('complex_id', $complex->id)->where('is_current', true)->select('user_id'))->where('is_active', true)->orderBy('name')->limit(500)->get(['id', 'first_name', 'last_name', 'name'])
+                ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->values()->all(),
+        ];
+    }
+
+    /**
+     * پیش‌نمایشِ یک ارسال (مدیر ۲۶.۲): تعداد، متنِ نمونه و سهمیه‌ای که می‌رود.
+     *
+     * @param  array<string, mixed>  $spec
+     * @return array<string, mixed>
+     */
+    public function preview(Complex $complex, array $spec): array
+    {
+        $period = Jalali::currentPeriod();
+        $template = SmsTemplate::from($spec['template'] ?? SmsTemplate::ChargeReminder->value);
+        $recipients = $this->selected($complex, $period, $template, $spec);
+        $reason = $this->blockFor($complex, $period, $template);
+        $quota = $this->quota($complex);
+
+        return [
+            'recipientCount' => $recipients->count(),
+            'preview' => $recipients->isNotEmpty() ? $template->render($this->valuesFor($complex, $recipients->first(), $spec['values'] ?? [])) : null,
+            'quotaCost' => 1,
+            'quotaRemaining' => $quota === null ? null : max(0, $quota - $this->sentCount($complex, $period)),
+            'blockReason' => $reason,
+            'canSend' => $reason === null && $recipients->isNotEmpty(),
+        ];
+    }
+
+    /**
+     * ارسالِ یک الگو به یک گروه (د-۸، ۱۴/۲-پ۹): یک واحد از سهمیه، پیش از اولین پیامک. `client_key` کلیکِ دوباره را بی‌اثر می‌کند.
+     *
+     * @param  array<string, mixed>  $spec
+     * @return array{recipients: int, delivered: int, failed: int}
+     */
+    public function sendTemplate(Complex $complex, User $manager, array $spec): array
+    {
+        $key = $spec['client_key'] ?? null;
+        if ($key !== null && ($done = SmsCampaign::query()->where('complex_id', $complex->id)->where('client_key', $key)->first()) !== null) {
+            return ['recipients' => $done->recipients, 'delivered' => $done->delivered, 'failed' => $done->failed];
+        }
+
+        $period = Jalali::currentPeriod();
+        $template = SmsTemplate::from($spec['template'] ?? SmsTemplate::ChargeReminder->value);
+        if ($reason = $this->blockFor($complex, $period, $template)) {
+            throw DomainException::invalid($reason, 'sms.not_allowed');
+        }
+
+        $values = $spec['values'] ?? [];
+        foreach (collect($template->variables())->except(self::SERVER_VARIABLES) as $name => $label) {
+            $value = trim((string) ($values[$name] ?? ''));
+            if ($value === '') {
+                throw ValidationException::withMessages(['values.'.$name => $label.' را بنویسید.']);
+            }
+            // الگو متنِ آزاد نیست: پیوند و نشانی از راهِ متغیر هم نمی‌رود
+            if (preg_match('#(https?://|www\.|\.[a-z]{2,4}(/|$))#iu', $value) === 1) {
+                throw ValidationException::withMessages(['values.'.$name => 'پیوند در این پیامک مجاز نیست.']);
+            }
+        }
+
+        $recipients = $this->selected($complex, $period, $template, $spec);
+        if ($recipients->isEmpty()) {
+            throw DomainException::invalid('این انتخاب گیرنده‌ای ندارد.', 'sms.no_recipients');
+        }
+
+        try {
+            $campaign = $this->consume($complex, $manager, $recipients->count(), $template->render($this->valuesFor($complex, $recipients->first(), $values)), [
+                'template_key' => $template->value,
+                'audience_label' => self::audienceLabel($spec['audience'] ?? 'all'),
+                'client_key' => $key,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw DomainException::invalid('همین حالا پیامکِ دیگری فرستاده شد؛ وضعیت را دوباره ببینید.', 'sms.quota_used');
+        }
+
+        $delivered = 0;
+        $failed = 0;
+        foreach ($recipients as $recipient) {
+            $ok = $this->sms->sendTemplate((string) $recipient['phone'], $template, $this->valuesFor($complex, $recipient, $values));
+            $ok ? $delivered++ : $failed++;
+        }
+        $campaign->update(['delivered' => $delivered, 'failed' => $failed]);
+
+        return ['recipients' => $recipients->count(), 'delivered' => $delivered, 'failed' => $failed];
+    }
+
+    public static function audienceLabel(string $audience): string
+    {
+        return match ($audience) {
+            'owners' => 'همه‌ی مالکان',
+            'tenants' => 'همه‌ی مستأجران',
+            'units' => 'واحدهای انتخابی',
+            'users' => 'افرادِ انتخابی',
+            default => 'همه‌ی ساکنان',
+        };
+    }
+
+    private function blockFor(Complex $complex, string $period, SmsTemplate $template): ?string
+    {
+        return in_array($template, self::BILLING, true) ? $this->blockReason($complex, $period) : $this->quotaBlocker($complex, $period);
+    }
+
+    /**
+     * گیرندگانِ یک انتخاب: همیشه از ساکنانِ جاریِ همین مجتمع، پس شناسه‌ی بیگانه بی‌اثر است.
+     *
+     * @param  array<string, mixed>  $spec
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function selected(Complex $complex, string $period, SmsTemplate $template, array $spec): Collection
+    {
+        $audience = $spec['audience'] ?? 'all';
+        $unitIds = array_map('intval', $spec['unit_ids'] ?? []);
+        $userIds = array_map('intval', $spec['user_ids'] ?? []);
+
+        $keep = function (User $user, int $unitId) use ($audience, $unitIds, $userIds): bool {
+            $relation = $user->pivot->relation ?? null;
+            $relation = $relation instanceof \BackedEnum ? $relation->value : $relation;
+
+            return match ($audience) {
+                'owners' => $relation === 'owner',
+                'tenants' => $relation === 'tenant',
+                'units' => in_array($unitId, $unitIds, true),
+                'users' => in_array($user->id, $userIds, true),
+                default => true,
+            };
+        };
+        $allowed = fn (User $user) => $user->is_active && $user->phone && $this->preferences->allows($user, NotificationChannelKey::SmsReminder);
+
+        if (in_array($template, self::BILLING, true)) {
+            $bills = Bill::where('complex_id', $complex->id)->where('period', $period)->where('status', '!=', BillStatus::Paid->value)
+                ->when($template === SmsTemplate::OverdueNotice, fn ($q) => $q->whereDate('due_date', '<', now(Jalali::zone())->toDateString()))
+                ->with(['unit.residents' => fn ($q) => $q->wherePivot('is_current', true)])->get();
+
+            /** @var Collection<int, array<string, mixed>> $rows */
+            $rows = $bills->toBase()->flatMap(function (Bill $bill) use ($keep, $allowed, $period) {
+                $debt = (float) $bill->total_amount - (float) $bill->paid_amount;
+                if ($debt <= 0 || ! $bill->unit) {
+                    return [];
+                }
+
+                return $bill->unit->residents->filter(fn (User $u) => $allowed($u) && $keep($u, $bill->unit->id))->map(fn (User $u) => [
+                    'phone' => (string) $u->phone, 'unit' => $bill->unit->unit_number, 'debt' => $debt, 'user' => $u,
+                    'period' => Jalali::periodLabel($period), 'due' => $bill->due_date ? Jalali::date($bill->due_date->toDateString()) : '—',
+                ]);
+            })->unique('phone')->take(self::MAX_RECIPIENTS)->values();
+
+            return $rows;
+        }
+
+        /** @var Collection<int, array<string, mixed>> $rows */
+        $rows = Unit::query()->where('complex_id', $complex->id)->with(['residents' => fn ($q) => $q->wherePivot('is_current', true)])->get()->toBase()
+            ->flatMap(fn (Unit $unit) => $unit->residents->filter(fn (User $u) => $allowed($u) && $keep($u, $unit->id))->map(fn (User $u) => [
+                'phone' => (string) $u->phone, 'unit' => $unit->unit_number, 'debt' => 0.0, 'user' => $u,
+            ]))->unique('phone')->take(self::MAX_RECIPIENTS)->values();
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<string, mixed>  $recipient
+     * @param  array<string, mixed>  $values
+     * @return array<string, string>
+     */
+    private function valuesFor(Complex $complex, array $recipient, array $values): array
+    {
+        return [
+            ...array_map(fn ($v) => (string) $v, $values),
+            'complex' => $complex->name,
+            'unit' => Jalali::digits((string) $recipient['unit']),
+            'amount' => Jalali::money((float) $recipient['debt']),
+            'period' => (string) ($recipient['period'] ?? ''),
+            'due' => (string) ($recipient['due'] ?? ''),
         ];
     }
 
@@ -269,7 +459,7 @@ class ChargeReminderCampaign
      * مصرفِ یک واحد از سهمیه (۱۴/۲-پ۹: یک بار ارسالِ یک الگو به یک گروه) — ردیف پیش از اولین پیامک؛ کلیکِ هم‌زمان به قیدِ
      * یکتا می‌خورد و صداکننده `UniqueConstraintViolationException` می‌گیرد.
      */
-    public function consume(Complex $complex, User $manager, int $recipients, string $template): SmsCampaign
+    public function consume(Complex $complex, User $manager, int $recipients, string $template, array $meta = []): SmsCampaign
     {
         $period = Jalali::currentPeriod();
 
@@ -281,6 +471,7 @@ class ChargeReminderCampaign
             'sent_by' => $manager->id,
             'recipients' => $recipients,
             'template' => $template,
+            ...$meta,
         ]));
     }
 

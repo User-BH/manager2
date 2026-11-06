@@ -24,6 +24,8 @@ class SmsManager
     /** درایورِ ساخته‌شده را نگه می‌داریم تا خطای آخرین ارسال هم در دسترس بماند. */
     protected ?SmsGateway $driver = null;
 
+    protected ?string $lastCampaignError = null;
+
     public function driver(): SmsGateway
     {
         if ($this->driver !== null) {
@@ -47,9 +49,43 @@ class SmsManager
         return $this->record($this->driver()->send($phone, $message));
     }
 
+    /**
+     * پیامکِ عمومیِ سوپر ادمین (د-۸): از خطِ جدا، نه خطِ خدماتی. درایور جدا ساخته می‌شود و روی درایورِ کدِ ورود اثر نمی‌گذارد.
+     */
+    public function sendCampaignText(string $phone, string $message): bool
+    {
+        $name = Preview::active() ? 'log' : SystemSettings::get('sms_driver', 'log');
+        $config = SystemSettings::getJson('sms_config', []);
+        $config['sender'] = (string) ($config['campaign_sender'] ?? '');
+
+        $this->driver = match ($name) {
+            'kavenegar' => new KavenegarSms($config),
+            'ippanel' => new IppanelSms($config),
+            'melipayamak' => new MelipayamakSms($config),
+            default => new LogSms,
+        };
+
+        try {
+            return $this->record($this->driver->send($phone, $message));
+        } finally {
+            $campaignDriver = $this->driver;
+            $this->driver = null;
+            $this->lastCampaignError = method_exists($campaignDriver, 'lastError') ? $campaignDriver->lastError() : null;
+        }
+    }
+
+    /** خطِ جدا تنظیم شده است؟ درایورِ لاگ و Preview پیامکِ واقعی نمی‌فرستند */
+    public function campaignLineReady(): bool
+    {
+        return $this->isLogDriver() || filled(SystemSettings::getJson('sms_config', [])['campaign_sender'] ?? null);
+    }
+
     /** جزئیاتِ خطای آخرین ارسال (اگر درایور آن را نگه دارد)، برای «ارسال آزمایشی». */
     public function lastError(): ?string
     {
+        if ($this->lastCampaignError !== null) {
+            return $this->lastCampaignError;
+        }
         $driver = $this->driver();
 
         return method_exists($driver, 'lastError') ? $driver->lastError() : null;
