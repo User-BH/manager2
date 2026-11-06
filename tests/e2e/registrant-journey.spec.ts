@@ -134,6 +134,37 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await expect(page.getByText(NOT_A_MEMBER)).toBeVisible()
   })
 
+  /* معرفیِ داشبوردها و کارت‌های پلن (۱۴/۱۰؛ سندِ اولیه ۵ تا ۷) */
+  test('پیش‌نمایش، کارتِ توضیح بی بارگذاریِ دوباره و پیوندِ پلن به گامِ مدت', async ({
+    page,
+  }, testInfo) => {
+    await signIn(page, phoneFor(testInfo.project.name))
+    await page.goto('/dashboard')
+
+    for (const name of ['مدیر', 'واحد']) {
+      const preview = page.getByRole('img', { name: new RegExp(`نمای داشبوردِ ${name}`) })
+      await preview.scrollIntoViewIfNeeded()
+      await expect(preview).toBeVisible()
+      await expect
+        .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0)
+    }
+
+    await page.evaluate(() => {
+      document.documentElement.dataset.sameDocument = 'yes'
+    })
+    await page.getByRole('button', { name: 'مشاهده توضیحات داشبوردِ مدیر' }).click()
+    await expect(page.getByRole('list', { name: 'کاربردهای داشبوردِ مدیر' })).toBeVisible()
+    await page.getByRole('button', { name: 'مشاهده توضیحات داشبوردِ واحد' }).click()
+    await expect(page.getByRole('list', { name: 'کاربردهای داشبوردِ واحد' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'کاربردهای داشبوردِ مدیر' })).toHaveCount(0)
+    await expect(page.locator('html')).toHaveAttribute('data-same-document', 'yes')
+
+    await page.getByRole('link', { name: 'خریدِ پلنِ پایه' }).click()
+    await expect(page).toHaveURL(/\/account\?type=\w+&plan=/)
+    await expect(page.getByText(/مدتِ اشتراکِ پلنِ/)).toBeVisible()
+  })
+
   /*
    * نام و نام خانوادگیِ جدا (مرحلهٔ ۹ · فاز ۳): حسابِ قبلی نامش با حدس شکسته
    * نمی‌شود؛ فقط درخواستِ تکمیل می‌بیند و خودش در پروفایل جدا می‌کند.

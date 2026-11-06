@@ -35,6 +35,10 @@ export interface PlanCard {
   slug: string
   name: string
   description: string | null
+  /** عنوانِ کوتاهِ سطح از سرور (۱۴/۱۰) */
+  tagline?: string | null
+  /** برچسبِ منتشرشده‌ی سوپر ادمین (۱۴/۹) */
+  badge?: string | null
   tier: 'basic' | 'professional' | 'advanced'
   tierLabel: string
   complexType: PlanComplexType | null

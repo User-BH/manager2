@@ -44,7 +44,8 @@ final class PlanCatalog
             'slug' => $plan->slug,
             // عنوان و توضیحِ منتشرشده (۱۴/۹)
             'name' => $plan->publishedCard->title ?? $plan->name,
-            'description' => $plan->publishedCard ? $plan->publishedCard->description : $plan->description,
+            'description' => $plan->publishedCard ? $plan->publishedCard->description : ($plan->description ?: $plan->tier?->cardDescription()),
+            'tagline' => $plan->tier?->tagline(),
             'badge' => $plan->publishedCard?->badge,
             'tier' => $plan->tier?->value,
             'tierLabel' => $plan->tier?->label(),

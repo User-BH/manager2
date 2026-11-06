@@ -63,16 +63,30 @@ interface PlanWizardProps {
   /** «تمدیدِ پلنِ فعلی» (بندِ ۲۰): مستقیم به گامِ مدت، با پلنِ فعلی */
   renewing?: boolean
   onLeaveRenewal?: () => void
+  /** پلنِ انتخاب‌شده در داشبوردِ اولیه (۱۴/۱۰): فقط نقطه‌ی شروع؛ مبلغ و مجوز را سرور می‌سنجد */
+  preselect?: { type: PlanComplexType; slug: string } | null
 }
 
-export function PlanWizard({ data, renewing = false, onLeaveRenewal }: PlanWizardProps) {
+export function PlanWizard({
+  data,
+  renewing = false,
+  onLeaveRenewal,
+  preselect = null,
+}: PlanWizardProps) {
   const initial = data.account === 'initial'
   const fixedType = initial ? null : data.complexType
   const renewalSlug = renewing ? (data.renewal?.plan ?? null) : null
 
-  const [step, setStep] = useState<Step>(renewalSlug ? 'duration' : fixedType ? 'plan' : 'type')
-  const [type, setType] = useState<PlanComplexType | null>(fixedType)
-  const [slug, setSlug] = useState<string | null>(renewalSlug)
+  const preset =
+    initial && preselect && data.catalog[preselect.type]?.some((p) => p.slug === preselect.slug)
+      ? preselect
+      : null
+
+  const [step, setStep] = useState<Step>(
+    renewalSlug || preset ? 'duration' : fixedType ? 'plan' : 'type',
+  )
+  const [type, setType] = useState<PlanComplexType | null>(fixedType ?? preset?.type ?? null)
+  const [slug, setSlug] = useState<string | null>(renewalSlug ?? preset?.slug ?? null)
   const [months, setMonths] = useState<number | null>(null)
   const [changeAccepted, setChangeAccepted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -475,6 +489,14 @@ function PlanStep({ cards, base, hasCurrent, typeLabel, selected, onPick }: Plan
                 backgroundColor: 'var(--surface-raised)',
               }}
             >
+              {plan.badge && (
+                <span
+                  className="absolute -top-3 end-5 rounded-full px-3 py-0.5 text-tiny font-bold text-white"
+                  style={{ backgroundColor: 'var(--color-brand-500)' }}
+                >
+                  {plan.badge}
+                </span>
+              )}
               {plan.isCurrent && (
                 <span
                   className="absolute -top-3 start-5 rounded-full px-3 py-0.5 text-tiny font-bold text-white"
@@ -485,7 +507,7 @@ function PlanStep({ cards, base, hasCurrent, typeLabel, selected, onPick }: Plan
               )}
               <div>
                 <p className="text-small font-bold" style={{ color: 'var(--color-brand-600)' }}>
-                  {plan.tierLabel}
+                  {plan.tagline ? `${plan.tierLabel} — ${plan.tagline}` : plan.tierLabel}
                 </p>
                 <h3
                   className="mt-1 text-xl font-extrabold"

@@ -15,6 +15,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Account\MembershipLedger;
 use App\Services\Subscription\SubscriptionRenewal;
+use App\Support\PlanCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -56,6 +57,19 @@ class AccountPlansTest extends TestCase
     }
 
     /* ── بندهای ۲ و ۵: چه کسی «تنظیماتِ حساب» و خرید دارد ─────────────── */
+
+    public function test_the_card_shows_the_tier_tagline_and_a_default_only_when_no_text_was_written(): void
+    {
+        $this->basic->update(['description' => null]);
+        $this->pro->update(['description' => 'متنِ سوپر ادمین']);
+
+        $cards = collect(PlanCatalog::cards(ComplexType::Residential))->keyBy('slug');
+
+        $this->assertSame('مدیریت ضروری مجتمع', $cards['res-basic']['tagline']);
+        $this->assertSame(PlanTier::Basic->cardDescription(), $cards['res-basic']['description']);
+        $this->assertSame('متنِ سوپر ادمین', $cards['res-pro']['description']);
+        $this->assertSame('تمام امکانات ساکنا', $cards['res-adv']['tagline']);
+    }
 
     public function test_only_the_manager_and_the_initial_account_have_account_settings(): void
     {

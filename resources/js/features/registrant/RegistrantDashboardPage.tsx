@@ -3,7 +3,9 @@ import { ArrowLeft, Building2, PlayCircle, ShieldAlert, UserRound, UserPlus } fr
 import { useDocumentTitle } from '@/shared/hooks'
 import { useCheckoutReturn } from '@/shared/hooks/useCheckoutReturn'
 import { useAuth } from '@/shared/stores/authStore'
+import { DashboardExplainer, DashboardPreviews } from './DashboardIntro'
 import { JoinByManagerPhone } from './JoinByManagerPhone'
+import { PlanSummary } from './PlanSummary'
 import { RegistrantGuide } from './RegistrantGuide'
 import { ReceivedInvitations } from '@/shared/ui/invitations/ReceivedInvitations'
 
@@ -28,13 +30,16 @@ export function RegistrantDashboardPage() {
   useCheckoutReturn()
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <h1 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
         {user?.name ? `${user.name}، خوش آمدید` : 'خوش آمدید'}
       </h1>
       <StatusBanner />
       {user?.needsName ? <CompleteName /> : null}
       <ReceivedInvitations />
+      <DashboardPreviews />
+      <DashboardExplainer />
+      <PlanSummary />
       <JoinByManagerPhone />
       <NextSteps />
       <RegistrantGuide />
