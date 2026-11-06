@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useDeferredValue, useState } from 'react'
 import { Loader2, Search, ShieldCheck, Trash2, UserCog } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
@@ -245,12 +246,13 @@ export function MembersPage() {
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span
+                    <Link
+                      to={`/system/members/${member.id}`}
                       className="text-[14px] font-bold"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {member.name || '—'}
-                    </span>
+                    </Link>
                     {member.role === 'super_admin' && (
                       <ShieldCheck size={14} style={{ color: 'var(--color-brand-500)' }} />
                     )}

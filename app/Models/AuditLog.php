@@ -11,7 +11,7 @@ class AuditLog extends Model
 
     protected $fillable = [
         'complex_id', 'user_id', 'action', 'subject_type', 'subject_id',
-        'description', 'ip_address', 'properties', 'created_at',
+        'description', 'ip_address', 'properties', 'request_id', 'created_at',
     ];
 
     /** @return BelongsTo<User, $this> */

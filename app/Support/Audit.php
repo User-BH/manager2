@@ -41,6 +41,7 @@ class Audit
                 'description' => $description,
                 'ip_address' => request()->ip(),
                 'properties' => $properties ?: null,
+                'request_id' => RequestId::current(),
                 'created_at' => now(),
             ]);
         } catch (\Throwable) {

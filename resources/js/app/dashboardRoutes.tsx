@@ -31,12 +31,28 @@ export interface DashboardRoute {
 
 const CalendarPage = page(() => import('@/features/calendar/CalendarPage'), 'CalendarPage')
 const documents = () => import('@/features/documents/pages')
+const panel = () => import('@/features/system/panel/pages')
+const systemPages = () => import('@/features/system/pages')
+const DashboardHome = page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage')
+const PlatformOverview = page(panel, 'PlatformOverviewPanel')
+// صفحه‌ی اصلیِ سوپر ادمین (۱۴/۹؛ سند ۵): نمای کلی و زیرش داشبوردِ همان زمینه؛ چانکِ ریزِ تازه نمی‌سازد
+const PlatformHome = lazy(() =>
+  Promise.resolve({
+    default: () => (
+      <div className="flex flex-col gap-5">
+        <PlatformOverview />
+        <DashboardHome />
+      </div>
+    ),
+  }),
+)
+const operations = () => import('@/features/operations/pages')
 
 /** مشترکِ هر سه: هر عضوِ واردشده — مدیر و ادمینِ کل هم واحدِ شخصی و کیف دارند. */
 export const SHARED_ROUTES: DashboardRoute[] = [
   {
     path: '/dashboard',
-    page: page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage'),
+    page: DashboardHome,
   },
   {
     path: '/announcements',
@@ -68,19 +84,10 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     page: page(() => import('@/features/billing/my-bills/MyBillsPage'), 'MyBillsPage'),
   },
   // ۱۴/۶: عملیاتِ مجتمع برای هر عضو
-  {
-    path: '/services',
-    page: page(() => import('@/features/operations/ServicesPage'), 'ServicesPage'),
-  },
-  { path: '/guards', page: page(() => import('@/features/operations/GuardsPage'), 'GuardsPage') },
-  {
-    path: '/incidents',
-    page: page(() => import('@/features/operations/IncidentsPage'), 'IncidentsPage'),
-  },
-  {
-    path: '/incidents/:id',
-    page: page(() => import('@/features/operations/IncidentDetailPage'), 'IncidentDetailPage'),
-  },
+  { path: '/services', page: page(operations, 'ServicesPage') },
+  { path: '/guards', page: page(operations, 'GuardsPage') },
+  { path: '/incidents', page: page(operations, 'IncidentsPage') },
+  { path: '/incidents/:id', page: page(operations, 'IncidentDetailPage') },
   // ۱۴/۷: اسنادِ مجتمع برای هر عضو
   { path: '/minutes', page: page(documents, 'MinutesPage') },
   { path: '/minutes/:id', page: page(documents, 'MinuteDetailPage') },
@@ -245,7 +252,7 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
   },
   {
     path: '/system/site',
-    page: page(() => import('@/features/system/SiteSettingsPage'), 'SiteSettingsPage'),
+    page: page(systemPages, 'SiteSettingsPage'),
   },
   // ۱۴/۴: صفِ تیکت‌های پشتیبانی
   {
@@ -264,25 +271,28 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
   },
   {
     path: '/system/feedback',
-    page: page(() => import('@/features/system/FeedbackInboxPage'), 'FeedbackInboxPage'),
+    page: page(systemPages, 'FeedbackInboxPage'),
   },
   {
     path: '/system/account-recovery',
-    page: page(() => import('@/features/system/AccountRecoveryPage'), 'AccountRecoveryPage'),
+    page: page(systemPages, 'AccountRecoveryPage'),
   },
   {
     path: '/system/settlement-accounts',
-    page: page(() => import('@/features/system/SettlementAccountsPage'), 'SettlementAccountsPage'),
+    page: page(systemPages, 'SettlementAccountsPage'),
   },
   {
     path: '/system/members',
     page: page(() => import('@/features/system/MembersPage'), 'MembersPage'),
   },
   { path: '/system/plans', page: page(() => import('@/features/system/PlansPage'), 'PlansPage') },
-  { path: '/system/sms', page: page(() => import('@/features/system/SmsPage'), 'SmsPage') },
+  { path: '/system/sms', page: page(systemPages, 'SmsPage') },
+  { path: '/system/events', page: page(panel, 'SystemEventsPage') },
+  { path: '/system/complexes/:id', page: page(panel, 'ComplexDetailPage') },
+  { path: '/system/members/:id', page: page(panel, 'MemberDetailPage') },
   {
     path: '/system/communications',
-    page: page(() => import('@/features/system/CommunicationsPage'), 'CommunicationsPage'),
+    page: page(systemPages, 'CommunicationsPage'),
   },
   {
     path: '/system/observability',
@@ -293,7 +303,7 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
   },
   {
     path: '/system/audit',
-    page: page(() => import('@/features/system/AuditLogPage'), 'AuditLogPage'),
+    page: page(systemPages, 'AuditLogPage'),
   },
   {
     path: '/system/backup',
@@ -307,7 +317,14 @@ export type Dashboard = 'unit' | 'manager' | 'platform'
 export const DASHBOARD_ROUTES: Record<Dashboard, DashboardRoute[]> = {
   unit: SHARED_ROUTES,
   manager: [...SHARED_ROUTES, ...MANAGER_ROUTES],
-  platform: [...SHARED_ROUTES, ...MANAGER_ROUTES, ...PLATFORM_ROUTES],
+  // `/dashboard` برای سوپر ادمین با نمای کلی (۱۴/۹)
+  platform: [
+    ...SHARED_ROUTES.map((route) =>
+      route.path === '/dashboard' ? { ...route, page: PlatformHome } : route,
+    ),
+    ...MANAGER_ROUTES,
+    ...PLATFORM_ROUTES,
+  ],
 }
 
 /** داشبوردِ هر نقش — نقشِ زمینه‌ی فعال، نه نقشِ ذخیره در حساب (۱۰/۳). */

@@ -1,3 +1,4 @@
+import { formatNumber } from '@/shared/lib/format'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink, Pencil, Plus, Search, Trash2 } from 'lucide-react'
@@ -147,6 +148,7 @@ export function BlogPostsPage() {
                     <StatusLabel post={post} />
                     {post.category && ` · ${post.category}`}
                     {` · ویرایش: ${post.updatedAt}`}
+                    {` · بازدید: ${formatNumber(post.views)} (۳۰ روز: ${formatNumber(post.views30d)})`}
                   </p>
                 </div>
                 <a

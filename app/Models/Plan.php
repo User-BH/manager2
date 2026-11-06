@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * پکیجِ اشتراکِ پویا که ادمینِ کل تعریف می‌کند.
@@ -142,5 +143,11 @@ class Plan extends Model implements PlanCapabilities
     public function planLabel(): string
     {
         return $this->name;
+    }
+
+    /** @return HasOne<PlanCardVersion, $this> نسخه‌ی منتشرشده‌ی کارت (۱۴/۹) */
+    public function publishedCard(): HasOne
+    {
+        return $this->hasOne(PlanCardVersion::class)->where('status', PlanCardVersion::PUBLISHED);
     }
 }

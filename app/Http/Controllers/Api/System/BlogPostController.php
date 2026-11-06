@@ -15,6 +15,7 @@ use App\Support\PersianText;
 use App\Support\PrivateFiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * نوشتنِ بلاگ در پنلِ سوپرادمین (مرحلهٔ ۶ · فاز ۱۱).
@@ -35,6 +36,11 @@ class BlogPostController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $recentFrom = now()->subDays(29)->toDateString();
+        $views = DB::table('blog_post_views')->whereIn('blog_post_id', collect($posts->items())->pluck('id'))
+            ->selectRaw('blog_post_id, sum(views) as total, max(day) as last_day, sum(case when day >= ? then views else 0 end) as recent', [$recentFrom])
+            ->groupBy('blog_post_id')->get()->keyBy('blog_post_id');
+
         return response()->json([
             'data' => collect($posts->items())->map(fn (BlogPost $post) => [
                 'id' => $post->id,
@@ -46,6 +52,10 @@ class BlogPostController extends Controller
                 'category' => $post->category?->name,
                 'publishedAt' => $post->published_at ? Jalali::dateTime($post->published_at) : null,
                 'updatedAt' => Jalali::dateTime($post->updated_at),
+                // بازدید (۱۴/۹؛ سند ۴۶): بی ربات و بی تکرار تا ۳۰ دقیقه، نه بازدیدکننده‌ی یکتا
+                'views' => (int) ($views[$post->id]->total ?? 0),
+                'views30d' => (int) ($views[$post->id]->recent ?? 0),
+                'lastViewDay' => isset($views[$post->id]) ? Jalali::date((string) $views[$post->id]->last_day) : null,
             ])->values(),
             'meta' => ['currentPage' => $posts->currentPage(), 'lastPage' => $posts->lastPage(), 'total' => $posts->total()],
         ]);

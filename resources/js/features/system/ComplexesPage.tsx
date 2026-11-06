@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useComplexFilters } from './panel/useComplexFilters'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
@@ -91,15 +92,20 @@ export function ComplexesPage() {
   // دادهٔ آزمایشی پیش‌فرض بیرون است و سرور کنارش می‌گذارد (۱۳/۱)؛ انتخاب در نشانی می‌ماند
   const [search, setSearch] = useSearchParams()
   const includeDemo = search.get('include_demo') === '1'
+  const { filters, bar: filterBar } = useComplexFilters(search.get('status') ?? '', () =>
+    setPage(1),
+  )
 
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.system.complexes({ page, includeDemo }),
+    queryKey: [...queryKeys.system.complexes({ page, includeDemo }), filters],
     queryFn: ({ signal }) =>
       api<{
         data: ComplexRow[]
         activeId: number | null
         meta: { currentPage: number; lastPage: number; total: number }
-      }>(`/system/complexes?page=${page}${includeDemo ? '&include_demo=1' : ''}`, { signal }),
+      }>(`/system/complexes?page=${page}${includeDemo ? '&include_demo=1' : ''}&${filters}`, {
+        signal,
+      }),
   })
 
   /**
@@ -246,6 +252,8 @@ export function ComplexesPage() {
         </div>
       </header>
 
+      {filterBar}
+
       {isLoading && <TableSkeleton rows={5} columns={4} />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
 
@@ -291,7 +299,7 @@ export function ComplexesPage() {
                         className="flex items-center gap-2 text-sm font-bold"
                         style={{ color: 'var(--text-primary)' }}
                       >
-                        {complex.name}
+                        <Link to={`/system/complexes/${complex.id}`}>{complex.name}</Link>
                         {complex.isActive && (
                           <span
                             className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"

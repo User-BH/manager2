@@ -42,15 +42,17 @@ final class PlanCatalog
 
         return [
             'slug' => $plan->slug,
-            'name' => $plan->name,
-            'description' => $plan->description,
+            // عنوان و توضیحِ منتشرشده (۱۴/۹)
+            'name' => $plan->publishedCard->title ?? $plan->name,
+            'description' => $plan->publishedCard ? $plan->publishedCard->description : $plan->description,
+            'badge' => $plan->publishedCard?->badge,
             'tier' => $plan->tier?->value,
             'tierLabel' => $plan->tier?->label(),
             'complexType' => $plan->complex_type?->value,
             'capabilities' => $capabilities,
             'upcoming' => self::upcoming($plan),
             // متنِ سوپر ادمین، بی تکرارِ آنچه ① گفته است
-            'features' => array_values(array_diff($plan->features ?? [], $capabilities)),
+            'features' => $plan->publishedCard ? [] : array_values(array_diff($plan->features ?? [], $capabilities)),
             'includesEverything' => self::unlimited($plan),
             'prices' => $plan->prices
                 ->filter(fn (PlanPrice $price) => $price->isPurchasable() && in_array($price->months, PlanTier::DURATIONS, true))
@@ -66,6 +68,14 @@ final class PlanCatalog
     /** @return list<string> */
     public static function capabilities(Plan $plan): array
     {
+        // ۱۴/۹: متنِ منتشرشده‌ی سوپر ادمین، فقط نمایش؛ Entitlement جدا و از `Entitlements` است
+        $published = $plan->publishedCard;
+        if ($published !== null && $plan->tier !== null) {
+            $lines = array_column(self::cardOptions($plan), 'label', 'key');
+
+            return array_values(array_filter(array_map(fn (string $key) => $lines[$key] ?? null, $published->items)));
+        }
+
         $units = $plan->unit_limit === null ? 'واحدِ نامحدود' : 'تا '.Jalali::digits($plan->unit_limit).' واحد';
 
         // پلنِ پیشینه‌ی بی سطح: همان سه ستونی که پیش از ۱۴/۱ اعمال می‌شد
@@ -89,6 +99,28 @@ final class PlanCatalog
             ...self::labels(Feature::introducedIn($plan->tier), built: true),
             self::smsLine($plan->tier),
         ]));
+    }
+
+    /**
+     * قابلیت‌هایی که این پلن واقعاً دارد و می‌تواند روی کارت بیاید (سند ۹، ۱۱): کارت چیزی بیرون از سطحِ پلن وعده نمی‌دهد.
+     *
+     * @return list<array{key: string, label: string}>
+     */
+    public static function cardOptions(Plan $plan): array
+    {
+        if ($plan->tier === null) {
+            return [];
+        }
+
+        $rows = [['key' => 'units', 'label' => $plan->unit_limit === null ? 'واحدِ نامحدود' : 'تا '.Jalali::digits($plan->unit_limit).' واحد']];
+        foreach (Feature::cases() as $feature) {
+            if ($feature->tier()->rank() <= $plan->tier->rank() && $feature->built()) {
+                $rows[] = ['key' => $feature->value, 'label' => $feature->label()];
+            }
+        }
+        $rows[] = ['key' => 'sms', 'label' => self::smsLine($plan->tier)];
+
+        return $rows;
     }
 
     /** @return list<string> قابلیت‌های سطح‌های همین پلن که هنوز ساخته نشده‌اند */

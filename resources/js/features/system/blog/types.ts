@@ -14,6 +14,9 @@ export interface BlogPostRow {
   category: string | null
   publishedAt: string | null
   updatedAt: string
+  views: number
+  views30d: number
+  lastViewDay: string | null
 }
 
 export interface BlogPostsResponse {

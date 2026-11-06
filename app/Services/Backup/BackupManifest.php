@@ -106,6 +106,11 @@ final class BackupManifest
         'platform_sms_texts',
         'platform_sms_campaigns',
         'platform_sms_recipients',
+        // پنلِ سوپر ادمین (۱۴/۹)
+        'plan_card_versions',
+        'platform_events',
+        'platform_event_reads',
+        'blog_post_views',
         // گفت‌وگو پیش از پیام: پیام به آن اشاره می‌کند (مرحلهٔ ۶ · فاز ۱۲)
         'conversations',
         'conversation_units',
@@ -174,6 +179,7 @@ final class BackupManifest
         'generated_documents' => 'PDFهای تولیدشده. پارامترشان ذخیره است و بازتولید می‌شوند؛ خودشان هم هر دو هفته هرس می‌شوند.',
         'web_vitals' => 'سنجه‌ی کارایی. حجیم، ۹۰ روزه، و از دست رفتنش هیچ کارِ کاربری را نمی‌شکند.',
         'error_events' => 'سیاهه‌ی خطا. تشخیصی است نه داده‌ی کسب‌وکار.',
+        'platform_exports' => 'سابقه‌ی خروجی‌های هفت‌روزه‌ی پلتفرم (۱۴/۹)؛ فایلش بازساختنی و جزوِ بکاپ نیست.',
         'assistant_messages' => 'گفت‌وگوی دستیار (۱۳/۸): ۳۰ روزه و هر پاسخ از داده‌ی زنده دوباره ساخته می‌شود؛ هیچ کاری به آن بند نیست، و نسخه‌ی دومِ پرسش‌های کاربران در بکاپ فقط سطحِ افشا را بزرگ می‌کرد.',
     ];
 
@@ -215,6 +221,7 @@ final class BackupManifest
      */
     public const EXCLUDED_ROOTS = [
         'backups' => 'خودِ فایل‌های بکاپ. آرشیوکردنشان یعنی هر بکاپ، بکاپِ قبلی را در خود ببرد و حجم نمایی شود.',
+        'platform-exports' => 'خروجی‌های هفت‌روزه‌ی پلتفرم (۱۴/۹)؛ خودشان رونوشتِ داده‌اند و بازساختنی.',
         'documents' => 'PDFهای بازتولیدپذیر که هر دو هفته هرس می‌شوند.',
     ];
 
@@ -261,6 +268,7 @@ final class BackupManifest
      * @var array<string, string>
      */
     public const NON_FILE_PATH_COLUMNS = [
+        'platform_exports.path' => 'خروجیِ هفت‌روزه‌ی پلتفرم (۱۴/۹)؛ فایل است ولی بازساختنی و عمداً بیرونِ بکاپ.',
         'web_vitals.path' => 'مسیرِ URLی صفحه است که سنجه روی آن ثبت شده، نه فایلی روی دیسک.',
     ];
 

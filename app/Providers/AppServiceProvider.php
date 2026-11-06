@@ -18,6 +18,7 @@ use App\Services\Assistant\Phrasing\NoModelPhraser;
 use App\Services\Assistant\Phrasing\Phraser;
 use App\Services\Assistant\ToolRegistry;
 use App\Services\ErrorRecorder;
+use App\Services\System\PlatformEvents;
 use App\Support\EnvironmentGuard;
 use App\Support\Jalali;
 use App\Support\Phone;
@@ -74,6 +75,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->registerRateLimiters();
         $this->registerAuditObservers();
+        // مرکزِ رویدادهای سوپر ادمین (۱۴/۹)
+        PlatformEvents::boot();
         $this->propagateRequestId();
 
         // خطای یک فرمانِ artisan با نامِ همان فرمان ثبت می‌شود، نه با درخواستِ ساختگیِ کنسول (۱۳/۹-ج).

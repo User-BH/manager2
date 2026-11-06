@@ -1,3 +1,4 @@
+import { PlanCardEditor } from './panel/PlanCardEditor'
 import { useState } from 'react'
 import { Loader2, Plus, Save, Trash2, X, Gift } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
@@ -120,6 +121,7 @@ function toDraft(plan: Plan, durations: number[]): Draft {
  * پیش و پس ثبت می‌شود.
  */
 export function PlansPage() {
+  const [cardPlan, setCardPlan] = useState<number | null>(null)
   useDocumentTitle('تنظیمات حساب — پلن‌ها و قیمت‌ها')
 
   const { data, error, isLoading, refetch } = useQuery({
@@ -430,6 +432,15 @@ export function PlansPage() {
                 </button>
                 <button
                   type="button"
+                  aria-label={`کارت ${plan.name}`}
+                  onClick={() => setCardPlan(plan.id)}
+                  className="rounded-lg border px-3 py-1.5 text-[12px] font-semibold"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  کارت و انتشار
+                </button>
+                <button
+                  type="button"
                   onClick={() => toggle(plan)}
                   className="rounded-lg border px-3 py-1.5 text-[12px] font-semibold"
                   style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
@@ -452,6 +463,7 @@ export function PlansPage() {
 
       {/* فعال‌سازیِ دستی برای مجتمع */}
       <ManualGrant plans={data.plans} complexes={data.complexes} onDone={() => void refetch()} />
+      {cardPlan !== null && <PlanCardEditor planId={cardPlan} onClose={() => setCardPlan(null)} />}
     </div>
   )
 }

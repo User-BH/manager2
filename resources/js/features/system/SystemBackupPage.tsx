@@ -1,3 +1,4 @@
+import { PlatformExportCard } from './panel/PlatformExportCard'
 import { useState } from 'react'
 import { BackupList, type BackupRow } from '@/shared/ui/BackupList'
 import { ErrorState } from '@/shared/ui/PageState'
@@ -52,6 +53,8 @@ export function SystemBackupPage() {
           خروجی کامل از همهٔ مجتمع‌ها و جدول‌ها
         </p>
       </header>
+
+      <PlatformExportCard />
 
       {isLoading && <TableSkeleton rows={4} columns={3} />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}

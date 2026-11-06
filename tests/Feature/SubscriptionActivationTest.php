@@ -135,9 +135,11 @@ class SubscriptionActivationTest extends TestCase
             'POST system/plans',
             'POST system/plans/grant',                                // اهدا: ردیفِ تازه‌ی manual
             'POST system/plans/revoke',                               // غیرفعال‌سازی
+            'POST system/plans/{plan}/card/publish',                  // ۱۴/۹: فقط متنِ کارت؛ اشتراک فعال نمی‌شود
             'POST system/subscriptions/{subscription}/approve',       // ۴۱۰
             'POST system/subscriptions/{subscription}/reject',        // ۴۱۰
             'PUT system/plans/{plan}',
+            'PUT system/plans/{plan}/card',                           // ۱۴/۹: فقط متنِ کارت؛ اشتراک فعال نمی‌شود
         ], $writes);
     }
 

@@ -237,7 +237,7 @@ export const platformSections: NavSection[] = [
   {
     id: 'platform-general',
     title: 'عمومی',
-    items: [{ label: 'مرکز اعلان‌ها', path: '/notifications', icon: BellRing, roles: SUPER }],
+    items: [{ label: 'مرکز اعلان‌ها', path: '/system/events', icon: BellRing, roles: SUPER }],
   },
   {
     id: 'system',

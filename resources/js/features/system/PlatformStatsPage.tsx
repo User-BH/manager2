@@ -14,6 +14,7 @@ import { api } from '@/shared/lib/api'
 import { useAuth } from '@/shared/stores/authStore'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
+import { PlatformReportCard } from './panel/PlatformReportCard'
 import { Card } from '@/shared/ui/Card'
 import { StatCard } from '@/shared/ui/StatCard'
 import { ErrorState, InlineSpinner } from '@/shared/ui/PageState'
@@ -232,6 +233,7 @@ export function PlatformStatsPage() {
           ))}
         </ul>
       </Card>
+      <PlatformReportCard />
     </div>
   )
 }

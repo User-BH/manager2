@@ -6,6 +6,7 @@ use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\BlogTag;
 use App\Services\Blog\BlogPages;
+use App\Services\Blog\BlogViews;
 use App\Services\Blog\PublicBlog;
 use App\Services\Features\FeatureFlags;
 use App\Support\PrivateFiles;
@@ -73,6 +74,11 @@ class BlogController extends Controller
 
             $post = $this->blog->preview($draft);
             $preview = true;
+        }
+
+        // ۱۴/۹: پیش‌نمایشِ سوپر ادمین بازدید نیست
+        if (! $preview) {
+            app(BlogViews::class)->record($request, $slug);
         }
 
         $page = $this->pages->article($post, $preview);

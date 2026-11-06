@@ -11,6 +11,9 @@ use App\Http\Requests\SuspendComplexRequest;
 use App\Http\Requests\UpdateComplexTypeRequest;
 use App\Http\Resources\InvitationPresenter;
 use App\Models\Complex;
+use App\Models\ComplexMembership;
+use App\Models\Subscription;
+use App\Models\User;
 use App\Services\Account\Membership;
 use App\Services\Assistant\AssistantCache;
 use App\Services\Subscription\PlanGate;
@@ -40,9 +43,28 @@ class ComplexController extends Controller
          * صفحه روزی همه‌ی رکوردها را در یک پاسخ می‌ریخت.
          */
         // مجتمعِ آزمایشی فقط با «شاملِ دادهٔ آزمایشی» (۱۳/۱؛ «داشبورد های آزمایشی» بندِ ۴.۲)
+        $term = trim((string) $request->query('q', ''));
         $complexes = Complex::withCount(['units', 'users'])
             ->when(! DemoData::included($request), fn ($q) => $q->operational())
+            ->when($term !== '', fn ($q) => $q->where(function ($w) use ($term) {
+                $like = '%'.addcslashes($term, '%_\\').'%';
+                $w->where('name', 'like', $like)->orWhere('brand_name', 'like', $like)
+                    ->orWhereIn('id', DB::table('complex_memberships')->where('role', UserRole::ComplexAdmin->value)
+                        ->whereIn('user_id', User::query()->where('name', 'like', $like)->orWhere('phone', 'like', $like)->select('id'))->select('complex_id'));
+                if (ctype_digit($term)) {
+                    $w->orWhere('id', (int) $term);
+                }
+            }))
+            ->when($request->query('type'), fn ($q, $type) => $q->where('type', $type))
+            ->when($request->query('status') === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($request->query('status') === 'suspended', fn ($q) => $q->where('is_active', false))
             ->latest()->paginate(20)->withQueryString();
+
+        // مدیرِ اصلی و اشتراکِ جاریِ همین صفحه، با دو کوئریِ ثابت (سند ۱۲)
+        $ids = $complexes->getCollection()->pluck('id')->all();
+        $primary = DB::table('complex_memberships')->join('users', 'users.id', '=', 'complex_memberships.user_id')->whereIn('complex_memberships.complex_id', $ids)
+            ->where('complex_memberships.is_primary', true)->where('complex_memberships.status', ComplexMembership::ACTIVE)->pluck('users.name', 'complex_memberships.complex_id');
+        $current = Subscription::withoutGlobalScopes()->whereIn('complex_id', $ids)->where('status', 'active')->orderBy('ends_at')->with('planRef:id,name')->get()->keyBy('complex_id');
 
         return response()->json([
             'meta' => [
@@ -64,6 +86,11 @@ class ComplexController extends Controller
                 'suspendedAt' => $c->suspended_at ? Jalali::dateTime($c->suspended_at) : null,
                 'suspensionReason' => $c->suspension_reason,
                 'isDemo' => $c->is_demo,
+                'primaryManager' => $primary[$c->id] ?? null,
+                'plan' => isset($current[$c->id]) ? $current[$c->id]->planLabel() : null,
+                'planEndsAt' => isset($current[$c->id]) && $current[$c->id]->ends_at ? Jalali::date($current[$c->id]->ends_at) : null,
+                'isComplete' => $c->information_completed_at !== null,
+                'createdAt' => $c->created_at ? Jalali::date($c->created_at) : null,
             ])->values(),
             'activeId' => session('active_complex_id'),
         ]);

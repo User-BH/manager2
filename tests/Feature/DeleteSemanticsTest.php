@@ -135,6 +135,14 @@ class DeleteSemanticsTest extends TestCase
         'platform_sms_campaigns.created_by' => ['users', 'SET NULL'],
         'platform_sms_recipients.platform_sms_campaign_id' => ['platform_sms_campaigns', 'RESTRICT'],
         'platform_sms_recipients.user_id' => ['users', 'SET NULL'],
+        // پنلِ سوپر ادمین (۱۴/۹)
+        'plan_card_versions.plan_id' => ['plans', 'RESTRICT'],
+        'plan_card_versions.created_by' => ['users', 'SET NULL'],
+        'plan_card_versions.published_by' => ['users', 'SET NULL'],
+        'platform_event_reads.platform_event_id' => ['platform_events', 'CASCADE'],
+        'platform_event_reads.user_id' => ['users', 'CASCADE'],
+        'blog_post_views.blog_post_id' => ['blog_posts', 'CASCADE'],
+        'platform_exports.created_by' => ['users', 'SET NULL'],
         // مخاطبِ دفترچه‌ی تلفن (۱۴/۵): غیرفعال می‌شود، نه حذف
         'phone_book_contacts.complex_id' => ['complexes', 'RESTRICT'],
         'phone_book_contacts.created_by' => ['users', 'SET NULL'],

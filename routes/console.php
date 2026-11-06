@@ -37,6 +37,9 @@ Schedule::command('contracts:notify-ending')->dailyAt('07:15');
 // کمپین‌های زمان‌بندی‌شده‌ی پیامکِ پلتفرم (۱۴/۸)
 Schedule::command('platform-sms:dispatch')->everyMinute();
 
+// فایلِ خروجی‌های منقضی‌شده‌ی پلتفرم (۱۴/۹)
+Schedule::command('platform-exports:prune')->dailyAt('04:30');
+
 Schedule::command('assistant:prune')->dailyAt('04:10');
 
 // اشتراک‌های سررسیدشده را منقضی و تراکنش‌های آنلاینِ رهاشده را می‌بندد

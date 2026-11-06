@@ -62,6 +62,7 @@ use App\Http\Controllers\Api\SmsCampaignController;
 use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\SupportChatController;
 use App\Http\Controllers\Api\SupportTicketController;
+use App\Http\Controllers\Api\System\AccountDetailController;
 use App\Http\Controllers\Api\System\AccountRecoveryController as SystemAccountRecoveryController;
 use App\Http\Controllers\Api\System\AdvertisementController as SystemAdvertisementController;
 use App\Http\Controllers\Api\System\AuditLogController;
@@ -72,8 +73,11 @@ use App\Http\Controllers\Api\System\ComplexController as SystemComplexController
 use App\Http\Controllers\Api\System\FeedbackController as SystemFeedbackController;
 use App\Http\Controllers\Api\System\MemberController;
 use App\Http\Controllers\Api\System\ObservabilityController;
+use App\Http\Controllers\Api\System\PlanCardController;
 use App\Http\Controllers\Api\System\PlanController;
 use App\Http\Controllers\Api\System\PlatformAnnouncementController;
+use App\Http\Controllers\Api\System\PlatformExportController;
+use App\Http\Controllers\Api\System\PlatformPanelController;
 use App\Http\Controllers\Api\System\PlatformSmsController;
 use App\Http\Controllers\Api\System\PlatformStatsController;
 use App\Http\Controllers\Api\System\SettlementAccountController as SystemSettlementAccountController;
@@ -870,6 +874,24 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
             ->name('complexes.suspend');
         Route::post('complexes/{complex}/activate', [SystemComplexController::class, 'activate'])
             ->name('complexes.activate');
+
+        // ۱۴/۹: نمای کلی، گزارش، رویدادها، جزئیات، کارتِ پلن و خروجیِ کامل
+        Route::get('overview', [PlatformPanelController::class, 'overviewCards'])->name('overview');
+        Route::get('stats/report', [PlatformPanelController::class, 'report'])->name('stats.report');
+        Route::get('stats/export', [PlatformPanelController::class, 'exportReport'])->middleware('throttle:backups')->name('stats.export');
+        Route::get('events', [PlatformPanelController::class, 'events'])->name('events.index');
+        Route::post('events/read-all', [PlatformPanelController::class, 'readAllEvents'])->name('events.read-all');
+        Route::post('events/{event}/read', [PlatformPanelController::class, 'readEvent'])->whereNumber('event')->name('events.read');
+        Route::post('events/{event}/hide', [PlatformPanelController::class, 'hideEvent'])->whereNumber('event')->name('events.hide');
+        Route::get('complexes/{complex}/details', [AccountDetailController::class, 'complex'])->whereNumber('complex')->name('complexes.details');
+        Route::get('complexes/{complex}/units', [AccountDetailController::class, 'complexUnits'])->whereNumber('complex')->name('complexes.units');
+        Route::get('members/{user}/details', [AccountDetailController::class, 'member'])->whereNumber('user')->name('members.details');
+        Route::get('plans/{plan}/card', [PlanCardController::class, 'show'])->name('plans.card.show');
+        Route::put('plans/{plan}/card', [PlanCardController::class, 'save'])->name('plans.card.save');
+        Route::post('plans/{plan}/card/publish', [PlanCardController::class, 'publish'])->middleware('reauth')->name('plans.card.publish');
+        Route::get('platform-exports', [PlatformExportController::class, 'index'])->name('platform-exports.index');
+        Route::post('platform-exports', [PlatformExportController::class, 'store'])->middleware(['reauth', 'throttle:backups'])->name('platform-exports.store');
+        Route::get('platform-exports/{export}/download', [PlatformExportController::class, 'download'])->middleware('reauth')->name('platform-exports.download');
 
         // آمارِ کلِ پلتفرم (R29)
         Route::get('stats', [PlatformStatsController::class, 'index'])->name('stats');
