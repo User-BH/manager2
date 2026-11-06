@@ -298,6 +298,18 @@ class ComplexCommunicationsTest extends TestCase
         $this->assertSame(1, $this->as($this->admin)->getJson('/api/v1/system/platform-announcements')->json('data.0.seenCount'));
     }
 
+    public function test_platform_notices_never_push_a_personal_notification_out_of_the_bell(): void
+    {
+        $this->owner->notify(new OperationNotification($this->complex->id, 'incident', 'اعلان شخصی', '/incidents/1'));
+        foreach (['الف', 'ب', 'پ'] as $title) {
+            $this->publishedNotice(['title' => $title]);
+        }
+
+        $items = $this->as($this->owner)->getJson('/api/v1/notifications?limit=3')->assertOk();
+        $this->assertSame('اعلان شخصی', $items->json('items.0.title'));
+        $this->assertSame(4, $items->json('unreadCount'), 'شمارنده همه را می‌شمارد.');
+    }
+
     public function test_the_platform_audience_is_enforced_by_the_query_for_every_group(): void
     {
         $other = Complex::factory()->create();

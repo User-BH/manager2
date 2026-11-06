@@ -123,6 +123,12 @@ test('اطلاعیه‌ی واحدی، پیامکِ الگویی و اطلاعی
   await expect(manager.getByRole('heading', { name: 'اعلان‌ها' })).toBeVisible()
   await expect(manager.getByText(official)).toHaveCount(0)
 
+  // ── لغو با دلیل: از اعلانِ همه بیرون می‌رود و سفرهای بعدی را شلوغ نمی‌کند ──
+  await admin.getByRole('button', { name: `لغو ${official}` }).click()
+  await admin.getByPlaceholder('دلیل').fill('پایان آزمون')
+  await admin.getByRole('button', { name: 'لغو کن' }).click()
+  await expect(admin.getByRole('button', { name: `لغو ${official}` })).toHaveCount(0)
+
   // داشبوردِ باز تا پایانِ اجرا درخواست می‌زند و به سرورِ تک‌نخی‌ِ آزمون و سفرهای بعدی فشار می‌آورد
   await Promise.all([manager, tenant, neighbor, admin].map((page) => page.context().close()))
 })

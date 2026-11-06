@@ -75,9 +75,10 @@ class NotificationController extends Controller
                 'publishedAt' => null,
                 'link' => '/messenger',
             ]] : []),
-            ...$platform,
             ...$announcements,
             ...Notifications::personal($user, $limit),
+            // پیامِ همگانیِ پلتفرم آخر: دعوت یا نتیجه‌ی پرداختِ شخصی را از جای محدودِ زنگوله بیرون نمی‌کند
+            ...$platform,
         ])
             ->sortBy(fn (array $item) => $item['isRead'] ? 1 : 0)
             ->take($limit)
