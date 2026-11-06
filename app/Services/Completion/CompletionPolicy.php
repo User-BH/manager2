@@ -68,6 +68,14 @@ final class CompletionPolicy
         return $missing;
     }
 
+    /** درصدِ فیلدهای لازمِ پرشده */
+    public function unitPercent(Unit $unit): int
+    {
+        $required = count(self::UNIT_REQUIRED) + ($unit->unit_type === 'residential' ? count(self::UNIT_RESIDENTIAL_REQUIRED) : 0);
+
+        return (int) round(100 * ($required - count($this->unitMissing($unit))) / $required);
+    }
+
     public function unitComplete(Unit $unit): bool
     {
         return $this->unitMissing($unit) === [];

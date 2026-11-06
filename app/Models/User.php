@@ -125,6 +125,7 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    /** @return BelongsToMany<Unit, $this> */
     public function currentUnits(): BelongsToMany
     {
         return $this->units()->wherePivot('is_current', true);

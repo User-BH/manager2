@@ -47,6 +47,7 @@ const PlatformHome = lazy(() =>
   }),
 )
 const operations = () => import('@/features/operations/pages')
+const unitInformation = () => import('@/features/units/UnitInformationPage')
 
 /** مشترکِ هر سه: هر عضوِ واردشده — مدیر و ادمینِ کل هم واحدِ شخصی و کیف دارند. */
 export const SHARED_ROUTES: DashboardRoute[] = [
@@ -115,6 +116,9 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     page: page(() => import('@/features/support/tickets/TicketDetailPage'), 'TicketDetailPage'),
   },
   // ۱۴/۳: مالیِ مجتمع برای ساکن (سیاستِ نمایشِ مدیر، سمتِ سرور)
+  // منوی واحد (۱۴/۱۱): «اطلاعات واحد» و بسته‌ی خروجی، یک چانک
+  { path: '/my-unit', page: page(unitInformation, 'MyUnitPage') },
+  { path: '/unit-export', page: page(unitInformation, 'UnitExportPage') },
   {
     path: '/community-finance',
     page: page(
@@ -148,7 +152,7 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   // مالک/مستأجرِ فعلی یا مدیر — مجوز در سرور (مرحلهٔ ۱۰ · فاز ۷)
   {
     path: '/units/:unitId/information',
-    page: page(() => import('@/features/units/UnitInformationPage'), 'UnitInformationPage'),
+    page: page(unitInformation, 'UnitInformationPage'),
   },
 ]
 

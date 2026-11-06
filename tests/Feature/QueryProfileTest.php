@@ -129,6 +129,16 @@ class QueryProfileTest extends TestCase
         $this->assertQueryBudget($profile, 7, 'GET /bills');
     }
 
+    /** شانزده کارت (۱۴/۱۱): سقف ثابت است و با شمارِ واحد رشد نمی‌کند */
+    public function test_the_overview_cards_do_not_scale_queries_with_rows(): void
+    {
+        $profile = $this->profile(
+            fn () => $this->actingAs($this->admin)->getJson('/api/v1/dashboard/overview')->assertOk(),
+        );
+
+        $this->assertQueryBudget($profile, 45, 'GET /dashboard/overview');
+    }
+
     public function test_dashboard_does_not_scale_queries_with_rows(): void
     {
         $profile = $this->profile(

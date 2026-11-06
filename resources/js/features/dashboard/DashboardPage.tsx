@@ -25,6 +25,7 @@ import { useCheckoutReturn } from '@/shared/hooks/useCheckoutReturn'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
 import type { BillStatus } from '@/shared/types'
 import { OpenPollsCard } from './components/OpenPollsCard'
+import { OverviewCards } from './components/OverviewCards'
 import { CompletionPrompt } from '@/shared/ui/CompletionPrompt'
 import type { MessagePoll } from '@/shared/ui/PollCard'
 
@@ -40,14 +41,15 @@ interface AdminDashboard {
   complexInformationMissing?: string[]
   periodLabel: string
   currency: string
-  income: number
-  expense: number
-  balance: number
-  totalDebt: number
-  statusCounts: Record<BillStatus, number>
-  trend: { label: string; income: number; expense: number }[]
-  debtors: { id: number; label: string; floor: number; balance: number }[]
-  goodPayers: { id: number; label: string; onTime: number }[]
+  // null یعنی مدیرِ فرعی مجوزِ این بخش را ندارد (۱۴/۱۱)؛ سرور اصلاً نمی‌فرستد
+  income: number | null
+  expense: number | null
+  balance: number | null
+  totalDebt: number | null
+  statusCounts: Record<BillStatus, number> | null
+  trend: { label: string; income: number; expense: number }[] | null
+  debtors: { id: number; label: string; floor: number; balance: number }[] | null
+  goodPayers: { id: number; label: string; onTime: number }[] | null
 }
 
 interface SystemDashboard {
@@ -69,6 +71,7 @@ interface ResidentDashboard {
     /** از فیلدهای لازم (۱۴/۱، د-۵) — تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است */
     informationCompleted?: boolean
     informationMissing?: string[]
+    informationPercent?: number
     balance: number
     latestBill: { id: number; periodLabel: string; total: number; status: BillStatus } | null
   }[]
@@ -137,147 +140,163 @@ function AdminView({ data }: { data: AdminDashboard }) {
           to="/settings/information"
         />
       )}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="درآمد این ماه"
-          value={formatMoney(data.income)}
-          unit={data.currency}
-          icon={TrendingUp}
-          tone="success"
-          delay={0}
-        />
-        <StatCard
-          label="هزینه این ماه"
-          value={formatMoney(data.expense)}
-          unit={data.currency}
-          icon={TrendingDown}
-          tone="warning"
-          delay={0.05}
-        />
-        <StatCard
-          label="مانده صندوق"
-          value={formatMoney(data.balance)}
-          unit={data.currency}
-          icon={Wallet}
-          tone="brand"
-          delay={0.1}
-        />
-        <StatCard
-          label="بدهی کل ساکنین"
-          value={formatMoney(data.totalDebt)}
-          unit={data.currency}
-          icon={AlertTriangle}
-          tone="danger"
-          delay={0.15}
-        />
-      </div>
+      {(data.income !== null || data.totalDebt !== null) && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {data.income !== null && data.expense !== null && data.balance !== null && (
+            <>
+              <StatCard
+                label="درآمد این ماه"
+                value={formatMoney(data.income)}
+                unit={data.currency}
+                icon={TrendingUp}
+                tone="success"
+                delay={0}
+              />
+              <StatCard
+                label="هزینه این ماه"
+                value={formatMoney(data.expense)}
+                unit={data.currency}
+                icon={TrendingDown}
+                tone="warning"
+                delay={0.05}
+              />
+              <StatCard
+                label="مانده صندوق"
+                value={formatMoney(data.balance)}
+                unit={data.currency}
+                icon={Wallet}
+                tone="brand"
+                delay={0.1}
+              />
+            </>
+          )}
+          {data.totalDebt !== null && (
+            <StatCard
+              label="بدهی کل ساکنین"
+              value={formatMoney(data.totalDebt)}
+              unit={data.currency}
+              icon={AlertTriangle}
+              tone="danger"
+              delay={0.15}
+            />
+          )}
+        </div>
+      )}
+
+      <OverviewCards />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card
-          title="روند درآمد و هزینه"
-          subtitle="شش ماه اخیر"
-          className="xl:col-span-2"
-          delay={0.2}
-        >
-          {/*
+        {data.trend && (
+          <Card
+            title="روند درآمد و هزینه"
+            subtitle="شش ماه اخیر"
+            className="xl:col-span-2"
+            delay={0.2}
+          >
+            {/*
             ⚠️ Recharts عمداً تنبل بار می‌شود.
             پیش از این، importِ ایستای همین دو چارت کلِ کتابخانه را داخلِ
             چانکِ داشبورد می‌گذاشت: ‎۴۰۶KB خام / ‎۱۱۶KB فشرده. حالا فقط
             وقتی می‌آید که کاربر تا نزدیکیِ چارت اسکرول کند.
           */}
-          <LazyVisible
-            load={() => import('./components/TrendChart')}
-            height={288}
-            data={data.trend}
-            currency={data.currency}
-          />
-        </Card>
+            <LazyVisible
+              load={() => import('./components/TrendChart')}
+              height={288}
+              data={data.trend}
+              currency={data.currency}
+            />
+          </Card>
+        )}
 
-        <Card title="وضعیت پرداخت" subtitle="دوره‌ی جاری" delay={0.25}>
-          <LazyVisible
-            load={() => import('./components/PaymentStatusChart')}
-            height={256}
-            counts={data.statusCounts}
-          />
-        </Card>
+        {data.statusCounts && (
+          <Card title="وضعیت پرداخت" subtitle="دوره‌ی جاری" delay={0.25}>
+            <LazyVisible
+              load={() => import('./components/PaymentStatusChart')}
+              height={256}
+              counts={data.statusCounts}
+            />
+          </Card>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card
-          title="بدهکاران"
-          subtitle="بیشترین بدهی"
-          delay={0.3}
-          actions={
-            <Link
-              to="/bills"
-              className="flex items-center gap-1 text-xs font-semibold"
-              style={{ color: 'var(--color-brand-600)' }}
-            >
-              همه قبوض
-              <ArrowLeft size={13} />
-            </Link>
-          }
-        >
-          {data.debtors.length === 0 ? (
-            <EmptyState message="بدهکاری ثبت نشده است." />
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {data.debtors.map((row) => (
-                <li
-                  key={row.id}
-                  className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm"
-                  style={{ backgroundColor: 'var(--surface-sunken)' }}
-                >
-                  <span style={{ color: 'var(--text-primary)' }}>{row.label}</span>
-                  <span
-                    className="tabular-nums font-semibold"
-                    style={{ color: 'var(--color-danger)' }}
+      {data.debtors && data.goodPayers && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card
+            title="بدهکاران"
+            subtitle="بیشترین بدهی"
+            delay={0.3}
+            actions={
+              <Link
+                to="/bills"
+                className="flex items-center gap-1 text-xs font-semibold"
+                style={{ color: 'var(--color-brand-600)' }}
+              >
+                همه قبوض
+                <ArrowLeft size={13} />
+              </Link>
+            }
+          >
+            {data.debtors.length === 0 ? (
+              <EmptyState message="بدهکاری ثبت نشده است." />
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {data.debtors.map((row) => (
+                  <li
+                    key={row.id}
+                    className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm"
+                    style={{ backgroundColor: 'var(--surface-sunken)' }}
                   >
-                    {formatMoney(row.balance)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title="ساکنین خوش‌حساب" subtitle="پرداخت به‌موقع" delay={0.35}>
-          {data.goodPayers.length === 0 ? (
-            <EmptyState message="هنوز داده‌ای موجود نیست." />
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {data.goodPayers.map((row, index) => (
-                <li
-                  key={row.id}
-                  className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm"
-                  style={{ backgroundColor: 'var(--surface-sunken)' }}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span
-                      className="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold"
-                      style={{
-                        backgroundColor:
-                          'color-mix(in srgb, var(--color-accent-500) 18%, transparent)',
-                        color: 'var(--color-accent-600)',
-                      }}
-                    >
-                      {formatNumber(index + 1)}
-                    </span>
                     <span style={{ color: 'var(--text-primary)' }}>{row.label}</span>
-                  </span>
-                  <span
-                    className="flex items-center gap-1 text-xs"
-                    style={{ color: 'var(--state-success)' }}
+                    <span
+                      className="tabular-nums font-semibold"
+                      style={{ color: 'var(--color-danger)' }}
+                    >
+                      {formatMoney(row.balance)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card title="ساکنین خوش‌حساب" subtitle="پرداخت به‌موقع" delay={0.35}>
+            {data.goodPayers.length === 0 ? (
+              <EmptyState message="هنوز داده‌ای موجود نیست." />
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {data.goodPayers.map((row, index) => (
+                  <li
+                    key={row.id}
+                    className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm"
+                    style={{ backgroundColor: 'var(--surface-sunken)' }}
                   >
-                    <Award size={13} />
-                    {formatNumber(row.onTime)} پرداخت به‌موقع
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+                    <span className="flex items-center gap-2.5">
+                      <span
+                        className="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold"
+                        style={{
+                          backgroundColor:
+                            'color-mix(in srgb, var(--color-accent-500) 18%, transparent)',
+                          color: 'var(--color-accent-600)',
+                        }}
+                      >
+                        {formatNumber(index + 1)}
+                      </span>
+                      <span style={{ color: 'var(--text-primary)' }}>{row.label}</span>
+                    </span>
+                    <span
+                      className="flex items-center gap-1 text-xs"
+                      style={{ color: 'var(--state-success)' }}
+                    >
+                      <Award size={13} />
+                      {formatNumber(row.onTime)} پرداخت به‌موقع
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      )}
     </>
   )
 }
@@ -346,7 +365,7 @@ function ResidentView({ data }: { data: ResidentDashboard }) {
           <CompletionPrompt
             key={unit.id}
             title="اطلاعات واحد خود را تکمیل کنید"
-            text={`${unit.label} — تا تکمیل، بقیه‌ی داشبورد بسته است. مانده: ${(unit.informationMissing ?? []).join('، ') || 'اطلاعاتِ لازم'}.`}
+            text={`${unit.label} — ${formatNumber(unit.informationPercent ?? 0)}٪ تکمیل است و تا تکمیل، بقیه‌ی داشبورد بسته است. مانده: ${(unit.informationMissing ?? []).join('، ') || 'اطلاعاتِ لازم'}.`}
             to={`/units/${unit.id}/information`}
           />
         ))}
@@ -403,6 +422,8 @@ function ResidentView({ data }: { data: ResidentDashboard }) {
           </ul>
         )}
       </Card>
+
+      <OverviewCards />
     </>
   )
 }

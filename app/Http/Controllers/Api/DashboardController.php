@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ManagerPermission;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetCurrentComplex;
 use App\Models\Bill;
@@ -10,6 +11,7 @@ use App\Models\Message;
 use App\Models\MessagePoll;
 use App\Models\ServiceRequest;
 use App\Models\Unit;
+use App\Services\Account\ManagerAuthority;
 use App\Services\Completion\CompletionPolicy;
 use App\Services\Finance\ResidentDebt;
 use App\Services\Poll\PollService;
@@ -77,6 +79,9 @@ class DashboardController extends Controller
         $complex = $this->requireComplex();
         $report = new ReportService($complex);
         $period = Jalali::currentPeriod();
+        // مدیرِ فرعی فقط آنچه مدیرِ اصلی داده (۱۴/۱۱؛ سندِ مدیر ۱۰): بی مجوز، کوئریِ مالی هم اجرا نمی‌شود
+        $finance = $this->managerMay($complex, ManagerPermission::Reports, ManagerPermission::Expenses);
+        $collections = $this->managerMay($complex, ManagerPermission::Reports, ManagerPermission::Bills, ManagerPermission::Payments);
 
         return [
             // یادآوریِ «اطلاعاتِ مجتمع را تکمیل کنید» تا نخستین تکمیل (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۷)
@@ -87,29 +92,40 @@ class DashboardController extends Controller
             'period' => $period,
             'periodLabel' => Jalali::periodLabel($period),
             'currency' => $complex->currencyLabel(),
-            'income' => (float) $report->monthlyIncome($period),
-            'expense' => (float) $report->monthlyExpense($period),
-            'balance' => (float) $report->fundBalance(),
-            'totalDebt' => (float) $report->totalDebt(),
-            'statusCounts' => $report->paymentStatusCounts($period),
+            'income' => $finance ? (float) $report->monthlyIncome($period) : null,
+            'expense' => $finance ? (float) $report->monthlyExpense($period) : null,
+            'balance' => $finance ? (float) $report->fundBalance() : null,
+            'totalDebt' => $collections ? (float) $report->totalDebt() : null,
+            'statusCounts' => $collections ? $report->paymentStatusCounts($period) : null,
 
             // trend خروجی ReportService سه آرایه‌ی موازی است؛ برای Recharts
             // به آرایه‌ای از رکوردها تبدیل می‌شود تا هر نقطه یک شیء باشد.
-            'trend' => $this->flattenTrend($report->trend($period)),
+            'trend' => $finance ? $this->flattenTrend($report->trend($period)) : null,
 
-            'debtors' => $report->debtors()->map(fn ($unit) => [
+            'debtors' => $collections ? $report->debtors()->map(fn ($unit) => [
                 'id' => $unit->id,
                 'label' => 'واحد '.$unit->unit_number,
                 'floor' => (int) $unit->floor,
                 'balance' => (float) $unit->balance,
-            ])->values(),
+            ])->values() : null,
 
-            'goodPayers' => $report->goodPayers(5)->map(fn ($row) => [
+            'goodPayers' => $collections ? $report->goodPayers(5)->map(fn ($row) => [
                 'id' => $row['unit']->id,
                 'label' => 'واحد '.$row['unit']->unit_number,
                 'onTime' => (int) ($row['on_time'] ?? 0),
-            ])->values(),
+            ])->values() : null,
         ];
+    }
+
+    private function managerMay(Complex $complex, ManagerPermission ...$any): bool
+    {
+        $user = Auth::user();
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+        $authority = app(ManagerAuthority::class);
+
+        return collect($any)->contains(fn (ManagerPermission $p) => $authority->can($user, $complex->id, $p));
     }
 
     /** همان ردیفی که میان‌افزار برای این درخواست بار کرد؛ برای ادمینِ کل (بی آن) یک کوئری */
@@ -151,6 +167,8 @@ class DashboardController extends Controller
                     'informationCompleted' => app(CompletionPolicy::class)->unitComplete($unit),
                     // ۱۴/۱: تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است (`EnsureUnitComplete`)
                     'informationMissing' => app(CompletionPolicy::class)->unitMissing($unit),
+                    // درصدِ تکمیل (۱۴/۱۱؛ سندِ واحد ۹.۱۰)
+                    'informationPercent' => app(CompletionPolicy::class)->unitPercent($unit),
                     'balance' => $debts[$unit->id] ?? 0.0,
                     'latestBill' => $latest ? [
                         'id' => $latest->id,

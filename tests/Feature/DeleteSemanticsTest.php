@@ -143,6 +143,9 @@ class DeleteSemanticsTest extends TestCase
         'platform_event_reads.user_id' => ['users', 'CASCADE'],
         'blog_post_views.blog_post_id' => ['blog_posts', 'CASCADE'],
         'platform_exports.created_by' => ['users', 'SET NULL'],
+        // خروجیِ شخصیِ واحد (۱۴/۱۱): فایلِ هفت‌روزه با حساب یا مجتمع می‌رود
+        'unit_exports.user_id' => ['users', 'CASCADE'],
+        'unit_exports.complex_id' => ['complexes', 'CASCADE'],
         // مخاطبِ دفترچه‌ی تلفن (۱۴/۵): غیرفعال می‌شود، نه حذف
         'phone_book_contacts.complex_id' => ['complexes', 'RESTRICT'],
         'phone_book_contacts.created_by' => ['users', 'SET NULL'],

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -166,7 +166,9 @@ export function IncidentsPage() {
   useDocumentTitle('خسارات و حوادث')
   const client = useQueryClient()
   const [page, setPage] = useState(1)
-  const [status, setStatus] = useState('')
+  // فیلترِ اولیه از کارتِ نمای کلی (۱۴/۱۱؛ سندِ مدیر ۳.۲)
+  const [params] = useSearchParams()
+  const [status, setStatus] = useState(params.get('status') ?? '')
   const [adding, setAdding] = useState(false)
 
   const { data, error, isLoading, refetch } = useQuery({

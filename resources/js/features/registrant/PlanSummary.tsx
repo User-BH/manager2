@@ -83,7 +83,7 @@ function PlanSummaryCard({ plan, type }: { plan: PlanCard; type: PlanComplexType
     >
       {plan.badge && (
         <span
-          className="absolute -top-2.5 start-4 rounded-full px-3 py-0.5 text-tiny font-bold text-white"
+          className="absolute -top-3 start-5 rounded-full px-3 py-0.5 text-tiny font-bold text-white"
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
           {plan.badge}

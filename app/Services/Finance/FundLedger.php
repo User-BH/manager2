@@ -39,6 +39,23 @@ final class FundLedger
      *
      * @return array{opening: float, closing: float, totalIn: float, totalOut: float, lines: list<array<string, mixed>>, truncated: bool}
      */
+    /**
+     * آخرین ورودی و خروجیِ نود روزِ اخیر، برای کارتِ نمای کلی (۱۴/۱۱).
+     *
+     * @return array{in: array<string, mixed>|null, out: array<string, mixed>|null}
+     */
+    public function latestMoves(Complex $complex): array
+    {
+        $today = CarbonImmutable::now();
+        $lines = collect($this->lines($complex, $today->subDays(90)->startOfDay(), $today->endOfDay()))
+            ->sortBy([['at', 'desc'], ['key', 'desc']]);
+
+        return [
+            'in' => $lines->firstWhere('direction', FundEntry::IN),
+            'out' => $lines->firstWhere('direction', FundEntry::OUT),
+        ];
+    }
+
     public function statement(Complex $complex, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $from = $from->startOfDay();

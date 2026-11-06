@@ -12,6 +12,9 @@ import { toastSuccess } from '@/shared/lib/alert'
 import { useAuthStore } from '@/shared/stores/authStore'
 import { useDocumentTitle } from '@/shared/hooks'
 
+// یک چانک با منوی واحد (۱۴/۱۱): هر چانکِ تازه نامِ فایلش را به نقشه‌ی وابستگیِ ورودی می‌افزاید
+export { MyUnitPage, UnitExportPage } from './residentUnitPages'
+
 interface Option {
   value: string
   label: string

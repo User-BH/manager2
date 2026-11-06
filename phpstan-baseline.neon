@@ -31,39 +31,10 @@ parameters:
 			path: app/Http/Controllers/Api/FinanceController.php
 
 		-
-			message: '#^Cannot call method label\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Http/Controllers/Api/MyBillController.php
-
-
-
-
-
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Payment\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Api/MyBillController.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Api/MyBillController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Unit\:\:\$pivot\.$#'
 			identifier: property.notFound
 			count: 8
 			path: app/Http/Controllers/Api/ProfileController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_number\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/SearchController.php
 
 		-
 			message: '#^Cannot access property \$value on string\.$#'
@@ -126,31 +97,7 @@ parameters:
 			path: app/Http/Resources/ChargeRuleResource.php
 
 		-
-			message: '#^Cannot access property \$value on string\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Resources/PaymentResource.php
-
-		-
-			message: '#^Cannot call method label\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Http/Resources/PaymentResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/PaymentResource.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/PaymentResource.php
-
-		-
-			message: '#^Using nullsafe property access on non\-nullable type string\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Resources/PaymentResource.php
@@ -160,12 +107,6 @@ parameters:
 			identifier: method.nonObject
 			count: 1
 			path: app/Http/Resources/ProfileResource.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int, label\: non\-falsy\-string\}, Closure\(App\\Models\\Unit\)\: array\{id\: int, label\: non\-falsy\-string\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Resources/ResidentResource.php
 
 		-
 			message: '#^Cannot access property \$value on string\.$#'
@@ -244,12 +185,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Services/Charge/ChargeComponent.php
-
-		-
-			message: '#^Cannot access property \$value on string\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Services/Payment/PaymentService.php
 
 		-
 			message: '#^Cannot call method lte\(\) on string\.$#'

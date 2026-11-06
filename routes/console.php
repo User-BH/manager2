@@ -39,6 +39,7 @@ Schedule::command('platform-sms:dispatch')->everyMinute();
 
 // فایلِ خروجی‌های منقضی‌شده‌ی پلتفرم (۱۴/۹)
 Schedule::command('platform-exports:prune')->dailyAt('04:30');
+Schedule::command('unit-exports:prune')->dailyAt('04:35');
 
 Schedule::command('assistant:prune')->dailyAt('04:10');
 

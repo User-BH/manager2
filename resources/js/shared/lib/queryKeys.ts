@@ -94,7 +94,6 @@ export const queryKeys = {
   },
 
   discounts: {
-    all: () => ['discounts'] as const,
     list: (params: { period?: string } = {}) => ['discounts', 'list', params] as const,
   },
 
@@ -103,7 +102,7 @@ export const queryKeys = {
     summary: (params: { period?: string } = {}) => ['finance', 'summary', params] as const,
     goodPayers: () => ['finance', 'good-payers'] as const,
     // صفِ تأییدِ هزینه‌ی مدیرانِ فرعی (۱۴/۱، د-۳)
-    pendingExpenses: () => ['finance', 'pending-expenses'] as const,
+    pendingExpenses: () => ['finance', 'pending'] as const,
     // واحدهای مشمولِ فرمِ هزینه (۱۴/۲)
     units: () => ['finance', 'units'] as const,
   },
@@ -114,7 +113,6 @@ export const queryKeys = {
     summary: () => ['fund', 'summary'] as const,
   },
   reports: {
-    all: () => ['reports'] as const,
     view: (params: Record<string, string>) => ['reports', 'view', params] as const,
   },
   communityFinance: {
@@ -132,13 +130,13 @@ export const queryKeys = {
   operations: {
     all: () => ['operations'] as const,
     services: () => ['operations', 'services'] as const,
-    serviceDetails: (id: number) => ['operations', 'service-details', id] as const,
+    serviceDetails: (id: number) => ['operations', 'service', id] as const,
     guards: () => ['operations', 'guards'] as const,
     reports: (params: { type: string; page: number }) => ['operations', 'reports', params] as const,
     incidents: (params: { status: string; page: number }) =>
       ['operations', 'incidents', params] as const,
     incident: (id: string) => ['operations', 'incident', id] as const,
-    expenseOptions: () => ['operations', 'expense-options'] as const,
+    expenseOptions: () => ['operations', 'expenses'] as const,
     calendar: (from: string, to: string) => ['operations', 'calendar', from, to] as const,
   },
 
@@ -171,7 +169,6 @@ export const queryKeys = {
 
   // ── ارتباطات ─────────────────────────────────────────────────────────────
   announcements: {
-    all: () => ['announcements'] as const,
     list: (page: number) => ['announcements', 'list', page] as const,
     units: () => ['announcements', 'units'] as const,
   },
@@ -258,7 +255,7 @@ export const queryKeys = {
     // ۱۴/۵: تاریخچه و گزینه‌های دعوتِ چندشماره
     history: (params: { kind: string; status: string; page: number }) =>
       ['sent-invitations', 'history', params] as const,
-    bulkOptions: () => ['sent-invitations', 'bulk-options'] as const,
+    bulkOptions: () => ['sent-invitations', 'bulk'] as const,
   },
 
   // درخواست‌های پیوستن که مدیر باید پاسخ بدهد (R21b)
@@ -286,11 +283,9 @@ export const queryKeys = {
       ['system', 'feedback', params] as const,
     sms: () => ['system', 'sms'] as const,
     // صفِ بازیابیِ حساب (مرحلهٔ ۹)
-    accountRecovery: () => ['system', 'account-recovery'] as const,
-    settlementAccounts: () => ['system', 'settlement-accounts'] as const,
+    accountRecovery: () => ['system', 'recovery'] as const,
+    settlementAccounts: () => ['system', 'settlement'] as const,
     subscriptions: () => ['system', 'subscriptions'] as const,
     observability: () => ['system', 'observability'] as const,
-    observabilityErrors: (params: { includeResolved?: boolean } = {}) =>
-      ['system', 'observability', 'errors', params] as const,
   },
 } as const

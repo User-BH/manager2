@@ -103,7 +103,7 @@ final class PlatformOverview
                 'byPlan' => $byPlan,
             ],
             'views' => [
-                'blogViews' => (int) BlogPostView::query()->whereBetween('day', [$from->toDateString(), $to->toDateString()])->sum('views'),
+                'blogViews' => (int) BlogPostView::query()->whereBetween('day', [$range->from->toDateString(), $range->to->toDateString()])->sum('views'),
                 // بی ابزارِ معتبر، عدد ساخته نمی‌شود (سند ۳۹)
                 'pageViews' => null,
                 'sessions' => null,

@@ -131,6 +131,8 @@ export const navSections: NavSection[] = [
     id: 'general',
     title: 'عمومی',
     items: [
+      { label: 'اطلاعات واحد', path: '/my-unit', icon: Building2, roles: RESIDENTS },
+      { label: 'خروجی اطلاعات واحد', path: '/unit-export', icon: DatabaseBackup, roles: RESIDENTS },
       { label: 'صورت‌حساب‌های من', path: '/my-bills', icon: Receipt, roles: RESIDENTS },
       // ۱۴/۳: آنچه مدیر از هزینه، درآمد و صندوق برای ساکنان باز کرده
       { label: 'مالی مجتمع', path: '/community-finance', icon: Wallet, roles: RESIDENTS },
@@ -196,6 +198,35 @@ export const navSections: NavSection[] = [
 ]
 
 /**
+ * منوی واحد با چهار گروهِ سند (۱۴/۱۱؛ سندِ واحد ۶). آیتم‌ها همان آیتم‌های بالا هستند؛ فقط گروه‌بندی فرق دارد.
+ * هزینه، درآمد و صندوق در «مالی مجتمع» یک‌جا است و کیفِ پول برای همه برداشته شده.
+ */
+const RESIDENT_MENU: [string, string[]][] = [
+  ['نمای کلی', ['/dashboard', '/my-unit', '/phone-book', '/community-managers']],
+  [
+    'مدیریت',
+    [
+      '/my-bills',
+      '/community-finance',
+      '/services',
+      '/guards',
+      '/incidents',
+      '/minutes',
+      '/contracts',
+    ],
+  ],
+  ['عمومی', ['/announcements', '/notifications', '/messenger', '/requests', '/top-residents']],
+  ['تنظیمات', ['/unit-export', '/tickets']],
+]
+const residentSections: NavSection[] = RESIDENT_MENU.map(([title, paths]) => ({
+  id: title,
+  title,
+  items: paths.flatMap((path) =>
+    navSections.flatMap((section) => section.items.filter((item) => item.path === path)),
+  ),
+}))
+
+/**
  * منوی سوپر ادمین — گروه‌بندیِ بندِ ۷۷ ِ «سندِ داشبوردِ سوپر ادمین»، با «پنل پیامک» و «لاگ فعالیت» در «سیستم» (دستورِ
  * کارفرما ۲۰۲۶-۱۰-۳۰). آیتم‌هایی از آن بند که هنوز صفحه ندارند — اطلاعیه‌ها و پیامکِ عمومی (۱۴/۸) — با ساختنِ صفحه‌شان
  * اضافه می‌شوند؛ پیوندِ بی‌مقصد در منو نمی‌آید. «تیکت‌ها» با ۱۴/۴ آمد.
@@ -207,7 +238,7 @@ export const platformSections: NavSection[] = [
     items: [{ label: 'داشبورد', path: '/dashboard', icon: LayoutDashboard }],
   },
   {
-    id: 'platform-management',
+    id: 'p-management',
     title: 'مدیریت',
     items: [
       // پلن‌ها همان «تنظیماتِ حساب» ِ سوپر ادمین است (۱۳/۶، «داشبورد های آزمایشی» ۵.۲)
@@ -235,7 +266,7 @@ export const platformSections: NavSection[] = [
     ],
   },
   {
-    id: 'platform-general',
+    id: 'p-general',
     title: 'عمومی',
     items: [{ label: 'مرکز اعلان‌ها', path: '/system/events', icon: BellRing, roles: SUPER }],
   },
@@ -254,7 +285,7 @@ export const platformSections: NavSection[] = [
     ],
   },
   {
-    id: 'platform-settings',
+    id: 'p-settings',
     title: 'تنظیمات',
     items: [{ label: 'بکاپ و بازیابی', path: '/system/backup', icon: Server, roles: SUPER }],
   },
@@ -292,7 +323,7 @@ export function visibleSections(
       : platformSections
   }
 
-  return navSections
+  return (RESIDENTS.includes(role) ? residentSections : navSections)
     .map((section) => ({
       ...section,
       items: section.items.filter(

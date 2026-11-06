@@ -321,6 +321,17 @@ class PlatformPanelTest extends TestCase
 
     /* ── بازدیدِ مقاله ────────────────────────────────────────────────── */
 
+    /** روزِ بازدید به وقتِ تهران است: بینِ نیمه‌شبِ تهران و نیمه‌شبِ UTC هم همان امروز شمرده می‌شود (۱۴/۱۱) */
+    public function test_a_view_after_tehran_midnight_stays_in_the_report_range(): void
+    {
+        $this->travelTo(now()->setTimezone('UTC')->startOfDay()->addHours(21));
+        $post = BlogPost::query()->create(['title' => 'مقاله', 'slug' => 'nimeshab', 'body' => 'متن', 'body_html' => '<p>متن</p>', 'search_text' => 'متن', 'status' => 'published', 'published_at' => now()]);
+        app(BlogViews::class)->record(Request::create('/blog/nimeshab', 'GET', [], [], [], ['HTTP_USER_AGENT' => 'Mozilla/5.0 Chrome', 'REMOTE_ADDR' => '10.1.1.9']), 'nimeshab');
+
+        $this->assertSame(1, (int) BlogPostView::query()->where('blog_post_id', $post->id)->sum('views'));
+        $this->assertSame(1, $this->as($this->admin)->getJson('/api/v1/system/stats/report?range=today')->json('views.blogViews'));
+    }
+
     public function test_a_view_is_counted_once_and_bots_are_not_counted(): void
     {
         $post = BlogPost::query()->create(['title' => 'مقاله', 'slug' => 'maghale', 'body' => 'متن', 'body_html' => '<p>متن</p>', 'search_text' => 'متن', 'status' => 'published', 'published_at' => now()->subDay()]);

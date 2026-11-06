@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\ComplexInformationController;
 use App\Http\Controllers\Api\ContractController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DashboardOverviewController;
 use App\Http\Controllers\Api\DiscountController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\FeatureFlagController;
@@ -87,6 +88,7 @@ use App\Http\Controllers\Api\System\SubscriptionReviewController;
 use App\Http\Controllers\Api\System\SupportTicketController as SystemSupportTicketController;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\UnitController;
+use App\Http\Controllers\Api\UnitExportController;
 use App\Http\Controllers\Api\UnitInformationController;
 use App\Http\Controllers\Api\WebVitalsController;
 use Illuminate\Support\Facades\Route;
@@ -236,6 +238,9 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
     // ⚠️ ۲۳ کوئری در هر فراخوانی (اندازه‌گیریِ R65)؛ دلیلِ سقف در AppServiceProvider
     Route::get('dashboard', [DashboardController::class, 'index'])
         ->middleware('throttle:dashboard')->name('dashboard');
+    // کارت‌های نمای کلی (۱۴/۱۱): خطای یک کارت آمار و نمودارِ بالا را نمی‌برد
+    Route::get('dashboard/overview', [DashboardOverviewController::class, 'index'])
+        ->middleware('throttle:dashboard')->name('dashboard.overview');
 
     // --- مشترک بین همه‌ی نقش‌ها ---
     Route::get('messenger', [MessengerController::class, 'index'])
@@ -612,6 +617,12 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
 
     // ۱۴/۵: دفترچه‌ی تلفنِ همین مجتمع برای هر عضو (آنچه هر بیننده می‌بیند در `PhoneBook`) و مدیران برای ساکن، فقط‌خواندنی
     Route::get('phone-book', [PhoneBookController::class, 'index'])->name('phone-book.index');
+    // بسته‌ی خروجیِ اطلاعاتِ واحد (۱۴/۱۱): فقط مالک و مستأجر، فقط بسته‌ی خودش
+    Route::middleware('role:owner,tenant')->group(function () {
+        Route::get('unit-exports', [UnitExportController::class, 'index'])->name('unit-exports.index');
+        Route::post('unit-exports', [UnitExportController::class, 'store'])->middleware(['reauth', 'throttle:backups'])->name('unit-exports.store');
+        Route::get('unit-exports/{export}/download', [UnitExportController::class, 'download'])->whereNumber('export')->name('unit-exports.download');
+    });
     Route::get('community-managers', [CommunityManagersController::class, 'index'])
         ->middleware('role:owner,tenant')->name('community-managers.index');
 

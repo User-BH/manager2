@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $complex_id
  * @property int|null $user_id
  * @property PaymentStatus $status
+ * @property PaymentMethod|null $method
  * @property string|null $receipt_path
  */
 class Payment extends Model implements GatewayOrder

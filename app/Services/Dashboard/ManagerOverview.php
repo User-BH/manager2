@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Services\Dashboard;
+
+use App\Enums\BillStatus;
+use App\Enums\Feature;
+use App\Enums\ManagerPermission;
+use App\Enums\PaymentStatus;
+use App\Enums\UserRole;
+use App\Models\Bill;
+use App\Models\Complex;
+use App\Models\ComplexInvitation;
+use App\Models\Payment;
+use App\Models\Unit;
+use App\Models\User;
+use App\Services\Account\ComplexMembers;
+use App\Services\Account\ManagerAuthority;
+use App\Services\Completion\CompletionPolicy;
+use App\Services\Finance\FundLedger;
+use App\Services\Operations\OperationsDesk;
+use App\Services\Operations\ServiceSchedule;
+use App\Services\Payment\GatewayManager;
+use App\Services\ReportService;
+use App\Services\Sms\ChargeReminderCampaign;
+use App\Services\Subscription\Entitlements;
+use App\Services\Subscription\PlanGate;
+use App\Support\Jalali;
+use App\Support\Notifications;
+
+/**
+ * شانزده کارتِ نمای کلیِ مدیر (۱۴/۱۱؛ سندِ مدیر ۳–۳.۴).
+ *
+ * مدیرِ فرعی بی مجوزِ یک بخش فقط کارتِ «دسترسی ندارید» می‌بیند و برای آن کارت هیچ کوئریِ داده‌ای اجرا نمی‌شود.
+ * قابلیتِ بیرونِ پلن هم با همان «در پلنِ شما نیست»؛ قفل در خودِ مسیرها است و این فقط نمایش است.
+ */
+class ManagerOverview extends OverviewBuilder
+{
+    public function __construct(
+        FundLedger $ledger,
+        OperationsDesk $desk,
+        ServiceSchedule $schedule,
+        private readonly ManagerAuthority $authority,
+        private readonly Entitlements $entitlements,
+        private readonly PlanGate $plans,
+        private readonly GatewayManager $gateways,
+        private readonly ChargeReminderCampaign $campaign,
+        private readonly CompletionPolicy $completion,
+    ) {
+        parent::__construct($ledger, $desk, $schedule);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function cards(Complex $complex, User $user): array
+    {
+        $report = new ReportService($complex);
+        $period = Jalali::currentPeriod();
+        $primary = $user->isSuperAdmin() || $this->authority->isPrimary($user, $complex->id);
+        $can = fn (ManagerPermission ...$any) => $primary || collect($any)->contains(fn (ManagerPermission $p) => $this->authority->can($user, $complex->id, $p));
+        $finance = [ManagerPermission::Reports, ManagerPermission::Expenses];
+
+        return [
+            $this->section('notices', 'اعلان‌های مهم', true, fn () => $this->notices($user)),
+            $this->section('plan', 'پلن و اشتراک', $primary, fn () => $this->plan($complex)),
+            $this->section('managers', 'مدیران مجتمع', true, fn () => $this->managers($complex)),
+            $this->section('fund', 'صندوق ساختمان', $can(...$finance), fn () => $this->fund($complex), Feature::BuildingFund, $complex, $primary),
+            $this->section('bills', 'قبوض و شارژهای باز', $can(ManagerPermission::Bills), fn () => $this->bills($complex, $report)),
+            $this->section('expenses', 'هزینه‌ها', $can(...$finance), fn () => $this->card('expenses', 'هزینه‌ها', '/finance', [
+                ['label' => Jalali::periodLabel($period), 'value' => $this->money($complex, $report->monthlyExpense($period))],
+            ])),
+            $this->section('incomes', 'درآمدها', $can(...$finance), fn () => $this->card('incomes', 'درآمدها', '/finance', [
+                ['label' => Jalali::periodLabel($period), 'value' => $this->money($complex, $report->monthlyIncome($period))],
+            ]), Feature::Incomes, $complex, $primary),
+            $this->section('payments', 'بررسی پرداخت‌ها', $can(ManagerPermission::Payments), fn () => $this->payments($complex)),
+            $this->section('services', 'سرویس‌های دوره‌ای', true, fn () => $this->servicesCard($complex)),
+            $this->section('guards', 'نگهبانی روزِ جاری', true, fn () => ['title' => 'نگهبانی روزِ جاری'] + $this->guardCard($complex, true)),
+            $this->section('incidents', 'خسارات و حوادث', true, fn () => $this->incidentsCard($complex, $user, true)),
+            $this->section('join-requests', 'درخواست‌های عضویت', $can(ManagerPermission::Invitations), fn () => $this->joinRequests($complex)),
+            $this->section('information', 'اطلاعات مجتمع', true, fn () => $this->information($complex)),
+            $this->section('bank', 'اطلاعات بانکی', $primary, fn () => $this->bank($complex)),
+            $this->section('sms', 'سهمیه‌ی پیامک', $can(ManagerPermission::Sms), fn () => $this->sms($complex)),
+            $this->section('messenger', 'پیام‌رسان', true, fn () => $this->card('messenger', 'پیام‌رسان', '/messenger', [
+                ['label' => 'پیامِ خوانده‌نشده', 'value' => $this->count(Notifications::messengerUnread($user))],
+            ])),
+        ];
+    }
+
+    /**
+     * @param  callable(): array<string, mixed>  $build
+     * @return array<string, mixed>
+     */
+    private function section(string $key, string $title, bool $allowed, callable $build, ?Feature $feature = null, ?Complex $complex = null, bool $primary = false): array
+    {
+        if (! $allowed) {
+            return $this->notice($key, $title, self::DENIED, 'دسترسی به این بخش به شما داده نشده است.');
+        }
+        if ($feature !== null && ! $this->entitlements->allows($complex, $feature)) {
+            return $this->notice($key, $title, self::PLAN, 'این بخش در پلنِ فعلیِ مجتمع نیست.', $primary ? '/account' : null);
+        }
+
+        return $this->guarded($key, $title, $build);
+    }
+
+    /** @return array<string, mixed> */
+    private function notices(User $user): array
+    {
+        return $this->card('notices', 'اعلان‌های مهم', '/notifications', [
+            ['label' => 'خوانده‌نشده', 'value' => $this->count(Notifications::unreadCount($user))],
+        ], array_map(fn (array $n) => [
+            'title' => (string) $n['title'],
+            'meta' => (string) $n['publishedAt'],
+            'to' => $n['link'] ?? null,
+        ], Notifications::personal($user, 2)));
+    }
+
+    /** @return array<string, mixed> */
+    private function plan(Complex $complex): array
+    {
+        $active = $this->plans->activeSubscription($complex);
+        if ($active === null) {
+            return $this->notice('plan', 'پلن و اشتراک', self::SETUP, 'اشتراکِ فعالی برای این مجتمع نیست.', '/account');
+        }
+
+        return $this->card('plan', 'پلن و اشتراک', '/account', [
+            ['label' => 'پلن', 'value' => $active->planRef->name ?? $this->plans->planFor($complex)->planLabel()],
+            ['label' => 'وضعیت', 'value' => $active->statusLabel()],
+            ['label' => 'پایان', 'value' => $active->ends_at ? Jalali::date($active->ends_at) : '—'],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function managers(Complex $complex): array
+    {
+        $total = ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->count();
+
+        return $this->card('managers', 'مدیران مجتمع', '/managers', [
+            ['label' => 'مدیرِ اصلی', 'value' => $this->authority->primaryOf($complex->id)->name ?? '—'],
+            ['label' => 'مدیرانِ فرعی', 'value' => $this->count(max(0, $total - 1))],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function fund(Complex $complex): array
+    {
+        return $this->card('fund', 'صندوق ساختمان', '/fund', [
+            ['label' => 'موجودی', 'value' => $this->money($complex, $this->ledger->balanceAt($complex))],
+        ], $this->fundItems($this->ledger->latestMoves($complex), $complex, true));
+    }
+
+    /** @return array<string, mixed> */
+    private function bills(Complex $complex, ReportService $report): array
+    {
+        $overdue = Bill::query()->where('complex_id', $complex->id)
+            ->whereIn('status', [BillStatus::Unpaid, BillStatus::Partial, BillStatus::Pending])
+            ->whereDate('due_date', '<', ServiceSchedule::today()->toDateString())->count();
+
+        return $this->card('bills', 'قبوض و شارژهای باز', '/bills', [
+            ['label' => 'مبلغِ کل', 'value' => $this->money($complex, $report->totalDebt()), 'tone' => 'danger'],
+            ['label' => 'واحدِ بدهکار', 'value' => $this->count(Unit::query()->where('complex_id', $complex->id)->where('balance', '>', 0)->count())],
+            ['label' => 'سررسیدگذشته', 'value' => $this->count($overdue)],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function payments(Complex $complex): array
+    {
+        $row = Payment::query()->where('complex_id', $complex->id)->where('status', PaymentStatus::Pending)
+            ->selectRaw('count(*) as total, coalesce(sum(amount), 0) as amount')->first();
+
+        return $this->card('payments', 'بررسی پرداخت‌ها', '/payments', [
+            ['label' => 'در انتظارِ بررسی', 'value' => $this->count((int) $row?->getAttribute('total'))],
+            ['label' => 'مبلغ', 'value' => $this->money($complex, (float) $row?->getAttribute('amount'))],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function joinRequests(Complex $complex): array
+    {
+        return $this->card('join-requests', 'درخواست‌های عضویت', '/residents', [
+            ['label' => 'منتظرِ تصمیم', 'value' => $this->count(ComplexInvitation::query()->where('complex_id', $complex->id)->requests()->pending()->count())],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function information(Complex $complex): array
+    {
+        $missing = $this->completion->complexMissing($complex);
+        if ($missing !== []) {
+            return $this->notice('information', 'اطلاعات مجتمع', self::SETUP, 'ناقص است: '.implode('، ', $missing), '/settings/information');
+        }
+
+        return $this->card('information', 'اطلاعات مجتمع', '/settings/information', [['label' => 'وضعیت', 'value' => 'کامل']]);
+    }
+
+    /** @return array<string, mixed> */
+    private function bank(Complex $complex): array
+    {
+        $account = $complex->settlementAccount;
+        $state = $this->gateways->onlineBillsState($complex);
+        if ($account === null && ! $state['enabled']) {
+            return $this->notice('bank', 'اطلاعات بانکی', self::SETUP, $state['blocker'] ?? 'حسابِ بانکی ثبت نشده است.', '/settings/complex');
+        }
+
+        return $this->card('bank', 'اطلاعات بانکی', '/settings/complex', [
+            ['label' => 'پرداختِ اینترنتیِ قبض', 'value' => $state['enabled'] ? 'فعال' : 'بسته'],
+            ...($state['blocker'] ? [['label' => 'دلیل', 'value' => (string) $state['blocker']]] : []),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function sms(Complex $complex): array
+    {
+        $quota = $this->campaign->quotaSummary($complex);
+
+        return $this->card('sms', 'سهمیه‌ی پیامک', '/sms-campaign', [
+            ['label' => 'مصرفِ این ماه', 'value' => $this->count($quota['used'])],
+            ['label' => 'سهمیه', 'value' => $quota['label']],
+        ]);
+    }
+}

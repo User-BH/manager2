@@ -22,7 +22,7 @@ class EnsureUnitComplete
 {
     /** الگوهای نامِ مسیر (هر دو پیشوندِ `api.` و مسیرهای قدیمیِ `/api`) */
     public const OPEN = [
-        '*.me', '*.logout', '*.csrf-token', '*.dashboard', '*.features.index', '*.site-settings', '*.ads.index',
+        '*.me', '*.logout', '*.csrf-token', '*.dashboard', '*.dashboard.overview', '*.features.index', '*.site-settings', '*.ads.index',
         '*.units.information.show', '*.units.information.update',
         '*.account.*', '*.profile.*', '*.users.avatar',
         '*.notifications.*', '*.invitations.*', '*.join-requests.lookup', '*.join-requests.store',

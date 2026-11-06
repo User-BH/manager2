@@ -61,6 +61,21 @@ class ChargeReminderCampaign
     ) {}
 
     /** سهمیه‌ی ماهانه‌ی همین مجتمع؛ null یعنی بی‌سقفِ ماهانه. پلنِ پیشینه‌ی بی سطح همان «ماهی یک بار» ِ پیش از ۱۴/۱ */
+    /**
+     * مصرف و سهمیه‌ی همین ماه برای کارتِ نمای کلی (۱۴/۱۱)؛ بی فهرستِ گیرندگان که `status` می‌سازد.
+     *
+     * @return array{used: int, label: string}
+     */
+    public function quotaSummary(Complex $complex): array
+    {
+        $quota = $this->quota($complex);
+
+        return [
+            'used' => $this->sentCount($complex, Jalali::currentPeriod()),
+            'label' => $quota === null ? 'بی‌محدودیتِ ماهانه' : Jalali::digits($quota).' بار در ماه',
+        ];
+    }
+
     public function quota(Complex $complex): ?int
     {
         $tier = $this->entitlements->tierFor($complex);

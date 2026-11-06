@@ -174,7 +174,7 @@ export function DashboardExplainer() {
                 height={1000}
                 loading="lazy"
                 decoding="async"
-                className="h-36 w-full object-cover"
+                className="h-44 w-full object-cover"
               />
               <div className="flex flex-1 flex-col gap-2 p-4">
                 <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
