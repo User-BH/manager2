@@ -10,8 +10,10 @@ use App\Models\Announcement;
 use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\Expense;
+use App\Models\Incident;
 use App\Models\Income;
 use App\Models\Payment;
+use App\Models\PeriodicService;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
@@ -24,6 +26,7 @@ use App\Services\Operations\ServiceSchedule;
 use App\Services\Subscription\Entitlements;
 use App\Support\Jalali;
 use App\Support\Notifications;
+use Illuminate\Support\Str;
 
 /**
  * کارت‌های نمای کلیِ واحد (۱۴/۱۱؛ سندِ واحد ۹–۱۰).
@@ -56,9 +59,9 @@ class UnitOverview extends OverviewBuilder
             $this->guarded('managers', 'مدیران مجتمع', fn () => $this->managers($complex)),
             $this->fund($complex, $user),
             $this->finance($complex, $user),
-            $this->guarded('services', 'سرویس‌های دوره‌ای', fn () => $this->servicesCard($complex)),
+            $this->guarded('services', 'سرویس‌های دوره‌ای', fn () => $this->services($complex)),
             $this->guarded('guards', 'نگهبانی', fn () => $this->guardCard($complex, false)),
-            $this->guarded('incidents', 'خسارات و حوادث', fn () => $this->incidentsCard($complex, $user, false)),
+            $this->guarded('incidents', 'خسارات و حوادث', fn () => $this->incidents($complex, $user)),
         ]));
     }
 
@@ -71,7 +74,8 @@ class UnitOverview extends OverviewBuilder
             ['label' => 'اعلانِ خوانده‌نشده', 'value' => $this->count(Notifications::unreadCount($user))],
         ], $latest->map(fn (Announcement $a) => [
             'title' => (string) $a->title,
-            'meta' => $a->created_at ? Jalali::date($a->created_at) : null,
+            'to' => '/announcements?focus='.$a->id,
+            'meta' => implode(' · ', array_filter([$a->created_at ? Jalali::date($a->created_at) : null, Str::limit((string) $a->body, 70)])),
         ])->all());
     }
 
@@ -122,11 +126,59 @@ class UnitOverview extends OverviewBuilder
     private function managers(Complex $complex): array
     {
         $total = ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->count();
+        $primary = $this->authority->primaryOf($complex->id);
 
         return $this->card('managers', 'مدیران مجتمع', '/community-managers', [
-            ['label' => 'مدیرِ اصلی', 'value' => $this->authority->primaryOf($complex->id)->name ?? '—'],
+            ['label' => 'مدیرِ اصلی', 'value' => $primary->name ?? '—'],
+            // همان شماره‌ای که صفحه‌ی «مدیرانِ مجتمع» به ساکن نشان می‌دهد (سندِ واحد ۹.۴)
+            ...($primary?->phone ? [['label' => 'تماس', 'value' => (string) $primary->phone]] : []),
             ['label' => 'مدیرانِ فرعی', 'value' => $this->count(max(0, $total - 1))],
         ]);
+    }
+
+    /**
+     * سرویس‌ها برای واحد (سندِ واحد ۹.۷). ثبتِ «انجام شد» در مدل نیست، پس موعدِ گذشته به همین نام می‌آید و ادعای انجام‌شدن
+     * نمی‌کند. هشدار همان «متوقف‌شده» است که صفحه‌ی سرویس‌ها هم به ساکن نشان می‌دهد.
+     *
+     * @return array<string, mixed>
+     */
+    private function services(Complex $complex): array
+    {
+        $card = $this->servicesCard($complex);
+        $today = ServiceSchedule::today();
+        $past = collect($this->schedule->events($complex, $today->subDays(7), $today->subDay()))->where('kind', 'service')->count();
+        $paused = PeriodicService::query()->where('complex_id', $complex->id)->where('status', PeriodicService::PAUSED)->count();
+
+        $card['lines'] = [
+            ...$card['lines'],
+            ['label' => 'موعدِ هفت روزِ گذشته', 'value' => $this->count($past)],
+            ...($paused > 0 ? [['label' => 'متوقف‌شده', 'value' => $this->count($paused), 'tone' => 'danger']] : []),
+        ];
+
+        return $card;
+    }
+
+    /**
+     * حادثه‌ها برای واحد (سندِ واحد ۹.۹). هر دو شمارش روی همان `visible` است؛ خصوصیِ دیگران شمرده نمی‌شود.
+     *
+     * @return array<string, mixed>
+     */
+    private function incidents(Complex $complex, User $user): array
+    {
+        $card = $this->incidentsCard($complex, $user, false);
+        $units = $user->currentUnits()->where('units.complex_id', $complex->id)->pluck('units.id');
+        $own = $this->desk->visible($complex, $user)
+            ->where(fn ($q) => $q->where('reporter_id', $user->id)->orWhereIn('unit_id', $units))->count();
+        $shared = $this->desk->visible($complex, $user)->whereIn('visibility', [Incident::ALL, Incident::UNITS])
+            ->where(fn ($q) => $q->whereNull('reporter_id')->orWhere('reporter_id', '!=', $user->id))->count();
+
+        $card['lines'] = [
+            ...$card['lines'],
+            ['label' => 'مربوط به واحدِ شما', 'value' => $this->count($own)],
+            ['label' => 'منتشرشده برای شما', 'value' => $this->count($shared)],
+        ];
+
+        return $card;
     }
 
     /** @return array<string, mixed>|null */

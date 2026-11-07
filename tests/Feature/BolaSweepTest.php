@@ -6,6 +6,7 @@ use App\Enums\BillStatus;
 use App\Enums\OccupancyStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\ServiceRequestCategory;
 use App\Enums\ServiceRequestPriority;
@@ -18,27 +19,46 @@ use App\Models\Bill;
 use App\Models\ChargeRule;
 use App\Models\CheckoutIntent;
 use App\Models\Complex;
+use App\Models\ComplexGuard;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
+use App\Models\Contract;
+use App\Models\ContractParty;
+use App\Models\ContractVersion;
 use App\Models\Discount;
+use App\Models\DocumentAttachment;
 use App\Models\Expense;
+use App\Models\FundEntry;
+use App\Models\GuardShift;
+use App\Models\Incident;
+use App\Models\IncidentAttachment;
 use App\Models\Income;
+use App\Models\ManagerTransfer;
+use App\Models\MeetingMinute;
+use App\Models\MeetingMinuteVersion;
 use App\Models\Message;
 use App\Models\MessagePoll;
 use App\Models\MessageReport;
 use App\Models\Payment;
+use App\Models\PeriodicService;
+use App\Models\PhoneBookContact;
 use App\Models\PollOption;
+use App\Models\Refund;
 use App\Models\Reminder;
 use App\Models\ServiceRequest;
 use App\Models\Subscription;
+use App\Models\SupportTicket;
+use App\Models\SupportTicketMessage;
 use App\Models\TrustedDevice;
 use App\Models\Unit;
+use App\Models\UnitExport;
 use App\Models\UnitTenure;
 use App\Models\User;
 use App\Services\Account\MembershipLedger;
 use App\Services\Messenger\ConversationDirectory;
 use App\Services\Units\TenureService;
 use App\Support\TenantContext;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Route;
@@ -49,7 +69,9 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Concerns\LegacyWallet;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -90,7 +112,13 @@ class BolaSweepTest extends TestCase
      *
      * @var array<string, string>
      */
-    private const ALLOWED_2XX = [];
+    private const ALLOWED_2XX = [
+        /*
+         * تصویرِ پروفایل مالِ حساب است، نه زمینه: هر کس با او در مجتمعی عضوِ فعال است می‌بیندش (`ProfilePhoto::canView`).
+         * `dualInA` واقعاً عضوِ فعالِ «ب» است؛ زمینه‌ی الف این حق را از او نمی‌گیرد. مهاجمانِ دیگر همچنان باید رد شوند.
+         */
+        'GET api/v1/users/{user}/avatar [dualInA]' => 'تصویرِ پروفایلِ هم‌مجتمعی به زمینه بسته نیست',
+    ];
 
     private Complex $a;
 
@@ -168,8 +196,21 @@ class BolaSweepTest extends TestCase
 
         // نظرسنجیِ گروهِ عمومیِ الف مالِ همه‌ی اهالیِ الف است؛ در «الف۲» فقط دادهٔ خصوصی
         unset($a2['targets']['poll'], $a2['targets']['option'], $a2['targets']['announcement']);
+        // سرویس، نگهبان، شیفت، ردیفِ صندوق و دفترچه مالِ کلِ مجتمع‌اند؛ مرزِ بینِ مجتمعی‌شان در مجموعه‌ی «ب» سنجیده می‌شود
+        unset($a2['targets']['service'], $a2['targets']['guard'], $a2['targets']['shift'], $a2['targets']['entry'], $a2['targets']['contact']);
+        // تصویرِ پروفایلِ همسایه برای هم‌مجتمعی‌ها باز است (`ProfilePhoto::canView`)
+        unset($a2['targets']['user']);
         $a2['children']['message_id'] = array_slice($a2['children']['message_id'], 0, 1);
         unset($a2['children']['message_poll_id']);
+
+        /*
+         * ۱۴/۱۲: هر دو مجتمع بالاترین پلن را دارند. بی این، قرارداد و صورت‌جلسه پیش از مرزِ مجوز با ۴۰۲ ِ پلن رد می‌شدند و
+         * جارو برایشان فقط «در پلن نیست» را می‌سنجید، نه «مالِ دیگری است».
+         */
+        foreach ([$this->a, $this->b] as $complex) {
+            Subscription::withoutGlobalScopes()->where('complex_id', $complex->id)->update(['status' => 'expired']);
+            TestPlans::subscribe($complex, PlanTier::Advanced);
+        }
 
         $this->targets = ['b' => $b['targets'], 'a2' => $a2['targets']];
         $this->markers = ['b' => $b['markers'], 'a2' => $a2['markers']];
@@ -237,20 +278,20 @@ class BolaSweepTest extends TestCase
                          * شناسه‌ی قربانی پیش از مجوز رد شده. پس دوباره با بدنه‌ای که از سمتِ
                          * مهاجم معتبر است (واحدِ خودش) — حالا باید به لایه‌ی مجوز برسد.
                          */
-                        if ($params !== [] && $response->status() === 422) {
+                        if ($params !== [] && $response->getStatusCode() === 422) {
                             $response = $this->hit($actor, $method, $uri, $set, attackerSide: true);
                             $probed++;
-                            $retried[] = $method.' '.$route->uri().' ['.$actorName.'→'.$set.'] → '.$response->status();
+                            $retried[] = $method.' '.$route->uri().' ['.$actorName.'→'.$set.'] → '.$response->getStatusCode();
                         }
 
                         $label = "{$method} {$uri} [{$actorName}→{$set}]";
-                        $status = $response->status();
+                        $status = $response->getStatusCode();
                         $context = $response->headers->get('X-Sakena-Context');
                         if (isset($this->contexts[$actorName]) && $context !== null && $context !== $this->contexts[$actorName]) {
                             $violations[] = "{$label}: در زمینه‌ی «{$context}» اجرا شد، نه «{$this->contexts[$actorName]}»";
                         }
-                        $report[] = ['route' => $method.' '.$route->uri(), 'actor' => $actorName, 'set' => $set, 'status' => $status, 'code' => $response->json('code')];
-                        $body = (string) json_encode($response->json() ?? [], JSON_UNESCAPED_UNICODE).$response->getContent();
+                        $report[] = ['route' => $method.' '.$route->uri(), 'actor' => $actorName, 'set' => $set, 'status' => $status, 'code' => $this->codeOf($response)];
+                        $body = $this->bodyOf($response);
 
                         if ($status >= 500) {
                             $violations[] = "{$label}: خطای {$status}";
@@ -265,7 +306,7 @@ class BolaSweepTest extends TestCase
                         }
                         if ($params !== [] && $status >= 200 && $status < 300) {
                             $key = $method.' '.$route->uri();
-                            if (! isset(self::ALLOWED_2XX[$key])) {
+                            if (! isset(self::ALLOWED_2XX[$key]) && ! isset(self::ALLOWED_2XX[$key.' ['.$actorName.']'])) {
                                 $succeeded[] = "{$label}: {$status}";
                             }
                         }
@@ -287,6 +328,29 @@ class BolaSweepTest extends TestCase
     }
 
     /**
+     * 🔴 جارو برای پارامترِ بی‌منبع شناسه‌ی ساختگی می‌فرستد که همیشه ۴۰۴ می‌دهد و هیچ چیز را نمی‌سنجد. تا ۱۴/۱۲ همه‌ی منابعِ
+     * مرحلهٔ ۱۴ همین‌طور از جارو رد می‌شدند. حالا منبعِ تازه بی ردیفِ واقعی در جهانِ آزمون قرمز است؛ مسیرهای `system/` را
+     * پیش از هر شناسه نقش رد می‌کند.
+     */
+    public function test_every_member_route_parameter_points_at_a_real_victim_record(): void
+    {
+        $missing = [];
+        foreach ($this->apiRoutes() as $route) {
+            if (str_starts_with($route->uri(), 'api/v1/system/')) {
+                continue;
+            }
+            foreach ($route->parameterNames() as $name) {
+                $key = $this->targetKey($route, $name);
+                if ($key === null || ! isset($this->targets['b'][$key])) {
+                    $missing[] = $route->uri().' {'.$name.'}';
+                }
+            }
+        }
+
+        $this->assertSame([], $missing, 'این پارامترها در جهانِ جارو ردیفِ واقعی ندارند و جارو برایشان پوچ است.');
+    }
+
+    /**
      * زمینه‌ی نامعتبر یعنی رد، نه «برگشت» به مجتمعی دیگر: ادمینِ کلی که مجتمعی
      * انتخاب نکرده، از هیچ فهرستِ مدیریتی دادهٔ هیچ مجتمعی نمی‌گیرد؛ و مدیری که
      * دیگر مدیر نیست (حسابِ اولیه) هم نه.
@@ -305,15 +369,15 @@ class BolaSweepTest extends TestCase
             }
 
             $response = $this->as($superAdmin)->withConfirmedPassword()->getJson('/'.$route->uri());
-            $statuses[$response->status()] = ($statuses[$response->status()] ?? 0) + 1;
-            $body = (string) json_encode($response->json() ?? [], JSON_UNESCAPED_UNICODE).$response->getContent();
+            $statuses[$response->getStatusCode()] = ($statuses[$response->getStatusCode()] ?? 0) + 1;
+            $body = $this->bodyOf($response);
             foreach ([...$this->markers['b'], ...$this->markers['a2']] as $marker) {
                 if (str_contains($body, $marker)) {
-                    $leaks[] = "GET /{$route->uri()} → {$response->status()} با «{$marker}»";
+                    $leaks[] = "GET /{$route->uri()} → {$response->getStatusCode()} با «{$marker}»";
                 }
             }
-            if ($response->status() >= 500) {
-                $leaks[] = "GET /{$route->uri()} → {$response->status()}";
+            if ($response->getStatusCode() >= 500) {
+                $leaks[] = "GET /{$route->uri()} → {$response->getStatusCode()}";
             }
         }
 
@@ -457,8 +521,10 @@ class BolaSweepTest extends TestCase
             ]);
         }
 
+        $stage14 = $this->stage14Records($complex, $unit, $resident, $manager, $bill, $payment, $tag);
+
         return [
-            'targets' => [
+            'targets' => $stage14['targets'] + [
                 'announcement' => $announcement->id, 'backup' => $backup->id, 'charge_rule' => $rule->id,
                 'discount' => $discount->id, 'expense' => $expense->id, 'income' => $income->id,
                 'invitation' => $invitation->id, 'join' => $join->id, 'manager' => $manager->id,
@@ -472,14 +538,133 @@ class BolaSweepTest extends TestCase
                 "{$tag}-PRIVATE-MESSAGE", "{$tag}-SERVICE-TITLE", "{$tag}-SERVICE-BODY", "{$tag}-REPORT-REASON",
                 "{$tag}-NOTICE", "{$tag}-WALLET-NOTE", "{$tag}-RECEIPT", "{$tag}-ATTACHMENT", "{$tag}-REQUEST-FILE",
                 "{$tag}-BACKUP", "{$tag}-APPLICANT", "{$tag}-REMINDER", "{$tag}-ASSISTANT-QUESTION", "{$tag}-ASSISTANT-ANSWER",
+                ...$stage14['markers'],
                 ...($tag === 'ZQB' ? ["{$tag}-ANNOUNCEMENT", "{$tag}-RULE", "{$tag}-DISCOUNT", "{$tag}-EXPENSE", "{$tag}-INCOME", "{$tag}-INTENT"] : []),
             ],
             'children' => [
                 'bill_id' => [$bill->id], 'payment_id' => [$payment->id], 'message_id' => [$message->id, $channelMessage->id],
                 'conversation_id' => [$thread->id], 'message_poll_id' => [$poll->id], 'service_request_id' => [$request->id],
                 'invitation_id' => [$invitation->id, $join->id],
+            ] + $stage14['children'],
+        ];
+    }
+
+    /**
+     * منابعِ مرحلهٔ ۱۴ (۱۴/۱۲). حادثه، قرارداد، صورت‌جلسه، تیکت، بازپرداخت و خروجی خصوصیِ قربانی‌اند و در هر دو مجموعه
+     * سنجیده می‌شوند؛ سرویس، نگهبان، صندوق و دفترچه مالِ کلِ مجتمع‌اند و نشانشان فقط در «ب» است.
+     *
+     * @return array{targets: array<string, int>, markers: list<string>, children: array<string, list<int>>}
+     */
+    private function stage14Records(Complex $complex, Unit $unit, User $resident, User $manager, Bill $bill, Payment $payment, string $tag): array
+    {
+        $file = function (string $name, string $content) use ($tag): string {
+            $path = "stage14/{$tag}-{$name}";
+            Storage::disk('local')->put($path, "{$tag}-{$content}");
+
+            return $path;
+        };
+        $today = now()->toDateString();
+        // تصویرِ پروفایل؛ محتوایش نشان نیست چون `dualInA` با عضویتِ واقعی در «ب» حقِ دیدنش را دارد (`ALLOWED_2XX`)
+        Storage::disk('local')->put($avatar = "avatars/{$tag}.jpg", 'avatar');
+        $resident->forceFill(['avatar_path' => $avatar])->save();
+
+        $service = $this->forged(new PeriodicService, [
+            'complex_id' => $complex->id, 'title' => "{$tag}-SERVICE-PLAN", 'category' => 'cleaning', 'repeat' => PeriodicService::ONCE,
+            'start_date' => $today, 'start_time' => '09:00', 'admin_note' => "{$tag}-SERVICE-NOTE",
+            'attachment_path' => $file('service.jpg', 'SERVICE-FILE'), 'attachment_name' => 'service.jpg',
+        ]);
+        $guard = $this->forged(new ComplexGuard, ['complex_id' => $complex->id, 'name' => "{$tag}-GUARD", 'phone' => '09350000001', 'show_phone' => false]);
+        $shift = $this->forged(new GuardShift, [
+            'complex_id' => $complex->id, 'complex_guard_id' => $guard->getKey(), 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHours(8),
+        ]);
+        $incident = $this->forged(new Incident, [
+            'complex_id' => $complex->id, 'reporter_id' => $resident->id, 'unit_id' => $unit->id, 'title' => "{$tag}-INCIDENT",
+            'category' => 'water', 'description' => "{$tag}-INCIDENT-BODY", 'occurred_on' => $today, 'visibility' => Incident::MANAGERS,
+        ]);
+        $incidentFile = $this->forged(new IncidentAttachment, ['incident_id' => $incident->getKey(), 'attachment_path' => $file('incident.jpg', 'INCIDENT-FILE'), 'attachment_name' => 'incident.jpg']);
+        $minute = $this->forged(new MeetingMinute, [
+            'complex_id' => $complex->id, 'title' => "{$tag}-MINUTE", 'held_on' => $today, 'status' => MeetingMinute::DRAFT, 'visibility' => MeetingMinute::MANAGERS,
+        ]);
+        $this->forged(new MeetingMinuteVersion, [
+            'meeting_minute_id' => $minute->getKey(), 'number' => 1, 'title' => "{$tag}-MINUTE", 'held_on' => $today, 'body' => "{$tag}-MINUTE-BODY",
+            'file_path' => $file('minute.pdf', 'MINUTE-FILE'), 'file_name' => 'minute.pdf',
+        ]);
+        $minuteFile = $this->forged(new DocumentAttachment, [
+            'complex_id' => $complex->id, 'subject_type' => DocumentAttachment::MINUTE, 'subject_id' => $minute->getKey(),
+            'attachment_path' => $file('minute-extra.pdf', 'MINUTE-ATTACHMENT'), 'attachment_name' => 'extra.pdf',
+        ]);
+        $contract = $this->forged(new Contract, [
+            'complex_id' => $complex->id, 'title' => "{$tag}-CONTRACT", 'category' => 'provider', 'starts_on' => $today,
+            'is_private' => true, 'status' => Contract::ACTIVE, 'visibility' => Contract::RESTRICTED,
+        ]);
+        $this->forged(new ContractParty, ['contract_id' => $contract->getKey(), 'user_id' => $resident->id, 'name' => $resident->name]);
+        $this->forged(new ContractVersion, ['contract_id' => $contract->getKey(), 'number' => 1, 'file_path' => $file('contract.pdf', 'CONTRACT-FILE'), 'file_name' => 'contract.pdf']);
+        $contractFile = $this->forged(new DocumentAttachment, [
+            'complex_id' => $complex->id, 'subject_type' => DocumentAttachment::CONTRACT, 'subject_id' => $contract->getKey(),
+            'attachment_path' => $file('contract-extra.pdf', 'CONTRACT-ATTACHMENT'), 'attachment_name' => 'extra.pdf',
+        ]);
+        $ticket = $this->forged(new SupportTicket, [
+            'user_id' => $resident->id, 'complex_id' => $complex->id, 'title' => "{$tag}-TICKET", 'topic' => 'account', 'status' => 'new', 'priority' => 'normal', 'last_activity_at' => now(),
+        ]);
+        $ticketMessage = $this->forged(new SupportTicketMessage, [
+            'support_ticket_id' => $ticket->getKey(), 'author_id' => $resident->id, 'kind' => SupportTicketMessage::REPLY, 'visibility' => SupportTicketMessage::PUBLIC,
+            'body' => "{$tag}-TICKET-BODY", 'attachment_path' => $file('ticket.jpg', 'TICKET-FILE'), 'attachment_name' => 'ticket.jpg',
+        ]);
+        $entry = $this->forged(new FundEntry, [
+            'complex_id' => $complex->id, 'kind' => 'withdrawal', 'direction' => 'out', 'amount' => 1000, 'occurred_on' => $today,
+            'reason' => "{$tag}-FUND-REASON", 'status' => 'pending', 'requested_by' => $manager->id,
+        ]);
+        $contact = $this->forged(new PhoneBookContact, ['complex_id' => $complex->id, 'category' => 'other', 'name' => "{$tag}-CONTACT", 'phone' => '09350000002']);
+        $refund = $this->forged(new Refund, [
+            'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id, 'bill_id' => $bill->id, 'payment_id' => $payment->id,
+            'amount' => 1000, 'reason' => 'overpaid', 'note' => "{$tag}-REFUND",
+        ]);
+        $export = $this->forged(new UnitExport, [
+            'user_id' => $resident->id, 'complex_id' => $complex->id, 'status' => UnitExport::COMPLETED,
+            'path' => $file('export.zip', 'EXPORT-FILE'), 'size' => 10, 'expires_at' => now()->addDay(),
+        ]);
+        // انتقالِ مدیریت فقط در «ب»: در «الف۲» مدیرِ الف خودِ مهاجم است
+        $transfer = $tag === 'ZQB' ? $this->forged(new ManagerTransfer, [
+            'complex_id' => $complex->id, 'from_user_id' => $manager->id, 'to_user_id' => $resident->id, 'status' => 'pending',
+            'pending_key' => 'c'.$complex->id, 'expires_at' => now()->addDay(),
+        ]) : null;
+
+        return [
+            'targets' => [
+                'service' => (int) $service->getKey(), 'guard' => (int) $guard->getKey(), 'shift' => (int) $shift->getKey(),
+                'incident' => (int) $incident->getKey(), 'incidentFile' => (int) $incidentFile->getKey(),
+                'minute' => (int) $minute->getKey(), 'minuteFile' => (int) $minuteFile->getKey(),
+                'contract' => (int) $contract->getKey(), 'contractFile' => (int) $contractFile->getKey(), 'number' => 1,
+                'ticket' => (int) $ticket->getKey(), 'ticketMessage' => (int) $ticketMessage->getKey(),
+                'entry' => (int) $entry->getKey(), 'contact' => (int) $contact->getKey(), 'refund' => (int) $refund->getKey(),
+                'export' => (int) $export->getKey(), 'user' => $resident->id, ...($transfer ? ['transfer' => (int) $transfer->getKey()] : []),
+            ],
+            'markers' => [
+                "{$tag}-INCIDENT", "{$tag}-MINUTE", "{$tag}-CONTRACT", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",
+                ...($tag === 'ZQB' ? ["{$tag}-SERVICE-PLAN", "{$tag}-SERVICE-NOTE", "{$tag}-SERVICE-FILE", "{$tag}-GUARD", "{$tag}-FUND-REASON", "{$tag}-CONTACT"] : []),
+            ],
+            'children' => [
+                'reporter_id' => [$resident->id], 'incident_id' => [(int) $incident->getKey()], 'meeting_minute_id' => [(int) $minute->getKey()],
+                'contract_id' => [(int) $contract->getKey()], 'support_ticket_id' => [(int) $ticket->getKey()],
+                'subject_id' => [(int) $minute->getKey(), (int) $contract->getKey()],
             ],
         ];
+    }
+
+    /**
+     * ردیفِ جهانِ آزمون، با ستون‌هایی که عمداً mass-assignable نیستند.
+     *
+     * @template TModel of Model
+     *
+     * @param  TModel  $row
+     * @param  array<string, mixed>  $attributes
+     * @return TModel
+     */
+    private function forged(Model $row, array $attributes): Model
+    {
+        $row->forceFill($attributes)->save();
+
+        return $row;
     }
 
     private function message(Complex $complex, int $conversationId, User $author, string $body, ?string $attachment): Message
@@ -527,6 +712,17 @@ class BolaSweepTest extends TestCase
             [$resident, "/api/v1/service-requests/{$targets['serviceRequest']}"],
             [$resident, "/api/v1/messenger/conversations/{$targets['conversation']}/messages"],
             [$manager, "/api/v1/units/{$targets['unit']}"],
+            // ۱۴/۱۲: منابعِ مرحلهٔ ۱۴ هم واقعی‌اند، نه شناسه‌ی ساختگی که همیشه ۴۰۴ بدهد
+            [$resident, "/api/v1/incidents/{$targets['incident']}"],
+            [$resident, "/api/v1/incidents/{$targets['incident']}/attachments/{$targets['incidentFile']}"],
+            [$resident, "/api/v1/support/tickets/{$targets['ticket']}"],
+            [$resident, "/api/v1/support/tickets/{$targets['ticket']}/messages/{$targets['ticketMessage']}/attachment"],
+            [$resident, "/api/v1/contracts/{$targets['contract']}"],
+            [$resident, "/api/v1/contracts/{$targets['contract']}/versions/{$targets['number']}/file"],
+            [$resident, "/api/v1/unit-exports/{$targets['export']}/download"],
+            [$manager, "/api/v1/meeting-minutes/{$targets['minute']}"],
+            [$manager, "/api/v1/meeting-minutes/{$targets['minute']}/attachments/{$targets['minuteFile']}"],
+            [$manager, "/api/v1/services/{$targets['service']}/details"],
         ] as [$owner, $uri]) {
             $this->as($owner)->getJson($uri)->assertOk();
         }
@@ -592,13 +788,28 @@ class BolaSweepTest extends TestCase
         return true;
     }
 
+    /** نامِ پارامتر در جهانِ آزمون: `attachment` و `message` در هر منبع ردیفِ جدول دیگری است */
+    private function targetKey(Route $route, string $name): ?string
+    {
+        $uri = substr($route->uri(), 7);
+
+        return match (true) {
+            $name === 'invitation' && str_starts_with($uri, 'join-requests') => 'join',
+            $name === 'recovery' => null,
+            $name === 'attachment' && str_starts_with($uri, 'contracts') => 'contractFile',
+            $name === 'attachment' && str_starts_with($uri, 'meeting-minutes') => 'minuteFile',
+            $name === 'attachment' && str_starts_with($uri, 'incidents') => 'incidentFile',
+            $name === 'message' && str_starts_with($uri, 'support/tickets') => 'ticketMessage',
+            default => $name,
+        };
+    }
+
     private function fill(Route $route, string $set): ?string
     {
         $uri = '/'.$route->uri();
 
         foreach ($route->parameterNames() as $name) {
-            $key = $name === 'invitation' && str_starts_with($route->uri(), 'api/v1/join-requests') ? 'join' : $name;
-            $key = $key === 'recovery' ? null : $key;
+            $key = $this->targetKey($route, $name);
 
             $value = $key !== null ? ($this->targets[$set][$key] ?? null) : 999999;
             if ($value === null && str_contains($route->uri(), 'system/')) {
@@ -661,6 +872,24 @@ class BolaSweepTest extends TestCase
         }
 
         return md5(implode('|', $parts));
+    }
+
+    /**
+     * متنِ پاسخ برای جست‌وجوی نشان. فایلِ سروشده (`StreamedResponse`) نه JSON دارد نه `getContent`؛ از ۱۴/۱۲ که منابعِ
+     * فایل‌دار واقعی‌اند، محتوای فایل هم باید خوانده شود تا نشانِ داخلِ فایل دیده شود.
+     */
+    private function bodyOf(TestResponse $response): string
+    {
+        if ($response->baseResponse instanceof StreamedResponse) {
+            return $response->streamedContent();
+        }
+
+        return (string) json_encode($response->json() ?? [], JSON_UNESCAPED_UNICODE).$response->getContent();
+    }
+
+    private function codeOf(TestResponse $response): mixed
+    {
+        return $response->baseResponse instanceof StreamedResponse ? null : $response->json('code');
     }
 
     private function as(User $user): static

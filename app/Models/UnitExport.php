@@ -35,6 +35,9 @@ class UnitExport extends Model
 
     public const KEEP_DAYS = 7;
 
+    /** خروجی‌ای که این‌قدر در صف یا در حال ساخت مانده دیگر زنده نیست و نباید کاربر را پشتِ در نگه دارد */
+    public const STALE_MINUTES = 60;
+
     protected $fillable = ['user_id', 'complex_id'];
 
     protected function casts(): array
@@ -46,6 +49,17 @@ class UnitExport extends Model
     public function scopeOwnedBy(Builder $query, User $user, int $complexId): void
     {
         $query->where('user_id', $user->id)->where('complex_id', $complexId);
+    }
+
+    /**
+     * کارِ صف اگر با مرگِ worker تمام نشود، `failed` هم صدا زده نمی‌شود و ردیف برای همیشه «در صف» می‌ماند.
+     *
+     * @param  Builder<UnitExport>  $query
+     */
+    public function scopeFailStale(Builder $query): void
+    {
+        $query->whereIn('status', [self::PENDING, self::RUNNING])->where('created_at', '<', now()->subMinutes(self::STALE_MINUTES))
+            ->update(['status' => self::FAILED, 'finished_at' => now()]);
     }
 
     public function downloadable(): bool

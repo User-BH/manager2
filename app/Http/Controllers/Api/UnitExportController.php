@@ -23,6 +23,8 @@ class UnitExportController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        UnitExport::query()->ownedBy($request->user(), $this->requireComplex()->id)->failStale();
+
         $rows = UnitExport::query()->ownedBy($request->user(), $this->requireComplex()->id)->latest('id')->limit(10)->get();
 
         return response()->json([
@@ -31,12 +33,14 @@ class UnitExportController extends Controller
                 'status' => $e->status,
                 'statusLabel' => self::label($e),
                 'size' => $e->size,
+                'sizeLabel' => $e->size ? Jalali::digits(max(1, (int) ceil($e->size / 1024))).' کیلوبایت' : null,
                 'counts' => $e->manifest['counts'] ?? null,
                 'createdAt' => $e->created_at ? Jalali::dateTime($e->created_at) : null,
                 'expiresAt' => $e->expires_at ? Jalali::dateTime($e->expires_at) : null,
                 'canDownload' => $e->downloadable(),
             ])->values(),
             'keepDays' => UnitExport::KEEP_DAYS,
+            'rowLimit' => UnitExportContents::LIMIT,
             'excluded' => UnitExportContents::EXCLUDED,
         ]);
     }
@@ -45,6 +49,8 @@ class UnitExportController extends Controller
     {
         $complexId = $this->requireComplex()->id;
         $user = $request->user();
+
+        UnitExport::query()->ownedBy($user, $complexId)->failStale();
 
         if (UnitExport::query()->ownedBy($user, $complexId)->whereIn('status', [UnitExport::PENDING, UnitExport::RUNNING])->exists()) {
             throw DomainException::conflict('خروجیِ دیگری برای شما در حال ساخت است.', 'unit_export.running');

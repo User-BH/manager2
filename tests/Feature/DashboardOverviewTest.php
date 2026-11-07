@@ -8,12 +8,14 @@ use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Jobs\BuildUnitExport;
+use App\Models\Announcement;
 use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Conversation;
 use App\Models\Incident;
 use App\Models\Payment;
+use App\Models\PeriodicService;
 use App\Models\SupportTicket;
 use App\Models\Unit;
 use App\Models\UnitExport;
@@ -22,6 +24,7 @@ use App\Services\Account\ManagerAuthority;
 use App\Services\Auth\PasswordConfirmation;
 use App\Services\Subscription\Entitlements;
 use App\Services\Units\TenureService;
+use App\Services\Units\UnitExportContents;
 use App\Support\PrivateFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -201,6 +204,35 @@ class DashboardOverviewTest extends TestCase
         $this->assertSame('۱', $cards['incidents']['lines'][0]['value'], 'حادثه‌ی همسایه شمرده هم نمی‌شود');
     }
 
+    /** سندِ واحد ۹.۱، ۹.۴، ۹.۷ و ۹.۹: محتوایی که هر کارت باید نشان بدهد */
+    public function test_unit_cards_carry_the_details_the_spec_lists_for_them(): void
+    {
+        $announcement = Announcement::withoutGlobalScopes()->create([
+            'complex_id' => $this->complex->id, 'title' => 'قطعی آب', 'body' => 'متنِ خلاصه‌ی اطلاعیه',
+            'audience' => 'all', 'is_active' => true, 'published_at' => now(), 'created_by' => $this->primary->id,
+        ]);
+        $this->incident(['complex_id' => $this->complex->id, 'reporter_id' => $this->owner->id, 'unit_id' => $this->unit->id, 'title' => 'حادثه‌ی خودم', 'visibility' => Incident::MANAGERS]);
+        $this->incident(['complex_id' => $this->complex->id, 'reporter_id' => $this->primary->id, 'unit_id' => null, 'title' => 'حادثه‌ی عمومی', 'visibility' => Incident::ALL]);
+        $this->incident(['complex_id' => $this->complex->id, 'reporter_id' => $this->primary->id, 'unit_id' => null, 'title' => 'حادثه‌ی خصوصی', 'visibility' => Incident::MANAGERS]);
+        foreach ([[PeriodicService::ACTIVE, 'سرویسِ فعال'], [PeriodicService::PAUSED, 'سرویسِ متوقف']] as [$status, $title]) {
+            $service = new PeriodicService(['title' => $title, 'category' => 'cleaning', 'repeat' => PeriodicService::EVERY_DAYS, 'every_days' => 1, 'start_date' => now()->subDays(30)->toDateString(), 'start_time' => '09:00']);
+            $service->forceFill(['complex_id' => $this->complex->id, 'status' => $status])->save();
+        }
+
+        $this->primary->forceFill(['phone' => '09127776655'])->save();
+
+        $cards = $this->cards($this->owner);
+        $lines = fn (string $key) => collect($cards[$key]['lines'])->pluck('value', 'label');
+
+        $this->assertSame('/announcements?focus='.$announcement->id, $cards['announcements']['items'][0]['to']);
+        $this->assertStringContainsString('متنِ خلاصه‌ی اطلاعیه', (string) $cards['announcements']['items'][0]['meta']);
+        $this->assertSame('09127776655', $lines('managers')['تماس']);
+        $this->assertSame('۷', $lines('services')['موعدِ هفت روزِ گذشته'], 'فقط سرویسِ فعال، روزی یک بار');
+        $this->assertSame('۱', $lines('services')['متوقف‌شده']);
+        $this->assertSame('۱', $lines('incidents')['مربوط به واحدِ شما']);
+        $this->assertSame('۱', $lines('incidents')['منتشرشده برای شما'], 'حادثه‌ی خصوصی شمرده نمی‌شود');
+    }
+
     /** زمانی که به «۷» ختم می‌شود: `trim` ِ بایتی با «·» همین رقم را می‌برید و کلِ پاسخ خطا می‌شد */
     public function test_the_messenger_card_keeps_valid_text_for_a_time_ending_in_seven(): void
     {
@@ -223,6 +255,34 @@ class DashboardOverviewTest extends TestCase
 
         $this->as($this->owner)->getJson('/api/v1/dashboard/overview')->assertOk()->assertExactJson(['locked' => true, 'cards' => []]);
         $this->assertSame(50, $this->as($this->owner)->getJson('/api/v1/dashboard')->assertOk()->json('units.0.informationPercent'));
+    }
+
+    /**
+     * ۱۴/۱۲ (جهشِ E5): عنوانِ حادثه را خودِ ساکن می‌نویسد و در CSV می‌آید؛ فرمول باید متن بماند (Formula Injection).
+     * دانلود هم هرگز روی دیسکِ مرورگر یا Service Worker نمی‌نشیند (`no-store`).
+     */
+    public function test_the_export_csv_neutralises_formulas_and_the_download_is_never_cached(): void
+    {
+        $this->incident(['complex_id' => $this->complex->id, 'reporter_id' => $this->owner->id, 'unit_id' => $this->unit->id, 'title' => '=HYPERLINK("http://x")']);
+
+        $id = $this->as($this->owner)->withSession([PasswordConfirmation::KEY => now()->timestamp])
+            ->postJson('/api/v1/unit-exports')->assertStatus(202)->json('id');
+        $export = UnitExport::query()->findOrFail($id);
+
+        $file = tempnam(sys_get_temp_dir(), 'test');
+        file_put_contents($file, Storage::disk(PrivateFiles::name())->get((string) $export->path));
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($file));
+        $csv = (string) $zip->getFromName('incidents.csv');
+        $zip->close();
+        @unlink($file);
+
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+        $this->assertStringNotContainsString(',=HYPERLINK', $csv);
+        $this->assertStringNotContainsString('"=HYPERLINK', $csv);
+
+        $download = $this->as($this->owner)->get("/api/v1/unit-exports/{$id}/download")->assertOk();
+        $this->assertStringContainsString('no-store', (string) $download->headers->get('Cache-Control'));
     }
 
     public function test_the_export_holds_only_own_data_and_excludes_private_fields(): void
@@ -262,6 +322,12 @@ class DashboardOverviewTest extends TestCase
         $this->assertSame('personal-export', $manifest['kind']);
         $this->assertNotEmpty($manifest['excluded']);
         $this->assertSame(1, $manifest['counts']['payments']);
+        $this->assertSame(UnitExportContents::LIMIT, $manifest['rowLimit']);
+        $this->assertSame([], $manifest['reachedLimit']);
+
+        $list = $this->as($this->owner)->getJson('/api/v1/unit-exports')->assertOk();
+        $list->assertJsonPath('rowLimit', UnitExportContents::LIMIT);
+        $this->assertStringEndsWith('کیلوبایت', (string) $list->json('data.0.sizeLabel'));
     }
 
     public function test_only_the_owner_can_list_or_download_and_the_link_expires(): void
@@ -292,6 +358,21 @@ class DashboardOverviewTest extends TestCase
         $this->as($this->owner)->withSession([PasswordConfirmation::KEY => now()->timestamp])->postJson('/api/v1/unit-exports')->assertStatus(202);
         Queue::assertPushed(BuildUnitExport::class, 1);
         $this->as($this->owner)->withSession([PasswordConfirmation::KEY => now()->timestamp])->postJson('/api/v1/unit-exports')->assertStatus(409);
+    }
+
+    /** worker مرده نباید کاربر را برای همیشه پشتِ «در حال ساخت است» نگه دارد */
+    public function test_a_stuck_export_stops_blocking_a_new_one(): void
+    {
+        Queue::fake();
+        $confirmed = fn () => $this->as($this->owner)->withSession([PasswordConfirmation::KEY => now()->timestamp]);
+
+        $stuck = $confirmed()->postJson('/api/v1/unit-exports')->assertStatus(202)->json('id');
+        $this->travel(UnitExport::STALE_MINUTES - 1)->minutes();
+        $confirmed()->postJson('/api/v1/unit-exports')->assertStatus(409);
+
+        $this->travel(2)->minutes();
+        $confirmed()->postJson('/api/v1/unit-exports')->assertStatus(202);
+        $this->assertSame(UnitExport::FAILED, UnitExport::query()->findOrFail($stuck)->status);
     }
 
     public function test_the_entitlement_check_stays_on_the_server(): void

@@ -63,11 +63,13 @@ interface ExportRow {
   createdAt: string | null
   expiresAt: string | null
   canDownload: boolean
+  sizeLabel: string | null
 }
 
 interface ExportsResponse {
   data: ExportRow[]
   keepDays: number
+  rowLimit: number
   excluded: string[]
 }
 
@@ -140,6 +142,10 @@ export function UnitExportPage() {
           <strong>چه چیزی نمی‌آید: </strong>
           {data.excluded.join('، ')}.
         </p>
+        <p>
+          <strong>چه کسی و تا چه حد: </strong>
+          {`فقط خودتان و با تأییدِ رمز می‌سازید و دانلود می‌کنید. هر بار یک خروجی ساخته می‌شود، تعدادِ ساخت در ساعت محدود است و هر مجموعه تا ${toPersianDigits(data.rowLimit)} ردیفِ آخر را دارد.`}
+        </p>
         <button
           type="button"
           disabled={busy}
@@ -160,6 +166,11 @@ export function UnitExportPage() {
               >
                 <ToneBadge label={row.statusLabel} color={COLOR[row.status]} />
                 {row.createdAt}
+                {row.sizeLabel && (
+                  <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+                    {row.sizeLabel}
+                  </span>
+                )}
                 {row.canDownload && (
                   <a
                     href={`/api/v1/unit-exports/${row.id}/download`}

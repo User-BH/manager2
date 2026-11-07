@@ -67,6 +67,9 @@ class BuildUnitExport extends BaseJob
                 'generatedAt' => now()->toIso8601String(),
                 'schemaVersion' => DB::table('migrations')->orderByDesc('id')->value('migration'),
                 'counts' => array_map(count(...), $data),
+                // مجموعه‌ای که به سقف رسیده باید در خودِ بسته معلوم باشد، نه کامل به نظر برسد (سندِ واحد ۱۱۶)
+                'rowLimit' => UnitExportContents::LIMIT,
+                'reachedLimit' => array_keys(array_filter($data, fn (array $rows) => count($rows) >= UnitExportContents::LIMIT)),
                 'excluded' => UnitExportContents::EXCLUDED,
                 'files' => $files,
             ];
