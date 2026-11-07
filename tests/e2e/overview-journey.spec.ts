@@ -82,6 +82,7 @@ test('واحد: منوی چهارگروهی، کارت‌های بی کیف، ا
   await expect(page.getByText(/چه چیزی نمی‌آید/)).toBeVisible()
   await expect(page.getByText(/پیام‌های پیام‌رسان/)).toBeVisible()
   await expect(page.getByText(/Backup نیست/)).toBeVisible()
+  await expect(page.getByText(/لینکِ دانلود ۷ روز/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'ساختِ خروجی' })).toBeEnabled()
 
   await page.context().close()

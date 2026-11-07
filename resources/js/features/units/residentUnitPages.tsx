@@ -8,6 +8,7 @@ import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
 import { api } from '@/shared/lib/api'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
+import { toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
 
@@ -130,7 +131,7 @@ export function UnitExportPage() {
         className="flex flex-col gap-3 text-small leading-6"
         style={{ color: 'var(--text-secondary)' }}
       >
-        <p>{`فایل ZIP با JSON، CSV و خلاصه‌ی PDF. لینکِ دانلود ${data.keepDays} روز معتبر است و بعد فایل پاک می‌شود. این فایل Backup نیست و به سامانه برگردانده نمی‌شود.`}</p>
+        <p>{`فایل ZIP با JSON، CSV و خلاصه‌ی PDF. لینکِ دانلود ${toPersianDigits(data.keepDays)} روز معتبر است و بعد فایل پاک می‌شود. این فایل Backup نیست و به سامانه برگردانده نمی‌شود.`}</p>
         <p>
           <strong>چه چیزی می‌آید: </strong>
           {INCLUDED.join('، ')}.
