@@ -184,40 +184,6 @@ describe('داشبوردِ اولیه: راهنما و تکمیلِ نام', { t
     )
   }
 
-  it('راهنما چهار بخش دارد و کاربر برای فهمیدنِ مسیرش بیرون نمی‌رود', async () => {
-    const { container } = await renderDashboard(false)
-
-    const guide = await screen.findByRole('region', { name: 'راهنما' })
-    expect([...guide.querySelectorAll('summary')].map((s) => s.textContent)).toEqual([
-      'ساکنا چیست؟',
-      'چطور عضوِ مجتمعم شوم؟',
-      'چطور مدیرِ مجتمع شوم؟',
-      'پرسش دارید؟',
-    ])
-    expect(guide.querySelector('a[href="/create-complex"]')).not.toBeNull()
-    expect(guide.querySelector('a[href="/support"]')).not.toBeNull()
-    // دمو همان صفحه‌ی موجود است؛ ویدیوی نهایی آخرِ پروژه ساخته می‌شود
-    expect(container.querySelector('a[href="/demo"]')).not.toBeNull()
-  })
-
-  /*
-   * 🔴 راهنما فقط چیزی را می‌گوید که ساخته شده: روشِ پرداخت نام برده نمی‌شود
-   * (پرداختِ آنلاینِ تأییدشده در ۹/۴ و ۹/۵ پیاده می‌شود و رسید دیگر راهِ مدیر
-   * شدن نیست)، و ویدیویی وعده داده نمی‌شود.
-   */
-  it('هیچ جمله‌ای قابلیتِ ساخته‌نشده یا روشِ پرداختِ کنارگذاشته را وعده نمی‌دهد', async () => {
-    await renderDashboard(false)
-    const guide = await screen.findByRole('region', { name: 'راهنما' })
-    const manager = [...guide.querySelectorAll('details')].find((d) =>
-      d.querySelector('summary')?.textContent?.includes('مدیرِ مجتمع'),
-    )
-
-    // پرداختِ آنلاینِ قبض در «ساکنا چیست؟» واقعی است؛ مسیرِ مدیر روش را نام نمی‌برد
-    expect(manager?.textContent).not.toMatch(/رسید|کارت به کارت|آنلاین|تأییدِ پشتیبانی/)
-    expect(manager?.textContent).toMatch(/پس از پرداختِ موفق/)
-    expect(guide.textContent).not.toMatch(/ویدیو/)
-  })
-
   it('حسابِ پیش از مرحلهٔ ۹ فقط درخواستِ تکمیلِ نام می‌بیند، نه شکستنِ حدسی', async () => {
     const { unmount } = await renderDashboard(true)
     const link = await screen.findByText('نام و نام خانوادگی‌تان را جدا ثبت کنید.')

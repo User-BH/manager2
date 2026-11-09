@@ -134,35 +134,45 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await expect(page.getByText(NOT_A_MEMBER)).toBeVisible()
   })
 
-  /* معرفیِ داشبوردها و کارت‌های پلن (۱۴/۱۰؛ سندِ اولیه ۵ تا ۷) */
-  test('پیش‌نمایش، کارتِ توضیح بی بارگذاریِ دوباره و پیوندِ پلن به گامِ مدت', async ({
+  /* راهنما (۱۵/۲؛ سندِ داشبوردِ اولیه ۳ تا ۶ و ۲۰.۱): دو مسیر در همان ناحیه، بازگشت، Accordion و موبایل */
+  test('راهنما: دو مسیر بی بارگذاریِ دوباره، بازگشت، Accordion و بی سرریز در موبایل', async ({
     page,
   }, testInfo) => {
     await signIn(page, phoneFor(testInfo.project.name))
     await page.goto('/dashboard')
-
-    for (const name of ['مدیر', 'واحد']) {
-      const preview = page.getByRole('img', { name: new RegExp(`نمای داشبوردِ ${name}`) })
-      await preview.scrollIntoViewIfNeeded()
-      await expect(preview).toBeVisible()
-      await expect
-        .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
-        .toBeGreaterThan(0)
-    }
+    const guide = page.getByRole('region', { name: 'راهنما' })
+    await expect(guide.getByRole('img', { name: /ویدئوی معرفیِ ساکنا/ })).toBeVisible()
 
     await page.evaluate(() => {
       document.documentElement.dataset.sameDocument = 'yes'
     })
-    await page.getByRole('button', { name: 'مشاهده توضیحات داشبوردِ مدیر' }).click()
-    await expect(page.getByRole('list', { name: 'کاربردهای داشبوردِ مدیر' })).toBeVisible()
-    await page.getByRole('button', { name: 'مشاهده توضیحات داشبوردِ واحد' }).click()
-    await expect(page.getByRole('list', { name: 'کاربردهای داشبوردِ واحد' })).toBeVisible()
-    await expect(page.getByRole('list', { name: 'کاربردهای داشبوردِ مدیر' })).toHaveCount(0)
+    await guide.getByRole('button', { name: /مدیریت مجتمع/ }).click()
+    await expect(page).toHaveURL(/\?guide=manager$/)
+    await expect(
+      guide.getByRole('list', { name: 'مراحلِ مدیر شدن' }).getByRole('listitem'),
+    ).toHaveCount(10)
+    await guide.getByRole('button', { name: 'بازگشت' }).click()
+    await guide.getByRole('button', { name: /عضویت در مجتمع/ }).click()
+    await expect(guide.getByText('اسکنِ QR به‌تنهایی عضویت نیست.')).toBeVisible()
+    await page.goBack()
+    await expect(guide.getByRole('button', { name: /مدیریت مجتمع/ })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-same-document', 'yes')
 
-    await page.getByRole('link', { name: 'خریدِ پلنِ پایه' }).click()
-    await expect(page).toHaveURL(/\/create-complex\?type=\w+&plan=/)
-    await expect(page.getByText(/مدتِ اشتراکِ پلنِ/)).toBeVisible()
+    const faq = guide.getByRole('button', { name: 'QR ِ عمومیِ مجتمع چطور کار می‌کند؟' })
+    await faq.click()
+    await expect(faq).toHaveAttribute('aria-expanded', 'true')
+    await expect(
+      guide.getByRole('region', { name: 'QR ِ عمومیِ مجتمع چطور کار می‌کند؟' }),
+    ).toBeVisible()
+
+    for (const width of [320, 375, 768]) {
+      await page.setViewportSize({ width, height: 800 })
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
+      expect(overflow, `${width}px: سرریزِ افقی`).toBeLessThanOrEqual(0)
+    }
+    await page.setViewportSize({ width: 1280, height: 800 })
   })
 
   /*
@@ -223,6 +233,9 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await signIn(page, phone)
     await page.goto('/dashboard')
     await expect(page.getByText(NOT_A_MEMBER)).toBeVisible()
+    // دعوت در «درخواست عضویت» است (۱۵/۱)؛ راهنما فقط خبرش را می‌دهد
+    await page.getByRole('link', { name: /دعوتِ مدیرِ مجتمع در انتظارِ پاسخِ شماست/ }).click()
+    await expect(page).toHaveURL(/\/membership$/)
     await expect(page.getByText('مجتمع مسکونی آفتاب')).toBeVisible()
 
     // بندِ ۳۴ ِ فایل ۲: پس از گذار همان حساب با همان پروفایل — نه حسابِ تازه

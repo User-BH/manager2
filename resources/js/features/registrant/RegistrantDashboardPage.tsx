@@ -1,13 +1,9 @@
-import { type ReactNode } from 'react'
-import { ArrowLeft, Building2, PlayCircle, ShieldAlert, UserRound, UserPlus } from 'lucide-react'
+import { ArrowLeft, Building2, ShieldAlert, UserRound, UserPlus } from 'lucide-react'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useCheckoutReturn } from '@/shared/hooks/useCheckoutReturn'
+import { toPersianDigits } from '@/shared/lib/format'
 import { useAuth } from '@/shared/stores/authStore'
-import { DashboardExplainer, DashboardPreviews } from './DashboardIntro'
-import { JoinByManagerPhone } from './JoinByManagerPhone'
-import { PlanSummary } from './PlanSummary'
 import { RegistrantGuide } from './RegistrantGuide'
-import { ReceivedInvitations } from '@/shared/ui/invitations/ReceivedInvitations'
 
 /**
  * داشبوردِ «ثبت‌نام‌کننده‌ی اولیه» (R21؛ از مرحلهٔ ۸ · فاز ۱ تجربه‌ی جدا با
@@ -36,15 +32,10 @@ export function RegistrantDashboardPage() {
       </h1>
       <StatusBanner />
       {user?.needsName ? <CompleteName /> : null}
-      <ReceivedInvitations />
-      <DashboardPreviews />
-      <DashboardExplainer />
-      <PlanSummary />
-      <JoinByManagerPhone />
-      <NextSteps />
+      {(user?.pendingInvitations ?? 0) > 0 ? (
+        <InvitationsNotice count={user?.pendingInvitations ?? 0} />
+      ) : null}
       <RegistrantGuide />
-      <DemoVideo />
-      {user?.role === 'tenant' || user?.role === 'owner' ? <RoleHint /> : null}
     </div>
   )
 }
@@ -172,102 +163,21 @@ function CompleteName() {
   )
 }
 
-/* ── دعوت‌ها ─────────────────────────────────────────────────────────────── */
+/* ── دعوتِ در انتظار ─────────────────────────────────────────────────────── */
 
-/* ── دو راهِ پیشِ رو ─────────────────────────────────────────────────────── */
-
-function NextSteps() {
-  return (
-    <section className="grid gap-4 sm:grid-cols-2">
-      <StepCard
-        icon={<UserPlus size={18} />}
-        title="مدیر مجتمع شما را اضافه کند"
-        body="شماره‌ی موبایلتان را به مدیر ساختمان بدهید. پس از افزودن، دعوتش همین‌جا نمایش داده می‌شود و با یک کلیک عضو می‌شوید."
-      />
-      <StepCard
-        icon={<Building2 size={18} />}
-        title="خودتان مجتمع بسازید"
-        body="اگر مدیر ساختمان هستید، با تهیه‌ی اشتراک مجتمع شما ساخته می‌شود و بلافاصله مدیر آن خواهید بود."
-        action={{ label: 'مشاهده‌ی پکیج‌ها', href: '/create-complex' }}
-      />
-    </section>
-  )
-}
-
-function StepCard({
-  icon,
-  title,
-  body,
-  action,
-}: {
-  icon: ReactNode
-  title: string
-  body: string
-  action?: { label: string; href: string }
-}) {
-  return (
-    <div
-      className="flex flex-col gap-2 rounded-2xl border p-4"
-      style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--surface-base)' }}
-    >
-      <span style={{ color: 'var(--color-brand-500)' }}>{icon}</span>
-      <p className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-        {title}
-      </p>
-      <p className="text-[13px] leading-6" style={{ color: 'var(--text-secondary)' }}>
-        {body}
-      </p>
-      {action && (
-        <a
-          href={action.href}
-          className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold"
-          style={{ color: 'var(--color-brand-500)' }}
-        >
-          {action.label}
-          <ArrowLeft size={14} />
-        </a>
-      )}
-    </div>
-  )
-}
-
-/* ── ویدیوی دمو ─────────────────────────────────────────────────────────── */
-
-/**
- * راهِ دیدنِ دمو.
- *
- * ─── چرا `<video>` درون‌خطی نیست ───────────────────────────────────────────
- * فایلِ `public/videos/demo.mp4` هنوز تحویل نشده و طبق تصمیمِ کارفرما به بعد
- * موکول شده. گذاشتنِ تگِ `<video>` که منبعش وجود ندارد یعنی جعبه‌ی خرابِ
- * پخش‌کننده؛ و افزودنِ `<track>`ِ زیرنویسی که آن هم وجود ندارد، فقط برای
- * ساکت‌کردنِ قاعده‌ی دسترس‌پذیری، خود را گول‌زدن است.
- *
- * پس فعلاً لینکِ صفحه‌ی دمو — که واقعاً وجود دارد. وقتی ویدیو رسید همین‌جا
- * جاسازی می‌شود، همراه با فایلِ زیرنویس.
- */
-function DemoVideo() {
+/** دعوتِ مدیر نباید زیرِ راهنما گم شود؛ خودِ دعوت‌ها و پذیرش در «درخواست عضویت» است (۱۵/۱) */
+function InvitationsNotice({ count }: { count: number }) {
   return (
     <a
-      href="/demo"
-      className="flex items-center justify-center gap-2 rounded-2xl border border-dashed p-5 text-sm font-semibold transition-colors hover:bg-(--surface-sunken)"
-      style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+      href="/membership"
+      className="flex items-center gap-3 rounded-2xl border p-4 text-body leading-6"
+      style={{ borderColor: 'var(--color-brand-500)', backgroundColor: 'var(--surface-base)' }}
     >
-      <PlayCircle size={18} />
-      ببینید سامانه چطور کار می‌کند
+      <UserPlus size={18} className="shrink-0" style={{ color: 'var(--color-brand-500)' }} />
+      <span className="flex-1 font-bold" style={{ color: 'var(--text-primary)' }}>
+        {`${toPersianDigits(count)} دعوتِ مدیرِ مجتمع در انتظارِ پاسخِ شماست.`}
+      </span>
+      <ArrowLeft size={14} style={{ color: 'var(--color-brand-500)' }} />
     </a>
-  )
-}
-
-/* ── راهنمای نقشِ مالک/مستأجر ───────────────────────────────────────────── */
-
-function RoleHint() {
-  return (
-    <p
-      className="rounded-2xl border border-dashed p-4 text-[13px] leading-6"
-      style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}
-    >
-      اگر مالک یا مستاجر یکی از واحدها هستید، لازم نیست اشتراک بخرید؛ فقط کافی است مدیر ساختمان شما
-      را به مجتمع اضافه کند.
-    </p>
   )
 }
