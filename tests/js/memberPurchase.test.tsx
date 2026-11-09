@@ -208,7 +208,7 @@ describe('فرمِ درگاه', () => {
           current: null,
           renewal: null,
           catalog: { residential: [], commercial: [] },
-          durations: [1, 3, 6, 12, 18, 24],
+          durations: [1, 2, 3, 6, 12, 18, 24, 30],
           baseFeatures: [],
           checkoutEnabled: true,
           checkoutAction: '/subscription/checkout',

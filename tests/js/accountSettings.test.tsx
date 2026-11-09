@@ -123,7 +123,7 @@ beforeEach(() => {
         card('res-adv', 'advanced', 'پیشرفته'),
       ],
     },
-    durations: [1, 3, 6, 12, 18, 24],
+    durations: [1, 2, 3, 6, 12, 18, 24, 30],
     baseFeatures: ['پیام‌رسان'],
     checkoutEnabled: true,
     checkoutAction: '/subscription/checkout',

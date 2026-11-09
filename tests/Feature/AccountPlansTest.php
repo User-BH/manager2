@@ -114,7 +114,7 @@ class AccountPlansTest extends TestCase
         $cards = $data['catalog']['residential'];
         $this->assertSame(['basic', 'professional', 'advanced'], array_column($cards, 'tier'));
         $this->assertSame(['پایه', 'حرفه‌ای', 'پیشرفته'], array_column($cards, 'tierLabel'));
-        $this->assertSame([1, 3, 6, 12, 18, 24], $data['durations']);
+        $this->assertSame([1, 2, 3, 6, 12, 18, 24, 30], $data['durations']);
 
         // فقط مدت‌هایی که قیمت دارند؛ قیمت از جدول
         $this->assertSame([1, 3, 6], array_column($cards[1]['prices'], 'months'));
@@ -192,12 +192,30 @@ class AccountPlansTest extends TestCase
         $this->assertSame([777_000, true], $log->properties['after']['prices'][3]);
     }
 
-    /** مدتِ بی‌قیمت یا بیرون از شش مدت خریدنی نیست — قیمت حدس زده نمی‌شود */
+    /** ۱۵/۳ (تصمیمِ ت-۱): ۲ و ۳۰ ماه با قیمتِ سوپر ادمین خریدنی‌اند؛ مبلغ و مدت از جدولِ سرور، نه از کلاینت */
+    public function test_the_new_two_and_thirty_month_durations_are_bought_at_the_table_price(): void
+    {
+        $this->activate($this->pro, 3);
+        $super = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
+        $this->actingAs($super)->putJson("/api/v1/system/plans/{$this->pro->id}", $this->payload($this->pro, [1 => 200_000, 2 => 390_000, 3 => 550_000, 6 => 1_000_000, 30 => 4_500_000]))
+            ->assertOk();
+
+        $this->assertSame([1, 2, 3, 6, 30], array_column($this->card('res-pro')['prices'], 'months'));
+        foreach ([2 => 390_000, 30 => 4_500_000] as $months => $price) {
+            $pending = $this->checkout(['plan' => 'res-pro', 'months' => $months, 'amount' => 1, 'price' => 1]);
+            $this->assertSame([$price, $months], [(int) $pending->amount, (int) $pending->months]);
+        }
+    }
+
+    /** مدتِ بی‌قیمت یا بیرون از هشت مدت خریدنی نیست — قیمت حدس زده نمی‌شود */
     public function test_an_unpriced_or_unknown_duration_is_refused_without_creating_anything(): void
     {
         $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 12])
             ->assertRedirectContains('checkout=error');
+        // ۱۵/۳: ۲ ماه از مدت‌هاست ولی این پلن قیمتش را ندارد؛ ۵ ماه اصلاً مدت نیست
         $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 2])
+            ->assertRedirectContains('checkout=error');
+        $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 5])
             ->assertSessionHasErrors('months');
         PlanPrice::where('plan_id', $this->pro->id)->where('months', 6)->update(['is_active' => false]);
         $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 6])
@@ -351,13 +369,14 @@ class AccountPlansTest extends TestCase
 
         // سطحِ نیامده، مدتِ بیرون از فهرست، مدتِ تکراری، قیمتِ منفی — همه رد
         $this->actingAs($super)->postJson('/api/v1/system/plans', [...$base, 'prices' => [['months' => 1, 'price' => 1]]])->assertJsonValidationErrors('tier');
-        foreach ([[['months' => 2, 'price' => 1]], [['months' => 1, 'price' => 1], ['months' => 1, 'price' => 2]], [['months' => 1, 'price' => -1]]] as $prices) {
+        foreach ([[['months' => 5, 'price' => 1]], [['months' => 1, 'price' => 1], ['months' => 1, 'price' => 2]], [['months' => 1, 'price' => -1]]] as $prices) {
             $this->actingAs($super)->postJson('/api/v1/system/plans', [...$base, 'tier' => 'basic', 'prices' => $prices])->assertStatus(422);
         }
 
         $created = $this->actingAs($super)->postJson('/api/v1/system/plans', [...$base, 'tier' => 'basic', 'description' => 'برای مجتمع‌های تجاریِ کوچک',
-            'prices' => [['months' => 1, 'price' => 120_000], ['months' => 12, 'price' => 1_200_000]]])->assertCreated();
-        $this->assertSame([1, 12], array_column($created->json('plan.prices'), 'months'));
+            'prices' => [['months' => 1, 'price' => 120_000], ['months' => 12, 'price' => 1_200_000], ['months' => 30, 'price' => 2_700_000]]])->assertCreated();
+        // ۱۵/۳: ۳۰ ماه هم قیمت می‌گیرد
+        $this->assertSame([1, 12, 30], array_column($created->json('plan.prices'), 'months'));
         $this->assertSame(1, AuditLog::where('action', 'plan.created')->count());
 
         // پلنِ فعالِ دوم برای همان سطح و نوع رد: کارتِ دوم بی‌صدا پنهان می‌ماند

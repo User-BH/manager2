@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -42,6 +42,54 @@ import type {
 
 type Step = 'type' | 'plan' | 'duration' | 'confirm'
 
+/**
+ * پیش‌نویسِ خریدِ حسابِ اولیه (۱۵/۴؛ سندِ داشبوردِ اولیه ۲.۳): رفتن به بخشِ دیگرِ سایدبار و برگشتن انتخاب‌ها را پاک نمی‌کند.
+ * فقط انتخاب‌ها و نام، نه مبلغ؛ هنگامِ خواندن با همان کاتالوگِ سرور دوباره سنجیده می‌شود و چیزِ نامعتبر کنار می‌رود.
+ * دسترسی به `sessionStorage` می‌تواند خطا بدهد (حالتِ خصوصی)؛ آن‌وقت جادوگر بی پیش‌نویس کار می‌کند.
+ */
+const DRAFT_KEY = 'sakena.purchase-draft'
+
+interface Draft {
+  step: Step
+  type: PlanComplexType | null
+  slug: string | null
+  months: number | null
+  complexName: string
+  address: string
+}
+
+function readDraft(data: AccountSettingsResponse): Draft | null {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as Partial<Draft> | null
+    if (!raw || (raw.type !== 'residential' && raw.type !== 'commercial')) return null
+    const card = (data.catalog[raw.type] ?? []).find((option) => option.slug === raw.slug)
+    const months = card?.prices.some((option) => option.months === raw.months)
+      ? (raw.months ?? null)
+      : null
+    const step: Step = card ? (months ? (raw.step ?? 'duration') : 'duration') : 'plan'
+
+    return {
+      step: step === 'type' ? 'plan' : step,
+      type: raw.type,
+      slug: card?.slug ?? null,
+      months,
+      complexName: typeof raw.complexName === 'string' ? raw.complexName : '',
+      address: typeof raw.address === 'string' ? raw.address : '',
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeDraft(draft: Draft | null) {
+  try {
+    if (draft) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+    else sessionStorage.removeItem(DRAFT_KEY)
+  } catch {
+    // بی پیش‌نویس هم کار می‌کند
+  }
+}
+
 /** «تاریخچه‌ی پرداخت‌ها» — همان صفحه‌ی تنظیماتِ حساب، محتوای دیگر (بندِ ۲۶)؛ مدیر و حسابِ اولیه */
 export const PAYMENT_HISTORY_PATH = '/account/history'
 
@@ -81,13 +129,18 @@ export function PlanWizard({
     initial && preselect && data.catalog[preselect.type]?.some((p) => p.slug === preselect.slug)
       ? preselect
       : null
+  const [draft] = useState(() => (initial && !preset ? readDraft(data) : null))
 
   const [step, setStep] = useState<Step>(
-    renewalSlug || preset ? 'duration' : fixedType ? 'plan' : 'type',
+    renewalSlug || preset ? 'duration' : (draft?.step ?? (fixedType ? 'plan' : 'type')),
   )
-  const [type, setType] = useState<PlanComplexType | null>(fixedType ?? preset?.type ?? null)
-  const [slug, setSlug] = useState<string | null>(renewalSlug ?? preset?.slug ?? null)
-  const [months, setMonths] = useState<number | null>(null)
+  const [type, setType] = useState<PlanComplexType | null>(
+    fixedType ?? preset?.type ?? draft?.type ?? null,
+  )
+  const [slug, setSlug] = useState<string | null>(
+    renewalSlug ?? preset?.slug ?? draft?.slug ?? null,
+  )
+  const [months, setMonths] = useState<number | null>(draft?.months ?? null)
   const [changeAccepted, setChangeAccepted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const gatewayForm = useRef<HTMLFormElement>(null)
@@ -103,11 +156,17 @@ export function PlanWizard({
     register,
     handleSubmit,
     setError,
+    control,
     formState: { errors },
   } = useForm<CheckoutDetails>({
     resolver: zodResolver(initial ? newComplexSchema : renewalSchema),
-    defaultValues: { complexName: '', address: '' },
+    defaultValues: { complexName: draft?.complexName ?? '', address: draft?.address ?? '' },
   })
+  const [complexName, address] = useWatch({ control, name: ['complexName', 'address'] })
+
+  useEffect(() => {
+    if (initial) writeDraft({ step, type, slug, months, complexName, address })
+  }, [initial, step, type, slug, months, complexName, address])
 
   function go(next: Step) {
     setStep(next)
@@ -176,7 +235,7 @@ export function PlanWizard({
         <button
           type="button"
           onClick={back}
-          className="flex w-fit items-center gap-1.5 rounded-xl px-3 py-2 text-body font-semibold transition hover:opacity-80"
+          className="flex w-fit items-center gap-1.5 self-end rounded-xl px-3 py-2 text-body font-semibold transition hover:opacity-80"
           style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--surface-sunken)' }}
         >
           <ArrowRight size={15} />
@@ -186,10 +245,15 @@ export function PlanWizard({
 
       {step === 'type' && (
         <TypeStep
+          selected={type}
           onPick={(value) => {
+            // همان نوع: انتخاب‌های بعدی می‌مانند. نوعِ دیگر: پلن و مدت با کاتالوگِ همان نوع دوباره سنجیده می‌شوند
+            if (value !== type) {
+              const kept = (data.catalog[value] ?? []).find((option) => option.slug === slug)
+              setSlug(kept?.slug ?? null)
+              if (!kept?.prices.some((option) => option.months === months)) setMonths(null)
+            }
             setType(value)
-            setSlug(null)
-            setMonths(null)
             go('plan')
           }}
         />
@@ -203,8 +267,9 @@ export function PlanWizard({
           typeLabel={TYPES.find((option) => option.value === type)?.label ?? ''}
           selected={slug}
           onPick={(value) => {
+            const next = cards.find((option) => option.slug === value)
+            if (!next?.prices.some((option) => option.months === months)) setMonths(null)
             setSlug(value)
-            setMonths(null)
             go('duration')
           }}
         />
@@ -213,6 +278,7 @@ export function PlanWizard({
       {step === 'duration' && card && (
         <DurationStep
           card={card}
+          durations={data.durations}
           isChange={isChange}
           renewal={hasCurrent && !isChange}
           selected={months}
@@ -372,7 +438,13 @@ function backLabel(step: Step, renewing: boolean): string {
 
 /* ─── گامِ ۱: نوعِ مجتمع (بندهای ۹ و ۱۰) ───────────────────────────────── */
 
-function TypeStep({ onPick }: { onPick: (type: PlanComplexType) => void }) {
+function TypeStep({
+  selected,
+  onPick,
+}: {
+  selected: PlanComplexType | null
+  onPick: (type: PlanComplexType) => void
+}) {
   return (
     <div className="flex flex-col gap-4">
       <StepIntro title="نوع مجتمع خود را انتخاب کنید.">
@@ -384,12 +456,10 @@ function TypeStep({ onPick }: { onPick: (type: PlanComplexType) => void }) {
           <button
             key={value}
             type="button"
+            aria-pressed={selected === value}
             onClick={() => onPick(value)}
-            className="group flex flex-col items-center gap-3 rounded-3xl border p-8 text-center shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2"
-            style={{
-              borderColor: 'var(--border-default)',
-              backgroundColor: 'var(--surface-raised)',
-            }}
+            className="group flex flex-col items-center gap-3 rounded-3xl p-8 text-center shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+            style={gradientCard(selected === value)}
           >
             <span
               className="flex size-16 items-center justify-center rounded-2xl transition group-hover:scale-105"
@@ -480,14 +550,8 @@ function PlanStep({ cards, base, hasCurrent, typeLabel, selected, onPick }: Plan
               type="button"
               aria-pressed={active}
               onClick={() => onPick(plan.slug)}
-              className="relative flex flex-col gap-4 rounded-3xl border-2 p-6 text-start shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
-              style={{
-                borderColor:
-                  active || plan.tier === 'advanced'
-                    ? 'var(--color-brand-500)'
-                    : 'var(--border-default)',
-                backgroundColor: 'var(--surface-raised)',
-              }}
+              className="relative flex flex-col gap-4 rounded-3xl p-6 text-start shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+              style={gradientCard(active)}
             >
               {plan.badge && (
                 <span
@@ -589,13 +653,19 @@ function PlanStep({ cards, base, hasCurrent, typeLabel, selected, onPick }: Plan
 
 interface DurationStepProps {
   card: PlanCard
+  /** همه‌ی مدت‌های سامانه (هشت مدت، ۱۵/۳)؛ مدتِ بی‌قیمتِ این پلن «قیمت تعیین نشده» و غیرقابلِ انتخاب است */
+  durations: number[]
   isChange: boolean
   renewal: boolean
   selected: number | null
   onPick: (months: number) => void
 }
 
-function DurationStep({ card, isChange, renewal, selected, onPick }: DurationStepProps) {
+function DurationStep({ card, durations, isChange, renewal, selected, onPick }: DurationStepProps) {
+  const all = [...new Set([...durations, ...card.prices.map((option) => option.months)])].sort(
+    (a, b) => a - b,
+  )
+
   return (
     <div className="flex flex-col gap-4">
       <StepIntro title={`مدتِ اشتراکِ پلنِ «${card.name}»`}>
@@ -607,31 +677,47 @@ function DurationStep({ card, isChange, renewal, selected, onPick }: DurationSte
         {!renewal && !isChange && 'اشتراک از لحظه‌ی پرداختِ موفق شروع می‌شود.'}
       </StepIntro>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {card.prices.map((option) => (
-          <button
-            key={option.months}
-            type="button"
-            aria-pressed={selected === option.months}
-            onClick={() => onPick(option.months)}
-            className="flex flex-col items-center gap-1.5 rounded-2xl border-2 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
-            style={{
-              borderColor:
-                selected === option.months ? 'var(--color-brand-500)' : 'var(--border-default)',
-              backgroundColor: 'var(--surface-raised)',
-            }}
-          >
-            <span className="text-body font-bold" style={{ color: 'var(--text-secondary)' }}>
-              {formatNumber(option.months)} ماهه
-            </span>
-            <span className="text-2xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-              {option.priceLabel}
-            </span>
-            <span className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-              تومان
-            </span>
-          </button>
-        ))}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {all.map((value) => {
+          const option = card.prices.find((price) => price.months === value)
+          if (!option) {
+            return (
+              <div
+                key={value}
+                aria-disabled="true"
+                className="flex flex-col items-center gap-1.5 rounded-2xl border border-dashed p-5"
+                style={{ borderColor: 'var(--border-default)' }}
+              >
+                <span className="text-body font-bold" style={{ color: 'var(--text-tertiary)' }}>
+                  {formatNumber(value)} ماهه
+                </span>
+                <span className="text-small" style={{ color: 'var(--text-tertiary)' }}>
+                  قیمت تعیین نشده
+                </span>
+              </div>
+            )
+          }
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={selected === value}
+              onClick={() => onPick(value)}
+              className="flex flex-col items-center gap-1.5 rounded-2xl p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+              style={gradientCard(selected === value)}
+            >
+              <span className="text-body font-bold" style={{ color: 'var(--text-secondary)' }}>
+                {formatNumber(value)} ماهه
+              </span>
+              <span className="text-2xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                {option.priceLabel}
+              </span>
+              <span className="text-small" style={{ color: 'var(--text-tertiary)' }}>
+                تومان
+              </span>
+            </button>
+          )
+        })}
       </div>
     </div>
   )
@@ -846,4 +932,20 @@ export function PaymentHistory() {
       <Pager meta={data.meta} onChange={setPage} noun="پرداخت" />
     </div>
   )
+}
+
+/**
+ * کارتِ با حاشیه و پس‌زمینه‌ی گرادیانی (۱۵/۴؛ سندِ داشبوردِ اولیه ۷.۳ و ۱۴.۱)، فقط از توکن‌های رنگ. ماژولِ جدا نیست: چانکِ
+ * ریزِ تازه می‌ساخت (`bundleBudget.test.ts`)؛ راهنمای داشبوردِ اولیه نسخه‌ی ساده‌ی خودش را دارد.
+ */
+function gradientCard(selected = false) {
+  const tint = selected ? 14 : 6
+  const edge = selected
+    ? 'linear-gradient(135deg, var(--color-brand-600), var(--color-brand-500))'
+    : 'linear-gradient(135deg, var(--color-brand-500), var(--color-accent-500))'
+
+  return {
+    border: '2px solid transparent',
+    background: `linear-gradient(160deg, color-mix(in srgb, var(--color-brand-500) ${tint}%, var(--surface-raised)), var(--surface-raised)) padding-box, ${edge} border-box`,
+  } as const
 }

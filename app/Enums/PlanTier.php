@@ -20,7 +20,11 @@ enum PlanTier: string
     case Advanced = 'advanced';
 
     /** مدت‌های قابلِ خرید، به ماه (بندِ ۱۶). قیمتِ هر کدام را سوپر ادمین می‌گذارد؛ مدتِ بی‌قیمت خریدنی نیست. */
-    public const DURATIONS = [1, 3, 6, 12, 18, 24];
+    /**
+     * مدت‌های قابلِ خرید (۱۳/۶؛ از ۱۵/۳ هشت مدت، تصمیمِ ت-۱ ِ `docs/STAGE15_ROADMAP.md`). مدتی که سوپر ادمین هنوز قیمتش را
+     * ثبت نکرده خریدنی نیست (`Plan::priceFor`)؛ قیمت هرگز حدس زده نمی‌شود.
+     */
+    public const DURATIONS = [1, 2, 3, 6, 12, 18, 24, 30];
 
     public function label(): string
     {

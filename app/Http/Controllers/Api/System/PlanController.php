@@ -48,7 +48,7 @@ class PlanController extends Controller
         return response()->json([
             'plans' => $plans->map(fn (Plan $p) => $this->present($p))->values(),
             'complexes' => $complexes->values(),
-            // ۱۳/۶: شش مدتِ قابلِ خرید و سه سطح — فرمِ قیمت از همین‌ها ساخته می‌شود، نه از عددِ درون‌کدِ رابط
+            // ۱۳/۶ و ۱۵/۳: هشت مدتِ قابلِ خرید و سه سطح — فرمِ قیمت از همین‌ها ساخته می‌شود، نه از عددِ درون‌کدِ رابط
             'durations' => PlanTier::DURATIONS,
             'tiers' => collect(PlanTier::cases())->map(fn (PlanTier $t) => ['value' => $t->value, 'label' => $t->label()])->values(),
         ]);

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -73,6 +73,8 @@ async function toConfirm(user: ReturnType<typeof userEvent.setup>) {
 
 describe('خریدِ حسابِ اولیه: نوع، پلن، مدت، تأیید، پرداخت', () => {
   beforeEach(() => {
+    // پیش‌نویسِ خرید (۱۵/۴) میانِ آزمون‌ها نماند
+    sessionStorage.clear()
     submitted = []
     vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(function (
       this: HTMLFormElement,
@@ -101,7 +103,7 @@ describe('خریدِ حسابِ اولیه: نوع، پلن، مدت، تأیی�
         ],
         commercial: [card('com-basic', 'basic', 'پایه‌ی تجاری', [[1, '۱۵۰,۰۰۰']])],
       },
-      durations: [1, 3, 6, 12, 18, 24],
+      durations: [1, 2, 3, 6, 12, 18, 24, 30],
       baseFeatures: ['صدورِ قبض و شارژِ دوره‌ای'],
       checkoutEnabled: true,
       checkoutAction: '/subscription/checkout',
@@ -145,6 +147,9 @@ describe('خریدِ حسابِ اولیه: نوع، پلن، مدت، تأیی�
     expect(screen.getByRole('button', { name: /۱ ماهه/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /۳ ماهه/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /۶ ماهه/ })).toBeNull()
+    // ۱۵/۴: هر هشت مدت دیده می‌شوند؛ بی‌قیمت‌ها کارتِ غیرقابلِ انتخاب با «قیمت تعیین نشده»
+    expect(screen.getAllByText(/ماهه$/)).toHaveLength(8)
+    expect(screen.getAllByText('قیمت تعیین نشده')).toHaveLength(6)
 
     await user.click(screen.getByRole('button', { name: /۳ ماهه/ }))
     expect(screen.getByRole('heading', { name: 'تأییدِ نهایی' })).toBeInTheDocument()
@@ -226,5 +231,63 @@ describe('خریدِ حسابِ اولیه: نوع، پلن، مدت، تأیی�
         'مجتمعی ساخته نشد. می‌توانید دوباره تلاش کنید.',
       ),
     )
+  })
+
+  /* ۱۵/۴ (سندِ داشبوردِ اولیه ۷.۷ و ۲.۳): بازگشت انتخاب را نگه می‌دارد؛ تغییرِ نوع ناسازگار را پاک می‌کند؛ پیش‌نویس می‌ماند */
+  it('بازگشت انتخاب‌ها را نگه می‌دارد و تغییرِ نوع پلنِ ناسازگار را پاک می‌کند', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await toConfirm(user)
+
+    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ مدت' }))
+    expect(screen.getByRole('button', { name: /۳ ماهه/ })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ پلن' }))
+    expect(screen.getByRole('button', { name: /حرفه‌ای/ })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ مسکونی یا تجاری' }))
+    expect(screen.getByRole('button', { name: /مسکونی/ })).toHaveAttribute('aria-pressed', 'true')
+
+    // همان نوع: پلن می‌ماند
+    await user.click(screen.getByRole('button', { name: /مسکونی/ }))
+    expect(screen.getByRole('button', { name: /حرفه‌ای/ })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ مسکونی یا تجاری' }))
+    // نوعِ دیگر: پلنِ مسکونی در کاتالوگِ تجاری نیست و پنهانی نمی‌ماند
+    await user.click(screen.getByRole('button', { name: /تجاری/ }))
+    expect(screen.getByRole('button', { name: /پایه‌ی تجاری/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('رفتن به بخشِ دیگر و برگشتن پیش‌نویس را نگه می‌دارد؛ پیش‌نویسِ نامعتبر کنار می‌رود', async () => {
+    const user = userEvent.setup()
+    const first = renderPage()
+    await toConfirm(user)
+    await user.type(screen.getByLabelText(/نامِ مجتمع/), 'مجتمع نسرین')
+    first.unmount()
+
+    renderPage()
+    expect(await screen.findByRole('heading', { name: 'تأییدِ نهایی' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/نامِ مجتمع/)).toHaveValue('مجتمع نسرین')
+    expect(screen.getByText('۵۵۰,۰۰۰ تومان')).toBeInTheDocument()
+    cleanup()
+
+    // پلنی که دیگر در کاتالوگ نیست: از گامِ پلن، بی پلنِ انتخاب‌شده
+    sessionStorage.setItem(
+      'sakena.purchase-draft',
+      JSON.stringify({
+        step: 'confirm',
+        type: 'residential',
+        slug: 'gone',
+        months: 3,
+        complexName: '',
+        address: '',
+      }),
+    )
+    renderPage()
+    expect(await screen.findByRole('button', { name: /حرفه‌ای/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    expect(screen.queryByRole('heading', { name: 'تأییدِ نهایی' })).toBeNull()
   })
 })

@@ -80,7 +80,11 @@ async function me(page: Page) {
  */
 async function submitCheckout(page: Page, complexName: string) {
   await page.goto('/dashboard')
-  await page.getByRole('link', { name: 'مشاهده‌ی پکیج‌ها' }).click()
+  // «ایجاد مجتمع» ِ منوی داشبوردِ اولیه (۱۵/۱)
+  await page
+    .getByRole('navigation', { name: 'منوی حساب' })
+    .getByRole('link', { name: 'ایجاد مجتمع' })
+    .click()
   await expect(
     page.getByRole('heading', { level: 1, name: 'ساختِ مجتمع و خریدِ اشتراک' }),
   ).toBeVisible()

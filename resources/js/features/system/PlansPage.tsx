@@ -64,7 +64,7 @@ interface Draft {
   complex_type: Plan['complex_type']
   tier: Tier | null
   description: string
-  /** یک ردیف برای هر شش مدت */
+  /** یک ردیف برای هر مدت (هشت مدت از ۱۵/۳؛ فهرست از سرور) */
   prices: DurationPrice[]
   unit_limit: number | null
   real_gateway: boolean
@@ -89,7 +89,7 @@ const BLANK: Omit<Draft, 'prices'> = {
   sort_order: 0,
 }
 
-/** شش ردیفِ قیمت برای فرم — از پلنِ موجود یا خالی */
+/** یک ردیفِ قیمت برای هر مدت — از پلنِ موجود یا خالی */
 function draftPrices(durations: number[], plan?: Plan): DurationPrice[] {
   return durations.map((months) => {
     const row = plan?.prices.find((price) => price.months === months)

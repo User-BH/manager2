@@ -89,7 +89,7 @@ class Plan extends Model implements PlanCapabilities
         return $this->hasMany(PlanPrice::class)->orderBy('months');
     }
 
-    /** قیمتِ قابلِ خریدِ این مدت، یا `null` (مدتِ بی‌قیمت، غیرفعال یا بیرون از شش مدت) */
+    /** قیمتِ قابلِ خریدِ این مدت، یا `null` (مدتِ بی‌قیمت، غیرفعال یا بیرون از هشت مدت) */
     public function priceFor(int $months): ?int
     {
         if (! in_array($months, PlanTier::DURATIONS, true)) {

@@ -121,13 +121,6 @@ function PathCard({
   )
 }
 
-/** حاشیه‌ی گرادیانی و پس‌زمینه‌ی گرادیانیِ ملایم (سند ۳.۳ و ۱۴.۱)، فقط از توکن‌های رنگ */
-export const GRADIENT_CARD = {
-  border: '2px solid transparent',
-  background:
-    'linear-gradient(160deg, color-mix(in srgb, var(--color-brand-500) 7%, var(--surface-base)), var(--surface-base)) padding-box, linear-gradient(135deg, var(--color-brand-500), var(--color-accent-500)) border-box',
-} as const
-
 /* ── صفحه‌ی هر مسیر ─────────────────────────────────────────────────────── */
 
 function GuidePathPage({ path, onBack }: { path: GuidePath; onBack: () => void }) {
@@ -381,3 +374,10 @@ function MemberFigure() {
     </svg>
   )
 }
+
+/** حاشیه و پس‌زمینه‌ی گرادیانی (سند ۳.۳ و ۱۴.۱)؛ همان ظاهرِ کارت‌های `PlanWizard`، بی ماژولِ مشترکِ ریز */
+const GRADIENT_CARD = {
+  border: '2px solid transparent',
+  background:
+    'linear-gradient(160deg, color-mix(in srgb, var(--color-brand-500) 6%, var(--surface-raised)), var(--surface-raised)) padding-box, linear-gradient(135deg, var(--color-brand-500), var(--color-accent-500)) border-box',
+} as const
