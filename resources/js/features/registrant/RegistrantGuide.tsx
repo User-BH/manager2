@@ -56,7 +56,7 @@ export function RegistrantGuide() {
         <ol className="list-[persian] space-y-1.5 pr-5">
           <li>
             از بخشِ{' '}
-            <a href="/account" className="font-semibold underline">
+            <a href="/create-complex" className="font-semibold underline">
               حساب و اشتراک
             </a>{' '}
             اشتراکِ مناسبِ مجتمعتان را انتخاب کنید.

@@ -60,13 +60,13 @@ async function api(page: Page, path: string) {
   }, path)
 }
 
+// پنج گزینه‌ی «نمای کلی» (۱۵/۱؛ سندِ داشبوردِ اولیه ۲.۲)
 const NAV = [
-  { label: 'داشبورد', path: '/dashboard' },
+  { label: 'راهنما', path: '/dashboard' },
+  { label: 'ایجاد مجتمع', path: '/create-complex' },
+  { label: 'درخواست عضویت', path: '/membership' },
   { label: 'اعلان‌ها', path: '/notifications' },
-  { label: 'پروفایل', path: '/profile' },
-  { label: 'حساب و اشتراک', path: '/account' },
-  // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱)
-  { label: 'پشتیبانی', path: '/tickets' },
+  { label: 'پشتیبانی سامانه', path: '/tickets' },
 ]
 
 test('credential ِ ثبت‌نام‌کننده‌ی اولیه: ورودِ واقعی، حالتِ سرور، منوی واقعی و درهای بسته', async ({

@@ -226,7 +226,7 @@ export function DashboardExplainer() {
             <FeatureList items={item.uses} label={`کاربردهای ${item.title}`} />
             {selected === 'manager' && (
               <Link
-                to="/account"
+                to="/create-complex"
                 className="inline-flex items-center gap-1.5 text-small font-bold"
                 style={{ color: 'var(--color-brand-500)' }}
               >

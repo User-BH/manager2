@@ -188,7 +188,7 @@ function NextSteps() {
         icon={<Building2 size={18} />}
         title="خودتان مجتمع بسازید"
         body="اگر مدیر ساختمان هستید، با تهیه‌ی اشتراک مجتمع شما ساخته می‌شود و بلافاصله مدیر آن خواهید بود."
-        action={{ label: 'مشاهده‌ی پکیج‌ها', href: '/account' }}
+        action={{ label: 'مشاهده‌ی پکیج‌ها', href: '/create-complex' }}
       />
     </section>
   )

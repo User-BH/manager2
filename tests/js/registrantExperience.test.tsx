@@ -194,7 +194,7 @@ describe('داشبوردِ اولیه: راهنما و تکمیلِ نام', { t
       'چطور مدیرِ مجتمع شوم؟',
       'پرسش دارید؟',
     ])
-    expect(guide.querySelector('a[href="/account"]')).not.toBeNull()
+    expect(guide.querySelector('a[href="/create-complex"]')).not.toBeNull()
     expect(guide.querySelector('a[href="/support"]')).not.toBeNull()
     // دمو همان صفحه‌ی موجود است؛ ویدیوی نهایی آخرِ پروژه ساخته می‌شود
     expect(container.querySelector('a[href="/demo"]')).not.toBeNull()

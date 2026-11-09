@@ -1,19 +1,18 @@
-import { Bell, LayoutDashboard, LifeBuoy, UserRound, WalletCards } from 'lucide-react'
+import { Bell, BookOpenText, Building2, LifeBuoy, UserPlus } from 'lucide-react'
 
 /**
- * منوی تجربه‌ی «ثبت‌نام‌کننده‌ی اولیه» (مرحلهٔ ۸ · فاز ۱).
+ * منوی داشبوردِ ثبت‌نامِ اولیه — فقط بخشِ «نمای کلی» با دقیقاً پنج گزینه (مرحلهٔ ۱۵/۱؛ سندِ داشبوردِ اولیه ۲.۲).
  *
- * فقط صفحه‌هایی که این حالت واقعاً به کارشان دارد و همین حالا وجود دارند:
- * داشبوردِ خودش (دعوت‌ها و دو راهِ پیوستن)، اعلان‌ها، پروفایل، و حساب — که
- * خریدِ اشتراک، راهِ دومِ بیرون‌رفتن از این حالت، در آن است.
- *
- * کیفِ پول از ۲۰۲۶-۱۰-۳۱ برداشته شد (تصمیمِ کارفرما)؛ طلبِ هر کس «بازپرداختِ معوق» است که مدیرِ مجتمع برمی‌گرداند.
+ * پروفایل از منوی آدمکِ نوارِ بالا باز می‌شود و خریدِ مجتمع همان «ایجاد مجتمع» است. گزینه‌ی تازه فقط با سندِ محصول.
+ * کیفِ پول از ۲۰۲۶-۱۰-۳۱ برای همه برداشته شده و برنمی‌گردد (سند ۱۸).
  */
 export const REGISTRANT_NAV = [
-  { to: '/dashboard', label: 'داشبورد', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'راهنما', icon: BookOpenText },
+  { to: '/create-complex', label: 'ایجاد مجتمع', icon: Building2 },
+  { to: '/membership', label: 'درخواست عضویت', icon: UserPlus },
   { to: '/notifications', label: 'اعلان‌ها', icon: Bell },
-  { to: '/profile', label: 'پروفایل', icon: UserRound },
-  { to: '/account', label: 'حساب و اشتراک', icon: WalletCards },
-  // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱)
-  { to: '/tickets', label: 'پشتیبانی', icon: LifeBuoy },
+  { to: '/tickets', label: 'پشتیبانی سامانه', icon: LifeBuoy },
 ] as const
+
+/** نشانیِ قدیمیِ «حساب و اشتراک»؛ بازگشتِ درگاه و پیوندهای قدیمی هنوز به آن می‌آیند */
+export const LEGACY_PURCHASE_PATH = '/account'

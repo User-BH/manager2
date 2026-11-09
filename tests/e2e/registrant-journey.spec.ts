@@ -96,13 +96,13 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await expect(page.getByText(NOT_A_MEMBER)).toBeVisible()
     // تجربه‌ی جدا: منوی خودش، نه منوی ساکن — در همان سایدبارِ سمتِ راستِ بقیه‌ی داشبوردها (۲۰۲۶-۱۰-۲۹، بندِ ۷)
     const menu = page.getByRole('navigation', { name: 'منوی حساب' })
+    // پنج گزینه‌ی «نمای کلی» (۱۵/۱؛ سندِ داشبوردِ اولیه ۲.۲)
     await expect(menu.getByRole('link')).toHaveText([
-      'داشبورد',
+      'راهنما',
+      'ایجاد مجتمع',
+      'درخواست عضویت',
       'اعلان‌ها',
-      'پروفایل',
-      'حساب و اشتراک',
-      // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱)
-      'پشتیبانی',
+      'پشتیبانی سامانه',
     ])
     await expect(page.locator('aside').filter({ has: menu })).toHaveCount(1)
     await expect(page.locator('a[href="/my-bills"]')).toHaveCount(0)
@@ -117,7 +117,7 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
       await page.setViewportSize({ width, height: 800 })
       await page.getByRole('button', { name: 'باز کردن منو' }).click()
       const drawer = page.getByRole('dialog', { name: 'منوی اصلی' })
-      for (const label of ['داشبورد', 'اعلان‌ها', 'پروفایل', 'حساب و اشتراک', 'پشتیبانی'])
+      for (const label of ['راهنما', 'ایجاد مجتمع', 'درخواست عضویت', 'اعلان‌ها', 'پشتیبانی سامانه'])
         await expect(drawer.getByRole('link', { name: label })).toBeInViewport()
       await page.keyboard.press('Escape')
       await expect(drawer).toBeHidden()
@@ -161,7 +161,7 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await expect(page.locator('html')).toHaveAttribute('data-same-document', 'yes')
 
     await page.getByRole('link', { name: 'خریدِ پلنِ پایه' }).click()
-    await expect(page).toHaveURL(/\/account\?type=\w+&plan=/)
+    await expect(page).toHaveURL(/\/create-complex\?type=\w+&plan=/)
     await expect(page.getByText(/مدتِ اشتراکِ پلنِ/)).toBeVisible()
   })
 

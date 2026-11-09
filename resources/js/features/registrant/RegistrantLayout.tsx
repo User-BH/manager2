@@ -2,11 +2,11 @@ import { DashboardLayout } from '@/shared/layout/DashboardLayout'
 import type { NavSection } from '@/shared/types'
 import { REGISTRANT_NAV } from './navigation'
 
-/** منوی سایدبارِ همین حالت — همان پنج مقصد، به شکلِ بخشِ سایدبار */
+/** سایدبارِ همین حالت: یک بخشِ «نمای کلی» با پنج گزینه (۱۵/۱؛ سندِ داشبوردِ اولیه ۲.۲) */
 const SECTIONS: NavSection[] = [
   {
-    id: 'registrant',
-    title: 'حساب من',
+    id: 'overview',
+    title: 'نمای کلی',
     items: REGISTRANT_NAV.map(({ to, label, icon }) => ({ label, path: to, icon })),
   },
 ]

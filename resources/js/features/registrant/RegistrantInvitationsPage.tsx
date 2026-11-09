@@ -1,6 +1,7 @@
 import { MailOpen } from 'lucide-react'
 import { useDocumentTitle } from '@/shared/hooks'
 import { ReceivedInvitations } from '@/shared/ui/invitations/ReceivedInvitations'
+import { JoinByManagerPhone } from './JoinByManagerPhone'
 
 /**
  * دعوت‌های مدیرانِ مجتمع‌ها — صفحه‌ی داشبوردِ اولیه (مرحلهٔ ۱۳ · فاز ۵؛ ایرادات ۱۱، بندهای ۳.۴، ۳.۶ و ۵.۱۳).
@@ -41,6 +42,26 @@ export function RegistrantInvitationsPage() {
           </div>
         }
       />
+    </div>
+  )
+}
+
+/**
+ * «درخواست عضویت» (۱۵/۱؛ سندِ داشبوردِ اولیه ۹ و تصمیمِ ت-۲): ارسالِ درخواست به مدیر، و دعوت‌های دریافتی. فرمِ یک‌فیلدی،
+ * محدودیتِ ۷۲ ساعته و تاریخچه‌ی درخواست‌های ارسالی در ۱۵/۵ می‌آیند.
+ *
+ * هم‌چانکِ روترِ داشبوردِ اولیه است، نه چانکِ ریزِ تازه (`bundleBudget.test.ts`).
+ */
+export function RegistrantMembershipPage() {
+  useDocumentTitle('درخواست عضویت')
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+      <h1 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
+        درخواست عضویت
+      </h1>
+      <JoinByManagerPhone />
+      <ReceivedInvitations />
     </div>
   )
 }

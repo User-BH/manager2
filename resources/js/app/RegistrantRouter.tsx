@@ -1,12 +1,15 @@
 import { lazy } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 /*
  * صفحه‌ی دعوت‌ها (۱۳/۵) ایستا، درونِ چانکِ همین روتر که خودش تنبل است: جدا، چانکِ ریزِ بیست‌وششم می‌ساخت و از سقفِ
  * فایل‌های ریزِ باندل (`bundleBudget.test.ts`) می‌گذشت. بیشترِ وزنش (`ReceivedInvitations`) از پیش چانکِ مشترکِ خودش را دارد.
  */
-import { RegistrantInvitationsPage } from '@/features/registrant/RegistrantInvitationsPage'
+import {
+  RegistrantInvitationsPage,
+  RegistrantMembershipPage,
+} from '@/features/registrant/RegistrantInvitationsPage'
 import { RegistrantLayout } from '@/features/registrant/RegistrantLayout'
-import { REGISTRANT_NAV } from '@/features/registrant/navigation'
+import { LEGACY_PURCHASE_PATH, REGISTRANT_NAV } from '@/features/registrant/navigation'
 import { INVITATIONS_PATH } from '@/shared/lib/accountContext'
 import { ProtectedRoute } from './ProtectedRoute'
 
@@ -66,10 +69,20 @@ const TicketDetailPage = lazy(() =>
 
 const PAGES: Record<(typeof REGISTRANT_NAV)[number]['to'], React.ReactElement> = {
   '/dashboard': <RegistrantDashboardPage />,
+  '/create-complex': <RegistrantPurchasePage />,
+  '/membership': <RegistrantMembershipPage />,
   '/notifications': <NotificationsPage />,
-  '/profile': <ProfilePage />,
-  '/account': <RegistrantPurchasePage />,
   '/tickets': <TicketsPage />,
+}
+
+/**
+ * نشانیِ قدیمیِ «حساب و اشتراک» به «ایجاد مجتمع» با همان پرسش (`?checkout=…` ِ بازگشتِ درگاه، `?type=&plan=` ِ کارت‌ها).
+ * بازگشتِ درگاه را سرور می‌سازد و نباید با تغییرِ منو بشکند.
+ */
+function LegacyPurchaseRedirect() {
+  const { search } = useLocation()
+
+  return <Navigate to={`/create-complex${search}`} replace />
 }
 
 export function RegistrantRouter() {
@@ -82,6 +95,9 @@ export function RegistrantRouter() {
           ))}
           {/* مقصدِ اعلانِ دعوت و گزینه‌ی «دعوت‌ها» ِ منوی آدمک (۱۳/۵) — زبانه‌ی جدا نیست؛ داشبورد هم دعوت‌ها را دارد */}
           <Route path={INVITATIONS_PATH} element={<RegistrantInvitationsPage />} />
+          {/* پروفایل از منوی آدمک (۱۵/۱): در سایدبار نیست ولی مسیرش هست */}
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path={LEGACY_PURCHASE_PATH} element={<LegacyPurchaseRedirect />} />
           {/* «تاریخچه‌ی پرداخت‌ها» ِ «حساب و اشتراک» (۱۳/۶، بندِ ۲۶) — همان صفحه، محتوای دیگر */}
           <Route path="/account/history" element={<RegistrantPurchasePage />} />
           {/* مقصدِ اعلانِ پاسخِ تیکت */}

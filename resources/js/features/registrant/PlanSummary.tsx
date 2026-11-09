@@ -147,7 +147,7 @@ function PlanSummaryCard({ plan, type }: { plan: PlanCard; type: PlanComplexType
         تومان برای {formatNumber(cheapest.months)} ماه
       </p>
       <Link
-        to={`/account?type=${type}&plan=${encodeURIComponent(plan.slug)}`}
+        to={`/create-complex?type=${type}&plan=${encodeURIComponent(plan.slug)}`}
         className="inline-flex items-center gap-1.5 text-small font-bold"
         style={{ color: 'var(--color-brand-500)' }}
         aria-label={`خریدِ پلنِ ${plan.tierLabel}`}

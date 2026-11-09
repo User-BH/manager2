@@ -89,7 +89,7 @@ export function RegistrantPurchasePage() {
           )}
         </div>
         <Link
-          to={historyView ? '/account' : PAYMENT_HISTORY_PATH}
+          to={historyView ? '/create-complex' : PAYMENT_HISTORY_PATH}
           className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-body font-semibold"
           style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
         >

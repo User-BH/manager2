@@ -120,7 +120,7 @@ describe('کارت‌های پلن', () => {
     )
 
     expect(within(card).getByRole('link', { name: 'خریدِ پلنِ پایه' }).getAttribute('href')).toBe(
-      '/account?type=residential&plan=basic-res',
+      '/create-complex?type=residential&plan=basic-res',
     )
 
     // پلنِ بی‌قیمت قابلِ خرید نیست
