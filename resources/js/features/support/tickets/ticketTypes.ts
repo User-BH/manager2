@@ -20,6 +20,8 @@ export interface TicketSummary {
   repliesCount: number
   /** فقط برای مالک */
   hasUnreadReply?: boolean
+  /** خلاصه‌ی آخرین پیام، فقط در فهرستِ مالک (۱۵/۶) */
+  lastMessage?: { fromStaff: boolean; preview: string } | null
   /** فقط برای تیمِ پشتیبانی */
   priority?: string
   priorityLabel?: string

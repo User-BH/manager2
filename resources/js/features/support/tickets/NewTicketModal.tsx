@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useEffect, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Paperclip, X } from 'lucide-react'
@@ -29,6 +29,35 @@ const schema = z.object({
 type Values = z.infer<typeof schema>
 
 /**
+ * پیش‌نویسِ تیکت (۱۵/۶؛ سندِ داشبوردِ اولیه ۲.۳): بستنِ پنجره یا رفتن به بخشِ دیگر متنِ نیمه‌کاره را پاک نمی‌کند؛ پس از
+ * ثبتِ موفق پاک می‌شود. پیوست نگه داشته نمی‌شود. `sessionStorage` می‌تواند خطا بدهد؛ آن‌وقت بی پیش‌نویس.
+ */
+const DRAFT_KEY = 'sakena.ticket-draft'
+
+function readDraft(): Values {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as Partial<Values> | null
+    return {
+      title: typeof raw?.title === 'string' ? raw.title : '',
+      topic: typeof raw?.topic === 'string' ? raw.topic : '',
+      body: typeof raw?.body === 'string' ? raw.body : '',
+    }
+  } catch {
+    return { title: '', topic: '', body: '' }
+  }
+}
+
+function writeDraft(values: Values | null) {
+  try {
+    if (values && (values.title || values.topic || values.body))
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(values))
+    else sessionStorage.removeItem(DRAFT_KEY)
+  } catch {
+    // بی پیش‌نویس هم کار می‌کند
+  }
+}
+
+/**
  * ثبتِ تیکتِ تازه (۱۴/۴؛ سندِ اولیه ۱۱.۱): عنوان، موضوع، متن و یک تصویرِ اختیاری، با پیشرفتِ ارسال و خطای هر فیلد.
  * دکمه هنگامِ ارسال غیرفعال است؛ سرور هم دو ارسالِ یکسانِ پشتِ هم را یک تیکت می‌کند.
  */
@@ -42,16 +71,23 @@ export function NewTicketModal({
   onCreated: (ticket: TicketSummary, message: string) => void
 }) {
   const upload = useUpload()
+  const [draft] = useState(readDraft)
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { title: '', topic: '', body: '' },
+    defaultValues: draft,
   })
+  const [title, topic, body] = useWatch({ control, name: ['title', 'topic', 'body'] })
+
+  useEffect(() => {
+    writeDraft({ title, topic, body })
+  }, [title, topic, body])
 
   async function onSubmit(values: Values) {
     const form = new FormData()
@@ -65,6 +101,7 @@ export function NewTicketModal({
           ...options,
         }),
       )
+      writeDraft(null)
       onCreated(res.ticket, res.message)
     } catch (error) {
       if (isUploadCancelled(error)) return

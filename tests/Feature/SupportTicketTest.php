@@ -227,6 +227,19 @@ class SupportTicketTest extends TestCase
         $this->assertSame('in_progress', SupportTicket::findOrFail($id)->status->value);
     }
 
+    /** ۱۵/۶ (سندِ داشبوردِ اولیه ۱۳.۳): فهرست خلاصه‌ی آخرین پیامِ عمومی را دارد؛ یادداشتِ داخلی هرگز */
+    public function test_the_owners_list_shows_the_last_public_message_and_never_an_internal_note(): void
+    {
+        $id = $this->open($this->resident)->json('ticket.id');
+        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/replies", ['body' => 'لطفاً مرورگر را بگویید'])->assertCreated();
+        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/notes", ['body' => 'یادداشتِ محرمانه‌ی تیم'])->assertSuccessful();
+
+        $row = $this->as($this->resident)->getJson('/api/v1/support/tickets')->assertOk()->json('data.0');
+
+        $this->assertSame(['fromStaff' => true, 'preview' => 'لطفاً مرورگر را بگویید'], $row['lastMessage']);
+        $this->assertStringNotContainsString('محرمانه', (string) json_encode($row, JSON_UNESCAPED_UNICODE));
+    }
+
     public function test_only_an_active_super_admin_can_be_the_assignee_and_the_queue_filters(): void
     {
         $id = $this->open($this->resident)->json('ticket.id');

@@ -8,6 +8,7 @@ use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
 use App\Models\User;
 use App\Support\Jalali;
+use Illuminate\Support\Str;
 
 /**
  * شکلِ پاسخِ تیکت برای دو مخاطب (۱۴/۴). مرزِ «کاربر چه می‌بیند» در کوئری است (`publicMessages`)؛ این‌جا فقط نمایش:
@@ -39,6 +40,11 @@ final class TicketPresenter
                 'lastStaffReplyAt' => $ticket->last_staff_reply_at ? Jalali::dateTime($ticket->last_staff_reply_at) : null,
             ] : [
                 'hasUnreadReply' => $ticket->hasUnreadReply(),
+                // فقط وقتی بارگذاری شده (فهرست)؛ جزئیات خودِ گفت‌وگو را دارد
+                ...($ticket->relationLoaded('latestPublicReply') ? ['lastMessage' => $ticket->latestPublicReply ? [
+                    'fromStaff' => (bool) $ticket->latestPublicReply->from_staff,
+                    'preview' => Str::limit((string) $ticket->latestPublicReply->body, 90),
+                ] : null] : []),
             ]),
         ];
     }

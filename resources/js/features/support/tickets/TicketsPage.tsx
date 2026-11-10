@@ -94,6 +94,14 @@ export function TicketsPage() {
                         {ticket.lastActivityAt && ` · آخرین تغییر: ${ticket.lastActivityAt}`} ·{' '}
                         {ticket.repliesCount} پیام
                       </p>
+                      {ticket.lastMessage && (
+                        <p
+                          className="mt-1 truncate text-small"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          {`${ticket.lastMessage.fromStaff ? 'پشتیبانی' : 'شما'}: ${ticket.lastMessage.preview}`}
+                        </p>
+                      )}
                     </div>
                     <TicketStatusBadge label={ticket.statusLabel} color={ticket.statusColor} />
                   </Link>
@@ -111,7 +119,8 @@ export function TicketsPage() {
           onClose={() => setAdding(false)}
           onCreated={(ticket, message) => {
             setAdding(false)
-            toastSuccess(message)
+            // شناسه‌ی تیکت پس از ثبتِ موفق (سندِ داشبوردِ اولیه ۱۳.۲)
+            toastSuccess(`${message} شماره: ${ticket.number}`)
             void navigate(`/tickets/${ticket.id}`)
           }}
         />

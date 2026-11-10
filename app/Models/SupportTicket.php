@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -111,5 +112,17 @@ class SupportTicket extends Model
     public function publicMessages(): HasMany
     {
         return $this->messages()->where('visibility', SupportTicketMessage::PUBLIC);
+    }
+
+    /**
+     * آخرین پیامِ متنیِ عمومی (۱۵/۶؛ سندِ داشبوردِ اولیه ۱۳.۳): خلاصه‌ی فهرستِ «تیکت‌های من». یادداشتِ داخلی و رویدادِ وضعیت
+     * نیست، پس از این راه چیزی از گفت‌وگوی داخلیِ تیم به مالک نمی‌رسد.
+     *
+     * @return HasOne<SupportTicketMessage, $this>
+     */
+    public function latestPublicReply(): HasOne
+    {
+        return $this->hasOne(SupportTicketMessage::class)->ofMany(['id' => 'max'], fn ($q) => $q
+            ->where('visibility', SupportTicketMessage::PUBLIC)->where('kind', SupportTicketMessage::REPLY));
     }
 }

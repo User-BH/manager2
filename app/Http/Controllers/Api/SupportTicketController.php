@@ -29,6 +29,8 @@ class SupportTicketController extends Controller
     public function index(Request $request): JsonResponse
     {
         $page = SupportTicket::query()->ownedBy($request->user())
+            // بی فهرستِ ستون: `ofMany` جدول را با خودش join می‌کند و ستونِ بی‌پیشوند دوپهلو می‌شود
+            ->with('latestPublicReply')
             ->withCount(['publicMessages as replies_count' => fn ($q) => $q->where('kind', SupportTicketMessage::REPLY)])
             ->orderByDesc('last_activity_at')->orderByDesc('id')->paginate(20);
 

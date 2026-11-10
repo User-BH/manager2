@@ -168,6 +168,8 @@ class ComplexCommunicationsTest extends TestCase
         $notice = $this->publishedNotice();
 
         $this->as($this->owner)->postJson('/api/v1/notifications/clear')->assertOk()->assertJsonPath('unreadCount', 0)->assertJsonPath('cleared', 3);
+        // ۱۵/۶ (سندِ داشبوردِ اولیه ۱۲.۶): درخواستِ تکراری بی‌اثر است و چیزی را دو بار نمی‌شمارد
+        $this->as($this->owner)->postJson('/api/v1/notifications/clear')->assertOk()->assertJsonPath('cleared', 0);
         $this->assertSame([], $this->as($this->owner)->getJson('/api/v1/notifications/history')->json('items'));
         $this->assertNotNull(PlatformAnnouncement::find($notice->id));
         $this->assertSame(1, $this->as($this->tenant)->getJson('/api/v1/announcements')->json('meta.total'));
