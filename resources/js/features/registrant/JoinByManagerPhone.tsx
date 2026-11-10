@@ -1,8 +1,31 @@
 import { useEffect, useState } from 'react'
-import { Building2, Check, Loader2, Send, X } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Building2, Loader2, Send, X } from 'lucide-react'
 import { api } from '@/shared/lib/api'
-import { useAction } from '@/shared/hooks/useAction'
+import { ApiError } from '@/shared/lib/apiError'
+import { alertError, alertSuccess, toastError } from '@/shared/lib/alert'
+import { queryKeys } from '@/shared/lib/queryKeys'
 import { toAsciiDigits } from '@/shared/lib/inputFilters'
+
+/** شماره‌ی نیمه‌کاره با رفتن به بخشِ دیگرِ سایدبار پاک نمی‌شود (۱۵/۵؛ سندِ داشبوردِ اولیه ۲.۳) */
+const DRAFT_KEY = 'sakena.join-phone'
+
+function readPhone(): string {
+  try {
+    return (sessionStorage.getItem(DRAFT_KEY) ?? '').replace(/\D/g, '').slice(0, 11)
+  } catch {
+    return ''
+  }
+}
+
+function writePhone(value: string) {
+  try {
+    if (value) sessionStorage.setItem(DRAFT_KEY, value)
+    else sessionStorage.removeItem(DRAFT_KEY)
+  } catch {
+    // بی پیش‌نویس هم کار می‌کند
+  }
+}
 
 interface LookupResult {
   found: boolean
@@ -32,11 +55,42 @@ const PHONE_PATTERN = /^09\d{9}$/
  * مجتمعِ حدسی نمی‌رود و سرور بی انتخاب ردش می‌کند (`join_request.choose_complex`).
  */
 export function JoinByManagerPhone() {
-  const [phone, setPhone] = useState('')
+  const [phone, setPhoneState] = useState(readPhone)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [choice, setChoice] = useState<{ phone: string; id: number } | null>(null)
-  const [sent, setSent] = useState(false)
-  const { run, pendingKey } = useAction()
+  const [sending, setSending] = useState(false)
+  const client = useQueryClient()
+  const setPhone = (value: string) => {
+    setPhoneState(value)
+    writePhone(value)
+  }
+
+  /*
+   * پیامِ موفقیت فقط پس از پاسخِ موفقِ سرور (سند ۹.۴)؛ محدودیتِ ۷۲ ساعته Toast است و فرم باز می‌ماند تا شماره‌ی دیگری
+   * بفرستد (سند ۱۰.۲). شماره پس از ارسالِ موفق پاک می‌شود تا درخواستِ بعدی با شماره‌ی دیگر ساده باشد.
+   */
+  async function send(chosenId: number | null) {
+    if (sending) return
+    setSending(true)
+    try {
+      await api('/join-requests', {
+        method: 'POST',
+        body: chosenId === null ? { phone } : { phone, complex_id: chosenId },
+      })
+      setPhone('')
+      void client.invalidateQueries({ queryKey: queryKeys.joinRequests.all() })
+      void alertSuccess(
+        'درخواست ارسال شد',
+        'درخواست شما با موفقیت ارسال شد. پس از بررسی و تأیید مدیر مجتمع، عضویت شما فعال خواهد شد.',
+      )
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'join_request.cooldown')
+        toastError(error.message)
+      else alertError(error, 'ارسالِ درخواست ممکن نشد.')
+    } finally {
+      setSending(false)
+    }
+  }
 
   const complete = PHONE_PATTERN.test(phone)
 
@@ -77,21 +131,6 @@ export function JoinByManagerPhone() {
       controller.abort()
     }
   }, [phone, complete])
-
-  if (sent) {
-    return (
-      <div
-        className="flex items-start gap-3 rounded-2xl border p-4"
-        style={{ borderColor: 'var(--color-brand-500)', backgroundColor: 'var(--surface-base)' }}
-        role="status"
-      >
-        <Check size={18} className="mt-0.5 shrink-0" style={{ color: 'var(--color-brand-500)' }} />
-        <p className="text-[13px] leading-6" style={{ color: 'var(--text-secondary)' }}>
-          درخواست شما ارسال شد. به‌محض تایید مدیر، به مجتمع اضافه می‌شوید.
-        </p>
-      </div>
-    )
-  }
 
   return (
     <section
@@ -191,22 +230,13 @@ export function JoinByManagerPhone() {
       <button
         type="button"
         // دکمه فقط وقتی باز می‌شود که سرور مجتمع را تایید کرده — و اگر چند مجتمع است، کاربر یکی را برگزیده — باشد
-        disabled={!ready || pendingKey !== null}
-        onClick={() =>
-          void run(
-            () =>
-              api('/join-requests', {
-                method: 'POST',
-                body: chosen === null ? { phone } : { phone, complex_id: chosen },
-              }),
-            { key: 'join', onDone: () => setSent(true) },
-          )
-        }
+        disabled={!ready || sending}
+        onClick={() => void send(chosen)}
         className="self-start rounded-xl px-4 py-2 text-xs font-bold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
         style={{ backgroundColor: 'var(--color-brand-500)' }}
       >
         <span className="inline-flex items-center gap-1.5">
-          <Send size={14} />
+          {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
           ارسال درخواست
         </span>
       </button>

@@ -413,6 +413,8 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
         ->middleware('throttle:search')->name('join-requests.lookup');
     Route::post('join-requests', [JoinRequestController::class, 'store'])
         ->middleware('throttle:search')->name('join-requests.store');
+    // تاریخچه‌ی درخواست‌های خودِ حساب (۱۵/۵)
+    Route::get('join-requests/mine', [JoinRequestController::class, 'mine'])->name('join-requests.mine');
 
     /*
      * سمتِ مدیر: صندوقِ درخواست‌ها.

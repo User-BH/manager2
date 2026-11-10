@@ -9,8 +9,10 @@ use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
 use App\Models\Unit;
 use App\Models\User;
+use App\Notifications\JoinRequestNotification;
 use App\Services\Account\MembershipLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
@@ -161,13 +163,94 @@ class JoinRequestTest extends TestCase
 
     public function test_sending_twice_does_not_flood_the_inbox(): void
     {
-        foreach (range(1, 3) as $ignored) {
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+        foreach (range(1, 2) as $ignored) {
+            // ۱۵/۵: ارسالِ دوباره به همان شماره تا ۷۲ ساعت رد می‌شود
             $this->actingAs($this->applicant)
                 ->postJson('/api/v1/join-requests', ['phone' => '09120001111'])
-                ->assertStatus(202);
+                ->assertStatus(409)->assertJsonPath('code', 'join_request.cooldown');
         }
 
         $this->assertSame(1, ComplexInvitation::requests()->pending()->count());
+    }
+
+    /* ── ۱۵/۵: محدودیتِ ۷۲ ساعته به ازای هر شماره‌ی مقصد (سندِ داشبوردِ اولیه ۱۰ و ۲۰.۳) ── */
+
+    public function test_the_cooldown_is_per_destination_and_survives_other_spellings_of_the_number(): void
+    {
+        $other = Complex::factory()->create(['name' => 'مجتمع مهتاب']);
+        User::factory()->create(['complex_id' => $other->id, 'role' => UserRole::ComplexAdmin, 'phone' => '09120002222', 'is_active' => true]);
+
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+
+        foreach (['+989120001111', '00989120001111', '۰۹۱۲۰۰۰۱۱۱۱', '0912 000 1111'] as $spelling) {
+            $response = $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => $spelling])
+                ->assertStatus(409)->assertJsonPath('code', 'join_request.cooldown');
+            $this->assertStringContainsString('امکانِ ارسالِ دوباره از', (string) $response->json('message'), $spelling);
+        }
+
+        // شماره‌ی دیگر آزاد است؛ محدودیت کلِ حساب را نمی‌بندد
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120002222'])->assertStatus(202);
+        $this->assertSame(2, ComplexInvitation::requests()->pending()->count());
+    }
+
+    public function test_after_seventy_two_hours_a_new_request_is_a_new_history_row_and_notifies_again(): void
+    {
+        Notification::fake();
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+        $first = ComplexInvitation::requests()->sole();
+
+        $this->travel(71)->hours();
+        $this->relogin();
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(409);
+        $this->travel(2)->hours();
+        $this->relogin();
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+
+        $this->assertSame(ComplexInvitation::REVOKED, $first->fresh()->status, 'درخواستِ بازِ قدیمی جایگزین نشد.');
+        $this->assertSame(1, ComplexInvitation::requests()->pending()->count(), 'دو درخواستِ باز برای یک مجتمع.');
+        $this->assertSame(2, ComplexInvitation::requests()->count());
+        Notification::assertSentToTimes($this->manager, JoinRequestNotification::class, 2);
+    }
+
+    public function test_a_refused_request_starts_no_cooldown(): void
+    {
+        // مقصدِ نامعتبر: نه ردیف، نه محدودیت، و پاسخ نمی‌گوید حسابی با آن شماره هست یا نه
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09129999999'])->assertStatus(422);
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => 'abc'])->assertStatus(422);
+        $this->assertSame(0, ComplexInvitation::count());
+
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+    }
+
+    public function test_a_rejected_request_keeps_its_history_and_the_cooldown_still_applies(): void
+    {
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+        $request = ComplexInvitation::requests()->sole();
+        $this->actingAs($this->manager)->postJson("/api/v1/join-requests/{$request->id}/reject")->assertOk();
+
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(409);
+        $this->travel(73)->hours();
+        $this->relogin();
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+
+        $this->assertSame([ComplexInvitation::DECLINED, ComplexInvitation::PENDING], ComplexInvitation::requests()->orderBy('id')->pluck('status')->all());
+    }
+
+    public function test_the_applicant_sees_only_their_own_request_history(): void
+    {
+        $stranger = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'phone' => '09125557777', 'is_active' => true]);
+        $this->actingAs($stranger)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+        $mine = ComplexInvitation::requests()->where('user_id', $this->applicant->id)->sole();
+        $this->actingAs($this->manager)->postJson("/api/v1/join-requests/{$mine->id}/reject")->assertOk();
+
+        $rows = $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/mine')->assertOk()->json('data');
+
+        $this->assertCount(1, $rows);
+        $this->assertSame(['مجتمع آفتاب', 'رد شد'], [$rows[0]['complexName'], $rows[0]['statusLabel']]);
+        $this->assertNotNull($rows[0]['respondedAt']);
+        $this->assertStringNotContainsString('09120001111', json_encode($rows, JSON_UNESCAPED_UNICODE) ?: '', 'شماره‌ی مدیر در تاریخچه آمد.');
     }
 
     /**
@@ -182,7 +265,8 @@ class JoinRequestTest extends TestCase
         ]);
 
         $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
-        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+        // ارسالِ دوباره در ۷۲ ساعت رد می‌شود (۱۵/۵) و اعلانِ دوم نمی‌سازد
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(409);
 
         $notifications = $this->manager->fresh()->notifications;
         $this->assertCount(1, $notifications);
@@ -374,5 +458,12 @@ class JoinRequestTest extends TestCase
             'invited_by' => $this->applicant->id,
             'status' => ComplexInvitation::PENDING,
         ]);
+    }
+
+    /** پس از جابه‌جاییِ زمان نشستِ قبلی منقضی است؛ هر درخواستِ بعدی با ورودِ تازه */
+    private function relogin(): void
+    {
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
     }
 }

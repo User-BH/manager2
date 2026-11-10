@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /**
  * درخواستِ پیوستن از سمتِ واحد (R21b).
@@ -39,6 +40,9 @@ use Illuminate\Support\Facades\Auth;
  */
 class JoinRequestController extends Controller
 {
+    /** محدودیتِ ارسالِ دوباره به همان شماره‌ی مدیر (۱۵/۵؛ سندِ داشبوردِ اولیه ۱۰.۱) */
+    public const COOLDOWN_HOURS = 72;
+
     public function __construct(
         private readonly Membership $membership,
         private readonly PublicJoinLink $joinLinks,
@@ -95,6 +99,13 @@ class JoinRequestController extends Controller
             $channel = 'manager_phone';
         }
 
+        if ($channel === 'manager_phone' && ComplexMembers::has($user, $complex->id, ComplexMembership::ROLES, withSuspended: true)) {
+            throw DomainException::invalid('شما از قبل عضوِ همین مجتمع هستید.', 'account.already_member');
+        }
+        if ($channel === 'manager_phone') {
+            return $this->sendByManagerPhone($user, $complex, Phone::normalize((string) $phone));
+        }
+
         // از ۱۰/۴ عضوِ مجتمعِ دیگر هم درخواست می‌دهد؛ عضوِ همین مجتمع نه
         // عضوِ معلقِ همین مجتمع هم عضو است: درخواستِ تازه تعلیق را دور نمی‌زند (۱۰/۶)
         if (ComplexMembers::has($user, $complex->id, ComplexMembership::ROLES, withSuspended: true)) {
@@ -145,6 +156,92 @@ class JoinRequestController extends Controller
             'message' => 'درخواست شما برای مدیر «'.$complex->name.'» ارسال شد. '
                 .'پس از تایید ایشان به مجتمع اضافه می‌شوید.',
         ], 202);
+    }
+
+    /**
+     * درخواست با شماره‌ی مدیر (۱۵/۵؛ سندِ داشبوردِ اولیه ۱۰ و تصمیمِ ت-۳).
+     *
+     * 🔴 به ازای (حساب، شماره‌ی نرمال‌شده‌ی مقصد) فقط یک ارسالِ موفق در هر ۷۲ ساعت؛ شماره‌ی دیگر آزاد است. مبنا ردیفِ
+     * درخواستِ قبلی با همان `requested_phone` است، پس درخواستِ ناموفق (اعتبارسنجی، مقصدِ نامعتبر، عضوِ فعلی) که پیش از این
+     * تابع رد شده محدودیتی نمی‌سازد. قفلِ ردیفِ حساب دو ارسالِ هم‌زمان را پشتِ سرِ هم می‌گذارد تا دومی محدودیتِ اولی را ببیند.
+     *
+     * یک درخواستِ باز برای هر (حساب، مجتمع) می‌ماند (`live_key`): درخواستِ بازِ قدیمی‌تر از محدودیت «جایگزین‌شده» بسته
+     * می‌شود و درخواستِ تازه ردیفِ تازه‌ی تاریخچه است، با اعلانِ تازه برای مدیران.
+     */
+    private function sendByManagerPhone(User $user, Complex $complex, string $phone): JsonResponse
+    {
+        $invitation = DB::transaction(function () use ($user, $complex, $phone): ComplexInvitation {
+            User::withoutGlobalScopes()->lockForUpdate()->find($user->id);
+
+            $last = ComplexInvitation::query()->where('user_id', $user->id)->where('direction', ComplexInvitation::REQUEST)
+                ->where('requested_phone', $phone)->latest('created_at')->latest('id')->first();
+            $retryAt = $last?->created_at?->copy()->addHours(self::COOLDOWN_HOURS);
+            if ($retryAt !== null && $retryAt->isFuture()) {
+                throw DomainException::conflict(
+                    'برای این شماره قبلاً درخواست ارسال شده است. امکانِ ارسالِ دوباره از '.Jalali::dateTime($retryAt).' وجود دارد.',
+                    'join_request.cooldown',
+                );
+            }
+
+            $key = 'request:'.$complex->id.':'.$user->id;
+            ComplexInvitation::query()->where('live_key', $key)->lockForUpdate()->first()?->close(ComplexInvitation::REVOKED);
+
+            $row = new ComplexInvitation([
+                'complex_id' => $complex->id,
+                'user_id' => $user->id,
+                'phone' => $user->phone,
+                'direction' => ComplexInvitation::REQUEST,
+                'status' => ComplexInvitation::PENDING,
+                'role' => UserRole::Owner,
+                'invited_by' => $user->id,
+            ]);
+            $row->forceFill(['live_key' => $key, 'requested_phone' => $phone])->save();
+
+            return $row;
+        }, attempts: 3);
+
+        Audit::log('join_request.sent', 'ارسال درخواست پیوستن به مجتمع', $invitation, [
+            'complex_id' => $complex->id,
+            'channel' => 'manager_phone',
+        ]);
+
+        ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])
+            ->where('users.is_active', true)
+            ->get()
+            ->each(fn (User $admin) => $admin->notify(new JoinRequestNotification($invitation, $user->name)));
+
+        return response()->json([
+            'message' => 'درخواست شما با موفقیت ارسال شد. پس از بررسی و تأیید مدیر مجتمع، عضویت شما فعال خواهد شد.',
+        ], 202);
+    }
+
+    /**
+     * تاریخچه‌ی درخواست‌هایی که خودِ این حساب فرستاده (۱۵/۵؛ تصمیمِ ت-۲): همه‌ی مجتمع‌ها، با وضعیت. فقط ردیف‌های خودش؛
+     * شماره و نامِ مدیران نمی‌آید.
+     */
+    public function mine(): JsonResponse
+    {
+        $rows = ComplexInvitation::query()->withoutGlobalScopes()
+            ->where('user_id', Auth::id())->where('direction', ComplexInvitation::REQUEST)
+            ->with('complex:id,name')->latest('created_at')->latest('id')->limit(50)->get();
+
+        return response()->json([
+            'data' => $rows->map(fn (ComplexInvitation $r) => [
+                'id' => $r->id,
+                'complexName' => $r->complex?->name,
+                'status' => $r->status,
+                'statusLabel' => match ($r->status) {
+                    ComplexInvitation::PENDING => 'در انتظارِ تأییدِ مدیر',
+                    ComplexInvitation::ACCEPTED => 'تأیید شد',
+                    ComplexInvitation::DECLINED => 'رد شد',
+                    ComplexInvitation::REVOKED => 'با درخواستِ تازه جایگزین شد',
+                    default => 'بسته شد',
+                },
+                'sentAt' => $r->created_at ? Jalali::dateTime($r->created_at) : null,
+                'respondedAt' => $r->responded_at ? Jalali::dateTime($r->responded_at) : null,
+            ])->values(),
+            'cooldownHours' => self::COOLDOWN_HOURS,
+        ]);
     }
 
     /* ── سمتِ مدیر ──────────────────────────────────────────────────────── */

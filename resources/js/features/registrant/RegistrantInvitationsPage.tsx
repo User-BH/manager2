@@ -1,4 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
 import { MailOpen } from 'lucide-react'
+import { api } from '@/shared/lib/api'
+import { queryKeys } from '@/shared/lib/queryKeys'
+import { ErrorState } from '@/shared/ui/PageState'
+import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { ReceivedInvitations } from '@/shared/ui/invitations/ReceivedInvitations'
 import { JoinByManagerPhone } from './JoinByManagerPhone'
@@ -60,8 +65,86 @@ export function RegistrantMembershipPage() {
       <h1 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
         درخواست عضویت
       </h1>
+      <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+        ارسالِ درخواست
+      </h2>
       <JoinByManagerPhone />
-      <ReceivedInvitations />
+      <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+        دعوت‌های دریافتی
+      </h2>
+      <ReceivedInvitations showTitle={false} />
+      <MyRequests />
     </div>
+  )
+}
+
+interface MyRequest {
+  id: number
+  complexName: string | null
+  status: string
+  statusLabel: string
+  sentAt: string | null
+  respondedAt: string | null
+}
+
+const REQUEST_COLOR: Record<string, string> = {
+  pending: 'var(--state-info)',
+  accepted: 'var(--state-success)',
+  declined: 'var(--color-danger)',
+}
+
+/** تاریخچه‌ی درخواست‌هایی که خودِ کاربر فرستاده (۱۵/۵؛ تصمیمِ ت-۲) — `GET join-requests/mine`، فقط ردیف‌های خودش */
+function MyRequests() {
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: [...queryKeys.joinRequests.all(), 'mine'],
+    queryFn: ({ signal }) => api<{ data: MyRequest[] }>('/join-requests/mine', { signal }),
+  })
+
+  return (
+    <section aria-labelledby="my-requests" className="flex flex-col gap-2">
+      <h2 id="my-requests" className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+        درخواست‌های من
+      </h2>
+      {isLoading ? (
+        <CardListSkeleton items={2} />
+      ) : error ? (
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      ) : (data?.data.length ?? 0) === 0 ? (
+        <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
+          هنوز درخواستی نفرستاده‌اید.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {data?.data.map((row) => (
+            <li
+              key={row.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3"
+              style={{
+                borderColor: 'var(--border-default)',
+                backgroundColor: 'var(--surface-base)',
+              }}
+            >
+              <span className="flex flex-col">
+                <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {row.complexName ?? '—'}
+                </span>
+                <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+                  {`ارسال: ${row.sentAt ?? '—'}${row.respondedAt ? ` · پاسخ: ${row.respondedAt}` : ''}`}
+                </span>
+              </span>
+              <span
+                className="rounded-full px-2.5 py-1 text-tiny font-bold"
+                style={{
+                  color: REQUEST_COLOR[row.status] ?? 'var(--text-tertiary)',
+                  backgroundColor: `color-mix(in srgb, ${REQUEST_COLOR[row.status] ?? 'var(--text-tertiary)'} 12%, transparent)`,
+                }}
+              >
+                {row.statusLabel}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
