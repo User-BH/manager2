@@ -218,7 +218,7 @@ async function mysqlConstraints() {
     }
     // همان فهرستِ ci.yml؛ `REQUIRE_DB_CONSTRAINTS` ردشدن را هم شکست می‌کند
     const filter =
-      'SchemaConstraintTest|SecretHandlingTest|ChaosTest|CheckoutConcurrencyTest|WalletConcurrencyTest|InvitationConcurrencyTest|PhoneChangeConcurrencyTest'
+      'SchemaConstraintTest|SecretHandlingTest|ChaosTest|CheckoutConcurrencyTest|WalletConcurrencyTest|InvitationConcurrencyTest|PhoneChangeConcurrencyTest|JoinRequestConcurrencyTest'
     await job('قیدهای MySQL', [['PHPUnit روی MySQL', `php artisan test --filter="${filter}"`]], {
       slug: 'mysql',
       env: {

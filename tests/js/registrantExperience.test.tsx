@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRouter } from '@/app/AppRouter'
@@ -118,6 +118,15 @@ describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeo
     expect([...menu.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(
       REGISTRANT_NAV.map((item) => item.to),
     )
+    // ۱۵/۱ (سندِ داشبوردِ اولیه ۲.۲): دقیقاً همین پنج گزینه در یک بخشِ «نمای کلی» — فهرستِ صریحِ سند، نه خودِ پیکربندی
+    expect([...menu.querySelectorAll('a')].map((a) => a.textContent?.trim())).toEqual([
+      'راهنما',
+      'ایجاد مجتمع',
+      'درخواست عضویت',
+      'اعلان‌ها',
+      'پشتیبانی سامانه',
+    ])
+    expect(within(container).getAllByText('نمای کلی')).toHaveLength(1)
     // هیچ مقصدِ ساکن یا مدیر در صفحه نیست؛ کیفِ پول از ۲۰۲۶-۱۰-۳۱ برای همه برداشته شد
     for (const path of ['/my-bills', '/requests', '/messenger', '/units', '/wallet']) {
       expect(container.querySelector(`a[href="${path}"]`), path).toBeNull()

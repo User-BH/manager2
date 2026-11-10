@@ -613,6 +613,7 @@ class AuthorizationAttackTest extends TestCase
         // پرداختِ قبضِ نامعلوم در همه‌ی مجتمع‌ها (۲۰۲۶-۱۰-۳۱)؛ فرمانِ سرور، بی کاربر، فقط تعیینِ تکلیف از خودِ درگاه
         'app/Console/Commands/ReconcilePayments.php' => [1, 'بازبینیِ پرداختِ قبضِ نامعلوم از خودِ درگاه؛ فرمانِ سرور'],
         'app/Console/Commands/RaceCheckout.php' => [7, 'آزمونِ همزمانیِ واقعیِ خرید (مرحلهٔ ۹ · فاز ۵)؛ فقط داده‌ی ساخته‌ی خودش را می‌خواند و پاک می‌کند'],
+        'app/Console/Commands/RaceJoinRequest.php' => [4, 'دستورِ آزمونِ هم‌زمانی (۱۵/۷): داده‌ی خودِ آزمون را بی زمینه می‌سازد، می‌شمارد و پاک می‌کند؛ روی Production اجرا نمی‌شود'],
         // مرحلهٔ ۹ · فاز ۸: «پایگاه‌داده کاربر دارد؟» پیش از پاک‌سازی — بی مجتمع، در کلِ پایگاه‌داده
         'app/Console/Commands/PreviewReset.php' => [1, 'پیش از پاک‌سازی می‌سنجد پایگاه‌داده‌ی بی‌برچسب هیچ کاربری ندارد'],
         // ۲۰۲۶-۱۰-۲۵: فرمانِ سرورِ عاملِ دومِ سوپر ادمین — سوپر ادمین مجتمع ندارد؛ پیدا کردنش با شماره در کلِ سکو (۲۰۲۶-۱۰-۲۹)
@@ -647,7 +648,8 @@ class AuthorizationAttackTest extends TestCase
         'app/Http/Controllers/Api/AuthController.php' => [1, 'یکتاییِ شماره در کلِ پلتفرم سنجیده می‌شود — فقط پس از تأییدِ کد'],
         // `JoinRequestController` از ۱۲/۳ دیگر نیست: یافتنِ مدیر با شماره از عضویتِ فعال است (پیوندِ صریحِ `complex_memberships`)، نه حسابِ بی‌دامنه
         // ۱۵/۵: قفلِ ردیفِ خودِ حساب برای محدودیتِ ۷۲ ساعته، و تاریخچه‌ی درخواست‌های خودِ حساب در همه‌ی مجتمع‌ها (فقط `user_id` ِ خودش)
-        'app/Http/Controllers/Api/JoinRequestController.php' => [2, 'قفلِ ردیفِ حسابِ خودش و تاریخچه‌ی درخواست‌های خودش (۱۵/۵)'],
+        'app/Http/Controllers/Api/JoinRequestController.php' => [1, 'تاریخچه‌ی درخواست‌های خودِ حساب در همه‌ی مجتمع‌ها (۱۵/۵)'],
+        'app/Services/Account/JoinRequests.php' => [3, 'قفلِ ردیفِ حسابِ خودش و درخواست‌های خودش با همان شماره یا همان `live_key` (۱۵/۵)'],
         'app/Http/Controllers/Api/InvitationController.php' => [3, 'گیرنده‌ی دعوت هنوز عضو نیست؛ واحد و دعوت‌کننده‌ی همان دعوتِ خودش (مرحلهٔ ۹ · فاز ۶)'],
         'app/Services/Account/Membership.php' => [5, 'پیوستن و پایانِ عضویت: حسابِ بی‌مجتمع، و واحدِ دعوت زیرِ قفل (مرحلهٔ ۹ · فاز ۶)'],
         'app/Services/Account/ComplexUpgrader.php' => [1, 'کاربر در همین لحظه صاحبِ مجتمع می‌شود'],

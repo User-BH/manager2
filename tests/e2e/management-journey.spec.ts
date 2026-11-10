@@ -245,7 +245,8 @@ test.describe('سفرِ مدیریت', () => {
 
     // ── ورود با حسابی که صاحبِ شماره خودش ساخت؛ دعوت منتظر است (OTP ِ ورود در این محیط خاموش است) ──
     expect(await signIn(page, managerPhone)).toBe(200)
-    await page.goto('/dashboard')
+    // دعوت‌های دریافتی در «درخواست عضویت» ِ داشبوردِ اولیه است (۱۵/۱)
+    await page.goto('/membership')
     await expect(page.getByText(name)).toBeVisible()
     // پذیرش ولی همیشه کدِ پیامکی می‌خواهد (۱۲/۳، بندِ ۱۵)
     await acceptWithCode(page)
