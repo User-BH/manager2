@@ -1,7 +1,8 @@
 import { NavLink } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import type { LucideIcon } from 'lucide-react'
+import { Lock, type LucideIcon } from 'lucide-react'
 import { cn } from '@/shared/lib/cn'
+import type { MenuItemState } from '@/shared/types'
 
 interface SidebarLinkProps {
   label: string
@@ -9,14 +10,62 @@ interface SidebarLinkProps {
   icon: LucideIcon
   collapsed: boolean
   onNavigate?: () => void
+  /** از منوی سرور (۱۶/۱): «به‌زودی» پیوند نیست؛ «بسته» پیوند است ولی می‌گوید کدام پلن بازش می‌کند */
+  state?: MenuItemState
+  requiredTier?: string | null
 }
 
-export function SidebarLink({ label, path, icon: Icon, collapsed, onNavigate }: SidebarLinkProps) {
+export function SidebarLink({
+  label,
+  path,
+  icon: Icon,
+  collapsed,
+  onNavigate,
+  state = 'open',
+  requiredTier,
+}: SidebarLinkProps) {
+  /*
+   * ⚠️ آیتمِ «به‌زودی» عمداً `NavLink` نیست: صفحه‌اش ساخته نشده و پیوندِ بی‌مقصد ساخته نمی‌شود. ولی در منو می‌ماند،
+   * چون سند می‌گوید منو دقیقاً همین آیتم‌ها را دارد — پنهان‌کردنش منو را از سند جدا می‌کرد.
+   */
+  if (state === 'soon') {
+    return (
+      <span
+        aria-disabled="true"
+        title={collapsed ? `${label} (به‌زودی)` : undefined}
+        className={cn(
+          'flex cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium opacity-60',
+          collapsed && 'justify-center',
+        )}
+        style={{ color: 'var(--text-tertiary)' }}
+      >
+        <span className="flex shrink-0 items-center justify-center">
+          <Icon size={19} strokeWidth={1.9} />
+        </span>
+        {!collapsed && (
+          <>
+            <span className="overflow-hidden whitespace-nowrap">{label}</span>
+            <span
+              className="ms-auto rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+              style={{ backgroundColor: 'var(--surface-sunken)' }}
+            >
+              به‌زودی
+            </span>
+          </>
+        )}
+      </span>
+    )
+  }
+
+  const locked = state === 'locked'
+  const lockNote = locked && requiredTier ? `نیاز به پلنِ ${requiredTier}` : undefined
+
   return (
     <NavLink
       to={path}
       onClick={onNavigate}
-      title={collapsed ? label : undefined}
+      title={collapsed ? (lockNote ? `${label} — ${lockNote}` : label) : lockNote}
+      data-locked={locked || undefined}
       className={({ isActive }) =>
         cn(
           'group relative flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium transition-colors duration-150',
@@ -56,6 +105,14 @@ export function SidebarLink({ label, path, icon: Icon, collapsed, onNavigate }: 
               </motion.span>
             )}
           </AnimatePresence>
+
+          {locked && !collapsed && (
+            <Lock
+              size={13}
+              aria-label={lockNote ?? 'بسته'}
+              className="relative z-10 ms-auto shrink-0"
+            />
+          )}
         </>
       )}
     </NavLink>

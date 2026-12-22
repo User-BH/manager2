@@ -29,13 +29,15 @@ export function SidebarSection({ section, collapsed, isFirst, onNavigate }: Side
 
       <ul className="flex flex-col gap-0.5">
         {section.items.map((item) => (
-          <li key={item.path}>
+          <li key={item.key ?? item.path}>
             <SidebarLink
               label={item.label}
               path={item.path}
               icon={item.icon}
               collapsed={collapsed}
               onNavigate={onNavigate}
+              state={item.state}
+              requiredTier={item.requiredTier}
             />
           </li>
         ))}

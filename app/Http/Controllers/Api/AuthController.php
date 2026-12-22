@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\AccountState;
 use App\Enums\ComplexType;
 use App\Enums\Feature;
+use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
@@ -34,6 +35,7 @@ use App\Services\Completion\CompletionPolicy;
 use App\Services\Messenger\Presence;
 use App\Services\Subscription\Entitlements;
 use App\Support\Audit;
+use App\Support\Dashboard\DashboardMenu;
 use App\Support\DemoData;
 use App\Support\Jalali;
 use App\Support\Notifications;
@@ -648,6 +650,37 @@ class AuthController extends Controller
         return ['unitId' => $unit?->id, 'missing' => $unit ? $policy->unitMissing($unit) : [], 'complexMissing' => []];
     }
 
+    /**
+     * منوی همین بیننده (۱۶/۱). مدیرِ فرعی فقط آیتم‌هایی را می‌بیند که مجوزش را دارد یا برای هر مدیری است؛ آیتمِ فقط-اصلی
+     * (null) برایش نمی‌آید. داشبوردهای «انتخاب» و «اولیه» منوی نوارِ راست ندارند.
+     *
+     * @param  list<string>  $permissions
+     * @param  list<string>  $entitlements
+     * @return array{kind: string, sections: list<array<string, mixed>>}|null
+     */
+    private function menuOf(User $user, ?Complex $complex, string $dashboard, bool $isPrimary, array $permissions, array $entitlements): ?array
+    {
+        $kind = DashboardMenu::kindFor($complex?->type, $dashboard);
+        if ($kind === null) {
+            return null;
+        }
+
+        $fullManager = $user->isSuperAdmin() || $isPrimary || $user->role !== UserRole::ComplexAdmin;
+        $permitted = fn (ManagerPermission|string|null $permission): bool => $fullManager
+            || $permission === DashboardMenu::ANY_MANAGER
+            || ($permission instanceof ManagerPermission && in_array($permission->value, $permissions, true));
+
+        return [
+            'kind' => $kind,
+            'sections' => DashboardMenu::for(
+                $kind,
+                fn (Feature $f): bool => in_array($f->value, $entitlements, true),
+                $permitted,
+                fn (Feature $f): ?string => $complex === null ? null : $f->tierFor($complex->type)?->label(),
+            ),
+        ];
+    }
+
     /** شکل ثابتی از کاربر که کلاینت روی آن حساب می‌کند. */
     private function userPayload(?User $user): ?array
     {
@@ -658,6 +691,28 @@ class AuthController extends Controller
         $complex = $user->isSuperAdmin()
             ? (session('active_complex_id') ? Complex::find(session('active_complex_id')) : null)
             : $user->complex;
+
+        // یک بار برای هر پاسخ: کلیدها، منو و نشانِ مدیر همه از همین سه می‌خوانند
+        $isPrimary = $complex !== null && $user->role === UserRole::ComplexAdmin
+            && app(ManagerAuthority::class)->isPrimary($user, $complex->id);
+        $permissions = $complex !== null && ($user->role === UserRole::ComplexAdmin || $user->isSuperAdmin())
+            ? app(ManagerAuthority::class)->permissionsOf($user, $complex->id)
+            : [];
+        $entitlements = $user->isSuperAdmin()
+            ? array_map(fn (Feature $f) => $f->value, array_values(array_filter(Feature::cases(), fn (Feature $f) => ! $f->isRetired())))
+            : app(Entitlements::class)->allowedKeys($complex);
+        /*
+         * کدام داشبورد (مرحلهٔ ۱۲ · فاز ۱؛ بندِ ۳۴): سرور می‌گوید، از حالتِ حساب و نقشِ عضویتِ **زمینه‌ی همین
+         * نشست** — نه پرچمی روی رابط. «چند عضویت» همان `memberships` است.
+         */
+        $dashboard = match (true) {
+            AccountState::of($user) === AccountState::Platform => 'platform',
+            // حسابِ چندمجتمعی که هنوز مجتمعی برنگزیده (۱۳/۳): فقط صفحه‌ی انتخاب، نه داشبوردِ اولیه
+            SessionContext::detachedAs() === SessionContext::CHOOSING => 'select',
+            AccountState::of($user) === AccountState::Initial => 'initial',
+            $user->role === UserRole::ComplexAdmin => 'manager',
+            default => 'unit',
+        };
 
         return [
             'id' => $user->id,
@@ -686,19 +741,19 @@ class AuthController extends Controller
              * سوپر ادمین همه را دارد؛ بی‌مجتمع فقط پایه.
              */
             // مدیرِ اصلی و مجوزهای مدیرِ فرعی در همین زمینه (۱۴/۱): رابط منو را از همین می‌چیند، سرور با `manager:` می‌بندد
-            'isPrimaryManager' => $complex !== null && $user->role === UserRole::ComplexAdmin
-                && app(ManagerAuthority::class)->isPrimary($user, $complex->id),
-            'managerPermissions' => $complex !== null && ($user->role === UserRole::ComplexAdmin || $user->isSuperAdmin())
-                ? app(ManagerAuthority::class)->permissionsOf($user, $complex->id)
-                : [],
+            'isPrimaryManager' => $isPrimary,
+            'managerPermissions' => $permissions,
             /*
              * تکمیلِ اطلاعات (۱۴/۱، د-۵): ساکن — نخستین واحدِ ناقصش و کمبودش (بقیه‌ی داشبورد تا تکمیل بسته)؛ مدیر — کمبودِ
              * اطلاعاتِ مجتمع (قبض، دعوت و QR و پیامک بسته). همان `CompletionPolicy` ِ قفل‌های سرور.
              */
             'completion' => $this->completionOf($user, $complex),
-            'entitlements' => $user->isSuperAdmin()
-                ? array_map(fn (Feature $f) => $f->value, array_values(array_filter(Feature::cases(), fn (Feature $f) => ! $f->isRetired())))
-                : app(Entitlements::class)->allowedKeys($complex),
+            'entitlements' => $entitlements,
+            /*
+             * منوی نوارِ سمتِ راست (مرحلهٔ ۱۶ · فاز ۱؛ `DashboardMenu`): بخش‌ها و آیتم‌های عینِ سندِ همین داشبورد، با
+             * وضعیتِ هر آیتم — باز، «نیاز به پلنِ X» یا «به‌زودی». رابط فقط همین را می‌کشد.
+             */
+            'menu' => $this->menuOf($user, $complex, $dashboard, $isPrimary, $permissions, $entitlements),
             'complex' => $complex ? [
                 'id' => $complex->id,
                 'name' => $complex->name,
@@ -716,18 +771,7 @@ class AuthController extends Controller
              * ناهماهنگ شود.
              */
             'accountState' => AccountState::of($user)->value,
-            /*
-             * کدام داشبورد (مرحلهٔ ۱۲ · فاز ۱؛ بندِ ۳۴): سرور می‌گوید، از حالتِ حساب و نقشِ عضویتِ **زمینه‌ی همین
-             * نشست** — نه پرچمی روی رابط. «چند عضویت» همان `memberships` است.
-             */
-            'dashboard' => match (true) {
-                AccountState::of($user) === AccountState::Platform => 'platform',
-                // حسابِ چندمجتمعی که هنوز مجتمعی برنگزیده (۱۳/۳): فقط صفحه‌ی انتخاب، نه داشبوردِ اولیه
-                SessionContext::detachedAs() === SessionContext::CHOOSING => 'select',
-                AccountState::of($user) === AccountState::Initial => 'initial',
-                $user->role === UserRole::ComplexAdmin => 'manager',
-                default => 'unit',
-            },
+            'dashboard' => $dashboard,
             'canWrite' => AccountState::of($user)->canWrite(),
             // از ۱۰/۴ عضو هم دعوت می‌گیرد؛ ادمینِ کل نه
             'pendingInvitations' => $user->isSuperAdmin()

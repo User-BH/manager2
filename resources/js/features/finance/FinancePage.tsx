@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Ban, Plus, TrendingDown, TrendingUp, Wallet, Split } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
@@ -69,11 +70,22 @@ export function FinancePage() {
 
   useDocumentTitle('هزینه‌ها و درآمدها')
 
+  /*
+   * ۱۶/۱: منوی سند «هزینه‌ها» و «درآمدها» را دو آیتم دارد؛ تا جداشدنِ دو صفحه (فاز ۹) `/incomes` همین صفحه است که تا
+   * کارتِ درآمدها می‌رود — دو آیتم با یک نشانی هر دو «فعال» می‌شدند.
+   */
+  const { pathname } = useLocation()
+  const incomesRef = useRef<HTMLDivElement>(null)
+
   const query = period ? `/finance?period=${encodeURIComponent(period)}` : '/finance'
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.finance.summary({ period }),
     queryFn: ({ signal }) => api<FinanceResponse>(query, { signal }),
   })
+
+  useEffect(() => {
+    if (pathname === '/incomes' && data) incomesRef.current?.scrollIntoView({ block: 'start' })
+  }, [pathname, data])
 
   /** ۱۴/۳: هزینه و درآمدِ ثبت‌شده حذف نمی‌شود — با دلیل ابطال می‌شود و ردش در گزارش‌ها می‌ماند */
   async function voidRow(kind: 'expenses' | 'incomes', id: number) {
@@ -261,6 +273,7 @@ export function FinancePage() {
               )}
             </Card>
 
+            <div ref={incomesRef} id="incomes" className="scroll-mt-20" />
             <Card
               title="درآمدها"
               delay={0.2}

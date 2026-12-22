@@ -11,6 +11,36 @@ export interface NavItem {
    * اصلی). خالی یعنی همه‌ی مدیران.
    */
   permission?: string
+  /** کلیدِ ثابتِ آیتم در `App\Support\Dashboard\DashboardMenu` (منوی سرور، ۱۶/۱) */
+  key?: string
+  /** «به‌زودی»: صفحه هنوز ساخته نشده و آیتم پیوند نیست؛ «بسته»: پلنِ مجتمع این آیتم را ندارد */
+  state?: MenuItemState
+  /** برچسبِ پلنی که آیتمِ بسته را باز می‌کند */
+  requiredTier?: string | null
+}
+
+export type MenuItemState = 'open' | 'locked' | 'soon'
+
+/** منوی نوارِ سمتِ راست، همان‌طور که `/me` می‌فرستد (مرحلهٔ ۱۶ · فاز ۱) */
+export interface ServerMenu {
+  kind:
+    | 'residential_manager'
+    | 'commercial_manager'
+    | 'residential_unit'
+    | 'commercial_unit'
+    | 'platform'
+  sections: {
+    key: string
+    title: string
+    items: {
+      key: string
+      label: string
+      path: string | null
+      state: MenuItemState
+      feature: string | null
+      requiredTier: string | null
+    }[]
+  }[]
 }
 
 export interface NavSection {
@@ -91,6 +121,11 @@ export interface CurrentUser {
    * برنگزیده — فقط صفحه‌ی انتخاب.
    */
   dashboard?: 'select' | 'initial' | 'manager' | 'unit' | 'platform'
+  /**
+   * منوی نوارِ سمتِ راستِ همین داشبورد (مرحلهٔ ۱۶ · فاز ۱): بخش‌ها و آیتم‌های عینِ سند از سرور. null برای داشبوردهای
+   * «انتخاب» و «اولیه»؛ نیامده (پاسخِ پیشین) یعنی منوی قدیمِ رابط.
+   */
+  menu?: ServerMenu | null
   canWrite: boolean
   pendingInvitations: number
   /**

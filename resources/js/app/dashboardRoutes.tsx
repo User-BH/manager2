@@ -193,6 +193,8 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
     page: page(() => import('@/features/billing/charge-rules/ChargeRulesPage'), 'ChargeRulesPage'),
   },
   { path: '/finance', page: page(() => import('@/features/finance/FinancePage'), 'FinancePage') },
+  // ۱۶/۱: آیتمِ «درآمدها» ِ منو — تا فاز ۹ همان صفحه
+  { path: '/incomes', page: page(() => import('@/features/finance/FinancePage'), 'FinancePage') },
   { path: '/fund', page: page(() => import('@/features/finance/fund/FundPage'), 'FundPage') },
   {
     path: '/reports',

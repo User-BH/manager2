@@ -1,3 +1,4 @@
+import { menuSections } from '@/shared/config/dashboardMenu'
 import { visibleSections } from '@/shared/config/navigation'
 import { useAuth } from '@/shared/stores/authStore'
 import { SidebarBrand } from './SidebarBrand'
@@ -20,14 +21,26 @@ export function SidebarContent({
   navLabel,
 }: SidebarContentProps) {
   const { user } = useAuth()
-  // فقط بخش‌هایی که این نقش اجازه‌ی دیدنشان را دارد
-  const sections =
-    own ??
+  const legacy = () =>
     visibleSections(user?.role, {
       complexSelected: user?.complex != null,
       managerPermissions: user?.managerPermissions,
       isPrimaryManager: user?.isPrimaryManager,
     })
+
+  /*
+   * منوی سرور (۱۶/۱، `DashboardMenu`) عینِ سندِ همین داشبورد است و بر منوی قدیمِ رابط مقدم است. سوپر ادمینی که مجتمعی
+   * را برگزیده، بخشِ «مجتمعِ برگزیده» را هم دارد (ابزارهای همان مجتمع). پاسخِ پیشینِ بی `menu` همان منوی قدیم را
+   * می‌گیرد تا تبِ بازِ نسخه‌ی قبل خالی نشود.
+   */
+  const sections =
+    own ??
+    (user?.menu
+      ? [
+          ...menuSections(user.menu),
+          ...(user.isSuperAdmin ? legacy().filter((s) => s.id === 'selected-complex') : []),
+        ]
+      : legacy())
 
   return (
     <div className="flex h-full flex-col">
