@@ -85,7 +85,7 @@ class ContractController extends Controller
 
             return [
                 'value' => $row->unit_id,
-                'label' => 'واحد '.$units[$row->unit_id]?->unit_number,
+                'label' => 'واحد '.$units->get($row->unit_id)?->unit_number,
                 'others' => $others->map(fn ($o) => ['value' => $o->id, 'label' => $o->name])->values(),
             ];
         })->values()]);

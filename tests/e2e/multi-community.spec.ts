@@ -21,6 +21,14 @@ const AFTAB = 'مجتمع مسکونی آفتاب'
 const SECOND = 'مجتمع دوم سرتاسری'
 
 async function signIn(page: Page, phone: string) {
+  /*
+   * ⚠️ درخواست‌های صفحه‌ی فعلی اول بنشینند (مرحلهٔ ۱۶ · فاز ۰). پس از «خروج از حساب» صفحه‌ی `/auth` بی‌درنگ `/me` را
+   * می‌پرسد؛ `goto` ِ همین تابع آن XHR را نیمه‌کاره قطع می‌کرد و WebKit برای بارِ لغوشده پیامِ کنسولیِ «XMLHttpRequest
+   * cannot load …/api/v1/me due to access control checks.» می‌دهد که Playwright آن را `pageerror` گزارش می‌کند — نه
+   * استثنای اپ (`authStore.refresh` و `dedupe` هر دو خطا را می‌گیرند). ۲ شکست در ۱۵ اجرای محلی و اجرای زمان‌بندی‌شده‌ی
+   * ۲۰۲۶-۱۲-۱۴ در CI. همین صبر مسابقه‌ی کوکیِ پایینِ این فایل را هم کوچک‌تر می‌کند.
+   */
+  await page.waitForLoadState('networkidle')
   await page.context().clearCookies()
   await page.goto('/auth')
   const status = await page.evaluate(async (phone) => {

@@ -193,12 +193,6 @@ parameters:
 			path: app/Services/ReportService.php
 
 		-
-			message: '#^Method App\\Services\\ReportService\:\:goodPayers\(\) should return Illuminate\\Support\\Collection\<int, array\{unit\: App\\Models\\Unit, on_time\: int, total_paid\: float, tier\: string\}\> but returns Illuminate\\Support\\Collection\<int, array\{unit\: App\\Models\\Unit, on_time\: int\<0, max\>, total_paid\: float, tier\: string\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/ReportService.php
-
-		-
 			message: '#^Parameter \#2 \$replace of function str_replace expects array\<string\>\|string, array\<int, int\> given\.$#'
 			identifier: argument.type
 			count: 2

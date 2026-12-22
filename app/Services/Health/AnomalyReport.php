@@ -353,9 +353,8 @@ class AnomalyReport
             return $problems === []
                 ? [
                     'status' => HealthReport::OK,
-                    'detail' => $ageHours === null
-                        ? 'سالم است'
-                        : 'تازه‌ترین بکاپ '.$ageHours.' ساعت پیش',
+                    // بی بکاپِ کامل `problems` خالی نیست، پس این‌جا `ageHours` همیشه عدد است
+                    'detail' => 'تازه‌ترین بکاپ '.$ageHours.' ساعت پیش',
                 ]
                 : [
                     'status' => HealthReport::DEGRADED,
