@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\ManagerPermission;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetCurrentComplex;
 use App\Models\Bill;
@@ -79,9 +78,9 @@ class DashboardController extends Controller
         $complex = $this->requireComplex();
         $report = new ReportService($complex);
         $period = Jalali::currentPeriod();
-        // مدیرِ فرعی فقط آنچه مدیرِ اصلی داده (۱۴/۱۱؛ سندِ مدیر ۱۰): بی مجوز، کوئریِ مالی هم اجرا نمی‌شود
-        $finance = $this->managerMay($complex, ManagerPermission::Reports, ManagerPermission::Expenses);
-        $collections = $this->managerMay($complex, ManagerPermission::Reports, ManagerPermission::Bills, ManagerPermission::Payments);
+        // مالی فقط با مدیرِ اصلی است (۱۶/۱): مدیرِ فرعی هیچ مجوزِ مالی ندارد و کوئریِ مالی هم برایش اجرا نمی‌شود
+        $finance = $this->isPrimaryHere($complex);
+        $collections = $finance;
 
         return [
             // یادآوریِ «اطلاعاتِ مجتمع را تکمیل کنید» تا نخستین تکمیل (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۷)
@@ -117,15 +116,11 @@ class DashboardController extends Controller
         ];
     }
 
-    private function managerMay(Complex $complex, ManagerPermission ...$any): bool
+    private function isPrimaryHere(Complex $complex): bool
     {
         $user = Auth::user();
-        if ($user->isSuperAdmin()) {
-            return true;
-        }
-        $authority = app(ManagerAuthority::class);
 
-        return collect($any)->contains(fn (ManagerPermission $p) => $authority->can($user, $complex->id, $p));
+        return $user->isSuperAdmin() || app(ManagerAuthority::class)->isPrimary($user, $complex->id);
     }
 
     /** همان ردیفی که میان‌افزار برای این درخواست بار کرد؛ برای ادمینِ کل (بی آن) یک کوئری */

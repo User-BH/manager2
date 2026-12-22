@@ -93,22 +93,19 @@ class CommunityContactsTest extends TestCase
         $this->assertSame(['مالک یازده'], array_column($this->book($this->tenant, ['q' => '۱۱'])->json('items'), 'name'), 'جست‌وجو با رقمِ فارسی');
     }
 
-    public function test_a_sub_manager_sees_residents_only_with_the_permission_and_writes_only_with_manage(): void
+    /** ۱۶/۱: دفترچه و ساکنین فقط با مدیرِ اصلی است؛ مدیرِ فرعی — با هر هفت مجوز — همان را می‌بیند که هر عضو */
+    public function test_a_sub_manager_sees_the_book_like_any_member_and_never_writes_to_it(): void
     {
-        $this->assertNotContains('مالک یازده', array_column($this->book($this->sub)->json('items'), 'name'));
+        $this->grant(ManagerPermission::values());
+
+        $view = $this->book($this->sub);
+        $this->assertNotContains('مالک یازده', array_column($view->json('items'), 'name'));
+        $this->assertFalse($view->json('can.manage'));
+        $this->assertFalse($view->json('can.configure'));
         $this->as($this->sub)->getJson('/api/v1/phone-book/history')->assertForbidden();
         $this->as($this->sub)->postJson('/api/v1/phone-book/contacts', $this->contactBody('سرویس', '02111112222'))->assertForbidden();
 
-        $this->grant([ManagerPermission::ResidentsView->value]);
-        $view = $this->book($this->sub);
-        $this->assertContains('مالک یازده', array_column($view->json('items'), 'name'));
-        $this->assertFalse($view->json('can.manage'));
-        $this->assertFalse($view->json('can.configure'));
-        $this->as($this->sub)->getJson('/api/v1/phone-book/history')->assertOk();
-        $this->as($this->sub)->postJson('/api/v1/phone-book/contacts', $this->contactBody('سرویس', '02111112222'))->assertForbidden();
-
-        $this->grant([ManagerPermission::ResidentsView->value, ManagerPermission::ResidentsManage->value]);
-        $this->as($this->sub)->postJson('/api/v1/phone-book/contacts', $this->contactBody('سرویس', '02111112222'))->assertCreated();
+        $this->as($this->primary)->postJson('/api/v1/phone-book/contacts', $this->contactBody('سرویس', '02111112222'))->assertCreated();
     }
 
     public function test_a_resident_cannot_write_or_read_history_and_another_complex_stays_invisible(): void
@@ -164,7 +161,7 @@ class CommunityContactsTest extends TestCase
 
     public function test_a_resident_reads_managers_with_real_permissions_and_cannot_change_anything(): void
     {
-        $this->grant([ManagerPermission::Payments->value]);
+        $this->grant([ManagerPermission::Guards->value]);
 
         $rows = collect($this->as($this->owner)->getJson('/api/v1/community-managers')->assertOk()->json('data'));
         $primary = $rows->firstWhere('name', 'مدیر اصلی');
@@ -172,7 +169,7 @@ class CommunityContactsTest extends TestCase
         $this->assertSame('مدیرِ اصلی', $primary['roleLabel']);
         $this->assertCount(count(ManagerPermission::cases()), $primary['permissions']);
         $this->assertSame('مدیرِ فرعی', $sub['roleLabel']);
-        $this->assertSame([ManagerPermission::Payments->label()], $sub['permissions'], 'مدیرِ فرعی معادلِ مدیرِ اصلی نیست.');
+        $this->assertSame([ManagerPermission::Guards->label()], $sub['permissions'], 'مدیرِ فرعی معادلِ مدیرِ اصلی نیست.');
         $this->assertSame('09120000201', $primary['phone']);
 
         $this->as($this->owner)->withConfirmedPassword()->putJson("/api/v1/managers/{$this->sub->id}/permissions", ['permissions' => ManagerPermission::values()])->assertForbidden();
@@ -311,11 +308,10 @@ class CommunityContactsTest extends TestCase
         $this->assertNotNull($response->json('smsNote'));
         $this->assertSame(1, SmsCampaign::where('complex_id', $basic->id)->count());
 
-        // مدیرِ فرعی بی مجوزِ پیامک سهمیه را مصرف نمی‌کند
-        $this->grant([ManagerPermission::Invitations->value]);
-        $this->assertFalse($this->as($this->sub)->getJson('/api/v1/sent-invitations/bulk')->json('canSendSms'));
-        $skipped = $this->as($this->sub)->postJson('/api/v1/sent-invitations/bulk', ['rows' => [$this->row('09120000502', $this->unitC)], 'send_sms' => true])->assertOk();
-        $this->assertSame('skipped', $skipped->json('results.0.sms'));
+        // دعوت و پیامک فقط با مدیرِ اصلی است (۱۶/۱): مدیرِ فرعی نه دعوت می‌فرستد نه سهمیه را مصرف می‌کند
+        $this->grant(ManagerPermission::values());
+        $this->as($this->sub)->getJson('/api/v1/sent-invitations/bulk')->assertForbidden();
+        $this->as($this->sub)->postJson('/api/v1/sent-invitations/bulk', ['rows' => [$this->row('09120000502', $this->unitC)], 'send_sms' => true])->assertForbidden();
         $this->assertSame(0, SmsCampaign::where('complex_id', $this->complex->id)->count());
     }
 

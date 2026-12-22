@@ -4,7 +4,6 @@ namespace App\Services\Dashboard;
 
 use App\Enums\BillStatus;
 use App\Enums\Feature;
-use App\Enums\ManagerPermission;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Models\Bill;
@@ -55,8 +54,8 @@ class ManagerOverview extends OverviewBuilder
         $report = new ReportService($complex);
         $period = Jalali::currentPeriod();
         $primary = $user->isSuperAdmin() || $this->authority->isPrimary($user, $complex->id);
-        $can = fn (ManagerPermission ...$any) => $primary || collect($any)->contains(fn (ManagerPermission $p) => $this->authority->can($user, $complex->id, $p));
-        $finance = [ManagerPermission::Reports, ManagerPermission::Expenses];
+        // مالی، ساکنین، دعوت و پیامک فقط با مدیرِ اصلی است (۱۶/۱)؛ مدیرِ فرعی هفت مجوزِ عملیاتی دارد
+        $finance = $primary;
 
         /*
          * کارتِ قابلیتی که به نوعِ این مجتمع عرضه نمی‌شود (ماتریسِ ۱۶: هزینه و درآمد فقط تجاری؛ صندوق بازنشسته، ت-۱)
@@ -66,21 +65,21 @@ class ManagerOverview extends OverviewBuilder
             $this->section('notices', 'اعلان‌های مهم', true, fn () => $this->notices($user)),
             $this->section('plan', 'پلن و اشتراک', $primary, fn () => $this->plan($complex)),
             $this->section('managers', 'مدیران مجتمع', true, fn () => $this->managers($complex)),
-            $this->section('bills', 'قبوض و شارژهای باز', $can(ManagerPermission::Bills), fn () => $this->bills($complex, $report)),
-            $this->section('expenses', 'هزینه‌ها', $can(...$finance), fn () => $this->card('expenses', 'هزینه‌ها', '/finance', [
+            $this->section('bills', 'قبوض و شارژهای باز', $primary, fn () => $this->bills($complex, $report)),
+            $this->section('expenses', 'هزینه‌ها', $finance, fn () => $this->card('expenses', 'هزینه‌ها', '/finance', [
                 ['label' => Jalali::periodLabel($period), 'value' => $this->money($complex, $report->monthlyExpense($period))],
             ]), Feature::Expenses, $complex, $primary),
-            $this->section('incomes', 'درآمدها', $can(...$finance), fn () => $this->card('incomes', 'درآمدها', '/finance', [
+            $this->section('incomes', 'درآمدها', $finance, fn () => $this->card('incomes', 'درآمدها', '/finance', [
                 ['label' => Jalali::periodLabel($period), 'value' => $this->money($complex, $report->monthlyIncome($period))],
             ]), Feature::Incomes, $complex, $primary),
-            $this->section('payments', 'بررسی پرداخت‌ها', $can(ManagerPermission::Payments), fn () => $this->payments($complex)),
+            $this->section('payments', 'بررسی پرداخت‌ها', $primary, fn () => $this->payments($complex)),
             $this->section('services', 'سرویس‌های دوره‌ای', true, fn () => $this->servicesCard($complex)),
             $this->section('guards', 'نگهبانی روزِ جاری', true, fn () => ['title' => 'نگهبانی روزِ جاری'] + $this->guardCard($complex, true)),
             $this->section('incidents', 'خسارات و حوادث', true, fn () => $this->incidentsCard($complex, $user, true)),
-            $this->section('join-requests', 'درخواست‌های عضویت', $can(ManagerPermission::Invitations), fn () => $this->joinRequests($complex)),
+            $this->section('join-requests', 'درخواست‌های عضویت', $primary, fn () => $this->joinRequests($complex)),
             $this->section('information', 'اطلاعات مجتمع', true, fn () => $this->information($complex)),
             $this->section('bank', 'اطلاعات بانکی', $primary, fn () => $this->bank($complex)),
-            $this->section('sms', 'سهمیه‌ی پیامک', $can(ManagerPermission::Sms), fn () => $this->sms($complex)),
+            $this->section('sms', 'سهمیه‌ی پیامک', $primary, fn () => $this->sms($complex)),
             $this->section('messenger', 'پیام‌رسان', true, fn () => $this->card('messenger', 'پیام‌رسان', '/messenger', [
                 ['label' => 'پیامِ خوانده‌نشده', 'value' => $this->count(Notifications::messengerUnread($user))],
             ])),

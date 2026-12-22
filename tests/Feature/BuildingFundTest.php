@@ -79,7 +79,7 @@ class BuildingFundTest extends TestCase
     public function test_an_expense_is_voided_with_a_reason_by_the_primary_and_the_row_stays(): void
     {
         $expense = Expense::factory()->create(['complex_id' => $this->complex->id, 'amount' => 80000]);
-        $this->grant([ManagerPermission::Expenses->value, ManagerPermission::Reports->value]);
+        $this->grant(ManagerPermission::values());
 
         $this->as($this->sub)->postJson("/api/v1/finance/expenses/{$expense->id}/void", ['reason' => 'تکراری'])->assertForbidden();
         $this->as($this->primary)->postJson("/api/v1/finance/expenses/{$expense->id}/void", [])->assertStatus(422);
@@ -130,7 +130,7 @@ class BuildingFundTest extends TestCase
         $this->assertFalse($closed->json('shared'));
         $this->assertNull($closed->json('expenses'));
 
-        $this->grant([ManagerPermission::Expenses->value]);
+        $this->grant(ManagerPermission::values());
         $this->as($this->sub)->putJson('/api/v1/finance/visibility', ['expenses' => 'all', 'incomes' => 'owners', 'fund' => 'tenants'])->assertForbidden();
         $this->as($this->primary)->putJson('/api/v1/finance/visibility', ['expenses' => 'all', 'incomes' => 'owners', 'fund' => 'tenants'])->assertOk();
 

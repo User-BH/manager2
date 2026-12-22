@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Enums\Feature;
-use App\Enums\ManagerPermission;
 use App\Models\Complex;
 use App\Models\Contract;
 use App\Models\User;
@@ -58,7 +57,7 @@ class NotifyContractsEnding extends Command
                     }
 
                     $parties = User::query()->whereIn('id', $contract->parties->pluck('user_id')->filter())->get();
-                    $users = $contract->is_private ? $parties : $operations->managers($complex, ManagerPermission::Documents)->concat($parties)->unique('id');
+                    $users = $contract->is_private ? $parties : $operations->managers($complex)->concat($parties)->unique('id');
                     Notification::send($users, new OperationNotification($complex->id, 'contract_ending', 'پایانِ قرارداد در '.Jalali::date($ends).': '.$contract->title, '/contracts/'.$contract->id));
                     $sent++;
                 }

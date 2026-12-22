@@ -3,7 +3,6 @@
 namespace App\Services\Community;
 
 use App\Enums\ContactCategory;
-use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
@@ -53,15 +52,12 @@ final class PhoneBook
             return ['seeResidents' => $this->showsResidents($complex), 'seeHistory' => false, 'manage' => false, 'configure' => false];
         }
 
-        $granted = $this->authority->permissionsOf($viewer, $complex->id);
-        $view = in_array(ManagerPermission::ResidentsView->value, $granted, true);
+        // ساکنین و دفترچه فقط با مدیرِ اصلی است (۱۶/۱)؛ مدیرِ فرعی همان را می‌بیند که هر عضو
+        if (! $this->authority->isPrimary($viewer, $complex->id)) {
+            return ['seeResidents' => $this->showsResidents($complex), 'seeHistory' => false, 'manage' => false, 'configure' => false];
+        }
 
-        return [
-            'seeResidents' => $view,
-            'seeHistory' => $view,
-            'manage' => in_array(ManagerPermission::ResidentsManage->value, $granted, true),
-            'configure' => $this->authority->isPrimary($viewer, $complex->id),
-        ];
+        return ['seeResidents' => true, 'seeHistory' => true, 'manage' => true, 'configure' => true];
     }
 
     public function showsResidents(Complex $complex): bool

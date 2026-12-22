@@ -182,7 +182,7 @@ Route::middleware('auth')->group(function () {
         ->name('bills.export');
     // ۱۴/۳: خروجیِ مرکزِ گزارش — PDF با پلنِ حرفه‌ای، Excel با پیشرفته (دروازه در کنترلر، پس از مجوزِ گزارش)
     Route::get('reports/export.{format}', [DownloadController::class, 'report'])
-        ->whereIn('format', ['pdf', 'xlsx'])->middleware('manager:reports')->name('reports.export');
+        ->whereIn('format', ['pdf', 'xlsx'])->middleware('manager:primary')->name('reports.export');
 
     // شروع پرداخت آنلاین: مرورگر باید واقعاً به سایت بانک برود
     Route::post('pay/{bill}/online', [GatewayController::class, 'start'])

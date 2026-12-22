@@ -76,7 +76,9 @@ class PrimaryManagerTest extends TestCase
         app(MembershipLedger::class)->start($user, $this->complex, UserRole::ComplexAdmin, ComplexMembership::SOURCE_DIRECT);
 
         $this->assertSame(ManagerPermission::values(), app(ManagerAuthority::class)->permissionsOf($user->fresh(), $this->complex->id));
-        $this->as($user)->getJson('/api/v1/units')->assertOk();
+        // «همه‌ی مجوزها» از ۱۶/۱ یعنی هفت کارِ مدیرِ فرعی؛ ساکنین همچنان فقط با مدیرِ اصلی
+        $this->as($user)->getJson('/api/v1/announcements/units')->assertOk();
+        $this->as($user)->getJson('/api/v1/units')->assertForbidden();
     }
 
     public function test_when_the_primary_membership_ends_the_oldest_manager_takes_over(): void
@@ -111,20 +113,48 @@ class PrimaryManagerTest extends TestCase
 
     public function test_a_sub_manager_reaches_only_what_was_granted_and_revocation_is_immediate(): void
     {
-        $this->as($this->sub)->getJson('/api/v1/bills')->assertForbidden()->assertJsonPath('permission', 'bills');
-        $this->as($this->sub)->getJson('/api/v1/units')->assertForbidden();
+        $this->as($this->sub)->getJson('/api/v1/announcements/units')->assertForbidden()->assertJsonPath('permission', 'announcements');
 
-        $this->grant([ManagerPermission::Bills->value, ManagerPermission::ResidentsView->value]);
-        $this->as($this->sub)->getJson('/api/v1/bills')->assertOk();
-        $this->as($this->sub)->getJson('/api/v1/units')->assertOk();
-        // دیدن ≠ تغییر (۱۰.۲)
-        $this->as($this->sub)->postJson('/api/v1/units', ['unit_number' => '۹'])->assertForbidden();
-        $this->as($this->sub)->getJson('/api/v1/payments')->assertForbidden();
+        $this->grant([ManagerPermission::Announcements->value]);
+        $this->as($this->sub)->getJson('/api/v1/announcements/units')->assertOk();
 
         $this->grant([]);
-        $this->as($this->sub)->getJson('/api/v1/bills')->assertForbidden();
+        $this->as($this->sub)->getJson('/api/v1/announcements/units')->assertForbidden();
 
         $this->assertSame(2, AuditLog::where('action', 'manager.permissions_changed')->count());
+    }
+
+    /**
+     * ۱۶/۱: مدیرِ فرعی فقط هفت کار دارد (سرویس، نگهبانی، اطلاعیه، نظرسنجی، حادثه، شکایت، مشاعات). ساکنین، دعوت، قبض،
+     * پرداخت، هزینه، گزارش و پیامک — حتی با همه‌ی هفت مجوز — فقط با مدیرِ اصلی است.
+     */
+    public function test_a_sub_manager_never_reaches_residents_money_or_invitations_even_with_every_permission(): void
+    {
+        $this->assertSame(
+            ['periodic_services', 'guards', 'announcements', 'polls', 'incidents', 'complaints', 'amenities'],
+            ManagerPermission::values(),
+        );
+        $this->grant(ManagerPermission::values());
+
+        foreach (['/api/v1/bills', '/api/v1/units', '/api/v1/payments', '/api/v1/finance', '/api/v1/finance/expenses/pending', '/api/v1/sent-invitations'] as $path) {
+            $this->as($this->sub)->getJson($path)->assertForbidden()->assertJsonPath('code', 'manager.primary_only');
+        }
+        $this->as($this->sub)->postJson('/api/v1/finance/expenses', $this->expense(300000))->assertForbidden();
+        $this->assertSame(0, Expense::withoutGlobalScope(Expense::APPROVAL_SCOPE)->count());
+
+        // کلیدِ سیزده‌گانه‌ی قدیم دیگر پذیرفته نمی‌شود (ت-۳)
+        $this->as($this->primary)->withConfirmedPassword()
+            ->putJson("/api/v1/managers/{$this->sub->id}/permissions", ['permissions' => ['bills']])->assertStatus(422);
+    }
+
+    public function test_the_old_keys_are_dropped_from_stored_memberships(): void
+    {
+        DB::table('complex_memberships')->where('user_id', $this->sub->id)->update(['permissions' => json_encode(['bills', 'announcements', 'operations', 'residents_view'])]);
+
+        $migration = require base_path('database/migrations/2026_12_22_000003_narrow_sub_manager_permissions.php');
+        $migration->up();
+
+        $this->assertSame(['announcements'], app(ManagerAuthority::class)->permissionsOf($this->sub->fresh(), $this->complex->id));
     }
 
     public function test_only_the_primary_manages_managers_settings_money_accounts_and_the_plan(): void
@@ -155,43 +185,6 @@ class PrimaryManagerTest extends TestCase
     }
 
     /* ── صفِ تأییدِ هزینه (د-۳) ───────────────────────────────────────── */
-
-    public function test_a_sub_managers_expense_waits_for_the_primary_and_counts_only_after_approval(): void
-    {
-        $this->grant([ManagerPermission::Expenses->value, ManagerPermission::Reports->value]);
-
-        $this->as($this->sub)->postJson('/api/v1/finance/expenses', $this->expense(300000))
-            ->assertCreated()->assertJsonPath('approvalStatus', Expense::PENDING);
-        $this->assertSame(0.0, (float) $this->as($this->sub)->getJson('/api/v1/finance')->json('expenseTotal'), 'هزینه‌ی در انتظار اثرِ مالی گذاشت.');
-
-        $queue = $this->as($this->primary)->getJson('/api/v1/finance/expenses/pending')->assertOk();
-        $this->assertTrue($queue->json('canDecide'));
-        $id = $queue->json('pending.0.id');
-
-        // مدیرِ فرعی تصمیم نمی‌گیرد
-        $this->as($this->sub)->postJson("/api/v1/finance/expenses/{$id}/approve")->assertForbidden();
-
-        $this->as($this->primary)->postJson("/api/v1/finance/expenses/{$id}/approve")->assertOk();
-        $this->as($this->primary)->postJson("/api/v1/finance/expenses/{$id}/approve")->assertStatus(409);
-        $this->assertSame(300000.0, (float) $this->as($this->primary)->getJson('/api/v1/finance')->json('expenseTotal'));
-        $this->assertSame(1, AuditLog::where('action', 'expense.approved')->count());
-    }
-
-    public function test_a_rejected_expense_needs_a_reason_and_never_counts(): void
-    {
-        $this->grant([ManagerPermission::Expenses->value]);
-        $this->as($this->sub)->postJson('/api/v1/finance/expenses', $this->expense(50000))->assertCreated();
-        $id = Expense::withoutGlobalScope(Expense::APPROVAL_SCOPE)->sole()->id;
-
-        $this->as($this->primary)->postJson("/api/v1/finance/expenses/{$id}/reject", [])->assertStatus(422);
-        $this->as($this->primary)->postJson("/api/v1/finance/expenses/{$id}/reject", ['reason' => 'فاکتور ندارد'])->assertOk();
-
-        $this->assertSame(0, Expense::count());
-        $mine = $this->as($this->sub)->getJson('/api/v1/finance/expenses/pending')->assertOk();
-        $this->assertFalse($mine->json('canDecide'));
-        $this->assertSame('ردشده', $mine->json('decided.0.statusLabel'));
-        $this->assertSame('فاکتور ندارد', $mine->json('decided.0.note'));
-    }
 
     public function test_the_primarys_own_expense_is_recorded_directly(): void
     {

@@ -2,7 +2,6 @@
 
 namespace App\Services\Account;
 
-use App\Enums\ManagerPermission;
 use App\Enums\SmsTemplate;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
@@ -42,8 +41,8 @@ final class BulkInvitations
     /** چرا مدیر نمی‌تواند پیامکِ دعوت بفرستد — یا null */
     public function smsBlocker(Complex $complex, User $manager): ?string
     {
-        if (! $manager->isSuperAdmin() && ! in_array(ManagerPermission::Sms->value, $this->authority->permissionsOf($manager, $complex->id), true)) {
-            return 'ارسالِ پیامک به مدیرِ اصلی نیاز دارد یا باید این مجوز را به شما بدهد.';
+        if (! $manager->isSuperAdmin() && ! $this->authority->isPrimary($manager, $complex->id)) {
+            return 'ارسالِ پیامک فقط با مدیرِ اصلیِ مجتمع است.';
         }
 
         return $this->campaign->quotaReason($complex);

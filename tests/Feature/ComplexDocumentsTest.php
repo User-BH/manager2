@@ -89,15 +89,14 @@ class ComplexDocumentsTest extends TestCase
         $this->as($this->primary)->getJson('/api/v1/meeting-minutes')->assertOk();
     }
 
-    public function test_writing_needs_the_documents_permission_and_a_resident_never_writes(): void
+    /** ۱۶/۱: قراردادها کارِ مدیرِ اصلی است — مدیرِ فرعی با هر هفت مجوز هم نمی‌نویسد، ساکن هرگز */
+    public function test_only_the_primary_writes_contracts_and_a_resident_never_writes(): void
     {
         $this->as($this->owner)->postJson('/api/v1/contracts', $this->contractBody())->assertForbidden();
 
-        $this->grant([ManagerPermission::Operations]);
-        $this->as($this->sub)->getJson('/api/v1/contracts/options')->assertForbidden();
-
-        $this->grant([ManagerPermission::Documents]);
-        $this->as($this->sub)->getJson('/api/v1/contracts/options')->assertOk();
+        $this->grant(ManagerPermission::cases());
+        $this->as($this->sub)->getJson('/api/v1/contracts/options')->assertForbidden()->assertJsonPath('code', 'manager.primary_only');
+        $this->as($this->primary)->getJson('/api/v1/contracts/options')->assertOk();
     }
 
     /* ── قرارداد ───────────────────────────────────────────────────────── */

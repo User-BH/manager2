@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ManagerPermission;
 use App\Enums\ServiceCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LinkExpenseRequest;
@@ -33,7 +34,7 @@ class PeriodicServiceController extends Controller
     {
         $complex = $this->requireComplex();
         $user = $request->user();
-        $manage = $this->desk->canManage($complex, $user);
+        $manage = $this->desk->canManage($complex, $user, ManagerPermission::PeriodicServices);
         $today = ServiceSchedule::today();
         $period = Jalali::currentPeriod();
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\IncidentCategory;
 use App\Enums\IncidentSeverity;
 use App\Enums\IncidentStatus;
+use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IncidentAttachmentRequest;
@@ -46,7 +47,7 @@ class IncidentController extends Controller
         return response()->json([
             'data' => collect($page->items())->map(fn (Incident $i) => $this->summary($i))->values(),
             'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
-            'can' => ['manage' => $this->desk->canManage($complex, $user)],
+            'can' => ['manage' => $this->desk->canManage($complex, $user, ManagerPermission::Incidents)],
             'options' => [
                 'categories' => IncidentCategory::options(),
                 'severities' => IncidentSeverity::options(),
@@ -60,7 +61,7 @@ class IncidentController extends Controller
     {
         $complex = $this->requireComplex();
         $row = $this->desk->visible($complex, $request->user())->with(['unit:id,unit_number', 'reporter:id,name', 'assignee:id,name', 'expense:id,title,amount', 'visibleUnits:units.id', 'attachments'])->findOrFail($incident);
-        $manage = $this->desk->canManage($complex, $request->user());
+        $manage = $this->desk->canManage($complex, $request->user(), ManagerPermission::Incidents);
 
         return response()->json([
             'incident' => [
@@ -96,7 +97,7 @@ class IncidentController extends Controller
         $complex = $this->requireComplex();
         $user = $request->user();
         $data = $request->validated();
-        $manage = $this->desk->canManage($complex, $user);
+        $manage = $this->desk->canManage($complex, $user, ManagerPermission::Incidents);
 
         $unitId = $data['unit_id'] ?? null;
         if ($unitId !== null && ! $manage && ! DB::table('unit_user')->where('user_id', $user->id)->where('complex_id', $complex->id)->where('is_current', true)->where('unit_id', $unitId)->exists()) {
@@ -109,7 +110,7 @@ class IncidentController extends Controller
 
         $this->desk->log($complex, 'incident', $incident->id, $user, 'ثبتِ حادثه', null, true);
         Audit::log('incident.created', 'ثبتِ حادثه', $incident);
-        $this->desk->notify($this->desk->managers($complex)->reject(fn (User $m) => $m->id === $user->id), new OperationNotification($complex->id, 'incident', 'حادثه‌ی تازه: '.$incident->title, '/incidents/'.$incident->id));
+        $this->desk->notify($this->desk->managers($complex, ManagerPermission::Incidents)->reject(fn (User $m) => $m->id === $user->id), new OperationNotification($complex->id, 'incident', 'حادثه‌ی تازه: '.$incident->title, '/incidents/'.$incident->id));
 
         return response()->json(['message' => 'حادثه ثبت شد و مدیران خبردار شدند.', 'id' => $incident->id], 201);
     }
@@ -185,7 +186,7 @@ class IncidentController extends Controller
         $complex = $this->requireComplex();
         // فقط مدیر یا ثبت‌کننده؛ دیگران، حتی اگر حادثه را می‌بینند، همان پاسخِ «نیست»
         $row = $this->desk->visible($complex, $request->user())
-            ->when(! $this->desk->canManage($complex, $request->user()), fn ($q) => $q->where('reporter_id', $request->user()->id))
+            ->when(! $this->desk->canManage($complex, $request->user(), ManagerPermission::Incidents), fn ($q) => $q->where('reporter_id', $request->user()->id))
             ->findOrFail($incident);
 
         $file = $request->file('attachment');
@@ -212,7 +213,7 @@ class IncidentController extends Controller
         $complex = $this->requireComplex();
         $row = $this->desk->visible($complex, $request->user())->findOrFail($incident);
         $item = $row->attachments()->whereKey($attachment)
-            ->when(! $this->desk->canManage($complex, $request->user()), fn ($q) => $q->whereNull('hidden_at'))->firstOrFail();
+            ->when(! $this->desk->canManage($complex, $request->user(), ManagerPermission::Incidents), fn ($q) => $q->whereNull('hidden_at'))->firstOrFail();
 
         return Uploads::serveAttachment($item->attachment_path, 'image', $item->attachment_name);
     }

@@ -31,15 +31,19 @@ final class OperationsDesk
 {
     public function __construct(private readonly ManagerAuthority $authority) {}
 
-    /** مدیرِ دارای «مدیریتِ عملیات» یا سوپر ادمین */
-    public function canManage(Complex $complex, User $user): bool
+    /** سوپر ادمین، مدیرِ اصلی، یا مدیرِ فرعیِ دارای یکی از همین مجوزها (سرویس، نگهبانی یا حادثه؛ ۱۶/۱) */
+    public function canManage(Complex $complex, User $user, ManagerPermission ...$any): bool
     {
         if ($user->isSuperAdmin()) {
             return true;
         }
+        if ($user->role !== UserRole::ComplexAdmin) {
+            return false;
+        }
 
-        return $user->role === UserRole::ComplexAdmin
-            && in_array(ManagerPermission::Operations->value, $this->authority->permissionsOf($user, $complex->id), true);
+        $granted = $this->authority->permissionsOf($user, $complex->id);
+
+        return collect($any)->contains(fn (ManagerPermission $p) => in_array($p->value, $granted, true));
     }
 
     public function log(Complex $complex, string $type, int $id, ?User $actor, string $summary, ?string $note = null, bool $public = false): void
@@ -63,17 +67,24 @@ final class OperationsDesk
             ])->values()->all();
     }
 
-    /** @return Collection<int, User> مدیرانی که باید خبردار شوند: مدیرِ اصلی و مدیرِ فرعیِ دارای همان مجوز */
-    public function managers(Complex $complex, ManagerPermission $permission = ManagerPermission::Operations): Collection
+    /**
+     * مدیرانی که باید خبردار شوند: مدیرِ اصلی، و مدیرِ فرعیِ دارای یکی از همین مجوزها. بی مجوز (کارِ فقط-اصلی، مثلِ
+     * قرارداد) فقط مدیرِ اصلی.
+     *
+     * @return Collection<int, User>
+     */
+    public function managers(Complex $complex, ManagerPermission ...$any): Collection
     {
+        $keys = array_map(fn (ManagerPermission $p) => $p->value, $any);
+
         return ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->where('users.is_active', true)->get()
-            ->filter(function (User $m) use ($permission): bool {
+            ->filter(function (User $m) use ($keys): bool {
                 if ($m->getAttribute('membership_is_primary')) {
                     return true;
                 }
                 $stored = json_decode((string) $m->getAttribute('membership_permissions'), true);
 
-                return is_array($stored) && in_array($permission->value, $stored, true);
+                return is_array($stored) && array_intersect($keys, $stored) !== [];
             })->values();
     }
 
@@ -177,7 +188,7 @@ final class OperationsDesk
     {
         $query = Incident::query()->where('incidents.complex_id', $complex->id);
 
-        if ($this->canManage($complex, $user)) {
+        if ($this->canManage($complex, $user, ManagerPermission::Incidents)) {
             return $query;
         }
 

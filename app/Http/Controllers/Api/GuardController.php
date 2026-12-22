@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ManagerPermission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PlanShiftsRequest;
 use App\Http\Requests\SaveGuardRequest;
@@ -27,7 +28,7 @@ class GuardController extends Controller
     public function index(Request $request): JsonResponse
     {
         $complex = $this->requireComplex();
-        $manage = $this->desk->canManage($complex, $request->user());
+        $manage = $this->desk->canManage($complex, $request->user(), ManagerPermission::Guards);
         $today = ServiceSchedule::today();
 
         $guards = ComplexGuard::query()->where('complex_id', $complex->id)

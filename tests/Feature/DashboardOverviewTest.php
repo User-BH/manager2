@@ -140,33 +140,30 @@ class DashboardOverviewTest extends TestCase
         $this->assertArrayNotHasKey('fund', $cards);
     }
 
-    public function test_a_sub_manager_gets_no_data_for_a_section_without_permission(): void
+    /** ۱۶/۱: مالی، دعوت، پیامک، پلن و بانک فقط با مدیرِ اصلی است — مدیرِ فرعی با هر هفت مجوز هم داده‌ای از آن‌ها نمی‌گیرد */
+    public function test_a_sub_manager_gets_no_data_for_a_primary_only_section(): void
     {
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
         Bill::factory()->create(['complex_id' => $this->complex->id, 'unit_id' => $this->unit->id, 'total_amount' => 777_000, 'paid_amount' => 0]);
-        $sub = $this->subManager([ManagerPermission::Bills]);
+        $sub = $this->subManager(ManagerPermission::cases());
 
         $cards = $this->cards($sub);
 
-        foreach (['payments', 'sms', 'plan', 'bank', 'join-requests'] as $key) {
+        foreach (['bills', 'payments', 'sms', 'plan', 'bank', 'join-requests'] as $key) {
             $this->assertSame('denied', $cards[$key]['state'], $key);
             $this->assertSame([], $cards[$key]['lines'], $key);
             $this->assertNull($cards[$key]['to'], $key);
         }
-        $this->assertSame('ready', $cards['bills']['state']);
+        $this->assertSame('ready', $cards['services']['state']);
 
         // آمار و نمودارِ `/dashboard` هم همان مرز را دارند
         $dashboard = $this->as($sub)->getJson('/api/v1/dashboard')->assertOk();
         $this->assertNull($dashboard->json('income'));
         $this->assertNull($dashboard->json('balance'));
         $this->assertNull($dashboard->json('trend'));
-        $this->assertNotNull($dashboard->json('totalDebt'), 'مجوزِ قبض بدهی را نشان می‌دهد');
-
-        $none = $this->subManager([]);
-        $bare = $this->as($none)->getJson('/api/v1/dashboard')->assertOk();
-        $this->assertNull($bare->json('totalDebt'));
-        $this->assertNull($bare->json('debtors'));
-        $this->assertNull($bare->json('statusCounts'));
+        $this->assertNull($dashboard->json('totalDebt'));
+        $this->assertNull($dashboard->json('debtors'));
+        $this->assertNull($dashboard->json('statusCounts'));
     }
 
     public function test_a_feature_outside_the_plan_shows_the_plan_state_without_data(): void

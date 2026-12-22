@@ -2,7 +2,6 @@
 
 namespace App\Services\Documents;
 
-use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Models\Complex;
@@ -32,15 +31,14 @@ final class DocumentDesk
 
     public function __construct(private readonly ManagerAuthority $authority, private readonly PollService $polls) {}
 
-    /** مدیرِ دارای «مدیریتِ اسناد» یا سوپر ادمین */
+    /** مدیرِ اصلی یا سوپر ادمین — قراردادها کارِ مدیرِ اصلی است (۱۶/۱؛ مدیرِ فرعی مجوزِ اسناد ندارد) */
     public function canManage(Complex $complex, User $user): bool
     {
         if ($user->isSuperAdmin()) {
             return true;
         }
 
-        return $user->role === UserRole::ComplexAdmin
-            && in_array(ManagerPermission::Documents->value, $this->authority->permissionsOf($user, $complex->id), true);
+        return $user->role === UserRole::ComplexAdmin && $this->authority->isPrimary($user, $complex->id);
     }
 
     /** @return Collection<int, int> واحدهای جاریِ این حساب در این مجتمع */

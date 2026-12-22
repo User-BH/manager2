@@ -112,7 +112,7 @@ class ComplexOperationsTest extends TestCase
         $this->as($this->sub)->postJson('/api/v1/services', $this->serviceBody())->assertForbidden();
         $this->as($this->owner)->postJson('/api/v1/services', $this->serviceBody())->assertForbidden();
 
-        $this->grant([ManagerPermission::Operations->value]);
+        $this->grant([ManagerPermission::PeriodicServices->value]);
         $this->as($this->sub)->postJson('/api/v1/services', $this->serviceBody(['admin_note' => 'یادداشتِ محرمانه', 'estimated_cost' => 5000000]))->assertCreated();
 
         $view = $this->as($this->owner)->getJson('/api/v1/services')->assertOk();

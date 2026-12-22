@@ -3,47 +3,52 @@
 namespace App\Enums;
 
 /**
- * مجوزهای قابلِ واگذاری به مدیرِ فرعی (مرحلهٔ ۱۴/۱؛ سندِ مدیر ۱۰.۱ و ۱۰.۲).
+ * مجوزهای قابلِ واگذاری به مدیرِ فرعی — مرحلهٔ ۱۶ (اسنادِ «مسکونی/تجاری - مدیر»، بخشِ «مدیران مجتمع»).
  *
- * مدیرِ اصلی (خریدارِ اشتراک، تصمیمِ ۱۴/۱-پ۴) همه را دارد و فقط او مجوز می‌دهد. مدیرِ فرعی فقط آنچه صریحاً گرفته —
- * هیچ مجوزی از مجوزِ دیگر استنباط نمی‌شود: «گزارش» تغییرِ پرداخت نیست، «پیام‌رسان» مدیریتِ عضویت نیست و «مشاهده‌ی
- * ساکنان» دسترسی به مالیِ حساس نیست.
+ * مدیرِ فرعی روی **داشبوردِ واحدِ** خودش می‌ماند و فقط همین هفت کار را، اگر صریحاً گرفته باشد، مدیریت می‌کند:
+ * سرویس‌های دوره‌ای، نگهبانی، اطلاعیه‌ها، نظرسنجی، خسارات و حوادث، شکایات، رزروِ مشاعات. هیچ مجوزی از مجوزِ دیگر
+ * استنباط نمی‌شود.
  *
- * بیرون از این فهرست و **فقط برای مدیرِ اصلی**: مدیران و مجوزهایشان، انتقالِ مدیریتِ اصلی، تنظیمات و اطلاعاتِ مجتمع،
- * حسابِ تسویه، خرید و تمدید و لغوِ اشتراک، پشتیبان‌گیری، و تأیید یا ردِ هزینه‌ی مدیرانِ فرعی (د-۳).
+ * **همه‌ی بقیه فقط با مدیرِ اصلی است** (`manager:primary`): ساکنین، دعوت و درخواستِ عضویت، دفترچه‌ی تلفن، قبوض و شارژ،
+ * بررسیِ پرداخت‌ها، اجاره‌بها، هزینه و درآمد، گزارش‌ها، پیامک، قراردادها، فضاهای تبلیغاتی، مدیرانِ مجتمع، اطلاعاتِ
+ * مجتمع و بانکی، اشتراک و خرید، و بکاپ.
+ *
+ * سیزده کلیدِ مرحلهٔ ۱۴/۱ (قبض، پرداخت، ساکنان، …) با تصمیمِ ت-۳ برداشته شدند: نه دوره‌ی گذار، نه مجوزِ قدیمی.
  */
 enum ManagerPermission: string
 {
-    case ResidentsView = 'residents_view';
-    case ResidentsManage = 'residents_manage';
-    case Invitations = 'invitations';
-    case Bills = 'bills';
-    case Payments = 'payments';
-    case Reports = 'reports';
-    case Expenses = 'expenses';
-    case Sms = 'sms';
+    case PeriodicServices = 'periodic_services';
+    case Guards = 'guards';
     case Announcements = 'announcements';
-    case Messenger = 'messenger';
-    case ServiceRequests = 'service_requests';
-    case Operations = 'operations';
-    case Documents = 'documents';
+    case Polls = 'polls';
+    case Incidents = 'incidents';
+    case Complaints = 'complaints';
+    case Amenities = 'amenities';
 
     public function label(): string
     {
         return match ($this) {
-            self::ResidentsView => 'مشاهده‌ی ساکنان و واحدها',
-            self::ResidentsManage => 'مدیریتِ ساکنان و واحدها',
-            self::Invitations => 'دعوت، QR و درخواست‌های عضویت',
-            self::Bills => 'صدورِ قبض و شارژ، قواعدِ شارژ و تخفیف',
-            self::Payments => 'بررسیِ پرداخت‌ها و بازپرداخت‌ها',
-            self::Reports => 'مشاهده‌ی گزارش‌ها و وضعیتِ مالی',
-            self::Expenses => 'ثبتِ هزینه و درآمد (هزینه با تأییدِ مدیرِ اصلی)',
-            self::Sms => 'ارسالِ پیامکِ یادآوری',
+            self::PeriodicServices => 'مدیریتِ سرویس‌های دوره‌ای',
+            self::Guards => 'مدیریتِ نگهبانی',
             self::Announcements => 'مدیریتِ اطلاعیه‌ها',
-            self::Messenger => 'دسترسیِ مدیریتی به پیام‌رسانِ گروه',
-            self::ServiceRequests => 'پیگیریِ درخواست‌ها',
-            self::Operations => 'مدیریتِ سرویس‌های دوره‌ای، نگهبانی و حوادث',
-            self::Documents => 'مدیریتِ صورت‌جلسات و قراردادها',
+            self::Polls => 'مدیریتِ نظرسنجی‌ها',
+            self::Incidents => 'مدیریتِ خسارات و حوادث',
+            self::Complaints => 'مدیریتِ شکایات',
+            self::Amenities => 'مدیریتِ رزروِ مشاعات',
+        };
+    }
+
+    /** قابلیتِ پلنی که این مجوز را معنادار می‌کند — مجوزِ کاری که پلن ندارد چیزی باز نمی‌کند */
+    public function feature(): Feature
+    {
+        return match ($this) {
+            self::PeriodicServices => Feature::PeriodicServices,
+            self::Guards => Feature::Guard,
+            self::Announcements => Feature::Announcements,
+            self::Polls => Feature::Polls,
+            self::Incidents => Feature::Incidents,
+            self::Complaints => Feature::Complaints,
+            self::Amenities => Feature::Amenities,
         };
     }
 

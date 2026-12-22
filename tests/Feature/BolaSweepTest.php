@@ -239,7 +239,8 @@ class BolaSweepTest extends TestCase
          * کنترلِ مثبتِ مهاجمانِ چندمجتمعی: هر کدام واقعاً در زمینه‌ای است که فرض شده، با نقشِ همان عضویت، و در
          * همان زمینه به دادهٔ خودش می‌رسد. بی این، «رد» شاید فقط از زمینه‌ی غلط یا ورودِ شکسته بود.
          */
-        $this->as($dualInA)->getJson('/api/v1/units')->assertOk()
+        // `managers` برای هر مدیرِ همان مجتمع باز است؛ ساکنین از ۱۶/۱ فقط با مدیرِ اصلی (و `dualInA` مدیرِ فرعیِ الف است)
+        $this->as($dualInA)->getJson('/api/v1/managers')->assertOk()
             ->assertHeader('X-Sakena-Context', $this->a->id.':complex_admin');
         $this->as($dualInB)->getJson('/api/v1/my-bills')->assertOk()
             ->assertHeader('X-Sakena-Context', $this->b->id.':owner');

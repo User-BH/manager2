@@ -132,7 +132,8 @@ class AuthorizationChainTest extends TestCase
         $this->as($mina)->getJson('/api/v1/units')->assertForbidden();
         $this->as($mina)->getJson('/api/v1/residents')->assertForbidden();
 
-        // زمینه‌ی الف: مدیر — و فقط واحدهای الف
+        // زمینه‌ی الف: مدیرِ اصلی — و فقط واحدهای الف (ساکنین از ۱۶/۱ فقط با مدیرِ اصلی است)
+        $this->makePrimary($mina, $this->a->id);
         $this->switchTo($mina, $this->a->id)->assertOk();
         $this->assertSame(UserRole::ComplexAdmin, User::withoutGlobalScopes()->find($mina->id)->role);
         $units = $this->as($mina)->getJson('/api/v1/units')->assertOk()->json('data');
@@ -311,7 +312,7 @@ class AuthorizationChainTest extends TestCase
         $roles = ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $mina->id)->pluck('role', 'complex_id');
         $this->assertSame([UserRole::ComplexAdmin, UserRole::Tenant], [$roles[$this->a->id], $roles[$this->b->id]]);
         $this->assertSame(UserRole::ComplexAdmin, User::withoutGlobalScopes()->find($mina->id)->role, 'نقشِ زمینه‌ی الف عوض شد.');
-        $this->as($mina)->getJson('/api/v1/units')->assertOk();
+        $this->as($mina)->getJson('/api/v1/managers')->assertOk()->assertHeader('X-Sakena-Context', $this->a->id.':complex_admin');
     }
 
     /** مدیرِ الف در ب مدیر نیست: مدیرِ ب نمی‌تواند او را «مدیر» حساب کند. */
@@ -351,5 +352,14 @@ class AuthorizationChainTest extends TestCase
 
         $this->expectException(DomainException::class);
         app(Membership::class)->invite($this->a, $this->ali->phone, UserRole::Tenant, $this->unitA, $this->managerA);
+    }
+
+    /** مدیرِ اصلیِ این مجتمع را عوض می‌کند (کلیدِ یکتای `primary_key` یک اصلی می‌خواهد) */
+    private function makePrimary(User $user, int $complexId): void
+    {
+        DB::table('complex_memberships')->where('complex_id', $complexId)->where('is_primary', true)
+            ->update(['is_primary' => false, 'primary_key' => null]);
+        DB::table('complex_memberships')->where('complex_id', $complexId)->where('user_id', $user->id)->whereNull('ended_at')
+            ->update(['is_primary' => true, 'primary_key' => (string) $complexId, 'permissions' => null]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ManagerPermission;
 use App\Enums\ReportStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RespondOperationReportRequest;
@@ -29,7 +30,7 @@ class OperationReportController extends Controller
     public function index(Request $request): JsonResponse
     {
         $complex = $this->requireComplex();
-        $manage = $this->desk->canManage($complex, $request->user());
+        $manage = $this->desk->canManage($complex, $request->user(), ManagerPermission::PeriodicServices, ManagerPermission::Guards);
 
         $page = OperationReport::query()->where('complex_id', $complex->id)
             ->when(! $manage, fn ($q) => $q->where('user_id', $request->user()->id))
@@ -83,7 +84,7 @@ class OperationReportController extends Controller
         });
         $report = $file ? Uploads::keepIf($file, 'operations/'.$complex->id, $write) : $write(null);
 
-        $this->desk->notify($this->desk->managers($complex), new OperationNotification($complex->id, 'report', 'گزارشِ مشکلِ تازه: '.$report->topic, $report->subject_type === OperationReport::SERVICE ? '/services' : '/guards'));
+        $this->desk->notify($this->desk->managers($complex, $report->subject_type === OperationReport::SERVICE ? ManagerPermission::PeriodicServices : ManagerPermission::Guards), new OperationNotification($complex->id, 'report', 'گزارشِ مشکلِ تازه: '.$report->topic, $report->subject_type === OperationReport::SERVICE ? '/services' : '/guards'));
 
         return response()->json(['message' => 'گزارش ثبت شد و برای مدیران رفت.', 'id' => $report->id], 201);
     }
@@ -106,7 +107,7 @@ class OperationReportController extends Controller
     public function attachment(Request $request, OperationReport $report): Response
     {
         $complex = $this->requireComplex();
-        abort_unless($report->attachment_path !== null && ($report->user_id === $request->user()->id || $this->desk->canManage($complex, $request->user())), 404);
+        abort_unless($report->attachment_path !== null && ($report->user_id === $request->user()->id || $this->desk->canManage($complex, $request->user(), ManagerPermission::PeriodicServices, ManagerPermission::Guards)), 404);
 
         return Uploads::serveAttachment((string) $report->attachment_path, 'image', $report->attachment_name);
     }
