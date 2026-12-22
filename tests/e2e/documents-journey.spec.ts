@@ -1,10 +1,11 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
 /**
- * اسنادِ مجتمع در مرورگرِ واقعی — ۱۴/۷ (سندِ مدیر ۲۱ و ۲۲، سندِ واحد ۷۸–۸۸).
+ * قراردادها در مرورگرِ واقعی — ۱۴/۷ (سندِ مدیر ۲۱ و ۲۲، سندِ واحد ۷۸–۸۸)؛ از ۱۶/۱ فقط مجتمعِ تجاری با پلنِ پیشرفته.
  *
- * قواعدِ دسترسی و نسخه در PHPUnit سنجیده می‌شوند (`ComplexDocumentsTest`)؛ این‌جا یک سفرِ کامل: مدیر صورت‌جلسه می‌سازد و منتشر می‌کند،
- * تأییدکننده با کدِ پیامکی تأیید می‌کند، نسخه‌ی تازه تأییدِ قبلی را نگه می‌دارد؛ مستأجر قراردادِ خصوصی می‌سازد، مالک می‌بیند و مدیر نه.
+ * قواعدِ دسترسی و نسخه در PHPUnit سنجیده می‌شوند (`ComplexDocumentsTest`)؛ این‌جا یک سفرِ کامل: مدیر قراردادِ محدود با فایل
+ * می‌سازد؛ مستأجر قراردادِ خصوصی می‌سازد، مالک می‌بیند و مدیر نه. صورت‌جلسات بازنشسته‌اند (ت-۱): «قراردادها» ِ کامل‌تر
+ * جایشان را می‌گیرد (فاز ۱۱) و مسیرشان ۴۰۳ است.
  *
  * پیش‌نیاز: `E2eSeeder::DOCUMENTS`. یک ورود برای هر نقش: کدِ ورود سقفِ نرخ دارد.
  */
@@ -49,56 +50,15 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
   return page
 }
 
-test('صورت‌جلسه با تأیید و نسخه، و قراردادِ خصوصی که مدیر نمی‌بیند', async ({
-  browser,
-}, testInfo) => {
+test('قراردادِ محدودِ مدیر، و قراردادِ خصوصی که مدیر نمی‌بیند', async ({ browser }, testInfo) => {
   test.setTimeout(180_000)
   const engine = `${testInfo.project.name} ${testInfo.retry + testInfo.repeatEachIndex * 10}`
-  const title = `جلسه ${engine}`
   const lease = `اجاره‌نامه ${engine}`
   const insurance = `بیمه ${engine}`
   const manager = await signedIn(browser, MANAGER)
 
-  // ── مدیر: پیش‌نویس و انتشار ──
-  await manager.goto('/minutes')
-  await manager.getByRole('button', { name: 'صورت‌جلسه‌ی تازه' }).click()
-  const form = manager.getByRole('dialog')
-  await form.getByLabel('عنوان').fill(title)
-  await form.getByLabel('متنِ صورت‌جلسه').fill('متنِ نخستِ جلسه')
-  await form.getByLabel('چه کسانی ببینند').selectOption('all')
-  await form.getByRole('checkbox', { name: 'اسناد مستأجر' }).check()
-  await form.getByRole('button', { name: 'ذخیره' }).click()
-  await expect(manager.getByRole('heading', { name: title })).toBeVisible()
-  await manager.getByRole('button', { name: 'انتشار' }).click()
-  await expect(manager.getByText('صورت‌جلسه منتشر شد')).toBeVisible()
-
-  // ── مستأجر: تأیید با کدِ پیامکی ──
-  const tenant = await signedIn(browser, TENANT)
-  await tenant.goto('/minutes')
-  await tenant.getByRole('link', { name: new RegExp(title) }).click()
-  await expect(tenant.getByRole('heading', { name: title })).toBeVisible()
-  await expect(tenant.getByText('تأییدِ داخلی، نه امضای الکترونیکیِ قانونی').first()).toBeVisible()
-  const coded = tenant.waitForResponse((r) => r.url().includes('/confirmation-code'))
-  await tenant.getByRole('button', { name: 'دریافتِ کدِ تأیید' }).click()
-  const { dev_code: code } = (await (await coded).json()) as { dev_code: string }
-  await tenant.getByLabel('کدِ پیامک‌شده').fill(code)
-  await tenant.getByRole('button', { name: 'ثبتِ تأیید' }).click()
-  await expect(tenant.getByRole('list', { name: 'تأییدها' })).toContainText('اسناد مستأجر')
-  await expect(tenant.getByRole('button', { name: 'دریافتِ کدِ تأیید' })).toHaveCount(0)
-
-  // ── مدیر: نسخه‌ی تازه؛ تأییدِ نسخه‌ی قبلی می‌ماند ──
-  await manager.reload()
-  await manager.getByRole('button', { name: 'ویرایش' }).click()
-  const edit = manager.getByRole('dialog')
-  await edit.getByLabel('متنِ صورت‌جلسه').fill('متنِ اصلاح‌شده')
-  await edit.getByLabel('دلیلِ تغییر').fill('اصلاحِ بندِ دوم')
-  await edit.getByRole('button', { name: 'ذخیره' }).click()
-  await expect(edit).toBeHidden()
-  await expect(manager.getByText('متنِ اصلاح‌شده')).toBeVisible()
-  await expect(manager.getByText('برای این نسخه تأییدی ثبت نشده است.')).toBeVisible()
-  await manager.getByLabel('نسخه', { exact: true }).selectOption('1')
-  await expect(manager.getByText('متنِ نخستِ جلسه')).toBeVisible()
-  await expect(manager.getByRole('list', { name: 'تأییدها' })).toContainText('اسناد مستأجر')
+  // ── صورت‌جلسات بازنشسته‌اند (۱۶/۱): نه در منو، نه در API ──
+  expect((await manager.request.get('/api/v1/meeting-minutes')).status()).toBe(403)
 
   // ── مدیر: قراردادِ محدود با فایل ──
   await manager.goto('/contracts')
@@ -112,6 +72,7 @@ test('صورت‌جلسه با تأیید و نسخه، و قراردادِ خص
   await expect(manager.getByRole('link', { name: 'contract.pdf' })).toBeVisible()
 
   // ── مستأجر: قراردادِ خصوصی با مالکِ همان واحد ──
+  const tenant = await signedIn(browser, TENANT)
   await tenant.goto('/contracts')
   await expect(tenant.getByRole('link', { name: new RegExp(insurance) })).toHaveCount(0)
   await tenant.getByRole('button', { name: 'قراردادِ مالک و مستأجر' }).click()

@@ -1360,14 +1360,12 @@ class PhaseRegressionMapTest extends TestCase
             '🔴 ۱۲/۴: پکیجِ فروخته‌شده غیرفعال می‌شود نه حذف' => [
                 'DataPreservationTest', 'test_a_plan_that_was_sold_is_deactivated_not_deleted', '۱۲',
             ],
-            '🔴 ۱۲/۴: مستأجرِ تازه درخواستِ خدماتِ ساکنِ قبلی را نمی‌بیند' => [
-                'MembershipLifecycleTest', 'test_the_next_tenant_does_not_see_the_previous_tenants_service_requests', '۱۲',
-            ],
-            '🔴 ۱۲/۴: ساکنِ جابه‌جاشده درخواستِ ساکنِ بعدی را نمی‌بیند' => [
-                'MembershipLifecycleTest', 'test_a_resident_who_moved_does_not_see_the_next_occupants_service_requests', '۱۲',
-            ],
-            '🔴 ۱۲/۴: درخواستِ تازه به واحدِ جاری' => [
-                'MembershipLifecycleTest', 'test_a_resident_who_moved_files_requests_for_the_current_unit', '۱۲',
+            /*
+             * ۱۲/۴ (درخواستِ خدماتِ ساکنِ قبلی/بعدی و درخواستِ تازه به واحدِ جاری): از ۱۶/۱ درخواست‌ها بازنشسته‌اند (ت-۱) و
+             * هیچ نقشی به آن نمی‌رسد — محافظِ این سه همان آزمونِ بازنشستگی است، چون موضوعشان دیگر وجود ندارد.
+             */
+            '🔴 ۱۲/۴: درخواستِ خدماتِ ساکنِ دیگر دیده نمی‌شود (بازنشسته از ۱۶/۱)' => [
+                'ServiceRequestTest', 'test_no_role_and_no_plan_reaches_service_requests_and_old_rows_stay', '۱۲',
             ],
             '🔴 ۱۲/۴: جاروی BOLA با مهاجمِ چندمجتمعی' => [
                 'BolaSweepTest', 'test_no_attacker_reaches_another_tenants_or_accounts_resources', '۱۲',

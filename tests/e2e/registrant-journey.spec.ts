@@ -87,6 +87,41 @@ async function acceptWithCode(page: Page) {
 test.describe.configure({ mode: 'serial' })
 
 test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
+  /*
+   * نام و نام خانوادگیِ جدا (مرحلهٔ ۹ · فاز ۳): حسابِ قبلی نامش با حدس شکسته نمی‌شود؛ خودش در پروفایل جدا می‌کند.
+   * از ۱۶/۱ تا آن موقع هیچ امکانی از داشبورد باز نیست (قفلِ «اطلاعاتِ شخصی»، فایلِ اجرایی ۵۳) — پس این سفر اول است.
+   */
+  test('حسابِ قبلی تا تکمیلِ نام قفل است و از همان پیام به پروفایل می‌رود', async ({
+    page,
+  }, testInfo) => {
+    await signIn(page, phoneFor(testInfo.project.name))
+    await page.goto('/dashboard')
+
+    const lock = page.getByRole('alert').filter({ hasText: 'ابتدا اطلاعاتِ شخصی را تکمیل کنید' })
+    await expect(lock).toBeVisible()
+    await expect(page.getByRole('region', { name: 'راهنما' })).toHaveCount(0)
+    await lock.getByRole('link', { name: 'تکمیلِ اطلاعاتِ شخصی' }).click()
+    await expect(page).toHaveURL(/\/profile$/)
+
+    await page.getByRole('button', { name: 'ویرایش پروفایل' }).click()
+    await expect(
+      page.getByRole('status').filter({ hasText: 'ثبت‌نام‌کننده‌ی سرتاسری' }),
+    ).toBeVisible()
+    await page.getByLabel('نام', { exact: true }).fill('ثبت‌نام‌کننده')
+    await page.getByLabel('نام خانوادگی').fill('سرتاسری')
+    const saved = page.waitForResponse(
+      (r) => new URL(r.url()).pathname.endsWith('/profile') && r.request().method() === 'PUT',
+    )
+    await page.getByRole('button', { name: /ذخیره تغییرات/ }).click()
+    expect((await saved).status()).toBe(200)
+
+    await page.goto('/dashboard')
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'ثبت‌نام‌کننده سرتاسری، خوش آمدید' }),
+    ).toBeVisible()
+    await expect(lock).toHaveCount(0)
+  })
+
   test('داشبوردِ جدای خودش را می‌گیرد، نه پوسته‌ی ساکن', async ({ page }, testInfo) => {
     const phone = phoneFor(testInfo.project.name)
 
@@ -173,39 +208,6 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
       expect(overflow, `${width}px: سرریزِ افقی`).toBeLessThanOrEqual(0)
     }
     await page.setViewportSize({ width: 1280, height: 800 })
-  })
-
-  /*
-   * نام و نام خانوادگیِ جدا (مرحلهٔ ۹ · فاز ۳): حسابِ قبلی نامش با حدس شکسته
-   * نمی‌شود؛ فقط درخواستِ تکمیل می‌بیند و خودش در پروفایل جدا می‌کند.
-   */
-  test('حسابِ قبلی نامش را خودش جدا می‌کند و درخواستِ تکمیل می‌رود', async ({ page }, testInfo) => {
-    await signIn(page, phoneFor(testInfo.project.name))
-    await page.goto('/dashboard')
-
-    const prompt = page.getByText('نام و نام خانوادگی‌تان را جدا ثبت کنید.')
-    await expect(prompt).toBeVisible()
-    await expect(page.getByRole('region', { name: 'راهنما' })).toBeVisible()
-    await prompt.click()
-    await expect(page).toHaveURL(/\/profile$/)
-
-    await page.getByRole('button', { name: 'ویرایش پروفایل' }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: 'ثبت‌نام‌کننده‌ی سرتاسری' }),
-    ).toBeVisible()
-    await page.getByLabel('نام', { exact: true }).fill('ثبت‌نام‌کننده')
-    await page.getByLabel('نام خانوادگی').fill('سرتاسری')
-    const saved = page.waitForResponse(
-      (r) => new URL(r.url()).pathname.endsWith('/profile') && r.request().method() === 'PUT',
-    )
-    await page.getByRole('button', { name: /ذخیره تغییرات/ }).click()
-    expect((await saved).status()).toBe(200)
-
-    await page.goto('/dashboard')
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'ثبت‌نام‌کننده سرتاسری، خوش آمدید' }),
-    ).toBeVisible()
-    await expect(prompt).toHaveCount(0)
   })
 
   test('مدیر او را به واحد اضافه می‌کند؛ با پذیرش، داشبوردِ واحد باز می‌شود', async ({

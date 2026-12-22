@@ -319,27 +319,27 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         ->name('messenger.poll.close');
 
     /*
-     * درخواست‌های ساکنین (R25).
-     *
-     * برای هر سه نقش یک مسیر است و دامنه‌ی دید را `visibleTo` تعیین می‌کند:
-     * ساکن پرونده‌ی واحدِ خودش، مسئول آنچه به او واگذار شده، مدیر همه.
+     * درخواست‌های ساکنین (R25) — بازنشسته از ۱۶/۱ (ت-۱: «درخواست‌ها» جایش را به «دعوت» داد). همه‌ی مسیرها با کلیدِ
+     * بازنشسته‌ی `service_requests` ۴۰۳ می‌دهند؛ داده در پایگاه می‌ماند و کد در فاز ۱۰ برداشته می‌شود.
      */
-    Route::get('service-requests', [ServiceRequestController::class, 'index'])
-        ->name('service-requests.index');
-    Route::post('service-requests', [ServiceRequestController::class, 'store'])
-        ->middleware('throttle:service-requests')->name('service-requests.store');
-    Route::get('service-requests/{serviceRequest}', [ServiceRequestController::class, 'show'])
-        ->name('service-requests.show');
-    Route::get('service-requests/{serviceRequest}/attachment', [ServiceRequestController::class, 'attachment'])
-        ->name('service-requests.attachment');
-    Route::patch('service-requests/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
-        ->name('service-requests.status');
-    Route::patch('service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
-        ->middleware('manager:primary')->name('service-requests.assign');
-    Route::patch('service-requests/{serviceRequest}/priority', [ServiceRequestController::class, 'setPriority'])
-        ->middleware('manager:primary')->name('service-requests.priority');
-    Route::post('service-requests/{serviceRequest}/comments', [ServiceRequestController::class, 'comment'])
-        ->middleware('throttle:service-requests')->name('service-requests.comment');
+    Route::middleware('entitled:service_requests')->group(function () {
+        Route::get('service-requests', [ServiceRequestController::class, 'index'])
+            ->name('service-requests.index');
+        Route::post('service-requests', [ServiceRequestController::class, 'store'])
+            ->middleware('throttle:service-requests')->name('service-requests.store');
+        Route::get('service-requests/{serviceRequest}', [ServiceRequestController::class, 'show'])
+            ->name('service-requests.show');
+        Route::get('service-requests/{serviceRequest}/attachment', [ServiceRequestController::class, 'attachment'])
+            ->name('service-requests.attachment');
+        Route::patch('service-requests/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
+            ->name('service-requests.status');
+        Route::patch('service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
+            ->middleware('manager:primary')->name('service-requests.assign');
+        Route::patch('service-requests/{serviceRequest}/priority', [ServiceRequestController::class, 'setPriority'])
+            ->middleware('manager:primary')->name('service-requests.priority');
+        Route::post('service-requests/{serviceRequest}/comments', [ServiceRequestController::class, 'comment'])
+            ->middleware('throttle:service-requests')->name('service-requests.comment');
+    });
 
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
     Route::get('announcements/units', [AnnouncementController::class, 'units'])->middleware('manager:announcements')->name('announcements.units');
@@ -592,13 +592,15 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::get('community-calendar', [CommunityCalendarController::class, 'index'])->name('community-calendar.index');
 
     /*
-     * ۱۴/۷: اسنادِ مجتمع برای هر عضو — آنچه هر کس می‌بیند در خودِ کوئریِ `DocumentDesk` است و هر دانلود از همان می‌گذرد. دیدن با پایانِ
-     * پلن هم باز می‌ماند؛ نوشتن `entitled` است.
+     * ۱۴/۷: اسنادِ مجتمع برای هر عضو — آنچه هر کس می‌بیند در خودِ کوئریِ `DocumentDesk` است و هر دانلود از همان می‌گذرد.
+     * صورت‌جلسات از ۱۶/۱ بازنشسته‌اند (ت-۱؛ «قراردادها» ِ فاز ۱۱ جایشان را می‌گیرد): دیدن هم با کلیدِ بازنشسته ۴۰۳ است.
      */
-    Route::get('meeting-minutes', [MeetingMinuteController::class, 'index'])->name('meeting-minutes.index');
-    Route::get('meeting-minutes/{minute}', [MeetingMinuteController::class, 'show'])->whereNumber('minute')->name('meeting-minutes.show');
-    Route::get('meeting-minutes/{minute}/versions/{number}/file', [MeetingMinuteController::class, 'versionFile'])->whereNumber(['minute', 'number'])->name('meeting-minutes.versions.file');
-    Route::get('meeting-minutes/{minute}/attachments/{attachment}', [MeetingMinuteController::class, 'attachment'])->whereNumber(['minute', 'attachment'])->name('meeting-minutes.attachments.show');
+    Route::middleware('entitled:meeting_minutes')->group(function () {
+        Route::get('meeting-minutes', [MeetingMinuteController::class, 'index'])->name('meeting-minutes.index');
+        Route::get('meeting-minutes/{minute}', [MeetingMinuteController::class, 'show'])->whereNumber('minute')->name('meeting-minutes.show');
+        Route::get('meeting-minutes/{minute}/versions/{number}/file', [MeetingMinuteController::class, 'versionFile'])->whereNumber(['minute', 'number'])->name('meeting-minutes.versions.file');
+        Route::get('meeting-minutes/{minute}/attachments/{attachment}', [MeetingMinuteController::class, 'attachment'])->whereNumber(['minute', 'attachment'])->name('meeting-minutes.attachments.show');
+    });
     Route::post('meeting-minutes/{minute}/confirmation-code', [MeetingMinuteController::class, 'confirmationCode'])
         ->whereNumber('minute')->middleware(['entitled:meeting_minutes', 'throttle:otp-request'])->name('meeting-minutes.confirmation-code');
     Route::post('meeting-minutes/{minute}/confirm', [MeetingMinuteController::class, 'confirm'])

@@ -42,12 +42,13 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
   return page
 }
 
-test('مدیر شانزده کارت می‌بیند و کارت به همان صفحه می‌برد', async ({ browser }) => {
+test('مدیرِ مسکونی سیزده کارت می‌بیند و کارت به همان صفحه می‌برد', async ({ browser }) => {
   const page = await signedIn(browser, MANAGER)
   await page.goto('/dashboard')
 
   const overview = page.getByRole('region', { name: 'نمای کلی' })
-  await expect(overview.getByRole('article')).toHaveCount(16)
+  // ۱۶/۱: صندوق بازنشسته و هزینه/درآمد مالِ تجاری است — مسکونی سیزده کارت (`DashboardOverviewTest`)
+  await expect(overview.getByRole('article')).toHaveCount(13)
   await expect(overview.getByRole('heading', { name: 'بررسی پرداخت‌ها' })).toBeVisible()
   await expect(overview.getByText('سهمیه‌ی پیامک')).toBeVisible()
 
@@ -57,7 +58,7 @@ test('مدیر شانزده کارت می‌بیند و کارت به همان �
   await page.context().close()
 })
 
-test('واحد: منوی چهارگروهی، کارت‌های بی کیف، اطلاعات واحد و خروجی', async ({ browser }) => {
+test('واحد: منوی شش‌بخشیِ سند، کارت‌های بی کیف، اطلاعات واحد و بکاپ', async ({ browser }) => {
   const page = await signedIn(browser, TENANT)
   await page.goto('/dashboard')
 
@@ -69,9 +70,10 @@ test('واحد: منوی چهارگروهی، کارت‌های بی کیف، ا
   await expect(overview.getByText(/کیف/)).toHaveCount(0)
 
   const menu = page.getByRole('navigation').first()
-  await expect(menu.getByRole('link', { name: 'خروجی اطلاعات واحد' })).toBeVisible()
+  // منوی سندِ «مسکونی - واحد» (۱۶/۱، `DashboardMenu`)
+  await expect(menu.getByRole('link', { name: 'بکاپ واحد' })).toBeVisible()
   await expect(menu.getByRole('link', { name: 'اطلاعات واحد', exact: true })).toBeVisible()
-  for (const title of ['نمای کلی', 'مدیریت', 'عمومی', 'تنظیمات']) {
+  for (const title of ['نمای کلی', 'مشخصات', 'مالی', 'مدیریت', 'عمومی', 'تنظیمات']) {
     await expect(menu.getByText(title, { exact: true })).toBeVisible()
   }
 

@@ -179,8 +179,9 @@ class E2eSeeder extends Seeder
         );
 
         // ۱۴/۱: تقویمِ حسابِ «تقویمی» در هر دو مجتمع — قابلیتِ پلنِ حرفه‌ای
-        $this->ready($second, professional: true);
-        $this->ready($aftab, professional: true);
+        // ۱۶/۱: تقویم و دستیار مالِ پلنِ پیشرفته‌اند — مجتمعِ دوم پیشرفته (سفرِ تقویم)، آفتاب حرفه‌ای (بی دستیار و تقویم)
+        $this->ready($second, PlanTier::Advanced);
+        $this->ready($aftab, PlanTier::Professional);
 
         foreach (['چندمجتمعی' => self::MULTI, 'دودستگاهی' => self::TWO_DEVICES, 'انتخاب‌کننده' => self::CHOOSERS, 'تقویمی' => self::CALENDAR] as $firstName => $phones) {
             foreach ($phones as $i => $phone) {
@@ -201,9 +202,10 @@ class E2eSeeder extends Seeder
     /** مجتمعِ اسناد (۱۴/۷): هر بار حساب‌ها و واحدها از نو؛ سندها نام‌های یکتا دارند و می‌مانند */
     private function documentsComplex(): void
     {
+        // ۱۶/۱: قراردادها فقط برای مجتمعِ تجاری با پلنِ پیشرفته (ماتریسِ «اولیه»)
         $complex = Complex::firstOrCreate(['slug' => 'e2e-documents'], [
             'name' => 'مجتمع اسناد سرتاسری',
-            'type' => ComplexType::Residential,
+            'type' => ComplexType::Commercial,
             'address' => 'نشانیِ آزمونِ سرتاسری',
             'payment_gateway' => 'none',
         ]);
@@ -215,6 +217,8 @@ class E2eSeeder extends Seeder
                 'months' => 12, 'starts_at' => now()->subDay(), 'ends_at' => now()->addYear(), 'paid_at' => now()],
         );
 
+        // پایگاهِ آزمونِ پیشین مسکونی ساخته بودش
+        $complex->forceFill(['type' => ComplexType::Commercial])->save();
         $unit = Unit::withoutGlobalScopes()->firstOrCreate(['complex_id' => $complex->id, 'unit_number' => '71'], ['floor' => 1, 'area' => 100]);
         $neighborUnit = Unit::withoutGlobalScopes()->firstOrCreate(['complex_id' => $complex->id, 'unit_number' => '72'], ['floor' => 1, 'area' => 100]);
         $this->ready($complex);
@@ -273,18 +277,18 @@ class E2eSeeder extends Seeder
      * ۱۴/۱: مجتمعِ آزمونِ سرتاسری اطلاعاتِ لازمِ کامل دارد (د-۵؛ وگرنه قبض، دعوت، QR و داشبوردِ واحد قفل‌اند) و، اگر خواسته
      * شود، اشتراکِ فعالِ حرفه‌ای (تقویم و مدیرِ فرعی). سفرِ «مدیرِ تازه» خودش از رابط تکمیل می‌کند و این‌جا نمی‌آید.
      */
-    private function ready(Complex $complex, bool $professional = false): void
+    private function ready(Complex $complex, ?PlanTier $tier = null): void
     {
         $complex->forceFill(['province' => 'تهران', 'city' => 'تهران'])->save();
         Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('rooms_count')
             ->update(['unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1]);
 
-        if (! $professional) {
+        if ($tier === null) {
             return;
         }
 
-        $plan = Plan::where('tier', PlanTier::Professional->value)->where('is_active', true)->orderBy('id')->first()
-            ?? throw new RuntimeException('پلنِ حرفه‌ای نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.');
+        $plan = Plan::where('tier', $tier->value)->where('is_active', true)->orderBy('id')->first()
+            ?? throw new RuntimeException("پلنِ {$tier->value} نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.");
         Subscription::withoutGlobalScopes()->updateOrCreate(
             ['complex_id' => $complex->id, 'review_note' => 'اشتراکِ آزمونِ سرتاسری'],
             ['plan' => SubscriptionPlan::Pro->value, 'plan_id' => $plan->id, 'status' => 'active', 'method' => 'manual', 'amount' => 0,

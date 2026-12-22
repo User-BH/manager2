@@ -295,7 +295,7 @@ class ResponseShapeTest extends TestCase
 
             /* ── افزودهٔ مرحلهٔ ۵، فاز ۱ (S4-29) ─────────────────────────── */
             // 🔴 مالی — شکستنِ بی‌صدای شکلش یعنی موجودی اشتباه نشان داده شود
-            '/api/v1/service-requests',
+            // (`/api/v1/service-requests` تا ۱۶/۱ این‌جا بود؛ بازنشسته شد — ت-۱)
             '/api/v1/announcements',
             '/api/v1/messenger',
             // فرمِ تنظیماتِ مجتمع مستقیم از این ساخته می‌شود

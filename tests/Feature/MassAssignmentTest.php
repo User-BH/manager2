@@ -3,22 +3,25 @@
 namespace Tests\Feature;
 
 use App\Enums\BillStatus;
+use App\Enums\IncidentCategory;
+use App\Enums\IncidentStatus;
 use App\Enums\OccupancyStatus;
-use App\Enums\ServiceRequestStatus;
+use App\Enums\PlanTier;
 use App\Enums\UserRole;
 use App\Http\Requests\StoreResidentRequest;
 use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\ComplexInvitation;
 use App\Models\Expense;
+use App\Models\Incident;
 use App\Models\Message;
 use App\Models\Payment;
-use App\Models\ServiceRequest;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -271,34 +274,31 @@ class MassAssignmentTest extends TestCase
     // ─────────────────────────────────────────────────────────────────────
 
     /**
-     * ⚠️ `user_id` تعیین می‌کند درخواست به نامِ **چه کسی** ثبت شود.
+     * گزارشِ حادثه به نامِ گزارش‌دهنده‌ی واقعی، در مجتمعِ خودش و با وضعیتِ آغازین ثبت می‌شود.
      *
-     * و `status` گردشِ کار را می‌پراند: درخواستی که مستقیم `closed` ثبت
-     * شود، هرگز به صندوقِ مدیر نمی‌رسد.
+     * `reporter_id` اگر از بدنه پذیرفته شود ساکن به نامِ مدیر گزارش می‌دهد؛ `complex_id` گزارش را در مجتمعِ دیگری
+     * می‌نشاند؛ `status` گردشِ رسیدگی را می‌پراند. (تا ۱۶/۱ همین را درخواست‌های ساکنین می‌سنجید؛ آن‌ها بازنشسته‌اند.)
      */
     public function test_a_resident_cannot_forge_the_author_or_the_status(): void
     {
-        $this->as($this->resident, 'POST', '/api/service-requests', [
-            'title' => 'درخواستِ جعلی',
-            'description' => 'متنِ درخواست برای سنجش.',
-            'category' => 'facilities',
-            'user_id' => $this->manager->id,
-            'status' => ServiceRequestStatus::Closed->value,
+        TestPlans::subscribe($this->complex, PlanTier::Professional);
+
+        $this->as($this->resident, 'POST', '/api/v1/incidents', [
+            'title' => 'حادثه‌ی جعلی',
+            'description' => 'متنِ گزارش برای سنجش.',
+            'category' => IncidentCategory::Water->value,
+            'occurred_on' => now()->toDateString(),
+            'reporter_id' => $this->manager->id,
+            'status' => IncidentStatus::Resolved->value,
             'complex_id' => $this->other->id,
-            'assigned_to' => $this->manager->id,
         ])->assertSuccessful();
 
-        $request = ServiceRequest::withoutGlobalScopes()->where('title', 'درخواستِ جعلی')->first();
+        $incident = Incident::withoutGlobalScopes()->where('title', 'حادثه‌ی جعلی')->first();
 
-        $this->assertNotNull($request, 'درخواست اصلاً ساخته نشد؛ تست پوچ است.');
-        $this->assertSame($this->resident->id, $request->user_id, 'نویسنده جعل شد.');
-        $this->assertSame($this->complex->id, $request->complex_id, 'درخواست در مجتمعِ دیگری نشست.');
-        $this->assertSame(
-            ServiceRequestStatus::New,
-            $request->status,
-            'وضعیتِ اولیه از بدنه‌ی درخواست تعیین شد و گردشِ کار پریده شد.',
-        );
-        $this->assertNull($request->assigned_to, 'مسئولِ رسیدگی از بدنه‌ی درخواست تعیین شد.');
+        $this->assertNotNull($incident, 'گزارش اصلاً ساخته نشد؛ تست پوچ است.');
+        $this->assertSame($this->resident->id, $incident->reporter_id, 'گزارش‌دهنده جعل شد.');
+        $this->assertSame($this->complex->id, $incident->complex_id, 'گزارش در مجتمعِ دیگری نشست.');
+        $this->assertSame(IncidentStatus::Registered, $incident->status, 'وضعیتِ آغازین از بدنه‌ی درخواست تعیین شد.');
     }
 
     /** پیام هم باید به نامِ فرستنده‌ی واقعی ثبت شود، و مخفی‌نشده. */

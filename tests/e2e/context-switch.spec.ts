@@ -59,14 +59,23 @@ async function me(page: Page) {
   })
 }
 
-async function unitNumbers(page: Page): Promise<{ status: number; numbers: string[] }> {
+/**
+ * مدیرانِ مجتمعِ فعال — دادهٔ وابسته به زمینه که هر مدیرِ همان مجتمع (اصلی یا فرعی) می‌بیند و ساکن نه. از ۱۶/۱ «ساکنین»
+ * فقط با مدیرِ اصلی است و حساب‌های چندمجتمعیِ سرتاسری مدیرِ فرعیِ مجتمعِ دوم‌اند (یک مدیرِ اصلی؛ چند اصلی در فاز ۷).
+ */
+async function managerNames(page: Page): Promise<{ status: number; names: string[] }> {
   return page.evaluate(async () => {
-    const res = await fetch('/api/v1/units?per_page=100', {
+    const res = await fetch('/api/v1/managers', {
       credentials: 'include',
       headers: { Accept: 'application/json' },
     })
-    const json = (await res.json().catch(() => ({}))) as { data?: { unitNumber: string }[] }
-    return { status: res.status, numbers: (json.data ?? []).map((u) => u.unitNumber) }
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: { name: string; isSelf: boolean }[]
+    }
+    return {
+      status: res.status,
+      names: (json.data ?? []).filter((m) => m.isSelf).map((m) => m.name),
+    }
   })
 }
 
@@ -109,8 +118,8 @@ test.describe('تعویضِ مجتمع', () => {
 
     // آفتاب: مستأجر — مسیرِ مدیریت بسته، سرور هم رد می‌کند
     expect((await me(page)).role).toBe('tenant')
-    expect((await unitNumbers(page)).status).toBe(403)
-    await page.goto('/units')
+    expect((await managerNames(page)).status).toBe(403)
+    await page.goto('/managers')
     await expect(page).toHaveURL(/\/forbidden$/)
 
     // تبِ دوم از همین حساب، روی داشبورد
@@ -124,12 +133,12 @@ test.describe('تعویضِ مجتمع', () => {
 
     const managed = await me(page)
     expect([managed.role, managed.complex?.name]).toEqual(['complex_admin', SECOND])
-    const units = await unitNumbers(page)
-    expect(units.status).toBe(200)
-    expect(units.numbers).toEqual(['دوم-۱'])
-    await page.goto('/units')
-    await expect(page).toHaveURL(/\/units$/)
-    await expect(page.getByText('دوم-۱').first()).toBeVisible()
+    const managers = await managerNames(page)
+    expect(managers.status).toBe(200)
+    expect(managers.names, 'خودش در فهرستِ مدیرانِ مجتمعِ دوم').toHaveLength(1)
+    await page.goto('/managers')
+    await expect(page).toHaveURL(/\/managers$/)
+    await expect(page.getByText(managers.names[0]).first()).toBeVisible()
 
     // تبِ دوم خودش از نو بار شد و حالا مجتمعِ دوم را می‌بیند
     await otherReloaded
@@ -139,6 +148,6 @@ test.describe('تعویضِ مجتمع', () => {
     // برگشت به آفتاب: دوباره مستأجر، و دادهٔ مجتمعِ دوم دیگر در دسترس نیست
     await switchFromMenu(page, 'مجتمع مسکونی آفتاب')
     expect((await me(page)).role).toBe('tenant')
-    expect((await unitNumbers(page)).status).toBe(403)
+    expect((await managerNames(page)).status).toBe(403)
   })
 })

@@ -390,8 +390,9 @@ class AuthorizationAttackTest extends TestCase
         $this->attack($this->victim, 'GET', '/api/my-bills/'.$this->owned['bill']->id)
             ->assertOk();
 
+        // ۱۶/۱: درخواست‌ها بازنشسته‌اند — صاحبش هم ۴۰۳ می‌گیرد؛ «رد» ِ مهاجم روی آن مسیرها از کلیدِ بازنشسته است
         $this->attack($this->victim, 'GET', '/api/service-requests/'.$this->owned['request']->id)
-            ->assertOk();
+            ->assertForbidden();
     }
 
     // ─────────────────────────────────────────────────────────────────────

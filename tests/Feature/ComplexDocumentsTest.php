@@ -78,15 +78,16 @@ class ComplexDocumentsTest extends TestCase
     /* ── صورت‌جلسه ─────────────────────────────────────────────────────── */
 
     /**
-     * صورت‌جلسات بازنشسته‌اند (ت-۱: «صورت‌جلسات» ← «قراردادها»، فقط تجاری): نوشتن با هیچ پلن و نوعی باز نیست، ولی ردیف‌های
-     * پیشین پاک نمی‌شوند و خواندنشان همان مرزِ قبل را دارد. کدش در فاز ۱۱ (قراردادها) برداشته می‌شود.
+     * صورت‌جلسات بازنشسته‌اند (ت-۱: «صورت‌جلسات» ← «قراردادها»، فقط تجاری): نه نوشتن، نه دیدن — با هیچ پلن و نوعی. ردیف‌های
+     * پیشین پاک نمی‌شوند؛ کدش در فاز ۱۱ (قراردادها) برداشته می‌شود.
      */
-    public function test_meeting_minutes_are_retired_for_writing_and_keep_their_old_rows(): void
+    public function test_meeting_minutes_are_retired_and_keep_their_old_rows(): void
     {
         $this->as($this->primary)->postJson('/api/v1/meeting-minutes', $this->minuteBody())
             ->assertForbidden()->assertJsonPath('code', 'plan.feature_unavailable');
         $this->as($this->primary)->getJson('/api/v1/meeting-minutes/options')->assertForbidden();
-        $this->as($this->primary)->getJson('/api/v1/meeting-minutes')->assertOk();
+        $this->as($this->primary)->getJson('/api/v1/meeting-minutes')->assertForbidden();
+        $this->as($this->owner)->getJson('/api/v1/meeting-minutes')->assertForbidden();
     }
 
     /** ۱۶/۱: قراردادها کارِ مدیرِ اصلی است — مدیرِ فرعی با هر هفت مجوز هم نمی‌نویسد، ساکن هرگز */

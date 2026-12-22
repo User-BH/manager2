@@ -710,7 +710,6 @@ class BolaSweepTest extends TestCase
     {
         foreach ([
             [$resident, "/api/v1/my-bills/{$targets['bill']}"],
-            [$resident, "/api/v1/service-requests/{$targets['serviceRequest']}"],
             [$resident, "/api/v1/messenger/conversations/{$targets['conversation']}/messages"],
             [$manager, "/api/v1/units/{$targets['unit']}"],
             // ۱۴/۱۲: منابعِ مرحلهٔ ۱۴ هم واقعی‌اند، نه شناسه‌ی ساختگی که همیشه ۴۰۴ بدهد
@@ -721,11 +720,20 @@ class BolaSweepTest extends TestCase
             [$resident, "/api/v1/contracts/{$targets['contract']}"],
             [$resident, "/api/v1/contracts/{$targets['contract']}/versions/{$targets['number']}/file"],
             [$resident, "/api/v1/unit-exports/{$targets['export']}/download"],
-            [$manager, "/api/v1/meeting-minutes/{$targets['minute']}"],
-            [$manager, "/api/v1/meeting-minutes/{$targets['minute']}/attachments/{$targets['minuteFile']}"],
             [$manager, "/api/v1/services/{$targets['service']}/details"],
         ] as [$owner, $uri]) {
             $this->as($owner)->getJson($uri)->assertOk();
+        }
+
+        /*
+         * ۱۶/۱: درخواست‌ها و صورت‌جلسات بازنشسته‌اند (ت-۱) — صاحبِ خودِ رکورد هم ۴۰۳ می‌گیرد. جارو همچنان این مسیرها را
+         * برای مهاجم می‌سنجد؛ «رد» این‌جا از کلیدِ بازنشسته است، نه از مرزِ مستأجر، و آن مرز در مسیرهای بالا سنجیده شده.
+         */
+        foreach ([
+            [$resident, "/api/v1/service-requests/{$targets['serviceRequest']}"],
+            [$manager, "/api/v1/meeting-minutes/{$targets['minute']}"],
+        ] as [$owner, $uri]) {
+            $this->as($owner)->getJson($uri)->assertForbidden();
         }
     }
 

@@ -4,8 +4,10 @@ import { expect, test, type Page } from '@playwright/test'
  * تقویم و یادآور در مرورگرِ واقعی — مرحلهٔ ۱۳ · فاز ۷ (ایرادات ۱۰، بندهای ۶۷، ۷۰، ۷۷ تا ۸۰، ۸۸، ۹۶ و ۱۰۲).
  *
  * حسابِ `E2eSeeder::CALENDAR` مستأجرِ «آفتاب» و مدیرِ «مجتمع دوم سرتاسری» است (seeder یادآورهایش را پاک می‌کند).
- * سفر: آیکونِ همیشگیِ تقویم در نوار ← تقویمِ شمسی در محتوای اصلی ← روزی در ماهِ بعد ← فرم ← پیش‌نمایش ← ثبت ←
- * نشانگرِ روز و تاریخچه ← تعویض به مجتمعِ دوم: یادآورِ آفتاب نیست (بندِ ۱۰۲). و در ۳۷۵: بی سرریزِ افقی.
+ * از ۱۶/۱ تقویم مالِ پلنِ پیشرفته است: مجتمعِ دوم پیشرفته، آفتاب حرفه‌ای.
+ * سفر: تعویض به مجتمعِ دوم ← آیکونِ همیشگیِ تقویم در نوار ← تقویمِ شمسی در محتوای اصلی ← روزی در ماهِ بعد ← فرم ←
+ * پیش‌نمایش ← ثبت ← نشانگرِ روز و تاریخچه ← تعویض به آفتاب: یادآور نیست و پیشنهادِ پلنِ پیشرفته هست (بندِ ۱۰۲).
+ * و در ۳۷۵: بی سرریزِ افقی.
  *
  * پیش‌نیاز: `DemoSeeder`، `E2eSeeder`.
  */
@@ -87,6 +89,8 @@ test.describe('تقویم و یادآور', () => {
     const title = `یادآور سرتاسری ${testInfo.project.name}`
     await signIn(page, ACCOUNTS[testInfo.project.name] ?? ACCOUNTS.chromium)
     await enterAftab(page)
+    await switchTo(page, SECOND)
+    await page.goto('/dashboard')
 
     // بندِ ۶۷: آیکونِ همیشگی در نوار؛ تقویم در محتوای اصلی
     await page.getByRole('banner').getByRole('link', { name: 'تقویم' }).click()
@@ -111,11 +115,10 @@ test.describe('تقویم و یادآور', () => {
     await page.getByRole('link', { name: 'تاریخچه یادآورها' }).click()
     await expect(page.getByText(title)).toBeVisible()
 
-    // بندِ ۱۰۲: مجتمعِ دیگرِ همان حساب یادآورِ آفتاب را ندارد
-    await switchTo(page, SECOND)
-    await page.goto('/calendar/history')
-    await expect(page.getByRole('heading', { level: 1, name: 'تاریخچه یادآورها' })).toBeVisible()
-    await expect(page.getByText('هنوز یادآوری ندارید')).toBeVisible()
+    // بندِ ۱۰۲: مجتمعِ دیگرِ همان حساب یادآورِ مجتمعِ دوم را ندارد — و آفتاب (حرفه‌ای) تقویم را با پیشنهادِ ارتقا نشان می‌دهد
+    await switchTo(page, 'مجتمع مسکونی آفتاب')
+    await page.goto('/calendar')
+    await expect(page.getByText('از امکاناتِ پلنِ پیشرفته است').first()).toBeVisible()
     await expect(page.getByText(title)).toHaveCount(0)
   })
 
@@ -123,6 +126,7 @@ test.describe('تقویم و یادآور', () => {
     await page.setViewportSize({ width: 375, height: 812 })
     await signIn(page, ACCOUNTS[testInfo.project.name] ?? ACCOUNTS.chromium)
     await enterAftab(page)
+    await switchTo(page, SECOND)
     await page.goto('/calendar')
     await expect(page.getByRole('grid')).toBeVisible()
 
