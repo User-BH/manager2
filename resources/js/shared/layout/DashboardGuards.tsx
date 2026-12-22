@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ClipboardList, Sparkles } from 'lucide-react'
+import { Lock, Sparkles } from 'lucide-react'
 import { useAuthStore } from '@/shared/stores/authStore'
 
 /*
- * نگهبان‌های رابطِ داشبورد (مرحلهٔ ۱۴/۱): قابلیتِ پلن (`useEntitlement`، `UpgradeNotice`) و قفلِ واحدِ ناقص
- * (`UnitCompletionGate`). در یک ماژول کنارِ پوسته‌ی داشبورد، تا در چانکِ همان پوسته بنشینند — نه دو فایلِ ریزِ جدا
+ * نگهبان‌های رابطِ داشبورد (مرحلهٔ ۱۴/۱): قابلیتِ پلن (`useEntitlement`، `UpgradeNotice`) و قفلِ داشبورد
+ * (`DashboardLockGate`، ۱۶/۱). در یک ماژول کنارِ پوسته‌ی داشبورد، تا در چانکِ همان پوسته بنشینند — نه دو فایلِ ریزِ جدا
  * (`tests/js/bundleBudget.test.ts`)، و نه در چانکِ مشترکِ صفحه‌های عمومی که این‌ها را لازم ندارند.
  */
 
@@ -105,50 +105,52 @@ export function UpgradeNotice({ feature, label, canUpgrade = false }: UpgradeNot
 }
 
 /**
- * قفلِ واحدِ ناقص در رابط (مرحلهٔ ۱۴/۱؛ تصمیمِ د-۵؛ سندِ واحد ۱۵): «ابتدا اطلاعاتِ واحد را تکمیل کنید» و پیوند به همان
- * فرم. مرزِ واقعی سرور است (`EnsureUnitComplete`، ۴۲۳)؛ این‌جا فقط نمی‌گذارد کاربر به صفحه‌ای برود که هر درخواستش رد
- * می‌شود. استثناها همان ۱۵.۱: نمای کلی، خودِ فرم، پروفایل و امنیت، اعلان‌ها و پشتیبانی.
+ * قفلِ داشبورد در رابط (مرحلهٔ ۱۶ · فاز ۱؛ `App\Services\Dashboard\DashboardLock`): فقط نخستینِ ترتیبِ «شخصی ← انقضا ←
+ * اطلاعاتِ مجتمع/واحد ← ظرفیت». عنوان، پیام، نشانی‌های باز و دکمه همه از `/me.lock` است — این‌جا هیچ قاعده‌ای تکرار
+ * نمی‌شود. مرزِ واقعی سرور است (`dashboard-lock`، ۴۲۳)؛ این‌جا صفحه‌ی بسته بلورین می‌ماند و درخواستی نمی‌فرستد.
  */
-const OPEN = [
-  /^\/dashboard$/,
-  /^\/units\/\d+\/information$/,
-  /^\/profile/,
-  /^\/notifications/,
-  /^\/support/,
-  // تیکتِ پشتیبانی (۱۴/۴؛ سندِ واحد ۲۶۳: «ارسالِ تیکت در صورتِ مشکل در تکمیلِ اطلاعات»)
-  /^\/tickets/,
-]
-
-export function UnitCompletionGate({ children }: { children: ReactNode }) {
+export function DashboardLockGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  const completion = useAuthStore((state) => state.user?.completion)
+  const lock = useAuthStore((state) => state.user?.lock)
 
-  if (!completion?.unitId || OPEN.some((pattern) => pattern.test(pathname))) return <>{children}</>
+  if (!lock || lock.openPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`)))
+    return <>{children}</>
 
   return (
-    <div
-      role="alert"
-      className="mx-auto mt-6 flex max-w-xl flex-col items-start gap-3 rounded-2xl border p-6 text-[13.5px] leading-7"
-      style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
-    >
-      <h1
-        className="flex items-center gap-2 text-lg font-extrabold"
-        style={{ color: 'var(--text-primary)' }}
+    <div className="relative min-h-80">
+      <div aria-hidden className="grid gap-4 opacity-60 blur-sm sm:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div
+            key={i}
+            className="h-28 rounded-2xl"
+            style={{ backgroundColor: 'var(--surface-sunken)' }}
+          />
+        ))}
+      </div>
+      <div
+        role="alert"
+        data-lock={lock.code}
+        className="absolute inset-x-0 top-6 mx-auto flex max-w-xl flex-col items-start gap-3 rounded-2xl border p-6 text-[13.5px] leading-7 shadow-lg"
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
       >
-        <ClipboardList size={19} />
-        ابتدا اطلاعات واحد را تکمیل کنید
-      </h1>
-      <p style={{ color: 'var(--text-secondary)' }}>
-        تا تکمیلِ اطلاعاتِ لازمِ واحد، فقط نمای کلی، پروفایل، اعلان‌ها و پشتیبانی در دسترس است.
-        {completion.missing.length > 0 && <> مانده: {completion.missing.join('، ')}.</>}
-      </p>
-      <Link
-        to={`/units/${completion.unitId}/information`}
-        className="rounded-xl px-4 py-2.5 font-bold text-white"
-        style={{ backgroundColor: 'var(--color-brand-500)' }}
-      >
-        تکمیلِ اطلاعاتِ واحد
-      </Link>
+        <h1
+          className="flex items-center gap-2 text-lg font-extrabold"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          <Lock size={19} />
+          {lock.title}
+        </h1>
+        <p style={{ color: 'var(--text-secondary)' }}>{lock.message}</p>
+        {lock.action && (
+          <Link
+            to={lock.action.path}
+            className="rounded-xl px-4 py-2.5 font-bold text-white"
+            style={{ backgroundColor: 'var(--color-brand-500)' }}
+          >
+            {lock.action.label}
+          </Link>
+        )}
+      </div>
     </div>
   )
 }

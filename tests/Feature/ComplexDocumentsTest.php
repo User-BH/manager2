@@ -247,18 +247,22 @@ class ComplexDocumentsTest extends TestCase
 
     /* ── پلن و مرزِ مجتمع ──────────────────────────────────────────────── */
 
-    public function test_a_lapsed_plan_keeps_reading_and_closes_writing_and_notices(): void
+    /** ۱۶/۱ (فایلِ اجرایی): «اگر پلنی منقضی شود، امکانات آن غیرقابلِ استفاده شوند، اما اطلاعات و تاریخچه حذف نشوند» */
+    public function test_a_lapsed_plan_closes_the_feature_keeps_the_data_and_sends_no_notice(): void
     {
         $contract = $this->contract(['visibility' => 'full', 'file' => $this->pdf(), 'alert_days' => 30, 'ends_on' => ServiceSchedule::today()->addDays(5)->toDateString()]);
 
         DB::table('subscriptions')->where('complex_id', $this->complex->id)->update(['ends_at' => now()->subDay(), 'status' => 'expired']);
 
-        // داده می‌ماند (اولیه ۷.۹)
-        $this->as($this->neighbor)->get("/api/v1/contracts/{$contract}/versions/1/file")->assertOk();
+        // امکان بسته است — خواندن و نوشتن، برای مدیر و ساکن
+        $this->as($this->neighbor)->get("/api/v1/contracts/{$contract}/versions/1/file", ['Accept' => 'application/json'])
+            ->assertStatus(423)->assertJsonPath('code', 'subscription.expired');
+        $this->as($this->primary)->postJson('/api/v1/contracts', $this->contractBody())->assertStatus(423);
+        $this->as($this->owner)->post('/api/v1/contracts/private', $this->privateBody(), ['Accept' => 'application/json'])->assertStatus(423);
 
-        // نوشتن ۴۰۲
-        $this->as($this->primary)->postJson('/api/v1/contracts', $this->contractBody())->assertStatus(402)->assertJsonPath('feature', 'contracts');
-        $this->as($this->owner)->post('/api/v1/contracts/private', $this->privateBody(), ['Accept' => 'application/json'])->assertStatus(402);
+        // داده و تاریخچه می‌ماند (اولیه ۷.۹)
+        $this->assertDatabaseHas('contracts', ['id' => $contract]);
+        $this->assertSame(1, DB::table('contract_versions')->where('contract_id', $contract)->count());
 
         Notification::fake();
         Artisan::call('contracts:notify-ending');

@@ -665,6 +665,7 @@ class AuthorizationAttackTest extends TestCase
         'app/Http/Middleware/EnsureEntitled.php' => [1, 'پلنِ مجتمعِ فعالِ همین نشست وقتی `SetCurrentComplex` هنوز آن را نگذاشته (۱۴/۱)؛ فقط خواندنِ خودِ مجتمع'],
         // قفلِ مجتمعِ ناقص (۱۴/۱، د-۵): خودِ مجتمعِ همین نشست وقتی `SetCurrentComplex` آن را نگذاشته
         'app/Http/Middleware/EnsureComplexComplete.php' => [1, 'فقط خواندنِ خودِ مجتمعِ فعال برای سنجشِ فیلدهای لازم'],
+        'app/Http/Middleware/EnsureDashboardUnlocked.php' => [1, 'خواندنِ خودِ مجتمعِ فعال برای ترتیبِ قفل‌ها (۱۶/۱)، پیش از زمینه'],
         'app/Http/Middleware/EnsureComplexActive.php' => [1, 'خودِ مجتمع را می‌خواند تا زمینه ساخته شود'],
         'app/Http/Middleware/SetCurrentComplex.php' => [2, 'مجتمعِ جاری به‌همراهِ سنجشِ عضویتِ فعال — پیش از ساختنِ زمینه (مرحلهٔ ۱۰ · فاز ۳)؛ + شمارِ عضویت‌های فعالِ خودِ حساب برای «انتخاب» (۱۳/۳)'],
         // مرحلهٔ ۱۳ · فاز ۵: متنِ اعلانِ دعوت — واحد و دعوت‌کننده‌ی مجتمعِ مقصد، که هنوز زمینه‌ی گیرنده نیست
@@ -690,6 +691,7 @@ class AuthorizationAttackTest extends TestCase
         'app/Services/Account/ManagerTransferService.php' => [6, 'همان درخواست و دو طرفش؛ همه با شناسه‌ی مجتمعِ همان درخواست'],
         // قفلِ واحدِ ناقص (۱۴/۱، د-۵): واحدهای فعلیِ همین حساب در مجتمعِ داده‌شده، از دوره‌های سکونتِ خودش
         'app/Services/Completion/CompletionPolicy.php' => [1, 'واحدهای فعلیِ خودِ حساب در همان مجتمع؛ پیش از زمینه در میان‌افزار'],
+        'app/Services/Dashboard/CapacityCheck.php' => [6, 'شمارِ عضویت، واحد و سکونتِ همان مجتمعِ صریح (`complex_id`)؛ در میان‌افزارِ قفل، پیش از زمینه'],
         // ۱۴/۲: نامِ مسئولانِ پرداخت و ابطال‌کننده‌ی همان قبضِ مجاز (شاید دیگر عضو نباشند)
         'app/Http/Controllers/Api/BillController.php' => [1, 'نامِ مسئولانِ تاریخیِ همان قبض'],
         // ۱۴/۲: پرداخت‌هایی که همین حساب روی همین قبض کرده — سهمِ پرداخت‌شده‌ی خودش

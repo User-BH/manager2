@@ -239,10 +239,10 @@ class EntitlementTest extends TestCase
 
         $subscription->forceFill(['ends_at' => now()->subMinute()])->save();
 
-        // درآمدِ ثبت‌شده در مالی می‌ماند؛ فقط ساختنِ تازه بسته است
+        // ۱۶/۱: امکانات بسته (قفلِ انقضا، پیش از قابلیتِ پلن)؛ درآمدِ ثبت‌شده و تاریخچه می‌ماند
         $this->assertSame(1, Income::withoutGlobalScopes()->count());
-        $this->asManager()->getJson('/api/v1/finance')->assertOk();
-        $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())->assertStatus(402);
+        $this->asManager()->getJson('/api/v1/finance')->assertStatus(423)->assertJsonPath('code', 'subscription.expired');
+        $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())->assertStatus(423);
 
         // لحظه‌ی یادآور می‌رسد؛ پلن دیگر تقویم ندارد — فرستاده نمی‌شود ولی ردیف هم پاک نمی‌شود
         $this->travelTo(CarbonImmutable::parse('2026-11-09 06:00:00', 'UTC'));

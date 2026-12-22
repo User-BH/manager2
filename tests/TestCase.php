@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Models\Complex;
 use App\Models\Unit;
+use App\Models\User;
 use App\Services\Auth\PasswordConfirmation;
 use App\Support\SystemSettings;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -24,6 +25,22 @@ abstract class TestCase extends BaseTestCase
          * بعدی نشت می‌کرد — و بدتر، نتیجه به ترتیبِ اجرای تست‌ها وابسته می‌شد.
          */
         SystemSettings::forget();
+
+        /*
+         * ۱۶/۱: حسابِ آزمون — با کارخانه یا `create` ِ خام — اطلاعاتِ شخصیِ کامل دارد، وگرنه هر داشبورد قفل است
+         * (`DashboardLock::PERSONAL`). ⚠️ در `creating`، یعنی **پس از** `User::saving`: نام و نام‌خانوادگی از همان `name`
+         * ساخته می‌شوند و `name` ِ آزمون دست نمی‌خورد (حتی تک‌کلمه‌ای). فقط وقتی هیچ‌کدام **نیامده**؛ آزمونِ حسابِ ناقص یا
+         * قدیمی یکی را صریحاً null می‌دهد (`PersonNameTest`، `DashboardLockTest`).
+         */
+        if ($this->personalInfoByDefault) {
+            User::creating(function (User $user): void {
+                $attributes = $user->getAttributes();
+                if (! array_key_exists('first_name', $attributes) && ! array_key_exists('last_name', $attributes)) {
+                    $parts = preg_split('/\s+/u', trim((string) $user->name), 2) ?: [];
+                    $user->forceFill(['first_name' => ($parts[0] ?? '') ?: 'کاربر', 'last_name' => $parts[1] ?? 'آزمایشی']);
+                }
+            });
+        }
 
         /*
          * ۱۴/۱ (د-۵): واحد و مجتمعی که آزمون می‌سازد — با کارخانه یا با `create` ِ خام — اطلاعاتِ لازمِ کامل دارد، همان
@@ -49,6 +66,9 @@ abstract class TestCase extends BaseTestCase
 
     /** واحد و مجتمعِ آزمون به‌طورِ پیش‌فرض کامل‌اند (۱۴/۱)؛ آزمونِ قفلِ تکمیل خاموشش می‌کند */
     protected bool $completeByDefault = true;
+
+    /** حسابِ آزمون به‌طورِ پیش‌فرض اطلاعاتِ شخصیِ کامل دارد (۱۶/۱) */
+    protected bool $personalInfoByDefault = true;
 
     /**
      * رمز «همین حالا» تأیید شده است (مرحلهٔ ۵ · فاز ۱۰).

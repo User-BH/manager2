@@ -19,7 +19,18 @@ export interface NavItem {
   requiredTier?: string | null
 }
 
-export type MenuItemState = 'open' | 'locked' | 'soon'
+export type MenuItemState = 'open' | 'locked' | 'soon' | 'blocked'
+
+/** قفلِ فعالِ داشبورد از `/me` (مرحلهٔ ۱۶ · فاز ۱؛ `DashboardLock`) */
+export interface DashboardLockState {
+  code: 'personal' | 'expired' | 'complex_info' | 'unit_info' | 'capacity'
+  title: string
+  message: string
+  action: { label: string; path: string } | null
+  /** نشانی‌هایی که زیرِ این قفل باز می‌مانند (خودشان و زیرمسیرهایشان) */
+  openPaths: string[]
+  details: Record<string, unknown>
+}
 
 /** منوی نوارِ سمتِ راست، همان‌طور که `/me` می‌فرستد (مرحلهٔ ۱۶ · فاز ۱) */
 export interface ServerMenu {
@@ -126,6 +137,8 @@ export interface CurrentUser {
    * «انتخاب» و «اولیه»؛ نیامده (پاسخِ پیشین) یعنی منوی قدیمِ رابط.
    */
   menu?: ServerMenu | null
+  /** قفلِ فعالِ داشبورد (۱۶/۱)؛ null یعنی بی‌قفل */
+  lock?: DashboardLockState | null
   canWrite: boolean
   pendingInvitations: number
   /**

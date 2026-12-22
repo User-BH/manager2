@@ -20,6 +20,9 @@ use InvalidArgumentException;
  *   - `permission`  برای مدیرِ فرعی: کلیدِ `ManagerPermission`، `self::ANY_MANAGER` (هر مدیر) یا null (فقط مدیرِ اصلی).
  *   - `path`        null یعنی صفحه هنوز ساخته نشده و آیتم «به‌زودی» است — پیوندِ بی‌مقصد ساخته نمی‌شود.
  *
+ * وضعیتِ هر آیتم برای بیننده: `open`، `locked` (پلنِ مجتمع ندارد)، `soon`، یا `blocked` — قفلِ داشبورد (`DashboardLock`)
+ * آن را باز نگذاشته؛ بر «بسته‌ی پلن» مقدم است چون پیش از خریدِ پلنِ بالاتر باید همان قفل رفع شود.
+ *
  * آزمونِ `DashboardMenuTest` فهرست‌ها را با متنِ **صریحِ اسناد** می‌سنجد، نه با همین کلاس (درسِ ۱۵/۷).
  */
 final class DashboardMenu
@@ -198,9 +201,10 @@ final class DashboardMenu
      * @param  callable(Feature): bool  $entitled  آیا پلنِ مجتمع این قابلیت را دارد
      * @param  callable(ManagerPermission|string|null): bool  $permitted  آیا این بیننده آیتم را می‌بیند (مدیرِ فرعی)
      * @param  callable(Feature): ?string  $requiredTier  برچسبِ پلنِ لازم برای قابلیتِ بسته
+     * @param  list<string>|null  $openItems  آیتم‌های بازِ قفلِ فعالِ داشبورد؛ null یعنی قفلی نیست
      * @return list<array{key: string, title: string, items: list<array<string, mixed>>}>
      */
-    public static function for(string $kind, callable $entitled, callable $permitted, callable $requiredTier): array
+    public static function for(string $kind, callable $entitled, callable $permitted, callable $requiredTier, ?array $openItems = null): array
     {
         $menu = [];
         foreach (self::layout($kind) as $section) {
@@ -214,6 +218,7 @@ final class DashboardMenu
                 $feature = $item['feature'] ?? null;
                 $state = match (true) {
                     $item['path'] === null => 'soon',
+                    $openItems !== null && ! in_array($key, $openItems, true) => 'blocked',
                     $feature !== null && ! $entitled($feature) => 'locked',
                     default => 'open',
                 };
@@ -235,6 +240,26 @@ final class DashboardMenu
         }
 
         return $menu;
+    }
+
+    /**
+     * نشانی‌های بازِ رابط زیرِ یک قفل: صفحه‌ی آیتم‌های باز، به‌اضافه‌ی آن‌چه هیچ قفلی نمی‌بندد (پروفایلِ آدمک، اعلان‌ها،
+     * پشتیبانی) — همتای `DashboardLock::ALWAYS_OPEN` در سرور.
+     *
+     * @param  list<string>  $keys
+     * @return list<string>
+     */
+    public static function pathsOf(array $keys): array
+    {
+        $paths = ['/profile', '/notifications', '/tickets', '/support'];
+        foreach ($keys as $key) {
+            $path = self::ITEMS[$key]['path'] ?? null;
+            if ($path !== null) {
+                $paths[] = $path;
+            }
+        }
+
+        return array_values(array_unique($paths));
     }
 
     /** @return list<string> همه‌ی کلیدهای آیتم — برای آزمونِ رابط (هر کلید آیکون دارد) */

@@ -32,6 +32,7 @@ use App\Services\Auth\PasswordConfirmation;
 use App\Services\Auth\SessionRegistry;
 use App\Services\Auth\TrustedDeviceService;
 use App\Services\Completion\CompletionPolicy;
+use App\Services\Dashboard\DashboardLock;
 use App\Services\Messenger\Presence;
 use App\Services\Subscription\Entitlements;
 use App\Support\Audit;
@@ -656,9 +657,10 @@ class AuthController extends Controller
      *
      * @param  list<string>  $permissions
      * @param  list<string>  $entitlements
+     * @param  list<string>|null  $openItems
      * @return array{kind: string, sections: list<array<string, mixed>>}|null
      */
-    private function menuOf(User $user, ?Complex $complex, string $dashboard, bool $isPrimary, array $permissions, array $entitlements): ?array
+    private function menuOf(User $user, ?Complex $complex, string $dashboard, bool $isPrimary, array $permissions, array $entitlements, ?array $openItems): ?array
     {
         $kind = DashboardMenu::kindFor($complex?->type, $dashboard);
         if ($kind === null) {
@@ -677,6 +679,7 @@ class AuthController extends Controller
                 fn (Feature $f): bool => in_array($f->value, $entitlements, true),
                 $permitted,
                 fn (Feature $f): ?string => $complex === null ? null : $f->tierFor($complex->type)?->label(),
+                $openItems,
             ),
         ];
     }
@@ -713,6 +716,8 @@ class AuthController extends Controller
             $user->role === UserRole::ComplexAdmin => 'manager',
             default => 'unit',
         };
+
+        $lock = app(DashboardLock::class)->of($user, $complex);
 
         return [
             'id' => $user->id,
@@ -753,7 +758,22 @@ class AuthController extends Controller
              * منوی نوارِ سمتِ راست (مرحلهٔ ۱۶ · فاز ۱؛ `DashboardMenu`): بخش‌ها و آیتم‌های عینِ سندِ همین داشبورد، با
              * وضعیتِ هر آیتم — باز، «نیاز به پلنِ X» یا «به‌زودی». رابط فقط همین را می‌کشد.
              */
-            'menu' => $this->menuOf($user, $complex, $dashboard, $isPrimary, $permissions, $entitlements),
+            'menu' => $this->menuOf($user, $complex, $dashboard, $isPrimary, $permissions, $entitlements, $lock['openItems'] ?? null),
+            /*
+             * قفلِ فعالِ داشبورد (۱۶/۱؛ `DashboardLock`): فقط نخستینِ ترتیب. همان که `dashboard-lock` در سرور با ۴۲۳ اجرا
+             * می‌کند؛ رابط با `openPaths` صفحه‌های بسته را بلورین نشان می‌دهد و با `action` به همان فرم می‌برد.
+             */
+            'lock' => $lock === null ? null : [
+                'code' => $lock['code'],
+                'title' => $lock['title'],
+                'message' => $lock['message'],
+                'action' => $lock['action'],
+                'openPaths' => array_values(array_unique([
+                    ...DashboardMenu::pathsOf($lock['openItems']),
+                    ...($lock['action'] === null ? [] : [$lock['action']['path']]),
+                ])),
+                'details' => $lock['details'] === [] ? (object) [] : $lock['details'],
+            ],
             'complex' => $complex ? [
                 'id' => $complex->id,
                 'name' => $complex->name,

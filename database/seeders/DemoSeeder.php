@@ -55,6 +55,8 @@ class DemoSeeder extends Seeder
         // ورودِ مدیرِ سامانه فقط از `/auth/admin` با نام کاربری (۲۰۲۶-۱۰-۳۰)؛ `username` عمداً `fillable` نیست
         User::create([
             'name' => 'مدیر سیستم',
+            // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
+            'first_name' => 'مدیر', 'last_name' => 'سیستم',
             'email' => 'admin@system.test',
             'phone' => '09120000001',
             'password' => Hash::make('password'),
@@ -66,6 +68,8 @@ class DemoSeeder extends Seeder
         User::create([
             'complex_id' => null,
             'name' => 'کاربر تازه‌ثبت‌نام',
+            // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
+            'first_name' => 'کاربر', 'last_name' => 'تازه‌ثبت‌نام',
             'phone' => self::FRESH_SIGNUP_PHONE,
             'password' => Hash::make('password'),
             'role' => UserRole::Owner,
@@ -95,6 +99,8 @@ class DemoSeeder extends Seeder
         $admin = User::create([
             'complex_id' => $complex->id,
             'name' => 'مدیر ساختمان آفتاب',
+            // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
+            'first_name' => 'مدیر', 'last_name' => 'ساختمان آفتاب',
             'email' => 'manager@aftab.test',
             'phone' => '09120000000',
             'password' => Hash::make('password'),
@@ -138,6 +144,8 @@ class DemoSeeder extends Seeder
             $owner = User::create([
                 'complex_id' => $complex->id,
                 'name' => "مالک واحد {$spec['no']}",
+                // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
+                'first_name' => 'مالک', 'last_name' => "واحد {$spec['no']}",
                 'email' => "owner{$n}@aftab.test",
                 'phone' => '0912111110'.$n,
                 'password' => Hash::make('password'),
@@ -155,6 +163,8 @@ class DemoSeeder extends Seeder
                 $tenant = User::create([
                     'complex_id' => $complex->id,
                     'name' => "مستاجر واحد {$spec['no']}",
+                    // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
+                    'first_name' => 'مستاجر', 'last_name' => "واحد {$spec['no']}",
                     'email' => "tenant{$n}@aftab.test",
                     'phone' => '0912222220'.$n,
                     'password' => Hash::make('password'),

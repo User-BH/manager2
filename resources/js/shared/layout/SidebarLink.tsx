@@ -10,7 +10,10 @@ interface SidebarLinkProps {
   icon: LucideIcon
   collapsed: boolean
   onNavigate?: () => void
-  /** از منوی سرور (۱۶/۱): «به‌زودی» پیوند نیست؛ «بسته» پیوند است ولی می‌گوید کدام پلن بازش می‌کند */
+  /**
+   * از منوی سرور (۱۶/۱): «به‌زودی» و «بسته‌ی قفلِ داشبورد» (`blocked`) پیوند نیستند؛ «بسته‌ی پلن» (`locked`) پیوند است
+   * و می‌گوید کدام پلن بازش می‌کند (صفحه‌اش پیشنهادِ ارتقا را نشان می‌دهد).
+   */
   state?: MenuItemState
   requiredTier?: string | null
 }
@@ -25,14 +28,16 @@ export function SidebarLink({
   requiredTier,
 }: SidebarLinkProps) {
   /*
-   * ⚠️ آیتمِ «به‌زودی» عمداً `NavLink` نیست: صفحه‌اش ساخته نشده و پیوندِ بی‌مقصد ساخته نمی‌شود. ولی در منو می‌ماند،
-   * چون سند می‌گوید منو دقیقاً همین آیتم‌ها را دارد — پنهان‌کردنش منو را از سند جدا می‌کرد.
+   * ⚠️ آیتمِ «به‌زودی» و «بسته‌ی قفلِ داشبورد» عمداً `NavLink` نیستند: اولی صفحه ندارد و دومی را سرور با ۴۲۳ رد می‌کند.
+   * ولی در منو می‌مانند، چون سند می‌گوید منو دقیقاً همین آیتم‌ها را دارد — پنهان‌کردنشان منو را از سند جدا می‌کرد.
    */
-  if (state === 'soon') {
+  if (state === 'soon' || state === 'blocked') {
+    const note = state === 'soon' ? 'به‌زودی' : 'بسته'
     return (
       <span
         aria-disabled="true"
-        title={collapsed ? `${label} (به‌زودی)` : undefined}
+        data-state={state}
+        title={collapsed ? `${label} (${note})` : undefined}
         className={cn(
           'flex cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium opacity-60',
           collapsed && 'justify-center',
@@ -45,12 +50,16 @@ export function SidebarLink({
         {!collapsed && (
           <>
             <span className="overflow-hidden whitespace-nowrap">{label}</span>
-            <span
-              className="ms-auto rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
-              style={{ backgroundColor: 'var(--surface-sunken)' }}
-            >
-              به‌زودی
-            </span>
+            {state === 'soon' ? (
+              <span
+                className="ms-auto rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+                style={{ backgroundColor: 'var(--surface-sunken)' }}
+              >
+                {note}
+              </span>
+            ) : (
+              <Lock size={13} aria-label={note} className="ms-auto shrink-0" />
+            )}
           </>
         )}
       </span>

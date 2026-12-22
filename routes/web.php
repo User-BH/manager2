@@ -187,7 +187,7 @@ Route::middleware('auth')->group(function () {
     // شروع پرداخت آنلاین: مرورگر باید واقعاً به سایت بانک برود
     Route::post('pay/{bill}/online', [GatewayController::class, 'start'])
         // ۱۴/۱ (د-۵): واحدِ ناقص پرداختِ اینترنتی ندارد — همان قفلِ مسیرهای API
-        ->middleware(['throttle:payment-start', 'unit-complete'])->name('payments.online');
+        ->middleware(['throttle:payment-start', 'dashboard-lock'])->name('payments.online');
 
     // خرید اشتراک — درگاهش از درگاه مجتمع جداست (config/subscription.php)
     Route::post('subscription/checkout', [SubscriptionCheckoutController::class, 'start'])

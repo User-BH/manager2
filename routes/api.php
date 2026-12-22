@@ -229,8 +229,8 @@ Route::middleware(['throttle:blog', 'feature:blog'])->group(function () {
 
 // --- واردشده ---
 // `presence`: ضربانِ «آنلاین» روی همین درخواست‌ها، بی درخواستِ تازه («چند نکته»، بندِ ۳؛ `Presence`)
-// ۱۴/۱ (د-۵): واحدِ ناقص برای ساکن همه را جز استثناهای ۱۵.۱ می‌بندد (`EnsureUnitComplete::OPEN`)
-Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
+// ۱۶/۱: ترتیبِ قفل‌ها (شخصی ← انقضا ← اطلاعاتِ مجتمع/واحد ← ظرفیت) با یک سرچشمه (`DashboardLock`)
+Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
     // بستنِ صفحه: همان لحظه آفلاین (`pagehide` + keepalive)
     Route::post('presence/offline', [PresenceController::class, 'offline'])

@@ -45,7 +45,7 @@ describe('منوی نوارِ سمتِ راست از سرور', () => {
     expect(missing).toEqual([])
   })
 
-  it('«به‌زودی» پیوند نیست، «بسته» پیوند است و پلنِ لازم را می‌گوید', () => {
+  it('«به‌زودی» و قفلِ داشبورد پیوند نیستند، «بسته‌ی پلن» پیوند است و پلنِ لازم را می‌گوید', () => {
     const menu: ServerMenu = {
       kind: 'commercial_manager',
       sections: [
@@ -59,6 +59,14 @@ describe('منوی نوارِ سمتِ راست از سرور', () => {
               path: null,
               state: 'soon',
               feature: 'rent',
+              requiredTier: null,
+            },
+            {
+              key: 'payments',
+              label: 'بررسی پرداخت‌ها',
+              path: '/payments',
+              state: 'blocked',
+              feature: 'payment_review',
               requiredTier: null,
             },
             {
@@ -92,6 +100,10 @@ describe('منوی نوارِ سمتِ راست از سرور', () => {
     expect(screen.getByText('مالی')).toBeInTheDocument()
     expect(screen.getByText('اجاره‌بها').closest('a')).toBeNull()
     expect(screen.getByText('به‌زودی')).toBeInTheDocument()
+    // قفلِ داشبورد (۱۶/۱): پیوند نیست — سرور با ۴۲۳ ردش می‌کند — ولی در منو می‌ماند
+    const blocked = screen.getByText('بررسی پرداخت‌ها').closest('[data-state]')
+    expect(blocked).toHaveAttribute('data-state', 'blocked')
+    expect(blocked?.closest('a')).toBeNull()
     expect(screen.getByText('قبوض و شارژ').closest('a')).toHaveAttribute('href', '/bills')
     const locked = screen.getByText('درآمدها').closest('a')
     expect(locked).toHaveAttribute('data-locked', 'true')

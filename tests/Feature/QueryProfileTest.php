@@ -80,6 +80,10 @@ class QueryProfileTest extends TestCase
      * بدونِ این، تستِ شکسته فقط می‌گوید «۹۰ > ۲۵» و برنامه‌نویس باید خودش
      * دنبالِ علت بگردد.
      */
+    /*
+     * ۱۶/۱: قفلِ داشبورد (`DashboardLock`) روی هر درخواستِ واردشده یک کوئریِ ثابت می‌زند — آخرین دوره‌ی اشتراک برای
+     * «منقضی؟». سقف‌های units، residents، bills، payments و finance یکی بالا رفتند؛ با ردیف رشد نمی‌کند.
+     */
     private function assertQueryBudget(array $profile, int $budget, string $endpoint): void
     {
         if ($profile['count'] <= $budget) {
@@ -107,7 +111,7 @@ class QueryProfileTest extends TestCase
             fn () => $this->actingAs($this->admin)->getJson('/api/v1/units')->assertOk(),
         );
 
-        $this->assertQueryBudget($profile, 8, 'GET /units');
+        $this->assertQueryBudget($profile, 9, 'GET /units');
     }
 
     public function test_residents_list_does_not_scale_queries_with_rows(): void
@@ -116,7 +120,7 @@ class QueryProfileTest extends TestCase
             fn () => $this->actingAs($this->admin)->getJson('/api/v1/residents')->assertOk(),
         );
 
-        $this->assertQueryBudget($profile, 8, 'GET /residents');
+        $this->assertQueryBudget($profile, 9, 'GET /residents');
     }
 
     public function test_bills_list_does_not_scale_queries_with_rows(): void
@@ -126,7 +130,7 @@ class QueryProfileTest extends TestCase
         );
 
         // +۱ از فاز ۹ِ مرحلهٔ ۵: خواندنِ ثابتِ پرچمِ حالتِ تعمیر (توضیح در PerformanceBaselineTest)
-        $this->assertQueryBudget($profile, 7, 'GET /bills');
+        $this->assertQueryBudget($profile, 8, 'GET /bills');
     }
 
     /** شانزده کارت (۱۴/۱۱): سقف ثابت است و با شمارِ واحد رشد نمی‌کند */
@@ -164,7 +168,7 @@ class QueryProfileTest extends TestCase
             fn () => $this->actingAs($this->admin)->getJson('/api/v1/payments')->assertOk(),
         );
 
-        $this->assertQueryBudget($profile, 9, 'GET /payments');
+        $this->assertQueryBudget($profile, 10, 'GET /payments');
     }
 
     public function test_finance_summary_does_not_scale_queries_with_rows(): void
@@ -173,7 +177,7 @@ class QueryProfileTest extends TestCase
             fn () => $this->actingAs($this->admin)->getJson('/api/v1/finance')->assertOk(),
         );
 
-        $this->assertQueryBudget($profile, 6, 'GET /finance');
+        $this->assertQueryBudget($profile, 7, 'GET /finance');
     }
 
     /* ── صفحه‌های عمومی: پرترافیک‌ترین مسیرها ──────────────────────────── */

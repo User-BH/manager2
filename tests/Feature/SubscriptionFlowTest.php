@@ -116,8 +116,8 @@ class SubscriptionFlowTest extends TestCase
         $this->assertSame(21, Unit::withoutGlobalScopes()->where('complex_id', $this->complex->id)->count());
     }
 
-    /** اشتراکِ منقضی نباید محدودیت را بردارد. */
-    public function test_expired_subscription_falls_back_to_the_free_limit(): void
+    /** اشتراکِ منقضی نباید محدودیت را بردارد — از ۱۶/۱ اصلاً امکاناتی باز نمی‌ماند تا محدودیتی داشته باشد. */
+    public function test_an_expired_subscription_closes_unit_creation(): void
     {
         $this->makeUnits(20);
         $this->activatePro()->update([
@@ -128,7 +128,7 @@ class SubscriptionFlowTest extends TestCase
         $this->actingAs($this->admin)->postJson('/api/units', [
             'unit_number' => '21', 'floor' => 2, 'area' => 100,
             'residents_count' => 2, 'coefficient' => 1, 'occupancy_status' => 'owner_occupied',
-        ])->assertStatus(402);
+        ])->assertStatus(423)->assertJsonPath('code', 'subscription.expired');
     }
 
     public function test_free_plan_blocks_excel_export_but_allows_pdf(): void

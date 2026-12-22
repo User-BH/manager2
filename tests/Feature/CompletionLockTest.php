@@ -59,10 +59,11 @@ class CompletionLockTest extends TestCase
         $this->as($this->manager)->postJson('/api/v1/join-link')->assertStatus(423);
         $this->as($this->manager)->postJson('/api/v1/sms-campaign')->assertStatus(423);
 
-        // باز: اطلاعات و تنظیماتِ مجتمع، مدیران، پلن
+        // باز: فقط «نمای کلی» (۱۶/۱) — اطلاعات و تنظیماتِ مجتمع و پلن؛ «مدیران» در بخشِ مدیریت است و بسته
         $this->as($this->manager)->getJson('/api/v1/complex/information')->assertOk()->assertJsonPath('completion.missing', ['استان', 'نشانی']);
         $this->as($this->manager)->getJson('/api/v1/settings')->assertOk();
-        $this->as($this->manager)->getJson('/api/v1/managers')->assertOk();
+        $this->as($this->manager)->getJson('/api/v1/subscription')->assertOk();
+        $this->as($this->manager)->getJson('/api/v1/managers')->assertStatus(423);
         $this->assertSame(['استان', 'نشانی'], $this->as($this->manager)->getJson('/api/v1/me')->json('user.completion.complexMissing'));
     }
 

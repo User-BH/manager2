@@ -160,7 +160,7 @@ class DashboardController extends Controller
                     'label' => Jalali::digits($unit->label()),
                     // یادآوریِ «اطلاعاتِ واحد خود را تکمیل کنید» (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۹) — بی کوئریِ تازه
                     'informationCompleted' => app(CompletionPolicy::class)->unitComplete($unit),
-                    // ۱۴/۱: تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است (`EnsureUnitComplete`)
+                    // ۱۴/۱: تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است (`EnsureDashboardUnlocked`)
                     'informationMissing' => app(CompletionPolicy::class)->unitMissing($unit),
                     // درصدِ تکمیل (۱۴/۱۱؛ سندِ واحد ۹.۱۰)
                     'informationPercent' => app(CompletionPolicy::class)->unitPercent($unit),

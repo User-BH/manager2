@@ -335,7 +335,8 @@ class OperationalHardeningTest extends TestCase
         );
     }
 
-    public function test_residents_see_receipt_only_when_the_subscription_lapsed(): void
+    /** ۱۶/۱: با اشتراکِ منقضی صفحه‌ی پرداخت هم مثلِ بقیه‌ی امکانات بسته است — قبض سرِ جایش می‌ماند */
+    public function test_residents_cannot_pay_online_once_the_subscription_lapsed(): void
     {
         $this->useRealGateway();
         $this->giveProSubscription(expired: true);
@@ -347,8 +348,9 @@ class OperationalHardeningTest extends TestCase
         ]);
 
         $this->actingAs($this->resident)->getJson("/api/pay/{$bill->id}")
-            ->assertOk()
-            ->assertJsonPath('onlineEnabled', false);
+            ->assertStatus(423)
+            ->assertJsonPath('code', 'subscription.expired');
+        $this->assertDatabaseHas('bills', ['id' => $bill->id, 'paid_amount' => 0]);
     }
 
     public function test_the_settings_page_explains_why_the_gateway_is_off(): void

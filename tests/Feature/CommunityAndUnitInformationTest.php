@@ -150,6 +150,9 @@ class CommunityAndUnitInformationTest extends TestCase
 
     public function test_billing_inputs_are_never_written_here_not_even_by_the_manager(): void
     {
+        // مجتمعِ ناقص فقط «نمای کلی» ِ مدیر را باز می‌گذارد (۱۶/۱)؛ موضوعِ این آزمون اعتبارسنجی است، نه آن قفل
+        $this->complex->forceFill(['province' => 'تهران', 'city' => 'تهران', 'address' => 'خیابان یک'])->save();
+
         foreach ([$this->owner, $this->manager] as $actor) {
             $this->as($actor)->putJson("/api/v1/units/{$this->unit->id}/information", [
                 ...$this->unitPayload(), 'area' => 30, 'residents_count' => 1, 'coefficient' => 0.1, 'floor' => 0, 'unit_number' => '99',

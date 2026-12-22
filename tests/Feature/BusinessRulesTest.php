@@ -12,6 +12,7 @@ use App\Observers\AuditObserver;
 use App\Services\Charge\BillGenerator;
 use App\Services\Charge\ChargeCalculator;
 use App\Services\Charge\PenaltyCalculator;
+use App\Services\Dashboard\DashboardLock;
 use App\Services\Payment\PaymentService;
 use App\Services\Payment\RefundLedger;
 use App\Services\Poll\PollService;
@@ -166,9 +167,10 @@ class BusinessRulesTest extends TestCase
                 'اشتراک', PlanGate::class,
                 SubscriptionFlowTest::class, 'test_free_plan_blocks_creating_more_than_twenty_units',
             ],
-            'اشتراکِ منقضی به سقفِ رایگان برمی‌گردد' => [
-                'اشتراک', PlanGate::class,
-                SubscriptionFlowTest::class, 'test_expired_subscription_falls_back_to_the_free_limit',
+            // ۱۶/۱ (فایلِ اجرایی ۲۴۹): انقضا امکانات را می‌بندد، داده را نه — دیگر «بازگشت به سقفِ رایگان» نیست
+            'اشتراکِ منقضی امکانات را می‌بندد و داده را نگه می‌دارد' => [
+                'اشتراک', DashboardLock::class,
+                SubscriptionFlowTest::class, 'test_an_expired_subscription_closes_unit_creation',
             ],
             // ۲۰۲۶-۱۰-۳۱: تسهیمِ سامان از ترمینالِ سکو، فقط پلنِ حرفه‌ای و پیشرفته
             'پرداختِ اینترنتیِ قبض فقط با پلنِ حرفه‌ای یا پیشرفته' => [

@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 /**
  * کارت‌های نمای کلی (۱۴/۱۱). جدا از `/dashboard` تا خطا یا کندیِ یک کارت نمودارها و آمارِ اصلی را نبرد.
  *
- * واحدِ ناقص برای ساکن فقط `locked` می‌گیرد: تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است (`EnsureUnitComplete`) و این
+ * واحدِ ناقص برای ساکن فقط `locked` می‌گیرد: تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است (`EnsureDashboardUnlocked`) و این
  * مسیر چون باید باز بماند، داده‌ی پشتِ قفل را خودش هم نمی‌دهد. پیامِ تکمیل با درصدش از `/dashboard` می‌آید.
  */
 class DashboardOverviewController extends Controller
