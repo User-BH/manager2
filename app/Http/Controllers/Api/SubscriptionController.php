@@ -7,6 +7,7 @@ use App\Enums\ComplexType;
 use App\Enums\PlanTier;
 use App\Enums\SubscriptionPlan;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SubscriptionQuotesRequest;
 use App\Http\Resources\SubscriptionResource;
 use App\Models\CheckoutIntent;
 use App\Models\Plan;
@@ -14,6 +15,7 @@ use App\Models\Subscription;
 use App\Services\Subscription\ComplexPurchase;
 use App\Services\Subscription\PlanGate;
 use App\Services\Subscription\SubscriptionGatewayManager;
+use App\Services\Subscription\UnitPricing;
 use App\Support\Jalali;
 use App\Support\PlanCatalog;
 use Illuminate\Http\JsonResponse;
@@ -193,6 +195,19 @@ class SubscriptionController extends Controller
     }
 
     /**
+     * کارت‌های پلن و مدتِ جادوی خرید (۱۶/۲): برای این نوع و تعدادِ واحد، سه پلن و برای هر کدام شش مدت با مبلغِ اصلی،
+     * درصدِ تخفیف و مبلغِ پرداختی. رابط فقط نشان می‌دهد؛ هنگامِ ساختِ قصد همین از نو حساب می‌شود.
+     */
+    public function quotes(SubscriptionQuotesRequest $request): JsonResponse
+    {
+        return response()->json([
+            'complexType' => $request->complexType()->value,
+            'units' => $request->units(),
+            'plans' => app(UnitPricing::class)->catalog($request->complexType(), $request->units()),
+        ]);
+    }
+
+    /**
      * کارت‌ها به شکلِ پیش از ۱۳/۶: یک قیمت و یک مدت — مدتِ پیشینِ پلن (`plans.months`) اگر هنوز قیمت دارد، وگرنه کوتاه‌ترین
      * مدتِ قیمت‌دار. فقط برای تبِ باز؛ مبلغِ واقعی را همان لحظه سرور از جدول می‌خواند.
      *
@@ -200,7 +215,7 @@ class SubscriptionController extends Controller
      */
     private function legacyPlans(ComplexType $type): array
     {
-        return $this->purchase->plans($type)->map(function (Plan $p): array {
+        return Plan::catalogFor($type)->map(function (Plan $p): array {
             $months = $p->priceFor((int) $p->months) !== null ? (int) $p->months : (int) collect(PlanTier::DURATIONS)->first(fn (int $m) => $p->priceFor($m) !== null);
             $price = (int) $p->priceFor($months);
 

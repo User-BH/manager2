@@ -75,8 +75,8 @@ async function me(page: Page) {
 }
 
 /**
- * از رابطِ واقعی (مرحلهٔ ۹ · فاز ۵؛ جادوگرِ ۱۳/۶): داشبوردِ اولیه ← «مشاهده‌ی پکیج‌ها» ← نوعِ مجتمع ← پلن ← مدت ←
- * تأیید (نام) ← «تأیید و پرداخت». مبلغ را رابط نمی‌فرستد؛ سرور از جدولِ قیمت می‌خواند.
+ * از رابطِ واقعی (جادوی ۱۶/۲؛ سندِ «اولیه»): داشبوردِ اولیه ← «ایجاد مجتمع» ← نوع ← نام و تعدادِ واحد ← پلن ← مدت ←
+ * «پرداخت». مبلغ را رابط نمی‌فرستد؛ سرور با تعرفه‌ی واحدمحور حساب می‌کند (`UnitPricing`).
  */
 async function submitCheckout(page: Page, complexName: string) {
   await page.goto('/dashboard')
@@ -88,42 +88,43 @@ async function submitCheckout(page: Page, complexName: string) {
   await expect(
     page.getByRole('heading', { level: 1, name: 'ساختِ مجتمع و خریدِ اشتراک' }),
   ).toBeVisible()
+  await expect(page.getByText('مرحله‌ی ۱ از ۵')).toBeVisible()
+  await expect(page.getByRole('button', { name: /بازگشت/ })).toHaveCount(0)
   await page.getByRole('button', { name: /^مسکونی/ }).click()
-  await page.getByRole('button', { name: /^پایه/ }).first().click()
-  await page.getByRole('button', { name: /^۱ ماهه/ }).click()
-  await expect(page.getByRole('heading', { name: 'تأییدِ نهایی' })).toBeVisible()
 
-  /*
-   * ایرادات ۱۰، بندِ ۱۹ و DoD ِ بندِ ۱۱۰ («Navigation و Breadcrumb»؛ آشتیِ ماتریس در ۱۳/۹): نوارِ راهنمای مراحلِ خرید
-   * در عرضِ گوشی هم کامل دیده می‌شود، مرحله‌ی جاری مشخص است و صفحه افقی سرریز نمی‌کند.
-   */
+  await page.getByLabel('نام مجتمع').fill(complexName)
+  await page.getByLabel('تعداد واحدهای مجتمع').fill('۱۰')
+  await page.getByRole('button', { name: 'تأیید' }).click()
+
+  // سه پلن با قیمتِ هر واحد در ماه (سند: مسکونیِ پایه ۵۰٬۰۰۰)
+  const basic = page.getByRole('article', { name: 'پلنِ پایه' })
+  await expect(basic).toContainText('۵۰,۰۰۰')
+  await expect(page.getByRole('article')).toHaveCount(3)
+  // «بازگشت» یک مرحله عقب می‌برد و نام می‌ماند
+  await page.getByRole('button', { name: /بازگشت/ }).click()
+  await expect(page.getByLabel('نام مجتمع')).toHaveValue(complexName)
+  await page.getByRole('button', { name: 'تأیید' }).click()
+  await page.getByRole('button', { name: 'انتخابِ پلنِ پایه' }).click()
+
+  // شش مدت؛ ۱۰ واحد × ۱۲ ماه × ۵۰٬۰۰۰ = ۶٬۰۰۰٬۰۰۰ ← با ۵۰٪ تخفیف ۳٬۰۰۰٬۰۰۰
+  await expect(page.getByRole('button', { name: /۱۲ ماهه: ۳,۰۰۰,۰۰۰ تومان/ })).toBeVisible()
+  await page.getByRole('button', { name: /^اشتراکِ ۱ ماهه/ }).click()
+  await expect(page.getByText('مرحله‌ی ۵ از ۵')).toBeVisible()
+  await expect(page.getByText('۵۰۰,۰۰۰ تومان')).toBeVisible()
+
+  // ایرادات ۱۰، DoD ِ بندِ ۱۱۰: صفحه‌ی خرید در عرضِ گوشی افقی سرریز نمی‌کند
   const viewport = page.viewportSize()
   await page.setViewportSize({ width: 375, height: 812 })
-  const steps = page.getByRole('navigation', { name: 'مراحلِ خرید' })
-  await expect(steps.locator('[aria-current="step"]')).toHaveText(/تأیید/)
-  for (const step of ['نوع مجتمع', 'پلن', 'مدت اشتراک', 'تأیید', 'پرداخت']) {
-    await expect(steps.getByText(step, { exact: true })).toBeVisible()
-  }
-  const box = (await steps.boundingBox())!
-  expect(box.x).toBeGreaterThanOrEqual(0)
-  expect(box.x + box.width, 'نوارِ راهنما از عرضِ گوشی بیرون زد').toBeLessThanOrEqual(375)
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
   expect(overflow, 'صفحه‌ی خرید در عرضِ گوشی افقی سرریز کرد').toBeLessThanOrEqual(0)
   if (viewport) await page.setViewportSize(viewport)
 
-  await page.getByLabel(/نامِ مجتمع/).fill(complexName)
-
-  /*
-   * رسید هیچ نقشی در مدیر شدن ندارد (F1، F2): نه فایلی، نه دکمه‌ی رسیدی.
-   * ⚠️ متن نه: «پرداخت با آپلود رسید» در امکاناتِ پلنِ پایه است و درباره‌ی
-   * پرداختِ قبضِ ساکنان — محتوای درست. نسخه‌ی اولِ این بررسی روی متن بود و فقط
-   * چون پیش از نمایشِ پلن‌ها اجرا می‌شد سبز می‌ماند.
-   */
+  // رسید هیچ نقشی در مدیر شدن ندارد (F1، F2): نه فایلی، نه دکمه‌ی رسیدی
   await expect(page.locator('input[type="file"]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /رسید/ })).toHaveCount(0)
-  await page.getByRole('button', { name: 'تأیید و پرداخت' }).click()
+  await page.getByRole('button', { name: 'پرداخت', exact: true }).click()
 }
 
 test.describe.configure({ mode: 'serial' })

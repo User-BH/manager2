@@ -349,7 +349,7 @@ class InitialAccountTest extends TestCase
     {
         // مرحلهٔ ۹ · فاز ۵: خرید فقط آنلاین و پس از تأییدِ درگاه (`ComplexPurchase`)
         $purchase = app(ComplexPurchase::class);
-        $intent = $purchase->begin($this->fresh, $this->makePlan(), 'مجتمع تازه‌ساز', ComplexType::Residential, null);
+        $intent = $purchase->begin($this->fresh, $this->makePlan(), 'مجتمع تازه‌ساز', ComplexType::Residential, null, 1, 1);
         $purchase->complete($intent, 'TRK-R21');
 
         $upgraded = $this->fresh->fresh();
@@ -364,7 +364,7 @@ class InitialAccountTest extends TestCase
     {
         $purchase = app(ComplexPurchase::class);
         $purchase->complete(
-            $purchase->begin($this->fresh, $this->makePlan(), 'مجتمع تازه‌ساز', ComplexType::Residential, null),
+            $purchase->begin($this->fresh, $this->makePlan(), 'مجتمع تازه‌ساز', ComplexType::Residential, null, 1, 1),
             'TRK-R21-LOCK',
         );
 

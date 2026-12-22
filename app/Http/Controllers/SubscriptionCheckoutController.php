@@ -189,7 +189,8 @@ class SubscriptionCheckoutController extends Controller
                 $data['complex_name'],
                 $type,
                 $data['complex_address'] ?? null,
-                $request->months(),
+                (int) $request->months(),
+                $request->units(),
             );
         } catch (DomainException $e) {
             return redirect('/account?checkout=error&message='.urlencode($e->getMessage()));

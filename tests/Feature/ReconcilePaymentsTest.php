@@ -71,7 +71,7 @@ class ReconcilePaymentsTest extends TestCase
 
     private function strandedIntent(User $buyer, int $minutesAgo = 20): CheckoutIntent
     {
-        $intent = app(ComplexPurchase::class)->begin($buyer, $this->plan, 'مجتمعِ بازیابی', ComplexType::Residential, null);
+        $intent = app(ComplexPurchase::class)->begin($buyer, $this->plan, 'مجتمعِ بازیابی', ComplexType::Residential, null, 1, 1);
         $intent->markGatewayRequested('zarinpal', self::AUTHORITY);
         $intent->forceFill(['created_at' => now()->subMinutes($minutesAgo)])->save();
 
@@ -144,9 +144,9 @@ class ReconcilePaymentsTest extends TestCase
     {
         $buyer = $this->initialBuyer();
         $reached = $this->strandedIntent($buyer);
-        $draft = app(ComplexPurchase::class)->begin($buyer, $this->plan, 'پیش‌نویس', ComplexType::Residential, null);
+        $draft = app(ComplexPurchase::class)->begin($buyer, $this->plan, 'پیش‌نویس', ComplexType::Residential, null, 1, 1);
 
-        app(ComplexPurchase::class)->begin($buyer, $this->plan, 'سومی', ComplexType::Residential, null);
+        app(ComplexPurchase::class)->begin($buyer, $this->plan, 'سومی', ComplexType::Residential, null, 1, 1);
 
         $this->assertSame(CheckoutIntent::PENDING, $reached->fresh()->status);
         $this->assertSame(CheckoutIntent::CANCELLED, $draft->fresh()->status);

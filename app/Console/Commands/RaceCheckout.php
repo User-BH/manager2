@@ -64,7 +64,7 @@ class RaceCheckout extends Command
 
         $plan = Plan::create([
             'name' => 'آزمونِ همزمانی', 'slug' => "race-{$tag}", 'complex_type' => ComplexType::Residential,
-            'tier' => PlanTier::Basic, 'price' => 100000, 'months' => 1, 'is_active' => true,
+            'tier' => PlanTier::Basic, 'price' => 100000, 'unit_price' => 10000, 'months' => 1, 'is_active' => true,
         ]);
         // قیمتِ مدت از ۱۳/۶ در جدولِ خودش است (`Plan::priceFor`)
         PlanPrice::create(['plan_id' => $plan->id, 'months' => 1, 'price' => 100000, 'is_active' => true]);
@@ -83,7 +83,8 @@ class RaceCheckout extends Command
             app(MembershipLedger::class)->start($user, $home, UserRole::Tenant, ComplexMembership::SOURCE_DIRECT);
         }
 
-        $intent = $purchase->begin($user, $plan, "مجتمع همزمانی {$tag}", ComplexType::Residential, null);
+        // ۱۶/۲: ده واحد × یک ماه × ۱۰٬۰۰۰ — همان ۱۰۰٬۰۰۰ ِ پیشین
+        $intent = $purchase->begin($user, $plan, "مجتمع همزمانی {$tag}", ComplexType::Residential, null, 1, 10);
         $intent->markGatewayRequested('sandbox', "RACE-{$tag}");
 
         $this->line((string) json_encode(['intent' => $intent->id, 'user' => $user->id, 'plan' => $plan->id, 'home' => $home?->id]));

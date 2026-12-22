@@ -30,56 +30,42 @@ use Illuminate\Support\Facades\DB;
  */
 class ComplexPurchase
 {
-    public function __construct(private readonly ComplexUpgrader $upgrader) {}
+    public function __construct(
+        private readonly ComplexUpgrader $upgrader,
+        private readonly UnitPricing $pricing,
+    ) {}
 
     /**
-     * پلنِ قابلِ خریدِ آنلاین برای این نوع مجتمع، یا خطای روشن.
-     *
-     * فقط پلنِ دیتابیسیِ فعال با قیمتِ مثبت: پلنِ رایگان بیرون از scope است و
-     * درگاه مبلغِ صفر را نمی‌پذیرد. نام، قیمت و تعدادِ پلن‌ها را کارفرما بعداً
-     * تعیین می‌کند؛ اینجا فقط از جدولِ `plans` خوانده می‌شود.
+     * پلنِ قابلِ خریدِ این نوع مجتمع، یا خطای روشن — از ۱۶/۲ همان سه پلنِ تعرفه‌ی واحدمحور (`UnitPricing::plans`).
+     * پلنِ سایه‌خورده‌ی نوعِ دیگر با slug ِ مستقیم هم خریدنی نیست.
      */
     public function plan(string $slug, ComplexType $type): Plan
     {
-        $plan = $this->plans($type)->firstWhere('slug', $slug);
-
-        if (! $plan) {
-            throw DomainException::invalid('پکیجِ انتخاب‌شده برای این نوع مجتمع قابلِ خرید نیست.', 'subscription.invalid_plan');
-        }
-
-        return $plan;
+        return $this->pricing->plan($slug, $type);
     }
 
     /**
-     * همه‌ی پلن‌های قابلِ خریدِ آنلاین برای مجتمعِ تازه از این نوع.
-     *
-     * همان فهرستی که صفحه‌ی خرید نشان می‌دهد و همان که `plan()` می‌پذیرد — یک
-     * قاعده، تا صفحه پلنی را عرضه نکند که سرور رد می‌کند (مرحلهٔ ۹ · فاز ۵). از ۱۳/۶ همان کارت‌های سطح‌دارِ
-     * `Plan::catalogFor`، که تمدید هم از آن می‌خواند.
+     * همه‌ی پلن‌های خریدنیِ مجتمعِ تازه از این نوع — همان که جادوی خرید نشان می‌دهد و `plan()` می‌پذیرد.
      *
      * @return Collection<int, Plan>
      */
     public function plans(ComplexType $type): Collection
     {
-        return Plan::catalogFor($type);
+        return $this->pricing->plans($type);
     }
 
     /**
-     * قصدِ خرید؛ مبلغ و مدت از جدولِ قیمت (`Plan::priceFor`)، نه از درخواست — مدتِ بی‌قیمت خریدنی نیست.
+     * قصدِ خرید (۱۶/۲): مبلغ از تعرفه‌ی واحدمحور — واحد × ماه × قیمتِ هر واحد، منهای تخفیفِ مدت — نه از درخواست. واحد،
+     * مبلغِ اصلی و درصدِ تخفیف روی قصد ثبت می‌شوند تا تغییرِ بعدیِ قیمت این خرید را بازنویسی نکند.
      *
      * قصدِ بازِ قبلیِ همین کاربر «لغو» می‌شود تا هر بار فقط یکی منتظرِ درگاه باشد.
      */
-    public function begin(User $user, Plan $plan, string $complexName, ComplexType $type, ?string $address, ?int $months = null): CheckoutIntent
+    public function begin(User $user, Plan $plan, string $complexName, ComplexType $type, ?string $address, int $months, int $units): CheckoutIntent
     {
-        // ⚠️ مدتِ خالی فقط برای تبِ بازِ نسخه‌ی پیشین: همان مدتی که آن صفحه نشان می‌داد
-        $months ??= (int) $plan->months;
-        $amount = $plan->priceFor($months);
+        $quote = $this->pricing->quote($plan, $units, $months);
+        $amount = $quote->amount;
 
-        if ($amount === null) {
-            throw DomainException::invalid('این مدت برای این پلن قیمت ندارد و فعلاً خریدنی نیست.', 'subscription.invalid_duration');
-        }
-
-        return DB::transaction(function () use ($user, $plan, $complexName, $type, $address, $months, $amount): CheckoutIntent {
+        return DB::transaction(function () use ($user, $plan, $complexName, $type, $address, $months, $amount, $quote): CheckoutIntent {
             $fresh = User::withoutGlobalScopes()->lockForUpdate()->findOrFail($user->id);
 
             /*
@@ -105,7 +91,7 @@ class ComplexPurchase
                     'failure_reason' => 'قصدِ تازه‌تری جایش را گرفت',
                 ]));
 
-            return CheckoutIntent::create([
+            $intent = new CheckoutIntent([
                 'user_id' => $fresh->id,
                 'plan_id' => $plan->id,
                 'plan_name' => $plan->name,
@@ -115,6 +101,10 @@ class ComplexPurchase
                 'complex_type' => $type,
                 'complex_address' => $address,
             ]);
+            // شرایطِ خرید (۱۶/۱): عمداً fillable نیستند — فقط از همین حساب
+            $intent->forceFill(['units' => $quote->units, 'list_amount' => $quote->listAmount, 'discount_percent' => $quote->discountPercent])->save();
+
+            return $intent;
         }, attempts: 3);
     }
 
@@ -241,9 +231,11 @@ class ComplexPurchase
     private function fulfil(CheckoutIntent $fresh, User $user, string $tracking): void
     {
         $complex = $this->upgrader->upgrade($user, $fresh->complex_name, $fresh->complex_address, $fresh->complex_type);
+        // ظرفیتِ مجتمع همان واحدِ خریداری‌شده است (۱۶/۱؛ `CapacityCheck`)
+        $complex->forceFill(['units_purchased' => $fresh->units])->save();
 
         // فعال‌سازیِ آنلاین فقط از همین مسیرِ تأییدشده (`Subscription::activating`، ۱۲/۲)
-        $subscription = Subscription::activating(fn (): Subscription => Subscription::create([
+        $subscription = Subscription::activating(fn (): Subscription => Subscription::query()->forceCreate([
             'complex_id' => $complex->id,
             'user_id' => $user->id,
             // ستونِ enum ِ قدیمی سایه‌ای معتبر می‌گیرد؛ منبعِ واقعی plan_id است
@@ -253,6 +245,9 @@ class ComplexPurchase
             'method' => 'online',
             'amount' => $fresh->amount,
             'months' => $fresh->months,
+            'units' => $fresh->units,
+            'list_amount' => $fresh->list_amount,
+            'discount_percent' => $fresh->discount_percent,
             'gateway' => $fresh->gateway,
             'ref_id' => $fresh->authority,
             'tracking_code' => $tracking,

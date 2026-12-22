@@ -272,7 +272,7 @@ class MultiCommunityContextTest extends TestCase
         ]);
         $initial = $this->sara->id.':initial';
         $buy = fn () => $this->device($this->sara, $initial)->post('/subscription/checkout', [
-            'plan' => 'res-13-3', 'purpose' => 'new_complex', 'complex_name' => 'مجتمع تازه‌ی سارا', 'complex_type' => 'residential',
+            'plan' => 'res-13-3', 'purpose' => 'new_complex', 'complex_name' => 'مجتمع تازه‌ی سارا', 'complex_type' => 'residential', 'months' => 1, 'units' => 1,
         ]);
 
         // شکستِ پرداخت ← هیچ مجتمع، هیچ عضویت

@@ -1,60 +1,67 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegistrantPurchasePage } from '@/features/registrant/RegistrantPurchasePage'
-import type { AccountSettingsResponse, PlanCard } from '@/shared/ui/plans/types'
+import type { AccountSettingsResponse } from '@/shared/ui/plans/types'
 
 /**
- * خریدِ حسابِ اولیه با جادوگرِ ۱۳/۶ (ایرادات ۱۰، بندهای ۳، ۹ تا ۱۹ و ۲۳ تا ۲۵).
+ * خریدِ حسابِ اولیه با جادوی ۱۶/۲ (سندِ «اولیه»):
  *
- *   نوعِ مجتمع ← پلن ← مدت ← تأیید (نام و نشانی) ← پرداخت
+ *   نوعِ مجتمع ← نام و تعدادِ واحد ← پلن ← مدت ← پرداخت
  *
- * فقط پرداختِ آنلاین، بی رسید و بی «تمدیدِ پلنِ فعلی»؛ فرم slug، مدت، نام و نوع را می‌فرستد و مبلغ را سرور تعیین
- * می‌کند. مسیرِ واقعی تا داشبوردِ مدیر در E2E است؛ قاعده‌های سرور در `AccountPlansTest`.
+ * فقط پرداختِ آنلاین، بی رسید؛ فرم نوع، نام، واحد، slug و مدت را می‌فرستد و مبلغ را سرور با تعرفه‌ی واحدمحور تعیین
+ * می‌کند (`UnitPricingTest`). مسیرِ واقعی تا داشبوردِ مدیر در E2E است.
  */
 
-const card = (
-  slug: string,
-  tier: PlanCard['tier'],
-  tierLabel: string,
-  prices: [number, string][],
-  extra: Partial<PlanCard> = {},
-): PlanCard => ({
-  slug,
-  name: tierLabel,
-  description: null,
-  tier,
-  tierLabel,
-  complexType: null,
-  capabilities: ['تا ۲۵ واحد'],
-  features: [],
-  includesEverything: false,
-  prices: prices.map(([months, priceLabel]) => ({
-    months,
-    price: Number(priceLabel.replace(/\D/g, '')),
-    priceLabel,
-  })),
-  isCurrent: false,
-  ...extra,
-})
-
-const response = vi.hoisted(() => ({ value: {} as AccountSettingsResponse }))
+const settings = vi.hoisted(() => ({ value: {} as AccountSettingsResponse }))
+const calls = vi.hoisted(() => [] as string[])
 const alertInfo = vi.hoisted(() => vi.fn())
 
 vi.mock('@/shared/lib/api', () => ({
-  api: vi.fn(() => Promise.resolve(response.value)),
-  ApiError: class extends Error {},
+  api: vi.fn((path: string) => {
+    calls.push(path)
+    if (!path.startsWith('/subscription/quotes')) return Promise.resolve(settings.value)
+    const units = Number(new URLSearchParams(path.split('?')[1]).get('units'))
+    const commercial = path.includes('commercial')
+    const plan = (slug: string, tier: string, name: string, unitPrice: number) => ({
+      slug,
+      tier,
+      name,
+      unitPrice,
+      quotes: [1, 2, 3, 6, 9, 12].map((months, i) => {
+        const listAmount = unitPrice * units * months
+        const discountPercent = [0, 10, 20, 30, 40, 50][i]
+        return {
+          months,
+          listAmount,
+          discountPercent,
+          amount: (listAmount * (100 - discountPercent)) / 100,
+        }
+      }),
+    })
+    return Promise.resolve({
+      plans: commercial
+        ? [
+            plan('commercial-basic', 'basic', 'پایه', 100_000),
+            plan('commercial-professional', 'professional', 'حرفه‌ای', 160_000),
+            plan('commercial-advanced', 'advanced', 'پیشرفته', 200_000),
+          ]
+        : [
+            plan('basic', 'basic', 'پایه', 50_000),
+            plan('plus', 'professional', 'حرفه‌ای', 80_000),
+            plan('business', 'advanced', 'پیشرفته', 100_000),
+          ],
+    })
+  }),
 }))
 vi.mock('@/shared/lib/alert', () => ({ alertInfo, alertSuccess: vi.fn() }))
 
-/*
- * ⚠️ داده **همان لحظه‌ی** `submit()` گرفته می‌شود — همان چیزی که مرورگر می‌فرستد.
- */
-let submitted: { form: HTMLFormElement; fields: Record<string, FormDataEntryValue> }[] = []
+/* ⚠️ داده **همان لحظه‌ی** `submit()` گرفته می‌شود — همان چیزی که مرورگر می‌فرستد. */
+let submitted: Record<string, FormDataEntryValue>[] = []
 
-function renderPage(path = '/account') {
+function renderPage(path = '/create-complex') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
@@ -65,166 +72,103 @@ function renderPage(path = '/account') {
   )
 }
 
-async function toConfirm(user: ReturnType<typeof userEvent.setup>) {
+async function toPlans(user: ReturnType<typeof userEvent.setup>, units = '25') {
   await user.click(await screen.findByRole('button', { name: /مسکونی/ }))
-  await user.click(screen.getByRole('button', { name: /حرفه‌ای/ }))
-  await user.click(screen.getByRole('button', { name: /۳ ماهه/ }))
+  await user.type(screen.getByLabelText('نام مجتمع'), 'مجتمع آفتاب')
+  await user.type(screen.getByLabelText('تعداد واحدهای مجتمع'), units)
+  await user.click(screen.getByRole('button', { name: 'تأیید' }))
+  await screen.findByRole('article', { name: 'پلنِ پایه' })
 }
 
-describe('خریدِ حسابِ اولیه: نوع، پلن، مدت، تأیید، پرداخت', () => {
+describe('خریدِ حسابِ اولیه: نوع، نام و واحد، پلن، مدت، پرداخت', () => {
   beforeEach(() => {
     // پیش‌نویسِ خرید (۱۵/۴) میانِ آزمون‌ها نماند
     sessionStorage.clear()
     submitted = []
+    calls.length = 0
     vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(function (
       this: HTMLFormElement,
     ) {
-      submitted.push({ form: this, fields: Object.fromEntries(new FormData(this).entries()) })
+      submitted.push(Object.fromEntries(new FormData(this).entries()))
     })
-    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
-    response.value = {
+    settings.value = {
       account: 'initial',
-      complexName: null,
-      complexType: null,
-      complexTypeLabel: null,
-      currentPlan: 'free',
-      currentPlanLabel: 'رایگان',
-      current: null,
-      renewal: null,
-      usage: null,
-      catalog: {
-        residential: [
-          card('res-basic', 'basic', 'پایه', [[1, '۱۰۰,۰۰۰']]),
-          card('res-pro', 'professional', 'حرفه‌ای', [
-            [1, '۲۰۰,۰۰۰'],
-            [3, '۵۵۰,۰۰۰'],
-          ]),
-          card('res-adv', 'advanced', 'پیشرفته', [[12, '۴,۰۰۰,۰۰۰']], { includesEverything: true }),
-        ],
-        commercial: [card('com-basic', 'basic', 'پایه‌ی تجاری', [[1, '۱۵۰,۰۰۰']])],
-      },
-      durations: [1, 2, 3, 6, 12, 18, 24, 30],
-      baseFeatures: ['صدورِ قبض و شارژِ دوره‌ای'],
       checkoutEnabled: true,
       checkoutAction: '/subscription/checkout',
-      supportPhone: '021-1',
-      history: [],
-    }
+    } as AccountSettingsResponse
     alertInfo.mockReset()
   })
   afterEach(() => vi.restoreAllMocks())
 
-  it('اول دو کارتِ مسکونی و تجاری با توضیحِ تمدید و تغییر؛ پلن‌ها فقط همان نوع؛ بازگشت بی شروعِ دوباره', async () => {
+  it('اول دو کارتِ مسکونی و تجاری؛ قیمتِ هر پلن به ازای واحد و ماه، و کارت‌های همان نوع', async () => {
     const user = userEvent.setup()
-    const { container } = renderPage()
-
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'نوع مجتمع خود را انتخاب کنید.' }),
-    ).toBeInTheDocument()
-    expect(container.textContent).not.toMatch(/رسید|کارت به کارت|آپلود|تمدید پلن فعلی/)
-    expect(screen.getByText(/مدتِ باقی‌مانده‌ی پلنِ قبلی منتقل نمی‌شود/)).toBeInTheDocument()
-    const steps = screen.getByRole('navigation', { name: 'مراحلِ خرید' })
-    expect(within(steps).getByText('نوع مجتمع')).toHaveAttribute('aria-current', 'step')
+    renderPage()
+    expect(await screen.findByRole('button', { name: /مسکونی/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /تجاری/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /تجاری/ }))
-    expect(screen.getByRole('button', { name: /پایه‌ی تجاری/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /حرفه‌ای/ })).toBeNull()
+    await user.type(screen.getByLabelText('نام مجتمع'), 'پاساژ نور')
+    await user.type(screen.getByLabelText('تعداد واحدهای مجتمع'), '۱۲')
+    await user.click(screen.getByRole('button', { name: 'تأیید' }))
 
-    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ مسکونی یا تجاری' }))
-    await user.click(screen.getByRole('button', { name: /مسکونی/ }))
-    expect(screen.getAllByRole('button', { name: /پایه|حرفه‌ای|پیشرفته/ })).toHaveLength(3)
-    expect(screen.queryByRole('button', { name: /پایه‌ی تجاری/ })).toBeNull()
-    // «همه‌ی امکانات بدون محدودیت» فقط روی کارتی که سرور گفته
-    expect(screen.getAllByText('تمامِ امکاناتِ سایت، بدون محدودیت')).toHaveLength(1)
+    const advanced = await screen.findByRole('article', { name: 'پلنِ پیشرفته' })
+    expect(calls.at(-1)).toBe('/subscription/quotes?complex_type=commercial&units=12')
+    expect(advanced).toHaveTextContent('۲۰۰,۰۰۰')
+    expect(advanced).toHaveTextContent('فضاهای تبلیغاتی')
   })
 
-  it('مدت فقط از مدت‌های قیمت‌دارِ همان پلن؛ تأیید همه‌چیز را نشان می‌دهد', async () => {
+  it('نام فقط حرفِ فارسی و رقم می‌گیرد و بی نام یا واحدِ معتبر جلو نمی‌رود', async () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(await screen.findByRole('button', { name: /مسکونی/ }))
-    await user.click(screen.getByRole('button', { name: /حرفه‌ای/ }))
+    await user.type(screen.getByLabelText('نام مجتمع'), 'Sun مجتمع ۱')
+    expect(screen.getByLabelText('نام مجتمع')).toHaveValue(' مجتمع ۱')
 
-    expect(screen.getByRole('button', { name: /۱ ماهه/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /۳ ماهه/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /۶ ماهه/ })).toBeNull()
-    // ۱۵/۴: هر هشت مدت دیده می‌شوند؛ بی‌قیمت‌ها کارتِ غیرقابلِ انتخاب با «قیمت تعیین نشده»
-    expect(screen.getAllByText(/ماهه$/)).toHaveLength(8)
-    expect(screen.getAllByText('قیمت تعیین نشده')).toHaveLength(6)
-
-    await user.click(screen.getByRole('button', { name: /۳ ماهه/ }))
-    expect(screen.getByRole('heading', { name: 'تأییدِ نهایی' })).toBeInTheDocument()
-    for (const text of [
-      'مسکونی',
-      'حرفه‌ای — حرفه‌ای',
-      '۳ ماه',
-      '۵۵۰,۰۰۰ تومان',
-      'پلنِ فعالی ندارید',
-    ]) {
-      expect(screen.getByText(text)).toBeInTheDocument()
-    }
-    expect(
-      screen.getByText('پس از پرداختِ موفق، مجتمعتان ساخته می‌شود و مدیرِ آن می‌شوید.'),
-    ).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ مدت' }))
-    expect(screen.getByRole('button', { name: /۳ ماهه/ })).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('نام مجتمع'))
+    await user.type(screen.getByLabelText('تعداد واحدهای مجتمع'), '0')
+    await user.click(screen.getByRole('button', { name: 'تأیید' }))
+    expect(await screen.findAllByRole('alert')).toHaveLength(2)
+    expect(calls.some((path) => path.startsWith('/subscription/quotes'))).toBe(false)
   })
 
-  it('بی نامِ مجتمع چیزی فرستاده نمی‌شود و نام فقط حرفِ فارسی و رقم می‌گیرد', async () => {
+  it('نوع، نام، واحد، slug و مدت را به درگاه می‌فرستد — مبلغ نه', async () => {
     const user = userEvent.setup()
     renderPage()
-    await toConfirm(user)
+    await toPlans(user)
+    await user.click(screen.getByRole('button', { name: 'انتخابِ پلنِ حرفه‌ای' }))
+    // ۲۵ واحد × ۶ ماه × ۸۰٬۰۰۰ = ۱۲٬۰۰۰٬۰۰۰ ← ۳۰٪ تخفیف ۸٬۴۰۰٬۰۰۰
+    await user.click(
+      await screen.findByRole('button', { name: /^اشتراکِ ۶ ماهه: ۸,۴۰۰,۰۰۰ تومان/ }),
+    )
+    await user.click(screen.getByRole('button', { name: 'پرداخت' }))
 
-    await user.click(screen.getByRole('button', { name: 'تأیید و پرداخت' }))
-    expect(await screen.findByText('نامِ مجتمع را وارد کنید.')).toBeInTheDocument()
-    expect(submitted).toHaveLength(0)
-
-    const name = screen.getByLabelText(/نامِ مجتمع/)
-    await user.type(name, 'Sun!مجتمع ۱۲')
-    expect(name).toHaveValue('مجتمع ۱۲')
-  })
-
-  it('slug، مدت، نام و نوع را به درگاه می‌فرستد — مبلغ نه، تأییدِ تغییر نه', async () => {
-    const user = userEvent.setup()
-    renderPage()
-    await toConfirm(user)
-    await user.type(screen.getByLabelText(/نامِ مجتمع/), 'مجتمع آفتاب')
-    await user.type(screen.getByLabelText('نشانی (اختیاری)'), 'خیابانِ اول')
-    await user.click(screen.getByRole('button', { name: 'تأیید و پرداخت' }))
-
-    await waitFor(() => expect(submitted).toHaveLength(1))
-    const { form, fields } = submitted[0]
-    expect(form.getAttribute('action')).toBe('/subscription/checkout')
-    expect(form.method.toLowerCase()).toBe('post')
-    expect(fields).toMatchObject({
-      plan: 'res-pro',
-      months: '3',
-      confirm_change: '0',
-      purpose: 'new_complex',
-      complex_type: 'residential',
-      complex_name: 'مجتمع آفتاب',
-      complex_address: 'خیابانِ اول',
-    })
-    expect(Object.keys(fields)).not.toContain('amount')
-    expect(Object.keys(fields)).not.toContain('price')
+    expect(submitted).toEqual([
+      {
+        _token: '',
+        complex_type: 'residential',
+        complex_name: 'مجتمع آفتاب',
+        units: '25',
+        plan: 'plus',
+        months: '6',
+      },
+    ])
   })
 
   it('درگاهِ خاموش گفته می‌شود و فرمی نمی‌رود', async () => {
-    response.value.checkoutEnabled = false
+    settings.value = { ...settings.value, checkoutEnabled: false }
     const user = userEvent.setup()
     renderPage()
-    await toConfirm(user)
-    await user.type(screen.getByLabelText(/نامِ مجتمع/), 'مجتمع آفتاب')
-    await user.click(screen.getByRole('button', { name: 'تأیید و پرداخت' }))
+    await toPlans(user)
+    await user.click(screen.getByRole('button', { name: 'انتخابِ پلنِ پایه' }))
+    await user.click(await screen.findByRole('button', { name: /^اشتراکِ ۱ ماهه/ }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'پرداختِ آنلاینِ اشتراک فعلاً در دسترس نیست',
-    )
+    expect(screen.getByRole('note')).toHaveTextContent('پرداختِ آنلاین فعلاً در دسترس نیست')
+    expect(screen.getByRole('button', { name: 'پرداخت' })).toBeDisabled()
     expect(submitted).toHaveLength(0)
   })
 
   it('بازگشتِ ناموفق از درگاه پیامِ روشن می‌دهد', async () => {
-    renderPage('/account?checkout=failed')
+    renderPage('/create-complex?checkout=failed')
     await waitFor(() =>
       expect(alertInfo).toHaveBeenCalledWith(
         'پرداخت انجام نشد.',
@@ -233,61 +177,60 @@ describe('خریدِ حسابِ اولیه: نوع، پلن، مدت، تأیی�
     )
   })
 
-  /* ۱۵/۴ (سندِ داشبوردِ اولیه ۷.۷ و ۲.۳): بازگشت انتخاب را نگه می‌دارد؛ تغییرِ نوع ناسازگار را پاک می‌کند؛ پیش‌نویس می‌ماند */
-  it('بازگشت انتخاب‌ها را نگه می‌دارد و تغییرِ نوع پلنِ ناسازگار را پاک می‌کند', async () => {
-    const user = userEvent.setup()
-    renderPage()
-    await toConfirm(user)
-
-    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ مدت' }))
-    expect(screen.getByRole('button', { name: /۳ ماهه/ })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ پلن' }))
-    expect(screen.getByRole('button', { name: /حرفه‌ای/ })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ مسکونی یا تجاری' }))
-    expect(screen.getByRole('button', { name: /مسکونی/ })).toHaveAttribute('aria-pressed', 'true')
-
-    // همان نوع: پلن می‌ماند
-    await user.click(screen.getByRole('button', { name: /مسکونی/ }))
-    expect(screen.getByRole('button', { name: /حرفه‌ای/ })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: 'بازگشت به انتخابِ مسکونی یا تجاری' }))
-    // نوعِ دیگر: پلنِ مسکونی در کاتالوگِ تجاری نیست و پنهانی نمی‌ماند
-    await user.click(screen.getByRole('button', { name: /تجاری/ }))
-    expect(screen.getByRole('button', { name: /پایه‌ی تجاری/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    )
-  })
-
   it('رفتن به بخشِ دیگر و برگشتن پیش‌نویس را نگه می‌دارد؛ پیش‌نویسِ نامعتبر کنار می‌رود', async () => {
     const user = userEvent.setup()
-    const first = renderPage()
-    await toConfirm(user)
-    await user.type(screen.getByLabelText(/نامِ مجتمع/), 'مجتمع نسرین')
-    first.unmount()
-
     renderPage()
-    expect(await screen.findByRole('heading', { name: 'تأییدِ نهایی' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/نامِ مجتمع/)).toHaveValue('مجتمع نسرین')
-    expect(screen.getByText('۵۵۰,۰۰۰ تومان')).toBeInTheDocument()
+    await toPlans(user, '40')
+    await user.click(screen.getByRole('button', { name: 'انتخابِ پلنِ پیشرفته' }))
+    await user.click(await screen.findByRole('button', { name: /^اشتراکِ ۱۲ ماهه/ }))
     cleanup()
 
-    // پلنی که دیگر در کاتالوگ نیست: از گامِ پلن، بی پلنِ انتخاب‌شده
+    // همان جا برمی‌گردد: ۴۰ واحد × ۱۲ ماه × ۱۰۰٬۰۰۰ = ۴۸٬۰۰۰٬۰۰۰ ← ۲۴٬۰۰۰٬۰۰۰
+    renderPage()
+    expect(await screen.findByText('۲۴,۰۰۰,۰۰۰ تومان')).toBeInTheDocument()
+    expect(screen.getByText('مرحله‌ی ۵ از ۵')).toBeInTheDocument()
+    cleanup()
+
+    // پلنی که دیگر عرضه نمی‌شود به انتخابِ پلن برمی‌گردد؛ نام و واحد می‌مانند
     sessionStorage.setItem(
       'sakena.purchase-draft',
       JSON.stringify({
-        step: 'confirm',
+        step: 'pay',
         type: 'residential',
+        name: 'مجتمع آفتاب',
+        units: 40,
         slug: 'gone',
-        months: 3,
-        complexName: '',
-        address: '',
+        months: 12,
       }),
     )
     renderPage()
-    expect(await screen.findByRole('button', { name: /حرفه‌ای/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
+    expect(await screen.findByRole('article', { name: 'پلنِ پایه' })).toBeInTheDocument()
+    expect(screen.getByText('مرحله‌ی ۳ از ۵')).toBeInTheDocument()
+    cleanup()
+
+    // واحدِ نامعتبر جلوتر از «نام و تعدادِ واحد» نمی‌رود؛ نوعِ ناشناخته کلِ پیش‌نویس را کنار می‌گذارد
+    sessionStorage.setItem(
+      'sakena.purchase-draft',
+      JSON.stringify({
+        step: 'pay',
+        type: 'residential',
+        name: 'مجتمع آفتاب',
+        units: 0,
+        slug: 'basic',
+        months: 1,
+      }),
     )
-    expect(screen.queryByRole('heading', { name: 'تأییدِ نهایی' })).toBeNull()
+    renderPage()
+    expect(await screen.findByLabelText('نام مجتمع')).toHaveValue('مجتمع آفتاب')
+    cleanup()
+    sessionStorage.setItem('sakena.purchase-draft', JSON.stringify({ step: 'pay', type: 'villa' }))
+    renderPage()
+    expect(await screen.findByText('مرحله‌ی ۱ از ۵')).toBeInTheDocument()
+  })
+
+  it('پیوندِ کارتِ پلن از داشبورد نوع را از پیش می‌گذارد و از «نام و تعدادِ واحد» شروع می‌کند', async () => {
+    renderPage('/create-complex?type=commercial&plan=commercial-basic')
+    expect(await screen.findByText('مرحله‌ی ۲ از ۵')).toBeInTheDocument()
+    expect(screen.getByLabelText('تعداد واحدهای مجتمع')).toBeInTheDocument()
   })
 })

@@ -514,6 +514,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     });
 
     Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
+    // ۱۶/۲: کارت‌های پلن و مدتِ جادوی خرید برای یک نوع و تعدادِ واحد — مبلغ فقط از سرور (`UnitPricing`)
+    Route::get('subscription/quotes', [SubscriptionController::class, 'quotes'])->middleware('throttle:60,1')->name('subscription.quotes');
     // «تاریخچه‌ی پرداخت‌ها» ِ تنظیماتِ حساب (۱۳/۶، بندهای ۲۶ تا ۲۸) — مدیرِ مجتمعِ فعال یا حسابِ اولیه
     Route::get('subscription/history', [SubscriptionController::class, 'history'])->name('subscription.history');
 

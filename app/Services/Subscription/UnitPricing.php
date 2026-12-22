@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Services\Subscription;
+
+use App\Enums\ComplexType;
+use App\Exceptions\DomainException;
+use App\Models\Plan;
+use Illuminate\Support\Collection;
+
+/**
+ * تعرفه‌ی واحدمحور (مرحلهٔ ۱۶ · فاز ۲؛ سندِ «اولیه») — تنها جایی که مبلغِ خریدِ اشتراک حساب می‌شود.
+ *
+ *   مبلغِ اصلی = قیمتِ هر واحد در ماه × تعدادِ واحد × ماه
+ *   مبلغِ پرداختی = مبلغِ اصلی × (۱۰۰ − درصدِ تخفیفِ مدت) ÷ ۱۰۰
+ *
+ * شش مدت با تخفیفِ ثابت: ۱ ماه ۰٪، ۲ ماه ۱۰٪، ۳ ماه ۲۰٪، ۶ ماه ۳۰٪، ۹ ماه ۴۰٪، ۱۲ ماه ۵۰٪. مثالِ سند: ۱۰۰ واحدِ مسکونیِ
+ * پایه، ۱۲ ماه = ۶۰٬۰۰۰٬۰۰۰ ← ۳۰٬۰۰۰٬۰۰۰؛ ۹ ماه = ۴۵٬۰۰۰٬۰۰۰ ← ۲۷٬۰۰۰٬۰۰۰.
+ *
+ * ⚠️ فقط عددِ صحیح (تومان، بی float) و فقط در سرور: رابط همین را از `/subscription/quotes` می‌گیرد و نشان می‌دهد؛
+ * مبلغی که به درگاه می‌رود هنگامِ ساختِ قصد از نو از همین‌جا حساب می‌شود، نه از درخواست.
+ */
+final class UnitPricing
+{
+    /** @var array<int, int> ماه ← درصدِ تخفیف */
+    public const DISCOUNTS = [1 => 0, 2 => 10, 3 => 20, 6 => 30, 9 => 40, 12 => 50];
+
+    /** سقفِ واحد در یک خرید: بزرگ‌ترین مجتمعِ واقعی کمتر است و مبلغ از سقفِ درگاه نمی‌گذرد */
+    public const MAX_UNITS = 2000;
+
+    /** @return list<int> */
+    public static function durations(): array
+    {
+        return array_keys(self::DISCOUNTS);
+    }
+
+    /**
+     * سه پلنِ خریدنیِ این نوع، به ترتیبِ سطح — پلنِ مخصوصِ نوع بر پلنِ مشترک مقدم.
+     *
+     * @return Collection<int, Plan>
+     */
+    public function plans(ComplexType $type): Collection
+    {
+        return Plan::query()->where('is_active', true)->whereNotNull('tier')->whereNotNull('unit_price')
+            ->where('unit_price', '>', 0)->forComplexType($type)->orderBy('sort_order')->orderBy('id')->get()
+            ->sortBy(fn (Plan $p) => [$p->tier?->rank(), $p->complex_type === null ? 1 : 0, $p->sort_order, $p->id])
+            ->unique(fn (Plan $p) => $p->tier?->value)
+            ->values();
+    }
+
+    /** پلنِ خریدنیِ این نوع با این slug، یا خطای روشن (پلنِ سایه‌خورده‌ی نوعِ دیگر هم نه) */
+    public function plan(string $slug, ComplexType $type): Plan
+    {
+        return $this->plans($type)->firstWhere('slug', $slug)
+            ?? throw DomainException::invalid('این پلن برای این نوع مجتمع خریدنی نیست.', 'subscription.invalid_plan');
+    }
+
+    public function quote(Plan $plan, int $units, int $months): PriceQuote
+    {
+        if (! array_key_exists($months, self::DISCOUNTS)) {
+            throw DomainException::invalid('مدتِ اشتراک باید یکی از ۱، ۲، ۳، ۶، ۹ یا ۱۲ ماه باشد.', 'subscription.invalid_duration');
+        }
+        if ($units < 1 || $units > self::MAX_UNITS) {
+            throw DomainException::invalid('تعدادِ واحد باید بینِ ۱ و '.self::MAX_UNITS.' باشد.', 'subscription.invalid_units');
+        }
+        $unitPrice = (int) $plan->unit_price;
+        if ($unitPrice <= 0 || $plan->tier === null) {
+            throw DomainException::invalid('این پلن با تعرفه‌ی واحدمحور خریدنی نیست.', 'subscription.invalid_plan');
+        }
+
+        $list = $unitPrice * $units * $months;
+        $discount = self::DISCOUNTS[$months];
+
+        return new PriceQuote(
+            tier: $plan->tier,
+            units: $units,
+            months: $months,
+            unitPrice: $unitPrice,
+            listAmount: $list,
+            discountPercent: $discount,
+            amount: intdiv($list * (100 - $discount), 100),
+        );
+    }
+
+    /**
+     * همه‌ی کارت‌های مرحله‌ی پلن و مدت برای یک نوع و تعدادِ واحد — همان که رابط نشان می‌دهد.
+     *
+     * @return list<array{slug: string, tier: string, name: string, unitPrice: int, quotes: list<array<string, int>>}>
+     */
+    public function catalog(ComplexType $type, int $units): array
+    {
+        return $this->plans($type)->map(fn (Plan $plan) => [
+            'slug' => $plan->slug,
+            'tier' => (string) $plan->tier?->value,
+            'name' => (string) $plan->tier?->label(),
+            'unitPrice' => (int) $plan->unit_price,
+            'quotes' => array_map(fn (int $months) => $this->quote($plan, $units, $months)->toArray(), self::durations()),
+        ])->values()->all();
+    }
+}

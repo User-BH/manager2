@@ -149,7 +149,7 @@ class TransitionDataIntegrityTest extends TestCase
         $before = $this->snapshot();
 
         $this->as($this->person->fresh())->post('/subscription/checkout', [
-            'plan' => 'res-test', 'complex_name' => 'مجتمع خودم', 'complex_type' => 'residential',
+            'plan' => 'res-test', 'complex_name' => 'مجتمع خودم', 'complex_type' => 'residential', 'months' => 1, 'units' => 1,
         ]);
         $intent = CheckoutIntent::sole();
         $this->get("/checkout/callback/{$intent->public_id}?Authority={$authority}&Status=OK")
@@ -188,7 +188,7 @@ class TransitionDataIntegrityTest extends TestCase
         $before = $this->snapshot();
 
         $this->as($this->person->fresh())->post('/subscription/checkout', [
-            'plan' => 'res-test', 'complex_name' => 'مجتمع خودم', 'complex_type' => 'residential',
+            'plan' => 'res-test', 'complex_name' => 'مجتمع خودم', 'complex_type' => 'residential', 'months' => 1, 'units' => 1,
         ]);
         $intent = CheckoutIntent::sole();
 

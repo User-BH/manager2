@@ -49,7 +49,7 @@ describe('راهنمای داشبوردِ اولیه', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('مسیرِ مدیر: ده مرحله‌ی شماره‌دار، ویدئوی جدا و بازگشت به صفحه‌ی اصلی', () => {
+  it('مسیرِ مدیر: یازده مرحله‌ی شماره‌دار، ویدئوی جدا و بازگشت به صفحه‌ی اصلی', () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: /مدیریت مجتمع/ }))
 
@@ -58,9 +58,11 @@ describe('راهنمای داشبوردِ اولیه', () => {
     const steps = within(screen.getByRole('list', { name: 'مراحلِ مدیر شدن' })).getAllByRole(
       'listitem',
     )
-    expect(steps).toHaveLength(10)
+    // ۱۶/۲: «نام و تعدادِ واحدها» پیش از پلن
+    expect(steps).toHaveLength(11)
     expect(steps[0].textContent).toContain('۱')
-    expect(steps[9].textContent).toContain('مدیریتِ اعضا')
+    expect(steps[2].textContent).toContain('نام و تعدادِ واحدها')
+    expect(steps[10].textContent).toContain('مدیریتِ اعضا')
 
     fireEvent.click(screen.getByRole('button', { name: 'بازگشت' }))
     expect(screen.getByRole('button', { name: /عضویت در مجتمع/ })).toBeTruthy()

@@ -20,6 +20,8 @@ final class TestPlans
     public static function create(array $attributes): Plan
     {
         $attributes['tier'] ??= self::freeTier($attributes);
+        // ۱۶/۲: قیمتِ هر واحد در ماه همان `price` ِ قدیمی — یک واحد × یک ماه همان مبلغِ پیشین است
+        $attributes['unit_price'] ??= ((int) ($attributes['price'] ?? 0)) ?: null;
         $plan = Plan::create($attributes);
 
         PlanPrice::create([

@@ -206,7 +206,7 @@ class SessionContextTest extends TestCase
         // و همان حساب ← مدیرِ مجتمعِ تازه با خرید
         $plan = TestPlans::create(['name' => 'پایه', 'slug' => 'basic-test', 'price' => 100_000, 'months' => 1, 'is_active' => true, 'complex_type' => ComplexType::Residential->value]);
         $purchase = app(ComplexPurchase::class);
-        $intent = $purchase->begin(User::find($person->id), $plan, 'مجتمعِ مریم', ComplexType::Residential, null);
+        $intent = $purchase->begin(User::find($person->id), $plan, 'مجتمعِ مریم', ComplexType::Residential, null, 1, 1);
         $done = $purchase->complete($intent, 'TRK-12-1');
         $this->assertSame('completed', $done->status);
 

@@ -9,13 +9,14 @@ import { useDocumentTitle } from '@/shared/hooks'
 import { useAuth } from '@/shared/stores/authStore'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { ErrorState } from '@/shared/ui/PageState'
-import { PAYMENT_HISTORY_PATH, PaymentHistory, PlanWizard } from '@/shared/ui/plans/PlanWizard'
-import type { AccountSettingsResponse, PlanComplexType } from '@/shared/ui/plans/types'
+import { PAYMENT_HISTORY_PATH, PaymentHistory } from '@/shared/ui/plans/PlanWizard'
+import type { AccountSettingsResponse } from '@/shared/ui/plans/types'
+import { NewComplexWizard } from './NewComplexWizard'
 
 /**
  * ساختِ مجتمع و خریدِ اشتراک — «حساب و اشتراک» ِ حسابِ اولیه (مرحلهٔ ۹ · فاز ۵؛ از ۱۳/۶ جادوگرِ ایرادات ۱۰).
  *
- *   نوعِ مجتمع ← پلن ← مدتِ اشتراک ← تأیید (نام و نشانیِ مجتمع) ← پرداختِ آنلاین ←
+ *   نوعِ مجتمع ← نام و تعدادِ واحد ← پلن ← مدتِ اشتراک ← پرداختِ آنلاین (۱۶/۲؛ `NewComplexWizard`) ←
  *   تأییدِ سرور ← مجتمع + اشتراک + مدیر در یک تراکنش ← داشبوردِ مدیر
  *
  * بی «تمدیدِ پلنِ فعلی» (بندِ ۳): حسابِ اولیه پلنی ندارد. مبلغی که نشان داده می‌شود فقط نمایش است؛ سرور پلن، مدت و
@@ -61,13 +62,10 @@ export function RegistrantPurchasePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params])
 
-  // پیوندِ کارتِ پلن از داشبورد (۱۴/۱۰)؛ مقدارِ نامعتبر را خودِ جادوگر با کاتالوگ کنار می‌گذارد
+  // پیوندِ کارتِ پلن از داشبورد (۱۴/۱۰): فقط نوع — پلن پس از دانستنِ تعدادِ واحد انتخاب می‌شود (۱۶/۲)
   const presetType = params.get('type')
-  const presetPlan = params.get('plan')
-  const preselect: { type: PlanComplexType; slug: string } | null =
-    (presetType === 'residential' || presetType === 'commercial') && presetPlan
-      ? { type: presetType, slug: presetPlan }
-      : null
+  const initialType =
+    presetType === 'residential' || presetType === 'commercial' ? presetType : null
 
   if (isLoading) return <CardListSkeleton items={2} />
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
@@ -98,7 +96,16 @@ export function RegistrantPurchasePage() {
         </Link>
       </div>
 
-      {historyView ? <PaymentHistory /> : <PlanWizard data={data} preselect={preselect} />}
+      {historyView ? (
+        <PaymentHistory />
+      ) : (
+        <NewComplexWizard
+          checkoutAction={data.checkoutAction}
+          checkoutEnabled={data.checkoutEnabled}
+          isMember={isMember}
+          initialType={initialType}
+        />
+      )}
     </div>
   )
 }

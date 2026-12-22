@@ -185,7 +185,7 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await expect(page).toHaveURL(/\?guide=manager$/)
     await expect(
       guide.getByRole('list', { name: 'مراحلِ مدیر شدن' }).getByRole('listitem'),
-    ).toHaveCount(10)
+    ).toHaveCount(11) // ۱۶/۲: «نام و تعدادِ واحدها» پیش از پلن
     await guide.getByRole('button', { name: 'بازگشت' }).click()
     await guide.getByRole('button', { name: /عضویت در مجتمع/ }).click()
     await expect(guide.getByText('اسکنِ QR به‌تنهایی عضویت نیست.')).toBeVisible()

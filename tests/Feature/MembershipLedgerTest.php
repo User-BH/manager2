@@ -106,7 +106,7 @@ class MembershipLedgerTest extends TestCase
     {
         $user = $this->registrant();
         $plan = TestPlans::create(['name' => 'پلن', 'slug' => 'p', 'complex_type' => ComplexType::Residential, 'price' => 1000, 'months' => 1, 'is_active' => true]);
-        $intent = app(ComplexPurchase::class)->begin($user, $plan, 'مجتمع خریدار', ComplexType::Residential, null);
+        $intent = app(ComplexPurchase::class)->begin($user, $plan, 'مجتمع خریدار', ComplexType::Residential, null, 1, 1);
 
         $intent = app(ComplexPurchase::class)->complete($intent, 'TRK-M1');
 

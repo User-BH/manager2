@@ -211,7 +211,8 @@ class MemberComplexPurchaseTest extends TestCase
             'complex_id' => $this->a->id, 'role' => 'super_admin', 'user_id' => 1, 'unit_id' => $this->unitA->id,
         ]);
         $intent = CheckoutIntent::sole();
-        $this->assertSame([250000, 3, $this->member->id], [$intent->amount, $intent->months, $intent->user_id]);
+        // ۱۶/۲: یک واحد × ۳ ماه × ۲۵۰٬۰۰۰، منهای ۲۰٪ — از سرور، نه از کلاینت
+        $this->assertSame([600000, 3, $this->member->id], [$intent->amount, $intent->months, $intent->user_id]);
 
         $this->bank($intent);
         $c = Complex::where('name', 'مجتمع ج')->sole();
@@ -243,7 +244,7 @@ class MemberComplexPurchaseTest extends TestCase
     public function test_a_new_start_cancels_only_an_unsent_intent_for_members_too(): void
     {
         $this->fakeZarinpal();
-        $draft = app(ComplexPurchase::class)->begin($this->member->fresh(), Plan::where('slug', 'res-test')->firstOrFail(), 'پیش‌نویس', ComplexType::Residential, null);
+        $draft = app(ComplexPurchase::class)->begin($this->member->fresh(), Plan::where('slug', 'res-test')->firstOrFail(), 'پیش‌نویس', ComplexType::Residential, null, 1, 1);
 
         $this->start();
         $this->start(['complex_name' => 'مجتمع د']);
@@ -268,7 +269,7 @@ class MemberComplexPurchaseTest extends TestCase
         $super = User::factory()->create(['role' => UserRole::SuperAdmin, 'complex_id' => null, 'is_active' => true]);
 
         $this->actingAs($super)->post('/subscription/checkout', [
-            'plan' => 'res-test', 'purpose' => 'new_complex', 'complex_name' => 'سکو', 'complex_type' => 'residential',
+            'plan' => 'res-test', 'purpose' => 'new_complex', 'complex_name' => 'سکوی آزمون', 'complex_type' => 'residential', 'months' => 1, 'units' => 1,
         ])->assertForbidden();
 
         // حسابِ غیرفعال پیش از کنترلر از نشست بیرون می‌شود (۳۰۲ به ورود) — به درگاه نمی‌رسد
@@ -314,6 +315,8 @@ class MemberComplexPurchaseTest extends TestCase
             'purpose' => 'new_complex',
             'complex_name' => 'مجتمع ج',
             'complex_type' => 'residential',
+            'months' => 1,
+            'units' => 1,
             ...$overrides,
         ]);
     }

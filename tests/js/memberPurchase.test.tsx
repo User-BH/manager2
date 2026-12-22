@@ -202,18 +202,30 @@ describe('فرمِ درگاه', () => {
   beforeAll(async () => {
     vi.resetModules()
     vi.doMock('@/shared/lib/api', () => ({
-      api: () =>
-        Promise.resolve({
-          account: 'initial',
-          current: null,
-          renewal: null,
-          catalog: { residential: [], commercial: [] },
-          durations: [1, 2, 3, 6, 12, 18, 24, 30],
-          baseFeatures: [],
-          checkoutEnabled: true,
-          checkoutAction: '/subscription/checkout',
-          history: [],
-        }),
+      api: (path: string) =>
+        path.startsWith('/subscription/quotes')
+          ? Promise.resolve({
+              plans: [
+                {
+                  slug: 'basic',
+                  tier: 'basic',
+                  name: 'پایه',
+                  unitPrice: 50_000,
+                  quotes: [{ months: 1, listAmount: 500_000, discountPercent: 0, amount: 500_000 }],
+                },
+              ],
+            })
+          : Promise.resolve({
+              account: 'initial',
+              current: null,
+              renewal: null,
+              catalog: { residential: [], commercial: [] },
+              durations: [1, 2, 3, 6, 12, 18, 24, 30],
+              baseFeatures: [],
+              checkoutEnabled: true,
+              checkoutAction: '/subscription/checkout',
+              history: [],
+            }),
       csrfToken: () => 'tok',
     }))
     const [{ useAuthStore }, { createQueryClient }, { RegistrantPurchasePage }] = await Promise.all(
@@ -243,14 +255,22 @@ describe('فرمِ درگاه', () => {
     )
 
     await screen.findByText('ساختِ مجتمع و خریدِ اشتراک')
-    // جادوگرِ «مجتمعِ تازه» (۱۳/۶): از انتخابِ نوع شروع می‌شود، نه از تمدیدِ مجتمعِ فعال؛ `purpose` هنگامِ ارسال
-    // `new_complex` می‌گیرد (`registrantPurchase.test.tsx`)
+    // جادوی «مجتمعِ تازه» (۱۶/۲): از انتخابِ نوع شروع می‌شود، نه از تمدیدِ مجتمعِ فعال
     expect(
-      screen.getByRole('heading', { name: 'نوع مجتمع خود را انتخاب کنید.' }),
+      await screen.findByRole('heading', { name: 'نوعِ مجتمع را انتخاب کنید' }),
     ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /مسکونی/ }))
+    fireEvent.change(screen.getByLabelText('نام مجتمع'), { target: { value: 'مجتمع دوم' } })
+    fireEvent.change(screen.getByLabelText('تعداد واحدهای مجتمع'), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'تأیید' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'انتخابِ پلنِ پایه' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^اشتراکِ ۱ ماهه/ }))
+    // عضو `purpose=new_complex` می‌فرستد تا سرور تمدیدِ مجتمعِ فعال نسازد
     expect(
-      document.querySelector('form[action="/subscription/checkout"] input[name="purpose"]'),
-    ).not.toBeNull()
+      document.querySelector<HTMLInputElement>(
+        'form[action="/subscription/checkout"] input[name="purpose"]',
+      )?.value,
+    ).toBe('new_complex')
     // و متنِ عضو: عضویت‌های فعلی دست نمی‌خورند
     expect(screen.getByText(/عضویت و نقشتان در مجتمع‌های فعلی دست نمی‌خورد/)).toBeInTheDocument()
   })

@@ -6,6 +6,7 @@ use App\Enums\AccountState;
 use App\Enums\ComplexType;
 use App\Enums\PlanTier;
 use App\Models\User;
+use App\Services\Subscription\UnitPricing;
 use Illuminate\Validation\Rule;
 
 /**
@@ -27,7 +28,11 @@ class StartCheckoutRequest extends BaseFormRequest
              * مدتِ اشتراک (۱۳/۶، بندِ ۱۶): فقط از هشت مدت (۱۵/۳)؛ قیمتش را سرور از جدول می‌خواند. خالی فقط برای تبِ بازِ نسخه‌ی پیشین
              * (همان مدتی که آن صفحه نشان می‌داد) — یک چرخه‌ی استقرار، سپس اجباری.
              */
-            'months' => ['nullable', 'integer', Rule::in(PlanTier::DURATIONS)],
+            // ۱۶/۲: مجتمعِ تازه فقط با شش مدتِ تعرفه‌ی واحدمحور و تعدادِ واحد؛ تمدید تا فاز ۳ همان جدولِ پیشین
+            'months' => $this->needsComplex()
+                ? ['required', 'integer', Rule::in(UnitPricing::durations())]
+                : ['nullable', 'integer', Rule::in(PlanTier::DURATIONS)],
+            'units' => [$this->needsComplex() ? 'required' : 'nullable', 'integer', 'min:1', 'max:'.UnitPricing::MAX_UNITS],
             // تأییدِ صریحِ «تغییرِ پلن» (بندِ ۲۲): بی آن تغییر ساخته نمی‌شود؛ برای تمدیدِ همان پلن بی‌اثر
             'confirm_change' => ['nullable', 'boolean'],
 
@@ -43,7 +48,7 @@ class StartCheckoutRequest extends BaseFormRequest
              * برای مدیرِ فعلی (تمدید) بی‌معناست و نادیده گرفته می‌شود — مثلِ
              * `UploadSubscriptionReceiptRequest`. نوع اجباری است، نه پیش‌فرضِ «مسکونی».
              */
-            'complex_name' => [$this->needsComplex() ? 'required' : 'nullable', 'string', 'max:150'],
+            'complex_name' => [$this->needsComplex() ? 'required' : 'nullable', 'string', 'min:3', 'max:150'],
             'complex_type' => [$this->needsComplex() ? 'required' : 'nullable', Rule::in(ComplexType::values())],
             'complex_address' => ['nullable', 'string', 'max:255'],
         ];
@@ -57,6 +62,7 @@ class StartCheckoutRequest extends BaseFormRequest
         return [
             'plan' => 'پلن',
             'months' => 'مدتِ اشتراک',
+            'units' => 'تعدادِ واحد',
             'complex_name' => 'نام مجتمع',
             'complex_type' => 'نوع مجتمع',
             'complex_address' => 'نشانی مجتمع',
@@ -66,6 +72,11 @@ class StartCheckoutRequest extends BaseFormRequest
     public function months(): ?int
     {
         return $this->filled('months') ? (int) $this->input('months') : null;
+    }
+
+    public function units(): int
+    {
+        return (int) $this->input('units');
     }
 
     /** آیا این خرید مجتمعِ تازه می‌سازد؟ حسابِ اولیه همیشه؛ عضو فقط با `purpose=new_complex`. */

@@ -15,6 +15,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Account\MembershipLedger;
 use App\Services\Subscription\SubscriptionRenewal;
+use App\Services\Subscription\UnitPricing;
 use App\Support\PlanCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -96,7 +97,7 @@ class AccountPlansTest extends TestCase
 
         $this->actingAs($super)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 1])->assertForbidden();
         $this->actingAs($super)->post('/subscription/checkout', [
-            'plan' => 'res-pro', 'months' => 1, 'purpose' => 'new_complex', 'complex_name' => 'x', 'complex_type' => 'residential',
+            'plan' => 'res-pro', 'months' => 1, 'units' => 1, 'purpose' => 'new_complex', 'complex_name' => 'مجتمع سکو', 'complex_type' => 'residential',
         ])->assertForbidden();
         $this->actingAs($owner)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 1])->assertForbidden();
 
@@ -177,14 +178,18 @@ class AccountPlansTest extends TestCase
         $pending = $this->checkout(['plan' => 'res-pro', 'months' => 3, 'amount' => 1, 'price' => 1]);
         $this->assertSame(777_000, (int) $pending->amount);
 
-        // داشبوردِ اولیه هم همان قیمتِ تازه را می‌بیند و می‌پردازد (DoD ِ ایرادات ۱۰ بندِ ۱۱۰: «در همه‌ی داشبوردها»)
+        /*
+         * مجتمعِ تازه از ۱۶/۲ با تعرفه‌ی واحدمحور خریده می‌شود (`UnitPricing`)، نه جدولِ قیمتِ هر مدت؛ مبلغِ کلاینت
+         * همچنان نادیده است. (تمدید در فاز ۳ به همان تعرفه می‌رود.)
+         */
         $initial = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true]);
-        $cards = $this->actingAs($initial)->getJson('/api/v1/subscription')->assertOk()->json('catalog.residential');
-        $this->assertSame(777_000, collect($cards)->firstWhere('slug', 'res-pro')['prices'][1]['price']);
         $this->actingAs($initial)->post('/subscription/checkout', [
-            'plan' => 'res-pro', 'months' => 3, 'complex_name' => 'مجتمع نفیس', 'complex_type' => 'residential', 'amount' => 1,
+            'plan' => 'res-pro', 'months' => 3, 'units' => 4, 'complex_name' => 'مجتمع نفیس', 'complex_type' => 'residential', 'amount' => 1,
         ]);
-        $this->assertSame(777_000, (int) CheckoutIntent::where('user_id', $initial->id)->sole()->amount);
+        $this->assertSame(
+            app(UnitPricing::class)->quote($this->pro->fresh(), 4, 3)->amount,
+            (int) CheckoutIntent::where('user_id', $initial->id)->sole()->amount,
+        );
 
         // و تغییرِ قیمت در audit با قبل و بعد
         $log = AuditLog::where('action', 'plan.updated')->sole();
@@ -396,7 +401,7 @@ class AccountPlansTest extends TestCase
         // ستون‌های تک‌قیمتیِ پیشین عمداً کهنه‌اند: هیچ مسیرِ خریدی نباید از آن‌ها بخواند (`Plan::priceFor`)
         $plan = Plan::create([
             'name' => $tier->label(), 'slug' => $slug, 'tier' => $tier, 'complex_type' => $type, 'is_active' => true,
-            'price' => 1, 'months' => 1,
+            'price' => 1, 'months' => 1, 'unit_price' => 50_000,
             'unit_limit' => $unitLimit, 'real_gateway' => $everything || $tier !== PlanTier::Basic, 'excel_export' => $everything,
             'features' => ['متنِ کارت'],
         ]);

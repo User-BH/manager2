@@ -93,9 +93,11 @@ class ComplexTypeTest extends TestCase
 
     public function test_a_residential_complex_sees_only_its_own_tariffs(): void
     {
+        $this->withoutDefaultPlans();
         $this->plan('res', ComplexType::Residential, 100000);
         $this->plan('com', ComplexType::Commercial, 300000);
-        $this->plan('both', null, 200000);
+        // بی‌نوع جای سطحی را می‌گیرد که نوع پلنِ خودش را ندارد
+        Plan::where('slug', $this->plan('both', null, 200000)->slug)->update(['tier' => 'advanced']);
 
         $slugs = collect(
             $this->actingAs($this->admin(ComplexType::Residential))
@@ -194,6 +196,7 @@ class ComplexTypeTest extends TestCase
     #[DataProvider('bothTypes')]
     public function test_an_untyped_plan_stays_purchasable_by_everyone(ComplexType $type): void
     {
+        $this->withoutDefaultPlans();
         $this->plan('both', null, 200000);
         config(['subscription.gateway' => 'sandbox']);
 
@@ -376,7 +379,7 @@ class ComplexTypeTest extends TestCase
 
         // مرحلهٔ ۹ · فاز ۵: ساختنِ مجتمع فقط با خریدِ آنلاینِ تأییدشده
         $purchase = app(ComplexPurchase::class);
-        $purchase->complete($purchase->begin($buyer, $plan, 'برجِ تجاری', ComplexType::Commercial, null), 'TRK-COM');
+        $purchase->complete($purchase->begin($buyer, $plan, 'برجِ تجاری', ComplexType::Commercial, null, 1, 1), 'TRK-COM');
 
         $this->assertSame(ComplexType::Commercial, $buyer->fresh()->complex->type);
     }
@@ -593,5 +596,14 @@ class ComplexTypeTest extends TestCase
             'charge_due_day' => 10,
             'payment_gateway' => 'none',
         ]);
+    }
+
+    /**
+     * از ۱۶/۲ مهاجرت برای هر نوع هر سه سطح را دارد و پلنِ بی‌نوع همیشه سایه می‌خورد؛ آزمونِ قاعده‌ی «بی‌نوع برای هر دو»
+     * (تمدید و پلنِ قدیمی) پلن‌های پیش‌فرض را کنار می‌گذارد.
+     */
+    private function withoutDefaultPlans(): void
+    {
+        Plan::whereIn('slug', ['basic', 'plus', 'business', 'commercial-basic', 'commercial-professional', 'commercial-advanced'])->update(['is_active' => false]);
     }
 }

@@ -23,11 +23,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property ComplexType|null $complex_type نوعِ مجتمعی که این تعرفه برایش است؛ خالی = هر دو (R67)
  * @property PlanTier|null $tier سطحِ canonical؛ بی سطح = در کارت‌های خرید نمی‌آید
  * @property string|null $description
+ * @property int|null $unit_price تومان به ازای هر واحد برای هر ماه (۱۶/۲؛ `UnitPricing`)؛ خالی = با تعرفه‌ی واحدمحور خریدنی نیست
  */
 class Plan extends Model implements PlanCapabilities
 {
     protected $fillable = [
-        'name', 'description', 'slug', 'complex_type', 'tier', 'price', 'months', 'unit_limit',
+        'name', 'description', 'slug', 'complex_type', 'tier', 'price', 'unit_price', 'months', 'unit_limit',
         'real_gateway', 'excel_export', 'features', 'is_active', 'sort_order',
     ];
 
@@ -39,6 +40,7 @@ class Plan extends Model implements PlanCapabilities
             'price' => 'integer',
             'months' => 'integer',
             'unit_limit' => 'integer',
+            'unit_price' => 'integer',
             'real_gateway' => 'boolean',
             'excel_export' => 'boolean',
             'features' => 'array',

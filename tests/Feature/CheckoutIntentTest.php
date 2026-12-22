@@ -82,6 +82,9 @@ class CheckoutIntentTest extends TestCase
             'plan' => 'res-test',
             'complex_name' => 'مجتمع آفتاب',
             'complex_type' => 'residential',
+            // ۱۶/۲: یک واحد × یک ماه = همان `price` ِ پلنِ آزمون
+            'months' => 1,
+            'units' => 1,
             ...$overrides,
         ]);
     }
@@ -113,7 +116,8 @@ class CheckoutIntentTest extends TestCase
             ->assertRedirect('https://payment.zarinpal.com/pg/StartPay/'.self::AUTHORITY);
 
         $intent = CheckoutIntent::sole();
-        $this->assertSame([250000, 3, 'pending', 'zarinpal', self::AUTHORITY], [
+        // ۱۶/۲: یک واحد × ۳ ماه × ۲۵۰٬۰۰۰ = ۷۵۰٬۰۰۰، منهای ۲۰٪ ِ سه‌ماهه
+        $this->assertSame([600000, 3, 'pending', 'zarinpal', self::AUTHORITY], [
             $intent->amount, $intent->months, $intent->status, $intent->gateway, $intent->authority,
         ]);
         // پیش از پرداخت هیچ مجتمع، اشتراک یا نقشی
@@ -123,7 +127,7 @@ class CheckoutIntentTest extends TestCase
         $this->assertSame(UserRole::Owner, $user->fresh()->role);
 
         Http::assertSent(fn (Request $r) => $r->url() === self::REQUEST_URL
-            && $r['amount'] === 2_500_000 // تومان × ۱۰ = ریال، از پلن
+            && $r['amount'] === 6_000_000 // تومان × ۱۰ = ریال، از تعرفه‌ی واحدمحور
             && $r['merchant_id'] === 'test-merchant-id'
             && $r['callback_url'] === route('checkout.callback', $intent));
     }
@@ -134,7 +138,8 @@ class CheckoutIntentTest extends TestCase
     {
         $this->fakeZarinpal();
         $user = $this->initial();
-        $this->start($user);
+        // ۱۶/۲: دو واحد × ۳ ماه × ۲۵۰٬۰۰۰ = ۱٬۵۰۰٬۰۰۰، منهای ۲۰٪ = ۱٬۲۰۰٬۰۰۰
+        $this->start($user, ['units' => 2, 'months' => 3]);
         $intent = CheckoutIntent::sole();
 
         $this->returnFromGateway($intent)->assertRedirect($this->successUrl($intent));
@@ -150,13 +155,16 @@ class CheckoutIntentTest extends TestCase
         $this->assertSame([$complex->id, 'active', 'online', '987654321', 3], [
             $subscription->complex_id, $subscription->status, $subscription->method, $subscription->tracking_code, $subscription->months,
         ]);
+        // ۱۶/۲: شرایطِ خرید روی اشتراک و ظرفیت روی مجتمع
+        $this->assertSame([2, 1_500_000, 20, 1_200_000], [$subscription->units, (int) $subscription->list_amount, $subscription->discount_percent, (int) $subscription->amount]);
+        $this->assertSame(2, $complex->units_purchased);
         $this->assertTrue($subscription->ends_at->isSameDay(now()->addMonths(3)));
         $this->assertSame([CheckoutIntent::COMPLETED, $complex->id, $subscription->id], [$intent->status, $intent->complex_id, $intent->subscription_id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'checkout.completed']);
 
         // مبلغِ تأیید از سفارشِ خودمان، نه از مرورگر
         Http::assertSent(fn (Request $r) => $r->url() === self::VERIFY_URL
-            && $r['amount'] === 2_500_000 && $r['authority'] === self::AUTHORITY);
+            && $r['amount'] === 12_000_000 && $r['authority'] === self::AUTHORITY);
     }
 
     /** refresh، بازگشتِ دوباره، callback ِ تکراری: هیچ چیزِ دوم */
@@ -180,7 +188,7 @@ class CheckoutIntentTest extends TestCase
     public function test_completing_twice_is_idempotent(): void
     {
         $user = $this->initial();
-        $intent = app(ComplexPurchase::class)->begin($user, $this->plan, 'مجتمع آفتاب', ComplexType::Residential, null);
+        $intent = app(ComplexPurchase::class)->begin($user, $this->plan, 'مجتمع آفتاب', ComplexType::Residential, null, 1, 1);
 
         $first = app(ComplexPurchase::class)->complete($intent, 'TRK-1');
         $second = app(ComplexPurchase::class)->complete($intent, 'TRK-1');
@@ -378,7 +386,7 @@ class CheckoutIntentTest extends TestCase
 
         foreach (['com', 'free', 'off', 'no-such'] as $slug) {
             $this->start($user, ['plan' => $slug])
-                ->assertRedirect('/account?checkout=error&message='.urlencode('پکیجِ انتخاب‌شده برای این نوع مجتمع قابلِ خرید نیست.'));
+                ->assertRedirect('/account?checkout=error&message='.urlencode('این پلن برای این نوع مجتمع خریدنی نیست.'));
         }
         // نوع اجباری است؛ «مسکونی» پیش‌فرض نمی‌شود
         $this->start($user, ['complex_type' => null])->assertSessionHasErrors('complex_type');
@@ -432,7 +440,7 @@ class CheckoutIntentTest extends TestCase
 
     public function test_status_only_moves_along_the_state_machine(): void
     {
-        $intent = app(ComplexPurchase::class)->begin($this->initial(), $this->plan, 'مجتمع آفتاب', ComplexType::Residential, null);
+        $intent = app(ComplexPurchase::class)->begin($this->initial(), $this->plan, 'مجتمع آفتاب', ComplexType::Residential, null, 1, 1);
         $intent = app(ComplexPurchase::class)->complete($intent, 'TRK-2');
 
         $this->expectException(\DomainException::class);
@@ -469,42 +477,41 @@ class CheckoutIntentTest extends TestCase
     }
 
     /**
-     * صفحه‌ی خریدِ حسابِ اولیه (مرحلهٔ ۹ · فاز ۵) همان پلن‌هایی را می‌بیند که
-     * سرور هنگامِ خرید می‌پذیرد — نه پلنِ رایگان، نه خاموش، نه نوعِ دیگر.
+     * جادوی خرید (۱۶/۲؛ `/subscription/quotes`) همان پلن‌هایی را نشان می‌دهد که سرور هنگامِ خرید می‌پذیرد — نه پلنِ
+     * رایگان، نه خاموش، نه نوعِ دیگر؛ پلنِ بی‌نوع فقط جای سطحی را می‌گیرد که آن نوع پلنِ خودش را ندارد.
      */
     public function test_the_purchase_page_offers_exactly_what_the_server_accepts(): void
     {
-        TestPlans::create(['name' => 'تجاری', 'slug' => 'com', 'complex_type' => ComplexType::Commercial, 'price' => 1000, 'months' => 1, 'is_active' => true]);
-        TestPlans::create(['name' => 'رایگان', 'slug' => 'free', 'complex_type' => ComplexType::Residential, 'price' => 0, 'months' => 1, 'is_active' => true]);
-        TestPlans::create(['name' => 'خاموش', 'slug' => 'off', 'complex_type' => ComplexType::Residential, 'price' => 1000, 'months' => 1, 'is_active' => false]);
-        TestPlans::create(['name' => 'هر دو', 'slug' => 'both', 'complex_type' => null, 'price' => 5000, 'months' => 12, 'is_active' => true]);
+        // سطح‌های پیش‌فرضِ مهاجرت کنار می‌روند تا جای خالیِ پلنِ بی‌نوع هم سنجیده شود
+        Plan::whereIn('slug', ['basic', 'plus', 'business', 'commercial-basic', 'commercial-professional', 'commercial-advanced'])->update(['is_active' => false]);
+        TestPlans::create(['name' => 'تجاری', 'slug' => 'com', 'complex_type' => ComplexType::Commercial, 'price' => 1000, 'months' => 1, 'is_active' => true, 'tier' => 'advanced']);
+        TestPlans::create(['name' => 'رایگان', 'slug' => 'free', 'complex_type' => ComplexType::Residential, 'price' => 0, 'months' => 1, 'is_active' => true, 'tier' => 'basic']);
+        TestPlans::create(['name' => 'خاموش', 'slug' => 'off', 'complex_type' => ComplexType::Residential, 'price' => 1000, 'months' => 1, 'is_active' => false, 'tier' => 'professional']);
+        TestPlans::create(['name' => 'هر دو', 'slug' => 'both', 'complex_type' => null, 'price' => 5000, 'months' => 12, 'is_active' => true, 'tier' => 'basic']);
 
-        $offered = $this->actingAs($this->initial())->getJson('/api/v1/subscription')->assertOk()->json('newComplexPlans');
+        $buyer = $this->initial();
+        $offered = fn (string $type) => array_column(
+            $this->actingAs($buyer)->getJson("/api/v1/subscription/quotes?complex_type={$type}&units=10")->assertOk()->json('plans'),
+            'slug',
+        );
+        $residential = $offered('residential');
+        $commercial = $offered('commercial');
 
-        // پلن‌های پیش‌فرضِ مهاجرت (basic، plus، business) هم هستند؛ قاعده سنجیده می‌شود، نه فهرستِ دقیق
-        $residential = array_column($offered['residential'], 'value');
-        $commercial = array_column($offered['commercial'], 'value');
-        $this->assertContains('res-test', $residential);
-        $this->assertContains('both', $residential);
-        $this->assertContains('both', $commercial);
-        $this->assertContains('com', $commercial);
-        foreach (['free', 'off', 'com'] as $never) {
-            $this->assertNotContains($never, $residential, "«{$never}» نباید برای مسکونی عرضه شود");
-        }
-        $this->assertNotContains('res-test', $commercial);
-        $this->assertSame(250000, collect($offered['residential'])->firstWhere('value', 'res-test')['price']);
+        $this->assertSame(['both', 'res-test'], $residential);
+        $this->assertSame(['both', 'com'], $commercial);
 
-        // و هر پلنِ عرضه‌شده واقعاً پذیرفته می‌شود — یک قاعده
+        // و هر پلنِ عرضه‌شده واقعاً پذیرفته می‌شود و هیچ پلنِ دیگری نه — یک قاعده
         $purchase = app(ComplexPurchase::class);
-        foreach (['residential', 'commercial'] as $type) {
-            foreach ($offered[$type] as $plan) {
-                $this->assertSame($plan['value'], $purchase->plan($plan['value'], ComplexType::from($type))->slug);
+        foreach (['residential' => $residential, 'commercial' => $commercial] as $type => $slugs) {
+            foreach (['res-test', 'com', 'both', 'free', 'off', 'basic'] as $slug) {
+                $accepted = rescue(fn () => $purchase->plan($slug, ComplexType::from($type))->slug, null, false);
+                $this->assertSame(in_array($slug, $slugs, true) ? $slug : null, $accepted, "{$type}: {$slug}");
             }
         }
 
-        // از ۱۰/۵ عضوِ مجتمع هم مجتمعِ تازه می‌خرد و همان فهرست را می‌گیرد؛ ادمینِ کل نه
+        // از ۱۰/۵ عضوِ مجتمع هم مجتمعِ تازه می‌خرد و همان فهرست را می‌گیرد
         $manager = User::factory()->create(['role' => UserRole::ComplexAdmin, 'complex_id' => Complex::factory()->create()->id, 'is_active' => true]);
-        $this->assertSame($offered, $this->actingAs($manager)->getJson('/api/v1/subscription')->assertOk()->json('newComplexPlans'));
+        $this->assertSame($residential, array_column($this->actingAs($manager)->getJson('/api/v1/subscription/quotes?complex_type=residential&units=3')->json('plans'), 'slug'));
         // ۱۳/۶ (ایرادات ۱۰، بندِ ۵): سوپر ادمین اصلاً «تنظیماتِ حسابِ خرید» ندارد — تنظیماتِ حسابش مدیریتِ پلن‌هاست
         $super = User::factory()->create(['role' => UserRole::SuperAdmin, 'complex_id' => null, 'is_active' => true]);
         $this->actingAs($super)->getJson('/api/v1/subscription')->assertForbidden();
@@ -515,7 +522,7 @@ class CheckoutIntentTest extends TestCase
     public function test_deleting_the_buyer_or_the_complex_never_erases_payment_history(): void
     {
         $user = $this->initial();
-        $intent = app(ComplexPurchase::class)->begin($user, $this->plan, 'مجتمع آفتاب', ComplexType::Residential, null);
+        $intent = app(ComplexPurchase::class)->begin($user, $this->plan, 'مجتمع آفتاب', ComplexType::Residential, null, 1, 1);
         $intent = app(ComplexPurchase::class)->complete($intent, 'TRK-3');
 
         try {
@@ -540,7 +547,7 @@ class CheckoutIntentTest extends TestCase
 
         // خریدارِ بی‌عضویت (خریدِ ناموفق) حذف‌شدنی است و سفارش و پرداخت می‌مانند
         $other = $this->initial('09125550199');
-        $failed = app(ComplexPurchase::class)->begin($other, $this->plan, 'مجتمع دوم', ComplexType::Residential, null);
+        $failed = app(ComplexPurchase::class)->begin($other, $this->plan, 'مجتمع دوم', ComplexType::Residential, null, 1, 1);
         $other->delete();
 
         $this->assertNull($failed->fresh()->user_id);
