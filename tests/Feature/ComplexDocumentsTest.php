@@ -10,7 +10,6 @@ use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Contract;
 use App\Models\ContractParty;
-use App\Models\MeetingMinuteConfirmation;
 use App\Models\Message;
 use App\Models\MessagePoll;
 use App\Models\PollOption;
@@ -62,7 +61,8 @@ class ComplexDocumentsTest extends TestCase
         parent::setUp();
         Storage::fake(PrivateFiles::name());
 
-        $this->complex = Complex::factory()->create();
+        // قرارداد قابلیتِ پیشرفته‌ی **تجاری** است (ماتریسِ ۱۶)
+        $this->complex = Complex::factory()->commercial()->create();
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
         $this->primary = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000801', 'name' => 'مدیر اصلی']);
         $invited = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09120000802', 'name' => 'مدیر فرعی']);
@@ -77,143 +77,27 @@ class ComplexDocumentsTest extends TestCase
 
     /* ── صورت‌جلسه ─────────────────────────────────────────────────────── */
 
-    public function test_a_draft_is_for_managers_and_publishing_reaches_only_its_audience(): void
+    /**
+     * صورت‌جلسات بازنشسته‌اند (ت-۱: «صورت‌جلسات» ← «قراردادها»، فقط تجاری): نوشتن با هیچ پلن و نوعی باز نیست، ولی ردیف‌های
+     * پیشین پاک نمی‌شوند و خواندنشان همان مرزِ قبل را دارد. کدش در فاز ۱۱ (قراردادها) برداشته می‌شود.
+     */
+    public function test_meeting_minutes_are_retired_for_writing_and_keep_their_old_rows(): void
     {
-        $id = $this->minute(['visibility' => 'units', 'unit_ids' => [$this->unit->id], 'signer_ids' => [$this->neighbor->id]]);
-
-        $this->as($this->owner)->getJson("/api/v1/meeting-minutes/{$id}")->assertNotFound();
-        $this->assertSame([], $this->as($this->owner)->getJson('/api/v1/meeting-minutes')->json('data'));
-
-        Notification::fake();
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}/publish")->assertOk();
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}/publish")->assertStatus(409);
-        Notification::assertSentTo([$this->owner, $this->tenant, $this->neighbor], OperationNotification::class);
-        Notification::assertNotSentTo($this->sub, OperationNotification::class);
-
-        $this->as($this->owner)->getJson("/api/v1/meeting-minutes/{$id}")->assertOk();
-        // تأییدکننده بیرون از واحدهای انتخابی هم می‌بیند
-        $this->as($this->neighbor)->getJson("/api/v1/meeting-minutes/{$id}")->assertOk();
-
-        $other = $this->minute(['visibility' => 'units', 'unit_ids' => [$this->neighborUnit->id]]);
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$other}/publish")->assertOk();
-        $this->as($this->owner)->getJson("/api/v1/meeting-minutes/{$other}")->assertNotFound();
+        $this->as($this->primary)->postJson('/api/v1/meeting-minutes', $this->minuteBody())
+            ->assertForbidden()->assertJsonPath('code', 'plan.feature_unavailable');
+        $this->as($this->primary)->getJson('/api/v1/meeting-minutes/options')->assertForbidden();
+        $this->as($this->primary)->getJson('/api/v1/meeting-minutes')->assertOk();
     }
 
     public function test_writing_needs_the_documents_permission_and_a_resident_never_writes(): void
     {
-        $this->as($this->owner)->postJson('/api/v1/meeting-minutes', $this->minuteBody())->assertForbidden();
         $this->as($this->owner)->postJson('/api/v1/contracts', $this->contractBody())->assertForbidden();
 
         $this->grant([ManagerPermission::Operations]);
-        $this->as($this->sub)->postJson('/api/v1/meeting-minutes', $this->minuteBody())->assertForbidden();
         $this->as($this->sub)->getJson('/api/v1/contracts/options')->assertForbidden();
 
         $this->grant([ManagerPermission::Documents]);
-        $this->as($this->sub)->postJson('/api/v1/meeting-minutes', $this->minuteBody())->assertCreated();
-    }
-
-    public function test_a_confirmed_version_is_never_replaced_silently(): void
-    {
-        $id = $this->minute(['signer_ids' => [$this->owner->id], 'body' => 'متنِ نخست']);
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}", $this->minuteBody(['body' => 'پیش‌نویس اصلاح شد', 'signer_ids' => [$this->owner->id]]))->assertOk();
-        $this->assertCount(1, $this->as($this->primary)->getJson("/api/v1/meeting-minutes/{$id}")->json('versions'), 'پیش از انتشار نسخه‌ی تازه نمی‌سازد.');
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}/publish")->assertOk();
-
-        $this->confirm($this->owner, $id, 1)->assertOk();
-
-        // پس از انتشار، بی دلیل نه؛ با دلیل نسخه‌ی تازه و نسخه‌ی قبلی سرِ جایش
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}", $this->minuteBody(['body' => 'متنِ دوم', 'signer_ids' => [$this->owner->id]]))
-            ->assertStatus(422)->assertJsonValidationErrors('change_note');
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}", $this->minuteBody(['body' => 'متنِ دوم', 'change_note' => 'اصلاحِ بند', 'signer_ids' => [$this->owner->id]]))->assertOk();
-
-        $versions = $this->as($this->owner)->getJson("/api/v1/meeting-minutes/{$id}")->assertOk();
-        $this->assertSame('پیش‌نویس اصلاح شد', $versions->json('versions.0.body'));
-        $this->assertSame('مالک یک', $versions->json('versions.0.confirmations.0.name'));
-        $this->assertSame('متنِ دوم', $versions->json('versions.1.body'));
-        $this->assertSame([], $versions->json('versions.1.confirmations'));
-        $this->assertTrue($versions->json('minute.canConfirm'), 'نسخه‌ی تازه تأییدِ تازه می‌خواهد.');
-        $this->assertStringContainsString('نه امضای الکترونیکیِ قانونی', $versions->json('minute.confirmNotice'));
-
-        // بایگانی: دیدن آری، تغییر نه
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}/archive")->assertOk();
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}", $this->minuteBody(['change_note' => 'حمله']))->assertStatus(409);
-        $this->as($this->owner)->getJson("/api/v1/meeting-minutes/{$id}")->assertOk();
-        $this->as($this->owner)->postJson("/api/v1/meeting-minutes/{$id}/confirmation-code")->assertNotFound();
-    }
-
-    public function test_confirmation_binds_to_the_version_and_needs_the_real_code_of_a_real_signer(): void
-    {
-        $id = $this->minute(['visibility' => 'all', 'signer_ids' => [$this->owner->id]]);
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}/publish")->assertOk();
-
-        // بیننده‌ی غیرِ تأییدکننده
-        $this->as($this->neighbor)->getJson("/api/v1/meeting-minutes/{$id}")->assertOk()->assertJsonPath('minute.canConfirm', false);
-        $this->as($this->neighbor)->postJson("/api/v1/meeting-minutes/{$id}/confirmation-code")->assertNotFound();
-        $this->as($this->neighbor)->postJson("/api/v1/meeting-minutes/{$id}/confirm", ['version' => 1, 'code' => '123456'])->assertNotFound();
-
-        $code = (string) $this->as($this->owner)->postJson("/api/v1/meeting-minutes/{$id}/confirmation-code")->assertOk()->json('dev_code');
-        $this->assertSame(6, strlen($code));
-        $wrong = $code === '000000' ? '000001' : '000000';
-        $this->as($this->owner)->postJson("/api/v1/meeting-minutes/{$id}/confirm", ['version' => 1, 'code' => $wrong])->assertStatus(422)->assertJsonValidationErrors('code');
-        $this->assertSame(0, MeetingMinuteConfirmation::count());
-
-        // نسخه‌ای که کاربر ندیده
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}", $this->minuteBody(['visibility' => 'all', 'change_note' => 'تغییر', 'signer_ids' => [$this->owner->id]]))->assertOk();
-        $this->as($this->owner)->postJson("/api/v1/meeting-minutes/{$id}/confirm", ['version' => 1, 'code' => $code])->assertStatus(409);
-        $this->assertSame(0, MeetingMinuteConfirmation::count());
-
-        $this->as($this->owner)->postJson("/api/v1/meeting-minutes/{$id}/confirm", ['version' => 2, 'code' => $code])->assertOk();
-        $row = MeetingMinuteConfirmation::sole();
-        $this->assertSame($this->owner->id, $row->user_id);
-        $this->assertNotNull($row->confirmed_at);
-    }
-
-    public function test_the_poll_result_comes_from_real_votes_of_a_closed_poll(): void
-    {
-        $poll = $this->poll(closed: false);
-        $this->as($this->primary)->postJson('/api/v1/meeting-minutes', $this->minuteBody(['message_poll_id' => $poll->id]))
-            ->assertStatus(422)->assertJsonValidationErrors('message_poll_id');
-
-        $poll->forceFill(['closes_at' => now()->subMinute()])->save();
-        $id = $this->as($this->primary)->postJson('/api/v1/meeting-minutes', $this->minuteBody(['visibility' => 'all', 'message_poll_id' => $poll->id]))->assertCreated()->json('id');
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}/publish")->assertOk();
-
-        $view = $this->as($this->neighbor)->getJson("/api/v1/meeting-minutes/{$id}")->assertOk();
-        $this->assertSame('موافقید؟', $view->json('minute.poll.question'));
-        $this->assertSame(1, $view->json('minute.poll.options.0.votes'));
-        $this->assertTrue($view->json('minute.poll.closed'));
-
-        $foreign = $this->poll(closed: true, complex: Complex::factory()->create());
-        $this->as($this->primary)->postJson('/api/v1/meeting-minutes', $this->minuteBody(['message_poll_id' => $foreign->id]))->assertStatus(422);
-    }
-
-    public function test_files_and_restricted_attachments_are_authorized_on_every_request(): void
-    {
-        $id = $this->minute(['visibility' => 'units', 'unit_ids' => [$this->unit->id], 'final_file' => $this->pdf()]);
-        $this->as($this->primary)->post("/api/v1/meeting-minutes/{$id}/publish", [], ['Accept' => 'application/json'])->assertOk();
-        $this->as($this->primary)->post("/api/v1/meeting-minutes/{$id}/attachments", ['attachment' => $this->pdf('open.pdf')], ['Accept' => 'application/json'])->assertCreated();
-        $this->as($this->primary)->post("/api/v1/meeting-minutes/{$id}/attachments", ['attachment' => $this->pdf('secret.pdf'), 'restricted' => '1'], ['Accept' => 'application/json'])->assertCreated();
-
-        $file = "/api/v1/meeting-minutes/{$id}/versions/1/file";
-        $this->as($this->owner)->get($file)->assertOk();
-        $this->as($this->neighbor)->get($file)->assertNotFound();
-        $this->flushSession();
-        auth()->forgetGuards();
-        $this->getJson($file)->assertUnauthorized();
-
-        $seen = $this->as($this->owner)->getJson("/api/v1/meeting-minutes/{$id}")->json('minute.attachments');
-        $this->assertSame(['open.pdf'], array_column($seen, 'name'));
-
-        $all = $this->as($this->primary)->getJson("/api/v1/meeting-minutes/{$id}")->json('minute.attachments');
-        $secret = collect($all)->firstWhere('name', 'secret.pdf');
-        $open = collect($all)->firstWhere('name', 'open.pdf');
-        $this->as($this->owner)->get("/api/v1/meeting-minutes/{$id}/attachments/{$secret['id']}")->assertNotFound();
-        $this->as($this->primary)->get("/api/v1/meeting-minutes/{$id}/attachments/{$secret['id']}")->assertOk();
-
-        // پنهان می‌شود، نه حذف
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$id}/attachments/{$open['id']}/hide")->assertOk();
-        $this->as($this->owner)->get("/api/v1/meeting-minutes/{$id}/attachments/{$open['id']}")->assertNotFound();
-        $this->as($this->primary)->get("/api/v1/meeting-minutes/{$id}/attachments/{$open['id']}")->assertOk();
+        $this->as($this->sub)->getJson('/api/v1/contracts/options')->assertOk();
     }
 
     /* ── قرارداد ───────────────────────────────────────────────────────── */
@@ -366,20 +250,15 @@ class ComplexDocumentsTest extends TestCase
 
     public function test_a_lapsed_plan_keeps_reading_and_closes_writing_and_notices(): void
     {
-        $minute = $this->minute(['visibility' => 'all', 'signer_ids' => [$this->owner->id], 'final_file' => $this->pdf()]);
-        $this->as($this->primary)->post("/api/v1/meeting-minutes/{$minute}/publish", [], ['Accept' => 'application/json'])->assertOk();
         $contract = $this->contract(['visibility' => 'full', 'file' => $this->pdf(), 'alert_days' => 30, 'ends_on' => ServiceSchedule::today()->addDays(5)->toDateString()]);
 
         DB::table('subscriptions')->where('complex_id', $this->complex->id)->update(['ends_at' => now()->subDay(), 'status' => 'expired']);
 
         // داده می‌ماند (اولیه ۷.۹)
-        $this->as($this->primary)->getJson("/api/v1/meeting-minutes/{$minute}")->assertOk();
         $this->as($this->neighbor)->get("/api/v1/contracts/{$contract}/versions/1/file")->assertOk();
 
         // نوشتن ۴۰۲
-        $this->as($this->primary)->postJson('/api/v1/meeting-minutes', $this->minuteBody())->assertStatus(402)->assertJsonPath('feature', 'meeting_minutes');
         $this->as($this->primary)->postJson('/api/v1/contracts', $this->contractBody())->assertStatus(402)->assertJsonPath('feature', 'contracts');
-        $this->as($this->owner)->postJson("/api/v1/meeting-minutes/{$minute}/confirmation-code")->assertStatus(402);
         $this->as($this->owner)->post('/api/v1/contracts/private', $this->privateBody(), ['Accept' => 'application/json'])->assertStatus(402);
 
         Notification::fake();
@@ -390,24 +269,18 @@ class ComplexDocumentsTest extends TestCase
 
     public function test_another_complex_sees_nothing_and_a_foreign_unit_or_member_is_refused(): void
     {
-        $minute = $this->minute(['visibility' => 'all']);
-        $this->as($this->primary)->postJson("/api/v1/meeting-minutes/{$minute}/publish")->assertOk();
         $contract = $this->contract(['visibility' => 'full', 'file' => $this->pdf()]);
 
-        $otherComplex = Complex::factory()->create();
+        $otherComplex = Complex::factory()->commercial()->create();
         TestPlans::subscribe($otherComplex, PlanTier::Advanced);
         $otherManager = User::factory()->create(['complex_id' => $otherComplex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000809', 'name' => 'مدیر دیگر']);
         $foreignUnit = Unit::factory()->create(['complex_id' => $otherComplex->id, 'unit_number' => '9']);
 
-        $this->assertSame([], $this->as($otherManager)->getJson('/api/v1/meeting-minutes')->json('data'));
-        $this->as($otherManager)->getJson("/api/v1/meeting-minutes/{$minute}")->assertNotFound();
         $this->as($otherManager)->getJson("/api/v1/contracts/{$contract}")->assertNotFound();
         $this->as($otherManager)->get("/api/v1/contracts/{$contract}/versions/1/file")->assertNotFound();
 
         $this->as($this->primary)->postJson('/api/v1/contracts', $this->contractBody(['unit_id' => $foreignUnit->id]))->assertStatus(422)->assertJsonValidationErrors('unit_id');
         $this->as($this->primary)->postJson('/api/v1/contracts', $this->contractBody(['party_ids' => [$otherManager->id]]))->assertStatus(422)->assertJsonValidationErrors('party_ids');
-        $this->as($this->primary)->postJson('/api/v1/meeting-minutes', $this->minuteBody(['signer_ids' => [$otherManager->id]]))->assertStatus(422)->assertJsonValidationErrors('signer_ids');
-        $this->as($this->primary)->postJson('/api/v1/meeting-minutes', $this->minuteBody(['visibility' => 'units', 'unit_ids' => [$foreignUnit->id]]))->assertStatus(422)->assertJsonValidationErrors('unit_ids');
     }
 
     /* ── ابزار ─────────────────────────────────────────────────────────── */
@@ -437,11 +310,6 @@ class ComplexDocumentsTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $extra */
-    private function minute(array $extra = []): int
-    {
-        return (int) $this->as($this->primary)->post('/api/v1/meeting-minutes', $this->minuteBody($extra), ['Accept' => 'application/json'])->assertCreated()->json('id');
-    }
-
     /**
      * @param  array<string, mixed>  $extra
      * @return array<string, mixed>

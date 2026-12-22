@@ -16,29 +16,41 @@ import { useAuthStore } from '@/shared/stores/authStore'
  * ۴۰۲ رد می‌کند. رابط فقط نمی‌گذارد کاربر به درِ بسته بخورد و می‌گوید کدام پلن بازش می‌کند.
  */
 export type EntitlementKey =
-  | 'calendar_reminders'
-  | 'manager_accounts'
-  | 'incomes'
   | 'online_bill_payment'
-  | 'building_fund'
-  | 'pdf_reports'
-  | 'ai_assistant'
-  | 'excel_reports'
-  | 'meeting_minutes'
+  | 'reports'
+  | 'expenses'
+  | 'incomes'
+  | 'incidents'
+  | 'complaints'
   | 'contracts'
+  | 'ad_spaces'
+  | 'amenities'
+  | 'calendar_reminders'
+  | 'automatic_alerts'
+  | 'ai_assistant'
+  | 'building_fund'
+  | 'meeting_minutes'
 
-/** پلنی که هر قابلیت را باز می‌کند — برای متنِ پیشنهادِ ارتقا */
+/**
+ * پلنی که هر قابلیت را باز می‌کند — برای متنِ پیشنهادِ ارتقا (ماتریسِ مرحلهٔ ۱۶). سطحِ یک قابلیت در هر نوعی که عرضه
+ * می‌شود یکی است؛ «فقط تجاری» بودن را سرور با `entitlements` ِ `/me` می‌گوید. قابلیت‌های پایه این‌جا نیستند چون هر
+ * پلنی دارد‌شان. `building_fund` و `meeting_minutes` بازنشسته‌اند (ت-۱) و هیچ پلنی بازشان نمی‌کند.
+ */
 export const ENTITLEMENT_TIER: Record<EntitlementKey, string> = {
-  calendar_reminders: 'حرفه‌ای',
-  manager_accounts: 'حرفه‌ای',
-  incomes: 'حرفه‌ای',
   online_bill_payment: 'حرفه‌ای',
-  building_fund: 'حرفه‌ای',
-  pdf_reports: 'حرفه‌ای',
-  ai_assistant: 'پیشرفته',
-  excel_reports: 'پیشرفته',
-  meeting_minutes: 'پیشرفته',
+  reports: 'حرفه‌ای',
+  expenses: 'حرفه‌ای',
+  incomes: 'حرفه‌ای',
+  incidents: 'حرفه‌ای',
+  complaints: 'حرفه‌ای',
   contracts: 'پیشرفته',
+  ad_spaces: 'پیشرفته',
+  amenities: 'پیشرفته',
+  calendar_reminders: 'پیشرفته',
+  automatic_alerts: 'پیشرفته',
+  ai_assistant: 'پیشرفته',
+  building_fund: '—',
+  meeting_minutes: '—',
 }
 
 /**

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\OccupancyStatus;
+use App\Enums\PlanTier;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
 use App\Models\Complex;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -76,6 +78,8 @@ class SubscriptionFlowTest extends TestCase
             'complex_id' => $this->complex->id,
             'user_id' => $this->admin->id,
             'plan' => SubscriptionPlan::Pro,
+            // سطحِ حرفه‌ای: اشتراکِ بی سطح از ۱۶/۱ «پایه» است (ت-۳)
+            'plan_id' => TestPlans::plan(PlanTier::Professional)->id,
             'status' => 'active',
             'method' => 'receipt',
             'amount' => SubscriptionPlan::Pro->price(),
@@ -262,7 +266,7 @@ class SubscriptionFlowTest extends TestCase
         // مدیر دوم که خودش خرید نکرده هم باید اشتراک فعال را ببیند
         $this->actingAs($secondAdmin)->getJson('/api/subscription')
             ->assertOk()
-            ->assertJsonPath('currentPlan', 'pro')
+            ->assertJsonPath('currentPlan', 'test-professional')
             ->assertJsonPath('usage.unitLimit', null);
     }
 

@@ -28,7 +28,6 @@ import { InviteLinkPanel } from '@/shared/ui/InviteLinkPanel'
 import { PendingInvitations } from '@/shared/ui/PendingInvitations'
 import { ManagerPermissionsForm, type PermissionOption } from './ManagerPermissionsForm'
 import { ManagerTransferCard } from './ManagerTransferCard'
-import { useEntitlement, UpgradeNotice } from '@/shared/layout/DashboardGuards'
 
 /**
  * «مدیر جدید» = دعوتِ امن با نقشِ مدیر (مرحلهٔ ۹ · فاز ۶، F5).
@@ -73,8 +72,6 @@ export function ManagersPage() {
   const [editing, setEditing] = useState<Manager | null>(null)
 
   useDocumentTitle('مدیران مجتمع')
-  // ۱۴/۱: افزودنِ مدیر قابلیتِ پلنِ حرفه‌ای؛ فهرست و پایانِ مدیریت برای همه می‌ماند
-  const canAdd = useEntitlement('manager_accounts')
 
   const queryClient = useQueryClient()
   const { data, error, isLoading, refetch } = useQuery({
@@ -121,7 +118,8 @@ export function ManagersPage() {
           </p>
         </div>
 
-        {canAdd && (data?.viewerIsPrimary ?? true) && (
+        {/* مدیرانِ اصلی و فرعی قابلیتِ پلنِ پایه است (ماتریسِ ۱۶)، پس هر پلنی دارد */}
+        {(data?.viewerIsPrimary ?? true) && (
           <button
             onClick={() => setCreating(true)}
             className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white transition-transform hover:scale-[1.03]"
@@ -132,10 +130,6 @@ export function ManagersPage() {
           </button>
         )}
       </header>
-
-      {!canAdd && (
-        <UpgradeNotice feature="manager_accounts" label="مدیرانِ فرعیِ مجتمع" canUpgrade />
-      )}
 
       {actionError && (
         <div

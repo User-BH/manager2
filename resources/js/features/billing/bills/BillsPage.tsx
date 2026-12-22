@@ -72,8 +72,8 @@ export function BillsPage() {
   const [detail, setDetail] = useState<Bill | null>(null)
 
   useDocumentTitle('قبوض و شارژ')
-  // ۱۴/۱: Excel مالِ پلنِ پیشرفته؛ سرور هم `bills/export.xlsx` را با ۴۰۲ می‌بندد. PDF برای همه
-  const excel = useEntitlement('excel_reports')
+  // Excel بخشی از «گزارش‌گیریِ کاملِ مالی» ِ پلنِ حرفه‌ای (ماتریسِ ۱۶)؛ سرور هم `bills/export.xlsx` را با ۴۰۲ می‌بندد
+  const excel = useEntitlement('reports')
 
   /*
    * ساختِ دسته‌ی PDF در صف (R28).

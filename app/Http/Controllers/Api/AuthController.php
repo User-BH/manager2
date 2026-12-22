@@ -697,7 +697,7 @@ class AuthController extends Controller
              */
             'completion' => $this->completionOf($user, $complex),
             'entitlements' => $user->isSuperAdmin()
-                ? array_map(fn (Feature $f) => $f->value, Feature::cases())
+                ? array_map(fn (Feature $f) => $f->value, array_values(array_filter(Feature::cases(), fn (Feature $f) => ! $f->isRetired())))
                 : app(Entitlements::class)->allowedKeys($complex),
             'complex' => $complex ? [
                 'id' => $complex->id,

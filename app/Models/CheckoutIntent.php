@@ -30,6 +30,9 @@ use Illuminate\Support\Str;
  * @property int|null $user_id
  * @property int|null $plan_id
  * @property string $plan_name
+ * @property int|null $units تعدادِ واحدِ خرید (۱۶/۱)
+ * @property int|null $list_amount مبلغِ پیش از تخفیفِ مدت
+ * @property int $discount_percent درصدِ تخفیفِ مدت
  * @property int $amount
  * @property int $months
  * @property string $complex_name
@@ -81,6 +84,10 @@ class CheckoutIntent extends Model implements GatewayOrder
     {
         return [
             'amount' => 'integer',
+            // شرایطِ خریدِ واحدمحور (۱۶/۱) — فقط سرویسِ خرید می‌نویسد
+            'units' => 'integer',
+            'list_amount' => 'integer',
+            'discount_percent' => 'integer',
             'months' => 'integer',
             'complex_type' => ComplexType::class,
             'paid_at' => 'datetime',

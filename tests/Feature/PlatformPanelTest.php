@@ -247,14 +247,14 @@ class PlatformPanelTest extends TestCase
         $subscription = Subscription::withoutGlobalScopes()->where('complex_id', $this->complex->id)->firstOrFail();
         $amount = (float) $subscription->amount;
         $activePlan = $subscription->plan_id;
-        $this->assertTrue(app(Entitlements::class)->allows($this->complex, Feature::BuildingFund));
+        $this->assertTrue(app(Entitlements::class)->allows($this->complex, Feature::Reports));
 
         $target = Plan::query()->findOrFail($activePlan);
         $this->as($this->admin)->putJson("/api/v1/system/plans/{$target->id}/card", ['title' => 'کارت کوتاه', 'items' => ['units', 'sms']])->assertOk();
         $this->confirmed()->postJson("/api/v1/system/plans/{$target->id}/card/publish")->assertOk();
 
-        $this->assertNotContains(Feature::BuildingFund->label(), PlanCatalog::capabilities($target->fresh()));
-        $this->assertTrue(app(Entitlements::class)->allows($this->complex->fresh(), Feature::BuildingFund));
+        $this->assertNotContains(Feature::Reports->label(), PlanCatalog::capabilities($target->fresh()));
+        $this->assertTrue(app(Entitlements::class)->allows($this->complex->fresh(), Feature::Reports));
         $this->assertEquals($amount, (float) $subscription->fresh()->amount);
         $this->assertNotNull($plan->id);
     }

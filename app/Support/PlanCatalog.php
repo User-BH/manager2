@@ -23,10 +23,15 @@ use App\Models\PlanPrice;
  */
 final class PlanCatalog
 {
-    /** @return list<string> امکاناتِ ساخته‌شده‌ای که هیچ پلنی محدودشان نمی‌کند */
+    /** @return list<string> امکاناتِ ساخته‌شده‌ای که هیچ پلنی در هیچ نوعی محدودشان نمی‌کند (ماتریسِ ۱۶) */
     public static function base(): array
     {
-        return self::labels(Feature::introducedIn(PlanTier::Basic), built: true);
+        $common = array_values(array_filter(
+            Feature::introducedIn(PlanTier::Basic, ComplexType::Residential),
+            fn (Feature $f) => $f->tierFor(ComplexType::Commercial) === PlanTier::Basic,
+        ));
+
+        return self::labels($common, built: true);
     }
 
     /** @return list<array<string, mixed>> */
@@ -97,7 +102,7 @@ final class PlanCatalog
         return array_values(array_filter([
             $units,
             $previous,
-            ...self::labels(Feature::introducedIn($plan->tier), built: true),
+            ...self::labels(Feature::introducedIn($plan->tier, self::typeOf($plan)), built: true),
             self::smsLine($plan->tier),
         ]));
     }
@@ -114,8 +119,8 @@ final class PlanCatalog
         }
 
         $rows = [['key' => 'units', 'label' => $plan->unit_limit === null ? 'واحدِ نامحدود' : 'تا '.Jalali::digits($plan->unit_limit).' واحد']];
-        foreach (Feature::cases() as $feature) {
-            if ($feature->tier()->rank() <= $plan->tier->rank() && $feature->built()) {
+        foreach (Feature::includedIn($plan->tier, self::typeOf($plan)) as $feature) {
+            if ($feature->built()) {
                 $rows[] = ['key' => $feature->value, 'label' => $feature->label()];
             }
         }
@@ -131,9 +136,7 @@ final class PlanCatalog
             return [];
         }
 
-        $features = array_filter(Feature::cases(), fn (Feature $f) => $f->tier()->rank() <= $plan->tier->rank());
-
-        return self::labels(array_values($features), built: false);
+        return self::labels(Feature::includedIn($plan->tier, self::typeOf($plan)), built: false);
     }
 
     public static function unlimited(Plan $plan): bool
@@ -141,6 +144,12 @@ final class PlanCatalog
         return $plan->tier === null
             ? $plan->unit_limit === null && $plan->real_gateway && $plan->excel_export
             : $plan->tier === PlanTier::Advanced && $plan->unit_limit === null;
+    }
+
+    /** نوعِ مجتمعِ پلن؛ پکیجِ قدیمیِ بی نوع کاتالوگِ مسکونی را می‌گیرد (همان پیش‌فرضِ `ComplexType::default`) */
+    private static function typeOf(Plan $plan): ComplexType
+    {
+        return $plan->complex_type ?? ComplexType::default();
     }
 
     /** سهمیه‌ی پیامکِ یادآوری (د-۲)، با معنای دقیقِ «بی‌محدودیت» روی خودِ کارت (سندِ اولیه ۷.۳) */

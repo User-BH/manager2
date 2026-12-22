@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\BillStatus;
 use App\Enums\OccupancyStatus;
+use App\Enums\PlanTier;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
 use App\Http\Middleware\SecurityHeaders;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\TestPlans;
 use Tests\Concerns\UsesSplitGateway;
 use Tests\TestCase;
 
@@ -73,7 +75,7 @@ class GatewayFormActionTest extends TestCase
         // درگاهِ قبض فقط با پلنِ دارای پرداختِ اینترنتی روشن است
         Subscription::create([
             'complex_id' => $this->complex->id, 'user_id' => $this->admin->id,
-            'plan' => SubscriptionPlan::Pro, 'status' => 'active', 'method' => 'receipt',
+            'plan' => SubscriptionPlan::Pro, 'plan_id' => TestPlans::plan(PlanTier::Professional)->id, 'status' => 'active', 'method' => 'receipt',
             'amount' => 100, 'months' => 12, 'starts_at' => now()->subDay(), 'ends_at' => now()->addYear(),
         ]);
 

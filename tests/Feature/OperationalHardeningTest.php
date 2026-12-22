@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\BillStatus;
 use App\Enums\OccupancyStatus;
+use App\Enums\PlanTier;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
@@ -20,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Tests\Concerns\TestPlans;
 use Tests\Concerns\UsesSplitGateway;
 use Tests\TestCase;
 
@@ -303,8 +305,8 @@ class OperationalHardeningTest extends TestCase
     {
         Subscription::create([
             'complex_id' => $this->complex->id, 'user_id' => $this->admin->id,
-            'plan' => SubscriptionPlan::Pro, 'status' => 'active', 'method' => 'receipt',
-            'amount' => 100, 'months' => 1,
+            'plan' => SubscriptionPlan::Pro, 'plan_id' => TestPlans::plan(PlanTier::Professional)->id,
+            'status' => 'active', 'method' => 'receipt', 'amount' => 100, 'months' => 1,
             'starts_at' => now()->subMonths(2),
             'ends_at' => $expired ? now()->subDay() : now()->addMonth(),
         ]);

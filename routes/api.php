@@ -733,7 +733,7 @@ Route::middleware(['auth', 'presence', 'unit-complete'])->group(function () {
         // 🔴 دادن و گرفتنِ نقشِ مدیر: تأییدِ دوباره‌ی رمز (مرحلهٔ ۵ · فاز ۱۰)
         // ۱۴/۱: افزودنِ مدیر قابلیتِ پلنِ حرفه‌ای است؛ فهرست و پایانِ مدیریت برای همه می‌ماند (کاهش هیچ‌گاه بسته نیست)
         Route::post('managers', [ManagerController::class, 'store'])
-            ->middleware(['reauth', 'entitled:manager_accounts'])->middleware('manager:primary')->name('managers.store');
+            ->middleware(['reauth', 'entitled:managers'])->middleware('manager:primary')->name('managers.store');
         Route::delete('managers/{manager}', [ManagerController::class, 'destroy'])
             ->middleware('reauth')->middleware('manager:primary')->name('managers.destroy');
 

@@ -99,10 +99,10 @@ class PlanGate
         }
     }
 
-    /** خروجیِ Excel قابلیتِ پلنِ پیشرفته است (۱۴/۱)؛ PDF ِ فاکتور برای همه آزاد می‌ماند */
+    /** خروجیِ فایلِ گزارش (Excel و PDF) بخشی از «گزارش‌گیریِ کاملِ مالی» ِ پلنِ حرفه‌ای است (ماتریسِ ۱۶)؛ فاکتور آزاد */
     public function assertCanExportExcel(Complex $complex): void
     {
-        app(Entitlements::class)->assert($complex, Feature::ExcelReports);
+        app(Entitlements::class)->assert($complex, Feature::Reports);
     }
 
     /** پاسخ یکدست برای همه‌ی محدودیت‌های پلن. */

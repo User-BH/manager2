@@ -38,13 +38,12 @@ const TOTAL_LABELS: Record<string, string> = {
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 
 /**
- * مرکزِ گزارش (۱۴/۳؛ سندِ مدیر ۱۷): پیش‌نمایش برای همه‌ی پلن‌ها؛ خروجیِ PDF با پلنِ حرفه‌ای و Excel با پیشرفته —
- * سرور هر دو را جدا می‌سنجد. خروجی دقیقاً همین فیلتر و همین ردیف‌هاست.
+ * مرکزِ گزارش (۱۴/۳؛ سندِ مدیر ۱۷): پیش‌نمایش برای همه‌ی پلن‌ها؛ خروجیِ PDF و Excel با «گزارش‌گیری» ِ پلنِ حرفه‌ای
+ * (ماتریسِ ۱۶) — سرور هم می‌سنجد. خروجی دقیقاً همین فیلتر و همین ردیف‌هاست.
  */
 export function ReportsPage() {
   useDocumentTitle('گزارش‌ها')
-  const pdf = useEntitlement('pdf_reports')
-  const excel = useEntitlement('excel_reports')
+  const exports = useEntitlement('reports')
   const [filters, setFilters] = useState(() => {
     const to = new Date()
     const from = new Date(to.getTime() - 30 * 86_400_000)
@@ -75,17 +74,18 @@ export function ReportsPage() {
         {data && (
           <ExportBar
             links={[
-              ...(pdf ? [{ label: 'خروجی PDF', href: `/reports/export.pdf?${params}` }] : []),
-              ...(excel ? [{ label: 'خروجی Excel', href: `/reports/export.xlsx?${params}` }] : []),
+              ...(exports
+                ? [
+                    { label: 'خروجی PDF', href: `/reports/export.pdf?${params}` },
+                    { label: 'خروجی Excel', href: `/reports/export.xlsx?${params}` },
+                  ]
+                : []),
             ]}
           />
         )}
       </header>
 
-      {!pdf && <UpgradeNotice feature="pdf_reports" label="گزارش‌گیری در قالبِ PDF" canUpgrade />}
-      {pdf && !excel && (
-        <UpgradeNotice feature="excel_reports" label="گزارش‌گیری در قالبِ Excel" canUpgrade />
-      )}
+      {!exports && <UpgradeNotice feature="reports" label="گزارش‌گیری با خروجیِ فایل" canUpgrade />}
 
       <Card title="فیلتر">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">

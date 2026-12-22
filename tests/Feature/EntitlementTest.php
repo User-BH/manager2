@@ -12,6 +12,7 @@ use App\Models\Income;
 use App\Models\Plan;
 use App\Models\Reminder;
 use App\Models\SmsCampaign;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Account\MembershipLedger;
 use App\Services\Calendar\ReminderDispatcher;
@@ -21,19 +22,38 @@ use App\Support\PlanCatalog;
 use App\Support\SessionContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
- * کاتالوگِ قابلیت و دروازه‌ی سمتِ سرور (مرحلهٔ ۱۴/۱؛ سندِ داشبوردِ ثبت‌نامِ اولیه ۷.۱ تا ۷.۱۰).
+ * ماتریسِ قابلیت و دروازه‌ی سمتِ سرور (مرحلهٔ ۱۴/۱؛ ماتریسِ مرحلهٔ ۱۶ از سندِ «اولیه» ِ ساختار).
  *
- * هر سطح فقط امکاناتِ خودش و سطح‌های پایین‌تر را دارد؛ مسیرِ مستقیمِ API، Job و فایل همان پاسخِ رابط را می‌دهند؛ پلنِ
- * یک مجتمع به مجتمعِ دیگرِ همان حساب نمی‌رسد؛ اشتراکِ پیشینه تا پایانِ دوره‌اش دسترسیِ دیروز را نگه می‌دارد (د-۱).
+ * ماتریس با فهرستِ **صریحِ سند** سنجیده می‌شود، نه با خودِ enum (درسِ ۱۵/۷). هر سطح فقط امکاناتِ خودش و سطح‌های
+ * پایین‌تر را دارد؛ قابلیتِ «فقط تجاری» با هیچ پلنی در مسکونی باز نمی‌شود (۴۰۳، نه پیشنهادِ ارتقا)؛ مسیرِ مستقیمِ API،
+ * Job و فایل همان پاسخِ رابط را می‌دهند؛ پلنِ یک مجتمع به مجتمعِ دیگرِ همان حساب نمی‌رسد؛ دسترسیِ «پیشینه» نیست (ت-۳).
  */
 class EntitlementTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * عیناً متنِ کارت‌های سندِ «اولیه»: آنچه هر سطح **می‌افزاید**. سهمیه‌ی پیامک عدد است و جداگانه سنجیده می‌شود.
+     *
+     * @var array<string, array<string, list<string>>>
+     */
+    private const DOCUMENT = [
+        'residential' => [
+            'basic' => ['rules', 'residents', 'phone_book', 'bills', 'payment_review', 'managers', 'periodic_services', 'guard', 'announcements', 'messenger', 'polls'],
+            'professional' => ['online_bill_payment', 'reports', 'incidents', 'complaints'],
+            'advanced' => ['amenities', 'calendar_reminders', 'automatic_alerts', 'ai_assistant'],
+        ],
+        'commercial' => [
+            'basic' => ['rules', 'residents', 'phone_book', 'rent', 'bills', 'payment_review', 'managers', 'periodic_services', 'guard', 'announcements', 'messenger', 'polls'],
+            'professional' => ['online_bill_payment', 'reports', 'expenses', 'incomes', 'incidents', 'complaints'],
+            'advanced' => ['contracts', 'ad_spaces', 'amenities', 'calendar_reminders', 'automatic_alerts', 'ai_assistant'],
+        ],
+    ];
 
     private Complex $complex;
 
@@ -49,37 +69,66 @@ class EntitlementTest extends TestCase
         ]);
     }
 
-    /* ── سلسله‌مراتب ─────────────────────────────────────────────────────── */
+    /* ── ماتریس ──────────────────────────────────────────────────────────── */
 
-    public function test_each_tier_has_exactly_its_own_and_the_lower_features(): void
+    public function test_the_matrix_is_exactly_the_document(): void
     {
-        $entitlements = app(Entitlements::class);
-        $tiers = [null, PlanTier::Basic, PlanTier::Professional, PlanTier::Advanced];
-
-        foreach ($tiers as $tier) {
-            $complex = Complex::factory()->create();
-            if ($tier !== null) {
-                TestPlans::subscribe($complex, $tier);
+        foreach (ComplexType::cases() as $type) {
+            foreach (PlanTier::cases() as $tier) {
+                $keys = array_map(fn (Feature $f) => $f->value, Feature::introducedIn($tier, $type));
+                $this->assertEqualsCanonicalizing(self::DOCUMENT[$type->value][$tier->value], $keys, "{$type->value} / {$tier->value}");
             }
-            $rank = $tier?->rank() ?? PlanTier::Basic->rank();
+        }
 
-            foreach (Feature::cases() as $feature) {
-                $this->assertSame(
-                    $feature->tier()->rank() <= $rank,
-                    $entitlements->allows($complex, $feature),
-                    ($tier?->value ?? 'بی‌اشتراک').' / '.$feature->value,
-                );
+        // بازنشسته‌ها (ت-۱) به هیچ نوعی عرضه نمی‌شوند
+        foreach ([Feature::ServiceRequests, Feature::BuildingFund, Feature::MeetingMinutes] as $retired) {
+            $this->assertTrue($retired->isRetired());
+            foreach (ComplexType::cases() as $type) {
+                $this->assertNull($retired->tierFor($type));
             }
         }
     }
 
-    public function test_a_basic_complex_is_refused_every_professional_route_with_a_402(): void
+    public function test_each_tier_of_each_type_opens_exactly_its_own_and_the_lower_features(): void
     {
+        $entitlements = app(Entitlements::class);
+
+        foreach (ComplexType::cases() as $type) {
+            foreach ([null, ...PlanTier::cases()] as $tier) {
+                $complex = Complex::factory()->create(['type' => $type]);
+                if ($tier !== null) {
+                    TestPlans::subscribe($complex, $tier);
+                }
+
+                $open = [];
+                foreach (PlanTier::cases() as $level) {
+                    if ($level->rank() <= ($tier ?? PlanTier::Basic)->rank()) {
+                        $open = [...$open, ...self::DOCUMENT[$type->value][$level->value]];
+                    }
+                }
+
+                foreach (Feature::cases() as $feature) {
+                    $this->assertSame(
+                        in_array($feature->value, $open, true),
+                        $entitlements->allows($complex, $feature),
+                        $type->value.' / '.($tier?->value ?? 'بی‌اشتراک').' / '.$feature->value,
+                    );
+                }
+            }
+        }
+    }
+
+    public function test_a_basic_complex_is_refused_every_higher_route_with_a_402(): void
+    {
+        // تقویم پیشرفته است؛ مدیرانِ اصلی و فرعی پایه — هر پلنی مدیر می‌افزاید
         $this->asManager()->postJson('/api/v1/reminders', $this->reminder())
-            ->assertStatus(402)->assertJsonPath('feature', 'calendar_reminders')->assertJsonPath('upgradeRequired', true);
+            ->assertStatus(402)->assertJsonPath('feature', 'calendar_reminders')
+            ->assertJsonPath('upgradeRequired', true)->assertJsonPath('requiredTier', 'advanced');
         $this->asManager()->getJson('/api/v1/reminders')->assertStatus(402);
-        $this->asManager()->withConfirmedPassword()->postJson('/api/v1/managers', ['phone' => '09121234567'])
-            ->assertStatus(402)->assertJsonPath('feature', 'manager_accounts');
+        $this->asManager()->withConfirmedPassword()->postJson('/api/v1/managers', ['phone' => '09121234567'])->assertCreated();
+
+        // درآمد در تجاریِ پایه: پلنِ حرفه‌ای بازش می‌کند
+        $this->commercial();
         $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())
             ->assertStatus(402)->assertJsonPath('requiredTier', 'professional');
 
@@ -87,18 +136,53 @@ class EntitlementTest extends TestCase
         $this->assertSame(0, Income::withoutGlobalScopes()->count());
     }
 
+    public function test_a_commercial_only_feature_is_closed_to_a_residential_complex_whatever_its_plan(): void
+    {
+        TestPlans::subscribe($this->complex, PlanTier::Advanced);
+
+        // ۴۰۳ و بی پیشنهادِ ارتقا: هیچ پلنی در مسکونی درآمد و قرارداد ندارد
+        $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())
+            ->assertForbidden()->assertJsonPath('code', 'plan.feature_unavailable')->assertJsonPath('upgradeRequired', false);
+        $this->asManager()->getJson('/api/v1/contracts/options')->assertForbidden();
+        $this->assertSame(0, Income::withoutGlobalScopes()->count());
+
+        $keys = $this->asManager()->getJson('/api/v1/me')->json('user.entitlements');
+        $this->assertContains('ai_assistant', $keys);
+        $this->assertNotContains('incomes', $keys);
+        $this->assertNotContains('rent', $keys);
+    }
+
+    public function test_retired_features_are_refused_on_every_plan_and_type(): void
+    {
+        $this->commercial();
+        TestPlans::subscribe($this->complex, PlanTier::Advanced);
+
+        $this->asManager()->getJson('/api/v1/meeting-minutes/options')->assertForbidden()->assertJsonPath('feature', 'meeting_minutes');
+        $this->asManager()->getJson('/api/v1/fund')->assertForbidden()->assertJsonPath('feature', 'building_fund');
+        // قرارداد در تجاریِ پیشرفته باز است
+        $this->asManager()->getJson('/api/v1/contracts/options')->assertOk();
+    }
+
     public function test_professional_opens_its_routes_but_not_the_advanced_ones(): void
     {
+        $this->commercial();
         TestPlans::subscribe($this->complex, PlanTier::Professional);
 
-        $this->asManager()->postJson('/api/v1/reminders', $this->reminder())->assertCreated();
-        $this->asManager()->withConfirmedPassword()->postJson('/api/v1/managers', ['phone' => '09121234567'])->assertCreated();
         $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())->assertSuccessful();
+        // خروجیِ فایلِ گزارش بخشی از «گزارش‌گیریِ کاملِ مالی» ِ حرفه‌ای است
+        $this->asManager()->get('/bills/export.xlsx?period='.Jalali::currentPeriod())->assertOk();
 
-        // Excel و دستیار مالِ پیشرفته‌اند — مسیرِ مستقیم هم بسته
-        $this->asManager()->get('/bills/export.xlsx?period='.Jalali::currentPeriod())->assertStatus(402);
-        $this->asManager()->postJson('/api/v1/assistant/ask', ['question' => 'موجودی صندوق'])->assertForbidden();
+        // تقویم، قرارداد و دستیار مالِ پیشرفته‌اند — مسیرِ مستقیم هم بسته
+        $this->asManager()->postJson('/api/v1/reminders', $this->reminder())->assertStatus(402);
+        $this->asManager()->getJson('/api/v1/contracts/options')->assertStatus(402)->assertJsonPath('requiredTier', 'advanced');
+        $this->asManager()->postJson('/api/v1/assistant/ask', ['question' => 'موجودی']);
         $this->assertFalse($this->asManager()->getJson('/api/v1/me')->json('user.assistant'));
+    }
+
+    public function test_reports_export_needs_the_professional_plan(): void
+    {
+        $this->asManager()->get('/bills/export.xlsx?period='.Jalali::currentPeriod())
+            ->assertStatus(402)->assertJsonPath('feature', 'reports');
     }
 
     public function test_the_tier_comes_from_the_server_not_from_the_request(): void
@@ -125,46 +209,31 @@ class EntitlementTest extends TestCase
         $this->assertNotContains('calendar_reminders', $this->in($other)->getJson('/api/v1/me')->json('user.entitlements'));
     }
 
-    /* ── اشتراکِ پیشینه (د-۱) ────────────────────────────────────────────── */
+    /* ── بی دسترسیِ پیشینه (ت-۳) ─────────────────────────────────────────── */
 
-    public function test_a_legacy_subscription_keeps_yesterdays_access_until_it_ends(): void
+    public function test_there_is_no_legacy_access_any_more(): void
     {
-        $subscription = TestPlans::subscribe($this->complex, PlanTier::Basic);
-        DB::table('subscriptions')->where('id', $subscription->id)->update(['legacy_entitlements' => true]);
+        $this->assertFalse(Schema::hasColumn('subscriptions', 'legacy_entitlements'));
 
-        // تقویم و مدیر و درآمد تا دیروز برای همه باز بودند
-        $this->asManager()->postJson('/api/v1/reminders', $this->reminder())->assertCreated();
-        $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())->assertSuccessful();
-        // ولی دستیار پیش از این هم فقط پیشرفته بود
-        $this->assertFalse(app(Entitlements::class)->allows($this->complex, Feature::AiAssistant));
+        // اشتراکِ پایه‌ای که پیش از ۱۴/۱ هم فعال بوده، دقیقاً همان پایه است
+        TestPlans::subscribe($this->complex, PlanTier::Basic);
+        $this->asManager()->postJson('/api/v1/reminders', $this->reminder())->assertStatus(402);
 
-        // پایانِ دوره: قاعده‌ی پلن
-        $this->travelTo($subscription->ends_at->addDay());
-        $this->asManager()->postJson('/api/v1/reminders', $this->reminder(['target_date' => now()->addDays(5)->toDateString()]))
-            ->assertStatus(402);
-    }
-
-    public function test_only_subscriptions_live_at_the_migration_become_legacy(): void
-    {
-        $live = TestPlans::subscribe($this->complex, PlanTier::Basic);
-        $ended = TestPlans::subscribe(Complex::factory()->create(), PlanTier::Basic);
-        $ended->forceFill(['ends_at' => now()->subDay()])->save();
-
-        $migration = require base_path('database/migrations/2026_11_01_000002_add_legacy_entitlements_to_subscriptions.php');
-        // خودِ مهاجرت، از نو: ستون برداشته و دوباره ساخته می‌شود و پرچم را می‌گذارد
-        $migration->down();
-        $migration->up();
-
-        $this->assertTrue($live->fresh()->legacy_entitlements);
-        $this->assertFalse($ended->fresh()->legacy_entitlements);
+        // پلنِ قدیمیِ بی سطح هم «پایه» است، نه «همه‌چیز»
+        $legacy = Plan::create(['name' => 'قدیمی', 'slug' => 'legacy', 'price' => 1, 'months' => 1, 'real_gateway' => true, 'excel_export' => true]);
+        $this->assertNull($legacy->fresh()->tier);
+        Subscription::withoutGlobalScopes()->where('complex_id', $this->complex->id)->update(['plan_id' => $legacy->id]);
+        $this->assertFalse(app(Entitlements::class)->allows($this->complex, Feature::OnlineBillPayment));
+        $this->assertFalse(app(Entitlements::class)->allows($this->complex, Feature::Reports));
     }
 
     /* ── داده می‌ماند، Job هم می‌پرسد (۷.۵ و ۷.۹) ─────────────────────────── */
 
     public function test_a_lapsed_plan_keeps_the_data_and_the_job_stops_sending(): void
     {
+        $this->commercial();
         $this->travelTo(CarbonImmutable::parse('2026-10-27 10:00:00', 'UTC'));
-        $subscription = TestPlans::subscribe($this->complex, PlanTier::Professional);
+        $subscription = TestPlans::subscribe($this->complex, PlanTier::Advanced);
         $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())->assertSuccessful();
         $this->asManager()->postJson('/api/v1/reminders', $this->reminder(['target_date' => '2026-11-10']))->assertCreated();
 
@@ -183,40 +252,54 @@ class EntitlementTest extends TestCase
 
     /* ── کارت و `/me` ───────────────────────────────────────────────────── */
 
-    public function test_the_cards_list_only_built_features_and_mark_the_rest_as_upcoming(): void
+    public function test_the_cards_follow_the_matrix_of_their_type(): void
     {
-        $basic = Plan::create(['name' => 'پایه', 'slug' => 'b', 'tier' => 'basic', 'complex_type' => ComplexType::Residential, 'price' => 1, 'months' => 1, 'unit_limit' => 30]);
-        $pro = Plan::create(['name' => 'حرفه‌ای', 'slug' => 'p', 'tier' => 'professional', 'complex_type' => ComplexType::Residential, 'price' => 1, 'months' => 1]);
-        $adv = Plan::create(['name' => 'پیشرفته', 'slug' => 'a', 'tier' => 'advanced', 'complex_type' => ComplexType::Residential, 'price' => 1, 'months' => 1]);
+        $plan = fn (string $tier, ComplexType $type) => Plan::create(['name' => $tier, 'slug' => $tier.'-'.$type->value, 'tier' => $tier, 'complex_type' => $type, 'price' => 1, 'months' => 1]);
+        $basic = $plan('basic', ComplexType::Residential);
+        $pro = $plan('professional', ComplexType::Residential);
+        $adv = $plan('advanced', ComplexType::Residential);
+        $commercialPro = $plan('professional', ComplexType::Commercial);
+        $commercialAdv = $plan('advanced', ComplexType::Commercial);
 
-        $this->assertNotContains(Feature::CalendarReminders->label(), PlanCatalog::capabilities($basic));
-        $this->assertContains(Feature::CalendarReminders->label(), PlanCatalog::capabilities($pro));
-        $this->assertNotContains(Feature::AiAssistant->label(), PlanCatalog::capabilities($pro));
-        $this->assertContains(Feature::AiAssistant->label(), PlanCatalog::capabilities($adv));
+        $this->assertContains(Feature::Reports->label(), PlanCatalog::capabilities($pro));
+        $this->assertNotContains(Feature::Reports->label(), PlanCatalog::capabilities($basic));
+        $this->assertContains(Feature::CalendarReminders->label(), PlanCatalog::capabilities($adv));
+        $this->assertNotContains(Feature::CalendarReminders->label(), PlanCatalog::capabilities($pro));
 
-        // ۱۴/۷: اسناد ساخته شدند و فقط مالِ پلنِ پیشرفته‌اند؛ چیزی «به‌زودی» نمانده
-        foreach ([$basic, $pro] as $plan) {
-            $this->assertNotContains(Feature::Contracts->label(), PlanCatalog::capabilities($plan));
-            $this->assertNotContains(Feature::MeetingMinutes->label(), PlanCatalog::capabilities($plan));
+        // هزینه و درآمد و قرارداد فقط روی کارتِ تجاری
+        $this->assertContains(Feature::Incomes->label(), PlanCatalog::capabilities($commercialPro));
+        $this->assertNotContains(Feature::Incomes->label(), PlanCatalog::capabilities($pro));
+        $this->assertContains(Feature::Contracts->label(), PlanCatalog::capabilities($commercialAdv));
+        $this->assertNotContains(Feature::Contracts->label(), PlanCatalog::capabilities($adv));
+
+        // بازنشسته روی هیچ کارتی نیست؛ ساخته‌نشده «به‌زودی» است، نه «فعال»
+        foreach ([$basic, $pro, $adv, $commercialPro, $commercialAdv] as $card) {
+            $this->assertNotContains(Feature::MeetingMinutes->label(), PlanCatalog::capabilities($card));
+            $this->assertNotContains(Feature::BuildingFund->label(), PlanCatalog::capabilities($card));
+            $this->assertNotContains(Feature::Amenities->label(), PlanCatalog::capabilities($card));
         }
-        $this->assertContains(Feature::Contracts->label(), PlanCatalog::capabilities($adv));
-        $this->assertContains(Feature::MeetingMinutes->label(), PlanCatalog::capabilities($adv));
-        $this->assertSame([], PlanCatalog::upcoming($adv));
+        $this->assertContains(Feature::Amenities->label(), PlanCatalog::upcoming($adv));
+        $this->assertContains(Feature::AdSpaces->label(), PlanCatalog::upcoming($commercialAdv));
+        $this->assertNotContains(Feature::AdSpaces->label(), PlanCatalog::upcoming($adv));
 
         // سهمیه‌ی پیامک با معنای دقیقِ «بی‌محدودیت»
         $this->assertContains('پیامکِ یادآوریِ شارژ: ۱ بار در ماه', PlanCatalog::capabilities($basic));
         $this->assertContains('پیامکِ یادآوریِ شارژ: ۳ بار در ماه', PlanCatalog::capabilities($pro));
         $this->assertStringContainsString('در روز', implode(' ', PlanCatalog::capabilities($adv)));
-        $this->assertNotContains('کیف پول و تاریخچه‌ی پرداخت', PlanCatalog::base());
+        $this->assertNotContains(Feature::Rent->label(), PlanCatalog::base());
     }
 
     public function test_me_reports_the_same_keys_the_server_enforces(): void
     {
-        TestPlans::subscribe($this->complex, PlanTier::Professional);
-        $keys = $this->asManager()->getJson('/api/v1/me')->assertOk()->json('user.entitlements');
+        foreach ([ComplexType::Residential, ComplexType::Commercial] as $type) {
+            $this->complex->forceFill(['type' => $type])->save();
+            Subscription::withoutGlobalScopes()->where('complex_id', $this->complex->id)->delete();
+            TestPlans::subscribe($this->complex, PlanTier::Professional);
+            $keys = $this->asManager()->getJson('/api/v1/me')->assertOk()->json('user.entitlements');
 
-        foreach (Feature::cases() as $feature) {
-            $this->assertSame(app(Entitlements::class)->allows($this->complex, $feature), in_array($feature->value, $keys, true), $feature->value);
+            foreach (Feature::cases() as $feature) {
+                $this->assertSame(app(Entitlements::class)->allows($this->complex->fresh(), $feature), in_array($feature->value, $keys, true), $type->value.' / '.$feature->value);
+            }
         }
     }
 
@@ -249,6 +332,11 @@ class EntitlementTest extends TestCase
     }
 
     /* ── کمکی ───────────────────────────────────────────────────────────── */
+
+    private function commercial(): void
+    {
+        $this->complex->forceFill(['type' => ComplexType::Commercial])->save();
+    }
 
     /** نشستِ تازه در هر درخواست: سفر در زمان (پایانِ دوره، روزِ بعد) نشستِ قبلی را منقضی می‌کند */
     private function asManager(): static

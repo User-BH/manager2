@@ -43,8 +43,11 @@ class EnsureEntitled
 
         $key = Feature::from($feature);
 
-        return $this->entitlements->allows($complex, $key)
-            ? $next($request)
-            : response()->json(Entitlements::denial($key), 402);
+        if ($this->entitlements->allows($complex, $key)) {
+            return $next($request);
+        }
+
+        // ۴۰۲ فقط وقتی پلنِ بالاتر بازش می‌کند؛ قابلیتی که به این نوع عرضه نمی‌شود (یا بازنشسته است) ۴۰۳ است
+        return response()->json(Entitlements::denial($key, $complex->type), $key->availableFor($complex->type) ? 402 : 403);
     }
 }

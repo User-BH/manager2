@@ -274,6 +274,8 @@ class DocumentExportTest extends TestCase
             'complex_id' => $this->complex->id,
             'user_id' => $this->manager->id,
             'plan' => SubscriptionPlan::Pro,
+            // سطحِ حرفه‌ای: اشتراکِ بی سطح از ۱۶/۱ «پایه» است (ت-۳)
+            'plan_id' => TestPlans::plan(PlanTier::Professional)->id,
             'status' => 'active',
             'method' => 'receipt',
             'amount' => SubscriptionPlan::Pro->price(),

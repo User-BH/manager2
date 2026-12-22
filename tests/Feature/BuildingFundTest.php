@@ -13,12 +13,10 @@ use App\Models\ComplexMembership;
 use App\Models\Expense;
 use App\Models\FundEntry;
 use App\Models\Income;
-use App\Models\Payment;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\MembershipLedger;
 use App\Services\Finance\FundLedger;
-use App\Services\ReportService;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,7 +24,8 @@ use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
- * صندوقِ ساختمان، ابطال به‌جای حذف، سیاستِ نمایش به ساکنان و مرکزِ گزارش (۱۴/۳؛ سندِ مدیر ۱۳، ۱۴.۴، ۱۵.۲ و ۱۷).
+ * صندوقِ ساختمان (بازنشسته از ۱۶/۱)، ابطال به‌جای حذف، سیاستِ نمایش به ساکنان و مرکزِ گزارش (۱۴/۳؛ سندِ مدیر ۱۳، ۱۴.۴،
+ * ۱۵.۲ و ۱۷).
  */
 class BuildingFundTest extends TestCase
 {
@@ -44,7 +43,8 @@ class BuildingFundTest extends TestCase
     {
         parent::setUp();
 
-        $this->complex = Complex::factory()->create();
+        // هزینه و درآمد قابلیتِ حرفه‌ای **تجاری**‌اند (ماتریسِ ۱۶)
+        $this->complex = Complex::factory()->commercial()->create();
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
         $this->primary = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000001']);
         $invited = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09120000002']);
@@ -53,85 +53,25 @@ class BuildingFundTest extends TestCase
         $this->unit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '5']);
     }
 
-    /* ── دفترِ صندوق ───────────────────────────────────────────────────── */
+    /* ── صندوقِ بازنشسته (ت-۱) ───────────────────────────────────────────── */
 
-    public function test_the_balance_comes_from_every_source_once_and_skips_voided_and_pending_rows(): void
+    /**
+     * «صندوقِ ساختمان» در منوهای مرحلهٔ ۱۶ نیست: مسیرهایش با هیچ پلن و نوعی باز نیستند (۴۰۳، بی پیشنهادِ ارتقا)، ولی
+     * ردیف‌های دفتر پاک نمی‌شوند. کدش با بازنویسیِ مالی در فاز ۸ برداشته می‌شود.
+     */
+    public function test_the_fund_is_retired_on_every_plan_and_keeps_its_rows(): void
     {
-        Payment::factory()->successful()->create(['complex_id' => $this->complex->id, 'unit_id' => $this->unit->id, 'amount' => 500000]);
-        Payment::factory()->create(['complex_id' => $this->complex->id, 'unit_id' => $this->unit->id, 'amount' => 999999]);
-        $this->income(200000);
-        $this->income(70000)->forceFill(['voided_at' => now()])->save();
-        Expense::factory()->create(['complex_id' => $this->complex->id, 'amount' => 150000]);
-        Expense::factory()->create(['complex_id' => $this->complex->id, 'amount' => 40000, 'approval_status' => Expense::PENDING]);
+        $entry = FundEntry::withoutGlobalScopes()->forceCreate([
+            'complex_id' => $this->complex->id, 'kind' => FundEntry::OPENING, 'direction' => 'in', 'amount' => 1000,
+            'reason' => 'افتتاحیه', 'occurred_on' => now()->toDateString(), 'status' => FundEntry::POSTED, 'requested_by' => $this->primary->id,
+        ]);
 
-        $this->assertEqualsWithDelta(550000, app(FundLedger::class)->balanceAt($this->complex), 0.01);
+        $this->as($this->primary)->getJson('/api/v1/fund')->assertForbidden()->assertJsonPath('code', 'plan.feature_unavailable');
+        $this->as($this->primary)->postJson('/api/v1/fund/entries', $this->entry('opening', 100))->assertForbidden();
+        $this->as($this->primary)->postJson("/api/v1/fund/entries/{$entry->id}/reverse", ['reason' => 'x'])->assertForbidden();
 
-        $fund = $this->as($this->primary)->getJson('/api/v1/fund')->assertOk();
-        $this->assertEqualsWithDelta(550000, $fund->json('balance'), 0.01);
-        $this->assertCount(3, $fund->json('statement.lines'));
-        $this->assertEqualsWithDelta(550000, $fund->json('statement.closing'), 0.01);
-        // همان عدد در داشبورد
-        $this->assertEqualsWithDelta(550000, app(ReportService::class, ['complex' => $this->complex])->fundBalance(), 0.01);
-    }
-
-    public function test_the_opening_balance_is_recorded_once_by_the_primary_only(): void
-    {
-        $this->grant([ManagerPermission::Expenses->value]);
-
-        $this->as($this->sub)->postJson('/api/v1/fund/entries', $this->entry('opening', 100000))->assertForbidden();
-        $this->as($this->primary)->postJson('/api/v1/fund/entries', $this->entry('opening', 100000))->assertCreated();
-        $this->as($this->primary)->postJson('/api/v1/fund/entries', $this->entry('opening', 5000))->assertStatus(409);
-
-        $this->assertEqualsWithDelta(100000, app(FundLedger::class)->balanceAt($this->complex), 0.01);
-    }
-
-    public function test_a_sub_managers_withdrawal_waits_for_the_primary_and_cannot_overdraw(): void
-    {
-        $this->as($this->primary)->postJson('/api/v1/fund/entries', $this->entry('opening', 100000))->assertCreated();
-        $this->grant([ManagerPermission::Expenses->value]);
-
-        $this->as($this->sub)->postJson('/api/v1/fund/entries', $this->entry('withdrawal', 60000))
-            ->assertCreated()->assertJsonPath('entry.status', FundEntry::PENDING);
-        $this->assertEqualsWithDelta(100000, app(FundLedger::class)->balanceAt($this->complex), 0.01, 'برداشتِ در انتظار از صندوق کم شد.');
-
-        $id = FundEntry::withoutGlobalScopes()->where('status', FundEntry::PENDING)->sole()->id;
-        $this->as($this->sub)->postJson("/api/v1/fund/entries/{$id}/decide", ['approve' => true])->assertForbidden();
-        $this->as($this->primary)->postJson("/api/v1/fund/entries/{$id}/decide", ['approve' => false])->assertStatus(422);
-        $this->as($this->primary)->postJson("/api/v1/fund/entries/{$id}/decide", ['approve' => true])->assertOk();
-        $this->as($this->primary)->postJson("/api/v1/fund/entries/{$id}/decide", ['approve' => true])->assertStatus(409);
-        $this->assertEqualsWithDelta(40000, app(FundLedger::class)->balanceAt($this->complex), 0.01);
-
-        // بیش از موجودی، حتی برای مدیرِ اصلی
-        $this->as($this->primary)->postJson('/api/v1/fund/entries', $this->entry('withdrawal', 50000))->assertStatus(422);
-        $this->assertSame(1, AuditLog::where('action', 'fund.withdrawal_approved')->count());
-    }
-
-    public function test_a_posted_row_is_reversed_once_and_never_deleted(): void
-    {
-        $id = $this->as($this->primary)->postJson('/api/v1/fund/entries', $this->entry('adjustment', 30000, ['direction' => 'in']))
-            ->assertCreated()->json('entry.id');
-
-        $this->as($this->primary)->postJson("/api/v1/fund/entries/{$id}/reverse", ['reason' => 'ثبتِ اشتباه'])->assertCreated();
-        $this->as($this->primary)->postJson("/api/v1/fund/entries/{$id}/reverse", ['reason' => 'ثبتِ اشتباه'])->assertStatus(409);
-        $reversal = FundEntry::withoutGlobalScopes()->where('kind', FundEntry::REVERSAL)->sole();
-        $this->as($this->primary)->postJson("/api/v1/fund/entries/{$reversal->id}/reverse", ['reason' => 'دوباره'])->assertStatus(422);
-
-        $this->assertSame(2, FundEntry::withoutGlobalScopes()->count());
-        $this->assertEqualsWithDelta(0, app(FundLedger::class)->balanceAt($this->complex), 0.01);
-    }
-
-    public function test_the_fund_belongs_to_the_professional_plan_and_to_this_complex(): void
-    {
-        $other = Complex::factory()->create();
-        TestPlans::subscribe($other, PlanTier::Advanced);
-        $foreignManager = User::factory()->create(['complex_id' => $other->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
-        $id = $this->as($this->primary)->postJson('/api/v1/fund/entries', $this->entry('opening', 1000))->json('entry.id');
-
-        $this->as($foreignManager)->postJson("/api/v1/fund/entries/{$id}/reverse", ['reason' => 'نفوذ'])->assertNotFound();
-
-        $basic = Complex::factory()->create();
-        $basicManager = User::factory()->create(['complex_id' => $basic->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
-        $this->as($basicManager)->getJson('/api/v1/fund')->assertStatus(402);
+        $this->assertSame(1, FundEntry::withoutGlobalScopes()->count());
+        $this->assertNotContains('building_fund', $this->as($this->primary)->getJson('/api/v1/me')->json('user.entitlements'));
     }
 
     /* ── ابطال به‌جای حذف ──────────────────────────────────────────────── */
@@ -204,9 +144,10 @@ class BuildingFundTest extends TestCase
         $this->assertStringNotContainsString('محرمانه', $ownerText);
         $this->assertStringNotContainsString('شرحِ داخلی', $ownerText);
 
+        // صندوق بازنشسته است: سیاستِ «مستأجران» هم چیزی نشان نمی‌دهد
         $tenantView = $this->as($tenant)->getJson('/api/v1/community-finance')->assertOk();
         $this->assertNull($tenantView->json('incomes'));
-        $this->assertNotNull($tenantView->json('fund.balance'));
+        $this->assertNull($tenantView->json('fund'));
 
         $this->as($this->primary)->getJson('/api/v1/community-finance')->assertForbidden();
     }
@@ -227,12 +168,12 @@ class BuildingFundTest extends TestCase
         $this->assertSame("'-2+3", ReportExport::safe('-2+3'));
         $this->assertSame(1000.0, ReportExport::safe(1000.0));
 
-        // پلنِ حرفه‌ای: PDF آری، Excel نه
+        // پلنِ حرفه‌ای: «گزارش‌گیریِ کامل با فایل‌های مختلف» — PDF و Excel هر دو (ماتریسِ ۱۶)
         $pro = Complex::factory()->create();
         TestPlans::subscribe($pro, PlanTier::Professional);
         $proManager = User::factory()->create(['complex_id' => $pro->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
         $this->as($proManager)->get('/reports/export.pdf'.$query)->assertOk();
-        $this->as($proManager)->get('/reports/export.xlsx'.$query)->assertStatus(402);
+        $this->as($proManager)->get('/reports/export.xlsx'.$query)->assertOk();
 
         // پلنِ پایه: پیش‌نمایش آری، هیچ خروجی نه
         $basic = Complex::factory()->create();
@@ -242,7 +183,7 @@ class BuildingFundTest extends TestCase
         $this->as($basicManager)->get('/reports/financial.pdf')->assertStatus(402);
 
         $this->as($this->primary)->getJson('/api/v1/reports?type=expenses&from=2020-01-01&to='.now()->toDateString())->assertStatus(422);
-        $this->assertSame(3, AuditLog::where('action', 'report.exported')->count());
+        $this->assertSame(4, AuditLog::where('action', 'report.exported')->count());
     }
 
     /* ── کمکی ───────────────────────────────────────────────────────────── */

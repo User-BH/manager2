@@ -58,15 +58,18 @@ class ManagerOverview extends OverviewBuilder
         $can = fn (ManagerPermission ...$any) => $primary || collect($any)->contains(fn (ManagerPermission $p) => $this->authority->can($user, $complex->id, $p));
         $finance = [ManagerPermission::Reports, ManagerPermission::Expenses];
 
-        return [
+        /*
+         * کارتِ قابلیتی که به نوعِ این مجتمع عرضه نمی‌شود (ماتریسِ ۱۶: هزینه و درآمد فقط تجاری؛ صندوق بازنشسته، ت-۱)
+         * اصلاً نمی‌آید — «در پلنِ فعلی نیست» با پیوندِ خرید وعده‌ای می‌داد که هیچ پلنی وفا نمی‌کند.
+         */
+        return array_values(array_filter([
             $this->section('notices', 'اعلان‌های مهم', true, fn () => $this->notices($user)),
             $this->section('plan', 'پلن و اشتراک', $primary, fn () => $this->plan($complex)),
             $this->section('managers', 'مدیران مجتمع', true, fn () => $this->managers($complex)),
-            $this->section('fund', 'صندوق ساختمان', $can(...$finance), fn () => $this->fund($complex), Feature::BuildingFund, $complex, $primary),
             $this->section('bills', 'قبوض و شارژهای باز', $can(ManagerPermission::Bills), fn () => $this->bills($complex, $report)),
             $this->section('expenses', 'هزینه‌ها', $can(...$finance), fn () => $this->card('expenses', 'هزینه‌ها', '/finance', [
                 ['label' => Jalali::periodLabel($period), 'value' => $this->money($complex, $report->monthlyExpense($period))],
-            ])),
+            ]), Feature::Expenses, $complex, $primary),
             $this->section('incomes', 'درآمدها', $can(...$finance), fn () => $this->card('incomes', 'درآمدها', '/finance', [
                 ['label' => Jalali::periodLabel($period), 'value' => $this->money($complex, $report->monthlyIncome($period))],
             ]), Feature::Incomes, $complex, $primary),
@@ -81,15 +84,18 @@ class ManagerOverview extends OverviewBuilder
             $this->section('messenger', 'پیام‌رسان', true, fn () => $this->card('messenger', 'پیام‌رسان', '/messenger', [
                 ['label' => 'پیامِ خوانده‌نشده', 'value' => $this->count(Notifications::messengerUnread($user))],
             ])),
-        ];
+        ]));
     }
 
     /**
      * @param  callable(): array<string, mixed>  $build
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null null = این قابلیت به نوعِ این مجتمع عرضه نمی‌شود
      */
-    private function section(string $key, string $title, bool $allowed, callable $build, ?Feature $feature = null, ?Complex $complex = null, bool $primary = false): array
+    private function section(string $key, string $title, bool $allowed, callable $build, ?Feature $feature = null, ?Complex $complex = null, bool $primary = false): ?array
     {
+        if ($feature !== null && $complex !== null && ! $feature->availableFor($complex->type)) {
+            return null;
+        }
         if (! $allowed) {
             return $this->notice($key, $title, self::DENIED, 'دسترسی به این بخش به شما داده نشده است.');
         }
@@ -136,14 +142,6 @@ class ManagerOverview extends OverviewBuilder
             ['label' => 'مدیرِ اصلی', 'value' => $this->authority->primaryOf($complex->id)->name ?? '—'],
             ['label' => 'مدیرانِ فرعی', 'value' => $this->count(max(0, $total - 1))],
         ]);
-    }
-
-    /** @return array<string, mixed> */
-    private function fund(Complex $complex): array
-    {
-        return $this->card('fund', 'صندوق ساختمان', '/fund', [
-            ['label' => 'موجودی', 'value' => $this->money($complex, $this->ledger->balanceAt($complex))],
-        ], $this->fundItems($this->ledger->latestMoves($complex), $complex, true));
     }
 
     /** @return array<string, mixed> */

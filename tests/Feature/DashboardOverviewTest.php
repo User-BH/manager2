@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ComplexType;
 use App\Enums\Feature;
 use App\Enums\ManagerPermission;
 use App\Enums\PlanTier;
@@ -108,7 +109,7 @@ class DashboardOverviewTest extends TestCase
         return $sub;
     }
 
-    public function test_the_primary_manager_gets_all_sixteen_cards_with_canonical_numbers(): void
+    public function test_the_primary_manager_gets_every_card_of_a_residential_complex_with_canonical_numbers(): void
     {
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
         Bill::factory()->create(['complex_id' => $this->complex->id, 'unit_id' => $this->unit->id, 'total_amount' => 500_000, 'paid_amount' => 0, 'due_date' => now()->subDays(5)->toDateString()]);
@@ -117,14 +118,26 @@ class DashboardOverviewTest extends TestCase
         $cards = $this->cards($this->primary);
 
         $this->assertSame(
-            ['notices', 'plan', 'managers', 'fund', 'bills', 'expenses', 'incomes', 'payments', 'services', 'guards', 'incidents', 'join-requests', 'information', 'bank', 'sms', 'messenger'],
+            // صندوق بازنشسته است (ت-۱) و هزینه و درآمد فقط مالِ تجاری‌اند (ماتریسِ ۱۶)
+            ['notices', 'plan', 'managers', 'bills', 'payments', 'services', 'guards', 'incidents', 'join-requests', 'information', 'bank', 'sms', 'messenger'],
             array_keys($cards),
         );
         $this->assertSame('/payments', $cards['payments']['to']);
         $this->assertSame('۱', $cards['payments']['lines'][0]['value']);
         $this->assertSame('۱', $cards['bills']['lines'][2]['value'], 'قبضِ سررسیدگذشته شمرده می‌شود');
         $this->assertSame('مدیر اصلی', $cards['managers']['lines'][0]['value']);
-        $this->assertSame('ready', $cards['fund']['state']);
+    }
+
+    public function test_a_commercial_complex_gets_its_expenses_and_incomes_cards_and_still_no_fund(): void
+    {
+        $this->complex->forceFill(['type' => ComplexType::Commercial])->save();
+        TestPlans::subscribe($this->complex, PlanTier::Advanced);
+
+        $cards = $this->cards($this->primary);
+
+        $this->assertSame('ready', $cards['expenses']['state']);
+        $this->assertSame('ready', $cards['incomes']['state']);
+        $this->assertArrayNotHasKey('fund', $cards);
     }
 
     public function test_a_sub_manager_gets_no_data_for_a_section_without_permission(): void
@@ -135,7 +148,7 @@ class DashboardOverviewTest extends TestCase
 
         $cards = $this->cards($sub);
 
-        foreach (['fund', 'expenses', 'incomes', 'payments', 'sms', 'plan', 'bank', 'join-requests'] as $key) {
+        foreach (['payments', 'sms', 'plan', 'bank', 'join-requests'] as $key) {
             $this->assertSame('denied', $cards[$key]['state'], $key);
             $this->assertSame([], $cards[$key]['lines'], $key);
             $this->assertNull($cards[$key]['to'], $key);
@@ -158,11 +171,13 @@ class DashboardOverviewTest extends TestCase
 
     public function test_a_feature_outside_the_plan_shows_the_plan_state_without_data(): void
     {
+        // هزینه و درآمد در تجاری با پلنِ حرفه‌ای باز می‌شوند؛ با پایه کارت هست ولی داده نه
+        $this->complex->forceFill(['type' => ComplexType::Commercial])->save();
         TestPlans::subscribe($this->complex, PlanTier::Basic);
 
         $cards = $this->cards($this->primary);
 
-        foreach (['fund', 'incomes'] as $key) {
+        foreach (['expenses', 'incomes'] as $key) {
             $this->assertSame('plan', $cards[$key]['state'], $key);
             $this->assertSame([], $cards[$key]['lines'], $key);
             $this->assertSame('/account', $cards[$key]['to'], $key);
@@ -173,15 +188,15 @@ class DashboardOverviewTest extends TestCase
     {
         $this->complex->update(['address' => null]);
         // منبعِ یک کارت از کار می‌افتد
-        Schema::drop('fund_entries');
+        Schema::drop('periodic_services');
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
 
         $cards = $this->cards($this->primary);
 
         $this->assertSame('setup', $cards['information']['state']);
         $this->assertStringContainsString('ناقص است', (string) $cards['information']['message']);
-        $this->assertSame('failed', $cards['fund']['state']);
-        $this->assertSame([], $cards['fund']['lines'], 'خطا صفر نشان داده نمی‌شود');
+        $this->assertSame('failed', $cards['services']['state']);
+        $this->assertSame([], $cards['services']['lines'], 'خطا صفر نشان داده نمی‌شود');
         $this->assertSame('ready', $cards['bills']['state'], 'خطای یک کارت بقیه را نمی‌برد');
     }
 
@@ -378,7 +393,7 @@ class DashboardOverviewTest extends TestCase
     public function test_the_entitlement_check_stays_on_the_server(): void
     {
         TestPlans::subscribe($this->complex, PlanTier::Basic);
-        $this->assertFalse(app(Entitlements::class)->allows($this->complex->refresh(), Feature::BuildingFund));
-        $this->as($this->primary)->getJson('/api/v1/fund')->assertStatus(402);
+        $this->assertFalse(app(Entitlements::class)->allows($this->complex->refresh(), Feature::CalendarReminders));
+        $this->as($this->primary)->getJson('/api/v1/reminders')->assertStatus(402);
     }
 }

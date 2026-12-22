@@ -78,9 +78,7 @@ class ChargeReminderCampaign
 
     public function quota(Complex $complex): ?int
     {
-        $tier = $this->entitlements->tierFor($complex);
-
-        return $tier === null ? 1 : $tier->smsReminderQuota();
+        return $this->entitlements->tierFor($complex)->smsReminderQuota();
     }
 
     /**

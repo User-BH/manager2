@@ -34,7 +34,7 @@ describe('useEntitlement', () => {
   })
 
   it('پاسخِ پیش از ۱۴/۱ (بی کلید) چیزی را پنهان نمی‌کند؛ سرور با ۴۰۲ جواب می‌دهد', () => {
-    expect(renderHook(() => useEntitlement('excel_reports')).result.current).toBe(true)
+    expect(renderHook(() => useEntitlement('amenities')).result.current).toBe(true)
   })
 })
 
@@ -42,7 +42,7 @@ describe('UpgradeNotice', () => {
   it('پلنِ لازم را می‌گوید و فقط به مدیر راهِ خرید می‌دهد', () => {
     const { rerender } = render(
       <MemoryRouter>
-        <UpgradeNotice feature="excel_reports" label="خروجیِ Excel" />
+        <UpgradeNotice feature="amenities" label="رزروِ مشاعات" />
       </MemoryRouter>,
     )
 
@@ -51,7 +51,7 @@ describe('UpgradeNotice', () => {
 
     rerender(
       <MemoryRouter>
-        <UpgradeNotice feature="calendar_reminders" label="تقویم" canUpgrade />
+        <UpgradeNotice feature="reports" label="گزارش‌گیری" canUpgrade />
       </MemoryRouter>,
     )
     expect(screen.getByRole('note')).toHaveTextContent('پلنِ حرفه‌ای')

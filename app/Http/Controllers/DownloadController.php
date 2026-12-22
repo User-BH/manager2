@@ -98,8 +98,8 @@ class DownloadController extends Controller
         $complex = $this->requireComplex();
         $this->authorize('export', Unit::class);
 
-        // ۱۴/۳: گزارش‌گیریِ PDF قابلیتِ پلنِ حرفه‌ای است (فاکتور و تسویه‌حساب برای همه می‌مانند)
-        app(Entitlements::class)->assert($complex, Feature::PdfReports);
+        // گزارش‌گیریِ مالی قابلیتِ پلنِ حرفه‌ای است (ماتریسِ ۱۶)؛ فاکتور و تسویه‌حساب برای همه می‌مانند
+        app(Entitlements::class)->assert($complex, Feature::Reports);
 
         $period = $request->query('period', Jalali::currentPeriod());
 
@@ -198,7 +198,7 @@ class DownloadController extends Controller
     }
 
     /**
-     * خروجیِ مرکزِ گزارش (۱۴/۳؛ سندِ مدیر ۱۷.۴): PDF با پلنِ حرفه‌ای (`pdf_reports`)، Excel با پیشرفته (`excel_reports`) —
+     * خروجیِ مرکزِ گزارش (۱۴/۳؛ سندِ مدیر ۱۷.۴): PDF و Excel با «گزارش‌گیری» ِ پلنِ حرفه‌ای (`reports`، ماتریسِ ۱۶) —
      * سمتِ سرور و پس از مجوزِ «گزارش» ِ مدیرِ فرعی؛ همان فیلترها و ردیف‌های صفحه؛ نامِ فایل فقط از نوعِ معتبر و تاریخ.
      * هر دانلود در حسابرسی ثبت می‌شود (۱۷.۴: «ثبتِ رخدادِ دانلودِ حساس»).
      */
@@ -206,7 +206,7 @@ class DownloadController extends Controller
     {
         $complex = $this->requireComplex();
         $this->authorize('export', Unit::class);
-        $entitlements->assert($complex, $format === 'xlsx' ? Feature::ExcelReports : Feature::PdfReports);
+        $entitlements->assert($complex, Feature::Reports);
 
         $data = $request->validated();
         $from = CarbonImmutable::parse($data['from']);
