@@ -741,8 +741,9 @@ class PhaseRegressionMapTest extends TestCase
             'پایگاه‌داده دعوتِ زنده‌ی دوم را رد می‌کند' => [
                 'SecureInvitationTest', 'test_the_database_refuses_a_second_live_invitation', '۹',
             ],
-            '🔴 F6: تأییدِ درخواستِ پیوستن بی واحد رد می‌شود' => [
-                'JoinRequestTest', 'test_approving_without_a_unit_is_refused', '۹',
+            // F6 ِ مرحلهٔ ۹ «بی واحد رد» بود؛ سندِ ۱۶/۶ واحد را به خودِ عضو سپرد و قفلِ «اطلاعات واحد» جای آن را گرفت
+            '🔴 F6: تأییدِ بی واحد داشبوردِ واحد را باز نمی‌کند' => [
+                'JoinRequestTest', 'test_approving_without_a_unit_leaves_the_unit_form_to_the_member', '۹',
             ],
             '🔴 F4: حذفِ ساکن حساب و سابقه را نگه می‌دارد' => [
                 'MembershipLifecycleTest', 'test_removing_a_resident_keeps_the_account_and_every_record', '۹',
@@ -1641,7 +1642,8 @@ class PhaseRegressionMapTest extends TestCase
             // ۱۶/۲: همان محافظ با جادوی واحدمحور (فرم هنوز مبلغ نمی‌فرستد)
             'registrantPurchase' => ['۹/۵', 'نوع، نام، واحد، slug و مدت را به درگاه می‌فرستد — مبلغ نه'],
             // مرحلهٔ ۹ · فاز ۶: دعوت نه نام می‌فرستد نه رمز؛ توکن در بدنه، نه در نشانی
-            'secureInvitation' => ['۹/۶', 'فقط شماره، نقش و واحد می‌رود — نه نام، نه رمز'],
+            'invitationsAndResidents' => ['۱۶/۶', 'اول تعداد، بعد همان تعداد خانه؛ فقط شماره می‌رود، نه نقش و نه واحد'],
+            'secureInvitation' => ['۹/۶', 'توکن از # خوانده و در بدنه‌ی POST فرستاده می‌شود، و از نشانی پاک می‌شود'],
             // اصلاحاتِ پس از ۹/۶: تلاشِ دومِ E2E شکستِ اول را پنهان نمی‌کند
             'e2eEvidence' => ['۹/۶', 'تستی که فقط در تلاشِ دوم سبز شد کارِ CI را قرمز می‌کند'],
             // مرحلهٔ ۹: یک قصد = یک کلیدِ تکرار؛ تغییرِ شماره فقط شماره و کد می‌فرستد
@@ -1651,7 +1653,7 @@ class PhaseRegressionMapTest extends TestCase
             'memberInvitations' => ['۱۰/۴', 'پذیرفتن به زمینه‌ی تازه می‌برد'],
             // مرحلهٔ ۱۰ · فاز ۵: QR ِ عمومی و ثبت‌نام از پیوندِ دعوت
             'qrCode' => ['۱۰/۵', 'ماژول‌به‌ماژول همان OpenCV است'],
-            'publicJoin' => ['۱۰/۵', 'درخواست فقط با کلیکِ خودش می‌رود'],
+            'publicJoin' => ['۱۰/۵', 'کسی که از قبل وارد است با باز کردنِ پیوند چیزی نمی‌فرستد؛ فقط با کلیکِ خودش'],
             'memberPurchase' => ['۱۰/۵', 'بی عضویتِ فعال هیچ تعویضی نمی‌سازد'],
             // مرحلهٔ ۱۰ · فاز ۶: تعویض به عضویتِ معلق بسته است — از ۱۳/۳ (بندِ ۵.۳) در فهرستِ تعویض هم نیست
             'membershipSuspension' => ['۱۰/۶', 'مجتمعِ معلق در فهرستِ تعویض نیست'],

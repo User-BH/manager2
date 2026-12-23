@@ -3,17 +3,19 @@
 namespace App\Services\Community;
 
 use App\Enums\ContactCategory;
+use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\Complex;
-use App\Models\ComplexGuard;
 use App\Models\ComplexMembership;
-use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\User;
+use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Account\ProfilePhoto;
+use App\Support\Digits;
+use App\Support\Information\UnitNumber;
 use App\Support\Jalali;
-use App\Support\Phone;
+use App\Support\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -21,126 +23,202 @@ use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
- * دفترچه‌ی تلفنِ یک مجتمع (۱۴/۵؛ سندِ مدیر ۷، سندِ واحد ۱۹–۲۴) — نمایی از عضویت‌های فعال و مخاطبانِ غیرِ عضو، در یک
- * فهرستِ صفحه‌بندی‌شده. اعضا از `complex_memberships` می‌آیند، پس نقش و شماره همیشه همان حسابِ امروز است.
+ * «دفترچه تلفن» (۱۴/۵؛ از ۱۶/۶ طبقِ سندهای «مدیر» و «واحد»): یک جدولِ خودکار، نه نسخه‌ی دومِ داده. اعضا از عضویت‌های فعال،
+ * سرویس و نگهبان از بخشِ خودشان؛ پس با هر تغییر همان لحظه درست است.
  *
- * 🔴 حریم: شماره‌ی ساکن به ساکنِ دیگر نمی‌رسد مگر مدیرِ اصلی صریحاً باز کند (`show_residents`، پیش‌فرض بسته)؛ مدیرِ فرعی با
- * «مشاهده‌ی ساکنان». این مرز در خودِ کوئری است: ردیفِ ساکن برای بیننده‌ی نامجاز نه در فهرست هست، نه در جست‌وجو. مدیران و
- * مخاطبانِ غیرِ عضو را همه‌ی اعضا می‌بینند. بخشِ تاریخی فقط برای مدیرِ دارای «مشاهده‌ی ساکنان» (مدیر ۷.۵).
+ *   مدیرِ اصلی   مدیران، همه‌ی مالک‌ها و مستأجرها به ترتیبِ واحد، سرویس‌ها، نگهبان‌ها، و شماره‌هایی که مدیر اضافه کرده.
+ *   واحد         مدیرانِ اصلی و فرعی، طرفِ دیگرِ همان واحد (مالک ↔ مستأجر)، سرویس‌ها، نگهبان‌ها، و شماره‌هایی که خودش
+ *                اضافه کرده. مدیرِ فرعی هم در همین نما است: ساکنین فقط با مدیرِ اصلی است (۱۶/۱).
+ *
+ * 🔴 حریم: شماره‌ی واحدِ دیگر برای واحد نه در فهرست هست، نه در جست‌وجو — مرز در خودِ کوئری است. «طرفِ دیگر» از دوره‌ی سکونتِ
+ * واقعی می‌آید، نه از شماره‌ای که عضو نوشته: نوشتنِ شماره‌ی واحدِ دیگران تلفنِ صاحبش را نمی‌دهد. و شماره‌ای که واحد برای
+ * خودش نوشته (`owner_user_id`) را هیچ‌کسِ دیگر، حتی مدیر، نمی‌بیند.
  */
 final class PhoneBook
 {
-    private const PER_PAGE = 20;
+    private const PER_PAGE = 30;
+
+    /** سقفِ شماره‌های دستیِ هر واحد */
+    public const MAX_OWN_CONTACTS = 200;
 
     private const MEMBER_LABELS = [
-        'primary_manager' => 'مدیرِ اصلی',
-        'manager' => 'مدیرِ فرعی',
+        'primary_manager' => 'مدیر اصلی',
+        'manager' => 'مدیر فرعی',
         'owner' => 'مالک',
         'tenant' => 'مستأجر',
     ];
 
     public function __construct(private readonly ManagerAuthority $authority) {}
 
-    /** @return array{seeResidents: bool, seeHistory: bool, manage: bool, configure: bool} */
-    public function capabilities(Complex $complex, User $viewer): array
+    /** نمای مدیر: مدیرِ اصلیِ همین مجتمع یا پشتیبانیِ ساکنا */
+    public function manages(Complex $complex, User $viewer): bool
     {
-        if ($viewer->isSuperAdmin()) {
-            return ['seeResidents' => true, 'seeHistory' => true, 'manage' => true, 'configure' => true];
-        }
-
-        if ($viewer->role !== UserRole::ComplexAdmin) {
-            return ['seeResidents' => $this->showsResidents($complex), 'seeHistory' => false, 'manage' => false, 'configure' => false];
-        }
-
-        // ساکنین و دفترچه فقط با مدیرِ اصلی است (۱۶/۱)؛ مدیرِ فرعی همان را می‌بیند که هر عضو
-        if (! $this->authority->isPrimary($viewer, $complex->id)) {
-            return ['seeResidents' => $this->showsResidents($complex), 'seeHistory' => false, 'manage' => false, 'configure' => false];
-        }
-
-        return ['seeResidents' => true, 'seeHistory' => true, 'manage' => true, 'configure' => true];
+        return $viewer->isSuperAdmin()
+            || ($viewer->role === UserRole::ComplexAdmin && $this->authority->isPrimary($viewer, $complex->id));
     }
 
-    public function showsResidents(Complex $complex): bool
+    /** آیا این مخاطب را همین بیننده نوشته (یا برای مدیر: مخاطبِ خودِ مجتمع است)؟ */
+    public function mayWrite(Complex $complex, User $viewer, PhoneBookContact $contact): bool
     {
-        return (bool) (($complex->settings ?? [])['phone_book']['show_residents'] ?? false);
-    }
-
-    public function setShowsResidents(Complex $complex, bool $show): void
-    {
-        $settings = $complex->settings ?? [];
-        $settings['phone_book'] = ['show_residents' => $show];
-        $complex->forceFill(['settings' => $settings])->save();
+        return $this->manages($complex, $viewer)
+            ? $contact->owner_user_id === null
+            : $contact->owner_user_id === $viewer->id;
     }
 
     /** @return array{items: list<array<string, mixed>>, meta: array<string, int>} */
-    public function directory(Complex $complex, bool $seeResidents, bool $manage, ?string $search, ?string $category, int $page): array
+    public function directory(Complex $complex, User $viewer, ?string $search, int $page): array
     {
-        $members = $this->searched(
-            DB::table('complex_memberships as cm')
-                ->join('users as u', 'u.id', '=', 'cm.user_id')
-                ->where('cm.complex_id', $complex->id)
-                ->where('cm.status', ComplexMembership::ACTIVE)
-                ->where('u.is_active', true)
-                ->whereNotNull('u.phone')
-                ->whereIn('cm.role', $seeResidents ? array_map(fn (UserRole $r) => $r->value, ComplexMembership::ROLES) : [UserRole::ComplexAdmin->value])
-                ->selectRaw("'member' as source, u.id as ref_id, u.name as name, u.phone as phone")
-                ->selectRaw("CASE WHEN cm.role = 'complex_admin' AND cm.is_primary = 1 THEN 'primary_manager' WHEN cm.role = 'complex_admin' THEN 'manager' ELSE cm.role END as category")
-                ->selectRaw("CASE WHEN cm.role = 'complex_admin' AND cm.is_primary = 1 THEN 1 WHEN cm.role = 'complex_admin' THEN 2 WHEN cm.role = 'owner' THEN 4 ELSE 5 END as rank_no"),
-            $search, 'u.name', 'u.phone', null,
-            // جست‌وجو با شماره‌ی واحد فقط برای کسی که ساکنان را می‌بیند
-            $seeResidents ? fn (Builder $q, string $digits) => $q->orWhereExists(fn (Builder $sub) => $sub->from('unit_user as uu')
-                ->join('units as un', 'un.id', '=', 'uu.unit_id')
-                ->whereColumn('uu.user_id', 'u.id')->where('uu.complex_id', $complex->id)->where('uu.is_current', true)
-                ->where('un.unit_number', 'like', '%'.$digits.'%')) : null,
-        );
+        $manages = $this->manages($complex, $viewer);
 
-        $contacts = $this->searched(
-            DB::table('phone_book_contacts as c')->where('c.complex_id', $complex->id)->where('c.is_active', true)
-                ->selectRaw("'contact' as source, c.id as ref_id, c.name as name, c.phone as phone, c.category as category, 3 as rank_no"),
-            $search, 'c.name', 'c.phone', 'c.title', null,
-        );
-
-        // نگهبان و سرویس‌دهنده‌ی ساختاریافته (۱۴/۶؛ سندِ واحد ۲۰): شماره‌ی نگهبان فقط اگر مدیر برای ساکنان باز گذاشته
-        $guards = $this->searched(
-            DB::table('complex_guards as g')->where('g.complex_id', $complex->id)->where('g.is_active', true)->whereNotNull('g.phone')
-                ->when(! $seeResidents, fn (Builder $q) => $q->where('g.show_phone', true))
-                ->selectRaw("'guard' as source, g.id as ref_id, g.name as name, g.phone as phone, 'guard' as category, 3 as rank_no"),
-            $search, 'g.name', 'g.phone', 'g.title', null,
-        );
-        $services = $this->searched(
-            DB::table('periodic_services as s')->where('s.complex_id', $complex->id)->where('s.status', '!=', 'ended')->whereNotNull('s.contact_phone')
-                ->selectRaw("'service' as source, s.id as ref_id, COALESCE(s.provider_company, s.contact_name, s.title) as name, s.contact_phone as phone, 'service_provider' as category, 3 as rank_no"),
-            $search, 's.title', 's.contact_phone', 's.provider_company', null,
-        );
-
-        $paginator = DB::query()->fromSub($members->unionAll($contacts)->unionAll($guards)->unionAll($services), 'book')
-            ->when($category, fn (Builder $q, string $value) => $q->where('category', $value))
-            ->orderBy('rank_no')->orderBy('name')->orderBy('ref_id')
+        $paginator = $this->searched(DB::query()->fromSub(
+            $this->members($complex, $viewer, $manages)
+                ->unionAll($this->services($complex))
+                ->unionAll($this->guards($complex, $manages))
+                ->unionAll($this->contacts($complex, $viewer, $manages)),
+            'book',
+        ), $search)
+            // «به ترتیب از واحد اول تا آخر»: طول و بعد خودِ شماره، تا ۲ پیش از ۱۰ بیاید
+            ->orderBy('rank_no')->orderByRaw('CASE WHEN unit_number IS NULL THEN 1 ELSE 0 END, LENGTH(unit_number), unit_number')
+            ->orderByRaw("CASE WHEN category = 'owner' THEN 0 ELSE 1 END")->orderBy('name')->orderBy('ref_id')
             ->paginate(self::PER_PAGE, ['*'], 'page', $page);
 
-        return ['items' => $this->present($paginator, $complex, $seeResidents, $manage), 'meta' => self::meta($paginator)];
+        /** @var Collection<int, stdClass> $rows */
+        $rows = collect($paginator->items());
+        $users = User::query()->whereIn('id', $rows->where('source', 'member')->pluck('ref_id')->all())->get(['id', 'avatar_path'])->keyBy('id');
+
+        return ['items' => $rows->map(fn (stdClass $row): array => [
+            'key' => $row->source.':'.$row->ref_id,
+            'source' => $row->source,
+            'id' => (int) $row->ref_id,
+            'name' => $row->name,
+            'phone' => $row->phone,
+            'role' => self::role($row),
+            'avatarUrl' => $row->source === 'member' ? ProfilePhoto::url($users[$row->ref_id] ?? null) : null,
+            'canEdit' => $row->source === 'contact',
+        ])->values()->all(), 'meta' => self::meta($paginator)];
+    }
+
+    private function members(Complex $complex, User $viewer, bool $manages): Builder
+    {
+        $unit = ComplexMembers::unitNumberSql('u.id', 'cm.complex_id');
+
+        return DB::table('complex_memberships as cm')
+            ->join('users as u', 'u.id', '=', 'cm.user_id')
+            ->where('cm.complex_id', $complex->id)
+            ->where('cm.status', ComplexMembership::ACTIVE)
+            ->where('u.is_active', true)
+            ->whereNotNull('u.phone')
+            ->when(! $manages, fn (Builder $q) => $q->where(fn (Builder $w) => $w
+                ->where('cm.role', UserRole::ComplexAdmin->value)
+                ->orWhereIn('u.id', $this->otherSide($complex, $viewer))))
+            ->selectRaw("'member' as source, u.id as ref_id, u.name as name, u.phone as phone")
+            ->selectRaw("CASE WHEN cm.role = 'complex_admin' AND cm.is_primary = 1 THEN 'primary_manager' WHEN cm.role = 'complex_admin' THEN 'manager' ELSE cm.role END as category")
+            // متنِ «سمت» برای جست‌وجو، بی همزه؛ برچسبِ نمایشی در `role`
+            ->selectRaw("CASE WHEN cm.role = 'complex_admin' AND cm.is_primary = 1 THEN 'مدیر اصلی' WHEN cm.role = 'complex_admin' THEN 'مدیر فرعی' WHEN cm.role = 'owner' THEN 'مالک' ELSE 'مستاجر' END as role_text")
+            ->selectRaw($unit.' as unit_number')
+            ->selectRaw("CASE WHEN cm.role = 'complex_admin' AND cm.is_primary = 1 THEN 1 WHEN cm.role = 'complex_admin' THEN 2 ELSE 3 END as rank_no");
+    }
+
+    /** مالک برای مستأجر و مستأجر برای مالک — فقط در واحدی که بیننده الان در آن است */
+    private function otherSide(Complex $complex, User $viewer): Builder
+    {
+        return DB::table('unit_user as mine')
+            ->join('unit_user as theirs', fn ($join) => $join->on('theirs.unit_id', '=', 'mine.unit_id')->on('theirs.relation', '!=', 'mine.relation'))
+            ->where('mine.complex_id', $complex->id)->where('mine.user_id', $viewer->id)->where('mine.is_current', true)
+            ->where('theirs.is_current', true)->whereIn('theirs.relation', [ResidentRelation::Owner->value, ResidentRelation::Tenant->value])
+            ->select('theirs.user_id');
+    }
+
+    private function services(Complex $complex): Builder
+    {
+        return DB::table('periodic_services as s')->where('s.complex_id', $complex->id)
+            ->where('s.status', '!=', 'ended')->whereNotNull('s.contact_phone')
+            ->selectRaw("'service' as source, s.id as ref_id, COALESCE(s.contact_name, s.provider_company, s.title) as name, s.contact_phone as phone, 'service_provider' as category, s.title as role_text, NULL as unit_number, 4 as rank_no");
+    }
+
+    /** نگهبان‌ها؛ شماره‌ای که مدیر برای ساکنان باز نگذاشته در نمای واحد نیست (۱۴/۶) */
+    private function guards(Complex $complex, bool $manages): Builder
+    {
+        return DB::table('complex_guards as g')->where('g.complex_id', $complex->id)->where('g.is_active', true)->whereNotNull('g.phone')
+            ->when(! $manages, fn (Builder $q) => $q->where('g.show_phone', true))
+            ->selectRaw("'guard' as source, g.id as ref_id, g.name as name, g.phone as phone, 'guard' as category, COALESCE(g.title, 'نگهبان') as role_text, NULL as unit_number, 5 as rank_no");
+    }
+
+    private function contacts(Complex $complex, User $viewer, bool $manages): Builder
+    {
+        return DB::table('phone_book_contacts as c')->where('c.complex_id', $complex->id)->where('c.is_active', true)
+            ->when($manages, fn (Builder $q) => $q->whereNull('c.owner_user_id'), fn (Builder $q) => $q->where('c.owner_user_id', $viewer->id))
+            ->selectRaw("'contact' as source, c.id as ref_id, c.name as name, c.phone as phone, c.category as category, COALESCE(c.title, '') as role_text, NULL as unit_number, 6 as rank_no");
     }
 
     /**
-     * مخاطبانِ غیرفعال و تاریخی (مدیر ۷.۵): عضویت‌های پایان‌یافته با هویتِ لحظه‌ی پایان و مخاطبانِ غیرفعال‌شده.
+     * جست‌وجو با شماره، نام یا سمت، روی همان ردیف‌هایی که بیننده می‌بیند. «مستأجر واحد ۲» یعنی همان یک نفر؛ در غیرِ آن هر واژه
+     * باید در یکی از ستون‌ها باشد («علی مالک»، «آسانسور»). شماره‌ی کوتاه شماره‌ی واحد است، نه تکه‌ای از هر تلفنی.
+     */
+    private function searched(Builder $query, ?string $search): Builder
+    {
+        $term = SearchTerm::parse((string) $search);
+        if ($term->text === '') {
+            return $query;
+        }
+
+        if ($term->exactUnit) {
+            return $query->where('unit_number', UnitNumber::key((string) $term->unit))
+                ->when($term->relation, fn (Builder $q, $relation) => $q->where('category', $relation->value));
+        }
+
+        // تلفنی که با فاصله یا خط تیره نوشته شده یک شماره است، نه چند واژه
+        if (preg_match('/^[\d\s\-+()]{5,}$/', $term->digits) === 1) {
+            return $query->where('phone', 'like', '%'.preg_replace('/^(?:\+?98|0098)/', '', (string) preg_replace('/[^\d+]/', '', $term->digits)).'%');
+        }
+
+        foreach (preg_split('/\s+/u', $term->text) ?: [] as $word) {
+            $digits = (string) Digits::toLatin($word);
+            $query->where(function (Builder $q) use ($word, $digits): void {
+                $q->where('name', 'like', "%{$word}%")
+                    ->orWhere('role_text', 'like', '%'.strtr($word, ['أ' => 'ا', 'إ' => 'ا']).'%')
+                    ->orWhere('role_text', 'like', "%{$word}%");
+                if (preg_match('/\d/', $digits) === 1) {
+                    $q->orWhere('unit_number', UnitNumber::key($digits))->orWhere('name', 'like', "%{$digits}%");
+                    // شماره‌های کوتاه (۱۲۵) کامل‌اند؛ تکه‌ی کوتاهِ موبایل نتیجه نیست
+                    $q->orWhere('phone', $digits);
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    private static function role(stdClass $row): string
+    {
+        $label = self::MEMBER_LABELS[$row->category] ?? null;
+        if ($label !== null && $row->source === 'member') {
+            return $row->unit_number !== null ? $label.' واحد '.Jalali::digits((string) $row->unit_number) : $label;
+        }
+
+        return $row->role_text !== '' ? (string) $row->role_text : self::label((string) $row->category);
+    }
+
+    /**
+     * مخاطبانِ غیرفعال و تاریخی، فقط برای مدیر (مدیر ۷.۵): عضویت‌های پایان‌یافته با هویتِ لحظه‌ی پایان و مخاطبانِ غیرفعال‌شده.
      *
      * @return array{items: list<array<string, mixed>>, meta: array<string, int>}
      */
-    public function history(Complex $complex, bool $manage, ?string $search, int $page): array
+    public function history(Complex $complex, ?string $search, int $page): array
     {
-        $members = $this->searched(
-            DB::table('complex_memberships as cm')
-                ->where('cm.complex_id', $complex->id)->where('cm.status', ComplexMembership::ENDED)
-                ->selectRaw("'member' as source, cm.id as ref_id, cm.user_id as user_ref, cm.ended_name as name, cm.ended_phone as phone, cm.role as category, cm.ended_at as ended_at"),
-            $search, 'cm.ended_name', 'cm.ended_phone', null, null,
-        );
-        $contacts = $this->searched(
-            DB::table('phone_book_contacts as c')->where('c.complex_id', $complex->id)->where('c.is_active', false)
-                ->selectRaw("'contact' as source, c.id as ref_id, null as user_ref, c.name as name, c.phone as phone, c.category as category, c.deactivated_at as ended_at"),
-            $search, 'c.name', 'c.phone', 'c.title', null,
-        );
+        $term = SearchTerm::normalize((string) $search);
+        $digits = (string) preg_replace('/\D/', '', (string) Digits::toLatin($term));
+
+        $members = DB::table('complex_memberships as cm')
+            ->where('cm.complex_id', $complex->id)->where('cm.status', ComplexMembership::ENDED)
+            ->selectRaw("'member' as source, cm.id as ref_id, cm.user_id as user_ref, cm.ended_name as name, cm.ended_phone as phone, cm.role as category, cm.ended_at as ended_at");
+        $contacts = DB::table('phone_book_contacts as c')
+            ->where('c.complex_id', $complex->id)->where('c.is_active', false)->whereNull('c.owner_user_id')
+            ->selectRaw("'contact' as source, c.id as ref_id, null as user_ref, c.name as name, c.phone as phone, c.category as category, c.deactivated_at as ended_at");
 
         $paginator = DB::query()->fromSub($members->unionAll($contacts), 'book')
+            ->when($term !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w->where('name', 'like', "%{$term}%")
+                ->when($digits !== '', fn (Builder $d) => $d->orWhere('phone', 'like', "%{$digits}%"))))
             ->orderByDesc('ended_at')->orderByDesc('ref_id')
             ->paginate(self::PER_PAGE, ['*'], 'page', $page);
 
@@ -158,19 +236,8 @@ final class PhoneBook
             'units' => $row->source === 'member' ? ($units[$row->user_ref] ?? []) : [],
             'statusLabel' => $row->source === 'member' ? 'پایانِ عضویت' : 'غیرفعال‌شده',
             'endedAt' => $row->ended_at ? Jalali::date($row->ended_at) : null,
-            'canReactivate' => $manage && $row->source === 'contact',
+            'canReactivate' => $row->source === 'contact',
         ])->values()->all(), 'meta' => self::meta($paginator)];
-    }
-
-    /** @return list<array{value: string, label: string}> دسته‌های فیلترِ همین بیننده */
-    public function categories(bool $seeResidents): array
-    {
-        $members = array_filter(self::MEMBER_LABELS, fn (string $key) => $seeResidents || ! in_array($key, ['owner', 'tenant'], true), ARRAY_FILTER_USE_KEY);
-
-        return [
-            ...array_map(fn (string $value, string $label) => ['value' => $value, 'label' => $label], array_keys($members), $members),
-            ...ContactCategory::options(),
-        ];
     }
 
     private static function label(string $category): string
@@ -178,78 +245,6 @@ final class PhoneBook
         return ContactCategory::tryFrom($category)?->label()
             ?? self::MEMBER_LABELS[$category]
             ?? ($category === UserRole::ComplexAdmin->value ? 'مدیر' : '—');
-    }
-
-    /** @param  (callable(Builder, string): mixed)|null  $digitsAlso */
-    private function searched(Builder $query, ?string $search, string $name, string $phone, ?string $title, ?callable $digitsAlso): Builder
-    {
-        $term = trim((string) $search);
-        if ($term === '') {
-            return $query;
-        }
-
-        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
-        $digits = Phone::normalize($term);
-
-        return $query->where(function (Builder $q) use ($like, $digits, $name, $phone, $title, $digitsAlso): void {
-            $q->where($name, 'like', $like);
-            if ($title !== null) {
-                $q->orWhere($title, 'like', $like);
-            }
-            if ($digits !== '') {
-                $q->orWhere($phone, 'like', '%'.$digits.'%');
-                if ($digitsAlso !== null) {
-                    $digitsAlso($q, $digits);
-                }
-            }
-        });
-    }
-
-    /** @return list<array<string, mixed>> */
-    private function present(LengthAwarePaginator $paginator, Complex $complex, bool $seeResidents, bool $manage): array
-    {
-        /** @var Collection<int, stdClass> $rows */
-        $rows = collect($paginator->items());
-        $memberIds = $rows->where('source', 'member')->pluck('ref_id')->all();
-        $users = User::query()->whereIn('id', $memberIds)->get(['id', 'avatar_path'])->keyBy('id');
-        $contacts = PhoneBookContact::query()->whereIn('id', $rows->where('source', 'contact')->pluck('ref_id')->all())->get()->keyBy('id');
-        $guards = ComplexGuard::query()->whereIn('id', $rows->where('source', 'guard')->pluck('ref_id')->all())->get()->keyBy('id');
-        $services = PeriodicService::query()->whereIn('id', $rows->where('source', 'service')->pluck('ref_id')->all())->get()->keyBy('id');
-        $units = $seeResidents ? $this->currentUnits($complex, $memberIds) : [];
-
-        return $rows->map(function (stdClass $row) use ($users, $contacts, $guards, $services, $units, $manage): array {
-            $contact = $row->source === 'contact' ? $contacts[$row->ref_id] ?? null : null;
-            $guard = $row->source === 'guard' ? $guards[$row->ref_id] ?? null : null;
-            $service = $row->source === 'service' ? $services[$row->ref_id] ?? null : null;
-
-            return [
-                'key' => $row->source.':'.$row->ref_id,
-                'source' => $row->source,
-                'id' => (int) $row->ref_id,
-                'name' => $row->name,
-                'phone' => $row->phone,
-                'category' => $row->category,
-                'categoryLabel' => self::label((string) $row->category),
-                'units' => $row->source === 'member' ? ($units[$row->ref_id] ?? []) : [],
-                'title' => $contact->title ?? $guard->title ?? $service->title ?? null,
-                'hours' => $contact?->hours,
-                'note' => $contact->note ?? $guard->company ?? null,
-                'avatarUrl' => $row->source === 'member' ? ProfilePhoto::url($users[$row->ref_id] ?? null) : null,
-                'canEdit' => $manage && $row->source === 'contact',
-            ];
-        })->values()->all();
-    }
-
-    /**
-     * @param  list<int|string>  $userIds
-     * @return array<int, list<string>>
-     */
-    private function currentUnits(Complex $complex, array $userIds): array
-    {
-        return DB::table('unit_user as uu')->join('units as un', 'un.id', '=', 'uu.unit_id')
-            ->where('uu.complex_id', $complex->id)->where('uu.is_current', true)->whereIn('uu.user_id', $userIds)
-            ->orderBy('un.unit_number')->get(['uu.user_id', 'un.unit_number'])
-            ->groupBy('user_id')->map(fn ($rows) => $rows->pluck('unit_number')->map(fn ($n) => 'واحد '.$n)->all())->all();
     }
 
     /**

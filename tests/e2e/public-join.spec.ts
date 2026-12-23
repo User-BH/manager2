@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 /**
  * QR ِ ورودِ عمومی در مرورگرِ واقعی — مرحلهٔ ۱۰ · فاز ۵ (بندهای ۲۲، ۲۳ و ۲۵ ِ فایلِ معماری).
  *
- *   مدیر QR می‌سازد ← مهمان پیوندِ QR را باز می‌کند (نامِ مجتمع) ← وارد می‌شود ← درخواست می‌فرستد
- *   ← هنوز عضو نیست ← مدیر با واحد تأیید می‌کند ← داشبوردِ واحد
+ *   مدیر QR می‌سازد ← مهمان پیوندِ QR را باز می‌کند ← ثبت‌نام یا ورود ← درخواست خودکار می‌رود (۱۶/۶)
+ *   ← هنوز عضو نیست ← مدیر تأیید می‌کند ← داشبوردِ واحد
  *
  * هر موتور مجتمع، مدیر و درخواست‌کننده‌ی خودش را دارد (`E2eSeeder::QR_MANAGERS` / `QR_JOINERS`)، چون سفر QR
  * را روشن می‌کند و درخواست‌کننده را عضو. ورود با `fetch` است، همان دلیلِ سفرهای دیگر (پازلِ کشویی)؛ اینکه
@@ -99,34 +99,34 @@ test('QR ِ عمومی: اسکن ← درخواست ← هنوز عضو نیست
   test.skip(!(testInfo.project.name in MANAGERS), 'فقط سه موتورِ دسکتاپ؛ هر کدام مجتمعِ خودش')
   const complexName = `مجتمع QR سرتاسری ${INDEX[testInfo.project.name]}`
 
-  // ── مدیر QR می‌سازد؛ دو مسیر کنارِ هم و جدا ──
+  // ── مدیر از «دعوت» QR می‌سازد ──
   const managerContext = await browser.newContext()
   const manager = await managerContext.newPage()
   await signIn(manager, MANAGERS[testInfo.project.name])
-  await manager.goto('/residents')
-  await manager.getByRole('button', { name: 'QR ِ عضویت' }).click()
-  const dialog = manager.getByRole('dialog')
-  await expect(dialog.getByRole('region', { name: 'QR ِ عمومی' })).toContainText('تأییدِ شما')
-  await expect(dialog.getByRole('region', { name: 'دعوتِ مستقیم' })).toContainText('عضویتِ مستقیم')
-  await dialog.getByRole('button', { name: 'ساختِ QR ِ عمومی' }).click()
-  await expect(dialog.getByRole('img', { name: 'QR ِ ورودِ عمومیِ مجتمع' })).toBeVisible()
-  const link = await dialog.getByRole('textbox', { name: 'پیوندِ QR' }).inputValue()
+  await manager.goto('/invitations')
+  await expect(manager.getByRole('link', { name: /QR/ }).first()).toBeVisible()
+  await manager.goto('/invitations/qr')
+  await manager.getByRole('button', { name: 'ساخت QR کد' }).click()
+  await expect(manager.getByRole('img', { name: `QR دعوت به ${complexName}` })).toBeVisible()
+  const link = await manager.evaluate(async () => {
+    const res = await fetch('/api/v1/join-link', {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+    return ((await res.json()) as { link: string }).link
+  })
   expect(link).toMatch(/\/join#[A-Za-z0-9_-]{22}$/)
 
-  // ── مهمانِ دارنده‌ی QR: فقط نامِ مجتمع، بی هیچ دسترسی ──
+  // ── مهمانِ دارنده‌ی QR: یک‌راست به ثبت‌نام، با نامِ مجتمع و بی هیچ دسترسی ──
   await page.goto(link)
-  await expect(page.getByRole('heading', { name: 'عضویت در مجتمع' })).toBeVisible()
-  await expect(page.getByText(complexName)).toBeVisible()
-  await expect(page.getByText(/اسکنِ QR به‌تنهایی عضویت نیست/)).toBeVisible()
-  expect(new URL(page.url()).hash).toBe('')
-  await expect(page.getByRole('link', { name: 'ثبت‌نام' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'ارسالِ درخواستِ عضویت' })).toHaveCount(0)
+  await expect(page).toHaveURL(/\/auth\?tab=register$/)
+  await expect(
+    page.getByText(`برای پیوستن به «${complexName}»`).filter({ visible: true }),
+  ).toBeVisible()
 
-  // ── پس از ورود، همان تب به صفحه‌ی پیوستن برمی‌گردد و درخواست با کلیکِ خودش می‌رود ──
+  // ── پس از ورود، همان تب به صفحه‌ی پیوستن برمی‌گردد و درخواست خودش می‌رود ──
   await signIn(page, JOINERS[testInfo.project.name])
   await page.goto('/join')
-  await expect(page.getByText(complexName)).toBeVisible()
-  await page.getByRole('button', { name: 'ارسالِ درخواستِ عضویت' }).click()
   await expect(page.getByRole('heading', { name: 'درخواست فرستاده شد' })).toBeVisible()
 
   // صرفِ درخواست عضویت نیست: هنوز حسابِ اولیه، داشبوردِ اولیه
@@ -135,11 +135,11 @@ test('QR ِ عمومی: اسکن ← درخواست ← هنوز عضو نیست
   await page.goto('/dashboard')
   await expect(page.locator('[data-experience="registrant"]')).toBeAttached({ timeout: 15_000 })
 
-  // ── مدیر در «درخواست‌های عضویت» با واحد تأیید می‌کند ──
-  await manager.goto('/residents')
-  await manager.getByLabel(`واحدِ ${JOINER_NAME}`).selectOption({ label: 'واحد QR-1' })
-  await manager.getByRole('button', { name: 'تایید به‌عنوان مستاجر' }).click()
-  await expect(manager.getByText('کاربر به مجتمع اضافه شد.')).toBeVisible()
+  // ── مدیر در «دعوت‌های دریافتی» تأیید می‌کند؛ واحد را خودِ عضو می‌نویسد ──
+  await manager.goto('/invitations/received')
+  await expect(manager.getByText(JOINER_NAME)).toBeVisible()
+  await manager.getByRole('button', { name: 'تأیید', exact: true }).click()
+  await expect(manager.getByText(JOINER_NAME)).toHaveCount(0)
   await managerContext.close()
 
   // ── همان نشستِ درخواست‌کننده حالا عضو است: داشبوردِ واحد، نه داشبوردِ اولیه ──
@@ -147,7 +147,6 @@ test('QR ِ عمومی: اسکن ← درخواست ← هنوز عضو نیست
   const after = await me(page)
   expect(after).toMatchObject({
     accountState: 'member',
-    role: 'tenant',
     complex: { name: complexName },
   })
   // بندِ ۳۳ ِ سندِ هسته (۱۲/۵): همان حساب و همان هویت — نه حسابِ تازه

@@ -206,7 +206,7 @@ class Notifications
             isset($data['ticketId']) => '/tickets/'.$data['ticketId'],
             isset($data['adminTicketId']) => '/system/tickets/'.$data['adminTicketId'],
             // درخواستِ عضویت برای مدیر: صندوقِ درخواست‌ها در صفحه‌ی ساکنین (مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶)
-            isset($data['joinRequestId']) => '/residents',
+            isset($data['joinRequestId']) => '/invitations/received',
             // دعوتِ مدیرِ مجتمعِ دیگر: جزئیات و پذیرش در داشبوردِ اولیه (مرحلهٔ ۱۳ · فاز ۵؛ ایرادات ۱۱، بندِ ۳.۴)
             isset($data['invitationId']) => '/invitations',
             // یادآورِ تقویم: همان روزِ رویداد در تقویم (مرحلهٔ ۱۳ · فاز ۷)

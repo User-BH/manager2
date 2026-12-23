@@ -3,30 +3,31 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Save } from 'lucide-react'
 import { Modal } from '@/shared/ui/Modal'
-import { SelectField, TextField } from '@/shared/ui/Field'
+import { TextField } from '@/shared/ui/Field'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
+import { toEnglishDigits } from '@/shared/lib/format'
 
 const schema = z.object({
-  category: z.string().min(1, 'دسته را انتخاب کنید'),
-  name: z.string().trim().min(2, 'نام را بنویسید').max(120),
-  phone: z.string().trim().min(3, 'شماره را بنویسید').max(30),
-  title: z.string().max(120).optional(),
-  hours: z.string().max(60).optional(),
-  note: z.string().max(255).optional(),
+  name: z.string().trim().min(2, 'نام و نام خانوادگی را بنویسید').max(120),
+  phone: z
+    .string()
+    .trim()
+    .refine((value) => /^\d{3,15}$/.test(toEnglishDigits(value).replace(/[\s\-()+]/g, '')), {
+      message: 'شماره را درست بنویسید (۳ تا ۱۵ رقم)',
+    }),
+  title: z.string().trim().min(2, 'سمت را بنویسید').max(120),
 })
 
 export type ContactValues = z.infer<typeof schema>
 
-/** افزودن یا ویرایشِ مخاطبِ غیرِ عضو (۱۴/۵؛ سندِ مدیر ۷.۲) — اعضا از عضویت می‌آیند و این‌جا نوشته نمی‌شوند. */
+/** «اضافه کردن شماره تماس» (۱۶/۶): نام و نام خانوادگی، شماره و سمت. اعضا خودکار می‌آیند و این‌جا نوشته نمی‌شوند. */
 export function ContactFormModal({
   contact,
-  categories,
   onClose,
   onSaved,
 }: {
   contact: (ContactValues & { id: number }) | null
-  categories: { value: string; label: string }[]
   onClose: () => void
   onSaved: () => void
 }) {
@@ -37,7 +38,7 @@ export function ContactFormModal({
     formState: { errors, isSubmitting },
   } = useForm<ContactValues>({
     resolver: zodResolver(schema),
-    defaultValues: contact ?? { category: '', name: '', phone: '', title: '', hours: '', note: '' },
+    defaultValues: contact ?? { name: '', phone: '', title: '' },
   })
 
   async function onSubmit(values: ContactValues) {
@@ -60,34 +61,22 @@ export function ContactFormModal({
   }
 
   return (
-    <Modal open title={contact ? 'ویرایشِ مخاطب' : 'مخاطبِ تازه'} onClose={onClose}>
+    <Modal open title={contact ? 'ویرایش شماره' : 'اضافه کردن شماره تماس'} onClose={onClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-        <SelectField
-          label="دسته"
-          placeholder="انتخاب کنید…"
-          options={categories}
-          error={errors.category?.message}
-          {...register('category')}
-        />
-        <TextField label="نام" error={errors.name?.message} {...register('name')} />
+        <TextField label="نام و نام خانوادگی" error={errors.name?.message} {...register('name')} />
         <TextField
-          label="شماره"
+          label="شماره تماس"
           dir="ltr"
           inputMode="tel"
           error={errors.phone?.message}
           {...register('phone')}
         />
         <TextField
-          label="سمت یا نوعِ سرویس (اختیاری)"
+          label="سمت"
+          placeholder="مثلاً آسانسورچی"
           error={errors.title?.message}
           {...register('title')}
         />
-        <TextField
-          label="زمانِ فعالیت یا شیفت (اختیاری)"
-          error={errors.hours?.message}
-          {...register('hours')}
-        />
-        <TextField label="توضیح (اختیاری)" error={errors.note?.message} {...register('note')} />
         <div className="mt-1 flex items-center gap-2">
           <button
             type="submit"

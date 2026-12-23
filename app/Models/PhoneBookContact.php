@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $deactivated_at
  * @property int|null $deactivated_by
  * @property int|null $created_by
+ * @property int|null $owner_user_id شماره‌ی شخصیِ همین واحد (۱۶/۶)؛ null یعنی مخاطبِ خودِ مجتمع
  */
 class PhoneBookContact extends Model
 {

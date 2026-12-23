@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Lock, Sparkles } from 'lucide-react'
 import { useAuthStore } from '@/shared/stores/authStore'
+import { toPersianDigits } from '@/shared/lib/format'
 
 /*
  * نگهبان‌های رابطِ داشبورد (مرحلهٔ ۱۴/۱): قابلیتِ پلن (`useEntitlement`، `UpgradeNotice`) و قفلِ داشبورد
@@ -116,6 +117,8 @@ export function DashboardLockGate({ children }: { children: ReactNode }) {
   if (!lock || lock.openPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`)))
     return <>{children}</>
 
+  const issues = (lock.details.issues ?? []) as { message: string; people: string[] }[]
+
   return (
     <div className="relative min-h-80">
       <div aria-hidden className="grid gap-4 opacity-60 blur-sm sm:grid-cols-3">
@@ -130,7 +133,7 @@ export function DashboardLockGate({ children }: { children: ReactNode }) {
       <div
         role="alert"
         data-lock={lock.code}
-        className="absolute inset-x-0 top-6 mx-auto flex max-w-xl flex-col items-start gap-3 rounded-2xl border p-6 text-[13.5px] leading-7 shadow-lg"
+        className="relative mx-auto -mt-52 flex max-w-xl flex-col items-start gap-3 rounded-2xl border p-6 text-[13.5px] leading-7 shadow-lg"
         style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
       >
         <h1
@@ -141,6 +144,23 @@ export function DashboardLockGate({ children }: { children: ReactNode }) {
           {lock.title}
         </h1>
         <p style={{ color: 'var(--text-secondary)' }}>{lock.message}</p>
+        {/* ظرفیت (۱۶/۶): هر ناسازگاری با شماره‌ی واحد و نامِ کسانش، تا مدیر بی حدس اصلاح کند */}
+        {issues.length > 0 && (
+          <ul className="flex w-full flex-col gap-2">
+            {issues.map((issue) => (
+              <li
+                key={issue.message}
+                className="rounded-xl px-3.5 py-2.5 text-small leading-6"
+                style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-primary)' }}
+              >
+                {toPersianDigits(issue.message)}
+                {issue.people.length > 0 && (
+                  <span className="block font-bold">{issue.people.join('، ')}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
         {lock.action && (
           <Link
             to={lock.action.path}

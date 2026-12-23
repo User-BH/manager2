@@ -98,7 +98,7 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   // ۱۴/۵: دفترچه‌ی تلفن برای هر عضو و مدیرانِ مجتمع برای ساکن
   {
     path: '/phone-book',
-    page: page(() => import('@/features/community/phone-book/PhoneBookPage'), 'PhoneBookPage'),
+    page: page(() => import('@/features/residents/pages'), 'PhoneBookPage'),
   },
   {
     path: '/community-managers',
@@ -182,13 +182,36 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
     page: page(() => import('@/features/notifications/SmsCampaignPage'), 'SmsCampaignPage'),
   },
   {
-    path: '/residents',
-    page: page(() => import('@/features/residents/ResidentsPage'), 'ResidentsPage'),
+    path: '/invitations',
+    page: page(() => import('@/features/residents/pages'), 'InvitationsPage'),
   },
-  // طرحِ چاپیِ QR ِ عمومی (۱۴/۵؛ سندِ مدیر ۸.۵)
   {
-    path: '/residents/join-qr/print',
-    page: page(() => import('@/features/residents/JoinQrPrintPage'), 'JoinQrPrintPage'),
+    path: '/invitations/qr',
+    page: page(() => import('@/features/residents/pages'), 'InviteQrPage'),
+  },
+  {
+    path: '/invitations/link',
+    page: page(() => import('@/features/residents/pages'), 'InviteLinkPage'),
+  },
+  {
+    path: '/invitations/in-app',
+    page: page(() => import('@/features/residents/pages'), 'InAppInvitationsPage'),
+  },
+  {
+    path: '/invitations/send',
+    page: page(() => import('@/features/residents/pages'), 'SendInvitationsPage'),
+  },
+  {
+    path: '/invitations/received',
+    page: page(() => import('@/features/residents/pages'), 'ReceivedRequestsPage'),
+  },
+  {
+    path: '/residents',
+    page: page(() => import('@/features/residents/pages'), 'ResidentsPage'),
+  },
+  {
+    path: '/residents/:residentId',
+    page: page(() => import('@/features/information/pages'), 'ResidentOverviewPage'),
   },
   { path: '/bills', page: page(() => import('@/features/billing/bills/BillsPage'), 'BillsPage') },
   {

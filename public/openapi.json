@@ -6967,6 +6967,222 @@
                 }
             }
         },
+        "/api/v1/invite-link": {
+            "get": {
+                "summary": "api.invite-link.show",
+                "tags": [
+                    "invite-link"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin,complex_admin"
+            },
+            "post": {
+                "summary": "api.invite-link.store",
+                "tags": [
+                    "invite-link"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin,complex_admin"
+            },
+            "delete": {
+                "summary": "api.invite-link.destroy",
+                "tags": [
+                    "invite-link"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin,complex_admin"
+            }
+        },
+        "/api/v1/invite-link/rotate": {
+            "post": {
+                "summary": "api.invite-link.rotate",
+                "tags": [
+                    "invite-link"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin,complex_admin"
+            }
+        },
         "/api/v1/join-link": {
             "get": {
                 "summary": "api.join-link.show",
@@ -7126,6 +7342,60 @@
                     }
                 },
                 "description": "فقط برای نقشِ: super_admin,complex_admin"
+            }
+        },
+        "/api/v1/join-link/enter": {
+            "post": {
+                "summary": "api.join-link.enter",
+                "tags": [
+                    "join-link"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/join-link/preview": {
@@ -7403,9 +7673,7 @@
                                 },
                                 "required": [
                                     "items",
-                                    "items.*.id",
-                                    "items.*.role",
-                                    "items.*.unit_id"
+                                    "items.*.id"
                                 ]
                             }
                         }
@@ -7663,7 +7931,7 @@
                 },
                 "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
-                    "required": true,
+                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -7677,11 +7945,7 @@
                                         "type": "string",
                                         "description": "واحد"
                                     }
-                                },
-                                "required": [
-                                    "role",
-                                    "unit_id"
-                                ]
+                                }
                             }
                         }
                     }
@@ -13412,7 +13676,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -13426,7 +13689,7 @@
                                     },
                                     "name": {
                                         "type": "string",
-                                        "description": "نام"
+                                        "description": "نام و نام خانوادگی"
                                     },
                                     "phone": {
                                         "type": "string",
@@ -13434,7 +13697,7 @@
                                     },
                                     "title": {
                                         "type": "string",
-                                        "description": "سمت یا سرویس"
+                                        "description": "سمت"
                                     },
                                     "hours": {
                                         "type": "string",
@@ -13446,9 +13709,9 @@
                                     }
                                 },
                                 "required": [
-                                    "category",
                                     "name",
-                                    "phone"
+                                    "phone",
+                                    "title"
                                 ]
                             }
                         }
@@ -13517,7 +13780,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -13531,7 +13793,7 @@
                                     },
                                     "name": {
                                         "type": "string",
-                                        "description": "نام"
+                                        "description": "نام و نام خانوادگی"
                                     },
                                     "phone": {
                                         "type": "string",
@@ -13539,7 +13801,7 @@
                                     },
                                     "title": {
                                         "type": "string",
-                                        "description": "سمت یا سرویس"
+                                        "description": "سمت"
                                     },
                                     "hours": {
                                         "type": "string",
@@ -13551,9 +13813,9 @@
                                     }
                                 },
                                 "required": [
-                                    "category",
                                     "name",
-                                    "phone"
+                                    "phone",
+                                    "title"
                                 ]
                             }
                         }
@@ -13621,8 +13883,7 @@
                             }
                         }
                     }
-                },
-                "description": "فقط برای نقشِ: super_admin,complex_admin"
+                }
             }
         },
         "/api/v1/phone-book/contacts/{contact}/reactivate": {
@@ -13685,8 +13946,7 @@
                             }
                         }
                     }
-                },
-                "description": "فقط برای نقشِ: super_admin,complex_admin"
+                }
             }
         },
         "/api/v1/phone-book/history": {
@@ -13742,80 +14002,6 @@
                     }
                 },
                 "description": "فقط برای نقشِ: super_admin,complex_admin"
-            }
-        },
-        "/api/v1/phone-book/settings": {
-            "put": {
-                "summary": "api.phone-book.settings",
-                "tags": [
-                    "phone-book"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "show_residents": {
-                                        "type": "boolean",
-                                        "description": "نمایشِ شماره‌ی ساکنان"
-                                    }
-                                },
-                                "required": [
-                                    "show_residents"
-                                ]
-                            }
-                        }
-                    }
-                }
             }
         },
         "/api/v1/presence/offline": {
@@ -16310,9 +16496,7 @@
                                     }
                                 },
                                 "required": [
-                                    "phone",
-                                    "role",
-                                    "unit_id"
+                                    "phone"
                                 ]
                             }
                         }
@@ -16531,6 +16715,70 @@
             },
             "delete": {
                 "summary": "api.residents.destroy",
+                "tags": [
+                    "residents"
+                ],
+                "parameters": [
+                    {
+                        "name": "resident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin,complex_admin"
+            }
+        },
+        "/api/v1/residents/{resident}/overview": {
+            "get": {
+                "summary": "api.residents.overview",
                 "tags": [
                     "residents"
                 ],
@@ -16965,9 +17213,7 @@
                                 },
                                 "required": [
                                     "rows",
-                                    "rows.*.phone",
-                                    "rows.*.role",
-                                    "rows.*.unit_id"
+                                    "rows.*.phone"
                                 ]
                             }
                         }
@@ -17028,6 +17274,133 @@
                     }
                 },
                 "description": "فقط برای نقشِ: super_admin,complex_admin"
+            },
+            "delete": {
+                "summary": "api.sent-invitations.history.clear",
+                "tags": [
+                    "sent-invitations"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin,complex_admin"
+            }
+        },
+        "/api/v1/sent-invitations/import": {
+            "post": {
+                "summary": "api.sent-invitations.import",
+                "tags": [
+                    "sent-invitations"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin,complex_admin",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "description": "فایلِ شماره‌ها"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/sent-invitations/{invitation}": {

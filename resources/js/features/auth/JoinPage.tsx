@@ -1,35 +1,63 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { Building2, CheckCircle2, Loader2 } from 'lucide-react'
 import { AuthScreen } from './components/AuthScreen'
-import { forgetJoinCode, joinCode } from './joinCode'
+import { forgetJoinCode, joinCode, joiningComplex, rememberJoining } from './joinCode'
 import { api, ApiError } from '@/shared/lib/api'
 import { useDocumentTitle } from '@/shared/hooks'
 import type { CurrentUser } from '@/shared/types'
 
+type Mode = 'request' | 'direct'
+
 type State =
   | { kind: 'loading' }
   | { kind: 'invalid' }
-  | { kind: 'ready'; complexName: string; signedIn: boolean }
+  | { kind: 'guest' }
+  | { kind: 'ready'; complexName: string; mode: Mode }
   | { kind: 'sent'; message: string }
 
 /**
- * صفحه‌ی پیوستن با QR ِ عمومیِ مجتمع (مرحلهٔ ۱۰ · فاز ۵؛ بندهای ۲۲ و ۲۳ ِ فایلِ معماری).
+ * ورود با QR یا لینکِ دعوت (مرحلهٔ ۱۰ · فاز ۵؛ از ۱۶/۶ طبقِ سندِ مدیر):
  *
- *   اسکن ← این صفحه (نامِ مجتمع) ← ثبت‌نام/ورود ← «ارسالِ درخواستِ عضویت» ← تأییدِ مدیر ← عضویت
+ *   مهمان        مستقیم به ثبت‌نام (یا با یک کلیک ورود) می‌رود و پس از آن **خودکار** ادامه می‌دهد؛
+ *   واردشده      یک دکمه می‌بیند: باز کردنِ یک پیوند به‌تنهایی نباید نام و شماره‌اش را به مجتمعی بدهد که نمی‌شناسد.
  *
- * ⚠️ «صرفِ اسکنِ QR به معنی عضویت نیست»: این صفحه هیچ دسترسی‌ای نمی‌دهد. نامِ مجتمع از سرور می‌آید و درخواست
- * با کلیکِ خودِ کاربر از `join-requests` می‌رود؛ تا تأییدِ مدیر حساب در هیچ مجتمعی عضو نمی‌شود.
+ * QR (`request`) درخواست می‌فرستد و تا تأییدِ مدیر عضویتی نیست؛ لینک (`direct`) همان لحظه عضو می‌کند. کدام است را سرور
+ * می‌گوید و خودش دوباره می‌سنجد.
  */
 export function JoinPage() {
   useDocumentTitle('عضویت در مجتمع')
 
   const [code] = useState(joinCode)
+  const [resuming] = useState(() => joiningComplex() !== '')
   const [state, setState] = useState<State>(() =>
     code ? { kind: 'loading' } : { kind: 'invalid' },
   )
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const started = useRef(false)
+
+  const send = useCallback(
+    async (mode: Mode) => {
+      setSending(true)
+      setError(null)
+
+      try {
+        const { message } = await api<{ message: string }>(
+          mode === 'direct' ? '/join-link/enter' : '/join-requests',
+          { method: 'POST', body: { code } },
+        )
+        forgetJoinCode()
+        if (mode === 'direct') window.location.replace('/dashboard')
+        else setState({ kind: 'sent', message })
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : 'ارتباط با سرور برقرار نشد.')
+      } finally {
+        setSending(false)
+      }
+    },
+    [code],
+  )
 
   useEffect(() => {
     if (!code) {
@@ -40,16 +68,26 @@ export function JoinPage() {
     const controller = new AbortController()
 
     Promise.all([
-      api<{ complexName: string }>('/join-link/preview', {
+      api<{ complexName: string; mode: Mode }>('/join-link/preview', {
         method: 'POST',
         body: { code },
         signal: controller.signal,
       }),
       api<{ user: CurrentUser | null }>('/me', { signal: controller.signal }),
     ])
-      .then(([preview, me]) =>
-        setState({ kind: 'ready', complexName: preview.complexName, signedIn: me.user !== null }),
-      )
+      .then(([{ complexName, mode }, me]) => {
+        if (me.user === null) {
+          rememberJoining(complexName)
+          setState({ kind: 'guest' })
+          return
+        }
+        setState({ kind: 'ready', complexName, mode })
+        // همین حالا از ثبت‌نام یا ورودِ همین مسیر برگشته: سند «بلافاصله و خودکار» می‌خواهد
+        if (resuming && !started.current) {
+          started.current = true
+          void send(mode)
+        }
+      })
       .catch(() => {
         if (controller.signal.aborted) return
         forgetJoinCode()
@@ -57,25 +95,9 @@ export function JoinPage() {
       })
 
     return () => controller.abort()
-  }, [code])
+  }, [code, resuming, send])
 
-  async function send() {
-    setSending(true)
-    setError(null)
-
-    try {
-      const { message } = await api<{ message: string }>('/join-requests', {
-        method: 'POST',
-        body: { code },
-      })
-      forgetJoinCode()
-      setState({ kind: 'sent', message })
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'ارتباط با سرور برقرار نشد.')
-    } finally {
-      setSending(false)
-    }
-  }
+  if (state.kind === 'guest') return <Navigate to="/auth?tab=register" replace />
 
   if (state.kind === 'loading') {
     return (
@@ -85,7 +107,7 @@ export function JoinPage() {
           style={{ color: 'var(--text-secondary)' }}
         >
           <Loader2 size={16} className="animate-spin" />
-          در حال بررسیِ QR…
+          در حال بررسی…
         </p>
       </AuthScreen>
     )
@@ -94,8 +116,8 @@ export function JoinPage() {
   if (state.kind === 'invalid') {
     return (
       <AuthScreen
-        title="این QR معتبر نیست"
-        subtitle="شاید مدیرِ مجتمع QR را عوض یا خاموش کرده است. QR ِ تازه را از مدیر بخواهید."
+        title="این دعوت معتبر نیست"
+        subtitle="شاید مدیر مجتمع آن را عوض یا خاموش کرده است. QR یا لینک جدید را از مدیر بخواهید."
       >
         <a
           href="/dashboard"
@@ -136,7 +158,11 @@ export function JoinPage() {
   return (
     <AuthScreen
       title="عضویت در مجتمع"
-      subtitle="اسکنِ QR به‌تنهایی عضویت نیست: درخواست می‌فرستید و مدیرِ مجتمع آن را تأیید می‌کند."
+      subtitle={
+        state.mode === 'direct'
+          ? 'با این لینک همین حالا عضو مجتمع می‌شوید و نام و شماره‌ی شما را مدیر می‌بیند.'
+          : 'درخواست شما با نام و شماره برای مدیر مجتمع می‌رود و او تأیید می‌کند.'
+      }
     >
       <div
         className="mb-5 flex items-start gap-3 rounded-2xl border p-4"
@@ -162,45 +188,26 @@ export function JoinPage() {
         </p>
       )}
 
-      {state.signedIn ? (
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => void send()}
-            disabled={sending}
-            className="flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white disabled:opacity-60"
-            style={{ backgroundColor: 'var(--color-brand-500)' }}
-          >
-            {sending && <Loader2 size={15} className="animate-spin" />}
-            ارسالِ درخواستِ عضویت
-          </button>
-          <a
-            href="/dashboard"
-            onClick={() => forgetJoinCode()}
-            className="block rounded-xl border py-3 text-center text-sm font-semibold"
-            style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-          >
-            فعلاً نه
-          </a>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <Link
-            to="/auth?tab=register"
-            className="block rounded-xl py-3 text-center text-sm font-bold text-white"
-            style={{ backgroundColor: 'var(--color-brand-500)' }}
-          >
-            ثبت‌نام
-          </Link>
-          <Link
-            to="/auth"
-            className="block rounded-xl border py-3 text-center text-sm font-semibold"
-            style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-          >
-            حساب دارم؛ ورود
-          </Link>
-        </div>
-      )}
+      <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => void send(state.mode)}
+          disabled={sending}
+          className="flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white disabled:opacity-60"
+          style={{ backgroundColor: 'var(--color-brand-500)' }}
+        >
+          {sending && <Loader2 size={15} className="animate-spin" />}
+          {state.mode === 'direct' ? 'ورود به مجتمع' : 'ارسال درخواست عضویت'}
+        </button>
+        <a
+          href="/dashboard"
+          onClick={() => forgetJoinCode()}
+          className="block rounded-xl border py-3 text-center text-sm font-semibold"
+          style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+        >
+          فعلاً نه
+        </a>
+      </div>
     </AuthScreen>
   )
 }

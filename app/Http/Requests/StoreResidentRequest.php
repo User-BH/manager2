@@ -31,10 +31,10 @@ class StoreResidentRequest extends BaseFormRequest
     {
         return [
             'phone' => ['required', 'regex:/^09\d{9}$/'],
-            'role' => ['required', 'in:owner,tenant'],
-            // F6: ساکن بی‌واحد نیست؛ واحدِ همین مجتمع و حذف‌نشده
+            'role' => ['sometimes', 'in:owner,tenant'],
+            // از ۱۶/۶ اختیاری (عضو خودش می‌نویسد)؛ اگر بیاید واحدِ همین مجتمع و حذف‌نشده
             'unit_id' => [
-                'required',
+                'nullable',
                 Rule::exists('units', 'id')
                     ->where('complex_id', $this->currentComplexId())
                     ->whereNull('deleted_at'),
@@ -51,7 +51,6 @@ class StoreResidentRequest extends BaseFormRequest
     {
         return [
             'phone.regex' => 'شماره تلفن همراه باید به شکل ۰۹xxxxxxxxx باشد.',
-            'unit_id.required' => 'برای مالک و مستأجر انتخابِ واحد لازم است.',
             'name.prohibited' => 'نام را خودِ کاربر هنگامِ ثبت‌نام وارد می‌کند.',
             'password.prohibited' => 'رمز را خودِ کاربر هنگامِ ثبت‌نام انتخاب می‌کند.',
         ];

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
 import { Pager } from '@/shared/ui/Pager'
 import { queryKeys } from '@/shared/lib/queryKeys'
+import { useAction } from '@/shared/hooks/useAction'
 import { api } from '@/shared/lib/api'
 
 interface HistoryRow {
@@ -43,8 +45,8 @@ const STATUSES = {
  * تاریخچه‌ی دعوت‌ها و درخواست‌های عضویت (۱۴/۵؛ سندِ مدیر ۸.۱ و ۸.۸). فقط سابقه: پیوند و توکن این‌جا نیست، و لغوِ دعوت
  * عضویتی را که پیش‌تر ساخته شده برنمی‌دارد (سرور).
  */
-export function InvitationHistoryPanel() {
-  const [kind, setKind] = useState<'invites' | 'requests'>('invites')
+export function InvitationHistoryPanel({ kind }: { kind: 'invites' | 'requests' }) {
+  const { run, pendingKey } = useAction()
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
 
@@ -59,19 +61,6 @@ export function InvitationHistoryPanel() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          aria-label="نوع"
-          value={kind}
-          onChange={(e) => {
-            setKind(e.target.value as 'invites' | 'requests')
-            setStatus('')
-            setPage(1)
-          }}
-          className="field rounded-lg px-2.5 py-1.5 text-small"
-        >
-          <option value="invites">دعوت‌های مستقیم</option>
-          <option value="requests">درخواست‌های عضویت</option>
-        </select>
         <select
           aria-label="وضعیت"
           value={status}
@@ -88,6 +77,28 @@ export function InvitationHistoryPanel() {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          disabled={pendingKey !== null || !data?.data.length}
+          onClick={() =>
+            void run(() => api(`/sent-invitations/history?kind=${kind}`, { method: 'DELETE' }), {
+              confirm: {
+                title: 'تاریخچه پاک شود؟',
+                text: 'ردیف‌های بسته‌شده دیگر در این فهرست دیده نمی‌شوند. آن‌چه هنوز در انتظار است می‌ماند.',
+                confirmLabel: 'پاک کن',
+                danger: true,
+              },
+              success: 'تاریخچه پاک شد.',
+              invalidate: [queryKeys.sentInvitations.all()],
+              onDone: () => setPage(1),
+            })
+          }
+          className="ms-auto flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small font-semibold disabled:opacity-50"
+          style={{ borderColor: 'var(--border-default)', color: 'var(--color-danger)' }}
+        >
+          <Trash2 size={13} />
+          پاک کردن تاریخچه
+        </button>
       </div>
 
       {isLoading && <TableSkeleton />}

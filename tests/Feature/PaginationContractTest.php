@@ -78,7 +78,7 @@ class PaginationContractTest extends TestCase
             foreach ($hits[0] as [, $offset]) {
                 // ناوبری (`to="/my-bills"`، `path: '/units'`، `navigate(...)`) خواندنِ API نیست
                 $before = substr($source, max(0, $offset - 16), min(16, $offset));
-                if (preg_match('/(?:\bto|\bpath|\bhref)\s*[=:]\s*\{?\s*$|navigate\(\s*$/', $before)) {
+                if (preg_match('/(?:\bto|\bpath|\bhref|\bback)\s*[=:]\s*\{?\s*$|navigate\(\s*$/', $before)) {
                     continue;
                 }
 
@@ -110,7 +110,8 @@ class PaginationContractTest extends TestCase
                     (string) file_get_contents(resource_path('js/'.$reader)),
                 );
 
-                $this->assertStringContainsString('<Pager', $source, "«{$reader}» فهرستِ صفحه‌بندی‌شده‌ی /{$path} را می‌خواند ولی صفحه‌بند ندارد؛ ردیف‌های صفحه‌ی دوم دیده نمی‌شوند.");
+                // «infinite scroll» ِ سندهای مرحلهٔ ۱۶: `useInfiniteList` خودش صفحه‌ی بعد را با رسیدن به انتهای جدول می‌گیرد
+                $this->assertMatchesRegularExpression('/<Pager|useInfiniteList<[\s\S]*<ListEnd/', $source, "«{$reader}» فهرستِ صفحه‌بندی‌شده‌ی /{$path} را می‌خواند ولی صفحه‌بند ندارد؛ ردیف‌های صفحه‌ی دوم دیده نمی‌شوند.");
 
                 // دو شکلِ رایج: `?page=${page}` یا `new URLSearchParams({ page: String(page) })`
                 $this->assertMatchesRegularExpression(

@@ -383,17 +383,19 @@ class SecureInvitationTest extends TestCase
     }
 
     /** F6 در دعوت هم: ساکن بی‌واحد دعوت نمی‌شود؛ واحدِ مجتمعِ دیگر هم نه. */
-    public function test_a_resident_invitation_needs_a_unit_of_this_complex(): void
+    public function test_a_resident_invitation_takes_only_a_unit_of_this_complex(): void
     {
         $foreign = Unit::factory()->create(['complex_id' => Complex::factory()->create()->id]);
 
-        $this->as($this->manager)->postJson('/api/v1/residents', ['phone' => self::TARGET, 'role' => 'owner'])
-            ->assertStatus(422)->assertJsonValidationErrors('unit_id');
         $this->as($this->manager)->postJson('/api/v1/residents', [
             'phone' => self::TARGET, 'role' => 'owner', 'unit_id' => $foreign->id,
         ])->assertStatus(422)->assertJsonValidationErrors('unit_id');
 
         $this->assertSame(0, ComplexInvitation::count());
+
+        // از ۱۶/۶ بی واحد هم: عضو شماره‌ی واحدش را خودش می‌نویسد و تا آن وقت داشبوردش قفل است
+        $this->as($this->manager)->postJson('/api/v1/residents', ['phone' => self::TARGET])->assertCreated();
+        $this->assertNull(ComplexInvitation::sole()->unit_id);
     }
 
     /** واحدی که پس از دعوت حذف شد: پذیرش عضوِ بی‌واحد نمی‌سازد. */
@@ -480,7 +482,7 @@ class SecureInvitationTest extends TestCase
      * قرمز نمی‌کرد، چون مسیرِ HTTP پیش از آن جلویش را می‌گیرد. ولی فایلِ
      * معماری (۱۰/۲) همین سرویس را از مسیرهای دیگر هم صدا می‌زند.
      */
-    public function test_the_service_itself_binds_the_phone_and_requires_a_unit(): void
+    public function test_the_service_itself_binds_the_phone(): void
     {
         [$invitation] = app(Membership::class)->invite($this->complex, self::TARGET, UserRole::Owner, $this->unit, $this->manager);
 
@@ -491,17 +493,7 @@ class SecureInvitationTest extends TestCase
             $this->assertSame('invitation.wrong_phone', $e->errorCode);
         }
 
-        foreach ([UserRole::Owner, UserRole::Tenant] as $role) {
-            try {
-                app(Membership::class)->invite($this->complex, '09127770005', $role, null, $this->manager);
-                $this->fail('دعوتِ ساکنِ بی‌واحد رد نشد.');
-            } catch (DomainException $e) {
-                $this->assertSame('membership.unit_required', $e->errorCode);
-            }
-        }
-
         $this->assertNull(User::where('phone', '09127779999')->first()->complex_id);
-        $this->assertSame(0, ComplexInvitation::where('phone', '09127770005')->count());
     }
 
     /* ── مدیر و ادمینِ کل ──────────────────────────────────────────────── */

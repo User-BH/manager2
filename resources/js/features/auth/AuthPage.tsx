@@ -13,7 +13,7 @@ import { safeInternalPath } from '@/shared/lib/safeRedirect'
 import { useDocumentTitle } from '@/shared/hooks'
 import { BRAND_NAME } from '@/shared/config/brand'
 import { authLeaveMessage } from '@/shared/lib/leaveToAuth'
-import { afterSignIn } from './joinCode'
+import { afterSignIn, joiningComplex } from './joinCode'
 
 type AuthTab = 'login' | 'register'
 
@@ -35,6 +35,7 @@ const SLIDE = { type: 'spring', stiffness: 260, damping: 30 } as const
 export function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { isAuthenticated, isLoading } = useAuth()
+  const [joining] = useState(joiningComplex)
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -190,6 +191,16 @@ export function AuthPage() {
       </div>
 
       {reasonBanner}
+      {/* از QR یا لینکِ دعوت آمده (۱۶/۶): بداند برای کدام مجتمع ثبت‌نام می‌کند و با حسابِ قبلی هم می‌شود */}
+      {joining && (
+        <p
+          role="note"
+          className="mb-4 rounded-xl px-3.5 py-3 text-[12.5px] leading-6"
+          style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-primary)' }}
+        >
+          برای پیوستن به «{joining}» ثبت‌نام کنید؛ اگر حساب دارید، «ورود» را بزنید.
+        </p>
+      )}
       {/*
         بدون AnimatePresence با mode="wait": آن حالت منتظر پایانِ انیمیشنِ
         خروجِ فرم قبلی می‌ماند و اگر انیمیشن اجرا نشود (مثلاً تبِ پس‌زمینه که

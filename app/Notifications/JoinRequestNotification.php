@@ -29,7 +29,7 @@ class JoinRequestNotification extends Notification
         return [
             'type' => 'join_request.received',
             'title' => 'درخواستِ تازه‌ی عضویت',
-            'body' => $this->applicantName.' درخواستِ پیوستن به مجتمع داده است. در صفحه‌ی ساکنین تأیید یا رد کنید.',
+            'body' => $this->applicantName.' درخواستِ پیوستن به مجتمع داده است. در «دعوت»، «دعوت‌های دریافتی»، تأیید یا رد کنید.',
             // مجتمعِ این اعلان: فقط در زمینه‌ی همان مجتمع دیده می‌شود (۱۲/۴، `Notifications::inContext`)
             'complexId' => $this->request->complex_id,
             'joinRequestId' => $this->request->id,

@@ -102,6 +102,18 @@ final class UnitDeclarations
     }
 
     /**
+     * مدیر واحد یا نسبتِ عضو را خودش تعیین کرد (۱۶/۶): اعلامِ عضو با همان یکی می‌شود، وگرنه نوشته‌ی اشتباهِ قبلی‌اش همچنان
+     * «ناسازگاری» می‌ماند. جای خالی‌شده هم به منتظرِ بعدی می‌رسد.
+     */
+    public function assign(User $user, Complex $complex, Unit $unit, ResidentRelation $relation): void
+    {
+        $this->of($user, $complex->id)?->forceFill([
+            'unit_id' => $unit->id, 'unit_number' => $unit->unit_number, 'relation' => $relation,
+        ])->save();
+        $this->reconcile($complex);
+    }
+
+    /**
      * اعلام‌های وصل‌نشده‌ی مجتمع را دوباره می‌سنجد — پس از رفتنِ کسی، افزایشِ واحد یا حذفِ واحد. به ترتیبِ ثبت.
      */
     public function reconcile(Complex $complex): void

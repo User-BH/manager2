@@ -7,8 +7,11 @@ use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Unit;
+use App\Models\UnitDeclaration;
 use App\Models\UnitTenure;
 use App\Services\Subscription\PlanGate;
+use App\Support\Information\UnitNumber;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * ناسازگاریِ ظرفیت (مرحلهٔ ۱۶ · فاز ۱؛ فایلِ اجرایی، «محدودیت‌های تعداد واحد و اعضا»).
@@ -21,7 +24,7 @@ use App\Services\Subscription\PlanGate;
  *
  * مجتمعی که `units_purchased` ندارد (خریدِ پیش از ۱۶/۱) سنجیده نمی‌شود — عددی برای مقایسه نیست. هر ردیف می‌گوید چه
  * چیزی، کجا و چه کسانی، تا مدیر بی حدس اصلاح کند؛ پس از اصلاح، درخواستِ بعدی خودش دوباره می‌سنجد (چیزی ذخیره نمی‌شود).
- * آشکارسازِ کامل‌تر (اعلامِ شماره‌ی واحد به‌دستِ عضو) در فاز ۶.
+ * از ۱۶/۶ اعلامِ عضوهایی که جا نداشتند هم با نام و شماره شمرده می‌شود.
  */
 final class CapacityCheck
 {
@@ -43,38 +46,83 @@ final class CapacityCheck
 
         $issues = [];
 
-        $members = ComplexMembership::withoutGlobalScopes()->active()->where('complex_id', $complex->id)
-            ->where(fn ($q) => $q->where('role', '!=', UserRole::ComplexAdmin->value)->orWhere('is_primary', false))
-            ->count();
+        $members = self::members($complex->id)->where('status', ComplexMembership::ACTIVE)->count();
         if ($members > 2 * $purchased) {
             $issues[] = $this->issue('members', "اعضای مجتمع {$members} نفرند؛ سقفِ {$purchased} واحدِ خریداری‌شده ".(2 * $purchased).' نفر است.');
         }
 
-        $units = Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->count();
-        if ($units > $purchased) {
-            $issues[] = $this->issue('units', "{$units} واحد ثبت شده؛ اشتراک برای {$purchased} واحد است.");
+        /*
+         * هر واحد با همه‌ی کسانش: دوره‌های سکونتِ جاری، و اعلام‌هایی که جا نداشتند (`unit_id` خالی؛ ۱۶/۵). آن دومی‌ها را فقط
+         * همین‌جا می‌شود دید: خودِ عضو هیچ خطایی نگرفته و منتظر است.
+         */
+        /** @var array<string, array{number: string, people: list<string>, owners: int, tenants: int}> $units */
+        $units = [];
+        foreach (Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->pluck('unit_number') as $number) {
+            $units[UnitNumber::key((string) $number)] = ['number' => (string) $number, 'people' => [], 'owners' => 0, 'tenants' => 0];
+        }
+        $registered = count($units);
+
+        foreach ($this->occupants($complex->id) as [$number, $name, $relation]) {
+            $key = UnitNumber::key($number);
+            $units[$key] ??= ['number' => $number, 'people' => [], 'owners' => 0, 'tenants' => 0];
+            $units[$key]['people'][] = $name;
+            $units[$key][$relation === ResidentRelation::Owner ? 'owners' : 'tenants']++;
         }
 
-        $tenures = UnitTenure::withoutGlobalScopes()->current()
-            ->whereHas('unit', fn ($q) => $q->withoutGlobalScopes()->where('complex_id', $complex->id))
-            ->with(['unit' => fn ($q) => $q->withoutGlobalScopes(), 'user' => fn ($q) => $q->withoutGlobalScopes()])
-            ->get()
-            ->groupBy('unit_id');
+        if (count($units) > $purchased) {
+            // واحدهای «اضافه» اول آن‌هایی‌اند که فقط با اعلامِ اعضا آمده‌اند؛ نامشان می‌آید چون مدیر باید همان‌ها را بررسی کند
+            $extra = $registered <= $purchased ? array_slice($units, $registered) : [];
+            $issues[] = $this->issue('units', 'تعداد شماره‌واحدهای انتخاب‌شده '.count($units)." است؛ اشتراک برای {$purchased} واحد است."
+                .($extra !== [] ? ' شماره‌های اضافه: '.implode('، ', array_column($extra, 'number')).'.' : ''),
+                null, array_merge([], ...array_column($extra, 'people')));
+        }
 
-        foreach ($tenures as $rows) {
-            $unit = $rows->first()?->unit?->unit_number;
-            $people = $rows->map(fn (UnitTenure $t) => (string) $t->user?->name)->values()->all();
-            $owners = $rows->where('relation', ResidentRelation::Owner)->count();
-            $tenants = $rows->where('relation', ResidentRelation::Tenant)->count();
-
-            if ($rows->count() > 2) {
-                $issues[] = $this->issue('unit_people', "واحدِ {$unit} {$rows->count()} نفر دارد؛ هر واحد حداکثر دو نفر.", $unit, $people);
-            } elseif ($owners > 1 || $tenants > 1) {
-                $issues[] = $this->issue('unit_roles', "واحدِ {$unit} باید یک مالک و یک مستأجر داشته باشد.", $unit, $people);
+        foreach ($units as $unit) {
+            $people = count($unit['people']);
+            if ($people > 2) {
+                $issues[] = $this->issue('unit_people', "از واحد {$unit['number']}، {$people} نفر استفاده می‌کنند؛ هر واحد حداکثر دو نفر (یک مالک و یک مستأجر) دارد.", $unit['number'], $unit['people']);
+            } elseif ($unit['owners'] > 1 || $unit['tenants'] > 1) {
+                $issues[] = $this->issue('unit_roles', "برای واحد {$unit['number']} دو نفر خود را «".($unit['owners'] > 1 ? 'مالک' : 'مستأجر').'» نوشته‌اند؛ هر واحد یک مالک و یک مستأجر دارد.', $unit['number'], $unit['people']);
             }
         }
 
         return $issues;
+    }
+
+    /** @return iterable<array{string, string, ResidentRelation}> شماره‌ی واحد، نام و نسبت */
+    private function occupants(int $complexId): iterable
+    {
+        $tenures = UnitTenure::withoutGlobalScopes()->current()->where('complex_id', $complexId)
+            ->with(['unit' => fn ($q) => $q->withoutGlobalScopes(), 'user:id,name'])->orderBy('id')->get();
+        foreach ($tenures as $tenure) {
+            if ($tenure->unit !== null && ! $tenure->unit->trashed()) {
+                yield [(string) $tenure->unit->unit_number, (string) $tenure->user?->name, $tenure->relation];
+            }
+        }
+
+        $waiting = UnitDeclaration::withoutGlobalScopes()->where('complex_id', $complexId)->whereNull('unit_id')
+            ->with('user:id,name')->orderBy('id')->get();
+        foreach ($waiting as $declaration) {
+            yield [$declaration->unit_number, (string) $declaration->user?->name, $declaration->relation];
+        }
+    }
+
+    /**
+     * جای خالی برای عضوِ تازه، یا null وقتی سقفی نیست (۱۶/۶: «نباید بیشتر از دو برابر تعداد واحد، افراد به مجتمع دعوت شوند»).
+     * عضوِ معلق جایش را نگه می‌دارد، وگرنه با برداشتنِ تعلیق از سقف می‌گذشت.
+     */
+    public function seatsLeft(Complex $complex): ?int
+    {
+        $purchased = app(PlanGate::class)->purchasedUnits($complex);
+
+        return $purchased === null ? null : 2 * $purchased - self::members($complex->id)->whereIn('status', ComplexMembership::LIVE)->count();
+    }
+
+    /** @return Builder<ComplexMembership> اعضایی که در سقف شمرده می‌شوند: همه جز مدیرانِ اصلی */
+    private static function members(int $complexId): Builder
+    {
+        return ComplexMembership::withoutGlobalScopes()->where('complex_id', $complexId)
+            ->where(fn ($q) => $q->where('role', '!=', UserRole::ComplexAdmin->value)->orWhere('is_primary', false));
     }
 
     /**

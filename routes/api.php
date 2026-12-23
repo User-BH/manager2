@@ -422,6 +422,9 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         ->middleware('throttle:search')->name('join-requests.lookup');
     Route::post('join-requests', [JoinRequestController::class, 'store'])
         ->middleware('throttle:search')->name('join-requests.store');
+    // «لینک دعوت» (۱۶/۶): عضویتِ مستقیمِ همین حساب. کد در بدنه، با همان سقفِ نرخِ پیش‌نمایش
+    Route::post('join-link/enter', [JoinLinkController::class, 'enter'])
+        ->middleware('throttle:search')->name('join-link.enter');
     // تاریخچه‌ی درخواست‌های خودِ حساب (۱۵/۵)
     Route::get('join-requests/mine', [JoinRequestController::class, 'mine'])->name('join-requests.mine');
 
@@ -645,6 +648,11 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
 
     // ۱۴/۵: دفترچه‌ی تلفنِ همین مجتمع برای هر عضو (آنچه هر بیننده می‌بیند در `PhoneBook`) و مدیران برای ساکن، فقط‌خواندنی
     Route::get('phone-book', [PhoneBookController::class, 'index'])->name('phone-book.index');
+    // «اضافه کردن شماره تماس» (۱۶/۶): مدیر برای مجتمع، واحد فقط برای دفترچه‌ی خودش؛ مرز در `PhoneBook::mayWrite`
+    Route::post('phone-book/contacts', [PhoneBookController::class, 'store'])->name('phone-book.contacts.store');
+    Route::put('phone-book/contacts/{contact}', [PhoneBookController::class, 'update'])->name('phone-book.contacts.update');
+    Route::post('phone-book/contacts/{contact}/deactivate', [PhoneBookController::class, 'deactivate'])->name('phone-book.contacts.deactivate');
+    Route::post('phone-book/contacts/{contact}/reactivate', [PhoneBookController::class, 'reactivate'])->name('phone-book.contacts.reactivate');
     // بسته‌ی خروجیِ اطلاعاتِ واحد (۱۴/۱۱): فقط مالک و مستأجر، فقط بسته‌ی خودش
     Route::middleware('role:owner,tenant')->group(function () {
         Route::get('unit-exports', [UnitExportController::class, 'index'])->name('unit-exports.index');
@@ -706,6 +714,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::patch('units/{unit}/tenures/{tenure}/end', [UnitController::class, 'endTenure'])
             ->middleware('manager:primary')->name('units.tenures.end');
         Route::apiResource('residents', ResidentController::class)->only(['index'])->middleware('manager:primary');
+        // «نمای کلی» ِ ساکن (۱۶/۶): نوشته‌ی مالک، نوشته‌ی مستأجر و ثبت‌شده‌ی مدیر
+        Route::get('residents/{resident}/overview', [ResidentController::class, 'overview'])->middleware('manager:primary')->name('residents.overview');
         Route::apiResource('residents', ResidentController::class)->only(['update', 'destroy'])
             ->middleware('manager:primary');
         // افزودنِ ساکن = دعوت: مجتمعِ ناقص دعوت نمی‌فرستد (۱۴/۱، د-۵)
@@ -720,6 +730,9 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::get('sent-invitations', [SentInvitationController::class, 'index'])->middleware('manager:primary')->name('sent-invitations.index');
         // تاریخچه و دعوتِ چندشماره (۱۴/۵؛ سندِ مدیر ۸.۴ و ۸.۸)
         Route::get('sent-invitations/history', [SentInvitationController::class, 'history'])->middleware('manager:primary')->name('sent-invitations.history');
+        Route::delete('sent-invitations/history', [SentInvitationController::class, 'clearHistory'])->middleware('manager:primary')->name('sent-invitations.history.clear');
+        Route::post('sent-invitations/import', [SentInvitationController::class, 'import'])
+            ->middleware('throttle:bulk-membership')->middleware('manager:primary')->middleware('complex-complete')->name('sent-invitations.import');
         Route::get('sent-invitations/bulk', [SentInvitationController::class, 'bulkOptions'])->middleware('manager:primary')->name('sent-invitations.bulk-options');
         Route::post('sent-invitations/bulk', [SentInvitationController::class, 'bulk'])
             ->middleware('throttle:bulk-membership')->middleware('manager:primary')->middleware('complex-complete')->name('sent-invitations.bulk');
@@ -738,6 +751,12 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::post('join-link', [JoinLinkController::class, 'store'])->middleware('manager:primary')->middleware('complex-complete')->name('join-link.store');
         Route::post('join-link/rotate', [JoinLinkController::class, 'rotate'])->middleware('manager:primary')->middleware('complex-complete')->name('join-link.rotate');
         Route::delete('join-link', [JoinLinkController::class, 'destroy'])->middleware('manager:primary')->name('join-link.destroy');
+
+        // «لینک دعوت» (۱۶/۶): همان چهار کار با کدِ جدا؛ دارنده‌اش بی تأیید عضو می‌شود
+        Route::get('invite-link', [JoinLinkController::class, 'show'])->defaults('channel', 'direct')->middleware('manager:primary')->name('invite-link.show');
+        Route::post('invite-link', [JoinLinkController::class, 'store'])->defaults('channel', 'direct')->middleware('manager:primary')->middleware('complex-complete')->name('invite-link.store');
+        Route::post('invite-link/rotate', [JoinLinkController::class, 'rotate'])->defaults('channel', 'direct')->middleware('manager:primary')->middleware('complex-complete')->name('invite-link.rotate');
+        Route::delete('invite-link', [JoinLinkController::class, 'destroy'])->defaults('channel', 'direct')->middleware('manager:primary')->name('invite-link.destroy');
 
         Route::get('bills', [BillController::class, 'index'])->middleware('manager:primary')->name('bills.index');
         // ۱۴/۲: جزئیات و تاریخچه، ابطال (تأییدِ دوباره) و پیوستِ سندِ قبض
@@ -811,11 +830,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
 
         // ۱۴/۵: نوشتنِ مخاطبانِ غیرِ عضو با «مدیریتِ ساکنان»؛ تاریخی با «مشاهده‌ی ساکنان»؛ نمایشِ شماره‌ی ساکنان با مدیرِ اصلی
         Route::get('phone-book/history', [PhoneBookController::class, 'history'])->middleware('manager:primary')->name('phone-book.history');
-        Route::put('phone-book/settings', [PhoneBookController::class, 'settings'])->middleware('manager:primary')->name('phone-book.settings');
-        Route::post('phone-book/contacts', [PhoneBookController::class, 'store'])->middleware('manager:primary')->name('phone-book.contacts.store');
-        Route::put('phone-book/contacts/{contact}', [PhoneBookController::class, 'update'])->middleware('manager:primary')->name('phone-book.contacts.update');
-        Route::post('phone-book/contacts/{contact}/deactivate', [PhoneBookController::class, 'deactivate'])->middleware('manager:primary')->name('phone-book.contacts.deactivate');
-        Route::post('phone-book/contacts/{contact}/reactivate', [PhoneBookController::class, 'reactivate'])->middleware('manager:primary')->name('phone-book.contacts.reactivate');
 
         Route::get('charge-rules', [ChargeRuleController::class, 'index'])->middleware('manager:primary')->name('charge-rules.index');
         Route::post('charge-rules', [ChargeRuleController::class, 'store'])->middleware('manager:primary')->name('charge-rules.store');

@@ -52,9 +52,9 @@ final class DashboardMenu
         'complex-information' => ['label' => 'اطلاعات مجتمع', 'path' => '/settings/information'],
         // ع-۵: «بعداً می‌گویم» — آیتم هست، رفتاری اختراع نمی‌شود
         'bank-information' => ['label' => 'اطلاعات بانکی', 'path' => null],
-        'invitations' => ['label' => 'دعوت', 'path' => '/residents', 'feature' => Feature::Residents],
+        'invitations' => ['label' => 'دعوت', 'path' => '/invitations', 'feature' => Feature::Residents],
         'rules' => ['label' => 'آیین‌نامه و مقررات', 'path' => null, 'feature' => Feature::Rules, 'permission' => self::ANY_MANAGER],
-        'residents' => ['label' => 'ساکنین', 'path' => '/units', 'feature' => Feature::Residents],
+        'residents' => ['label' => 'ساکنین', 'path' => '/residents', 'feature' => Feature::Residents],
         'phone-book' => ['label' => 'دفترچه تلفن', 'path' => '/phone-book', 'feature' => Feature::PhoneBook, 'permission' => self::ANY_MANAGER],
         'rent' => ['label' => 'اجاره‌بها', 'path' => null, 'feature' => Feature::Rent],
         'bills' => ['label' => 'قبوض و شارژ', 'path' => '/bills', 'feature' => Feature::Bills],

@@ -50,22 +50,23 @@ test('دفترچه، مدیران، دعوتِ چندشماره و طرحِ چا
 
   await manager.goto('/phone-book')
   await expect(manager.getByRole('heading', { name: 'دفترچه تلفن' })).toBeVisible()
-  await manager.getByRole('button', { name: 'مخاطبِ تازه' }).click()
+  await manager.getByRole('button', { name: 'اضافه کردن شماره تماس' }).click()
   const form = manager.getByRole('dialog')
-  await form.getByLabel('دسته').selectOption('guard')
-  await form.getByLabel('نام', { exact: true }).fill(name)
-  await form.getByLabel('شماره').fill('۰۲۱۸۸۸۸۳۳۳۳')
+  await form.getByLabel('نام و نام خانوادگی').fill(name)
+  await form.getByLabel('شماره تماس').fill('۰۲۱۸۸۸۸۳۳۳۳')
+  await form.getByLabel('سمت').fill('آسانسورچی')
   await form.getByRole('button', { name: 'ذخیره' }).click()
   await expect(form).toBeHidden()
   await manager.getByPlaceholder(/نام، شماره/).fill(name)
   await expect(manager.locator('a[href="tel:02188883333"]').first()).toBeVisible()
 
+  // واحد شماره‌ی دستیِ مدیر را نمی‌بیند، ولی مدیر را می‌بیند و دفترِ خودش را دارد (۱۶/۶)
   const tenant = await signedIn(browser, TENANT)
   await tenant.goto('/phone-book')
   await expect(tenant.getByRole('heading', { name: 'دفترچه تلفن' })).toBeVisible()
-  await expect(tenant.getByText(name).first()).toBeVisible()
-  await expect(tenant.getByRole('button', { name: 'مخاطبِ تازه' })).toHaveCount(0)
-  await expect(tenant.getByRole('option', { name: 'مالک' })).toHaveCount(0)
+  await expect(tenant.getByRole('cell', { name: /مدیر/ }).first()).toBeVisible()
+  await expect(tenant.getByText(name)).toHaveCount(0)
+  await expect(tenant.getByRole('button', { name: 'اضافه کردن شماره تماس' })).toBeVisible()
 
   // صفحه‌ی مدیران، از منوی ساکن
   await tenant.getByRole('link', { name: 'مدیران مجتمع' }).first().click()
@@ -73,41 +74,64 @@ test('دفترچه، مدیران، دعوتِ چندشماره و طرحِ چا
   await expect(tenant.getByText('مدیرِ اصلی').first()).toBeVisible()
   await expect(tenant.getByText('همه‌ی امکاناتِ مدیریت').first()).toBeVisible()
 
-  // ── دعوت به چند شماره: نتیجه‌ی هر شماره جدا ──
+  // ── جدولِ ساکنین و نمای کلیِ یک نفر ──
 
   await manager.goto('/residents')
-  await manager.getByRole('button', { name: 'دعوت به چند شماره' }).click()
-  const invite = manager.getByRole('dialog')
-  await invite.getByRole('textbox').first().fill('09127770101 12345')
-  await invite.getByRole('button', { name: 'افزودن به فهرست' }).click()
-  for (const row of [1, 2]) {
-    await invite.getByLabel(`واحدِ ردیف ${row}`).selectOption({ index: 1 })
-  }
-  await invite.getByRole('button', { name: 'ساختِ دعوت‌ها' }).click()
+  await expect(manager.getByRole('table')).toBeVisible()
+  await manager.getByRole('link', { name: 'نمای کلی' }).first().click()
+  await expect(manager).toHaveURL(/\/residents\/\d+$/)
+  await expect(manager.getByRole('button', { name: 'اطلاعات ثبت شده' })).toBeVisible()
 
-  await expect(invite.getByText('دعوت ساخته شد.')).toBeVisible()
-  await expect(invite.getByText('شماره‌ی موبایل معتبر نیست.')).toBeVisible()
-  await expect(invite.getByRole('button', { name: 'کپیِ پیوند' })).toHaveCount(1)
+  // ── دعوت به چند شماره ──
+
+  await manager.goto('/invitations/send')
+  await manager.getByLabel('به چند نفر دعوت می‌فرستید؟').fill('2')
+  await manager.getByRole('button', { name: 'تأیید', exact: true }).click()
+  await manager
+    .getByLabel(/موبایل نفر/)
+    .first()
+    .fill('09127770101')
+  await manager
+    .getByLabel(/موبایل نفر/)
+    .nth(1)
+    .fill('12345')
+  await manager.getByRole('button', { name: 'ارسال دعوت', exact: true }).click()
+  await expect(manager.getByRole('alert').filter({ hasText: 'یازده رقم' })).toBeVisible()
+  await manager
+    .getByLabel(/موبایل نفر/)
+    .nth(1)
+    .fill('')
+  await manager.getByRole('button', { name: 'ارسال دعوت', exact: true }).click()
+  await expect(manager.getByText(/دعوت ساخته شد/).first()).toBeVisible()
+
+  // ── لینکِ مستقیم: ساخته می‌شود و مهمان را با نامِ مجتمع به ثبت‌نام می‌برد ──
+
+  await manager.goto('/invitations/link')
+  await expect(manager.getByRole('note').filter({ hasText: 'نچسبانید' })).toBeVisible()
+  const makeLink = manager.getByRole('button', { name: 'ساخت لینک دعوت' })
+  const field = manager.getByRole('textbox', { name: 'لینک دعوت' })
+  await expect(makeLink.or(field)).toBeVisible()
+  if (await makeLink.isVisible()) await makeLink.click()
+  await expect(field).toHaveValue(/\/join#[A-Za-z0-9_-]{22}$/)
+  const guest = await (await browser.newContext()).newPage()
+  await guest.goto(await field.inputValue())
+  await expect(guest).toHaveURL(/\/auth\?tab=register$/)
+  await expect(guest.getByText(/^برای پیوستن به «/).filter({ visible: true })).toBeVisible()
 
   // ── طرحِ چاپی: در چاپ فقط پوستر ──
 
-  await manager.goto('/residents')
-  await manager.getByRole('button', { name: 'QR ِ عضویت' }).click()
-  const dialog = manager.getByRole('dialog')
-  const create = dialog.getByRole('button', { name: 'ساختِ QR ِ عمومی' })
-  const print = dialog.getByRole('link', { name: 'طرحِ چاپی' })
-  await expect(create.or(print)).toBeVisible()
-  if (await create.isVisible()) await create.click()
-  await print.click()
-
-  await expect(manager).toHaveURL(/\/residents\/join-qr\/print$/)
+  await manager.goto('/invitations/qr')
+  const create = manager.getByRole('button', { name: 'ساخت QR کد' })
   const poster = manager.locator('.print-poster')
+  await expect(create.or(poster)).toBeVisible()
+  if (await create.isVisible()) await create.click()
   await expect(poster.getByRole('img')).toBeVisible()
-  await expect(poster.getByText('به سامانه‌ی مجتمعِ ما بپیوندید')).toBeVisible()
   await expect(manager.getByRole('banner')).toBeVisible()
+  const saved = manager.waitForEvent('download')
+  await manager.getByRole('button', { name: 'دانلود PDF' }).click()
+  expect((await saved).suggestedFilename()).toMatch(/\.pdf$/)
 
   await manager.emulateMedia({ media: 'print' })
-  await expect(poster.getByText('به سامانه‌ی مجتمعِ ما بپیوندید')).toBeVisible()
   await expect(poster.getByRole('img')).toBeVisible()
   await expect(manager.getByRole('banner')).toBeHidden()
   await expect(manager.getByRole('button', { name: 'چاپ' })).toBeHidden()

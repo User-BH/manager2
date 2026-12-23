@@ -150,6 +150,8 @@ class DeleteSemanticsTest extends TestCase
         'phone_book_contacts.complex_id' => ['complexes', 'RESTRICT'],
         'phone_book_contacts.created_by' => ['users', 'SET NULL'],
         'phone_book_contacts.deactivated_by' => ['users', 'SET NULL'],
+        // دفترچه‌ی شخصیِ واحد (۱۶/۶) با خودِ حساب می‌رود؛ شماره‌ی مجتمع (`owner_user_id` خالی) می‌ماند
+        'phone_book_contacts.owner_user_id' => ['users', 'CASCADE'],
         // دفترِ صندوق (۱۴/۳): هرگز حذف نمی‌شود؛ برگشت ردیفِ تازه است
         'fund_entries.complex_id' => ['complexes', 'RESTRICT'],
         'fund_entries.reverses_id' => ['fund_entries', 'RESTRICT'],

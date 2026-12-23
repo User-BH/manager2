@@ -46,8 +46,9 @@ export const queryKeys = {
 
   residents: {
     all: () => ['residents'] as const,
-    list: (params: { search?: string; page?: number } = {}) =>
+    list: (params: { search: string; role: string; sort: string }) =>
       ['residents', 'list', params] as const,
+    overview: (id: number) => ['residents', 'overview', id] as const,
   },
 
   managers: {
@@ -146,10 +147,8 @@ export const queryKeys = {
   // ۱۴/۵: دفترچه‌ی تلفن و مدیران برای ساکن
   phoneBook: {
     all: () => ['phone-book'] as const,
-    list: (params: { search: string; category: string; page: number }) =>
-      ['phone-book', 'list', params] as const,
-    history: (params: { search: string; page: number }) =>
-      ['phone-book', 'history', params] as const,
+    list: (search: string) => ['phone-book', 'list', search] as const,
+    history: (page: number) => ['phone-book', 'history', page] as const,
     managers: () => ['phone-book', 'managers'] as const,
   },
 
@@ -267,9 +266,9 @@ export const queryKeys = {
   joinRequests: {
     all: () => ['join-requests'] as const,
   },
-  // QR ِ ورودِ عمومیِ همین مجتمع (مرحلهٔ ۱۰ · فاز ۵)
+  // QR ِ دعوت (درخواست) و لینکِ دعوت (عضویتِ مستقیم) ِ همین مجتمع (۱۰/۵، ۱۶/۶)
   joinLink: {
-    current: () => ['join-link'] as const,
+    current: (channel: 'qr' | 'direct') => ['join-link', channel] as const,
   },
 
   system: {

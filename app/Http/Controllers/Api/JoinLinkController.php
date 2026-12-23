@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Complex;
+use App\Services\Account\Membership;
 use App\Services\Account\PublicJoinLink;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
@@ -14,50 +15,71 @@ use Illuminate\Http\Request;
  *
  * سمتِ مدیر: دیدن، ساختن، عوض‌کردن و خاموش‌کردنِ کد. سمتِ دارنده‌ی QR (مهمان هم): فقط نامِ مجتمع.
  * درخواستِ عضویت از همان `POST join-requests` می‌رود و تا تأییدِ مدیر عضویتی نمی‌سازد.
+ *
+ * از ۱۶/۶ همین چهار کار برای «لینک دعوت» هم هست (`invite-link`؛ `$channel = 'direct'`): کدی جدا که دارنده‌اش پس از ثبت‌نام
+ * یا ورود با `enter` همان لحظه عضو می‌شود.
  */
 class JoinLinkController extends Controller
 {
-    public function __construct(private readonly PublicJoinLink $links) {}
+    public function __construct(
+        private readonly PublicJoinLink $links,
+        private readonly Membership $membership,
+    ) {}
 
-    public function show(): JsonResponse
+    public function show(string $channel = 'qr'): JsonResponse
     {
-        return response()->json($this->payload($this->complex()));
+        return response()->json($this->payload($this->complex(), $channel));
     }
 
-    /** نمایشِ QR: کدِ موجود می‌ماند (QR ِ چاپ‌شده باطل نمی‌شود)؛ فقط اگر نیست ساخته می‌شود. */
-    public function store(): JsonResponse
+    /** نمایش: کدِ موجود می‌ماند (QR ِ چاپ‌شده باطل نمی‌شود)؛ فقط اگر نیست ساخته می‌شود. */
+    public function store(string $channel = 'qr'): JsonResponse
     {
         $complex = $this->complex();
-        $created = $complex->join_code === null;
+        $kind = self::kind($channel);
+        $created = $complex->getAttribute($kind) === null;
 
-        $this->links->ensure($complex);
+        $this->links->ensure($complex, $kind);
 
         if ($created) {
-            Audit::log('join_link.created', 'روشن‌کردنِ ورودِ عمومی با QR', $complex);
+            Audit::log(self::event($channel, 'created'), 'ساختِ '.self::label($channel), $complex);
         }
 
-        return response()->json($this->payload($complex), $created ? 201 : 200);
+        return response()->json($this->payload($complex, $channel), $created ? 201 : 200);
     }
 
-    /** QR ِ تازه؛ QR ِ قبلی از همین لحظه «نامعتبر» است. */
-    public function rotate(): JsonResponse
+    /** کدِ تازه؛ کدِ قبلی از همین لحظه «نامعتبر» است. */
+    public function rotate(string $channel = 'qr'): JsonResponse
     {
         $complex = $this->complex();
-        $this->links->rotate($complex);
+        $this->links->rotate($complex, self::kind($channel));
 
-        Audit::log('join_link.rotated', 'تعویضِ QR ِ ورودِ عمومی', $complex);
+        Audit::log(self::event($channel, 'rotated'), 'تعویضِ '.self::label($channel), $complex);
 
-        return response()->json($this->payload($complex));
+        return response()->json($this->payload($complex, $channel));
     }
 
-    public function destroy(): JsonResponse
+    public function destroy(string $channel = 'qr'): JsonResponse
     {
         $complex = $this->complex();
-        $this->links->disable($complex);
+        $this->links->disable($complex, self::kind($channel));
 
-        Audit::log('join_link.disabled', 'خاموش‌کردنِ ورودِ عمومی با QR', $complex);
+        Audit::log(self::event($channel, 'disabled'), 'خاموش‌کردنِ '.self::label($channel), $complex);
 
-        return response()->json($this->payload($complex));
+        return response()->json($this->payload($complex, $channel));
+    }
+
+    /**
+     * ورودِ مستقیم با «لینک دعوت» — پس از ثبت‌نام یا ورود. مجتمع به مجتمع‌های دیگرِ حساب اضافه و زمینه‌ی فعالش می‌شود؛ واحد
+     * و نسبتش را خودش در «اطلاعات واحد» می‌نویسد. کدِ QR این‌جا پذیرفته نیست: آن فقط درخواست می‌سازد.
+     */
+    public function enter(Request $request): JsonResponse
+    {
+        $code = $request->input('code');
+        $complex = $this->membership->joinByLink($request->user(), is_string($code) ? $code : '');
+
+        Audit::log('membership.joined_by_link', 'عضویت با لینکِ دعوت', $complex, ['complex_id' => $complex->id]);
+
+        return response()->json(['message' => 'به مجتمع «'.$complex->name.'» خوش آمدید.', 'complexName' => $complex->name], 201);
     }
 
     /**
@@ -68,11 +90,13 @@ class JoinLinkController extends Controller
     public function preview(Request $request): JsonResponse
     {
         $code = $request->input('code');
-        $complex = is_string($code) ? $this->links->resolve($code) : null;
+        $byQr = is_string($code) ? $this->links->resolve($code) : null;
+        $complex = $byQr ?? (is_string($code) ? $this->links->resolve($code, PublicJoinLink::DIRECT) : null);
 
         abort_if($complex === null, 404);
 
-        return response()->json(['complexName' => $complex->name]);
+        // `direct`: با ورود همان لحظه عضو می‌شود؛ `request`: درخواست به مدیر می‌رود
+        return response()->json(['complexName' => $complex->name, 'mode' => $byQr !== null ? 'request' : 'direct']);
     }
 
     /**
@@ -88,12 +112,30 @@ class JoinLinkController extends Controller
     }
 
     /** @return array{link: string|null, createdAt: string|null, complexName: string} نام برای طرحِ چاپی (۱۴/۵؛ سندِ مدیر ۸.۵) */
-    private function payload(Complex $complex): array
+    private function payload(Complex $complex, string $channel): array
     {
+        $kind = self::kind($channel);
+        $code = $complex->getAttribute($kind);
+
         return [
-            'link' => $complex->join_code !== null ? PublicJoinLink::url($complex->join_code) : null,
-            'createdAt' => $complex->join_code_created_at?->toIso8601String(),
+            'link' => $code !== null ? PublicJoinLink::url((string) $code) : null,
+            'createdAt' => $complex->getAttribute($kind.'_created_at')?->toIso8601String(),
             'complexName' => $complex->name,
         ];
+    }
+
+    private static function kind(string $channel): string
+    {
+        return $channel === 'direct' ? PublicJoinLink::DIRECT : PublicJoinLink::REQUEST;
+    }
+
+    private static function event(string $channel, string $verb): string
+    {
+        return ($channel === 'direct' ? 'invite_link.' : 'join_link.').$verb;
+    }
+
+    private static function label(string $channel): string
+    {
+        return $channel === 'direct' ? 'لینکِ دعوت' : 'QR ِ ورودِ عمومی';
     }
 }

@@ -29,7 +29,11 @@ use Throwable;
  */
 final class BulkInvitations
 {
+    /** سقفِ خانه‌هایی که مدیر دستی پر می‌کند (سند: «آن را خودت بر حسب نیاز تعیین کن») */
     public const MAX_ROWS = 20;
+
+    /** سقفِ یک ارسال از فایلِ اکسل: ۲۵۰ واحد با مالک و مستأجر */
+    public const MAX_IMPORT = 500;
 
     public function __construct(
         private readonly Membership $membership,
@@ -49,7 +53,7 @@ final class BulkInvitations
     }
 
     /**
-     * @param  list<array{phone: string, role: string, unit_id: int|string}>  $rows
+     * @param  list<array{phone: string, role?: string, unit_id?: int|string|null}>  $rows
      * @return array{results: list<array<string, mixed>>, invited: int, failed: int, smsNote: string|null}
      */
     public function invite(Complex $complex, User $manager, array $rows, bool $withSms): array
@@ -73,15 +77,15 @@ final class BulkInvitations
             }
             $seen[$phone] = true;
 
-            $unit = Unit::query()->find((int) $row['unit_id']);
-            if ($unit === null) {
+            $unit = isset($row['unit_id']) ? Unit::query()->find((int) $row['unit_id']) : null;
+            if ($unit === null && isset($row['unit_id'])) {
                 $results[] = [...$result, 'message' => 'این واحد در این مجتمع نیست.'];
 
                 continue;
             }
 
             try {
-                [$invitation, $token] = $this->membership->invite($complex, $phone, UserRole::from($row['role']), $unit, $manager);
+                [$invitation, $token] = $this->membership->invite($complex, $phone, UserRole::from($row['role'] ?? UserRole::Owner->value), $unit, $manager);
                 Audit::log('invitation.sent', 'ارسال دعوت به شماره', $invitation, ['phone' => $invitation->phone, 'role' => $invitation->role->value, 'bulk' => true]);
                 $results[] = [...$result, 'status' => 'invited', 'message' => 'دعوت ساخته شد.', 'link' => InvitationPresenter::link($token)];
             } catch (DomainException $e) {
@@ -101,18 +105,18 @@ final class BulkInvitations
     }
 
     /**
-     * @param  list<array{id: int, role: string, unit_id: int|string}>  $items
+     * @param  list<array{id: int, role?: string, unit_id?: int|string|null}>  $items
      * @return array{results: list<array<string, mixed>>, succeeded: int, failed: int}
      */
     public function approveRequests(Complex $complex, array $items): array
     {
         return $this->eachRequest($complex, array_column($items, null, 'id'), function (ComplexInvitation $request, array $item): void {
-            $unit = Unit::query()->find((int) $item['unit_id']);
-            if ($unit === null) {
+            $unit = isset($item['unit_id']) ? Unit::query()->find((int) $item['unit_id']) : null;
+            if ($unit === null && isset($item['unit_id'])) {
                 throw DomainException::invalid('واحدِ انتخاب‌شده در این مجتمع نیست.', 'membership.unit_required');
             }
-            $this->membership->approveRequest($request, UserRole::from($item['role']), $unit);
-            Audit::log('join_request.approved', 'تایید درخواست پیوستن', $request, ['unit_id' => $unit->id, 'bulk' => true]);
+            $this->membership->approveRequest($request, UserRole::from($item['role'] ?? UserRole::Owner->value), $unit);
+            Audit::log('join_request.approved', 'تایید درخواست پیوستن', $request, ['unit_id' => $unit?->id, 'bulk' => true]);
         });
     }
 

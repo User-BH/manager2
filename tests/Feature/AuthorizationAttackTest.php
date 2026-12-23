@@ -656,7 +656,7 @@ class AuthorizationAttackTest extends TestCase
         'app/Http/Controllers/Api/JoinRequestController.php' => [1, 'تاریخچه‌ی درخواست‌های خودِ حساب در همه‌ی مجتمع‌ها (۱۵/۵)'],
         'app/Services/Account/JoinRequests.php' => [3, 'قفلِ ردیفِ حسابِ خودش و درخواست‌های خودش با همان شماره یا همان `live_key` (۱۵/۵)'],
         'app/Http/Controllers/Api/InvitationController.php' => [3, 'گیرنده‌ی دعوت هنوز عضو نیست؛ واحد و دعوت‌کننده‌ی همان دعوتِ خودش (مرحلهٔ ۹ · فاز ۶)'],
-        'app/Services/Account/Membership.php' => [5, 'پیوستن و پایانِ عضویت: حسابِ بی‌مجتمع، و واحدِ دعوت زیرِ قفل (مرحلهٔ ۹ · فاز ۶)'],
+        'app/Services/Account/Membership.php' => [6, 'پیوستن و پایانِ عضویت: حسابِ بی‌مجتمع، و واحدِ دعوت زیرِ قفل (مرحلهٔ ۹ · فاز ۶)'],
         'app/Services/Account/ComplexUpgrader.php' => [1, 'کاربر در همین لحظه صاحبِ مجتمع می‌شود'],
         'app/Services/Account/MembershipLedger.php' => [7, 'دفترِ عضویت: حساب و عضویت‌هایش (فعال و معلق) در همه‌ی مجتمع‌ها زیرِ قفل، و سنجشِ هم‌خوانی (مرحلهٔ ۱۰ · فاز ۲، ۳ و ۶)'],
         'app/Http/Controllers/Api/AccountContextController.php' => [1, 'عضویت‌های خودِ حساب در همه‌ی مجتمع‌ها؛ مرز `user_id = خودش` (مرحلهٔ ۱۰ · فاز ۳)'],
@@ -696,7 +696,7 @@ class AuthorizationAttackTest extends TestCase
         'app/Services/Account/ManagerTransferService.php' => [6, 'همان درخواست و دو طرفش؛ همه با شناسه‌ی مجتمعِ همان درخواست'],
         // قفلِ واحدِ ناقص (۱۴/۱، د-۵): واحدهای فعلیِ همین حساب در مجتمعِ داده‌شده، از دوره‌های سکونتِ خودش
         'app/Services/Completion/CompletionPolicy.php' => [2, 'واحدهای فعلیِ خودِ حساب در همان مجتمع؛ پیش از زمینه در میان‌افزار'],
-        'app/Services/Dashboard/CapacityCheck.php' => [6, 'شمارِ عضویت، واحد و سکونتِ همان مجتمعِ صریح (`complex_id`)؛ در میان‌افزارِ قفل، پیش از زمینه'],
+        'app/Services/Dashboard/CapacityCheck.php' => [5, 'شمارِ عضویت، واحد و سکونتِ همان مجتمعِ صریح (`complex_id`)؛ در میان‌افزارِ قفل، پیش از زمینه'],
         // ۱۴/۲: نامِ مسئولانِ پرداخت و ابطال‌کننده‌ی همان قبضِ مجاز (شاید دیگر عضو نباشند)
         'app/Http/Controllers/Api/BillController.php' => [1, 'نامِ مسئولانِ تاریخیِ همان قبض'],
         // ۱۴/۲: پرداخت‌هایی که همین حساب روی همین قبض کرده — سهمِ پرداخت‌شده‌ی خودش

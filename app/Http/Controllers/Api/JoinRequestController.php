@@ -234,7 +234,7 @@ class JoinRequestController extends Controller
     }
 
     /**
-     * تأیید — با نقش و **واحد** (F6). شرط‌ها زیرِ قفل در `Membership::approveRequest`
+     * تأیید — با نقش و واحدِ اختیاری (۱۶/۶). شرط‌ها زیرِ قفل در `Membership::approveRequest`
      * دوباره خوانده می‌شوند: دو کلیکِ هم‌زمانِ مدیر یک بار کاربر را وصل می‌کند.
      */
     public function approve(ApproveJoinRequestRequest $request, ComplexInvitation $invitation): JsonResponse
@@ -245,21 +245,21 @@ class JoinRequestController extends Controller
 
         $this->membership->approveRequest(
             $invitation,
-            UserRole::from($data['role']),
-            Unit::findOrFail($data['unit_id']),
+            UserRole::from($data['role'] ?? UserRole::Owner->value),
+            isset($data['unit_id']) ? Unit::findOrFail($data['unit_id']) : null,
         );
 
         Audit::log('join_request.approved', 'تایید درخواست پیوستن', $invitation, [
-            'unit_id' => (int) $data['unit_id'],
+            'unit_id' => isset($data['unit_id']) ? (int) $data['unit_id'] : null,
         ]);
 
-        return response()->json(['message' => 'کاربر به مجتمع و واحدش اضافه شد.']);
+        return response()->json(['message' => 'کاربر به مجتمع اضافه شد.']);
     }
 
     /** تأییدِ گروهی (۱۴/۵؛ سندِ مدیر ۸.۳): نتیجه‌ی هر مورد جدا؛ شکستِ یکی بقیه را برنمی‌گرداند */
     public function bulkApprove(BulkApproveJoinRequestsRequest $request, BulkInvitations $bulk): JsonResponse
     {
-        /** @var list<array{id: int, role: string, unit_id: int|string}> $items */
+        /** @var list<array{id: int, role?: string, unit_id?: int|string|null}> $items */
         $items = $request->validated('items');
 
         return $this->bulkResponse($bulk->approveRequests($this->requireComplex(), $items), 'تأیید');

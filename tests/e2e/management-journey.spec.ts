@@ -322,18 +322,30 @@ test.describe('سفرِ مدیریت', () => {
 
     // ── دعوتِ مستقیم برای همین واحد، برای گامِ بعد (فقط Chromium؛ آن‌جا توضیح داده شده) ──
     if (testInfo.project.name === 'chromium') {
-      await page.goto('/residents')
-      await page.getByRole('button', { name: 'ساکن جدید' }).click()
-      // `exact`: جست‌وجوی سراسریِ سربرگ هم «واحدها» را در برچسبش دارد
-      await page
-        .getByLabel('شماره موبایل', { exact: true })
-        .fill(phoneFor('0936', testInfo.project.name))
-      await page.getByLabel('نقش', { exact: true }).selectOption('tenant')
-      await page.getByLabel('واحد', { exact: true }).selectOption({ label: 'واحد 101' })
-      await page.getByRole('button', { name: 'ساختِ دعوت' }).click()
-      directInviteLink = await page
-        .getByRole('textbox', { name: 'پیوندِ دعوت', exact: true })
-        .inputValue()
+      // پیوندِ شخصی دیگر دکمه‌ی جدا ندارد (۱۶/۶: «ارسال دعوت» آن را داخلی می‌رساند)؛ همان API ِ دعوت آن را می‌دهد
+      directInviteLink = await page.evaluate(
+        async (phone) => {
+          const xsrf = decodeURIComponent(
+            (document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ?? '',
+          )
+          const headers = {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': xsrf,
+          }
+          const units = (await (
+            await fetch('/api/v1/units', { credentials: 'include', headers })
+          ).json()) as { data: { id: number }[] }
+          const res = await fetch('/api/v1/residents', {
+            method: 'POST',
+            credentials: 'include',
+            headers,
+            body: JSON.stringify({ phone, role: 'tenant', unit_id: units.data[0].id }),
+          })
+          return ((await res.json()) as { link: string }).link
+        },
+        phoneFor('0936', testInfo.project.name),
+      )
       expect(directInviteLink).toMatch(/\/invite#[A-Za-z0-9_-]{43}$/)
     }
   })

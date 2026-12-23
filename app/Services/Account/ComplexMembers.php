@@ -48,6 +48,21 @@ final class ComplexMembers
                 'cm.is_primary as membership_is_primary', 'cm.permissions as membership_permissions');
     }
 
+    /**
+     * زیرکوئریِ «شماره‌ی واحدِ این عضو در این مجتمع» — واحدِ فعلی، وگرنه شماره‌ای که خودش نوشته و هنوز جا نگرفته (۱۶/۵).
+     * برای مرتب‌سازی و جست‌وجوی فهرستِ ساکنین و دفترچه تلفن در خودِ دیتابیس.
+     *
+     * @param  literal-string  $userColumn
+     * @param  literal-string  $complexColumn
+     * @return literal-string
+     */
+    public static function unitNumberSql(string $userColumn, string $complexColumn): string
+    {
+        return 'COALESCE((SELECT un.unit_number FROM unit_user uu JOIN units un ON un.id = uu.unit_id AND un.deleted_at IS NULL'
+            ." WHERE uu.user_id = {$userColumn} AND uu.complex_id = {$complexColumn} AND uu.is_current = 1 ORDER BY uu.id DESC LIMIT 1),"
+            ." (SELECT ud.unit_number FROM unit_declarations ud WHERE ud.user_id = {$userColumn} AND ud.complex_id = {$complexColumn}))";
+    }
+
     /** @param  list<UserRole>  $roles */
     public static function has(User $user, int $complexId, array $roles, bool $withSuspended = false): bool
     {

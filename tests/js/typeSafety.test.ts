@@ -149,7 +149,8 @@ describe('ایمنیِ نوع', () => {
     for (const { path, code } of files) {
       for (const line of code.split('\n')) {
         if (!line.includes('queryFn:')) continue
-        if (line.includes('({ signal })')) continue
+        // جدولِ «infinite scroll» کنارِ سیگنال شماره‌ی صفحه هم می‌گیرد (۱۶/۶)
+        if (/queryFn: (async )?\(\{[^}]*\bsignal\b[^}]*\}\)/.test(line)) continue
 
         offenders.push(`${path}: ${line.trim()}`)
       }

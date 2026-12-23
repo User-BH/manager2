@@ -39,7 +39,7 @@ final class DashboardLock
     public const ALWAYS_OPEN = [
         '*.me', '*.logout', '*.csrf-token', '*.features.index', '*.site-settings', '*.ads.index',
         '*.account.*', '*.profile.*', '*.users.avatar',
-        '*.notifications.*', '*.invitations.*', '*.join-requests.lookup', '*.join-requests.store', '*.join-requests.mine',
+        '*.notifications.*', '*.invitations.*', '*.join-requests.lookup', '*.join-requests.store', '*.join-requests.mine', '*.join-link.enter',
         '*.manager-transfer.*', '*.presence.offline',
         '*.support.*', '*.feedback.store', '*.client-errors.store', '*.web-vitals.store',
     ];
@@ -47,7 +47,7 @@ final class DashboardLock
     /** نمای کلیِ مدیر: داشبورد، اشتراک، اطلاعاتِ مجتمع، اطلاعاتِ بانکی و دعوت */
     private const MANAGER_OVERVIEW_ROUTES = [
         '*.dashboard', '*.dashboard.overview', '*.subscription.*', '*.complex.information.*', '*.settings.*',
-        '*.settlement-account.*', '*.sent-invitations.*', '*.join-link.*', '*.join-requests.*', '*.dashboard.preferences.*',
+        '*.settlement-account.*', '*.sent-invitations.*', '*.join-link.*', '*.invite-link.*', '*.join-requests.*', '*.dashboard.preferences.*',
     ];
 
     private const MANAGER_OVERVIEW_ITEMS = ['dashboard', 'subscription', 'complex-information', 'bank-information', 'invitations'];
@@ -115,8 +115,8 @@ final class DashboardLock
             $issues = $this->capacity->issues($complex, PlanGate::effectiveUnits($complex->units_purchased, $latest?->units), known: true);
             if ($issues !== []) {
                 return $this->lock(self::CAPACITY, 'ناسازگاری در ظرفیتِ مجتمع',
-                    'تا رفعِ ناسازگاری، بخش‌های مالی، مدیریت و عمومی بسته‌اند. '.$issues[0]['message'],
-                    ['label' => 'بررسیِ ساکنین', 'path' => '/units'],
+                    'تا رفعِ ناسازگاری، بخش‌های مالی، مدیریت و عمومی بسته‌اند. دلیلش:',
+                    ['label' => 'بررسیِ ساکنین', 'path' => '/residents'],
                     [...self::MANAGER_OVERVIEW_ITEMS, 'rules', 'residents', 'phone-book', 'complex-backup', 'dashboard-settings', 'support'],
                     [...self::MANAGER_OVERVIEW_ROUTES, '*.units.*', '*.residents.*', '*.phone-book.*', '*.backups.*'],
                     ['issues' => $issues]);

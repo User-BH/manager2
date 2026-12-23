@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ComplexType;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -11,13 +12,21 @@ use App\Http\Resources\InvitationPresenter;
 use App\Http\Resources\ResidentResource;
 use App\Models\ComplexMembership;
 use App\Models\Unit;
+use App\Models\UnitDeclaration;
+use App\Models\UnitTenure;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Messenger\MessagingAccess;
 use App\Services\Units\TenureService;
+use App\Services\Units\UnitDeclarations;
 use App\Support\Audit;
+use App\Support\Information\InformationForms;
+use App\Support\Information\UnitNumber;
+use App\Support\Jalali;
+use App\Support\Phone;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,42 +38,125 @@ class ResidentController extends Controller
         private readonly TenureService $tenures,
         private readonly Membership $membership,
         private readonly MembershipLedger $ledger,
+        private readonly UnitDeclarations $declarations,
     ) {}
 
+    /**
+     * جدولِ «ساکنین» (۱۶/۶): به ترتیبِ الفبا، با شماره‌ی واحد و مالک یا مستأجر بودن؛ جست‌وجو با نام، تلفن یا شماره‌ی واحد.
+     *
+     * عضوی که شماره‌ی واحدش جا نداشته (`unit_id` خالی) هم با همان شماره دیده می‌شود (`unit.linked = false`): مدیر باید
+     * ناسازگاری را در همین جدول پیدا کند.
+     */
     public function index(Request $request): JsonResponse
     {
-        $complexId = $this->requireComplex()->id;
+        $complex = $this->requireComplex();
+        $unitSql = ComplexMembers::unitNumberSql('users.id', 'cm.complex_id');
+        $term = SearchTerm::parse(mb_substr($request->string('search')->value(), 0, 60));
 
         // اعضای همین مجتمع از عضویت، با نقشِ عضویتِ همین‌جا (مرحلهٔ ۱۰ · فاز ۳)
         // معلق‌ها هم در فهرست‌اند — با «غیرفعال» — تا مدیر بتواند دوباره فعالشان کند (۱۰/۶)
-        $residents = ComplexMembers::query($complexId, [UserRole::Owner, UserRole::Tenant], withSuspended: true)
-            ->when($request->string('search')->trim()->value(), function ($query, string $search) {
-                $query->where(fn ($q) => $q
-                    ->where('users.name', 'like', "%{$search}%")
-                    ->orWhere('users.phone', 'like', "%{$search}%"));
-            })
-            ->when($request->string('role')->value(), fn ($q, $role) => $q->where('cm.role', $role))
+        $residents = ComplexMembers::query($complex->id, [UserRole::Owner, UserRole::Tenant], withSuspended: true)
+            ->selectRaw($unitSql.' as unit_number')
+            ->when($term->text !== '', fn ($query) => $query->where(function ($q) use ($term, $unitSql): void {
+                if (! $term->exactUnit) {
+                    $q->where('users.name', 'like', "%{$term->text}%");
+                    // تا چهار رقم شماره‌ی واحد است، نه تکه‌ای از تلفن: «۱۲» نباید همه‌ی ۰۹۱۲ها را بیاورد
+                    if (preg_match('/^[\d\s\-+]{5,}$/', $term->digits) === 1) {
+                        $q->orWhere('users.phone', 'like', '%'.Phone::normalize($term->digits).'%');
+                    }
+                }
+                if ($term->unit !== null) {
+                    $q->orWhere(fn ($u) => $u->whereRaw($unitSql.' = ?', [UnitNumber::key($term->unit)])
+                        ->when($term->relation, fn ($r, $relation) => $r->where('cm.role', $relation->value)));
+                }
+            }))
+            ->when(in_array($request->query('role'), ['owner', 'tenant'], true), fn ($q) => $q->where('cm.role', $request->query('role')))
+            ->when($request->query('sort') === 'unit', fn ($q) => $q->orderByRaw('CASE WHEN unit_number IS NULL THEN 1 ELSE 0 END, LENGTH(unit_number), unit_number'))
+            ->when($request->query('sort') === 'last_name', fn ($q) => $q->orderBy('users.last_name'))
             ->with('currentUnits')
-            ->orderBy('name')
+            ->orderBy('users.name')
+            ->orderBy('users.id')
             ->paginate(20)
             ->withQueryString();
 
+        /** @var list<User> $people */
+        $people = $residents->items();
+        $declarations = UnitDeclaration::query()->whereIn('user_id', array_column($people, 'id'))->get()->keyBy('user_id');
+
         return response()->json([
-            'data' => collect($residents->items())->map(fn (User $u) => $this->present($u))->values(),
+            'data' => array_map(function (User $user) use ($declarations): array {
+                $details = $declarations[$user->id]->details ?? $user->currentUnits->first()->details ?? [];
+                $number = $user->getAttribute('unit_number');
+
+                return [
+                    ...$this->present($user),
+                    'unit' => $number !== null ? ['number' => $number, 'linked' => $user->currentUnits->isNotEmpty()] : null,
+                    'businessType' => InformationForms::BUSINESS_TYPES[$details['business_type'] ?? ''] ?? null,
+                    'businessName' => $details['business_name'] ?? null,
+                ];
+            }, $people),
+            'commercial' => $complex->type === ComplexType::Commercial,
             'meta' => [
                 'currentPage' => $residents->currentPage(),
                 'lastPage' => $residents->lastPage(),
                 'perPage' => $residents->perPage(),
                 'total' => $residents->total(),
             ],
-            'filters' => [
-                'units' => Unit::orderByRaw('length(unit_number), unit_number')->get(['id', 'unit_number']),
-                'roleOptions' => [
-                    ['value' => 'owner', 'label' => UserRole::Owner->label()],
-                    ['value' => 'tenant', 'label' => UserRole::Tenant->label()],
-                ],
-            ],
         ]);
+    }
+
+    /**
+     * «نمای کلی» ِ یک ساکن (۱۶/۶): همان فرمِ «اطلاعات واحد» با سه سرچشمه — نوشته‌ی مالک، نوشته‌ی مستأجر و ثبت‌شده‌ی مدیر.
+     * ذخیره از همان `PUT units/{unit}/information` است.
+     *
+     * عضوی که واحدش جا نداشته واحدی ندارد که ثبت شود: فقط نوشته‌ی خودش دیده می‌شود و مدیر باید اول ناسازگاری را رفع کند.
+     */
+    public function overview(User $resident): JsonResponse
+    {
+        $this->guard($resident);
+        $complex = $this->requireComplex();
+        $tenure = $this->declarations->currentTenure($resident, $complex->id);
+        $unit = $tenure?->unit;
+        $own = $this->declarations->of($resident, $complex->id);
+
+        $sources = ['owner' => null, 'tenant' => null];
+        if ($unit !== null) {
+            foreach (UnitTenure::query()->current()->where('unit_id', $unit->id)->with('user:id,name,phone')->orderBy('id')->get() as $row) {
+                $sources[$row->relation->value] ??= $row->user !== null ? $this->source($row->user, $this->declarations->of($row->user, $complex->id)) : null;
+            }
+        } elseif ($own !== null) {
+            $sources[$own->relation->value] = $this->source($resident, $own);
+        }
+
+        $resident->load('currentUnits');
+        $resident->setAttribute('membership_role', ComplexMembers::roleOf($resident, $complex->id, withSuspended: true)?->value);
+        $resident->setAttribute('membership_status', ComplexMembers::statusOf($resident, $complex->id));
+
+        return response()->json([
+            'resident' => $this->present($resident),
+            'unit' => $unit !== null ? ['id' => $unit->id, 'number' => $unit->unit_number] : null,
+            // شماره‌ای که نوشته ولی جایش پر است یا از ظرفیت بیرون است
+            'waitingFor' => $unit === null ? $own?->unit_number : null,
+            'relation' => ($tenure->relation ?? $own?->relation)?->value,
+            'fields' => InformationForms::describe(InformationForms::unit($complex->type)),
+            'sources' => $sources,
+            'registered' => $unit?->registered_at !== null
+                ? ['at' => Jalali::dateTime($unit->registered_at), 'values' => (object) UnitInformationController::valuesOf($unit, $complex->type)]
+                : null,
+            'units' => Unit::orderByRaw('length(unit_number), unit_number')->get(['id', 'unit_number']),
+        ]);
+    }
+
+    /** @return array{name: string, phone: string|null, savedAt: string|null, values: object|null} */
+    private function source(User $user, ?UnitDeclaration $declaration): array
+    {
+        return [
+            'name' => $user->name,
+            'phone' => $user->phone,
+            'savedAt' => $declaration?->updated_at !== null ? Jalali::dateTime($declaration->updated_at) : null,
+            // null یعنی هنوز فرمش را پر نکرده
+            'values' => $declaration !== null ? (object) $declaration->details : null,
+        ];
     }
 
     /**
@@ -87,8 +179,8 @@ class ResidentController extends Controller
         [$invitation, $token] = $this->membership->invite(
             $complex,
             $data['phone'],
-            UserRole::from($data['role']),
-            Unit::findOrFail($data['unit_id']),
+            UserRole::from($data['role'] ?? UserRole::Owner->value),
+            isset($data['unit_id']) ? Unit::findOrFail($data['unit_id']) : null,
             $request->user(),
         );
 
@@ -135,7 +227,7 @@ class ResidentController extends Controller
             $this->ledger->changeRole($resident, $role, $request->user(), $complexId);
         }
 
-        $this->syncUnit($resident, $data);
+        $this->syncUnit($resident, $data, $role === UserRole::Owner ? ResidentRelation::Owner : ResidentRelation::Tenant);
 
         // نقشی که برمی‌گردد نقشِ عضویتِ همین مجتمع است، نه زمینه‌ی فعالِ ساکن
         $fresh = $resident->fresh('currentUnits');
@@ -259,31 +351,29 @@ class ResidentController extends Controller
      *
      * حالا هر تخصیص یک ردیفِ تازه است و ردیف‌های قبلی بسته می‌شوند.
      */
-    private function syncUnit(User $resident, array $data): void
+    private function syncUnit(User $resident, array $data, ResidentRelation $relation): void
     {
         if (empty($data['unit_id'])) {
             return;
         }
 
         $unit = Unit::findOrFail($data['unit_id']);
-        $relation = $resident->role === UserRole::Owner ? ResidentRelation::Owner : ResidentRelation::Tenant;
 
         /*
          * همان واحد و همان نسبت: دوره‌ی جاری ادامه دارد. واحد حالا در ویرایش
          * اجباری است (F6)؛ بی این شرط، هر ویرایشِ ایمیل یک دوره‌ی تازه می‌ساخت
          * و سابقه‌ی واحد را با دوره‌های یک‌روزه پر می‌کرد.
          */
-        if ($resident->currentUnits()->whereKey($unit->id)->wherePivot('relation', $relation->value)->exists()) {
-            return;
+        if (! $resident->currentUnits()->whereKey($unit->id)->wherePivot('relation', $relation->value)->exists()) {
+            $this->tenures->open(
+                $unit,
+                $resident,
+                $relation,
+                // سهمِ مالکیت اختیاری است؛ نبودش یعنی تک‌مالکی
+                (float) ($data['share_percent'] ?? 100),
+            );
         }
-
-        $this->tenures->open(
-            $unit,
-            $resident,
-            $relation,
-            // سهمِ مالکیت اختیاری است؛ نبودش یعنی تک‌مالکی
-            (float) ($data['share_percent'] ?? 100),
-        );
+        $this->declarations->assign($resident, $this->requireComplex(), $unit, $relation);
     }
 
     /** جلوگیری از دست‌زدن به کاربران خارج از مجتمع جاری. */

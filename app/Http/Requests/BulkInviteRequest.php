@@ -14,10 +14,10 @@ class BulkInviteRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'rows' => ['required', 'array', 'min:1', 'max:'.BulkInvitations::MAX_ROWS],
+            'rows' => ['required', 'array', 'min:1', 'max:'.BulkInvitations::MAX_IMPORT],
             'rows.*.phone' => ['required', 'string', 'max:30'],
-            'rows.*.role' => ['required', 'in:owner,tenant'],
-            'rows.*.unit_id' => ['required', 'integer'],
+            'rows.*.role' => ['sometimes', 'in:owner,tenant'],
+            'rows.*.unit_id' => ['nullable', 'integer'],
             'send_sms' => ['sometimes', 'boolean'],
         ];
     }

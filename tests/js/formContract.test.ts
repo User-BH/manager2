@@ -45,10 +45,16 @@ function tsxFiles(directory: string): string[] {
   return out
 }
 
+/** فرمی که چیزی نمی‌فرستد و فقط نشانیِ صفحه را عوض می‌کند: نه ارسالِ دوباره دارد و نه خطای سرور (۱۶/۶) */
+const LOCAL_ONLY = ['ResidentsPage.tsx']
+
 function forms(): { path: string; source: string }[] {
   return tsxFiles(ROOT)
     .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
-    .filter(({ source }) => source.includes('useForm'))
+    .filter(
+      ({ path, source }) =>
+        source.includes('useForm') && !LOCAL_ONLY.some((name) => path.endsWith(name)),
+    )
 }
 
 describe('قراردادِ فرم‌ها', () => {
@@ -107,6 +113,7 @@ describe('قراردادِ فرم‌ها', () => {
        * متهم کرد — فرمی که دقیقاً خطا را نشان می‌دهد. محافظی که راهِ
        * درست را نشناسد، توسعه‌دهنده را وادار می‌کند دورش بزند.
        */
+      // `errorFallback` یعنی فرستادن با `useAction` است که خطا را خودش با `alertError` نشان می‌دهد
       /*
        * ⚠️ الگو روی **فراخوانی** لنگر دارد، نه روی نام.
        *
@@ -117,7 +124,10 @@ describe('قراردادِ فرم‌ها', () => {
        *
        * همان درسِ R67، در شکلی تازه: تعریف با استفاده یکی نیست.
        */
-      .filter(({ source }) => !/(alertError|setError|toast\w*Error|setFormError)\s*\(/.test(source))
+      .filter(
+        ({ source }) =>
+          !/(alertError|setError|toast\w*Error|setFormError)\s*\(|errorFallback:/.test(source),
+      )
       .map(({ path }) => path)
 
     expect(silent, `این فرم‌ها خطای سرور را نمایش نمی‌دهند:\n${silent.join('\n')}`).toEqual([])

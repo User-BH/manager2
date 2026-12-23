@@ -13,7 +13,9 @@ use App\Models\ComplexMembership;
 use App\Models\PhoneBookContact;
 use App\Models\SmsCampaign;
 use App\Models\Unit;
+use App\Models\UnitDeclaration;
 use App\Models\User;
+use App\Services\Account\BulkInvitations;
 use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Sms\SmsManager;
@@ -68,49 +70,87 @@ class CommunityContactsTest extends TestCase
 
     /* ── دفترچه‌ی تلفن ─────────────────────────────────────────────────── */
 
-    public function test_a_resident_sees_managers_and_contacts_but_no_other_resident_until_the_primary_opens_it(): void
+    /** ۱۶/۶: مدیر همه را به ترتیبِ واحد می‌بیند؛ واحد فقط مدیران، طرفِ دیگرِ همان واحد، سرویس، نگهبان و شماره‌های خودش */
+    public function test_the_manager_sees_every_unit_in_order_and_a_unit_sees_only_its_other_side(): void
     {
-        $this->contact('نگهبان شب', '02188883333', ['category' => 'guard', 'hours' => 'از ۲۰ تا ۸']);
+        $this->contact('آتش‌نشانی', '125');
+        $other = $this->resident('09120000205', 'مالک دوازده', $this->unitB, ResidentRelation::Owner);
 
-        $closed = $this->book($this->tenant);
-        $names = array_column($closed->json('items'), 'name');
-        $this->assertContains('مدیر اصلی', $names);
-        $this->assertContains('نگهبان شب', $names);
-        $this->assertNotContains('مالک یازده', $names);
-        $this->assertNotContains('مستاجر دوازده', $names);
+        $all = $this->book($this->primary);
+        $this->assertTrue($all->json('manages'));
+        $this->assertSame(
+            ['مدیر اصلی', 'مدیر فرعی', 'مالک یازده', 'مالک دوازده', 'مستاجر دوازده', 'آتش‌نشانی'],
+            array_column($all->json('items'), 'name'),
+        );
+        $this->assertSame('مستأجر واحد ۱۲', collect($all->json('items'))->firstWhere('name', 'مستاجر دوازده')['role']);
+
+        // مستأجرِ ۱۲: مدیران و مالکِ همان واحد؛ نه مالکِ ۱۱، نه خودش، نه شماره‌ی دستیِ مدیر
+        $this->assertSame(['مدیر اصلی', 'مدیر فرعی', 'مالک دوازده'], array_column($this->book($this->tenant)->json('items'), 'name'));
+        $this->assertSame(['مدیر اصلی', 'مدیر فرعی', 'مستاجر دوازده'], array_column($this->book($other)->json('items'), 'name'));
         // جست‌وجو هم راهِ میان‌بر نیست: نه با شماره، نه با نام، نه با واحد
-        foreach (['09120000203', 'مالک', '11'] as $term) {
-            $this->assertSame([], array_column($this->book($this->tenant, ['q' => $term])->json('items'), 'name'), $term);
+        foreach (['09120000203', 'یازده', 'واحد 11', 'مالک واحد ۱۱', '125'] as $term) {
+            $this->assertSame([], $this->book($this->tenant, ['q' => $term])->json('items'), $term);
         }
-        $this->assertSame([], $this->book($this->tenant, ['category' => 'owner'])->json('items'));
-        $this->assertNotContains('owner', array_column($closed->json('categories'), 'value'));
+    }
 
-        $this->as($this->tenant)->putJson('/api/v1/phone-book/settings', ['show_residents' => true])->assertForbidden();
-        $this->as($this->sub)->putJson('/api/v1/phone-book/settings', ['show_residents' => true])->assertForbidden();
-        $this->as($this->primary)->putJson('/api/v1/phone-book/settings', ['show_residents' => true])->assertOk();
+    /** نوشتنِ شماره‌ی واحدِ دیگری تلفنِ صاحبش را نمی‌دهد: «طرفِ دیگر» از دوره‌ی سکونتِ واقعی است */
+    public function test_claiming_a_taken_unit_number_reveals_nobody(): void
+    {
+        $stranger = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Tenant, 'is_active' => true, 'phone' => '09120000206', 'name' => 'مدعی']);
+        UnitDeclaration::withoutGlobalScopes()->create(['complex_id' => $this->complex->id, 'user_id' => $stranger->id, 'relation' => ResidentRelation::Tenant, 'unit_number' => '12', 'details' => ['floor' => 1, 'area' => 80, 'rooms_count' => 2, 'bathrooms_count' => 1]]);
 
-        $this->assertContains('مالک یازده', array_column($this->book($this->tenant)->json('items'), 'name'));
-        $this->assertSame(['مالک یازده'], array_column($this->book($this->tenant, ['q' => '۱۱'])->json('items'), 'name'), 'جست‌وجو با رقمِ فارسی');
+        $this->assertSame(['مدیر اصلی', 'مدیر فرعی'], array_column($this->book($stranger)->json('items'), 'name'));
+        $this->assertSame('مستأجر واحد ۱۲', collect($this->book($this->primary)->json('items'))->firstWhere('name', 'مدعی')['role']);
+    }
+
+    public function test_the_book_is_searched_by_number_name_and_role(): void
+    {
+        $this->contact('حسن آقا', '02188883333', ['title' => 'آسانسورچی']);
+        $names = fn (string $q): array => array_column($this->book($this->primary, ['q' => $q])->json('items'), 'name');
+
+        $this->assertSame(['حسن آقا'], $names('آسانسور'));
+        $this->assertSame(['حسن آقا'], $names('۰۲۱ ۸۸۸۸ ۳۳۳۳'));
+        $this->assertSame(['مستاجر دوازده'], $names('مستأجر واحد ۱۲'));
+        $this->assertSame(['مستاجر دوازده'], $names('مستأجر'));
+        $this->assertSame(['مالک یازده'], $names('+98 912 000 0203'));
+        $this->assertSame(['مدیر فرعی'], $names('فرعي'), '«ي» ِ عربی');
+        $this->assertSame([], $names('%'.'__'.'zz'));
     }
 
     /** ۱۶/۱: دفترچه و ساکنین فقط با مدیرِ اصلی است؛ مدیرِ فرعی — با هر هفت مجوز — همان را می‌بیند که هر عضو */
-    public function test_a_sub_manager_sees_the_book_like_any_member_and_never_writes_to_it(): void
+    public function test_a_sub_manager_sees_the_book_like_any_member(): void
     {
         $this->grant(ManagerPermission::values());
 
-        $view = $this->book($this->sub);
+        $view = $this->book($this->sub)->assertJsonPath('manages', false);
         $this->assertNotContains('مالک یازده', array_column($view->json('items'), 'name'));
-        $this->assertFalse($view->json('can.manage'));
-        $this->assertFalse($view->json('can.configure'));
         $this->as($this->sub)->getJson('/api/v1/phone-book/history')->assertForbidden();
-        $this->as($this->sub)->postJson('/api/v1/phone-book/contacts', $this->contactBody('سرویس', '02111112222'))->assertForbidden();
-
-        $this->as($this->primary)->postJson('/api/v1/phone-book/contacts', $this->contactBody('سرویس', '02111112222'))->assertCreated();
     }
 
-    public function test_a_resident_cannot_write_or_read_history_and_another_complex_stays_invisible(): void
+    public function test_a_number_a_unit_adds_is_seen_by_nobody_else(): void
     {
-        $this->as($this->owner)->postJson('/api/v1/phone-book/contacts', $this->contactBody('نفوذ', '02111112222'))->assertForbidden();
+        $id = (int) $this->as($this->owner)->postJson('/api/v1/phone-book/contacts', [...$this->contactBody('پزشک خانواده', '02111112222'), 'owner_user_id' => $this->tenant->id])->assertCreated()->json('id');
+        $this->assertSame($this->owner->id, PhoneBookContact::findOrFail($id)->owner_user_id, 'صاحبِ ردیف از بدنه خوانده نمی‌شود.');
+
+        $this->assertContains('پزشک خانواده', array_column($this->book($this->owner)->json('items'), 'name'));
+        foreach ([$this->primary, $this->sub, $this->tenant] as $viewer) {
+            $this->assertNotContains('پزشک خانواده', array_column($this->book($viewer)->json('items'), 'name'));
+            $this->as($viewer)->putJson("/api/v1/phone-book/contacts/{$id}", $this->contactBody('تغییر', '02100000000'))->assertNotFound();
+            $this->as($viewer)->postJson("/api/v1/phone-book/contacts/{$id}/deactivate")->assertNotFound();
+        }
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'phone_book.created']);
+
+        // برعکس هم: واحد به شماره‌ی مجتمع دست نمی‌زند
+        $shared = $this->contact('برق‌کار', '02155556666');
+        $this->as($this->owner)->postJson("/api/v1/phone-book/contacts/{$shared}/deactivate")->assertNotFound();
+
+        $this->as($this->owner)->postJson("/api/v1/phone-book/contacts/{$id}/deactivate")->assertOk();
+        $this->assertNotContains('پزشک خانواده', array_column($this->book($this->owner)->json('items'), 'name'));
+        $this->assertNotContains('پزشک خانواده', array_column($this->as($this->primary)->getJson('/api/v1/phone-book/history')->json('items'), 'name'));
+    }
+
+    public function test_another_complex_stays_invisible(): void
+    {
         $this->as($this->owner)->getJson('/api/v1/phone-book/history')->assertForbidden();
 
         $other = Complex::factory()->create();
@@ -126,20 +166,20 @@ class CommunityContactsTest extends TestCase
     public function test_a_contact_is_validated_deactivated_not_deleted_and_can_return(): void
     {
         $this->as($this->primary)->postJson('/api/v1/phone-book/contacts', $this->contactBody('شماره بد', 'abc'))->assertStatus(422)->assertJsonValidationErrors('phone');
-        $this->as($this->primary)->postJson('/api/v1/phone-book/contacts', ['name' => 'بی‌دسته', 'phone' => '125', 'category' => 'hack'])->assertStatus(422);
+        $this->as($this->primary)->postJson('/api/v1/phone-book/contacts', ['name' => 'بی‌سمت', 'phone' => '125'])->assertStatus(422)->assertJsonValidationErrors('title');
 
         $id = $this->contact('آتش‌نشانی', '۱۲۵', ['category' => 'emergency']);
         $this->assertSame('125', PhoneBookContact::findOrFail($id)->phone, 'رقمِ فارسی نرمال می‌شود.');
 
         $this->as($this->primary)->postJson("/api/v1/phone-book/contacts/{$id}/deactivate")->assertOk();
-        $this->assertNotContains('آتش‌نشانی', array_column($this->book($this->tenant)->json('items'), 'name'));
+        $this->assertNotContains('آتش‌نشانی', array_column($this->book($this->primary)->json('items'), 'name'));
         $history = $this->as($this->primary)->getJson('/api/v1/phone-book/history')->assertOk();
         $row = collect($history->json('items'))->firstWhere('name', 'آتش‌نشانی');
         $this->assertSame('غیرفعال‌شده', $row['statusLabel']);
         $this->assertTrue($row['canReactivate']);
 
         $this->as($this->primary)->postJson("/api/v1/phone-book/contacts/{$id}/reactivate")->assertOk();
-        $this->assertContains('آتش‌نشانی', array_column($this->book($this->tenant)->json('items'), 'name'));
+        $this->assertContains('آتش‌نشانی', array_column($this->book($this->primary)->json('items'), 'name'));
     }
 
     public function test_an_ended_member_moves_to_history_with_the_identity_of_that_moment(): void
@@ -256,7 +296,7 @@ class CommunityContactsTest extends TestCase
 
     public function test_the_row_limit_and_permission_are_enforced_on_the_server(): void
     {
-        $rows = array_map(fn ($i) => $this->row('0912000'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), $this->unitC), range(1, 21));
+        $rows = array_map(fn ($i) => $this->row('0912000'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), $this->unitC), range(1, BulkInvitations::MAX_IMPORT + 1));
         $this->invite($rows)->assertStatus(422)->assertJsonValidationErrors('rows');
 
         $this->as($this->sub)->postJson('/api/v1/sent-invitations/bulk', ['rows' => [$this->row('09120000401', $this->unitC)]])->assertForbidden();
@@ -395,7 +435,7 @@ class CommunityContactsTest extends TestCase
      */
     private function contactBody(string $name, string $phone, array $extra = []): array
     {
-        return ['category' => 'service_provider', 'name' => $name, 'phone' => $phone, ...$extra];
+        return ['category' => 'service_provider', 'title' => 'سرویس‌کار', 'name' => $name, 'phone' => $phone, ...$extra];
     }
 
     private function joinRequest(string $phone, string $name): ComplexInvitation

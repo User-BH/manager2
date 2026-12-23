@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\ContactCategory;
+use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PhoneBookContactRequest;
-use App\Http\Requests\UpdatePhoneBookSettingsRequest;
 use App\Models\PhoneBookContact;
 use App\Services\Community\PhoneBook;
 use App\Support\Audit;
@@ -22,75 +22,84 @@ class PhoneBookController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        // تازه از دیتابیس: بستنِ شماره‌ی ساکنان باید در درخواستِ بعدی اثر کند، حتی در فرایندِ ماندگار
-        $complex = $this->requireComplex()->refresh();
-        $can = $this->book->capabilities($complex, $request->user());
+        $complex = $this->requireComplex();
 
         return response()->json([
-            ...$this->book->directory($complex, $can['seeResidents'], $can['manage'], $this->term($request), $this->category($request), max(1, $request->integer('page', 1))),
-            'categories' => $this->book->categories($can['seeResidents']),
-            'contactCategories' => ContactCategory::options(),
-            'can' => $can,
-            'showResidents' => $can['configure'] ? $this->book->showsResidents($complex) : null,
+            ...$this->book->directory($complex, $request->user(), $this->term($request), max(1, $request->integer('page', 1))),
+            'manages' => $this->book->manages($complex, $request->user()),
         ]);
     }
 
-    /** مخاطبانِ غیرفعال و تاریخی — مسیر با `manager:residents_view` و `role:` بسته است (مدیر ۷.۵) */
+    /** مخاطبانِ غیرفعال و تاریخی — مسیر با `manager:primary` و `role:` بسته است (مدیر ۷.۵) */
     public function history(Request $request): JsonResponse
     {
-        $complex = $this->requireComplex();
-        $can = $this->book->capabilities($complex, $request->user());
-
-        return response()->json($this->book->history($complex, $can['manage'], $this->term($request), max(1, $request->integer('page', 1))));
+        return response()->json($this->book->history($this->requireComplex(), $this->term($request), max(1, $request->integer('page', 1))));
     }
 
+    /**
+     * «اضافه کردن شماره تماس» — مدیر برای دفترچه‌ی مجتمع، واحد برای دفترچه‌ی خودش. صاحبِ ردیف را سرور از بیننده می‌گذارد.
+     */
     public function store(PhoneBookContactRequest $request): JsonResponse
     {
-        $this->requireComplex();
-        $contact = PhoneBookContact::create([...$request->validated(), 'created_by' => $request->user()->id]);
-        Audit::log('phone_book.created', 'افزودنِ مخاطب به دفترچه‌ی تلفن', $contact);
+        $complex = $this->requireComplex();
+        $user = $request->user();
+        $manages = $this->book->manages($complex, $user);
 
-        return response()->json(['message' => 'مخاطب اضافه شد.', 'id' => $contact->id], 201);
+        if (! $manages && PhoneBookContact::query()->where('owner_user_id', $user->id)->where('is_active', true)->count() >= PhoneBook::MAX_OWN_CONTACTS) {
+            throw DomainException::conflict('دفترچه‌ی شما پر است؛ اول چند شماره را حذف کنید.', 'phone_book.full');
+        }
+
+        $contact = new PhoneBookContact(['category' => ContactCategory::Other, ...$request->validated(), 'created_by' => $user->id]);
+        $contact->forceFill(['owner_user_id' => $manages ? null : $user->id])->save();
+        $this->audit('phone_book.created', 'افزودنِ مخاطب به دفترچه‌ی تلفن', $contact);
+
+        return response()->json(['message' => 'شماره اضافه شد.', 'id' => $contact->id], 201);
     }
 
     public function update(PhoneBookContactRequest $request, PhoneBookContact $contact): JsonResponse
     {
+        $this->guard($request, $contact);
         $contact->update($request->validated());
-        Audit::log('phone_book.updated', 'ویرایشِ مخاطبِ دفترچه‌ی تلفن', $contact);
+        $this->audit('phone_book.updated', 'ویرایشِ مخاطبِ دفترچه‌ی تلفن', $contact);
 
-        return response()->json(['message' => 'مخاطب به‌روز شد.']);
+        return response()->json(['message' => 'شماره به‌روز شد.']);
     }
 
-    /** غیرفعال‌سازی به‌جای حذف: مخاطب به بخشِ تاریخی می‌رود و سابقه می‌ماند */
+    /** غیرفعال‌سازی به‌جای حذف: مخاطبِ مجتمع به بخشِ تاریخیِ مدیر می‌رود و سابقه می‌ماند */
     public function deactivate(Request $request, PhoneBookContact $contact): JsonResponse
     {
+        $this->guard($request, $contact);
         if ($contact->is_active) {
             $contact->forceFill(['is_active' => false, 'deactivated_at' => now(), 'deactivated_by' => $request->user()->id])->save();
-            Audit::log('phone_book.deactivated', 'غیرفعال‌کردنِ مخاطبِ دفترچه‌ی تلفن', $contact);
+            $this->audit('phone_book.deactivated', 'حذفِ مخاطب از دفترچه‌ی تلفن', $contact);
         }
 
-        return response()->json(['message' => 'مخاطب غیرفعال شد و در بخشِ تاریخی می‌ماند.']);
+        return response()->json(['message' => 'شماره از دفترچه حذف شد.']);
     }
 
-    public function reactivate(PhoneBookContact $contact): JsonResponse
+    public function reactivate(Request $request, PhoneBookContact $contact): JsonResponse
     {
+        $this->guard($request, $contact);
         if (! $contact->is_active) {
             $contact->forceFill(['is_active' => true, 'deactivated_at' => null, 'deactivated_by' => null])->save();
-            Audit::log('phone_book.reactivated', 'فعال‌کردنِ دوباره‌ی مخاطبِ دفترچه‌ی تلفن', $contact);
+            $this->audit('phone_book.reactivated', 'فعال‌کردنِ دوباره‌ی مخاطبِ دفترچه‌ی تلفن', $contact);
         }
 
         return response()->json(['message' => 'مخاطب دوباره فعال شد.']);
     }
 
-    /** نمایشِ شماره‌ی ساکنان به ساکنان — فقط مدیرِ اصلی (مسیر: `manager:primary`) */
-    public function settings(UpdatePhoneBookSettingsRequest $request): JsonResponse
+    /** مخاطبِ شخصیِ دیگری همان ۴۰۴ ِ «نیست» را دارد؛ مدیر هم از وجودش خبردار نمی‌شود */
+    private function guard(Request $request, PhoneBookContact $contact): void
     {
-        $complex = $this->requireComplex()->refresh();
-        $show = $request->boolean('show_residents');
-        $this->book->setShowsResidents($complex, $show);
-        Audit::log('phone_book.settings', 'تغییرِ نمایشِ شماره‌ی ساکنان در دفترچه‌ی تلفن', null, ['show_residents' => $show]);
+        abort_unless($this->book->mayWrite($this->requireComplex(), $request->user(), $contact), 404);
+    }
 
-        return response()->json(['message' => 'تنظیمِ دفترچه‌ی تلفن ذخیره شد.', 'showResidents' => $show]);
+    /** لاگِ ممیزی را مدیر می‌بیند؛ پس فقط مخاطبِ خودِ مجتمع در آن می‌آید، نه دفترچه‌ی شخصیِ واحد */
+    private function audit(string $action, string $label, PhoneBookContact $contact): void
+    {
+        if ($contact->owner_user_id === null) {
+            Audit::log($action, $label, $contact);
+        }
     }
 
     private function term(Request $request): ?string
@@ -98,12 +107,5 @@ class PhoneBookController extends Controller
         $term = $request->query('q');
 
         return is_string($term) ? mb_substr($term, 0, 60) : null;
-    }
-
-    private function category(Request $request): ?string
-    {
-        $value = $request->query('category');
-
-        return is_string($value) && $value !== '' ? mb_substr($value, 0, 20) : null;
     }
 }

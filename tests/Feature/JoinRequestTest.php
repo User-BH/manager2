@@ -279,7 +279,7 @@ class JoinRequestTest extends TestCase
 
         // در فهرستِ اعلان‌های داشبورد، با پیوند به صندوقِ درخواست‌ها
         $this->actingAs($this->manager)->getJson('/api/v1/notifications')->assertOk()
-            ->assertJsonFragment(['title' => 'درخواستِ تازه‌ی عضویت', 'link' => '/residents']);
+            ->assertJsonFragment(['title' => 'درخواستِ تازه‌ی عضویت', 'link' => '/invitations/received']);
     }
 
     /* ── تاییدِ مدیر ────────────────────────────────────────────────────── */
@@ -306,17 +306,16 @@ class JoinRequestTest extends TestCase
      * پیش از این همین درخواست عضوِ مجتمع **بی هیچ واحدی** می‌ساخت (Audit ِ ۹/۲:
      * `unit_user` صفر ردیف).
      */
-    public function test_approving_without_a_unit_is_refused(): void
+    public function test_approving_without_a_unit_leaves_the_unit_form_to_the_member(): void
     {
         $request = $this->makeRequest();
 
         $this->actingAs($this->manager)
-            ->postJson("/api/v1/join-requests/{$request->id}/approve", ['role' => 'owner'])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('unit_id');
+            ->postJson("/api/v1/join-requests/{$request->id}/approve")
+            ->assertOk();
 
-        $this->assertNull($this->applicant->fresh()->complex_id);
-        $this->assertSame(ComplexInvitation::PENDING, $request->fresh()->status);
+        $this->assertSame($this->complex->id, $this->applicant->fresh()->complex_id);
+        $this->assertSame(ComplexInvitation::ACCEPTED, $request->fresh()->status);
     }
 
     /** واحدِ مجتمعِ دیگر یا واحدِ حذف‌شده هم نه. */

@@ -172,7 +172,7 @@ class ManagerOverview extends OverviewBuilder
     /** @return array<string, mixed> */
     private function joinRequests(Complex $complex): array
     {
-        return $this->card('join-requests', 'درخواست‌های عضویت', '/residents', [
+        return $this->card('join-requests', 'درخواست‌های عضویت', '/invitations/received', [
             ['label' => 'منتظرِ تصمیم', 'value' => $this->count(ComplexInvitation::query()->where('complex_id', $complex->id)->requests()->pending()->count())],
         ]);
     }

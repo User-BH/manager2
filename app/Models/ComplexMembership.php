@@ -60,6 +60,9 @@ class ComplexMembership extends Model
 
     public const SOURCE_JOIN_REQUEST = 'join_request';
 
+    /** «لینک دعوت» ِ مجتمع: عضویتِ مستقیم بی تأییدِ مدیر (۱۶/۶) */
+    public const SOURCE_INVITE_LINK = 'invite_link';
+
     public const SOURCE_PURCHASE = 'purchase';
 
     /** حسابی که از ابتدا در مجتمع ساخته شد (دادهٔ نمونه، ابزارِ آزمون) */

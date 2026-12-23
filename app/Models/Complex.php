@@ -21,6 +21,10 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $gateway_config
  * @property string|null $join_code
  * @property Carbon|null $join_code_created_at
+ * @property string|null $invite_code
+ * @property Carbon|null $invite_code_created_at
+ * @property Carbon|null $invites_history_cleared_at
+ * @property Carbon|null $requests_history_cleared_at
  * @property list<string>|null $facilities
  * @property Carbon|null $information_completed_at
  * @property string|null $brand_name
@@ -63,7 +67,7 @@ class Complex extends Model
      * می‌شود (`ReportService::fundBalance` = پرداخت‌های موفق + درآمد − هزینه). پنهان است تا هیچ پاسخی عددِ دومی
      * برای «موجودیِ صندوق» نشان ندهد؛ حذفِ ستون برگشتِ دقیقِ مهاجرت را روی SQLite می‌شکست.
      */
-    protected $hidden = ['join_code', 'fund_balance'];
+    protected $hidden = ['join_code', 'invite_code', 'fund_balance'];
 
     protected function casts(): array
     {
@@ -91,6 +95,9 @@ class Complex extends Model
             'is_active' => 'boolean',
             'suspended_at' => 'datetime',
             'join_code_created_at' => 'datetime',
+            'invite_code_created_at' => 'datetime',
+            'invites_history_cleared_at' => 'datetime',
+            'requests_history_cleared_at' => 'datetime',
             // «اطلاعاتِ مجتمع» (مرحلهٔ ۱۰ · فاز ۷)
             'facilities' => 'array',
             'latitude' => 'decimal:7',

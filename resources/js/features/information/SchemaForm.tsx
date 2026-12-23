@@ -20,6 +20,8 @@ interface SchemaFormProps {
   values: Record<string, unknown>
   submitLabel: string
   onSave: (body: Record<string, unknown>) => Promise<{ message: string }>
+  /** جایی برای ذخیره نیست (عضوی که هنوز به واحدی وصل نشده): فرم فقط خوانده می‌شود */
+  disabled?: boolean
   children?: ReactNode
 }
 
@@ -34,6 +36,7 @@ export function SchemaForm({
   values,
   submitLabel,
   onSave,
+  disabled = false,
   children,
 }: SchemaFormProps) {
   const schema = useMemo(() => buildSchema(fields), [fields])
@@ -91,7 +94,7 @@ export function SchemaForm({
       <Box title="اطلاعات اختیاری" fields={optional} register={register} errors={errors} />
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isSubmitting || disabled}
         className="flex items-center justify-center gap-1.5 self-end rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60 max-sm:w-full"
         style={{ backgroundColor: 'var(--color-brand-500)' }}
       >

@@ -11,6 +11,7 @@ use App\Models\ComplexMembership;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\InvitationReceivedNotification;
+use App\Services\Dashboard\CapacityCheck;
 use App\Services\Units\TenureService;
 use App\Services\Units\UnitDeclarations;
 use App\Support\Phone;
@@ -40,6 +41,8 @@ class Membership
         private readonly TenureService $tenures,
         private readonly UnitDeclarations $declarations,
         private readonly MembershipLedger $ledger,
+        private readonly CapacityCheck $capacity,
+        private readonly PublicJoinLink $links,
     ) {}
 
     /**
@@ -65,6 +68,8 @@ class Membership
         if ($account && ComplexMembers::has($account, $complex->id, ComplexMembership::ROLES, withSuspended: true)) {
             throw $this->phoneError('این شماره از قبل عضوِ همین مجتمع است.', 'invitation.already_member');
         }
+
+        $this->guardInvitationSeat($complex, $role, $phone);
 
         if ($unit && $role === UserRole::Owner) {
             // زودتر از پذیرش هم گفته می‌شود؛ قاعده‌ی قطعی همان `open` در پذیرش است
@@ -154,6 +159,32 @@ class Membership
         }, attempts: 3);
     }
 
+    /**
+     * عضویتِ مستقیم با «لینک دعوت» (۱۶/۶) — بی تأییدِ مدیر، بی کدِ دوباره: حساب همین حالا با OTP یا رمز وارد شده است.
+     *
+     * ⚠️ کد **زیرِ قفلِ ردیفِ مجتمع** دوباره خوانده می‌شود: «لینکِ تازه» که هم‌زمان ثبت شود، لینکِ قبلی را همان لحظه می‌بندد.
+     */
+    public function joinByLink(User $user, string $code): Complex
+    {
+        return DB::transaction(function () use ($user, $code): Complex {
+            $complex = $this->links->resolve($code, PublicJoinLink::DIRECT);
+            $locked = $complex !== null ? Complex::lockForUpdate()->find($complex->id) : null;
+
+            if ($locked === null || ! hash_equals((string) $locked->invite_code, $code) || ! $locked->is_active) {
+                throw DomainException::invalid('این لینکِ دعوت معتبر نیست؛ شاید مدیر آن را عوض کرده است.', 'join_link.invalid');
+            }
+            if (ComplexMembers::has($user, $locked->id, ComplexMembership::ROLES, withSuspended: true)) {
+                throw DomainException::invalid('شما از قبل عضوِ همین مجتمع هستید.', 'account.already_member');
+            }
+
+            $this->join($user, $locked, UserRole::Owner, null, ComplexMembership::SOURCE_INVITE_LINK);
+            // خودش آمد: دعوت و درخواستِ بازش در همین مجتمع دیگر معنا ندارد
+            $this->closeOthers($user, 0, $locked->id);
+
+            return $locked;
+        }, attempts: 3);
+    }
+
     public function decline(ComplexInvitation $invitation, User $user): void
     {
         DB::transaction(function () use ($invitation, $user): void {
@@ -168,9 +199,10 @@ class Membership
     }
 
     /**
-     * تأییدِ درخواستِ پیوستن — F6: با نقش **و واحد**.
+     * تأییدِ درخواستِ پیوستن. از ۱۶/۶ بی واحد هم: عضو شماره‌ی واحد و نسبتش را خودش در «اطلاعات واحد» می‌نویسد
+     * (`UnitDeclarations`) و تا آن وقت داشبوردش قفل است. مدیر اگر واحد را بدهد، همان می‌ماند.
      */
-    public function approveRequest(ComplexInvitation $request, UserRole $role, Unit $unit): void
+    public function approveRequest(ComplexInvitation $request, UserRole $role, ?Unit $unit): void
     {
         DB::transaction(function () use ($request, $role, $unit): void {
             $fresh = ComplexInvitation::lockForUpdate()->find($request->id);
@@ -194,7 +226,7 @@ class Membership
             // تصمیمِ مدیر است، نه کارِ متقاضی: اگر در مجتمعِ دیگری کار می‌کند همان‌جا می‌ماند (۱۰/۵)
             $this->join($applicant, $complex, $role, $unit, ComplexMembership::SOURCE_JOIN_REQUEST, $fresh, activate: false);
 
-            $fresh->forceFill(['role' => $role, 'unit_id' => $unit->id])->save();
+            $fresh->forceFill(['role' => $role, 'unit_id' => $unit?->id])->save();
             $fresh->close(ComplexInvitation::ACCEPTED);
             $this->closeOthers($applicant, $fresh->id, $fresh->complex_id);
         }, attempts: 3);
@@ -259,10 +291,6 @@ class Membership
             throw DomainException::invalid('این نقش با دعوت داده نمی‌شود.', 'invitation.invalid_role');
         }
 
-        if (in_array($role, self::UNIT_ROLES, true) && $unit === null) {
-            throw DomainException::invalid('برای مالک و مستأجر انتخابِ واحد لازم است.', 'membership.unit_required');
-        }
-
         if ($role === UserRole::ComplexAdmin && $unit !== null) {
             throw DomainException::invalid('مدیر به واحد بسته نمی‌شود.', 'membership.unit_not_allowed');
         }
@@ -272,14 +300,44 @@ class Membership
         }
     }
 
+    /** آخرین جای خالی را دو نفرِ هم‌زمان نمی‌گیرند: شمارش زیرِ قفلِ ردیفِ مجتمع */
+    private function guardSeat(Complex $complex, UserRole $role): void
+    {
+        if (! in_array($role, self::UNIT_ROLES, true)) {
+            return;
+        }
+
+        Complex::withoutGlobalScopes()->lockForUpdate()->findOrFail($complex->id);
+        $left = $this->capacity->seatsLeft($complex);
+        if ($left !== null && $left <= 0) {
+            throw DomainException::conflict('ظرفیتِ اعضای این مجتمع تکمیل است (دو نفر برای هر واحد)؛ تا آزاد شدنِ جا عضوِ تازه‌ای اضافه نمی‌شود.', 'membership.capacity_full');
+        }
+    }
+
+    /** دعوت‌های زنده هم جا می‌گیرند؛ دعوتِ دوباره‌ی همان شماره یکی شمرده می‌شود چون قبلی باطل می‌شود */
+    private function guardInvitationSeat(Complex $complex, UserRole $role, string $phone): void
+    {
+        $left = in_array($role, self::UNIT_ROLES, true) ? $this->capacity->seatsLeft($complex) : null;
+        if ($left === null) {
+            return;
+        }
+
+        $waiting = ComplexInvitation::query()->where('complex_id', $complex->id)->invites()->live()
+            ->whereIn('role', self::UNIT_ROLES)->where('phone', '!=', $phone)->count();
+        if ($left - $waiting <= 0) {
+            throw DomainException::conflict('ظرفیتِ اعضا و دعوت‌های در انتظار تکمیل است (دو نفر برای هر واحد). کسی را حذف یا دعوتی را لغو کنید.', 'invitation.capacity_full');
+        }
+    }
+
     private function phoneError(string $message, string $code): DomainException
     {
         return DomainException::invalid($message, $code, ['phone' => [$message]]);
     }
 
-    private function join(User $user, Complex $complex, UserRole $role, ?Unit $unit, string $source, ComplexInvitation $via, bool $activate = true): void
+    private function join(User $user, Complex $complex, UserRole $role, ?Unit $unit, string $source, ?ComplexInvitation $via = null, bool $activate = true): void
     {
         $this->guardPlacement($complex, $role, $unit);
+        $this->guardSeat($complex, $role);
 
         // عضویت و زمینه‌ی فعالِ حساب با هم، از دفترِ عضویت (مرحلهٔ ۱۰ · فاز ۲)
         $this->ledger->start($user, $complex, $role, $source, $via, $activate);

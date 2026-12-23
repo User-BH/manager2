@@ -315,20 +315,6 @@
         ]
       }
     ],
-    "filters": {
-      "roleOptions": [
-        {
-          "label": "string",
-          "value": "string"
-        }
-      ],
-      "units": [
-        {
-          "id": "int",
-          "unit_number": "string"
-        }
-      ]
-    },
     "meta": {
       "currentPage": "int",
       "lastPage": "int",

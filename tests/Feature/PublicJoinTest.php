@@ -127,7 +127,7 @@ class PublicJoinTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         $this->postJson('/api/v1/join-link/preview', ['code' => $code])
-            ->assertOk()->assertExactJson(['complexName' => 'مجتمع QR']);
+            ->assertOk()->assertExactJson(['complexName' => 'مجتمع QR', 'mode' => 'request']);
 
         /*
          * 🔴 و برای حسابِ اولیه‌ای که همین حالا با QR ثبت‌نام کرده و وارد شده: پیش‌نمایش POST است و قفلِ
@@ -135,7 +135,7 @@ class PublicJoinTest extends TestCase
          * مجتمع را نمی‌دید.
          */
         $this->as($this->registrant())->postJson('/api/v1/join-link/preview', ['code' => $code])
-            ->assertOk()->assertExactJson(['complexName' => 'مجتمع QR']);
+            ->assertOk()->assertExactJson(['complexName' => 'مجتمع QR', 'mode' => 'request']);
     }
 
     public function test_a_wrong_malformed_case_changed_or_suspended_code_all_look_the_same(): void

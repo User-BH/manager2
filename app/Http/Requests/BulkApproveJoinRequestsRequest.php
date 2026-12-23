@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-/** تأییدِ گروهیِ درخواست‌های عضویت (۱۴/۵؛ سندِ مدیر ۸.۳) — هر مورد با نقش و واحدِ خودش؛ نتیجه‌ی هر مورد جدا. */
+/** تأییدِ گروهیِ درخواست‌های عضویت (۱۴/۵؛ سندِ مدیر ۸.۳) — نقش و واحد اختیاری (۱۶/۶)؛ نتیجه‌ی هر مورد جدا. */
 class BulkApproveJoinRequestsRequest extends BaseFormRequest
 {
     /** @return array<string, mixed> */
@@ -11,8 +11,8 @@ class BulkApproveJoinRequestsRequest extends BaseFormRequest
         return [
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.id' => ['required', 'integer', 'distinct'],
-            'items.*.role' => ['required', 'in:owner,tenant'],
-            'items.*.unit_id' => ['required', 'integer'],
+            'items.*.role' => ['sometimes', 'in:owner,tenant'],
+            'items.*.unit_id' => ['nullable', 'integer'],
         ];
     }
 

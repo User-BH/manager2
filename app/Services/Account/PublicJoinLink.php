@@ -18,6 +18,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class PublicJoinLink
 {
+    /** QR ِ عمومی: فقط درخواست می‌سازد و مدیر تأیید می‌کند */
+    public const REQUEST = 'join_code';
+
+    /** «لینک دعوت» (۱۶/۶): هر که بازش کند و وارد شود همان لحظه عضو است — برای گروهِ خودِ واحدها، نه تابلوی لابی */
+    public const DIRECT = 'invite_code';
+
     /** ۱۶ بایت تصادفی در base64url بی‌پرکننده */
     public const LENGTH = 22;
 
@@ -35,13 +41,13 @@ final class PublicJoinLink
      * ⚠️ زیرِ قفلِ ردیفِ مجتمع: دو کلیکِ هم‌زمانِ «QR ِ تازه» یک کد به جا می‌گذارند، نه دو کدی که
      * مدیر یکی‌اش را دیده و دیگری در پایگاه‌داده است.
      */
-    public function rotate(Complex $complex): string
+    public function rotate(Complex $complex, string $kind = self::REQUEST): string
     {
-        return DB::transaction(function () use ($complex): string {
+        return DB::transaction(function () use ($complex, $kind): string {
             $locked = Complex::lockForUpdate()->findOrFail($complex->id);
             $code = self::generate();
 
-            $locked->forceFill(['join_code' => $code, 'join_code_created_at' => now()])->save();
+            $locked->forceFill([$kind => $code, $kind.'_created_at' => now()])->save();
             $complex->setRawAttributes($locked->getAttributes(), true);
 
             return $code;
@@ -49,24 +55,24 @@ final class PublicJoinLink
     }
 
     /** کدِ فعلی را نگه می‌دارد؛ فقط اگر نیست می‌سازد — برای «نمایشِ QR» که نباید QR ِ چاپ‌شده را باطل کند. */
-    public function ensure(Complex $complex): string
+    public function ensure(Complex $complex, string $kind = self::REQUEST): string
     {
-        return DB::transaction(function () use ($complex): string {
+        return DB::transaction(function () use ($complex, $kind): string {
             $locked = Complex::lockForUpdate()->findOrFail($complex->id);
 
-            if ($locked->join_code === null) {
-                $locked->forceFill(['join_code' => self::generate(), 'join_code_created_at' => now()])->save();
+            if ($locked->getAttribute($kind) === null) {
+                $locked->forceFill([$kind => self::generate(), $kind.'_created_at' => now()])->save();
             }
             $complex->setRawAttributes($locked->getAttributes(), true);
 
-            return (string) $locked->join_code;
+            return (string) $locked->getAttribute($kind);
         }, attempts: 3);
     }
 
     /** خاموش‌کردنِ ورودِ عمومی؛ درخواست‌های در انتظار سرِ جایشان می‌مانند و مدیر هنوز تصمیم می‌گیرد. */
-    public function disable(Complex $complex): void
+    public function disable(Complex $complex, string $kind = self::REQUEST): void
     {
-        $complex->forceFill(['join_code' => null, 'join_code_created_at' => null])->save();
+        $complex->forceFill([$kind => null, $kind.'_created_at' => null])->save();
     }
 
     /**
@@ -74,19 +80,19 @@ final class PublicJoinLink
      *
      * مجتمعِ تعلیق‌شده عضوِ تازه نمی‌پذیرد: مدیرش هم تا رفعِ تعلیق به صندوقِ درخواست‌ها دسترسی ندارد.
      */
-    public function resolve(string $code): ?Complex
+    public function resolve(string $code, string $kind = self::REQUEST): ?Complex
     {
         if (! preg_match(self::PATTERN, $code)) {
             return null;
         }
 
         $complex = Complex::query()
-            ->where('join_code', $code)
+            ->where($kind, $code)
             ->where('is_active', true)
             ->first();
 
         // ⚠️ هم‌ترازیِ پیش‌فرضِ MySQL حروفِ بزرگ و کوچک را یکی می‌گیرد؛ base64url نه
-        return $complex !== null && hash_equals((string) $complex->join_code, $code) ? $complex : null;
+        return $complex !== null && hash_equals((string) $complex->getAttribute($kind), $code) ? $complex : null;
     }
 
     private static function generate(): string
