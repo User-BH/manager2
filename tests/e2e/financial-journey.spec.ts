@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
  * سفرِ مالی در مرورگرِ واقعی — از ورود تا تاریخچهٔ پرداخت (S4-30).
  *
  * ─── 🔴 شکافی که ممیزیِ تجمیعی ثبت کرد ─────────────────────────────────────
- * منطقِ مالی در PHPUnit عمیق سنجیده می‌شود: `BillingFlowTest`،
+ * منطقِ مالی در PHPUnit عمیق سنجیده می‌شود: `BillIssueTest`،
  * `GatewayCallbackTest`، `AdversarialFinanceTest`، `RefundLedgerTest`.
  *
  * ⚠️ ولی **هیچ تستی کلِ مسیر را در یک مرورگر طی نمی‌کرد**. یعنی چسبِ بینِ
@@ -37,13 +37,13 @@ import { expect, test } from '@playwright/test'
  * همان چیزی که در `S4-27` دربارهٔ وابستگی به حالتِ محیط ثبت شد، این‌بار
  * ساختهٔ خودم.
  *
- * `DemoSeeder` شش مالک می‌سازد و هرکدام دو قبضِ پرداخت‌نشده دارند، پس هر
- * موتور سهمِ جدای خودش را دارد.
+ * هر موتور ساکنِ خودش را دارد که دستِ کم سه قبضِ پرداخت‌نشده‌ی خودش را دارد (۱۶/۸: قبض فقط مالِ پرداخت‌کننده‌ی
+ * انتخاب‌شده است؛ در واحدِ مستأجردار، مستأجر).
  */
 const OWNERS: Record<string, string> = {
-  chromium: '09121111102',
+  chromium: '09122222202',
   firefox: '09121111103',
-  webkit: '09121111104',
+  webkit: '09122222204',
 }
 
 function ownerFor(project: string): { phone: string; password: string } {
@@ -171,7 +171,10 @@ test.describe('سفرِ مالی', () => {
      * `test.skip` رد می‌شد. 🔴 یعنی تستی که هرگز اجرا نمی‌شد ولی قرمز هم
      * نبود — همان سبزِ پوچی که این پروژه مدام شکارش می‌کند.
      */
-    const payLink = page.getByRole('link', { name: /پرداخت/ }).first()
+    const payLink = page
+      .getByRole('main')
+      .getByRole('link', { name: /پرداخت یا ارسال رسید/ })
+      .first()
 
     await expect(
       payLink,
@@ -291,7 +294,7 @@ test.describe('سفرِ مالی', () => {
     })
     expect(
       unpaid,
-      'قبضی با سهمِ پرداخت‌نشده‌ی همین مالک نماند؛ DemoSeeder دو قبض برای هر مالک می‌سازد.',
+      'قبضی با سهمِ پرداخت‌نشده‌ی همین مالک نماند؛ DemoSeeder برای هر واحد چند قبض می‌سازد.',
     ).not.toBeNull()
 
     await page.goto(`/pay/${unpaid}`)

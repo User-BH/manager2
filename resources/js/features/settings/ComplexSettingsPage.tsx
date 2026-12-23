@@ -18,11 +18,6 @@ const settingsSchema = z.object({
   address: z.string().max(255, 'آدرس طولانی است').optional(),
   phone: z.string().max(20, 'شماره طولانی است').optional(),
   currency: z.string().min(1),
-  charge_due_day: z.coerce
-    .number({ message: 'روز سررسید را وارد کنید' })
-    .int()
-    .min(1, 'بین ۱ تا ۳۱')
-    .max(31, 'بین ۱ تا ۳۱'),
   payment_gateway: z.string().min(1),
   // کارتِ مقصدِ کارت‌به‌کارت؛ پیش از تأییدِ تسهیم تنها راهِ پرداختِ ساکنان
   card_number: z
@@ -33,17 +28,6 @@ const settingsSchema = z.object({
   card_holder: z.string().max(100, 'نام طولانی است').optional(),
   card_bank: z.string().max(60, 'نام بانک طولانی است').optional(),
   messenger_enabled: z.boolean().optional(),
-  good_payer_enabled: z.boolean().optional(),
-  penalty_enabled: z.boolean().optional(),
-  penalty_type: z.string().min(1),
-  penalty_value: z.coerce
-    .number({ message: 'مقدار جریمه را وارد کنید' })
-    .min(0, 'نمی‌تواند منفی باشد'),
-  penalty_grace_days: z.coerce
-    .number({ message: 'روزهای مهلت را وارد کنید' })
-    .int()
-    .min(0)
-    .max(60, 'حداکثر ۶۰ روز'),
 })
 
 type SettingsInput = z.input<typeof settingsSchema>
@@ -56,7 +40,7 @@ interface Option {
 
 interface SettingsResponse {
   settings: SettingsValues
-  options: { currencies: Option[]; gateways: Option[]; penaltyTypes: Option[] }
+  options: { currencies: Option[]; gateways: Option[] }
   /** آیا این سرور اجازه‌ی درگاه آزمایشی می‌دهد؟ (روی production خیر) */
   sandboxAllowed: boolean
   /** آیا همین حالا روی درگاه آزمایشی است؟ */
@@ -134,7 +118,7 @@ export function ComplexSettingsPage() {
             تنظیمات مجتمع
           </h1>
           <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-            مشخصات، دریافتِ پرداخت و قواعد جریمه دیرکرد
+            مشخصات و دریافتِ پرداخت
           </p>
         </header>
 
@@ -182,12 +166,6 @@ export function ComplexSettingsPage() {
               error={errors.currency?.message}
               {...register('currency')}
             />
-            <TextField
-              label="روز سررسید شارژ (روز ماه)"
-              type="number"
-              error={errors.charge_due_day?.message}
-              {...register('charge_due_day')}
-            />
           </div>
         </Card>
 
@@ -225,40 +203,9 @@ export function ComplexSettingsPage() {
           </div>
         </Card>
 
-        <Card title="جریمه دیرکرد" delay={0.1}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <SelectField
-              label="نوع جریمه"
-              options={data.options.penaltyTypes}
-              error={errors.penalty_type?.message}
-              {...register('penalty_type')}
-            />
-            <TextField
-              label="مقدار"
-              type="number"
-              step="0.01"
-              error={errors.penalty_value?.message}
-              {...register('penalty_value')}
-            />
-            <TextField
-              label="روزهای مهلت"
-              type="number"
-              error={errors.penalty_grace_days?.message}
-              {...register('penalty_grace_days')}
-            />
-          </div>
-          <div className="mt-4">
-            <CheckField label="اعمال جریمه دیرکرد فعال باشد" {...register('penalty_enabled')} />
-          </div>
-        </Card>
-
         <Card title="امکانات" delay={0.15}>
           <div className="flex flex-col gap-3">
             <CheckField label="پیام‌رسان داخلی فعال باشد" {...register('messenger_enabled')} />
-            <CheckField
-              label="نمایش ساکنین خوش‌حساب فعال باشد"
-              {...register('good_payer_enabled')}
-            />
           </div>
         </Card>
 

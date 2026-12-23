@@ -55,6 +55,12 @@ return [
     'email' => 'قالب :attribute معتبر نیست.',
     'exists' => ':attribute انتخاب‌شده معتبر نیست.',
     'file' => ':attribute باید یک فایل باشد.',
+    'gt' => [
+        'numeric' => ':attribute باید بزرگ‌تر از :value باشد.',
+        'string' => ':attribute باید بیش از :value نویسه باشد.',
+        'array' => ':attribute باید بیش از :value مورد داشته باشد.',
+        'file' => ':attribute باید بزرگ‌تر از :value کیلوبایت باشد.',
+    ],
     'image' => ':attribute باید یک تصویر باشد.',
     'in' => ':attribute انتخاب‌شده معتبر نیست.',
     'integer' => ':attribute باید عدد صحیح باشد.',

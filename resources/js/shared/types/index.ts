@@ -202,7 +202,6 @@ export interface DashboardStats {
   trend: { label: string; income: number; expense: number }[]
   statusCounts: Partial<Record<BillStatus, number>>
   debtors: { id: number; label: string; floor: number; balance: number }[]
-  goodPayers: { id: number; label: string; onTime: number }[]
 }
 
 /* --- جستجوی سراسری --- */

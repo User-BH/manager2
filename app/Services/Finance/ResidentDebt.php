@@ -13,7 +13,7 @@ use App\Models\User;
  * دوره‌های ساکنِ قبلی — ولی فهرستِ قبض‌ها و آمارِ پروفایل فقط دوره‌های خودِ ساکن را (مرحلهٔ ۹ · فاز ۶، F4). مستأجرِ
  * تازه «بدهی: ۴۰۰ هزار» می‌دید بی هیچ قبضی؛ و ساکنِ رفته در پروفایلش بدهیِ ساکنِ بعدی را.
  *
- * بدهیِ ساکن = `Σ (total_amount − paid_amount)` ِ قبض‌هایی که `Bill::visibleToResident` به او نشان می‌دهد. بدهیِ
+ * بدهیِ ساکن = `Σ (total_amount − paid_amount)` ِ قبض‌هایی که پرداختشان با اوست (`Bill::billedTo`). بدهیِ
  * **واحد** (نمای مدیر) همان `units.balance` است و جداست.
  */
 final class ResidentDebt
@@ -27,7 +27,7 @@ final class ResidentDebt
     {
         // `Bill::query()` با مرزِ مجتمعِ فعال — همان پرسشی که فهرستِ «قبض‌های من» می‌پرسد
         return Bill::query()
-            ->visibleToResident($user, $includePast)
+            ->billedTo($user, $includePast)
             ->groupBy('unit_id')
             ->selectRaw('unit_id, COALESCE(SUM(total_amount - paid_amount), 0) as debt')
             ->pluck('debt', 'unit_id')

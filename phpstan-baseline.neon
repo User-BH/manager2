@@ -3,12 +3,6 @@ parameters:
 		-
 			message: '#^Cannot access property \$value on string\.$#'
 			identifier: property.nonObject
-			count: 2
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot call method label\(\) on string\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: app/Http/Controllers/Api/FinanceController.php
 
@@ -65,30 +59,6 @@ parameters:
 			identifier: method.nonObject
 			count: 2
 			path: app/Http/Resources/AdvertisementResource.php
-
-		-
-			message: '#^Cannot access property \$value on string\.$#'
-			identifier: property.nonObject
-			count: 2
-			path: app/Http/Resources/ChargeRuleResource.php
-
-		-
-			message: '#^Cannot call method isPoolBased\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Http/Resources/ChargeRuleResource.php
-
-		-
-			message: '#^Cannot call method label\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Http/Resources/ChargeRuleResource.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\ExpenseCategory\:\:Owner will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Http/Resources/ChargeRuleResource.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -149,36 +119,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Providers/AppServiceProvider.php
-
-		-
-			message: '#^Parameter \$category of class App\\Services\\Charge\\ChargeComponent constructor expects App\\Enums\\ExpenseCategory, string given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Services/Charge/ChargeComponent.php
-
-		-
-			message: '#^Parameter \$targetUnitIds of class App\\Services\\Charge\\ChargeComponent constructor expects array\|null, string\|null given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Services/Charge/ChargeComponent.php
-
-		-
-			message: '#^Parameter \$type of class App\\Services\\Charge\\ChargeComponent constructor expects App\\Enums\\ChargeRuleType, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Charge/ChargeComponent.php
-
-		-
-			message: '#^Parameter \$type of class App\\Services\\Charge\\ChargeComponent constructor expects App\\Enums\\ChargeRuleType, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Charge/ChargeComponent.php
-
-		-
-			message: '#^Cannot call method lte\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Services/ReportService.php
 
 		-
 			message: '#^Parameter \#2 \$replace of function str_replace expects array\<string\>\|string, array\<int, int\> given\.$#'

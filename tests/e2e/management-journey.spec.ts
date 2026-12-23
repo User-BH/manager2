@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { pickDate } from './accounts'
 import { completePersonalInfo } from './personal-info'
 
 /**
@@ -99,26 +100,6 @@ async function signedInPhone(page: Page): Promise<string | undefined> {
     async () =>
       (await (await fetch('/api/me', { credentials: 'include' })).json())?.user?.phone as
         string | undefined,
-  )
-}
-
-async function postFromPage(page: Page, path: string, body: unknown): Promise<number> {
-  return page.evaluate(
-    async ({ path, body }) => {
-      const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ?? '')
-      const res = await fetch(path, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-XSRF-TOKEN': xsrf,
-        },
-        body: JSON.stringify(body),
-      })
-      return res.status
-    },
-    { path, body },
   )
 }
 
@@ -299,25 +280,18 @@ test.describe('سفرِ مدیریت', () => {
 
     await expect(page.getByRole('cell', { name: /^101/ }).first()).toBeVisible()
 
-    // ── پیش‌شرط: یک قانونِ شارژِ ثابت ──
-    expect(
-      await postFromPage(page, '/api/v1/charge-rules', {
-        name: 'شارژِ ثابتِ سرتاسری',
-        type: 'fixed',
-        category: 'owner',
-        amount: 250000,
-      }),
-    ).toBeLessThan(300)
-
-    // ── صدورِ قبض در رابط ──
+    // ── صدورِ قبض در رابط (۱۶/۸): مبلغِ کل، مهلت و تقسیم ──
     await page.goto('/bills')
-    await page.getByRole('button', { name: /صدور قبوض دوره/ }).click()
-    await page.getByRole('button', { name: 'صدور کن' }).click()
+    await page.getByRole('link', { name: 'صدور قبض' }).first().click()
+    await page.getByLabel(/مبلغ کل/).fill('250000')
+    await pickDate(page, 'مهلت پرداخت')
+    await page.getByRole('button', { name: 'صدور قبض' }).click()
 
     await expect(page.getByText(/صادر شد/).first()).toBeVisible()
+    await expect(page).toHaveURL(/\/bills$/)
     await expect(
       page.getByText(/۲۵۰[,٬]۰۰۰/).first(),
-      'قبضِ واحدِ تازه با مبلغِ قانون دیده نشد.',
+      'قبضِ واحدِ تازه با همان مبلغ دیده نشد.',
     ).toBeVisible()
 
     // ── دعوتِ مستقیم برای همین واحد، برای گامِ بعد (فقط Chromium؛ آن‌جا توضیح داده شده) ──

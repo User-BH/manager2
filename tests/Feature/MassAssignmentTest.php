@@ -431,6 +431,9 @@ class MassAssignmentTest extends TestCase
         // تأییدِ درخواستِ پیوستن: نقش به owner/tenant محدود (F6)
         'ApproveJoinRequestRequest.php' => ['role'],
 
+        // ۱۶/۸: مبلغِ کلِ قبضی که خودِ مدیر صادر می‌کند؛ سهمِ هر واحد را سرور می‌سازد
+        'SaveBillBatchRequest.php' => ['total_amount'],
+
         // ── فقط ادمینِ کل: انتخابِ مجتمعِ هدف ──
         'GrantPlanRequest.php' => ['complex_id'],
         // صفِ تیکتِ سوپر ادمین (۱۴/۴): فقط فیلترِ «تیکت‌های این کاربر»، نه نوشتن

@@ -3,7 +3,14 @@
     "csrfToken": "string",
     "user": {
       "accountState": "string",
+      "assistant": "bool",
+      "avatarUrl": "null",
       "canWrite": "bool",
+      "completion": {
+        "complexMissing": "array:empty",
+        "missing": "array:empty",
+        "unitId": "null"
+      },
       "complex": {
         "id": "int",
         "name": "string",
@@ -13,20 +20,80 @@
         "typeLabel": "string",
         "unitLabel": "string"
       },
-      "firstName": "null",
+      "dashboard": "string",
+      "demoData": "bool",
+      "emailLogin": "bool",
+      "entitlements": ["string"],
+      "firstName": "string",
       "id": "int",
       "isAdmin": "bool",
+      "isPrimaryManager": "bool",
       "isSuperAdmin": "bool",
-      "lastName": "null",
+      "lastName": "string",
+      "lock": "null",
+      "managerPermissions": ["string"],
+      "memberships": [
+        {
+          "complexId": "int",
+          "complexName": "string",
+          "complexTypeLabel": "string",
+          "current": "bool",
+          "role": "string",
+          "roleLabel": "string",
+          "status": "string"
+        }
+      ],
+      "menu": {
+        "kind": "string",
+        "sections": [
+          {
+            "items": [
+              {
+                "feature": "null",
+                "key": "string",
+                "label": "string",
+                "path": "string",
+                "requiredTier": "null",
+                "state": "string"
+              }
+            ],
+            "key": "string",
+            "title": "string"
+          }
+        ]
+      },
       "name": "string",
       "needsName": "bool",
       "pendingInvitations": "int",
-      "phone": "null",
+      "phone": "string",
       "role": "string",
-      "roleLabel": "string"
+      "roleLabel": "string",
+      "themes": {
+        "assistant": {
+          "accent": "string",
+          "background": "string"
+        },
+        "calendar": {
+          "accent": "string",
+          "background": "string"
+        },
+        "dashboard": {
+          "accent": "string",
+          "background": "string"
+        },
+        "messenger": {
+          "accent": "string",
+          "background": "string"
+        }
+      },
+      "twoFactorSetupRequired": "bool",
+      "unreadInvitations": "int",
+      "usesPassword": "bool"
     }
   },
   "/api/v1/dashboard": {
+    "complexInformationCompleted": "bool",
+    "complexInformationMissing": "array:empty",
     "currency": "string",
     "debtors": [
       {
@@ -42,14 +109,18 @@
       {
         "allowChange": "bool",
         "blockReason": "string",
+        "canClose": "bool",
         "castWeight": "int",
         "closesAt": "string",
+        "eligible": "bool",
         "eligibleWeight": "int",
         "id": "int",
         "isClosed": "bool",
         "isTie": "bool",
         "leaderId": "null",
+        "maxSelections": "int",
         "myOptionId": "null",
+        "myOptionIds": "array:empty",
         "options": [
           {
             "id": "int",
@@ -79,7 +150,8 @@
       "paid": "int",
       "partial": "int",
       "pending": "int",
-      "unpaid": "int"
+      "unpaid": "int",
+      "void": "int"
     },
     "totalDebt": "int",
     "trend": [
@@ -89,7 +161,8 @@
         "label": "string"
       }
     ],
-    "type": "string"
+    "type": "string",
+    "widgets": ["string"]
   },
   "/api/v1/units": {
     "data": [
@@ -127,53 +200,117 @@
       "total": "int"
     }
   },
-  "/api/v1/bills": {
-    "collected": "int",
-    "count": "int",
+  "/api/v1/bill-batches": {
     "currency": "string",
-    "data": [
+    "items": [
       {
-        "dueDate": "null",
+        "collected": "int",
+        "dueDate": "string",
         "id": "int",
-        "ownerAmount": "int",
-        "paidAmount": "int",
-        "penaltyAmount": "int",
-        "status": "string",
-        "statusLabel": "string",
-        "tenantAmount": "int",
+        "isOverdue": "bool",
+        "isVoid": "bool",
+        "issuedAt": "string",
+        "name": "string",
+        "paidCount": "int",
+        "payerLabel": "string",
+        "periodLabel": "string",
         "totalAmount": "int",
-        "unitLabel": "string"
+        "typeLabel": "string",
+        "unitsCount": "int",
+        "unpaidCount": "int",
+        "waitingCount": "int"
       }
     ],
+    "meta": {
+      "currentPage": "int",
+      "lastPage": "int",
+      "total": "int"
+    },
     "period": "string",
-    "periodLabel": "string",
-    "periods": [
+    "periodLabel": "string"
+  },
+  "/api/v1/reports/bills": {
+    "bills": [
       {
         "label": "string",
-        "value": "string"
+        "paid": "int",
+        "total": "int"
       }
     ],
-    "total": "int",
-    "truncated": "bool"
-  },
-  "/api/v1/my-bills": {
     "currency": "string",
-    "data": [
+    "months": [
       {
-        "dueDate": "null",
+        "label": "string",
+        "paid": "int",
+        "total": "int"
+      }
+    ],
+    "rangeLabel": "string",
+    "rows": [
+      {
+        "base": "int",
         "id": "int",
-        "ownerAmount": "int",
-        "paidAmount": "int",
-        "payPath": "string",
-        "pdfUrl": "string",
-        "penaltyAmount": "int",
+        "method": "null",
+        "name": "string",
+        "paid": "int",
+        "paidAt": "null",
+        "payer": "string",
+        "penalty": "int",
         "period": "string",
-        "periodLabel": "string",
         "remaining": "int",
         "status": "string",
+        "total": "int",
+        "unit": "string"
+      }
+    ],
+    "statuses": [
+      {
+        "amount": "int",
+        "count": "int",
+        "key": "string",
+        "label": "string"
+      }
+    ],
+    "title": "string",
+    "totals": {
+      "billed": "int",
+      "count": "int",
+      "paid": "int",
+      "penalty": "int",
+      "remaining": "int"
+    },
+    "truncated": "bool",
+    "units": [
+      {
+        "label": "string",
+        "paid": "int",
+        "total": "int"
+      }
+    ]
+  },
+  "/api/v1/payments/history": {
+    "currency": "string",
+    "items": [
+      {
+        "amount": "int",
+        "batchId": "int",
+        "billId": "int",
+        "billName": "string",
+        "billNames": ["string"],
+        "billPeriod": "string",
+        "createdAt": "string",
+        "description": "null",
+        "hasReceipt": "bool",
+        "id": "int",
+        "method": "string",
+        "methodLabel": "string",
+        "paidAt": "string",
+        "payerName": "string",
+        "pdfUrl": "string",
+        "receiptUrl": "null",
+        "status": "string",
         "statusLabel": "string",
-        "tenantAmount": "int",
-        "totalAmount": "int",
+        "trackingCode": "null",
         "unitLabel": "string"
       }
     ],
@@ -182,6 +319,42 @@
       "lastPage": "int",
       "total": "int"
     },
+    "periodLabel": "string",
+    "totalAmount": "int"
+  },
+  "/api/v1/my-bills": {
+    "currency": "string",
+    "data": [
+      {
+        "description": "null",
+        "dueDate": "string",
+        "id": "int",
+        "isOverdue": "bool",
+        "issuedAt": "string",
+        "name": "string",
+        "ownerAmount": "int",
+        "paidAmount": "int",
+        "payPath": "string",
+        "pdfUrl": "string",
+        "penaltyAmount": "int",
+        "period": "string",
+        "periodLabel": "string",
+        "receiptWaiting": "bool",
+        "remaining": "int",
+        "status": "string",
+        "statusLabel": "string",
+        "tenantAmount": "int",
+        "totalAmount": "int",
+        "typeLabel": "string",
+        "unitLabel": "string"
+      }
+    ],
+    "meta": {
+      "currentPage": "int",
+      "lastPage": "int",
+      "total": "int"
+    },
+    "onlineEnabled": "bool",
     "refundsOwed": [
       {
         "amount": "int",
@@ -197,6 +370,9 @@
     "pending": [
       {
         "amount": "int",
+        "batchId": "int",
+        "billId": "int",
+        "billName": "string",
         "billPeriod": "string",
         "createdAt": "string",
         "description": "null",
@@ -216,6 +392,9 @@
     "recent": [
       {
         "amount": "int",
+        "batchId": "int",
+        "billId": "int",
+        "billName": "string",
         "billPeriod": "string",
         "createdAt": "string",
         "description": "null",
@@ -241,6 +420,12 @@
     ],
     "currency": "string",
     "expenseTotal": "int",
+    "expenseTypes": [
+      {
+        "label": "string",
+        "value": "string"
+      }
+    ],
     "expenses": [
       {
         "amount": "int",
@@ -248,21 +433,26 @@
         "categoryLabel": "string",
         "description": "null",
         "id": "int",
-        "isDistributed": "bool",
         "spendDate": "string",
-        "splitLabel": "null",
-        "splitMethod": "null",
-        "title": "string"
+        "title": "string",
+        "typeLabel": "string"
       }
     ],
     "incomeTotal": "int",
+    "incomeTypes": [
+      {
+        "label": "string",
+        "value": "string"
+      }
+    ],
     "incomes": [
       {
         "amount": "int",
         "id": "int",
         "receivedDate": "string",
         "source": "string",
-        "title": "string"
+        "title": "string",
+        "typeLabel": "string"
       }
     ],
     "period": "string",
@@ -273,7 +463,11 @@
         "value": "string"
       }
     ],
-    "splitMethods": [
+    "visibility": {
+      "expenses": "string",
+      "incomes": "string"
+    },
+    "visibilityLevels": [
       {
         "label": "string",
         "value": "string"
@@ -293,20 +487,29 @@
         "title": "string"
       }
     ],
-    "unreadCount": "int"
+    "unreadCount": "int",
+    "unreadInvitations": "int"
   },
   "/api/v1/residents": {
+    "commercial": "bool",
     "data": [
       {
+        "avatarUrl": "null",
+        "businessName": "string",
+        "businessType": "string",
         "canMessage": "bool",
         "email": "string",
         "id": "int",
         "isActive": "bool",
         "name": "string",
-        "nationalId": "null",
-        "phone": "null",
+        "nationalId": "string",
+        "phone": "string",
         "role": "string",
         "roleLabel": "string",
+        "unit": {
+          "linked": "bool",
+          "number": "string"
+        },
         "units": [
           {
             "id": "int",
@@ -332,15 +535,22 @@
     "canManage": "bool",
     "data": [
       {
+        "attachmentName": "null",
+        "attachmentUrl": "null",
         "audience": "string",
         "audienceLabel": "string",
         "body": "string",
+        "editedAt": "null",
+        "expiresOn": "null",
+        "expiresOnLabel": "null",
         "id": "int",
         "isActive": "bool",
+        "isExpired": "bool",
         "isPinned": "bool",
         "isRead": "bool",
         "publishedAt": "string",
-        "title": "string"
+        "title": "string",
+        "unitIds": "array:empty"
       }
     ],
     "meta": {
@@ -360,12 +570,16 @@
         "attachment": "null",
         "audience": "string",
         "audienceLabel": "string",
+        "authorAvatarUrl": "null",
         "authorName": "string",
         "body": "string",
         "canDelete": "bool",
         "canEdit": "bool",
+        "canForward": "bool",
+        "canPin": "bool",
         "clientId": "null",
         "conversationId": "null",
+        "forwardedFrom": "null",
         "id": "int",
         "isDeleted": "bool",
         "isEdited": "bool",
@@ -374,14 +588,18 @@
         "poll": {
           "allowChange": "bool",
           "blockReason": "string",
+          "canClose": "bool",
           "castWeight": "int",
           "closesAt": "string",
+          "eligible": "bool",
           "eligibleWeight": "int",
           "id": "int",
           "isClosed": "bool",
           "isTie": "bool",
           "leaderId": "null",
+          "maxSelections": "int",
           "myOptionId": "null",
+          "myOptionIds": "array:empty",
           "options": [
             {
               "id": "int",
@@ -405,13 +623,14 @@
         },
         "reactions": "array:empty",
         "readCount": "int",
+        "removedByModeration": "bool",
         "replyTo": "null",
         "sentAt": "string",
         "status": "string",
         "unitLabel": "null"
       }
     ],
-    "reason": "string",
+    "reason": "null",
     "units": [
       {
         "id": "int",
@@ -422,6 +641,11 @@
   },
   "/api/v1/settings": {
     "gatewayBlockedByPlan": "bool",
+    "onlineBills": {
+      "blocker": "string",
+      "enabled": "bool",
+      "sandbox": "bool"
+    },
     "options": {
       "currencies": [
         {
@@ -434,38 +658,29 @@
           "label": "string",
           "value": "string"
         }
-      ],
-      "penaltyTypes": [
-        {
-          "label": "string",
-          "value": "string"
-        }
       ]
     },
     "sandboxActive": "bool",
     "sandboxAllowed": "bool",
     "settings": {
-      "address": "null",
-      "charge_due_day": "int",
+      "address": "string",
+      "card_bank": "string",
+      "card_holder": "string",
+      "card_number": "string",
       "currency": "string",
-      "good_payer_enabled": "bool",
       "gw_password_set": "bool",
       "gw_terminal_id": "string",
       "gw_username": "string",
       "messenger_enabled": "bool",
       "name": "string",
       "payment_gateway": "string",
-      "penalty_enabled": "bool",
-      "penalty_grace_days": "int",
-      "penalty_type": "string",
-      "penalty_value": "int",
       "phone": "null"
     }
   },
   "/api/v1/profile": {
     "complexes": [
       {
-        "address": "null",
+        "address": "string",
         "id": "int",
         "isActive": "bool",
         "isCurrent": "bool",
@@ -480,16 +695,17 @@
         "id": "int",
         "isActive": "bool",
         "name": "string",
-        "phone": "null",
+        "phone": "string",
         "relationLabel": "string",
         "roleLabel": "string"
       }
     ],
     "profile": {
       "address": "null",
+      "avatarUrl": "null",
       "bio": "null",
-      "birthDate": "null",
-      "birthDateLabel": "null",
+      "birthDate": "string",
+      "birthDateLabel": "string",
       "canMessage": "bool",
       "complex": {
         "id": "int",
@@ -498,17 +714,19 @@
         "typeLabel": "string"
       },
       "email": "string",
+      "emailLogin": "bool",
       "emergencyPhone": "null",
-      "firstName": "null",
+      "firstName": "string",
       "id": "int",
       "isActive": "bool",
       "isAdmin": "bool",
       "joinedAt": "string",
-      "lastName": "null",
+      "lastName": "string",
       "name": "string",
-      "nationalId": "null",
+      "nationalId": "string",
       "needsName": "bool",
-      "phone": "null",
+      "personalMissing": "array:empty",
+      "phone": "string",
       "role": "string",
       "roleLabel": "string"
     },
@@ -536,36 +754,71 @@
     ]
   },
   "/api/v1/subscription": {
+    "account": "string",
     "bankInfo": {
       "bank_name": "string",
       "card": "string",
       "holder": "string",
       "iban": "string"
     },
+    "baseFeatures": ["string"],
+    "catalog": {
+      "residential": [
+        {
+          "badge": "null",
+          "capabilities": ["string"],
+          "complexType": "string",
+          "description": "string",
+          "features": ["string"],
+          "includesEverything": "bool",
+          "isCurrent": "bool",
+          "name": "string",
+          "prices": [
+            {
+              "months": "int",
+              "price": "int",
+              "priceLabel": "string"
+            }
+          ],
+          "slug": "string",
+          "tagline": "string",
+          "tier": "string",
+          "tierLabel": "string",
+          "upcoming": ["string"]
+        }
+      ]
+    },
     "checkoutAction": "string",
     "checkoutEnabled": "bool",
     "complexName": "string",
+    "complexType": "string",
+    "complexTypeLabel": "string",
     "current": {
       "amount": "int",
       "amountLabel": "string",
       "buyerName": "string",
       "createdAt": "string",
       "daysLeft": "int",
+      "daysLeftTotal": "int",
       "endsAt": "string",
       "hasReceipt": "bool",
       "id": "int",
       "method": "string",
       "methodLabel": "string",
+      "months": "int",
+      "paidUntil": "string",
       "plan": "string",
       "planLabel": "string",
       "reviewNote": "null",
       "startsAt": "string",
       "status": "string",
       "statusLabel": "string",
+      "tierLabel": "null",
       "trackingCode": "null"
     },
     "currentPlan": "string",
     "currentPlanLabel": "string",
+    "durations": ["int"],
     "freeFeatures": ["string"],
     "history": [
       {
@@ -588,7 +841,20 @@
         "trackingCode": "null"
       }
     ],
-    "newComplexPlans": "null",
+    "newComplexPlans": {
+      "commercial": "array:empty",
+      "residential": [
+        {
+          "features": ["string"],
+          "label": "string",
+          "months": "int",
+          "price": "int",
+          "priceLabel": "string",
+          "savingPercent": "int",
+          "value": "string"
+        }
+      ]
+    },
     "plans": [
       {
         "features": ["string"],
@@ -600,70 +866,12 @@
         "value": "string"
       }
     ],
+    "renewal": "null",
     "supportPhone": "string",
     "usage": {
       "unitLimit": "null",
       "units": "int"
     }
-  },
-  "/api/v1/charge-rules": {
-    "categories": [
-      {
-        "label": "string",
-        "value": "string"
-      }
-    ],
-    "data": [
-      {
-        "category": "string",
-        "categoryLabel": "string",
-        "config": {
-          "amount": "int"
-        },
-        "id": "int",
-        "isActive": "bool",
-        "isPoolBased": "bool",
-        "name": "string",
-        "poolAmount": "null",
-        "type": "string",
-        "typeLabel": "string"
-      }
-    ],
-    "types": [
-      {
-        "fields": ["string"],
-        "isPoolBased": "bool",
-        "label": "string",
-        "value": "string"
-      }
-    ]
-  },
-  "/api/v1/discounts": {
-    "currency": "string",
-    "data": [
-      {
-        "amount": "int",
-        "id": "int",
-        "reason": "string",
-        "unitId": "int",
-        "unitLabel": "string"
-      }
-    ],
-    "period": "string",
-    "periodLabel": "string",
-    "periods": [
-      {
-        "label": "string",
-        "value": "string"
-      }
-    ],
-    "total": "int",
-    "units": [
-      {
-        "label": "string",
-        "value": "int"
-      }
-    ]
   },
   "/api/v1/managers": {
     "canManage": "bool",
@@ -681,7 +889,7 @@
             "label": "string"
           }
         ],
-        "phone": "null",
+        "phone": "string",
         "roleLabel": "string"
       }
     ]

@@ -247,9 +247,8 @@ class OperationalHardeningTest extends TestCase
     public function test_changing_the_payment_gateway_is_recorded(): void
     {
         $this->actingAs($this->admin)->putJson('/api/settings', [
-            'name' => $this->complex->name, 'currency' => 'toman', 'charge_due_day' => 10,
-            'payment_gateway' => 'fake', 'penalty_type' => 'fixed',
-            'penalty_value' => 0, 'penalty_grace_days' => 0,
+            'name' => $this->complex->name, 'currency' => 'toman',
+            'payment_gateway' => 'fake',
         ])->assertOk();
 
         $log = AuditLog::where('action', 'settings.gateway_changed')->latest('id')->first();
@@ -263,9 +262,8 @@ class OperationalHardeningTest extends TestCase
     {
         // وگرنه لاگ با ذخیره‌های بی‌اثر پر می‌شود و خواندنش سخت می‌گردد
         $this->actingAs($this->admin)->putJson('/api/settings', [
-            'name' => 'نام تازه', 'currency' => 'toman', 'charge_due_day' => 10,
-            'payment_gateway' => 'none', 'penalty_type' => 'fixed',
-            'penalty_value' => 0, 'penalty_grace_days' => 0,
+            'name' => 'نام تازه', 'currency' => 'toman',
+            'payment_gateway' => 'none',
         ])->assertOk();
 
         $this->assertDatabaseMissing('audit_logs', ['action' => 'settings.gateway_changed']);

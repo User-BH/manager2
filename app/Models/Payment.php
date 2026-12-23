@@ -12,6 +12,7 @@ use App\Support\PrivateFiles;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property PaymentStatus $status
  * @property PaymentMethod|null $method
  * @property string|null $receipt_path
+ * @property int|null $bill_id
+ * @property list<int>|null $target_bill_ids قبض‌های یک پرداختِ اینترنتیِ چندقبضی (۱۶/۸)؛ پرداختِ تک‌قبض فقط `bill_id` دارد
  */
 class Payment extends Model implements GatewayOrder
 {
@@ -35,7 +38,7 @@ class Payment extends Model implements GatewayOrder
     use HasFactory;
 
     protected $fillable = [
-        'complex_id', 'unit_id', 'bill_id', 'user_id', 'amount', 'method',
+        'complex_id', 'unit_id', 'bill_id', 'target_bill_ids', 'user_id', 'amount', 'method',
         'status', 'period', 'gateway', 'ref_id', 'tracking_code', 'paid_at',
         'receipt_path', 'receipt_original_name', 'receipt_paid_on',
         'reviewed_by', 'reviewed_at', 'review_note', 'description',
@@ -50,6 +53,7 @@ class Payment extends Model implements GatewayOrder
             'paid_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'receipt_paid_on' => 'date',
+            'target_bill_ids' => 'array',
         ];
     }
 
@@ -119,6 +123,28 @@ class Payment extends Model implements GatewayOrder
     public function bill(): BelongsTo
     {
         return $this->belongsTo(Bill::class);
+    }
+
+    /**
+     * قبض‌هایی که این پرداخت برایشان ثبت شده.
+     *
+     * @return list<int>
+     */
+    public function billIds(): array
+    {
+        return $this->target_bill_ids ?? ($this->bill_id !== null ? [(int) $this->bill_id] : []);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /** @return HasMany<PaymentAllocation, $this> */
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(PaymentAllocation::class);
     }
 
     /** @return BelongsTo<User, $this> */

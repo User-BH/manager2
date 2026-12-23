@@ -8,9 +8,10 @@ use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvatarController;
 use App\Http\Controllers\Api\BackupController;
+use App\Http\Controllers\Api\BillBatchController;
 use App\Http\Controllers\Api\BillController;
+use App\Http\Controllers\Api\BillReportController;
 use App\Http\Controllers\Api\BlogController as PublicBlogController;
-use App\Http\Controllers\Api\ChargeRuleController;
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\CommunityCalendarController;
 use App\Http\Controllers\Api\CommunityFinanceController;
@@ -20,14 +21,11 @@ use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DashboardOverviewController;
 use App\Http\Controllers\Api\DashboardPreferenceController;
-use App\Http\Controllers\Api\DiscountController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EmailLoginController;
 use App\Http\Controllers\Api\FeatureFlagController;
 use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\FinanceController;
-use App\Http\Controllers\Api\FundController;
-use App\Http\Controllers\Api\GoodPayerController;
 use App\Http\Controllers\Api\GuardController;
 use App\Http\Controllers\Api\IncidentController;
 use App\Http\Controllers\Api\InvitationController;
@@ -359,8 +357,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy'])
         ->middleware('manager:announcements')->name('announcements.destroy');
 
-    Route::get('good-payers', [GoodPayerController::class, 'index'])->name('good-payers.index');
-
     // زنگوله‌ی هدر. منبعش همان اطلاعیه‌هاست، فقط با وضعیت خوانده/نخوانده.
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
 
@@ -558,6 +554,10 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
 
     // --- صورت‌حساب‌های خود کاربر (مدیر هم می‌تواند ببیند) ---
     Route::get('my-bills', [MyBillController::class, 'index'])->name('my-bills.index');
+    // تاریخچه‌ی پرداخت، رسیدِ خودش و گزارشِ صورت‌حساب‌ها (۱۶/۸) — همه فقط مالِ خودِ حساب
+    Route::get('my-payments', [MyBillController::class, 'payments'])->name('my-payments.index');
+    Route::get('my-payments/{payment}/receipt', [MyBillController::class, 'receipt'])->name('my-payments.receipt');
+    Route::get('my-reports/bills', [BillReportController::class, 'mine'])->middleware('role:owner,tenant')->name('my-reports.bills');
 
     /*
      * «اطلاعاتِ واحد» (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۹): مدیر یا مالک/مستأجرِ فعلیِ همان واحد — مجوز در کنترلر، و اتصالِ
@@ -678,9 +678,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     // ۱۴/۳: هزینه، درآمد و صندوقِ مجتمع برای ساکن — فقط آنچه سیاستِ نمایشِ مدیر به نقشِ او داده (سمتِ سرور)
     Route::get('community-finance', [CommunityFinanceController::class, 'show'])
         ->middleware('role:owner,tenant')->name('community-finance.show');
-    // پیوستِ قبض برای مدیر و ساکنِ همان دوره (۱۴/۲؛ `BillPolicy::view`)
-    Route::get('bills/{bill}/attachment', [BillController::class, 'attachment'])->whereNumber('bill')
-        ->name('bills.attachment');
+    // تصویر و PDF ِ قبض برای مدیر و کسی که سهمی از همان قبض دارد (۱۶/۸؛ مجوز در کنترلر)
+    Route::get('bill-files/{file}', [BillBatchController::class, 'file'])->whereNumber('file')->name('bill-files.show');
 
     // صفحه‌ی پرداخت یک قبض و ثبت رسید
     Route::get('pay/{bill}', [PaymentController::class, 'show'])->name('pay.show');
@@ -771,16 +770,28 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::post('invite-link/rotate', [JoinLinkController::class, 'rotate'])->defaults('channel', 'direct')->middleware('manager:primary')->middleware('complex-complete')->name('invite-link.rotate');
         Route::delete('invite-link', [JoinLinkController::class, 'destroy'])->defaults('channel', 'direct')->middleware('manager:primary')->name('invite-link.destroy');
 
-        Route::get('bills', [BillController::class, 'index'])->middleware('manager:primary')->name('bills.index');
-        // ۱۴/۲: جزئیات و تاریخچه، ابطال (تأییدِ دوباره) و پیوستِ سندِ قبض
-        Route::get('bills/{bill}', [BillController::class, 'show'])->whereNumber('bill')
-            ->middleware('manager:primary')->name('bills.show');
-        Route::post('bills/{bill}/void', [BillController::class, 'void'])->whereNumber('bill')
-            ->middleware(['reauth', 'manager:primary'])->name('bills.void');
-        Route::post('bills/{bill}/attachment', [BillController::class, 'attach'])->whereNumber('bill')
-            ->middleware(['throttle:receipt-upload', 'manager:primary'])->name('bills.attach');
-        Route::post('bills/generate', [BillController::class, 'generate'])
-            ->middleware('throttle:bills-generate')->middleware('manager:primary')->middleware('complex-complete')->name('bills.generate');
+        /*
+         * قبوض و شارژ، و پیگیریِ پرداختِ هر قبض (۱۶/۸؛ سندِ «مدیر»، مالی ۱ و ۲). حذف تأییدِ دوباره می‌خواهد؛ صدور
+         * فرمِ کاملِ مجتمع را.
+         */
+        Route::middleware('manager:primary')->group(function () {
+            Route::get('bill-batches', [BillBatchController::class, 'index'])->name('bill-batches.index');
+            Route::get('bill-batches/options', [BillBatchController::class, 'options'])->name('bill-batches.options');
+            Route::post('bill-batches/preview', [BillBatchController::class, 'preview'])->name('bill-batches.preview');
+            Route::post('bill-batches', [BillBatchController::class, 'store'])
+                ->middleware(['throttle:bills-generate', 'complex-complete'])->name('bill-batches.store');
+            Route::get('bill-batches/{batch}', [BillBatchController::class, 'show'])->whereNumber('batch')->name('bill-batches.show');
+            Route::post('bill-batches/{batch}', [BillBatchController::class, 'update'])->whereNumber('batch')
+                ->middleware('throttle:bills-generate')->name('bill-batches.update');
+            Route::delete('bill-batches/{batch}', [BillBatchController::class, 'destroy'])->whereNumber('batch')
+                ->middleware('reauth')->name('bill-batches.destroy');
+            Route::get('bill-batches/{batch}/bills', [BillBatchController::class, 'bills'])->whereNumber('batch')->name('bill-batches.bills');
+            Route::delete('bill-files/{file}', [BillBatchController::class, 'destroyFile'])->whereNumber('file')->name('bill-files.destroy');
+            Route::get('bills/{bill}', [BillController::class, 'show'])->whereNumber('bill')->name('bills.show');
+            Route::post('bills/{bill}/void', [BillController::class, 'void'])->whereNumber('bill')->middleware('reauth')->name('bills.void');
+            Route::get('payments/history', [PaymentReviewController::class, 'history'])->name('payments.history');
+            Route::get('reports/bills', [BillReportController::class, 'manager'])->name('reports.bills');
+        });
 
         /*
          * «تعیین مدیران مجتمع» (۱۶/۷): از میانِ اعضای همین مجتمع. 🔴 دادن و گرفتنِ اختیار با تأییدِ دوباره (مرحلهٔ ۵ · فاز ۱۰).
@@ -821,19 +832,9 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         // ۱۴/۵: نوشتنِ مخاطبانِ غیرِ عضو با «مدیریتِ ساکنان»؛ تاریخی با «مشاهده‌ی ساکنان»؛ نمایشِ شماره‌ی ساکنان با مدیرِ اصلی
         Route::get('phone-book/history', [PhoneBookController::class, 'history'])->middleware('manager:primary')->name('phone-book.history');
 
-        Route::get('charge-rules', [ChargeRuleController::class, 'index'])->middleware('manager:primary')->name('charge-rules.index');
-        Route::post('charge-rules', [ChargeRuleController::class, 'store'])->middleware('manager:primary')->name('charge-rules.store');
-        Route::patch('charge-rules/{charge_rule}/toggle', [ChargeRuleController::class, 'toggle'])
-            ->middleware('manager:primary')->name('charge-rules.toggle');
-        Route::delete('charge-rules/{charge_rule}', [ChargeRuleController::class, 'destroy'])
-            ->middleware('manager:primary')->name('charge-rules.destroy');
-
         Route::get('finance', [FinanceController::class, 'index'])->middleware('manager:primary')->name('finance.index');
         Route::post('finance/expenses', [FinanceController::class, 'storeExpense'])->middleware('manager:primary')->name('finance.expenses.store');
         // صفِ تأییدِ هزینه‌ی مدیرِ فرعی (۱۴/۱، د-۳): دیدن با مجوزِ هزینه؛ تصمیم فقط با مدیرِ اصلی
-        // واحدهای فرمِ هزینه (۱۴/۲)
-        Route::get('finance/units', [FinanceController::class, 'units'])
-            ->middleware('manager:primary')->name('finance.units');
         Route::get('finance/expenses/pending', [FinanceController::class, 'pendingExpenses'])
             ->middleware('manager:primary')->name('finance.expenses.pending');
         Route::post('finance/expenses/{expense}/approve', [FinanceController::class, 'approveExpense'])
@@ -852,17 +853,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::post('finance/incomes/{income}/void', [FinanceController::class, 'voidIncome'])
             ->whereNumber('income')->middleware('manager:primary')->name('finance.incomes.void');
 
-        // ۱۴/۳: صندوقِ ساختمان (پلنِ حرفه‌ای) — دیدن با مجوزِ گزارش یا هزینه؛ برداشتِ مدیرِ فرعی در صفِ تأییدِ مدیرِ اصلی؛
-        // ردیفِ افتتاحیه و اصلاحی و تصمیم و برگشت فقط با مدیرِ اصلی (`FundEntries`)
-        Route::get('fund', [FundController::class, 'index'])
-            ->middleware('entitled:building_fund')->middleware('manager:primary')->name('fund.index');
-        Route::post('fund/entries', [FundController::class, 'store'])
-            ->middleware('entitled:building_fund')->middleware('manager:primary')->name('fund.entries.store');
-        Route::post('fund/entries/{entry}/decide', [FundController::class, 'decide'])
-            ->middleware('entitled:building_fund')->middleware('manager:primary')->name('fund.entries.decide');
-        Route::post('fund/entries/{entry}/reverse', [FundController::class, 'reverse'])
-            ->middleware('entitled:building_fund')->middleware('manager:primary')->name('fund.entries.reverse');
-
         // ۱۴/۳: مرکزِ گزارش (پیش‌نمایشِ همه‌ی پلن‌ها؛ خروجیِ PDF/Excel با پلن، در `web.php`)
         Route::get('reports', [ReportController::class, 'index'])->middleware('manager:primary')->name('reports.index');
 
@@ -877,10 +867,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::get('refunds', [PaymentReviewController::class, 'refunds'])->middleware('manager:primary')->name('refunds.index');
         Route::post('refunds/{refund}/paid', [PaymentReviewController::class, 'refundPaid'])
             ->middleware('manager:primary')->name('refunds.paid');
-
-        Route::get('discounts', [DiscountController::class, 'index'])->middleware('manager:primary')->name('discounts.index');
-        Route::post('discounts', [DiscountController::class, 'store'])->middleware('manager:primary')->name('discounts.store');
-        Route::delete('discounts/{discount}', [DiscountController::class, 'destroy'])->middleware('manager:primary')->name('discounts.destroy');
 
         // --- تنظیمات مجتمع ---
         Route::get('settings', [SettingController::class, 'show'])->name('settings.show');

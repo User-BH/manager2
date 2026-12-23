@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\OccupancyStatus;
 use App\Enums\UserRole;
+use App\Models\Bill;
 use App\Models\Building;
 use App\Models\Complex;
-use App\Models\Discount;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,15 +57,21 @@ class CrossTenantReferenceTest extends TestCase
         ]);
     }
 
-    public function test_discount_cannot_target_a_unit_of_another_complex(): void
+    public function test_a_bill_cannot_target_a_unit_of_another_complex(): void
     {
-        $this->actingAs($this->admin)->postJson('/api/discounts', [
-            'unit_id' => $this->foreignUnit->id,
-            'period' => '1405-04',
-            'amount' => 50000,
-        ])->assertStatus(422)->assertJsonValidationErrors('unit_id');
+        $this->actingAs($this->admin)->postJson('/api/bill-batches', $this->form($this->foreignUnit->id))
+            ->assertStatus(422)->assertJsonValidationErrors('unit_ids');
 
-        $this->assertSame(0, Discount::withoutGlobalScopes()->count());
+        $this->assertSame(0, Bill::withoutGlobalScopes()->count());
+    }
+
+    /** @return array<string, mixed> */
+    private function form(int $unitId): array
+    {
+        return [
+            'type' => 'water', 'total_amount' => 50000, 'split_method' => 'equal', 'all_units' => false, 'unit_ids' => [$unitId],
+            'payer' => 'tenant', 'due_date' => now()->addDays(5)->toDateString(),
+        ];
     }
 
     public function test_unit_cannot_be_attached_to_a_building_of_another_complex(): void
@@ -108,27 +114,11 @@ class CrossTenantReferenceTest extends TestCase
 
         $ownUnit = Unit::withoutGlobalScopes()->where('complex_id', $this->mine->id)->firstOrFail();
 
-        $this->actingAs($this->admin)->postJson('/api/discounts', [
-            'unit_id' => $ownUnit->id, 'period' => '1405-04', 'amount' => 50000,
-        ])->assertStatus(201);
+        $this->actingAs($this->admin)->postJson('/api/bill-batches', $this->form($ownUnit->id))->assertStatus(201);
 
         // مرحلهٔ ۹ · فاز ۶: «ساکن جدید» دعوت می‌سازد، نه حساب
         $this->actingAs($this->admin)->postJson('/api/residents', [
             'phone' => '09125558888', 'role' => 'owner', 'unit_id' => $ownUnit->id,
         ])->assertStatus(201)->assertJsonPath('invited', true);
-    }
-
-    /** دوره باید الگوی شمسی داشته باشد، وگرنه تخفیفی ثبت می‌شد که هرگز اعمال نمی‌شد. */
-    public function test_discount_rejects_a_malformed_period(): void
-    {
-        $ownUnit = Unit::withoutGlobalScopes()->create([
-            'complex_id' => $this->mine->id, 'unit_number' => '7', 'floor' => 1,
-            'area' => 90, 'residents_count' => 2, 'coefficient' => 1,
-            'occupancy_status' => OccupancyStatus::OwnerOccupied, 'uses_elevator' => true,
-        ]);
-
-        $this->actingAs($this->admin)->postJson('/api/discounts', [
-            'unit_id' => $ownUnit->id, 'period' => 'abc', 'amount' => 1000,
-        ])->assertStatus(422)->assertJsonValidationErrors('period');
     }
 }

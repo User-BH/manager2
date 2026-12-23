@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\BillStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
@@ -219,7 +220,7 @@ class SearchController extends Controller
         $complex = $this->currentComplex();
         $exactUnit = $complex && $term->exactUnit ? CommunityLookup::units($complex->id, $term) : null;
 
-        $bills = Bill::with('unit')
+        $bills = Bill::with(['unit', 'batch'])->where('status', '!=', BillStatus::Void->value)
             ->when(
                 $exactUnit,
                 fn ($q, $ids) => $q->whereIn('unit_id', $ids),
@@ -235,10 +236,10 @@ class SearchController extends Controller
 
         return $this->group('bills', 'قبوض', 'Receipt', '/bills', $bills->map(fn (Bill $b) => [
             'id' => $b->id,
-            'title' => ($b->unit ? 'واحد '.$b->unit->unit_number : 'قبض').' — '.Jalali::periodLabel($b->period),
-            'subtitle' => 'مبلغ '.Jalali::money($b->total_amount).' · '.$b->status->label(),
+            'title' => $b->name().' — '.($b->unit ? 'واحد '.$b->unit->unit_number : ''),
+            'subtitle' => Jalali::periodLabel($b->period).' · مبلغ '.Jalali::money($b->total_amount).' · '.$b->status->label(),
             'badge' => $b->remaining() > 0 ? 'مانده: '.Jalali::money($b->remaining()) : null,
-            'path' => '/bills?period='.rawurlencode($b->period),
+            'path' => $b->batch_id !== null ? "/payments/{$b->batch_id}/bills/{$b->id}" : '/bills',
         ])->all());
     }
 
@@ -270,8 +271,8 @@ class SearchController extends Controller
         }
 
         // فقط دوره‌های سکونتِ خودش (مرحلهٔ ۹ · فاز ۶، F4)
-        $bills = Bill::with('unit')
-            ->visibleToResident($user)
+        $bills = Bill::with(['unit', 'batch'])
+            ->billedTo($user)
             ->where('period', 'like', "%{$term}%")
             ->orderByDesc('period')
             ->orderByDesc('id')
@@ -281,8 +282,8 @@ class SearchController extends Controller
 
         return $this->group('my-bills', 'صورت‌حساب‌های من', 'Receipt', '/my-bills', $bills->map(fn (Bill $b) => [
             'id' => $b->id,
-            'title' => Jalali::periodLabel($b->period),
-            'subtitle' => 'مبلغ '.Jalali::money($b->total_amount).' · '.$b->status->label(),
+            'title' => $b->name(),
+            'subtitle' => Jalali::periodLabel($b->period).' · مبلغ '.Jalali::money($b->total_amount).' · '.$b->status->label(),
             'badge' => $b->remaining() > 0 ? 'مانده: '.Jalali::money($b->remaining()) : null,
             'path' => $b->remaining() > 0 ? '/pay/'.$b->id : '/my-bills',
         ])->all());

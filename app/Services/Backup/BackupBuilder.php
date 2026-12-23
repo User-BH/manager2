@@ -3,12 +3,12 @@
 namespace App\Services\Backup;
 
 use App\Models\Backup;
+use App\Models\BillBatch;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
 use App\Models\Contract;
 use App\Models\DocumentAttachment;
 use App\Models\Expense;
-use App\Models\FundEntry;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\Income;
@@ -110,13 +110,13 @@ class BackupBuilder
             // رمزها هرگز داخل فایلِ بکاپ نمی‌روند
             // اعضای فعال از عضویت (۱۰/۳)؛ ستونِ واسط جزوِ ردیفِ کاربر نیست
             'users' => $complex->users()->get()->makeHidden(['password', 'pivot'])->toArray(),
-            'charge_rules' => $complex->chargeRules()->get()->toArray(),
+            'charge_rules' => DB::table('charge_rules')->where('complex_id', $complex->id)->get()->map(fn (object $row) => (array) $row)->all(),
             // در انتظار و ردشده هم (۱۴/۱): پشتیبان کلِ داده است، نه نمای مالی
             'expenses' => $complex->expenses()->withoutGlobalScope(Expense::APPROVAL_SCOPE)->get()->toArray(),
             // ابطال‌شده‌ها هم (۱۴/۳)
             'incomes' => $complex->incomes()->withoutGlobalScope(Income::ACTIVE_SCOPE)->get()->toArray(),
             // ردیف‌های دستیِ صندوق (۱۴/۳) و مخاطبانِ دفترچه‌ی تلفن (۱۴/۵)
-            'fund_entries' => FundEntry::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'fund_entries' => DB::table('fund_entries')->where('complex_id', $complex->id)->get()->map(fn (object $row) => (array) $row)->all(),
             // شماره‌ای که خودِ واحد برای خودش نوشته مالِ مدیر نیست و در بکاپِ او نمی‌آید (۱۶/۶)
             'phone_book_contacts' => PhoneBookContact::query()->where('complex_id', $complex->id)->whereNull('owner_user_id')->get()->toArray(),
             // عملیاتِ مجتمع (۱۴/۶)
@@ -132,6 +132,8 @@ class BackupBuilder
             'contracts' => Contract::query()->where('complex_id', $complex->id)->where('is_private', false)->with(['versions', 'parties'])->get()->toArray(),
             'document_attachments' => DocumentAttachment::query()->where('complex_id', $complex->id)
                 ->whereNot(fn ($q) => $q->where('subject_type', DocumentAttachment::CONTRACT)->whereIn('subject_id', $private))->get()->toArray(),
+            // قبض‌های صادرشده‌ی مدیر و فایل‌هایشان (۱۶/۸)؛ هر ردیفِ `bills` سهمِ یک واحد از یکی از این‌هاست
+            'bill_batches' => BillBatch::query()->where('complex_id', $complex->id)->with('files')->get()->toArray(),
             'bills' => $complex->bills()->get()->toArray(),
             'payments' => $complex->payments()->get()->toArray(),
             'announcements' => $complex->announcements()->get()->toArray(),

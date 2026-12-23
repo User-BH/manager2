@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { confirmed, signedIn } from './accounts'
 
 /**
  * «مدیران مجتمع» در مرورگرِ واقعی — ۱۶/۷ (سندِ مدیر، «مدیران مجتمع»).
@@ -16,48 +17,6 @@ const ACCOUNTS: Record<string, [primary: string, member: string]> = {
 }
 
 const MEMBER = 'کاوه سرتاسری'
-
-async function signedIn(browser: Browser, phone: string): Promise<Page> {
-  const page = await (await browser.newContext()).newPage()
-  await page.goto('/auth')
-
-  const status = await page.evaluate(async (number) => {
-    await fetch('/api/csrf-token', { credentials: 'include' })
-    const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ?? '')
-    const send = (url: string, data: object) =>
-      fetch(url, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-XSRF-TOKEN': xsrf,
-        },
-        body: JSON.stringify(data),
-      })
-    const res = await send('/api/login', { phone: number }).then(async (r) =>
-      r.ok
-        ? send('/api/login/verify', { code: ((await r.json()) as { dev_code: string }).dev_code })
-        : r,
-    )
-    return res.status
-  }, phone)
-
-  expect(status).toBe(200)
-  return page
-}
-
-/** تأییدِ دوباره‌ی هویت پیش از دادن و گرفتنِ اختیار، با رمزِ «ورود با ایمیل»؛ در تأییدِ تازه (چند ثانیه) پنجره نمی‌آید */
-async function confirmed(page: Page, done: Locator) {
-  const byPassword = page.getByRole('button', { name: /تأیید با رمزِ ورود با ایمیل/ })
-  await expect(byPassword.or(done).first()).toBeVisible()
-  if (await byPassword.isVisible()) {
-    await byPassword.click()
-    await page.getByLabel('رمز عبور').fill('password')
-    await page.getByRole('button', { name: 'تأیید', exact: true }).click()
-  }
-  await expect(done.first()).toBeVisible()
-}
 
 /** رفتن از منوی همان داشبوردِ باز؛ نخستین درخواستِ پس از تغییر، زمینه‌ی تازه را می‌آورد */
 async function follow(page: Page, link: string) {

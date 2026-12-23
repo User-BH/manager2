@@ -52,17 +52,14 @@ class SmokeRenderTest extends TestCase
             '/dashboard',
             '/announcements',
             '/messenger',
-            '/good-payers',
             '/admin/units',
             '/admin/units/create',
             '/admin/residents',
             '/admin/residents/create',
             '/admin/managers',
-            '/admin/charge-rules',
             '/admin/expenses',
             '/admin/bills',
             '/admin/payments',
-            '/admin/discounts',
             '/admin/announcements',
             '/admin/settings',
             '/admin/backup',
@@ -96,7 +93,6 @@ class SmokeRenderTest extends TestCase
             '/my/bills',
             '/announcements',
             '/messenger',
-            '/good-payers',
         ]);
 
         $bill = Bill::whereIn('unit_id', $owner->units()->pluck('units.id'))->first();

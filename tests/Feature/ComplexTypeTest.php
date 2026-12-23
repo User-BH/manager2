@@ -307,9 +307,8 @@ class ComplexTypeTest extends TestCase
          * بماند.
          */
         $this->actingAs($admin)->putJson('/api/v1/settings', [
-            'name' => 'مجتمع', 'currency' => 'toman', 'charge_due_day' => 10,
-            'payment_gateway' => 'none', 'penalty_type' => 'percent', 'penalty_value' => 0,
-            'penalty_grace_days' => 0,
+            'name' => 'مجتمع', 'currency' => 'toman',
+            'payment_gateway' => 'none',
             'type' => ComplexType::Commercial->value,
         ])->assertOk();
 

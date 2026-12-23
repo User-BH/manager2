@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Requests\PayBillsRequest;
 use App\Models\AuditLog;
 use App\Models\Bill;
 use App\Models\Payment;
@@ -12,6 +13,7 @@ use App\Services\Payment\GatewayManager;
 use App\Services\Payment\GatewayUnreachable;
 use App\Services\Payment\PaymentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -47,6 +49,37 @@ class GatewayController extends Controller
             return redirect('/pay/'.$bill->id.'?error='.urlencode(self::noShareMessage($bill)));
         }
 
+        return $this->begin(collect([$bill]), '/pay/'.$bill->id);
+    }
+
+    /**
+     * «یک یا چند یا همه‌ی صورت‌حساب‌ها را یکجا» (۱۶/۸؛ سندِ «واحد»، مالی ۱) — یک تراکنشِ بانکی برای همه؛ پس از تأییدِ درگاه
+     * `PaymentService::allocate` هر قبض را از همان می‌بندد. قبضی که مالِ او نیست کلِ درخواست را رد می‌کند.
+     */
+    public function startMany(PayBillsRequest $request)
+    {
+        $ids = array_map('intval', $request->validated('bill_ids'));
+        $bills = Bill::query()->whereIn('id', $ids)->orderBy('id')->get();
+        abort_if($bills->count() !== count($ids), 404);
+        $bills->each(fn (Bill $bill) => $this->authorizeBill($bill));
+
+        // قبضی که در این فاصله تسویه یا حذف شده بی‌صدا کنار می‌رود؛ مبلغ فقط از بقیه است
+        $open = $bills->toBase()->filter(fn (Bill $bill) => $bill->dueFor(Auth::user()) > 0)->values();
+        if ($open->isEmpty()) {
+            return redirect('/my-bills?error='.urlencode('صورت‌حساب‌های انتخاب‌شده دیگر مانده‌ای برای پرداختِ شما ندارند.'));
+        }
+
+        return $this->begin($open, '/my-bills');
+    }
+
+    /**
+     * @param  Collection<int, Bill>  $bills  دستِ کم یکی، همه از یک مجتمع (`BelongsToComplex`) و به ترتیبِ شناسه
+     */
+    private function begin(Collection $bills, string $failPath)
+    {
+        /** @var Bill $first */
+        $first = $bills->firstOrFail();
+
         /*
          * ⚠️ پرداختِ در انتظارِ موجود **دوباره استفاده می‌شود** (R51).
          *
@@ -73,17 +106,22 @@ class GatewayController extends Controller
          * ردیفِ قبض — که قطعاً وجود دارد — آن‌ها را پشتِ سرِ هم می‌کند؛
          * روی چیزی که هنوز ساخته نشده نمی‌شود قفل گرفت.
          */
-        $payment = DB::transaction(function () use ($bill): Payment {
-            Bill::withoutGlobalScopes()->lockForUpdate()->find($bill->id);
+        $payment = DB::transaction(function () use ($bills, $first): Payment {
+            $ids = $bills->map(fn (Bill $b) => $b->id)->all();
+            $locked = Bill::withoutGlobalScopes()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+            $amount = round($locked->sum(fn (Bill $b) => $b->dueFor(Auth::user())), 2);
+            $single = count($ids) === 1;
 
             $pending = Payment::withoutGlobalScopes()
-                ->where('bill_id', $bill->id)
+                ->when($single, fn ($q) => $q->where('bill_id', $first->id), fn ($q) => $q->whereNull('bill_id')->whereNotNull('target_bill_ids'))
                 // پرداختِ در انتظارِ همین شخص — سهمِ مالک و مستأجر دو پرداختِ جدایند (۱۴/۲)
                 ->where('user_id', Auth::id())
                 ->where('method', PaymentMethod::Online)
                 ->where('status', PaymentStatus::Pending)
                 ->latest('id')
-                ->first();
+                ->get()
+                // چند قبض: همان مجموعه‌ی قبض‌ها؛ مجموعه‌ی دیگر پرداختِ دیگری است
+                ->first(fn (Payment $p) => $single || $p->billIds() === $ids);
 
             /*
              * ⚠️ مبلغ دوباره از قبض خوانده می‌شود، نه از پرداختِ قدیمی.
@@ -97,32 +135,33 @@ class GatewayController extends Controller
              * بازنویسی نمی‌کند (سندِ مدیر ۵.۴). رسیدِ تلاشِ قبلی پاک می‌شود — توکنِ تازه رسیدِ تازه دارد، و تراکنشِ
              * تأییدنشده‌ی قبلی را سامان ۳۰ دقیقه بعد خودش برمی‌گرداند.
              */
-            $destination = ['settlement_iban' => $this->gateways->settlementIban($bill->complex), 'gateway_receipt' => null];
+            $destination = ['settlement_iban' => $this->gateways->settlementIban($first->complex), 'gateway_receipt' => null];
 
             if ($pending) {
-                $pending->forceFill(['amount' => $bill->dueFor(Auth::user())] + $destination)->save();
+                $pending->forceFill(['amount' => $amount] + $destination)->save();
 
                 return $pending;
             }
 
             return tap(Payment::create([
-                'complex_id' => $bill->complex_id,
-                'unit_id' => $bill->unit_id,
-                'bill_id' => $bill->id,
+                'complex_id' => $first->complex_id,
+                'unit_id' => $first->unit_id,
+                'bill_id' => $single ? $first->id : null,
+                'target_bill_ids' => $single ? null : $ids,
                 'user_id' => Auth::id(),
-                'amount' => $bill->dueFor(Auth::user()),
+                'amount' => $amount,
                 'method' => PaymentMethod::Online,
                 'status' => PaymentStatus::Pending,
-                'period' => $bill->period,
+                'period' => $first->period,
             ]), fn (Payment $payment) => $payment->forceFill($destination)->save());
         }, attempts: 3);
 
         try {
-            $redirect = $this->gateways->for($bill->complex)->request($payment);
+            $redirect = $this->gateways->for($first->complex)->request($payment);
         } catch (\Throwable $e) {
             $payment->update(['status' => PaymentStatus::Failed]);
 
-            return redirect('/pay/'.$bill->id.'?error='.urlencode($e->getMessage()));
+            return redirect($failPath.'?error='.urlencode($e->getMessage()));
         }
 
         // ملت و سامان به فرم POST خودکار نیاز دارند، نه ریدایرکت ساده.

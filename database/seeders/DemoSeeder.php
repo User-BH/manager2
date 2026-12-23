@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\AnnouncementAudience;
-use App\Enums\ChargeRuleType;
 use App\Enums\ExpenseCategory;
 use App\Enums\OccupancyStatus;
 use App\Enums\PaymentMethod;
@@ -12,7 +11,6 @@ use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\Announcement;
 use App\Models\Building;
-use App\Models\ChargeRule;
 use App\Models\Complex;
 use App\Models\Expense;
 use App\Models\Income;
@@ -21,7 +19,7 @@ use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\Unit;
 use App\Models\User;
-use App\Services\Charge\BillGenerator;
+use App\Services\Charge\BillIssuer;
 use App\Support\Jalali;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -185,41 +183,21 @@ class DemoSeeder extends Seeder
             }
         }
 
-        // --- Standing charge rules ---
-        ChargeRule::create([
-            'complex_id' => $complex->id, 'name' => 'شارژ ثابت پایه', 'type' => ChargeRuleType::Fixed,
-            'category' => ExpenseCategory::Tenant, 'config' => ['amount' => 300000], 'sort_order' => 1,
-        ]);
-        ChargeRule::create([
-            'complex_id' => $complex->id, 'name' => 'نظافت بر اساس متراژ', 'type' => ChargeRuleType::PerArea,
-            'category' => ExpenseCategory::Tenant, 'config' => ['amount' => 2000], 'sort_order' => 2,
-        ]);
-        ChargeRule::create([
-            'complex_id' => $complex->id, 'name' => 'نگهبانی بر اساس نفرات', 'type' => ChargeRuleType::PerPerson,
-            'category' => ExpenseCategory::Tenant, 'config' => ['amount' => 80000], 'sort_order' => 3,
-        ]);
-        ChargeRule::create([
-            'complex_id' => $complex->id, 'name' => 'اندوخته تعمیرات (مالکانه)', 'type' => ChargeRuleType::ByCoefficient,
-            'category' => ExpenseCategory::Owner, 'pool_amount' => 3000000, 'sort_order' => 4,
-        ]);
-
-        // --- Period expenses (some distributed to units) ---
+        // --- Period expenses ---
         Expense::create([
             'complex_id' => $complex->id, 'title' => 'قبض آب مشترک', 'amount' => 1800000,
             'category' => ExpenseCategory::Tenant, 'period' => $period, 'spend_date' => now(),
-            'split_method' => ChargeRuleType::UtilityByPerson, 'is_distributed' => true,
             'created_by' => $admin->id,
         ]);
         Expense::create([
             'complex_id' => $complex->id, 'title' => 'سرویس و نگهداری آسانسور', 'amount' => 1200000,
             'category' => ExpenseCategory::Tenant, 'period' => $period, 'spend_date' => now(),
-            'split_method' => ChargeRuleType::ElevatorByFloor, 'split_config' => ['exempt_ground_floor' => true],
-            'is_distributed' => true, 'created_by' => $admin->id,
+            'created_by' => $admin->id,
         ]);
         Expense::create([
             'complex_id' => $complex->id, 'title' => 'حقوق نظافتچی', 'amount' => 2500000,
             'category' => ExpenseCategory::Tenant, 'period' => $period, 'spend_date' => now(),
-            'is_distributed' => false, 'created_by' => $admin->id,
+            'created_by' => $admin->id,
         ]);
 
         Income::create([
@@ -227,10 +205,16 @@ class DemoSeeder extends Seeder
             'source' => 'اپراتور مخابراتی', 'period' => $period, 'received_date' => now(),
         ]);
 
-        // --- Generate bills for current + previous period ---
-        $generator = app(BillGenerator::class);
-        $generator->generate($complex, $prevPeriod);
-        $generator->generate($complex, $period);
+        // --- قبض‌های ماهِ گذشته و این ماه (۱۶/۸)، همان راهی که مدیر صادر می‌کند ---
+        $issuer = app(BillIssuer::class);
+        $issue = fn (string $billPeriod, string $type, int $total, string $split, string $payer) => $issuer->issue($complex, [
+            'type' => $type, 'total_amount' => $total, 'split_method' => $split, 'all_units' => true, 'payer' => $payer, 'period' => $billPeriod,
+            'due_date' => ($billPeriod === $period ? now()->addDays(10) : now()->addDay())->toDateString(),
+        ], null);
+        $issue($prevPeriod, 'charge', 4_200_000, 'area', 'tenant');
+        $issue($period, 'charge', 4_500_000, 'area', 'tenant');
+        $issue($period, 'water', 1_800_000, 'persons', 'tenant');
+        $issue($period, 'renovation', 6_000_000, 'equal', 'owner');
 
         // --- Sample payments: one paid online, one receipt pending ---
         $firstUnit = $complex->units()->orderBy('unit_number')->first();

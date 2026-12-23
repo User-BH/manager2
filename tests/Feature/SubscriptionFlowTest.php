@@ -138,10 +138,10 @@ class SubscriptionFlowTest extends TestCase
     {
         $this->makeUnits(1);
 
-        $this->actingAs($this->admin)->get('/bills/export.xlsx')->assertStatus(402);
+        $this->actingAs($this->admin)->get('/reports/bills.xlsx')->assertStatus(402);
 
         $this->activatePro();
-        $this->actingAs($this->admin)->get('/bills/export.xlsx')->assertOk();
+        $this->actingAs($this->admin)->get('/reports/bills.xlsx')->assertOk();
     }
 
     /**

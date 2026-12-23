@@ -62,6 +62,9 @@ final class BackupManifest
         'periodic_services',
         'expenses',
         'incomes',
+        // قبضِ صادرشده‌ی مدیر (۱۶/۸) — پیش از سهم‌هایش
+        'bill_batches',
+        'bill_files',
         'bills',
         'payments',
         // تاریخچه‌ی تغییراتِ قبض (۱۴/۲) — پس از قبض
@@ -250,7 +253,7 @@ final class BackupManifest
         'messages.attachment_path' => 'messages',
         'service_requests.attachment_path' => 'requests',
         // سندِ قبض (۱۴/۲؛ سندِ مدیر ۱۱.۱۰)
-        'bills.attachment_path' => 'bills',
+        'bill_files.path' => 'bills',
         'advertisements.image_path' => 'ads',
         'blog_posts.cover_path' => 'blog',
         'users.avatar_path' => 'avatars',

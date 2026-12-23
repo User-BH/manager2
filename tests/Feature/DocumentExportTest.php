@@ -235,7 +235,7 @@ class DocumentExportTest extends TestCase
         $this->activatePro();
 
         $this->actingAs($this->manager)
-            ->get('/bills/export.xlsx?period='.urlencode($period))
+            ->getJson('/reports/bills.xlsx?from='.urlencode($period))
             ->assertStatus(422);
     }
 
@@ -266,7 +266,7 @@ class DocumentExportTest extends TestCase
         $this->activatePro();
 
         $this->actingAs($this->manager)
-            ->get('/bills/export.xlsx?period='.$this->period)
+            ->get('/reports/bills.xlsx?from='.$this->period)
             ->assertOk();
     }
 

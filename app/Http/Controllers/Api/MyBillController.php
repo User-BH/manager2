@@ -2,42 +2,63 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\BillStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BillResource;
 use App\Models\Bill;
+use App\Models\BillFile;
+use App\Models\Payment;
+use App\Models\PaymentAllocation;
 use App\Models\Refund;
 use App\Services\Finance\ResidentDebt;
+use App\Services\Payment\GatewayManager;
 use App\Support\Jalali;
+use App\Support\PrivateFiles;
+use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * صورت‌حساب‌های خود کاربر.
- *
- * برخلاف Api\BillController که نمای مدیر روی کل مجتمع است، اینجا فقط قبوض
- * واحدهایی برگردانده می‌شود که کاربر در حال حاضر مالک یا مستاجرشان است.
+ * «صورت‌حساب‌های من» (۱۶/۸؛ سندِ «واحد»، مالی ۱): قبض‌های باز برای پرداختِ یکی، چند یا همه، و تاریخچه‌ی کاملِ قبض‌ها و
+ * پرداخت‌های هر ماه با تاریخ و ساعت. فقط قبض‌هایی که پرداختشان با خودِ اوست (`Bill::billedTo`).
  */
 class MyBillController extends Controller
 {
-    public function index(ResidentDebt $debt): JsonResponse
+    public function index(Request $request, ResidentDebt $debt, GatewayManager $gateways): JsonResponse
     {
         $user = Auth::user();
-        // فقط دوره‌های سکونتِ خودش، نه سابقه‌ی ساکنِ قبلیِ واحد (مرحلهٔ ۹ · فاز ۶، F4)
-        $bills = Bill::query()->visibleToResident($user)
-            ->with('unit')
-            ->orderByDesc('period')
-            ->paginate(15);
+        $open = $request->query('state') === 'open';
+        $period = $this->period($request);
+
+        $bills = Bill::query()->billedTo($user)
+            ->when($open, fn ($q) => $q->whereIn('bills.status', [BillStatus::Unpaid->value, BillStatus::Partial->value, BillStatus::Pending->value]))
+            ->when($period, fn ($q) => $q->where('bills.period', $period))
+            ->with(['unit', 'batch'])
+            // باز: نزدیک‌ترین مهلت اول؛ تاریخچه: تازه‌ترین ماه اول
+            ->when($open, fn ($q) => $q->orderBy('due_date')->orderBy('id'), fn ($q) => $q->orderByDesc('period')->orderByDesc('id'))
+            ->paginate($open ? 50 : 15);
+
+        /** @var list<Bill> $rows */
+        $rows = $bills->items();
+        $waiting = Payment::query()->whereIn('bill_id', array_map(fn (Bill $b) => $b->id, $rows))
+            ->where('status', PaymentStatus::Pending->value)->whereNotNull('receipt_path')->pluck('bill_id')->flip();
+        $complex = $user->complex;
 
         return response()->json([
-            'data' => collect($bills->items())->map(fn (Bill $b) => $this->present($b))->values(),
+            'data' => array_map(fn (Bill $b): array => $this->present($b) + ['receiptWaiting' => $waiting->has($b->id)], $rows),
             'meta' => [
                 'currentPage' => $bills->currentPage(),
                 'lastPage' => $bills->lastPage(),
                 'total' => $bills->total(),
             ],
-            'currency' => $user->complex?->currencyLabel() ?? 'تومان',
+            'currency' => $complex?->currencyLabel() ?? 'تومان',
             // بدهیِ دوره‌های خودش، همان قبض‌های بالا — نه مانده‌ی کلِ واحد با ساکنِ قبلی (۱۰/۱۳)
             'totalDebt' => $debt->total($user),
+            'onlineEnabled' => $complex !== null && $gateways->isOnlineEnabled($complex),
             /*
              * مبلغی که مجتمع باید به خودِ او برگرداند (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف): مازادِ پرداخت یا کاهشِ قبضِ
              * پرداخت‌شده. فقط طلبِ خودش، در همین مجتمع.
@@ -52,15 +73,65 @@ class MyBillController extends Controller
         ]);
     }
 
+    /** تاریخچه‌ی پرداخت‌های خودش — هر وضعیت، با تاریخ و ساعت؛ هیچ مسیری برای پاک‌کردنش نیست */
+    public function payments(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        $period = $this->period($request);
+        $page = Payment::query()->where('user_id', $user->id)
+            // پرداختِ اینترنتیِ رهاشده پرداخت نیست؛ ناموفق می‌ماند تا کاربر بداند چه شد
+            ->whereNot(fn ($q) => $q->where('method', PaymentMethod::Online->value)->where('status', PaymentStatus::Pending->value))
+            ->when($period, fn ($q) => $q->whereBetween('created_at', Jalali::periodRange($period)))
+            ->with(['allocations.bill.batch', 'bill.batch', 'unit'])
+            ->orderByDesc('id')->paginate(20);
+
+        return response()->json([
+            'items' => array_map(function (Payment $p): array {
+                $names = $p->allocations->toBase()->map(fn (PaymentAllocation $a) => $a->bill?->name())->filter()->unique();
+
+                return [
+                    'id' => $p->id,
+                    'amount' => (float) $p->amount,
+                    'billNames' => ($names->isNotEmpty() ? $names : collect([$p->bill?->name()])->filter())->values(),
+                    'unitLabel' => $p->unit ? 'واحد '.$p->unit->unit_number : null,
+                    'methodLabel' => $p->method?->label(),
+                    'status' => $p->status->value,
+                    'statusLabel' => $p->status->label(),
+                    'at' => Jalali::dateTime($p->paid_at ?? $p->created_at),
+                    'trackingCode' => $p->tracking_code,
+                    'reviewNote' => $p->status === PaymentStatus::Rejected ? $p->review_note : null,
+                    'receiptUrl' => filled($p->receipt_path) ? '/api/v1/my-payments/'.$p->id.'/receipt' : null,
+                    'pdfUrl' => $p->status === PaymentStatus::Success ? route('payments.receipt', $p) : null,
+                ];
+            }, $page->items()),
+            'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
+        ]);
+    }
+
+    /** رسیدی که خودش فرستاده */
+    public function receipt(Payment $payment): StreamedResponse
+    {
+        $this->authorize('viewReceipt', $payment);
+        abort_if(! $payment->receipt_path || ! PrivateFiles::disk()->exists($payment->receipt_path), 404);
+
+        return Uploads::serve($payment->receipt_path);
+    }
+
     public function show(Bill $bill): JsonResponse
     {
-        $this->authorizeBill($bill);
-        $bill->load('unit', 'payments');
+        $this->authorize('view', $bill);
+        $bill->load('unit', 'payments', 'batch.files');
 
         return response()->json([
             'bill' => $this->present($bill) + [
-                // breakdown ریز محاسبه‌ی شارژ است؛ ستون JSON روی خود قبض،
-                // با کلیدهای label/category/amount که BillGenerator می‌نویسد.
+                'yourDue' => $bill->dueFor(Auth::user()),
+                'responsibleLabel' => $bill->responsibleLabel(),
+                'penaltyLabel' => $bill->batch?->penaltyLabel($bill->complex?->currencyLabel() ?? 'تومان'),
+                'splitLabel' => $bill->batch?->split_method->label(),
+                'files' => $bill->batch !== null
+                    ? $bill->batch->files->map(fn (BillFile $f) => ['id' => $f->id, 'name' => $f->name, 'url' => '/api/v1/bill-files/'.$f->id])->values()
+                    : [],
+                // مبنای محاسبه‌ی سهم (`BillIssuer`): برچسب، دسته و مبلغ
                 'breakdown' => collect($bill->breakdown ?? [])->map(fn ($row) => [
                     'label' => $row['label'] ?? '—',
                     'amount' => (float) ($row['amount'] ?? 0),
@@ -70,32 +141,29 @@ class MyBillController extends Controller
                         default => null,
                     },
                 ])->values(),
-                'payments' => $bill->payments->map(fn ($p) => [
+                // پرداختِ مالک یا مستأجرِ دیگرِ همین واحد به این شخص مربوط نیست
+                'payments' => $bill->payments->where('user_id', Auth::id())->map(fn ($p) => [
                     'id' => $p->id,
                     'amount' => (float) $p->amount,
                     'method' => $p->method?->label(),
                     'status' => $p->status->value,
                     'statusLabel' => $p->status->label(),
-                    'paidAt' => $p->paid_at ? Jalali::date($p->paid_at) : null,
+                    'paidAt' => $p->paid_at ? Jalali::dateTime($p->paid_at) : null,
                 ])->values(),
             ],
         ]);
     }
 
-    /**
-     * شکلِ خروجی حالا در `BillResource` است.
-     *
-     * این متد یک پلِ کوتاه است تا فراخوانی‌های موجود دست‌نخورده بمانند؛
-     * نقطه‌ی حقیقتِ ساختار یکی شد.
-     */
+    /** نقطه‌ی حقیقتِ ساختار `BillResource` است */
     private function present(Bill $bill): array
     {
         return (new BillResource($bill))->toArray(request());
     }
 
-    /** قبض باید متعلق به یکی از واحدهای کاربر باشد. */
-    private function authorizeBill(Bill $bill): void
+    private function period(Request $request): ?string
     {
-        $this->authorize('view', $bill);
+        $period = (string) $request->query('period', '');
+
+        return preg_match('/^1[34]\d{2}-(0[1-9]|1[0-2])$/', $period) === 1 ? $period : null;
     }
 }

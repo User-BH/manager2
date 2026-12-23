@@ -101,6 +101,14 @@ class E2eSeeder extends Seeder
     public const MANAGING_MEMBERS = ['09120000164', '09120000165', '09120000166'];
 
     /**
+     * قبوض و پرداخت (۱۶/۸) — برای هر موتور یک مجتمعِ جدا با مدیر و مستأجرِ یک واحد: قبض، رسید و تأییدِ هر سفر فقط مالِ
+     * همان موتور است.
+     */
+    public const BILLING_MANAGERS = ['09120000171', '09120000172', '09120000173'];
+
+    public const BILLING_TENANTS = ['09120000174', '09120000175', '09120000176'];
+
+    /**
      * QR ِ ورودِ عمومی (مرحلهٔ ۱۰ · فاز ۵) — برای هر موتور یک مجتمعِ جدا با مدیرِ خودش، و یک حسابِ اولیه که
      * با QR درخواست می‌دهد. مجتمعِ جدا چون «QR ِ تازه» ِ یک موتور QR ِ موتورِ دیگر را باطل می‌کرد.
      */
@@ -166,6 +174,7 @@ class E2eSeeder extends Seeder
         $this->multiMembers();
         $this->qrComplexes();
         $this->managedComplexes();
+        $this->billingComplexes();
         $this->perEngineMembers();
         $this->invitees();
         $this->declareUnits();
@@ -293,19 +302,47 @@ class E2eSeeder extends Seeder
             ]);
             $this->ready($complex, PlanTier::Advanced);
 
-            foreach ([[$phone, 'مهناز', UserRole::ComplexAdmin], [self::MANAGING_MEMBERS[$i], 'کاوه', UserRole::Owner]] as [$number, $first, $role]) {
-                $user = User::withoutGlobalScopes()->firstOrNew(['phone' => $number]);
-                while ($user->exists && $user->complex_id !== null) {
-                    app(MembershipLedger::class)->end($user, ComplexMembership::END_REMOVED);
-                    $user->refresh();
-                }
-                $user->fill(['complex_id' => null, 'first_name' => $first, 'last_name' => 'سرتاسری', ...self::PERSONAL,
-                    'password' => Hash::make('password'), 'role' => UserRole::Owner, 'is_active' => true, 'terms_accepted_at' => now()])->save();
-                // تأییدِ دوباره‌ی چهار کارِ حساسِ همین سفر با رمزِ «ورود با ایمیل»: کدِ پیامکی سه بار در ده دقیقه است
-                $user->forceFill(['email' => $number.'@e2e.test', 'email_verified_at' => now()])->save();
-                app(MembershipLedger::class)->start($user, $complex, $role, ComplexMembership::SOURCE_DIRECT);
-            }
+            $this->freshMember($complex, $phone, 'مهناز', UserRole::ComplexAdmin);
+            $this->freshMember($complex, self::MANAGING_MEMBERS[$i], 'کاوه', UserRole::Owner);
         }
+    }
+
+    /** مجتمع‌های سفرِ «قبوض و پرداخت» (۱۶/۸): دو واحد، یکی با مستأجر، درگاهِ آزمایشی */
+    private function billingComplexes(): void
+    {
+        foreach (self::BILLING_MANAGERS as $i => $phone) {
+            $complex = Complex::firstOrCreate(['slug' => 'e2e-billing-'.($i + 1)], [
+                'name' => 'مجتمع قبوض سرتاسری '.($i + 1), 'type' => ComplexType::Residential,
+                'address' => 'نشانیِ آزمونِ سرتاسری', 'payment_gateway' => 'fake',
+            ]);
+            foreach ([['1', 100], ['2', 50]] as [$number, $area]) {
+                Unit::withoutGlobalScopes()->firstOrCreate(['complex_id' => $complex->id, 'unit_number' => $number],
+                    ['floor' => 1, 'area' => $area, 'residents_count' => 2, 'coefficient' => 1, 'occupancy_status' => OccupancyStatus::Rented, 'uses_elevator' => true]);
+            }
+            $this->ready($complex, PlanTier::Advanced);
+
+            $this->freshMember($complex, $phone, 'نادر', UserRole::ComplexAdmin);
+            $tenant = $this->freshMember($complex, self::BILLING_TENANTS[$i], 'پروانه', UserRole::Tenant);
+            $unit = Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->where('unit_number', '1')->firstOrFail();
+            app(TenureService::class)->open($unit, $tenant, ResidentRelation::Tenant, 100, now()->subYear());
+        }
+    }
+
+    /** حساب با عضویتِ از نو در همین مجتمع؛ نقش و دسترسیِ اجرای پیشین نمی‌ماند */
+    private function freshMember(Complex $complex, string $phone, string $firstName, UserRole $role): User
+    {
+        $user = User::withoutGlobalScopes()->firstOrNew(['phone' => $phone]);
+        while ($user->exists && $user->complex_id !== null) {
+            app(MembershipLedger::class)->end($user, ComplexMembership::END_REMOVED);
+            $user->refresh();
+        }
+        $user->fill(['complex_id' => null, 'first_name' => $firstName, 'last_name' => 'سرتاسری', ...self::PERSONAL,
+            'password' => Hash::make('password'), 'role' => UserRole::Owner, 'is_active' => true, 'terms_accepted_at' => now()])->save();
+        // تأییدِ دوباره‌ی کارهای حساس با رمزِ «ورود با ایمیل»: کدِ پیامکی سه بار در ده دقیقه است
+        $user->forceFill(['email' => $phone.'@e2e.test', 'email_verified_at' => now()])->save();
+        app(MembershipLedger::class)->start($user, $complex, $role, ComplexMembership::SOURCE_DIRECT);
+
+        return $user;
     }
 
     /** مجتمعی با اشتراکِ فعالِ پیشرفته (همان پلنِ پیش‌فرضِ مهاجرتِ ۱۳/۶) و یک هزینه‌ی ماهِ جاری */
@@ -327,7 +364,7 @@ class E2eSeeder extends Seeder
         );
         Expense::withoutGlobalScopes()->updateOrCreate(
             ['complex_id' => $complex->id, 'title' => 'هزینه‌ی آزمونِ دستیار'],
-            ['amount' => 420_000, 'category' => 'owner', 'period' => Jalali::currentPeriod(), 'spend_date' => now(), 'is_distributed' => false],
+            ['amount' => 420_000, 'category' => 'owner', 'period' => Jalali::currentPeriod(), 'spend_date' => now()],
         );
         $this->ready($complex);
 

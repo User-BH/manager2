@@ -409,8 +409,7 @@ class SamanSplitGatewayTest extends TestCase
     public function test_saving_settings_never_wipes_the_card_details(): void
     {
         $payload = [
-            'name' => 'مجتمع تسهیم', 'currency' => 'toman', 'charge_due_day' => 10, 'payment_gateway' => 'none',
-            'penalty_type' => 'fixed', 'penalty_value' => 0, 'penalty_grace_days' => 0,
+            'name' => 'مجتمع تسهیم', 'currency' => 'toman', 'payment_gateway' => 'none',
         ];
 
         $this->actingAs($this->manager)->withConfirmedPassword()->putJson('/api/v1/settings', $payload + [

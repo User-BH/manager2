@@ -14,7 +14,7 @@ use App\Models\Complex;
  */
 final class FinanceVisibility
 {
-    public const SECTIONS = ['expenses', 'incomes', 'fund'];
+    public const SECTIONS = ['expenses', 'incomes'];
 
     public const NONE = 'none';
 

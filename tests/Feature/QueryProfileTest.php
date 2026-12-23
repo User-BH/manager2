@@ -126,11 +126,11 @@ class QueryProfileTest extends TestCase
     public function test_bills_list_does_not_scale_queries_with_rows(): void
     {
         $profile = $this->profile(
-            fn () => $this->actingAs($this->admin)->getJson('/api/v1/bills')->assertOk(),
+            fn () => $this->actingAs($this->admin)->getJson('/api/v1/reports/bills')->assertOk(),
         );
 
         // +۱ از فاز ۹ِ مرحلهٔ ۵: خواندنِ ثابتِ پرچمِ حالتِ تعمیر (توضیح در PerformanceBaselineTest)
-        $this->assertQueryBudget($profile, 8, 'GET /bills');
+        $this->assertQueryBudget($profile, 14, 'GET /reports/bills');
     }
 
     /** شانزده کارت (۱۴/۱۱): سقف ثابت است و با شمارِ واحد رشد نمی‌کند */

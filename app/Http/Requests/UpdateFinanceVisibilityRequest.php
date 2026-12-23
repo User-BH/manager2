@@ -18,7 +18,6 @@ class UpdateFinanceVisibilityRequest extends BaseFormRequest
         return [
             'expenses' => ['required', Rule::in(FinanceVisibility::LEVELS)],
             'incomes' => ['required', Rule::in(FinanceVisibility::LEVELS)],
-            'fund' => ['required', Rule::in(FinanceVisibility::LEVELS)],
         ];
     }
 
@@ -27,6 +26,6 @@ class UpdateFinanceVisibilityRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['expenses' => 'هزینه‌ها', 'incomes' => 'درآمدها', 'fund' => 'صندوق'];
+        return ['expenses' => 'هزینه‌ها', 'incomes' => 'درآمدها'];
     }
 }

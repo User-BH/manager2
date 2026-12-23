@@ -7,7 +7,6 @@ use App\Models\Complex;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\User;
-use App\Services\Finance\FundLedger;
 use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
 use App\Support\Jalali;
@@ -32,7 +31,6 @@ abstract class OverviewBuilder
     public const FAILED = 'failed';
 
     public function __construct(
-        protected readonly FundLedger $ledger,
         protected readonly OperationsDesk $desk,
         protected readonly ServiceSchedule $schedule,
     ) {}
@@ -166,37 +164,5 @@ abstract class OverviewBuilder
             'meta' => $i->status->label(),
             'to' => '/incidents/'.$i->id,
         ])->all());
-    }
-
-    /**
-     * @param  array{in: array<string, mixed>|null, out: array<string, mixed>|null}  $moves
-     * @return list<array{title: string, meta: string}>
-     */
-    protected function fundItems(array $moves, Complex $complex, bool $detailed): array
-    {
-        $items = [];
-        foreach (['in' => 'آخرین ورودی', 'out' => 'آخرین خروجی'] as $key => $title) {
-            $line = $moves[$key];
-            if ($line !== null) {
-                $items[] = [
-                    'title' => $title.': '.$this->money($complex, (float) $line['amount']),
-                    'meta' => ($detailed ? (string) $line['label'] : self::publicKind((string) $line['kind'])).' · '.Jalali::date($line['at']),
-                ];
-            }
-        }
-
-        return $items;
-    }
-
-    /** برچسبِ عمومیِ ردیفِ صندوق: شماره‌ی واحدِ پرداخت‌کننده و دلیلِ دستیِ مدیر به ساکن نمی‌رسد */
-    private static function publicKind(string $kind): string
-    {
-        return match ($kind) {
-            'payment' => 'پرداختِ قبض',
-            'income' => 'درآمد',
-            'expense' => 'هزینه',
-            'refund' => 'بازپرداخت',
-            default => 'ردیفِ صندوق',
-        };
     }
 }

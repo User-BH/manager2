@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\BillStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
@@ -14,14 +13,14 @@ use App\Models\Refund;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\PublicJoinLink;
-use App\Services\Charge\BillGenerator;
-use App\Support\Jalali;
+use App\Services\Charge\BillIssuer;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\IssuesBills;
 use Tests\TestCase;
 
 /**
@@ -43,7 +42,7 @@ use Tests\TestCase;
  */
 class SchemaConstraintTest extends TestCase
 {
-    use RefreshDatabase;
+    use IssuesBills, RefreshDatabase;
 
     private Complex $complex;
 
@@ -378,16 +377,9 @@ class SchemaConstraintTest extends TestCase
      */
     public function test_regenerating_a_bill_downward_owes_the_payer_a_refund(): void
     {
-        $bill = Bill::create([
-            'complex_id' => $this->complex->id,
-            'unit_id' => $this->unit->id,
-            'period' => Jalali::currentPeriod(),
-            'base_amount' => 150000,
-            'total_amount' => 150000,
-            'paid_amount' => 100000,
-            'status' => BillStatus::Partial,
-            'due_date' => now()->addDays(10),
-        ]);
+        $batch = $this->issueBatch($this->complex, ['total_amount' => 150000]);
+        $bill = Bill::withoutGlobalScopes()->where('batch_id', $batch->id)->sole();
+        $bill->forceFill(['paid_amount' => 100000])->save();
 
         /*
          * پولِ پرداخت‌شده صاحب دارد — همان کسی که پرداخت کرد — و بازگشت طلبِ **او** است، نه ساکنِ امروزِ واحد.
@@ -402,7 +394,7 @@ class SchemaConstraintTest extends TestCase
             'complex_id' => $this->complex->id, 'payment_id' => $payment->id, 'bill_id' => $bill->id, 'amount' => 100000,
         ]);
 
-        app(BillGenerator::class)->generate($this->complex, Jalali::currentPeriod());
+        app(BillIssuer::class)->update($batch, ['total_amount' => 60000, 'acknowledge_payments' => true] + $this->billForm(), User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin]));
 
         $fresh = $bill->fresh();
         $owed = (float) Refund::withoutGlobalScopes()->where('user_id', $payer->id)->where('reason', Refund::REASON_BILL_REDUCTION)->sum('amount');
@@ -421,24 +413,6 @@ class SchemaConstraintTest extends TestCase
             (float) $fresh->paid_amount,
             'قبض بیش از مبلغِ کلش پرداخت‌شده ماند.',
         );
-    }
-
-    /** و اگر مبلغ کاهش نیابد، ردیفِ مازادِ بی‌مورد ساخته نشود. */
-    public function test_regenerating_without_a_drop_creates_no_surplus(): void
-    {
-        Bill::create([
-            'complex_id' => $this->complex->id,
-            'unit_id' => $this->unit->id,
-            'period' => Jalali::currentPeriod(),
-            'base_amount' => 0,
-            'total_amount' => 0,
-            'paid_amount' => 0,
-            'due_date' => now()->addDays(10),
-        ]);
-
-        app(BillGenerator::class)->generate($this->complex, Jalali::currentPeriod());
-
-        $this->assertSame(0, Refund::withoutGlobalScopes()->where('complex_id', $this->complex->id)->count());
     }
 
     // ─────────────────────────────────────────────────────────────────────

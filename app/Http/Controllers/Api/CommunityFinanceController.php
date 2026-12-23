@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Services\Finance\FinanceVisibility;
-use App\Services\Finance\FundLedger;
 use App\Services\Subscription\Entitlements;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +22,7 @@ use Illuminate\Http\Request;
  */
 class CommunityFinanceController extends Controller
 {
-    public function show(Request $request, FinanceVisibility $visibility, FundLedger $ledger, Entitlements $entitlements): JsonResponse
+    public function show(Request $request, FinanceVisibility $visibility, Entitlements $entitlements): JsonResponse
     {
         // سیاستِ نمایش تازه خوانده می‌شود: نمونه‌ی کنترلر در فرایندِ ماندگار مجتمعِ درخواستِ قبلی را نگه می‌دارد و بستنِ
         // یک بخش باید در همان درخواستِ بعدی اثر کند
@@ -50,10 +49,6 @@ class CommunityFinanceController extends Controller
             ])->values()
             : null;
 
-        $fund = $visibility->allows($complex, 'fund', $role) && $entitlements->allows($complex, Feature::BuildingFund)
-            ? ['balance' => $ledger->balanceAt($complex)]
-            : null;
-
         return response()->json([
             'period' => $period,
             'periodLabel' => Jalali::periodLabel($period),
@@ -62,8 +57,7 @@ class CommunityFinanceController extends Controller
             'expenseTotal' => $expenses?->sum('amount'),
             'incomes' => $incomes,
             'incomeTotal' => $incomes?->sum('amount'),
-            'fund' => $fund,
-            'shared' => $expenses !== null || $incomes !== null || $fund !== null,
+            'shared' => $expenses !== null || $incomes !== null,
         ]);
     }
 }

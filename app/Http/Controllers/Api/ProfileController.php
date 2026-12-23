@@ -247,7 +247,7 @@ class ProfileController extends Controller
         }
 
         // همان مرزِ «قبض‌های من»: فقط دوره‌های خودش (مرحلهٔ ۹ · فاز ۶، F4)
-        $bills = Bill::query()->visibleToResident($user);
+        $bills = Bill::query()->billedTo($user);
 
         return [
             'unitsCount' => $unitIds->count(),

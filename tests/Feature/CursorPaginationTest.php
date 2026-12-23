@@ -240,14 +240,14 @@ class CursorPaginationTest extends TestCase
             ]);
         }
 
-        $response = $this->actingAs($manager)->getJson('/api/v1/bills');
+        $response = $this->actingAs($manager)->getJson('/api/v1/reports/bills');
 
         /*
          * جمع‌ها در SQL حساب می‌شوند و نه از ردیف‌های برگشته؛ وگرنه با
          * رسیدن به سقفِ ردیف، مبلغِ کل بی‌سروصدا کمتر از واقعیت می‌شد.
          */
-        $this->assertEqualsWithDelta(300000.0, $response->json('total'), 0.01);
-        $this->assertEqualsWithDelta(120000.0, $response->json('collected'), 0.01);
+        $this->assertEqualsWithDelta(300000.0, $response->json('totals.billed'), 0.01);
+        $this->assertEqualsWithDelta(120000.0, $response->json('totals.paid'), 0.01);
         $this->assertFalse($response->json('truncated'));
 
         /*
@@ -258,10 +258,10 @@ class CursorPaginationTest extends TestCase
          */
         config(['app.bills_max_rows' => 2]);
 
-        $capped = $this->actingAs($manager)->getJson('/api/v1/bills');
+        $capped = $this->actingAs($manager)->getJson('/api/v1/reports/bills');
 
-        $this->assertCount(2, $capped->json('data'));
+        $this->assertCount(2, $capped->json('rows'));
         $this->assertTrue($capped->json('truncated'));
-        $this->assertEqualsWithDelta(300000.0, $capped->json('total'), 0.01);
+        $this->assertEqualsWithDelta(300000.0, $capped->json('totals.billed'), 0.01);
     }
 }

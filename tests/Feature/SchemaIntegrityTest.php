@@ -13,6 +13,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Tests\Concerns\IssuesBills;
 use Tests\TestCase;
 
 /**
@@ -23,7 +24,7 @@ use Tests\TestCase;
  */
 class SchemaIntegrityTest extends TestCase
 {
-    use RefreshDatabase;
+    use IssuesBills, RefreshDatabase;
 
     private Complex $complex;
 
@@ -112,23 +113,15 @@ class SchemaIntegrityTest extends TestCase
         $this->assertNotNull($unit->id);
     }
 
-    public function test_a_unit_cannot_have_two_bills_for_the_same_period(): void
+    /** چند قبض در یک ماه مجاز است (۱۶/۸)، ولی هر واحد از یک قبض فقط یک سهم دارد — حتی با شناسه‌ی تکراری در فرم. */
+    public function test_a_unit_never_gets_two_shares_of_one_bill(): void
     {
         $unit = $this->makeUnit('۹');
 
-        Bill::create([
-            'complex_id' => $this->complex->id, 'unit_id' => $unit->id,
-            'period' => '1405-02', 'total_amount' => 100, 'status' => 'unpaid',
-            'due_date' => now()->addDays(5),
-        ]);
+        $batch = $this->issueBatch($this->complex, ['all_units' => false, 'unit_ids' => [$unit->id, $unit->id]]);
 
-        // دو قبض برای یک دوره یعنی ساکن دوبار بدهکار می‌شود
-        $this->expectException(QueryException::class);
-        Bill::create([
-            'complex_id' => $this->complex->id, 'unit_id' => $unit->id,
-            'period' => '1405-02', 'total_amount' => 200, 'status' => 'unpaid',
-            'due_date' => now()->addDays(5),
-        ]);
+        $this->assertSame(1, Bill::withoutGlobalScopes()->where('batch_id', $batch->id)->count());
+        $this->assertEquals(300000, Bill::withoutGlobalScopes()->where('batch_id', $batch->id)->sum('total_amount'));
     }
 
     /* ── نوعِ داده‌ی پول ────────────────────────────────────────────────── */

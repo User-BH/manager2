@@ -32,7 +32,7 @@
                 <div class="muted">{{ $bill->complex->address }}</div>
             </td>
             <td class="num">
-                <div style="font-size:15px;font-weight:bold;">فاکتور شارژ</div>
+                <div style="font-size:15px;font-weight:bold;">{{ $bill->name() }}</div>
                 <div class="muted">دوره: {{ Jalali::periodLabel($bill->period) }}</div>
                 <div class="muted">شماره فاکتور: {{ Jalali::digits($bill->id) }}</div>
             </td>
@@ -45,7 +45,7 @@
             <td class="label">متراژ</td><td>{{ Jalali::digits($bill->unit->area) }} متر</td>
         </tr>
         <tr>
-            <td class="label">تعداد نفرات</td><td>{{ Jalali::digits($bill->unit->residents_count) }}</td>
+            <td class="label">پرداخت‌کننده</td><td>{{ $bill->responsibleLabel() ?? '—' }}</td>
             <td class="label">مهلت پرداخت</td><td>{{ Jalali::date($bill->due_date) }}</td>
         </tr>
     </table>
@@ -65,11 +65,12 @@
         </tbody>
     </table>
 
+    @if ($bill->batch?->description)
+        <p class="muted" style="margin-top:10px">{!! nl2br(e($bill->batch->description)) !!}</p>
+    @endif
+
     <table class="totals">
-        <tr><td>سهم مستاجرانه</td><td class="num">{{ Jalali::money($bill->tenant_amount) }}</td></tr>
-        <tr><td>سهم مالکانه</td><td class="num">{{ Jalali::money($bill->owner_amount) }}</td></tr>
         @if ($bill->penalty_amount > 0)<tr><td>جریمه دیرکرد</td><td class="num">{{ Jalali::money($bill->penalty_amount) }}</td></tr>@endif
-        @if ($bill->discount_amount > 0)<tr><td>تخفیف</td><td class="num">−{{ Jalali::money($bill->discount_amount) }}</td></tr>@endif
         <tr class="grand"><td>مبلغ قابل پرداخت</td><td class="num">{{ Jalali::money($bill->total_amount) }} {{ $currency }}</td></tr>
         <tr><td>پرداخت‌شده</td><td class="num">{{ Jalali::money($bill->paid_amount) }}</td></tr>
         <tr><td>مانده</td><td class="num">{{ Jalali::money($bill->remaining()) }}</td></tr>

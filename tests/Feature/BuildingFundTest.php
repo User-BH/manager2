@@ -11,15 +11,14 @@ use App\Models\AuditLog;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Expense;
-use App\Models\FundEntry;
 use App\Models\Income;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\MembershipLedger;
-use App\Services\Finance\FundLedger;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
@@ -56,22 +55,17 @@ class BuildingFundTest extends TestCase
 
     /* ── صندوقِ بازنشسته (ت-۱) ───────────────────────────────────────────── */
 
-    /**
-     * «صندوقِ ساختمان» در منوهای مرحلهٔ ۱۶ نیست: مسیرهایش با هیچ پلن و نوعی باز نیستند (۴۰۳، بی پیشنهادِ ارتقا)، ولی
-     * ردیف‌های دفتر پاک نمی‌شوند. کدش با بازنویسیِ مالی در فاز ۸ برداشته می‌شود.
-     */
-    public function test_the_fund_is_retired_on_every_plan_and_keeps_its_rows(): void
+    /** «صندوقِ ساختمان» بازنشسته است (ت-۱): مسیر و قابلیتی ندارد و ردیف‌های قدیمیِ دفتر دست نمی‌خورند. */
+    public function test_the_retired_fund_has_no_route_and_keeps_its_rows(): void
     {
-        $entry = FundEntry::withoutGlobalScopes()->forceCreate([
-            'complex_id' => $this->complex->id, 'kind' => FundEntry::OPENING, 'direction' => 'in', 'amount' => 1000,
-            'reason' => 'افتتاحیه', 'occurred_on' => now()->toDateString(), 'status' => FundEntry::POSTED, 'requested_by' => $this->primary->id,
+        DB::table('fund_entries')->insert([
+            'complex_id' => $this->complex->id, 'kind' => 'opening', 'direction' => 'in', 'amount' => 1000,
+            'reason' => 'افتتاحیه', 'occurred_on' => now()->toDateString(), 'status' => 'posted', 'requested_by' => $this->primary->id,
         ]);
 
-        $this->as($this->primary)->getJson('/api/v1/fund')->assertForbidden()->assertJsonPath('code', 'plan.feature_unavailable');
-        $this->as($this->primary)->postJson('/api/v1/fund/entries', $this->entry('opening', 100))->assertForbidden();
-        $this->as($this->primary)->postJson("/api/v1/fund/entries/{$entry->id}/reverse", ['reason' => 'x'])->assertForbidden();
-
-        $this->assertSame(1, FundEntry::withoutGlobalScopes()->count());
+        $this->as($this->primary)->getJson('/api/v1/fund')->assertNotFound();
+        $this->as($this->primary)->postJson('/api/v1/fund/entries', [])->assertNotFound();
+        $this->assertSame(1, DB::table('fund_entries')->count());
         $this->assertNotContains('building_fund', $this->as($this->primary)->getJson('/api/v1/me')->json('user.entitlements'));
     }
 
@@ -95,7 +89,7 @@ class BuildingFundTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'expense.voided')->count());
     }
 
-    public function test_an_income_is_voided_and_leaves_totals_and_the_fund(): void
+    public function test_an_income_is_voided_and_leaves_totals(): void
     {
         $income = $this->income(90000);
 
@@ -103,7 +97,6 @@ class BuildingFundTest extends TestCase
 
         $this->assertSame(0, Income::count());
         $this->assertSame(1, Income::withoutGlobalScopes()->count());
-        $this->assertEqualsWithDelta(0, app(FundLedger::class)->balanceAt($this->complex), 0.01);
     }
 
     public function test_an_income_records_its_type(): void
@@ -132,23 +125,20 @@ class BuildingFundTest extends TestCase
         $this->assertNull($closed->json('expenses'));
 
         $this->grant(ManagerPermission::values());
-        $this->as($this->sub)->putJson('/api/v1/finance/visibility', ['expenses' => 'all', 'incomes' => 'owners', 'fund' => 'tenants'])->assertForbidden();
-        $this->as($this->primary)->putJson('/api/v1/finance/visibility', ['expenses' => 'all', 'incomes' => 'owners', 'fund' => 'tenants'])->assertOk();
+        $this->as($this->sub)->putJson('/api/v1/finance/visibility', ['expenses' => 'all', 'incomes' => 'owners'])->assertForbidden();
+        $this->as($this->primary)->putJson('/api/v1/finance/visibility', ['expenses' => 'all', 'incomes' => 'owners'])->assertOk();
 
         $ownerView = $this->as($owner)->getJson('/api/v1/community-finance')->assertOk();
         $this->assertCount(1, $ownerView->json('expenses'));
         $this->assertCount(1, $ownerView->json('incomes'));
-        $this->assertNull($ownerView->json('fund'));
         // متنِ رمزگشایی‌شده، نه `getContent()`: JSON حرفِ فارسی را به کدِ یونیکد می‌نویسد و سنجشِ «نیست» پوچ می‌شد
         $ownerText = (string) json_encode($ownerView->json(), JSON_UNESCAPED_UNICODE);
         $this->assertStringContainsString('درآمد', $ownerText);
         $this->assertStringNotContainsString('محرمانه', $ownerText);
         $this->assertStringNotContainsString('شرحِ داخلی', $ownerText);
 
-        // صندوق بازنشسته است: سیاستِ «مستأجران» هم چیزی نشان نمی‌دهد
         $tenantView = $this->as($tenant)->getJson('/api/v1/community-finance')->assertOk();
         $this->assertNull($tenantView->json('incomes'));
-        $this->assertNull($tenantView->json('fund'));
 
         $this->as($this->primary)->getJson('/api/v1/community-finance')->assertForbidden();
     }
@@ -196,11 +186,6 @@ class BuildingFundTest extends TestCase
 
     /** @param  array<string, mixed>  $extra
      * @return array<string, mixed> */
-    private function entry(string $kind, float $amount, array $extra = []): array
-    {
-        return ['kind' => $kind, 'amount' => $amount, 'reason' => 'ردیفِ آزمون', 'occurred_on' => now()->toDateString(), ...$extra];
-    }
-
     private function resident(string $phone, ResidentRelation $relation): User
     {
         $role = $relation === ResidentRelation::Owner ? UserRole::Owner : UserRole::Tenant;

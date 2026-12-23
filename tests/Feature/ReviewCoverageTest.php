@@ -150,7 +150,7 @@ class ReviewCoverageTest extends TestCase
     /** فهرستِ خوش‌حساب‌ها داده‌ی مالیِ ساکنین است و باید پشتِ احراز هویت بماند. */
     public function test_the_good_payer_list_needs_authentication(): void
     {
-        $this->getJson('/api/v1/good-payers')->assertStatus(401);
+        $this->getJson('/api/v1/my-payments')->assertStatus(401);
     }
 
     // ─────────────────────────────────────────────────────────────────────

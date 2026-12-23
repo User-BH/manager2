@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\ChargeRuleType;
 use App\Enums\ExpenseCategory;
 use App\Models\Concerns\BelongsToComplex;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -83,7 +82,6 @@ class Expense extends Model
             'voided_at' => 'datetime',
             'amount' => 'decimal:2',
             'category' => ExpenseCategory::class,
-            'split_method' => ChargeRuleType::class,
             'split_config' => 'array',
             'target_units' => 'array',
             'is_distributed' => 'boolean',

@@ -41,12 +41,12 @@ final class BillVoiding
             $paid = (float) $row->paid_amount;
 
             if ($paid > 0) {
-                $this->refunds->oweBillReduction($row, $paid, 'ابطالِ قبضِ '.$row->period.': '.$reason);
+                $this->refunds->oweBillReduction($row, $paid, 'حذفِ قبضِ «'.$row->name().'»: '.$reason);
             }
 
             Payment::withoutGlobalScopes()->where('bill_id', $row->id)
                 ->where('method', PaymentMethod::Receipt)->where('status', PaymentStatus::Pending)
-                ->update(['status' => PaymentStatus::Rejected->value, 'review_note' => 'قبض ابطال شد', 'reviewed_by' => $by->id, 'reviewed_at' => now()]);
+                ->update(['status' => PaymentStatus::Rejected->value, 'review_note' => 'قبض حذف شد', 'reviewed_by' => $by->id, 'reviewed_at' => now()]);
 
             $row->forceFill([
                 'void_total' => $total,

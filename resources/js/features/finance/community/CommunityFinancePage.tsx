@@ -1,7 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Landmark } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
-import { StatCard } from '@/shared/ui/StatCard'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { queryKeys } from '@/shared/lib/queryKeys'
@@ -23,7 +21,6 @@ interface CommunityFinance {
   expenseTotal: number | null
   incomes: Row[] | null
   incomeTotal: number | null
-  fund: { balance: number } | null
   shared: boolean
 }
 
@@ -56,16 +53,6 @@ export function CommunityFinancePage() {
 
       {data && !data.shared && (
         <EmptyState message="مدیرِ مجتمع گزارشِ مالی را برای نمایش به ساکنان باز نکرده است." />
-      )}
-
-      {data?.fund && (
-        <StatCard
-          label="موجودیِ صندوقِ ساختمان"
-          value={formatMoney(data.fund.balance)}
-          unit={data.currency}
-          icon={Landmark}
-          tone="brand"
-        />
       )}
 
       {data?.expenses && (

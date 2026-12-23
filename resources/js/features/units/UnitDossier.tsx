@@ -14,7 +14,7 @@ import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ErrorState, InlineSpinner } from '@/shared/ui/PageState'
 import { formatNumber } from '@/shared/lib/format'
-import { ExportBar } from '@/shared/ui/ExportBar'
+import { ExportBar } from '@/shared/ui/Card'
 import type { UnitDossier as Dossier, UnitTenure } from './types'
 
 /**

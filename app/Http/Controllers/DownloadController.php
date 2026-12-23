@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\Feature;
 use App\Enums\PaymentStatus;
-use App\Exports\BillsExport;
 use App\Exports\ReportExport;
 use App\Http\Requests\ReportRequest;
 use App\Models\Bill;
@@ -15,7 +14,6 @@ use App\Models\Unit;
 use App\Services\Finance\ReportCenter;
 use App\Services\ReportService;
 use App\Services\Subscription\Entitlements;
-use App\Services\Subscription\PlanGate;
 use App\Services\Units\TenureService;
 use App\Support\Audit;
 use App\Support\Jalali;
@@ -117,7 +115,6 @@ class DownloadController extends Controller
                  */
                 'income' => $reports->monthlyIncome($period),
                 'expense' => $reports->monthlyExpense($period),
-                'fund' => $reports->fundBalance(),
                 'totalDebt' => $reports->totalDebt(),
                 'debtors' => $reports->debtors(100),
                 'expenses' => Expense::where('period', $period)->orderBy('spend_date')->get(),
@@ -141,46 +138,6 @@ class DownloadController extends Controller
             ]),
             'unit-'.$unit->unit_number.'-dossier.pdf',
         );
-    }
-
-    /** خروجی Excel قبوض یک دوره — از امکانات پلن پرو. */
-    public function billsExport(Request $request, PlanGate $plans)
-    {
-        $this->authorize('export', Unit::class);
-        $complex = $this->requireComplex();
-
-        // خروجی PDF در پلن رایگان آزاد است؛ فقط Excel محدود شده.
-        $plans->assertCanExportExcel($complex);
-
-        /*
-         * 🔴 دوره از کاربر می‌آید و مستقیم در **نامِ فایلِ خروجی** می‌نشیند.
-         *
-         * ─── چرا این اعتبارسنجی اضافه شد (فاز ۹) ───────────────────────────
-         * ⚠️ مشاورهٔ CVE-2026-84374 روی `maatwebsite/excel` می‌گوید نسخه‌های
-         * پیش از ۳٫۱٫۷۰ با **مسیرِ کنترل‌شده از سمتِ فراخوان** می‌توانند
-         * بیرونِ دیسکِ پیکربندی‌شده بنویسند. اینجا دقیقاً همان شکل بود:
-         * `'bills-'.$period.'.xlsx'` بدونِ هیچ سنجشی.
-         *
-         * 🔴 کتابخانه به‌روز شد، ولی تکیه بر وصلهٔ کتابخانه به‌تنهایی کافی
-         * نیست: ورودی‌ای که به نامِ فایل می‌رسد باید **خودش** محدود باشد،
-         * وگرنه آسیب‌پذیریِ بعدیِ همان کتابخانه دوباره همین‌جا می‌نشیند.
-         *
-         * الگو همان چیزی است که `StoreDiscountRequest` هم می‌سنجد.
-         */
-        $period = (string) $request->query('period', Jalali::currentPeriod());
-
-        if (preg_match('/^\d{4}-\d{2}$/', $period) !== 1) {
-            abort(422, 'دوره باید به شکل ۱۴۰۴-۰۳ باشد.');
-        }
-
-        $bills = Bill::where('period', $period)
-            ->with('unit')
-            ->join('units', 'bills.unit_id', '=', 'units.id')
-            ->orderBy('units.unit_number')
-            ->select('bills.*')
-            ->get();
-
-        return Excel::download(new BillsExport($bills, $period), 'bills-'.$period.'.xlsx');
     }
 
     /** دانلودِ سندِ ساخته‌شده در صف (R28). */

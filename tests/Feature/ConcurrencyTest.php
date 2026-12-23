@@ -490,7 +490,10 @@ class ConcurrencyTest extends TestCase
                 $transaction['body'],
             ) === 1;
 
-            if (! $rereadsModel && ! $rereadsRelation) {
+            // ③ قفلِ چند ردیف با شناسه (۱۶/۸): `Model::whereIn('id', $ids)…->lockForUpdate()->get()`
+            $rereadsMany = preg_match("/->whereIn\\('id', [^;]+->lockForUpdate\\(\\)->get\\(/", $transaction['body']) === 1;
+
+            if (! $rereadsModel && ! $rereadsRelation && ! $rereadsMany) {
                 $offenders[] = $transaction['file'].':'.$transaction['line'];
             }
         }

@@ -24,7 +24,6 @@ class SettingController extends Controller
                 'address' => $complex->address,
                 'phone' => $complex->phone,
                 'currency' => $complex->currency,
-                'charge_due_day' => (int) $complex->charge_due_day,
                 'payment_gateway' => $complex->payment_gateway,
                 /*
                  * ⚠️ منسوخ (۲۰۲۶-۱۰-۳۱): مدیر دیگر ترمینالِ خودش را وارد نمی‌کند. فیلدها برای کلاینتِ کش‌شده‌ی قدیمی
@@ -42,11 +41,6 @@ class SettingController extends Controller
                 'card_holder' => (string) ($complex->settings['card_holder'] ?? ''),
                 'card_bank' => (string) ($complex->settings['card_bank'] ?? ''),
                 'messenger_enabled' => (bool) $complex->messenger_enabled,
-                'good_payer_enabled' => (bool) $complex->good_payer_enabled,
-                'penalty_enabled' => (bool) $complex->penalty_enabled,
-                'penalty_type' => $complex->penalty_type,
-                'penalty_value' => (float) $complex->penalty_value,
-                'penalty_grace_days' => (int) $complex->penalty_grace_days,
             ],
             'options' => [
                 'currencies' => [
@@ -54,11 +48,6 @@ class SettingController extends Controller
                     ['value' => 'rial', 'label' => 'ریال'],
                 ],
                 'gateways' => $this->gatewayOptions($complex),
-                'penaltyTypes' => [
-                    ['value' => 'fixed', 'label' => 'مبلغ ثابت'],
-                    ['value' => 'percent', 'label' => 'درصدی از مبلغ قبض'],
-                    ['value' => 'percent_per_day', 'label' => 'درصد روزانه'],
-                ],
             ],
             // کلاینت با این دو، هشدار مناسب را بالای بخش درگاه نشان می‌دهد
             'sandboxAllowed' => Sandbox::isAllowed(),
@@ -131,7 +120,6 @@ class SettingController extends Controller
             'address' => $data['address'] ?? null,
             'phone' => $data['phone'] ?? null,
             'currency' => $data['currency'],
-            'charge_due_day' => $data['charge_due_day'],
             'payment_gateway' => $data['payment_gateway'],
             /*
              * اطلاعاتِ کارت داخلِ `settings` می‌نشیند: چیزی است که عمداً به ساکنین **نشان داده می‌شود**. کلیدی که اصلاً
@@ -144,11 +132,6 @@ class SettingController extends Controller
                 'card_bank' => $data['card_bank'] ?? null,
             ], fn (string $key) => $request->exists($key), ARRAY_FILTER_USE_KEY)),
             'messenger_enabled' => $request->boolean('messenger_enabled'),
-            'good_payer_enabled' => $request->boolean('good_payer_enabled'),
-            'penalty_enabled' => $request->boolean('penalty_enabled'),
-            'penalty_type' => $data['penalty_type'],
-            'penalty_value' => $data['penalty_value'],
-            'penalty_grace_days' => $data['penalty_grace_days'],
         ]);
 
         // تغییر درگاه بانکی مستقیم روی مسیر پول اثر دارد و باید ردیابی شود

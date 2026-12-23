@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\AnnouncementAudience;
 use App\Enums\BillStatus;
-use App\Enums\ChargeRuleType;
 use App\Enums\ExpenseCategory;
 use App\Enums\MessageAudience;
 use App\Enums\OccupancyStatus;
@@ -17,9 +16,7 @@ use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
 use App\Models\Announcement;
 use App\Models\Bill;
-use App\Models\ChargeRule;
 use App\Models\Complex;
-use App\Models\Discount;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Message;
@@ -34,6 +31,7 @@ use App\Models\User;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\IssuesBills;
 use Tests\TestCase;
 
 /**
@@ -69,7 +67,7 @@ use Tests\TestCase;
  */
 class ResponseShapeTest extends TestCase
 {
-    use RefreshDatabase;
+    use IssuesBills, RefreshDatabase;
 
     private const SNAPSHOT = 'tests/fixtures/api-response-shapes.json';
 
@@ -111,12 +109,8 @@ class ResponseShapeTest extends TestCase
             'share_percent' => 100, 'is_current' => true,
         ]);
 
-        $bill = Bill::withoutGlobalScopes()->create([
-            'complex_id' => $complex->id, 'unit_id' => $unit->id, // ⚠️ دورهٔ جاری، وگرنه فهرست خالی برمی‌گردد و شکلِ قبض ثبت نمی‌شود
-            'period' => Jalali::currentPeriod(),
-            'total_amount' => 500000, 'paid_amount' => 0,
-            'status' => BillStatus::Unpaid, 'issued_at' => now(),
-        ]);
+        // از راهِ خودِ صدور، تا کارتِ قبض و گزارش هم ردیف داشته باشند
+        $bill = $this->issueBill($complex, ['total_amount' => 500000]);
         // ⚠️ `dashboard.debtors` از کشِ `units.balance` می‌خواند؛ از ۱۰/۱۳ فقط از قبض‌ها پر می‌شود، نه با مقدارِ دستی
         $unit->recalculateBalance();
 
@@ -154,18 +148,6 @@ class ResponseShapeTest extends TestCase
             'body' => 'پیامِ آزمایشی برای ثبتِ شکلِ پاسخ.',
             'audience' => MessageAudience::All,
             'author_name' => $this->admin->name, 'author_role' => UserRole::ComplexAdmin->value,
-        ]);
-
-        ChargeRule::withoutGlobalScopes()->create([
-            'complex_id' => $complex->id, 'name' => 'شارژِ ثابتِ قرارداد',
-            'type' => ChargeRuleType::Fixed, 'category' => ExpenseCategory::cases()[0],
-            'config' => ['amount' => 100000], 'is_active' => true, 'sort_order' => 1,
-        ]);
-
-        Discount::withoutGlobalScopes()->create([
-            'complex_id' => $complex->id, 'unit_id' => $unit->id,
-            'period' => Jalali::currentPeriod(), 'amount' => 50000,
-            'reason' => 'تخفیفِ آزمایشی', 'created_by' => $this->admin->id,
         ]);
 
         /*
@@ -286,7 +268,9 @@ class ResponseShapeTest extends TestCase
             '/api/v1/me',
             '/api/v1/dashboard',
             '/api/v1/units',
-            '/api/v1/bills',
+            '/api/v1/bill-batches',
+            '/api/v1/reports/bills',
+            '/api/v1/payments/history',
             // 🔴 قبض‌های خودِ ساکن — از BillResource می‌آید و مستقیم رندر می‌شود
             '/api/v1/my-bills',
             '/api/v1/payments',
@@ -303,8 +287,6 @@ class ResponseShapeTest extends TestCase
             '/api/v1/settings',
             '/api/v1/profile',
             '/api/v1/subscription',
-            '/api/v1/charge-rules',
-            '/api/v1/discounts',
             '/api/v1/managers',
             '/api/v1/notifications/settings',
             '/api/v1/features',

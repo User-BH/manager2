@@ -165,9 +165,8 @@ class ReauthenticationTest extends TestCase
     public function test_changing_the_card_number_needs_the_password_but_a_plain_save_does_not(): void
     {
         $base = [
-            'name' => $this->complex->name, 'currency' => 'toman', 'charge_due_day' => 10,
-            'payment_gateway' => 'none', 'penalty_type' => 'fixed',
-            'penalty_value' => 0, 'penalty_grace_days' => 0,
+            'name' => $this->complex->name, 'currency' => 'toman',
+            'payment_gateway' => 'none',
             'card_number' => '6037-9911-1111-1111', 'card_holder' => 'صندوق مجتمع',
         ];
 
@@ -179,8 +178,8 @@ class ReauthenticationTest extends TestCase
 
         $this->assertSame('6037-9911-1111-1111', $this->complex->fresh()->settings['card_number']);
 
-        $this->putJson('/api/settings', [...$base, 'charge_due_day' => 15])->assertOk();
-        $this->assertSame(15, (int) $this->complex->fresh()->charge_due_day);
+        $this->putJson('/api/settings', [...$base, 'address' => 'نشانیِ تازه'])->assertOk();
+        $this->assertSame('نشانیِ تازه', $this->complex->fresh()->address);
 
         // درگاه هم مسیرِ پول است
         $this->putJson('/api/settings', [...$base, 'payment_gateway' => 'fake'])

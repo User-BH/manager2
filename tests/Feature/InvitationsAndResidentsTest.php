@@ -178,7 +178,7 @@ class InvitationsAndResidentsTest extends TestCase
         $this->declared('6', 'tenant', 'بابک ب');
         $third = $this->declared('6', 'owner', 'جواد ج');
 
-        $lock = $this->as($this->manager)->getJson('/api/v1/bills')->assertStatus(423)->assertJsonPath('code', 'complex.capacity_mismatch');
+        $lock = $this->as($this->manager)->getJson('/api/v1/bill-batches')->assertStatus(423)->assertJsonPath('code', 'complex.capacity_mismatch');
         $issue = $lock->json('issues.0');
         $this->assertSame(['unit_people', '6'], [$issue['kind'], $issue['unit']]);
         $this->assertEqualsCanonicalizing(['علی الف', 'بابک ب', 'جواد ج'], $issue['people']);
@@ -189,7 +189,7 @@ class InvitationsAndResidentsTest extends TestCase
         $this->assertStringNotContainsString('علی الف', (string) $me->getContent());
 
         $this->as($this->manager)->deleteJson("/api/v1/residents/{$third->id}")->assertOk();
-        $this->as($this->manager)->getJson('/api/v1/bills')->assertOk();
+        $this->as($this->manager)->getJson('/api/v1/bill-batches')->assertOk();
     }
 
     public function test_more_distinct_unit_numbers_than_purchased_name_the_extra_ones(): void
@@ -199,7 +199,7 @@ class InvitationsAndResidentsTest extends TestCase
         $this->declared('2', 'owner');
         $extra = $this->declared('11', 'owner', 'نفرِ یازده');
 
-        $issue = $this->as($this->manager)->getJson('/api/v1/bills')->assertStatus(423)->json('issues.0');
+        $issue = $this->as($this->manager)->getJson('/api/v1/bill-batches')->assertStatus(423)->json('issues.0');
         $this->assertSame('units', $issue['kind']);
         $this->assertStringContainsString('11', $issue['message']);
         $this->assertSame(['نفرِ یازده'], $issue['people']);
@@ -207,7 +207,7 @@ class InvitationsAndResidentsTest extends TestCase
         // مدیر جای درست را تعیین می‌کند؛ اعلامِ اشتباهِ قبلی دیگر ناسازگاری نیست
         $unit = Unit::withoutGlobalScopes()->where('unit_number', '1')->sole();
         $this->as($this->manager)->putJson("/api/v1/residents/{$extra->id}", ['role' => 'tenant', 'unit_id' => $unit->id])->assertOk();
-        $this->as($this->manager)->getJson('/api/v1/bills')->assertOk();
+        $this->as($this->manager)->getJson('/api/v1/bill-batches')->assertOk();
     }
 
     /* ── اکسل ─────────────────────────────────────────────────────────── */

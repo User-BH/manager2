@@ -18,7 +18,6 @@ use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Finance\FinanceVisibility;
-use App\Services\Finance\FundLedger;
 use App\Services\Finance\ResidentDebt;
 use App\Services\Messenger\ConversationDirectory;
 use App\Services\Operations\OperationsDesk;
@@ -37,7 +36,6 @@ use Illuminate\Support\Str;
 class UnitOverview extends OverviewBuilder
 {
     public function __construct(
-        FundLedger $ledger,
         OperationsDesk $desk,
         ServiceSchedule $schedule,
         private readonly ManagerAuthority $authority,
@@ -46,7 +44,7 @@ class UnitOverview extends OverviewBuilder
         private readonly ResidentDebt $debt,
         private readonly ConversationDirectory $conversations,
     ) {
-        parent::__construct($ledger, $desk, $schedule);
+        parent::__construct($desk, $schedule);
     }
 
     /** @return list<array<string, mixed>> */
@@ -57,7 +55,6 @@ class UnitOverview extends OverviewBuilder
             $this->guarded('messenger', 'پیام‌رسان', fn () => $this->messenger($complex, $user)),
             $this->guarded('bills', 'صورت‌حساب‌ها', fn () => $this->bills($complex, $user)),
             $this->guarded('managers', 'مدیران مجتمع', fn () => $this->managers($complex)),
-            $this->fund($complex, $user),
             $this->finance($complex, $user),
             $this->guarded('services', 'سرویس‌های دوره‌ای', fn () => $this->services($complex)),
             $this->guarded('guards', 'نگهبانی', fn () => $this->guardCard($complex, false)),
@@ -102,7 +99,7 @@ class UnitOverview extends OverviewBuilder
     private function bills(Complex $complex, User $user): array
     {
         $today = ServiceSchedule::today()->toDateString();
-        $open = Bill::query()->visibleToResident($user)
+        $open = Bill::query()->billedTo($user)
             ->whereIn('status', [BillStatus::Unpaid, BillStatus::Partial, BillStatus::Pending])
             ->get(['id', 'total_amount', 'paid_amount', 'due_date', 'status']);
         $overdue = $open->filter(fn (Bill $b) => $b->due_date !== null && $b->due_date->toDateString() < $today);
@@ -181,18 +178,6 @@ class UnitOverview extends OverviewBuilder
         ];
 
         return $card;
-    }
-
-    /** @return array<string, mixed>|null */
-    private function fund(Complex $complex, User $user): ?array
-    {
-        if (! $this->visibility->allows($complex, 'fund', $user->role) || ! $this->entitlements->allows($complex, Feature::BuildingFund)) {
-            return null;
-        }
-
-        return $this->guarded('fund', 'صندوق ساختمان', fn () => $this->card('fund', 'صندوق ساختمان', '/community-finance', [
-            ['label' => 'مانده', 'value' => $this->money($complex, $this->ledger->balanceAt($complex))],
-        ], $this->fundItems($this->ledger->latestMoves($complex), $complex, false)));
     }
 
     /**

@@ -36,6 +36,7 @@ class PaymentController extends Controller
         return response()->json([
             'bill' => [
                 'id' => $bill->id,
+                'name' => $bill->name(),
                 'unitLabel' => $bill->unit?->label() ?? '—',
                 'periodLabel' => Jalali::periodLabel($bill->period),
                 'totalAmount' => (float) $bill->total_amount,

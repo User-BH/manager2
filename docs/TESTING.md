@@ -43,7 +43,7 @@
 | فقط با مرورگرِ واقعی معنی دارد            | `tests/e2e`     |
 
 🔴 **هر کلاسِ خالصِ تازه‌ای که ساخته شود، تستش باید در لایهٔ واحد باشد.**
-`PenaltyCalculator` نمونهٔ چیزی است که این قاعده را نداشت: داکبلاکش
+`PenaltyCalculator` (در ۱۶/۸ جایش را `LatePenalty` گرفت) نمونهٔ چیزی است که این قاعده را نداشت: داکبلاکش
 می‌گفت «خالص نگه داشته شده تا تستِ واحدش ساده باشد» و آن تست **هرگز
 نوشته نشده بود** — تا R68.
 
@@ -97,7 +97,7 @@
 می‌کشد**:
 
 ```
-ChargeCalculator · PenaltyCalculator · BillGenerator
+BillSplit · BillIssuer · BillVoiding · LatePenalty
 WalletService · PaymentService
 PlanGate · TenureService · PollService
 ComplexScope

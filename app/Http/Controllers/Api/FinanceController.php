@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\ChargeRuleType;
 use App\Enums\ExpenseCategory;
 use App\Enums\ExpenseType;
 use App\Enums\IncomeType;
@@ -14,9 +13,7 @@ use App\Http\Requests\UpdateFinanceVisibilityRequest;
 use App\Http\Requests\VoidFinanceRequest;
 use App\Models\Expense;
 use App\Models\Income;
-use App\Models\Unit;
 use App\Services\Account\ManagerAuthority;
-use App\Services\Charge\ExpenseSplit;
 use App\Services\Finance\ExpenseApproval;
 use App\Services\Finance\FinanceVisibility;
 use App\Services\Finance\FinanceVoiding;
@@ -53,11 +50,7 @@ class FinanceController extends Controller
                 'amount' => (float) $e->amount,
                 'category' => $e->category->value,
                 'categoryLabel' => $e->category === ExpenseCategory::Owner ? 'مالکانه' : 'مستاجرانه',
-                // split_method در مدل به enum کست شده، پس نباید دوباره from() شود
-                'splitMethod' => $e->split_method?->value,
-                'splitLabel' => $e->split_method?->label(),
                 'typeLabel' => ExpenseType::tryFrom((string) $e->expense_type)?->label(),
-                'isDistributed' => (bool) $e->is_distributed,
                 'description' => $e->description,
                 'spendDate' => $e->spend_date ? Jalali::date($e->spend_date) : null,
             ])->values(),
@@ -80,12 +73,6 @@ class FinanceController extends Controller
             'visibilityLevels' => collect(FinanceVisibility::LEVELS)
                 ->map(fn (string $l) => ['value' => $l, 'label' => FinanceVisibility::label($l)])->values(),
 
-            // فقط روش‌های «استخری» قابل تقسیم بین واحدها هستند.
-            'splitMethods' => collect(ChargeRuleType::cases())
-                ->filter(fn (ChargeRuleType $t) => $t->isPoolBased())
-                ->map(fn (ChargeRuleType $t) => ['value' => $t->value, 'label' => $t->label()])
-                ->values(),
-
             'categories' => [
                 ['value' => 'owner', 'label' => 'مالکانه'],
                 ['value' => 'tenant', 'label' => 'مستاجرانه'],
@@ -93,22 +80,7 @@ class FinanceController extends Controller
         ]);
     }
 
-    /**
-     * واحدهای فعالِ مجتمع برای فرمِ هزینه (۱۴/۲؛ مشمول، معاف با دلیل، سهمِ سفارشی) — جدا از `index` تا فهرستِ مالی
-     * کوئریِ اضافه نزند؛ فقط شماره و متراژ، نه ساکنان.
-     */
-    public function units(): JsonResponse
-    {
-        $this->requireComplex();
-
-        return response()->json([
-            'data' => Unit::query()->where('is_active', true)->orderByRaw('length(unit_number), unit_number')
-                ->get(['id', 'unit_number', 'area'])
-                ->map(fn (Unit $u) => ['id' => $u->id, 'label' => 'واحد '.$u->unit_number, 'area' => (float) $u->area])->values(),
-        ]);
-    }
-
-    public function storeExpense(StoreExpenseRequest $request, ExpenseApproval $approval, ExpenseSplit $split): JsonResponse
+    public function storeExpense(StoreExpenseRequest $request, ExpenseApproval $approval): JsonResponse
     {
         $complex = $this->requireComplex();
         // هزینه‌ی مدیرِ فرعی تا تأییدِ مدیرِ اصلی اثرِ مالی ندارد (۱۴/۱، د-۳)
@@ -116,36 +88,12 @@ class FinanceController extends Controller
 
         $data = $request->validated();
 
-        /*
-         * ⚠️ `split_method` در قواعد `nullable` است، پس وقتی کلاینت
-         * نفرستدش **اصلاً در `validated()` نیست**.
-         *
-         * پیش از این `$data['split_method']` مستقیم خوانده می‌شد و همان
-         * درخواست با خطای «Undefined array key» به **۵۰۰** می‌رسید — در
-         * حالی که خطِ بعدی (`is_distributed`) همان کلید را با `?? null`
-         * می‌خواند. یعنی نویسنده یک خط پایین‌تر می‌دانست کلید ممکن است
-         * نباشد، ولی یک خط بالاتر نه.
-         *
-         * حالا یک بار خوانده می‌شود و هر دو جا از همان یک مقدار استفاده
-         * می‌کنند.
-         */
-        $splitMethod = $data['split_method'] ?? null;
-
-        // تقسیم پیش از ثبت سنجیده می‌شود (۱۴/۲؛ ۱۱.۲–۱۱.۶): مجتمع، معافیت، جمعِ سهمِ سفارشی، متراژ
-        $distribution = filled($splitMethod)
-            ? $split->build($data, (float) $data['amount'])
-            : ['target_units' => null, 'split_config' => ['exempt_ground_floor' => true]];
-
         $expense = new Expense([
             'title' => $data['title'],
             'amount' => $data['amount'],
             'category' => ExpenseCategory::from($data['category']),
             'period' => $data['period'],
             'spend_date' => now(),
-            'split_method' => $splitMethod ?: null,
-            'is_distributed' => filled($splitMethod),
-            'split_config' => $distribution['split_config'],
-            'target_units' => $distribution['target_units'],
             'description' => $data['description'] ?? null,
             'created_by' => Auth::id(),
         ]);

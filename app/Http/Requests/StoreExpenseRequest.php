@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ChargeRuleType;
 use App\Enums\ExpenseType;
 use Illuminate\Validation\Rule;
 
@@ -24,19 +23,9 @@ class StoreExpenseRequest extends BaseFormRequest
             'amount' => ['required', 'numeric', 'min:0'],
             'category' => ['required', 'in:owner,tenant'],
             'period' => ['required', 'string', 'max:7'],
-            'split_method' => ['nullable', 'in:'.implode(',', array_column(ChargeRuleType::cases(), 'value'))],
             // ۱۴/۲ (سندِ مدیر ۱۱.۱): نوعِ هزینه؛ «سایر» شرح می‌خواهد
             'expense_type' => ['nullable', Rule::in(array_column(ExpenseType::cases(), 'value'))],
             'description' => ['nullable', 'required_if:expense_type,other', 'string', 'max:255'],
-            // ۱۴/۲ (۱۱.۲–۱۱.۶): واحدهای انتخابی، معاف با دلیل، و سهمِ سفارشی — سنجشِ مجتمع و جمع در `ExpenseSplit`
-            'target_units' => ['nullable', 'array', 'max:2000'],
-            'target_units.*' => ['integer', 'min:1'],
-            'exempt' => ['nullable', 'array', 'max:2000'],
-            'exempt.*.unit_id' => ['required', 'integer', 'min:1'],
-            'exempt.*.reason' => ['required', 'string', 'min:3', 'max:150'],
-            'shares' => ['nullable', 'required_if:split_method,custom', 'array', 'max:2000'],
-            'shares.*.unit_id' => ['required', 'integer', 'min:1'],
-            'shares.*.amount' => ['required', 'numeric', 'min:0'],
         ];
     }
 
@@ -47,7 +36,7 @@ class StoreExpenseRequest extends BaseFormRequest
     {
         return [
             'title' => 'عنوان', 'amount' => 'مبلغ', 'category' => 'دسته', 'period' => 'دوره', 'expense_type' => 'نوعِ هزینه',
-            'description' => 'شرح', 'exempt.*.reason' => 'دلیلِ معافیت', 'shares' => 'سهمِ واحدها',
+            'description' => 'شرح',
         ];
     }
 

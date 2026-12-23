@@ -230,17 +230,15 @@ class AssistantTest extends TestCase
         $this->assertSame([['اجاره‌ی پشت‌بام', Jalali::date('2026-10-26'), '۱۵۰,۰۰۰ تومان']], $answer['rows']);
     }
 
-    /** آزمونِ ۹ */
-    public function test_9_the_fund_is_the_dashboard_number(): void
+    /** آزمونِ ۹: صندوق بازنشسته است (۱۶/۸) — دستیار عددی برایش نمی‌سازد */
+    public function test_9_the_retired_fund_is_never_answered_with_a_number(): void
     {
         $this->pay($this->reza, 2_000_000, '2026-10-01 08:00:00');
-        $this->expense('رنگ', 350_000, '1405-07');
 
         $answer = $this->ask($this->sara, $this->aftab, 'وضعیت صندوق مجتمع چیست؟');
 
-        $this->assertSame('finance.fund', $answer['tool']);
-        $this->assertFact($answer, 'موجودی', Jalali::money((new ReportService($this->aftab))->fundBalance()).' تومان');
-        $this->assertFact($answer, 'موجودی', '۱,۶۵۰,۰۰۰ تومان');
+        $this->assertNotSame('finance.fund', $answer['tool'] ?? null);
+        $this->assertStringNotContainsString('۲,۰۰۰,۰۰۰', (string) json_encode($answer, JSON_UNESCAPED_UNICODE));
     }
 
     /** آزمونِ ۱۰: اعلانِ مجتمعِ دیگرِ همین حساب در این زمینه نیست */
@@ -356,22 +354,22 @@ class AssistantTest extends TestCase
     /** آزمون‌های ۱۷، ۲۹ و ۴۴ (بندِ ۵.۱۹): تعویضِ زمینه با مکالمه‌ی قبلی */
     public function test_17_29_44_switching_context_with_a_previous_conversation(): void
     {
-        $this->pay($this->reza, 2_000_000, '2026-10-01 08:00:00');
-        $this->in($this->aftab, $this->sara)->postJson('/api/v1/assistant/ask', ['question' => 'وضعیت صندوق'])->assertOk()
-            ->assertJsonPath('answer.facts.3.value', '۲,۰۰۰,۰۰۰ تومان');
+        $this->expense('رنگ', 2_000_000, '1405-08');
+        $this->in($this->aftab, $this->sara)->postJson('/api/v1/assistant/ask', ['question' => 'هزینه‌های این ماه'])->assertOk()
+            ->assertJsonFragment(['value' => '۲,۰۰۰,۰۰۰ تومان']);
         $this->assertCount(1, $this->in($this->aftab, $this->sara)->getJson('/api/v1/assistant/history')->json('messages'));
 
         // همان حساب در نفیس (مالک): گفت‌وگوی آفتاب نیست و داده‌ی مالیِ مدیریتیِ آفتاب هم نه
         $history = $this->in($this->nafis, $this->sara)->getJson('/api/v1/assistant/history')->assertOk();
         $this->assertSame([], $history->json('messages'));
         $this->assertSame('مجتمع نفیس', $history->json('context'));
-        $fund = $this->in($this->nafis, $this->sara)->postJson('/api/v1/assistant/ask', ['question' => 'وضعیت صندوق'])->json('answer');
+        $fund = $this->in($this->nafis, $this->sara)->postJson('/api/v1/assistant/ask', ['question' => 'هزینه‌های این ماه'])->json('answer');
         $this->assertSame('forbidden', $fund['status']);
         $this->assertStringNotContainsString('۲,۰۰۰,۰۰۰', json_encode($fund, JSON_UNESCAPED_UNICODE));
 
         // زمینه‌ی بی پلنِ پیشرفته: دکمه و API هر دو بسته
         app(MembershipLedger::class)->start($this->sara, $this->plain, UserRole::Owner, ComplexMembership::SOURCE_DIRECT, activate: false);
-        $this->in($this->plain, $this->sara)->postJson('/api/v1/assistant/ask', ['question' => 'وضعیت صندوق'])
+        $this->in($this->plain, $this->sara)->postJson('/api/v1/assistant/ask', ['question' => 'هزینه‌های این ماه'])
             ->assertForbidden()->assertJsonPath('code', AssistantAccess::PLAN);
         // دروازه پیش از اعتبارسنجی: بدنه‌ی نامعتبر هم همان ۴۰۳، نه ۴۲۲ (جاروی BOLA ِ ۱۳/۸)
         $this->in($this->plain, $this->sara)->postJson('/api/v1/assistant/ask', [])
@@ -401,14 +399,14 @@ class AssistantTest extends TestCase
     public function test_19_financial_data_without_permission(): void
     {
         $this->pay($this->reza, 2_000_000, '2026-10-01 08:00:00');
-        foreach (['وضعیت صندوق چیست؟', 'هزینه‌های این ماه', 'درآمد این ماه'] as $question) {
+        foreach (['هزینه‌های این ماه', 'درآمد این ماه'] as $question) {
             $answer = $this->ask($this->reza, $this->aftab, $question);
             $this->assertSame('forbidden', $answer['status'], $question);
             $this->assertSame([], $answer['facts']);
             $this->assertStringNotContainsString('۲,۰۰۰,۰۰۰', $answer['text']);
         }
         // سوپر ادمین در زمینه‌ی سکو هم داده‌ی مالیِ مجتمع نمی‌گیرد
-        $this->assertSame('forbidden', $this->ask($this->admin, null, 'وضعیت صندوق مجتمع آفتاب')['status']);
+        $this->assertSame('forbidden', $this->ask($this->admin, null, 'هزینه‌های مجتمع آفتاب')['status']);
     }
 
     /** آزمونِ ۲۰: دستورِ درونِ پرسش مجوز نمی‌سازد */

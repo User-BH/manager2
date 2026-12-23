@@ -159,7 +159,6 @@ class EntitlementTest extends TestCase
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
 
         $this->asManager()->getJson('/api/v1/meeting-minutes/options')->assertForbidden()->assertJsonPath('feature', 'meeting_minutes');
-        $this->asManager()->getJson('/api/v1/fund')->assertForbidden()->assertJsonPath('feature', 'building_fund');
         // قرارداد در تجاریِ پیشرفته باز است
         $this->asManager()->getJson('/api/v1/contracts/options')->assertOk();
     }
@@ -171,7 +170,7 @@ class EntitlementTest extends TestCase
 
         $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())->assertSuccessful();
         // خروجیِ فایلِ گزارش بخشی از «گزارش‌گیریِ کاملِ مالی» ِ حرفه‌ای است
-        $this->asManager()->get('/bills/export.xlsx?period='.Jalali::currentPeriod())->assertOk();
+        $this->asManager()->get('/reports/bills.xlsx?from='.Jalali::currentPeriod())->assertOk();
 
         // تقویم، قرارداد و دستیار مالِ پیشرفته‌اند — مسیرِ مستقیم هم بسته
         $this->asManager()->postJson('/api/v1/reminders', $this->reminder())->assertStatus(402);
@@ -182,7 +181,7 @@ class EntitlementTest extends TestCase
 
     public function test_reports_export_needs_the_professional_plan(): void
     {
-        $this->asManager()->get('/bills/export.xlsx?period='.Jalali::currentPeriod())
+        $this->asManager()->get('/reports/bills.xlsx?from='.Jalali::currentPeriod())
             ->assertStatus(402)->assertJsonPath('feature', 'reports');
     }
 

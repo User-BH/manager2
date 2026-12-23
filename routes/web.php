@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdvertisementImageController;
+use App\Http\Controllers\Api\BillReportController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\GatewayController;
@@ -178,13 +179,19 @@ Route::middleware('auth')->group(function () {
         ->name('units.dossier');
     Route::get('reports/bills-bundle/{document}.pdf', [DownloadController::class, 'billsBundle'])
         ->name('reports.bills-bundle');
-    Route::get('bills/export.xlsx', [DownloadController::class, 'billsExport'])
-        ->name('bills.export');
+    // گزارشِ قبوض و صورت‌حساب‌ها در PDF و Excel (۱۶/۸) — «گزارش‌گیری» ِ پلن در کنترلر
+    Route::get('reports/bills.{format}', [BillReportController::class, 'managerFile'])
+        ->whereIn('format', ['pdf', 'xlsx'])->middleware(['role:super_admin,complex_admin', 'manager:primary'])->name('reports.bills');
+    Route::get('my-reports/bills.{format}', [BillReportController::class, 'myFile'])
+        ->whereIn('format', ['pdf', 'xlsx'])->middleware(['role:owner,tenant', 'dashboard-lock'])->name('my-reports.bills');
     // ۱۴/۳: خروجیِ مرکزِ گزارش — PDF با پلنِ حرفه‌ای، Excel با پیشرفته (دروازه در کنترلر، پس از مجوزِ گزارش)
     Route::get('reports/export.{format}', [DownloadController::class, 'report'])
         ->whereIn('format', ['pdf', 'xlsx'])->middleware('manager:primary')->name('reports.export');
 
     // شروع پرداخت آنلاین: مرورگر باید واقعاً به سایت بانک برود
+    // یک یا چند یا همه‌ی صورت‌حساب‌ها در یک پرداخت (۱۶/۸)
+    Route::post('pay/online', [GatewayController::class, 'startMany'])
+        ->middleware(['throttle:payment-start', 'dashboard-lock'])->name('payments.online-many');
     Route::post('pay/{bill}/online', [GatewayController::class, 'start'])
         // ۱۴/۱ (د-۵): واحدِ ناقص پرداختِ اینترنتی ندارد — همان قفلِ مسیرهای API
         ->middleware(['throttle:payment-start', 'dashboard-lock'])->name('payments.online');

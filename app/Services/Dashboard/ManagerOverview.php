@@ -15,7 +15,6 @@ use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Completion\CompletionPolicy;
-use App\Services\Finance\FundLedger;
 use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
 use App\Services\Payment\GatewayManager;
@@ -35,7 +34,6 @@ use App\Support\Notifications;
 class ManagerOverview extends OverviewBuilder
 {
     public function __construct(
-        FundLedger $ledger,
         OperationsDesk $desk,
         ServiceSchedule $schedule,
         private readonly ManagerAuthority $authority,
@@ -45,7 +43,7 @@ class ManagerOverview extends OverviewBuilder
         private readonly ChargeReminderCampaign $campaign,
         private readonly CompletionPolicy $completion,
     ) {
-        parent::__construct($ledger, $desk, $schedule);
+        parent::__construct($desk, $schedule);
     }
 
     /** @return list<array<string, mixed>> */

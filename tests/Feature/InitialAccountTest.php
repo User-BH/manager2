@@ -149,7 +149,7 @@ class InitialAccountTest extends TestCase
             // ⚠️ تا مرحلهٔ ۸ · فاز ۶ این‌جا notifications/read-all بود؛ حالا عمداً باز است
             // (پاسخ به بازخورد به همین کاربر هم می‌رسد) — تستِ پایین همان را می‌سنجد
             ['POST', '/api/v1/announcements'],
-            ['POST', '/api/v1/bills/generate'],
+            ['POST', '/api/v1/bill-batches'],
         ] as [$method, $uri]) {
             $this->actingAs($this->fresh)
                 ->json($method, $uri)

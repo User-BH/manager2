@@ -28,18 +28,4 @@ class ExpenseFactory extends Factory
             'is_distributed' => false,
         ];
     }
-
-    /**
-     * هزینه‌ای که در قبض‌ها پخش می‌شود.
-     *
-     * ⚠️ `split_method` بدونِ `is_distributed` بی‌اثر است و برعکس؛ این دو
-     * همیشه با هم معنی دارند، پس یک state آن‌ها را جفت نگه می‌دارد.
-     */
-    public function distributed(string $method = 'equal'): static
-    {
-        return $this->state(fn (): array => [
-            'is_distributed' => true,
-            'split_method' => $method,
-        ]);
-    }
 }

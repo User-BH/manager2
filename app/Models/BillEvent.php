@@ -33,6 +33,11 @@ class BillEvent extends Model
 
     public const ATTACHED = 'attached';
 
+    /** ویرایشِ قبض با مدیر (۱۶/۸) */
+    public const EDITED = 'edited';
+
+    public const PENALIZED = 'penalized';
+
     public const VOIDED = 'voided';
 
     public const UPDATED_AT = null;
@@ -66,7 +71,9 @@ class BillEvent extends Model
             self::ISSUED => 'صدور',
             self::REISSUED => 'صدورِ دوباره با مبلغِ تازه',
             self::ATTACHED => 'پیوستِ سند',
-            self::VOIDED => 'ابطال',
+            self::VOIDED => 'حذفِ قبض',
+            self::EDITED => 'ویرایش',
+            self::PENALIZED => 'جریمه‌ی دیرکرد',
             default => $this->type,
         };
     }

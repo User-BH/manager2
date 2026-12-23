@@ -9,7 +9,8 @@ describe('نشانِ جریانِ پول', () => {
   it.each([
     'resources/js/features/account/SubscriptionSettings.tsx',
     'resources/js/features/registrant/NewComplexWizard.tsx',
-    'resources/js/features/payments/pay/PayBillPage.tsx',
+    'resources/js/features/billing/my-bills/PayBillPage.tsx',
+    'resources/js/features/billing/my-bills/OpenBills.tsx',
   ])('%s نشان را دارد', (file) => {
     expect(readFileSync(file, 'utf8')).toContain('data-money-flow')
   })

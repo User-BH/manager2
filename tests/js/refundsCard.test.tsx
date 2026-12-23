@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { RefundsCard, type RefundRow } from '@/features/payments/review/RefundsCard'
+import { RefundsCard, type RefundRow } from '@/features/billing/manage/RefundsCard'
 
 /**
  * بازپرداخت‌های معوق (۲۰۲۶-۱۱-۰۱، جایگزینِ کیف پول).

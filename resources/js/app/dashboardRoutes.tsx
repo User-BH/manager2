@@ -46,6 +46,7 @@ const PlatformHome = lazy(() =>
     ),
   }),
 )
+const billing = () => import('@/features/billing/pages')
 const managers = () => import('@/features/managers/pages')
 const operations = () => import('@/features/operations/pages')
 // چهار فرمِ اطلاعات، خروجیِ واحد و «تنظیمات داشبورد» یک چانک‌اند (۱۶/۵)
@@ -84,8 +85,9 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   },
   {
     path: '/my-bills',
-    page: page(() => import('@/features/billing/my-bills/MyBillsPage'), 'MyBillsPage'),
+    page: page(() => import('@/features/billing/my-bills/pages'), 'MyBillsPage'),
   },
+  { path: '/my-reports', page: page(billing, 'MyReportPage') },
   // ۱۴/۶: عملیاتِ مجتمع برای هر عضو
   { path: '/services', page: page(operations, 'ServicesPage') },
   { path: '/guards', page: page(operations, 'GuardsPage') },
@@ -122,7 +124,7 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   },
   {
     path: '/pay/:billId',
-    page: page(() => import('@/features/payments/pay/PayBillPage'), 'PayBillPage'),
+    page: page(() => import('@/features/billing/my-bills/pages'), 'PayBillPage'),
   },
   {
     path: '/search',
@@ -202,7 +204,9 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
     path: '/residents/:residentId',
     page: page(() => import('@/features/information/pages'), 'ResidentOverviewPage'),
   },
-  { path: '/bills', page: page(() => import('@/features/billing/bills/BillsPage'), 'BillsPage') },
+  { path: '/bills', page: page(billing, 'IssuedBillsPage') },
+  { path: '/bills/new', page: page(billing, 'BillFormPage') },
+  { path: '/bills/:batchId/edit', page: page(billing, 'BillFormPage') },
   { path: '/managers', page: page(managers, 'ManagersPage') },
   { path: '/managers/assign', page: page(managers, 'AssignManagersPage') },
   { path: '/managers/assign/primary', page: page(managers, 'PrimaryManagersPage') },
@@ -210,14 +214,18 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   { path: '/finance', page: page(() => import('@/features/finance/FinancePage'), 'FinancePage') },
   // ۱۶/۱: آیتمِ «درآمدها» ِ منو — تا فاز ۹ همان صفحه
   { path: '/incomes', page: page(() => import('@/features/finance/FinancePage'), 'FinancePage') },
+  { path: '/reports', page: page(billing, 'ManagerReportsPage') },
+  { path: '/reports/bills', page: page(billing, 'BillReportPage') },
+  // هزینه و درآمدِ تجاری — تا فاز ۹ همان مرکزِ گزارش
   {
-    path: '/reports',
+    path: '/reports/ledger',
     page: page(() => import('@/features/finance/reports/ReportsPage'), 'ReportsPage'),
   },
-  {
-    path: '/payments',
-    page: page(() => import('@/features/payments/review/PaymentReviewPage'), 'PaymentReviewPage'),
-  },
+  { path: '/payments', page: page(billing, 'PaymentsPage') },
+  { path: '/payments/history', page: page(billing, 'PaymentHistoryPage') },
+  { path: '/payments/:batchId', page: page(billing, 'BatchPage') },
+  { path: '/payments/:batchId/bills/:billId', page: page(billing, 'BatchBillPage') },
+  { path: '/payments/:batchId/:state', page: page(billing, 'BatchPeoplePage') },
   {
     path: '/settings/information',
     page: page(information, 'ComplexInformationPage'),

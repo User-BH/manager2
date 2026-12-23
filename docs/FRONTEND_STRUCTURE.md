@@ -21,9 +21,8 @@ resources/
       units/
       residents/
       managers/
-      billing/                bills/ my-bills/ charge-rules/ discounts/
-      payments/               pay/ review/
-      finance/                + good-payers/
+      billing/                manage/ my-bills/ reports/
+      finance/
       messaging/              messenger/ announcements/
       account/
       profile/
@@ -69,29 +68,28 @@ resources/
 
 ## نگاشت قدیم → جدید
 
-| قدیم                                                         | جدید                                                           |
-| ------------------------------------------------------------ | -------------------------------------------------------------- |
-| `components/ui`                                              | `shared/ui`                                                    |
-| `components/layout`                                          | `shared/layout`                                                |
-| `components/common`                                          | `shared/common`                                                |
-| `hooks`                                                      | `shared/hooks`                                                 |
-| `lib`                                                        | `shared/lib`                                                   |
-| `types`                                                      | `shared/types`                                                 |
-| `config`                                                     | `shared/config`                                                |
-| `context/*Context.tsx`                                       | `shared/stores/*Store.ts`                                      |
-| `data/images.ts`                                             | `shared/constants/images.ts`                                   |
-| `data/landingContent.ts`                                     | `features/landing/content/landingContent.ts`                   |
-| `entries/`                                                   | `resources/js/app/entries/`                                    |
-| `main.tsx`                                                   | `resources/js/app/main.tsx`                                    |
-| `App.tsx`                                                    | **حذف شد** (فقط `<AppRouter/>` را برمی‌گرداند — لایه‌ی بی‌اثر) |
-| `pages/auth`                                                 | `features/auth`                                                |
-| `pages/home` \| `demo` \| `support`                          | `features/landing/{home,demo,support}`                         |
-| `pages/bills` \| `my-bills` \| `charge-rules` \| `discounts` | `features/billing/*`                                           |
-| `pages/pay` \| `payments`                                    | `features/payments/{pay,review}`                               |
-| `pages/finance` \| `good-payers`                             | `features/finance` \| `features/finance/good-payers`           |
-| `pages/messenger` \| `announcements`                         | `features/messaging/*`                                         |
-| `pages/calculator` \| `search`                               | `features/tools/*`                                             |
-| بقیه‌ی `pages/x`                                             | `features/x`                                                   |
+| قدیم                                               | جدید                                                           |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| `components/ui`                                    | `shared/ui`                                                    |
+| `components/layout`                                | `shared/layout`                                                |
+| `components/common`                                | `shared/common`                                                |
+| `hooks`                                            | `shared/hooks`                                                 |
+| `lib`                                              | `shared/lib`                                                   |
+| `types`                                            | `shared/types`                                                 |
+| `config`                                           | `shared/config`                                                |
+| `context/*Context.tsx`                             | `shared/stores/*Store.ts`                                      |
+| `data/images.ts`                                   | `shared/constants/images.ts`                                   |
+| `data/landingContent.ts`                           | `features/landing/content/landingContent.ts`                   |
+| `entries/`                                         | `resources/js/app/entries/`                                    |
+| `main.tsx`                                         | `resources/js/app/main.tsx`                                    |
+| `App.tsx`                                          | **حذف شد** (فقط `<AppRouter/>` را برمی‌گرداند — لایه‌ی بی‌اثر) |
+| `pages/auth`                                       | `features/auth`                                                |
+| `pages/home` \| `demo` \| `support`                | `features/landing/{home,demo,support}`                         |
+| `pages/bills` \| `my-bills` \| `pay` \| `payments` | `features/billing/{manage,my-bills,reports}`                   |
+| `pages/finance`                                    | `features/finance`                                             |
+| `pages/messenger` \| `announcements`               | `features/messaging/*`                                         |
+| `pages/calculator` \| `search`                     | `features/tools/*`                                             |
+| بقیه‌ی `pages/x`                                   | `features/x`                                                   |
 
 ## نام‌گذاری store‌ها
 
@@ -103,8 +101,8 @@ resources/
 ## وضعیت کاستوم‌هوکِ `useMutation`
 
 `shared/hooks/useMutation.ts` ساخته شد و `features/system/MembersPage.tsx` روی آن منتقل شد.
-**۷ صفحه‌ی دیگر** که همان الگو را دارند هنوز منتقل نشده‌اند و در **R39** (بهینه‌سازی React) یا هنگام نخستین دست‌زدن به هر صفحه منتقل می‌شوند:
-`AccountPage`, `PaymentReviewPage`, `PlansPage`, `SubscriptionsPage`, `SystemBackupPage`, `ComplexBackupPage`, `ForgotPasswordPage`
+**۶ صفحه‌ی دیگر** که همان الگو را دارند هنوز منتقل نشده‌اند و در **R39** (بهینه‌سازی React) یا هنگام نخستین دست‌زدن به هر صفحه منتقل می‌شوند:
+`AccountPage`, `PlansPage`, `SubscriptionsPage`, `SystemBackupPage`, `ComplexBackupPage`, `ForgotPasswordPage`
 
 ## تست‌ها (پس از R3)
 

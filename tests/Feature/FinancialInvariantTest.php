@@ -2,20 +2,17 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ChargeRuleType;
-use App\Enums\ExpenseCategory;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\Bill;
-use App\Models\ChargeRule;
 use App\Models\Complex;
 use App\Models\Payment;
 use App\Models\Unit;
 use App\Models\UnitTenure;
 use App\Models\User;
-use App\Services\Charge\BillGenerator;
+use App\Services\Charge\BillIssuer;
 use App\Services\Finance\FinancialInvariants;
 use App\Services\Payment\PaymentService;
 use App\Services\Units\TenureService;
@@ -25,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 use Symfony\Component\Finder\Finder;
+use Tests\Concerns\IssuesBills;
 use Tests\TestCase;
 
 /**
@@ -36,7 +34,7 @@ use Tests\TestCase;
  */
 class FinancialInvariantTest extends TestCase
 {
-    use RefreshDatabase;
+    use IssuesBills, RefreshDatabase;
 
     private Complex $complex;
 
@@ -69,13 +67,7 @@ class FinancialInvariantTest extends TestCase
      */
     public function test_every_money_path_keeps_the_cache_and_the_ledger_in_step(): void
     {
-        $period = Jalali::currentPeriod();
-        $rule = ChargeRule::withoutGlobalScopes()->create([
-            'complex_id' => $this->complex->id, 'name' => 'شارژ ثابت', 'type' => ChargeRuleType::Fixed,
-            'category' => ExpenseCategory::Tenant, 'config' => ['amount' => 300000], 'is_active' => true,
-        ]);
-
-        app(BillGenerator::class)->generate($this->complex, $period);
+        $batch = $this->issueBatch($this->complex);
         $bill = Bill::withoutGlobalScopes()->where('unit_id', $this->unit->id)->firstOrFail();
         $this->assertConsistent('صدور', 300000);
 
@@ -89,9 +81,7 @@ class FinancialInvariantTest extends TestCase
         $this->assertConsistent('پرداختِ بیش از بدهی (مازاد ← بازپرداختِ معوق)', 0);
 
         // کاهشِ قبضِ پرداخت‌شده: مازاد به پرداخت‌کننده برمی‌گردد و پرداخت‌شده پایین می‌آید
-        $bill->forceFill(['status' => 'partial'])->save();
-        $rule->update(['config' => ['amount' => 120000]]);
-        app(BillGenerator::class)->generate($this->complex, $period);
+        app(BillIssuer::class)->update($batch, ['total_amount' => 120000, 'acknowledge_payments' => true] + $this->billForm(), User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin]));
         $this->assertSame(120000.0, (float) $bill->fresh()->paid_amount);
         $this->assertConsistent('کاهشِ قبض پس از پرداخت', 0);
     }

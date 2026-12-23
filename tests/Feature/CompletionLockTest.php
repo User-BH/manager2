@@ -52,7 +52,7 @@ class CompletionLockTest extends TestCase
     {
         $this->complex->forceFill(['province' => null, 'address' => '  '])->save();
 
-        $refused = $this->as($this->manager)->postJson('/api/v1/bills/generate', ['period' => Jalali::currentPeriod()])
+        $refused = $this->as($this->manager)->postJson('/api/v1/bill-batches', [])
             ->assertStatus(423)->assertJsonPath('code', 'complex.incomplete');
         $this->assertSame(['استان', 'نشانی کامل'], $refused->json('missing'));
 

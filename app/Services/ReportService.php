@@ -10,7 +10,6 @@ use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Payment;
 use App\Models\Unit;
-use App\Services\Finance\FundLedger;
 use App\Support\Jalali;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -40,13 +39,6 @@ class ReportService
             ->sum('amount');
     }
 
-    /** Lifetime fund balance: all money in minus all money out. */
-    /** مانده‌ی امروزِ صندوق — از دفترِ صندوق (۱۴/۳؛ `FundLedger`)، همان عددِ صفحه‌ی صندوق و گزارش */
-    public function fundBalance(): float
-    {
-        return app(FundLedger::class)->balanceAt($this->complex);
-    }
-
     public function totalDebt(): float
     {
         // همان فرمولِ کشِ `units.balance` روی همه‌ی قبض‌ها (۱۰/۱۳): وضعیت مشتق است، مبلغ‌ها منبع‌اند
@@ -63,43 +55,6 @@ class ReportService
             ->orderByDesc('balance')
             ->limit($limit)
             ->get();
-    }
-
-    /**
-     * Good payers ranked by on-time paid bills then total paid.
-     *
-     * @return Collection<int,array{unit:Unit,on_time:int,total_paid:float,tier:string}>
-     */
-    public function goodPayers(int $limit = 10): Collection
-    {
-        $units = Unit::where('complex_id', $this->complex->id)->with('bills')->get();
-
-        return $units->map(function (Unit $unit) {
-            $paid = $unit->bills->where('status', BillStatus::Paid);
-            $onTime = $paid->filter(fn (Bill $b) => $b->paid_at && $b->due_date && $b->paid_at->lte($b->due_date))->count();
-            $totalPaid = (float) $unit->bills->sum('paid_amount');
-
-            return [
-                'unit' => $unit,
-                'on_time' => $onTime,
-                'total_paid' => $totalPaid,
-                'tier' => $this->tier($onTime),
-            ];
-        })
-            ->filter(fn ($r) => $r['on_time'] > 0 || $r['total_paid'] > 0)
-            ->sortByDesc(fn ($r) => [$r['on_time'], $r['total_paid']])
-            ->take($limit)
-            ->values();
-    }
-
-    protected function tier(int $onTime): string
-    {
-        return match (true) {
-            $onTime >= 6 => 'طلایی',
-            $onTime >= 3 => 'نقره‌ای',
-            $onTime >= 1 => 'برنزی',
-            default => '-',
-        };
     }
 
     /** Income vs expense series for the last N periods (oldest first). */

@@ -59,7 +59,7 @@ final class DebtTool extends Tool
         }
 
         $total = app(ResidentDebt::class)->total($context->user);
-        $open = Bill::query()->visibleToResident($context->user)->whereColumn('paid_amount', '<', 'total_amount')
+        $open = Bill::query()->billedTo($context->user)->whereColumn('paid_amount', '<', 'total_amount')
             ->when($question->period, fn (Builder $q, $p) => $q->whereIn('period', $p->periods))
             ->with('unit:id,unit_number');
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BillStatus;
+use App\Enums\ResidentRelation;
 use App\Models\Concerns\BelongsToComplex;
 use App\Models\Concerns\NeverDeleted;
 use App\Support\Jalali;
@@ -24,9 +25,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $voided_by
  * @property string|null $void_reason
  * @property string|null $void_total
- * @property string|null $attachment_path
- * @property string|null $attachment_name
- * @property list<array<string, mixed>>|null $breakdown اقلامِ قبض؛ قلمِ جریمه `source_bill_id` ِ قبضِ مبدأ را دارد (۱۴/۲)
+ * @property int|null $batch_id قبضی که مدیر صادر کرده و این سهمِ یک واحد از آن است (۱۶/۸)
+ * @property string|null $payer owner یا tenant — انتخابِ مدیر هنگامِ صدور
+ * @property CarbonInterface|null $penalty_applied_on آخرین روزی که جریمه‌ی دیرکرد حساب شده (`LatePenalty`)
+ * @property list<array<string, mixed>>|null $breakdown مبنای محاسبه‌ی سهم
  */
 class Bill extends Model
 {
@@ -83,6 +85,7 @@ class Bill extends Model
             'void_total' => 'decimal:2',
             'last_reminded_at' => 'datetime',
             'breakdown' => 'array',
+            'penalty_applied_on' => 'date',
         ];
     }
 
@@ -134,10 +137,41 @@ class Bill extends Model
         });
     }
 
+    /**
+     * صورت‌حساب‌های خودِ این شخص (۱۶/۸؛ سندِ «واحد»: «تمامی قبوضِ مربوطه به این فرد»): از میانِ قبض‌هایی که می‌بیند،
+     * آن‌هایی که پرداختشان با اوست و حذف نشده‌اند. قبضِ مستأجر در صورت‌حساب و بدهیِ مالک نمی‌آید و برعکس.
+     *
+     * @param  Builder<Bill>  $query
+     */
+    public function scopeBilledTo(Builder $query, User $user, bool $includePast = false): void
+    {
+        $owned = UnitTenure::query()->where('user_id', $user->id)->where('relation', ResidentRelation::Owner->value)->pluck('unit_id');
+
+        $query->visibleToResident($user, $includePast)
+            ->where('bills.status', '!=', BillStatus::Void->value)
+            ->where(fn (Builder $q) => $q
+                ->where('bills.owner_payer_id', $user->id)
+                ->orWhere('bills.tenant_payer_id', $user->id)
+                ->orWhere(fn (Builder $open) => $open->whereNull('bills.owner_payer_id')->whereNull('bills.tenant_payer_id')
+                    ->where(fn (Builder $payer) => $payer->whereNull('bills.payer')->orWhere('bills.payer', '!=', BillBatch::OWNER)->orWhereIn('bills.unit_id', $owned))));
+    }
+
     /** @return BelongsTo<Unit, $this> */
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    /** @return BelongsTo<BillBatch, $this> */
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(BillBatch::class, 'batch_id');
+    }
+
+    /** نامِ قبض برای مدیر و واحد؛ `batch` را پیش‌تر بار کنید */
+    public function name(): string
+    {
+        return $this->batch !== null ? $this->batch->name() : 'قبضِ '.Jalali::periodLabel($this->period);
     }
 
     /**
@@ -160,14 +194,15 @@ class Bill extends Model
 
     /**
      * سهمی که این حساب مسئولِ پرداختش است: مالک سهمِ مالکانه را، مستأجرِ هنگامِ صدور بقیه را (مستأجرانه، جریمه، منهای
-     * تخفیف). واحدِ بی مستأجر: مالک همه را. قبضِ پیشینِ بی مسئولِ ثبت‌شده: هر ساکنی که قبض را می‌بیند (رفتارِ پیش از ۱۴/۲).
+     * تخفیف). واحدِ بی مستأجر: مالک همه را. قبضِ بی مسئولِ ثبت‌شده (واحد هنگامِ صدور عضوی نداشت): هر ساکنی که قبض را
+     * می‌بیند — مگر مدیر «مالک» را پرداخت‌کننده گذاشته باشد، که آن‌وقت فقط مالکِ همان واحد (۱۶/۸).
      */
     public function shareOf(User $user): float
     {
         $total = (float) $this->total_amount;
 
         if ($this->owner_payer_id === null && $this->tenant_payer_id === null) {
-            return $total;
+            return $this->payer !== BillBatch::OWNER || $this->isOwnedBy($user) ? $total : 0.0;
         }
 
         $owner = min($total, (float) $this->owner_amount);
@@ -182,6 +217,12 @@ class Bill extends Model
         }
 
         return round(min($total, $share), 2);
+    }
+
+    private function isOwnedBy(User $user): bool
+    {
+        return UnitTenure::query()->where('unit_id', $this->unit_id)->where('user_id', $user->id)
+            ->where('relation', ResidentRelation::Owner->value)->exists();
     }
 
     /** آنچه این حساب برای همین قبض پرداخت کرده و تأیید شده (تخصیصِ پرداخت‌های موفقِ خودش) */
@@ -211,6 +252,7 @@ class Bill extends Model
         return match (true) {
             $this->tenant_payer_id !== null => 'مستأجر',
             $this->owner_payer_id !== null => 'مالک',
+            $this->payer !== null => BillBatch::payerLabel($this->payer),
             default => null,
         };
     }
@@ -240,10 +282,10 @@ class Bill extends Model
         if ($remaining <= 0 && (float) $this->total_amount > 0) {
             $this->status = BillStatus::Paid;
             $this->paid_at ??= now();
-        } elseif ((float) $this->paid_amount > 0) {
-            $this->status = BillStatus::Partial;
         } else {
-            $this->status = BillStatus::Unpaid;
+            // با ویرایشِ مبلغ، قبضِ تسویه‌شده دوباره باز می‌شود (۱۶/۸)
+            $this->status = (float) $this->paid_amount > 0 ? BillStatus::Partial : BillStatus::Unpaid;
+            $this->paid_at = null;
         }
 
         $this->save();

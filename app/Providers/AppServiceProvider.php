@@ -6,8 +6,6 @@ use App\Models\Advertisement;
 use App\Models\Announcement;
 use App\Models\Bill;
 use App\Models\Building;
-use App\Models\ChargeRule;
-use App\Models\Discount;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Plan;
@@ -145,8 +143,6 @@ class AppServiceProvider extends ServiceProvider
             Announcement::class,
             Bill::class,
             Building::class,
-            ChargeRule::class,
-            Discount::class,
             Expense::class,
             Income::class,
             Plan::class,
@@ -334,9 +330,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(12)->by($request->user()?->id ?: $request->ip()),
         ]);
 
-        // صدور قبض برای کل مجتمع، سنگین‌ترین محاسبه‌ی سامانه است
+        // صدور و ویرایشِ قبض برای همه‌ی واحدها سنگین است؛ از ۱۶/۸ هر ماه چند قبض هست و هر ویرایش هم شمرده می‌شود
         RateLimiter::for('bills-generate', fn (Request $request) => [
-            Limit::perHour(20)->by($request->user()?->id ?: $request->ip()),
+            Limit::perHour(60)->by($request->user()?->id ?: $request->ip()),
         ]);
 
         // چت پشتیبانی: عمومی است، پس سقفش هم باید سخاوتمند باشد (یک گفت‌وگوی

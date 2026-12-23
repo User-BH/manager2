@@ -23,7 +23,6 @@ class UpdateComplexSettingsRequest extends BaseFormRequest
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
             'currency' => ['required', 'in:toman,rial'],
-            'charge_due_day' => ['required', 'integer', 'min:1', 'max:31'],
             'payment_gateway' => [
                 'required',
                 // ترمینالِ اختصاصیِ مجتمع (ملت/سامان) از ۲۰۲۶-۱۰-۳۱ نیست: قبض با تسهیم از ترمینالِ سکو (`GatewayManager`)
@@ -44,11 +43,6 @@ class UpdateComplexSettingsRequest extends BaseFormRequest
             'card_holder' => ['nullable', 'string', 'max:100'],
             'card_bank' => ['nullable', 'string', 'max:60'],
             'messenger_enabled' => ['nullable', 'boolean'],
-            'good_payer_enabled' => ['nullable', 'boolean'],
-            'penalty_enabled' => ['nullable', 'boolean'],
-            'penalty_type' => ['required', 'in:fixed,percent,percent_per_day'],
-            'penalty_value' => ['required', 'numeric', 'min:0'],
-            'penalty_grace_days' => ['required', 'integer', 'min:0', 'max:60'],
         ];
     }
 
@@ -70,11 +64,7 @@ class UpdateComplexSettingsRequest extends BaseFormRequest
         return [
             'name' => 'نام مجتمع',
             'currency' => 'واحد پول',
-            'charge_due_day' => 'روز سررسید',
             'payment_gateway' => 'درگاه پرداخت',
-            'penalty_type' => 'نوع جریمه',
-            'penalty_value' => 'مقدار جریمه',
-            'penalty_grace_days' => 'روزهای مهلت',
             'card_number' => 'شماره کارت', 'card_holder' => 'نام صاحب کارت', 'card_bank' => 'نام بانک',
         ];
     }

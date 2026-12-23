@@ -46,7 +46,8 @@ class ScalabilityTest extends TestCase
      * سقف‌داشتنش یعنی کسی نمی‌تواند بی‌سروصدا هجدهمی را اضافه کند.
      */
     private const QUERY_BUDGET = [
-        '/api/v1/bills' => 8,
+        '/api/v1/bill-batches' => 8,
+        '/api/v1/reports/bills' => 14,
         '/api/v1/units' => 8,
         '/api/v1/messenger' => 12,
         '/api/v1/dashboard' => 20,

@@ -120,6 +120,26 @@ class Jalali
         return sprintf('%04d-%02d', intdiv($index, 12), ($index % 12) + 1);
     }
 
+    /**
+     * آغاز و پایانِ یک ماه، یا یک روزِ آن، در زمانِ برنامه — برای `whereBetween` روی ستون‌های زمان.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function periodRange(string $period, ?int $day = null): array
+    {
+        $at = function (string $period, int $day): Carbon {
+            [$year, $month] = array_map('intval', explode('-', $period));
+            [$gy, $gm, $gd] = CalendarUtils::toGregorian($year, $month, $day);
+
+            return Carbon::create($gy, $gm, $gd, 0, 0, 0, self::zone())->setTimezone(config('app.timezone'));
+        };
+
+        $start = $at($period, $day ?? 1);
+        $end = $day !== null ? $start->copy()->addDay() : $at(self::shiftPeriod($period, 1), 1);
+
+        return [$start, $end->subSecond()];
+    }
+
     /** Replace ASCII digits with Persian digits. */
     public static function digits(string|int|float|null $value): string
     {

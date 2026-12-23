@@ -61,7 +61,7 @@ class DashboardLockTest extends TestCase
 
         $this->complex->forceFill(['units_purchased' => 2])->save();
         $this->assertNull($this->me($this->manager)->json('user.lock'));
-        $this->as($this->manager)->getJson('/api/v1/bills')->assertOk();
+        $this->as($this->manager)->getJson('/api/v1/bill-batches')->assertOk();
     }
 
     public function test_incomplete_personal_info_closes_every_dashboard_but_the_account(): void
@@ -117,7 +117,7 @@ class DashboardLockTest extends TestCase
         $owner = $this->owner();
         $this->expire();
 
-        $this->as($this->manager)->getJson('/api/v1/bills')->assertStatus(423)->assertJsonPath('code', 'subscription.expired');
+        $this->as($this->manager)->getJson('/api/v1/bill-batches')->assertStatus(423)->assertJsonPath('code', 'subscription.expired');
         $this->as($this->manager)->getJson('/api/v1/announcements')->assertStatus(423);
         $this->as($this->manager)->getJson('/api/v1/dashboard')->assertOk();
         $this->as($this->manager)->getJson('/api/v1/subscription')->assertOk();
@@ -153,7 +153,7 @@ class DashboardLockTest extends TestCase
         app(TenureService::class)->open($this->unit, $second, ResidentRelation::Owner, 50);
         $this->complex->forceFill(['units_purchased' => 1])->save();
 
-        $response = $this->as($this->manager)->getJson('/api/v1/bills')->assertStatus(423)->assertJsonPath('code', 'complex.capacity_mismatch');
+        $response = $this->as($this->manager)->getJson('/api/v1/bill-batches')->assertStatus(423)->assertJsonPath('code', 'complex.capacity_mismatch');
         $issue = $response->json('issues.0');
         $this->assertSame('unit_roles', $issue['kind']);
         $this->assertSame('1', $issue['unit']);
@@ -176,7 +176,7 @@ class DashboardLockTest extends TestCase
         Unit::factory()->count(3)->create(['complex_id' => $this->complex->id]);
         $this->assertNull($this->complex->fresh()->units_purchased);
 
-        $this->as($this->manager)->getJson('/api/v1/bills')->assertOk();
+        $this->as($this->manager)->getJson('/api/v1/bill-batches')->assertOk();
     }
 
     public function test_the_super_admin_is_never_locked(): void

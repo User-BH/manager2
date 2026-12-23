@@ -211,11 +211,7 @@ class SandboxGatewayTest extends TestCase
         return [
             'name' => $this->complex->name,
             'currency' => 'toman',
-            'charge_due_day' => 10,
             'payment_gateway' => $gateway,
-            'penalty_type' => 'fixed',
-            'penalty_value' => 0,
-            'penalty_grace_days' => 0,
         ];
     }
 }

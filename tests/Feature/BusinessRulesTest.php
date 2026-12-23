@@ -9,9 +9,9 @@ use App\Models\Plan;
 use App\Models\Scopes\ComplexScope;
 use App\Models\Subscription;
 use App\Observers\AuditObserver;
-use App\Services\Charge\BillGenerator;
-use App\Services\Charge\ChargeCalculator;
-use App\Services\Charge\PenaltyCalculator;
+use App\Services\Charge\BillIssuer;
+use App\Services\Charge\BillSplit;
+use App\Services\Charge\LatePenalty;
 use App\Services\Dashboard\DashboardLock;
 use App\Services\Payment\PaymentService;
 use App\Services\Payment\RefundLedger;
@@ -23,8 +23,7 @@ use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use Tests\TestCase;
-use Tests\Unit\ChargeCalculatorTest;
-use Tests\Unit\PenaltyCalculatorTest;
+use Tests\Unit\BillSplitTest;
 
 /**
  * سیاهه‌ی صریحِ قواعدِ کسب‌وکار (R68).
@@ -58,7 +57,7 @@ class BusinessRulesTest extends TestCase
      * @var array<int, string>
      */
     private const DOMAINS = [
-        'شارژ', 'تخفیف', 'جریمه', 'بازپرداخت', 'پرداخت',
+        'شارژ', 'جریمه', 'بازپرداخت', 'پرداخت',
         'دسترسی', 'اشتراک', 'اعلان', 'نظرسنجی', 'مدیریت واحد',
     ];
 
@@ -71,45 +70,39 @@ class BusinessRulesTest extends TestCase
     {
         return [
             // ── شارژ ────────────────────────────────────────────────────
-            'شارژِ ثابت به همه‌ی واحدها یکسان تعلق می‌گیرد' => [
-                'شارژ', ChargeCalculator::class,
-                ChargeCalculatorTest::class, 'test_fixed_charges_every_unit_the_same',
+            'تقسیمِ مساوی هیچ تومانی نمی‌سازد و گم نمی‌کند' => [
+                'شارژ', BillSplit::class,
+                BillSplitTest::class, 'test_an_equal_split_never_makes_or_loses_a_toman',
             ],
-            'شارژِ نفری با تعدادِ ساکنین تغییر می‌کند' => [
-                'شارژ', ChargeCalculator::class,
-                ChargeCalculatorTest::class, 'test_per_person_scales_with_residents',
+            'سهمِ متراژی و نفری از اطلاعاتِ واحد می‌آید' => [
+                'شارژ', BillSplit::class,
+                BillSplitTest::class, 'test_area_and_persons_follow_the_unit_information',
             ],
-            'شارژِ متراژی با مساحتِ واحد تغییر می‌کند' => [
-                'شارژ', ChargeCalculator::class,
-                ChargeCalculatorTest::class, 'test_per_area_scales_with_area',
+            'جمعِ سهم‌ها همیشه خودِ مبلغِ کل است' => [
+                'شارژ', BillSplit::class,
+                BillSplitTest::class, 'test_the_shares_always_add_up_to_the_total',
             ],
-            'تقسیمِ استخری هیچ ریالی نمی‌سازد و گم نمی‌کند' => [
-                'شارژ', ChargeCalculator::class,
-                ChargeCalculatorTest::class, 'test_utility_pool_splits_by_persons_and_sums_to_pool',
+            'قبض فقط بدهیِ پرداخت‌کننده‌ی انتخاب‌شده است' => [
+                'شارژ', BillIssuer::class,
+                BillIssueTest::class, 'test_a_bill_belongs_only_to_the_chosen_payer',
             ],
-
-            // ── تخفیف ───────────────────────────────────────────────────
-            'تخفیف نمی‌تواند قبض را منفی کند' => [
-                'تخفیف', BillGenerator::class,
-                BillingFlowTest::class, 'test_a_discount_never_pushes_a_bill_below_zero',
+            'کاهشِ سهمِ پرداخت‌شده تأییدِ صریح می‌خواهد و مابه‌التفاوت طلبِ پرداخت‌کننده می‌شود' => [
+                'شارژ', BillIssuer::class,
+                BillIssueTest::class, 'test_lowering_a_paid_share_needs_a_clear_yes_and_owes_the_difference_back',
             ],
 
             // ── جریمه ───────────────────────────────────────────────────
-            'مجتمعِ با جریمه‌ی خاموش هرگز جریمه نمی‌گیرد' => [
-                'جریمه', PenaltyCalculator::class,
-                PenaltyCalculatorTest::class, 'test_a_complex_with_penalties_off_never_charges',
+            'جریمه‌ی روزانه هر روز یک‌بار است و از جریمه گرفته نمی‌شود' => [
+                'جریمه', LatePenalty::class,
+                BillIssueTest::class, 'test_a_daily_penalty_grows_once_per_day_and_missed_days_are_caught_up',
             ],
-            'مهلتِ ارفاق از روزهای دیرکرد کم می‌شود' => [
-                'جریمه', PenaltyCalculator::class,
-                PenaltyCalculatorTest::class, 'test_the_grace_period_is_honoured',
+            'جریمه‌ی ثابت یک‌بار است و در زمانِ بررسیِ رسید گرفته نمی‌شود' => [
+                'جریمه', LatePenalty::class,
+                BillIssueTest::class, 'test_a_fixed_penalty_is_charged_once_and_not_while_a_receipt_waits_for_the_manager',
             ],
-            'جریمه‌ی درصدِ روزانه سقف ندارد و با روز جمع می‌شود' => [
-                'جریمه', PenaltyCalculator::class,
-                PenaltyCalculatorTest::class, 'test_a_daily_percentage_compounds_with_the_days',
-            ],
-            'بدهیِ صفر یا منفی جریمه نمی‌گیرد' => [
-                'جریمه', PenaltyCalculator::class,
-                PenaltyCalculatorTest::class, 'test_no_penalty_without_an_overdue_amount',
+            'بدونِ بدهی یا دیرکرد جریمه‌ای نیست' => [
+                'جریمه', LatePenalty::class,
+                BillSplitTest::class, 'test_no_penalty_without_a_debt_a_value_or_a_late_day',
             ],
 
             // ── بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف پول) ─────────────
@@ -288,9 +281,9 @@ class BusinessRulesTest extends TestCase
     public function test_every_critical_class_has_at_least_one_rule(): void
     {
         $critical = [
-            ChargeCalculator::class,
-            PenaltyCalculator::class,
-            BillGenerator::class,
+            BillSplit::class,
+            LatePenalty::class,
+            BillIssuer::class,
             RefundLedger::class,
             PaymentService::class,
             PlanGate::class,

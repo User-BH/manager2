@@ -88,10 +88,17 @@ export const queryKeys = {
   // ── مالی ─────────────────────────────────────────────────────────────────
   bills: {
     all: () => ['bills'] as const,
-    list: (params: { period?: string } = {}) => ['bills', 'list', params] as const,
-    mine: (page = 1) => ['bills', 'mine', page] as const,
-    // جزئیات و تاریخچه‌ی یک قبض برای مدیر (۱۴/۲)
-    detail: (id: number) => ['bills', 'detail', id] as const,
+    // صورت‌حساب‌های خودِ واحد: باز، تاریخچه و جزئیات (۱۶/۸)
+    mine: (page = 1, period = '') => ['bills', 'mine', page, period] as const,
+    mineOpen: (page: number) => ['bills', 'mine-open', page] as const,
+    myDetail: (id: number) => ['bills', 'my-detail', id] as const,
+    // قبض‌های صادرشده‌ی مدیر، فرمشان و جدولِ افرادِ هر قبض
+    batches: (period: string) => ['bills', 'batches', period] as const,
+    options: () => ['bills', 'options'] as const,
+    bundles: () => ['bills', 'bundles'] as const,
+    batch: (id: string | number) => ['bills', 'batch', String(id)] as const,
+    people: (id: string, paid: boolean) => ['bills', 'people', id, paid] as const,
+    detail: (id: string) => ['bills', 'detail', id] as const,
   },
 
   finance: {
@@ -99,13 +106,12 @@ export const queryKeys = {
     summary: (params: { period?: string } = {}) => ['finance', 'summary', params] as const,
     // صفِ تأییدِ هزینه‌ی مدیرانِ فرعی (۱۴/۱، د-۳)
     pendingExpenses: () => ['finance', 'pending'] as const,
-    // واحدهای مشمولِ فرمِ هزینه (۱۴/۲)
-    units: () => ['finance', 'units'] as const,
   },
 
   // ۱۴/۳: مرکزِ گزارش و مالیِ مجتمع برای ساکن
   reports: {
     view: (params: Record<string, string>) => ['reports', 'view', params] as const,
+    bills: (mine: boolean, params: string) => ['bills', 'report', mine, params] as const,
   },
   communityFinance: {
     show: () => ['community-finance'] as const,
@@ -152,6 +158,9 @@ export const queryKeys = {
     all: () => ['payments'] as const,
     /** بازپرداخت‌های معوق (۲۰۲۶-۱۰-۳۱) */
     refunds: () => ['payments', 'refunds'] as const,
+    waiting: () => ['payments', 'waiting'] as const,
+    history: (period: string, day: string) => ['payments', 'history', period, day] as const,
+    mine: (period: string) => ['payments', 'mine', period] as const,
     /** صفحه‌ی پرداختِ یک قبضِ مشخص. */
     forBill: (billId: string | number) => ['payments', 'bill', String(billId)] as const,
   },

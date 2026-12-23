@@ -165,12 +165,6 @@ class Complex extends Model
             ->withPivot('role');
     }
 
-    /** @return HasMany<ChargeRule, $this> */
-    public function chargeRules(): HasMany
-    {
-        return $this->hasMany(ChargeRule::class);
-    }
-
     /** @return HasMany<Expense, $this> */
     public function expenses(): HasMany
     {

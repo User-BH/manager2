@@ -16,7 +16,8 @@ use App\Models\Announcement;
 use App\Models\AssistantMessage;
 use App\Models\Backup;
 use App\Models\Bill;
-use App\Models\ChargeRule;
+use App\Models\BillBatch;
+use App\Models\BillFile;
 use App\Models\CheckoutIntent;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
@@ -25,10 +26,8 @@ use App\Models\ComplexMembership;
 use App\Models\Contract;
 use App\Models\ContractParty;
 use App\Models\ContractVersion;
-use App\Models\Discount;
 use App\Models\DocumentAttachment;
 use App\Models\Expense;
-use App\Models\FundEntry;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
@@ -196,7 +195,7 @@ class BolaSweepTest extends TestCase
         // نظرسنجیِ گروهِ عمومیِ الف مالِ همه‌ی اهالیِ الف است؛ در «الف۲» فقط دادهٔ خصوصی
         unset($a2['targets']['poll'], $a2['targets']['option'], $a2['targets']['announcement']);
         // سرویس، نگهبان، شیفت، ردیفِ صندوق و دفترچه مالِ کلِ مجتمع‌اند؛ مرزِ بینِ مجتمعی‌شان در مجموعه‌ی «ب» سنجیده می‌شود
-        unset($a2['targets']['service'], $a2['targets']['guard'], $a2['targets']['shift'], $a2['targets']['entry'], $a2['targets']['contact']);
+        unset($a2['targets']['service'], $a2['targets']['guard'], $a2['targets']['shift'], $a2['targets']['contact']);
         // تصویرِ پروفایلِ همسایه برای هم‌مجتمعی‌ها باز است (`ProfilePhoto::canView`)
         unset($a2['targets']['user']);
         $a2['children']['message_id'] = array_slice($a2['children']['message_id'], 0, 1);
@@ -490,9 +489,7 @@ class BolaSweepTest extends TestCase
             'complex_id' => $complex->id, 'title' => "{$tag}-ANNOUNCEMENT", 'body' => 'متن', 'audience' => 'all',
             'is_active' => true, 'published_at' => now(), 'created_by' => $manager->id,
         ]);
-        $rule = ChargeRule::withoutGlobalScopes()->create(['complex_id' => $complex->id, 'name' => "{$tag}-RULE", 'type' => 'fixed', 'category' => 'owner', 'config' => ['amount' => 1000], 'is_active' => true]);
-        $discount = Discount::withoutGlobalScopes()->create(['complex_id' => $complex->id, 'unit_id' => $unit->id, 'period' => '1405-04', 'amount' => 1000, 'reason' => "{$tag}-DISCOUNT", 'created_by' => $manager->id]);
-        $expense = Expense::withoutGlobalScopes()->create(['complex_id' => $complex->id, 'title' => "{$tag}-EXPENSE", 'amount' => 1000, 'category' => 'owner', 'period' => '1405-04', 'spend_date' => now(), 'split_method' => 'fixed', 'is_distributed' => false, 'created_by' => $manager->id]);
+        $expense = Expense::withoutGlobalScopes()->create(['complex_id' => $complex->id, 'title' => "{$tag}-EXPENSE", 'amount' => 1000, 'category' => 'owner', 'period' => '1405-04', 'spend_date' => now(), 'created_by' => $manager->id]);
         $income = Income::withoutGlobalScopes()->create(['complex_id' => $complex->id, 'title' => "{$tag}-INCOME", 'amount' => 1000, 'source' => 'other', 'period' => '1405-04', 'received_date' => now(), 'created_by' => $manager->id]);
         $subscription = Subscription::withoutGlobalScopes()->create([
             'complex_id' => $complex->id, 'user_id' => $manager->id, 'plan' => 'pro', 'status' => 'active', 'method' => 'receipt',
@@ -525,8 +522,8 @@ class BolaSweepTest extends TestCase
 
         return [
             'targets' => $stage14['targets'] + [
-                'announcement' => $announcement->id, 'backup' => $backup->id, 'charge_rule' => $rule->id,
-                'discount' => $discount->id, 'expense' => $expense->id, 'income' => $income->id,
+                'announcement' => $announcement->id, 'backup' => $backup->id,
+                'expense' => $expense->id, 'income' => $income->id,
                 'invitation' => $invitation->id, 'join' => $join->id, 'manager' => $manager->id,
                 'conversation' => $thread->id, 'message' => $message->id, 'poll' => $poll->id,
                 'report' => $report->id, 'id' => $notificationId, 'bill' => $bill->id, 'payment' => $payment->id,
@@ -539,7 +536,7 @@ class BolaSweepTest extends TestCase
                 "{$tag}-NOTICE", "{$tag}-WALLET-NOTE", "{$tag}-RECEIPT", "{$tag}-ATTACHMENT", "{$tag}-REQUEST-FILE",
                 "{$tag}-BACKUP", "{$tag}-APPLICANT", "{$tag}-REMINDER", "{$tag}-ASSISTANT-QUESTION", "{$tag}-ASSISTANT-ANSWER",
                 ...$stage14['markers'],
-                ...($tag === 'ZQB' ? ["{$tag}-ANNOUNCEMENT", "{$tag}-RULE", "{$tag}-DISCOUNT", "{$tag}-EXPENSE", "{$tag}-INCOME", "{$tag}-INTENT"] : []),
+                ...($tag === 'ZQB' ? ["{$tag}-ANNOUNCEMENT", "{$tag}-EXPENSE", "{$tag}-INCOME", "{$tag}-INTENT"] : []),
             ],
             'children' => [
                 'bill_id' => [$bill->id], 'payment_id' => [$payment->id], 'message_id' => [$message->id, $channelMessage->id],
@@ -610,10 +607,13 @@ class BolaSweepTest extends TestCase
             'support_ticket_id' => $ticket->getKey(), 'author_id' => $resident->id, 'kind' => SupportTicketMessage::REPLY, 'visibility' => SupportTicketMessage::PUBLIC,
             'body' => "{$tag}-TICKET-BODY", 'attachment_path' => $file('ticket.jpg', 'TICKET-FILE'), 'attachment_name' => 'ticket.jpg',
         ]);
-        $entry = $this->forged(new FundEntry, [
-            'complex_id' => $complex->id, 'kind' => 'withdrawal', 'direction' => 'out', 'amount' => 1000, 'occurred_on' => $today,
-            'reason' => "{$tag}-FUND-REASON", 'status' => 'pending', 'requested_by' => $manager->id,
+        // قبضِ صادرشده و فایلش (۱۶/۸)؛ سهمِ همین واحد از همان قبض است
+        $batch = $this->forged(new BillBatch, [
+            'complex_id' => $complex->id, 'kind' => 'bill', 'type' => 'other', 'title' => "{$tag}-BILL-TITLE", 'period' => $bill->period, 'total_amount' => 1000,
+            'split_method' => 'equal', 'payer' => 'owner', 'due_date' => $today, 'issued_at' => now(), 'created_by' => $manager->id,
         ]);
+        $bill->forceFill(['batch_id' => $batch->getKey()])->save();
+        $billFile = $this->forged(new BillFile, ['complex_id' => $complex->id, 'batch_id' => $batch->getKey(), 'path' => $file('bill.jpg', 'BILL-FILE'), 'name' => 'bill.jpg']);
         $contact = $this->forged(new PhoneBookContact, ['complex_id' => $complex->id, 'category' => 'other', 'name' => "{$tag}-CONTACT", 'phone' => '09350000002']);
         $refund = $this->forged(new Refund, [
             'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id, 'bill_id' => $bill->id, 'payment_id' => $payment->id,
@@ -631,7 +631,7 @@ class BolaSweepTest extends TestCase
                 'minute' => (int) $minute->getKey(), 'minuteFile' => (int) $minuteFile->getKey(),
                 'contract' => (int) $contract->getKey(), 'contractFile' => (int) $contractFile->getKey(), 'number' => 1,
                 'ticket' => (int) $ticket->getKey(), 'ticketMessage' => (int) $ticketMessage->getKey(),
-                'entry' => (int) $entry->getKey(), 'contact' => (int) $contact->getKey(), 'refund' => (int) $refund->getKey(),
+                'contact' => (int) $contact->getKey(), 'batch' => (int) $batch->getKey(), 'file' => (int) $billFile->getKey(), 'refund' => (int) $refund->getKey(),
                 'export' => (int) $export->getKey(), 'user' => $resident->id,
             ],
             'markers' => [

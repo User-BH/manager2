@@ -20,14 +20,12 @@
             <th>درآمد دوره</th>
             <th>هزینه دوره</th>
             <th>تراز دوره</th>
-            <th>موجودی صندوق</th>
             <th>مجموع بدهی</th>
         </tr>
         <tr>
             <td>{{ Jalali::money($income) }}</td>
             <td>{{ Jalali::money($expense) }}</td>
             <td>{{ Jalali::money($income - $expense) }}</td>
-            <td>{{ Jalali::money($fund) }}</td>
             <td>{{ Jalali::money($totalDebt) }}</td>
         </tr>
     </table>

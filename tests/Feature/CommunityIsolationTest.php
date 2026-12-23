@@ -9,6 +9,7 @@ use App\Enums\ServiceRequestPriority;
 use App\Enums\ServiceRequestStatus;
 use App\Enums\UserRole;
 use App\Models\Bill;
+use App\Models\BillBatch;
 use App\Models\Complex;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
@@ -18,6 +19,7 @@ use App\Models\ServiceRequest;
 use App\Models\SupportTicket;
 use App\Models\Unit;
 use App\Models\User;
+use App\Notifications\BillChangedNotification;
 use App\Notifications\BillDueReminderNotification;
 use App\Notifications\EmailLoginChangedNotification;
 use App\Notifications\FeedbackReplyNotification;
@@ -125,6 +127,8 @@ class CommunityIsolationTest extends TestCase
         ]);
 
         $community = [
+            // صدور، ویرایش و حذفِ قبض (۱۶/۸): مالِ مجتمعِ همان قبض
+            BillChangedNotification::class => [new BillChangedNotification($this->billB, (new BillBatch)->forceFill(['type' => 'water', 'period' => '1405-04', 'due_date' => now()]), 'issued'), $this->b->id],
             BillDueReminderNotification::class => [new BillDueReminderNotification($this->billB, 3), $this->b->id],
             JoinRequestNotification::class => [new JoinRequestNotification($this->joinA, 'م'), $this->a->id],
             PaymentReviewedNotification::class => [new PaymentReviewedNotification($payment, true), $this->b->id],

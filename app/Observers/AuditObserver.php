@@ -6,8 +6,6 @@ use App\Models\Advertisement;
 use App\Models\Announcement;
 use App\Models\Bill;
 use App\Models\Building;
-use App\Models\ChargeRule;
-use App\Models\Discount;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Plan;
@@ -48,8 +46,6 @@ class AuditObserver
         Unit::class => ['unit', 'واحد'],
         User::class => ['user', 'کاربر'],
         Announcement::class => ['announcement', 'اطلاعیه'],
-        ChargeRule::class => ['charge_rule', 'قانون شارژ'],
-        Discount::class => ['discount', 'تخفیف'],
         Advertisement::class => ['advertisement', 'تبلیغ'],
         Plan::class => ['plan', 'پکیج اشتراک'],
         Expense::class => ['expense', 'هزینه'],

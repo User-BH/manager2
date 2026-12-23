@@ -207,7 +207,7 @@ class PrimaryManagerTest extends TestCase
         );
         $this->grant(ManagerPermission::values());
 
-        foreach (['bills', 'units', 'payments', 'finance', 'finance/expenses/pending', 'sent-invitations', 'settlement-account', 'backups', 'managers/members', 'managers/unit-members'] as $path) {
+        foreach (['bill-batches', 'payments/history', 'reports/bills', 'units', 'payments', 'finance', 'finance/expenses/pending', 'sent-invitations', 'settlement-account', 'backups', 'managers/members', 'managers/unit-members'] as $path) {
             $this->as($this->owner)->getJson('/api/v1/'.$path)->assertForbidden();
         }
         $this->as($this->owner)->postJson('/api/v1/finance/expenses', $this->expense(300000))->assertForbidden();

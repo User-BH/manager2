@@ -8,7 +8,6 @@ use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
-use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
 
@@ -180,7 +179,7 @@ class GenerateOpenApiSpec extends Command
             }
 
             /** @var BaseFormRequest $request */
-            $request = (new ReflectionClass($name))->newInstanceWithoutConstructor();
+            $request = new $name;
             $properties = [];
             $required = [];
 

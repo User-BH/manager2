@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\BillStatus;
 use App\Models\Bill;
 use App\Models\GeneratedDocument;
 use App\Support\Pdf;
@@ -44,7 +45,8 @@ class BuildBillsBundleJob extends BaseJob
             // ستون‌ها پس از join باید نام‌دار باشند، وگرنه «ambiguous column»
             ->where('bills.complex_id', $document->complex_id)
             ->where('bills.period', $period)
-            ->with(['unit', 'complex'])
+            ->where('bills.status', '!=', BillStatus::Void->value)
+            ->with(['unit', 'complex', 'batch'])
             ->join('units', 'bills.unit_id', '=', 'units.id')
             ->orderBy('units.unit_number')
             ->select('bills.*')

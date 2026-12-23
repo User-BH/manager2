@@ -79,7 +79,7 @@ final class DashboardMenu
         // هزینه و درآمدِ خودِ واحدِ تجاری، جدا از مالِ مدیر (سندِ «تجاری - واحد»)؛ صفحه در فاز ۹
         'unit-expenses' => ['label' => 'هزینه‌ها', 'path' => null, 'feature' => Feature::Expenses],
         'unit-incomes' => ['label' => 'درآمدها', 'path' => null, 'feature' => Feature::Incomes],
-        'unit-reports' => ['label' => 'گزارشات', 'path' => null, 'feature' => Feature::Reports],
+        'unit-reports' => ['label' => 'گزارشات', 'path' => '/my-reports', 'feature' => Feature::Reports],
         'community-managers' => ['label' => 'مدیران مجتمع', 'path' => '/community-managers', 'feature' => Feature::Managers],
         // ع-۱۱: پیامکِ داشبوردِ واحد «قبلاً گفته شده» ولی در اسنادِ پیشین جزئیاتی نیست — OPEN
         'unit-sms' => ['label' => 'پیامک', 'path' => null],

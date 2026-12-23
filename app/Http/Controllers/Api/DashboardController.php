@@ -143,7 +143,7 @@ class DashboardController extends Controller
         $units = $user->currentUnits()->get();
 
         // آخرین قبضِ **دوره‌ی خودش** — نه قبضِ ساکنِ قبلی (مرحلهٔ ۹ · فاز ۶، F4)
-        $latestBills = Bill::query()->visibleToResident($user)
+        $latestBills = Bill::query()->billedTo($user)
             ->orderByDesc('period')
             ->get()
             ->unique('unit_id')

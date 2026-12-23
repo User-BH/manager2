@@ -30,6 +30,11 @@ class BillResource extends JsonResource
 
         return [
             'id' => $bill->id,
+            // نامِ قبض، شرحِ مدیر و تصویرهایش (۱۶/۸)
+            'name' => $bill->name(),
+            'typeLabel' => $bill->batch?->type->label(),
+            'description' => $bill->batch?->description,
+            'issuedAt' => $bill->issued_at ? Jalali::date($bill->issued_at) : null,
             'unitLabel' => $bill->unit ? $bill->unit->label() : '—',
             'period' => $bill->period,
             'periodLabel' => Jalali::periodLabel($bill->period),
@@ -39,6 +44,7 @@ class BillResource extends JsonResource
             'totalAmount' => (float) $bill->total_amount,
             'paidAmount' => (float) $bill->paid_amount,
             'remaining' => (float) $bill->remaining(),
+            'isOverdue' => $bill->remaining() > 0 && $bill->due_date !== null && $bill->due_date->lt(today()),
             'status' => $bill->status->value,
             'statusLabel' => $bill->status->label(),
             'dueDate' => $bill->due_date ? Jalali::date($bill->due_date) : null,

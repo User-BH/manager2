@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\BillStatus;
 use App\Enums\OccupancyStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
@@ -10,17 +9,14 @@ use App\Enums\PlanTier;
 use App\Enums\UserRole;
 use App\Http\Middleware\SetCurrentComplex;
 use App\Models\Announcement;
-use App\Models\Bill;
-use App\Models\ChargeRule;
+use App\Models\BillFile;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
 use App\Models\Contract;
 use App\Models\ContractVersion;
 use App\Models\Conversation;
-use App\Models\Discount;
 use App\Models\DocumentAttachment;
 use App\Models\Expense;
-use App\Models\FundEntry;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
@@ -45,6 +41,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\IssuesBills;
 use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
@@ -58,7 +55,7 @@ use Tests\TestCase;
  */
 class TenantIsolationTest extends TestCase
 {
-    use RefreshDatabase;
+    use IssuesBills, RefreshDatabase;
 
     /** @var array<string,mixed> */
     private array $a;
@@ -130,17 +127,14 @@ class TenantIsolationTest extends TestCase
             'admin' => $admin,
             'resident' => $resident,
             'unit' => $unit,
-            'bill' => tap(Bill::withoutGlobalScopes()->create([
-                'complex_id' => $complex->id, 'unit_id' => $unit->id, 'period' => '1405-04',
-                'total_amount' => 500000, 'paid_amount' => 0, 'status' => BillStatus::Unpaid, 'issued_at' => now(),
-            ]), fn (Bill $bill) => $bill->forceFill(['attachment_path' => "bills/{$slug}.jpg", 'attachment_name' => 'bill.jpg'])->save()),
-            'rule' => ChargeRule::withoutGlobalScopes()->create([
-                'complex_id' => $complex->id, 'name' => 'شارژ ثابت', 'type' => 'fixed',
-                'category' => 'owner', 'is_active' => true, 'sort_order' => 0,
-            ]),
+            'bill' => $bill = $this->issueBill($complex, ['total_amount' => 500000, 'period' => '1405-04']),
+            'batch' => $bill->batch()->withoutGlobalScopes()->firstOrFail(),
+            'bill_file' => tap(new BillFile, fn (BillFile $f) => $f->forceFill([
+                'complex_id' => $complex->id, 'batch_id' => $bill->batch_id, 'path' => "bills/{$slug}.jpg", 'name' => 'bill.jpg',
+            ])->save()),
             'expense' => Expense::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'title' => 'هزینه', 'amount' => 1000, 'category' => 'owner',
-                'period' => '1405-04', 'spend_date' => now(), 'is_distributed' => false,
+                'period' => '1405-04', 'spend_date' => now(),
             ]),
             'income' => Income::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'title' => 'درآمد', 'amount' => 1000,
@@ -183,15 +177,6 @@ class TenantIsolationTest extends TestCase
             'phone_book_contact' => tap(new PhoneBookContact, fn (PhoneBookContact $c) => $c->forceFill([
                 'complex_id' => $complex->id, 'category' => 'guard', 'name' => 'نگهبان', 'phone' => '02100000001',
             ])->save()),
-            // برداشتِ در انتظارِ صندوق (۱۴/۳)
-            'fund_entry' => tap(new FundEntry, fn (FundEntry $e) => $e->forceFill([
-                'complex_id' => $complex->id, 'kind' => FundEntry::WITHDRAWAL, 'direction' => FundEntry::OUT, 'amount' => 100,
-                'occurred_on' => now()->toDateString(), 'reason' => 'برداشت', 'status' => FundEntry::PENDING, 'requested_by' => $admin->id,
-            ])->save()),
-            'discount' => Discount::withoutGlobalScopes()->create([
-                'complex_id' => $complex->id, 'unit_id' => $unit->id, 'amount' => 100,
-                'period' => '1405-04', 'reason' => 'تخفیف',
-            ]),
             'payment' => Payment::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id,
                 'amount' => 1000, 'method' => PaymentMethod::Receipt, 'status' => PaymentStatus::Pending,
@@ -281,12 +266,9 @@ class TenantIsolationTest extends TestCase
             // «اطلاعاتِ واحد» (مرحلهٔ ۱۰ · فاز ۷)
             'خواندن اطلاعات واحد' => ['GET', 'units/%d/information', 'unit', []],
             'نوشتن اطلاعات واحد' => ['PUT', 'units/%d/information', 'unit', ['unit_type' => 'residential']],
-            'تغییر وضعیت قانون شارژ' => ['PATCH', 'charge-rules/%d/toggle', 'rule', []],
-            'حذف قانون شارژ' => ['DELETE', 'charge-rules/%d', 'rule', []],
             // ۱۴/۳: حذف جایش را به ابطال داد
             'ابطالِ هزینه' => ['POST', 'finance/expenses/%d/void', 'expense', ['reason' => 'حمله']],
             'ابطالِ درآمد' => ['POST', 'finance/incomes/%d/void', 'income', ['reason' => 'حمله']],
-            'حذف تخفیف' => ['DELETE', 'discounts/%d', 'discount', []],
             'حذف اطلاعیه' => ['DELETE', 'announcements/%d', 'announcement', []],
             // ۱۴/۸: پیوست و حذفِ نمایشیِ اطلاعیه‌ی مجتمعِ دیگر
             'پیوستِ اطلاعیه‌ی مجتمعِ دیگر' => ['GET', 'announcements/%d/attachment', 'announcement', []],
@@ -325,8 +307,13 @@ class TenantIsolationTest extends TestCase
             // ۱۴/۲: جزئیات، ابطال و پیوستِ قبضِ مجتمعِ دیگر
             'جزئیاتِ قبضِ مجتمعِ دیگر' => ['GET', 'bills/%d', 'bill', []],
             'ابطالِ قبضِ مجتمعِ دیگر' => ['POST', 'bills/%d/void', 'bill', ['reason' => 'حمله']],
-            'پیوست روی قبضِ مجتمعِ دیگر' => ['POST', 'bills/%d/attachment', 'bill', []],
-            'دانلودِ پیوستِ قبضِ مجتمعِ دیگر' => ['GET', 'bills/%d/attachment', 'bill', []],
+            'قبضِ صادرشده‌ی مجتمعِ دیگر' => ['GET', 'bill-batches/%d', 'batch', []],
+            'ویرایشِ قبضِ مجتمعِ دیگر' => ['POST', 'bill-batches/%d', 'batch', ['type' => 'charge', 'total_amount' => 5000, 'split_method' => 'equal', 'all_units' => 1, 'payer' => 'tenant', 'due_date' => '2099-01-01']],
+            'حذفِ قبضِ مجتمعِ دیگر' => ['DELETE', 'bill-batches/%d', 'batch', ['reason' => 'حمله']],
+            'پرداخت‌نکرده‌های قبضِ مجتمعِ دیگر' => ['GET', 'bill-batches/%d/bills', 'batch', []],
+            'حذفِ فایلِ قبضِ مجتمعِ دیگر' => ['DELETE', 'bill-files/%d', 'bill_file', []],
+            'رسیدِ پرداختِ خودم با شناسه‌ی مجتمعِ دیگر' => ['GET', 'my-payments/%d/receipt', 'payment', []],
+            'فایلِ قبضِ مجتمعِ دیگر' => ['GET', 'bill-files/%d', 'bill_file', []],
             'پیوستِ پیامِ مجتمعِ دیگر' => ['GET', 'messenger/%d/attachment', 'message', []],
             // پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲)
             'خواندنِ گفت‌وگوی مجتمعِ دیگر' => ['GET', 'messenger/conversations/%d/messages', 'conversation', []],
@@ -383,8 +370,6 @@ class TenantIsolationTest extends TestCase
             'غیرفعال‌کردنِ مخاطبِ مجتمعِ دیگر' => ['POST', 'phone-book/contacts/%d/deactivate', 'phone_book_contact', []],
             'فعال‌کردنِ مخاطبِ مجتمعِ دیگر' => ['POST', 'phone-book/contacts/%d/reactivate', 'phone_book_contact', []],
             // ۱۴/۳: تصمیم و برگشتِ ردیفِ صندوقِ مجتمعِ دیگر
-            'تصمیم روی برداشتِ مجتمعِ دیگر' => ['POST', 'fund/entries/%d/decide', 'fund_entry', ['approve' => true]],
-            'برگشتِ ردیفِ صندوقِ مجتمعِ دیگر' => ['POST', 'fund/entries/%d/reverse', 'fund_entry', ['reason' => 'حمله']],
         ];
     }
 
@@ -454,7 +439,7 @@ class TenantIsolationTest extends TestCase
             $this->asAdminOfA($method, $this->uriFor($template, $this->b, $key), $payload);
         }
 
-        foreach (['unit', 'rule', 'expense', 'income', 'discount', 'announcement', 'message'] as $key) {
+        foreach (['unit', 'expense', 'income', 'batch', 'bill_file', 'announcement', 'message'] as $key) {
             $model = $this->b[$key];
             $this->assertNotNull(
                 $model::withoutGlobalScopes()->find($model->id),
@@ -483,7 +468,7 @@ class TenantIsolationTest extends TestCase
         $this->assertSame('77', $this->a['unit']->fresh()->unit_number);
 
         $this->asAdminOfA('DELETE', '/api/announcements/'.$this->a['announcement']->id)->assertOk();
-        $this->asAdminOfA('PATCH', '/api/charge-rules/'.$this->a['rule']->id.'/toggle')->assertOk();
+        $this->asAdminOfA('GET', '/api/bill-batches/'.$this->a['batch']->id)->assertOk();
     }
 
     public function test_a_super_admin_scoped_to_one_complex_cannot_reach_another(): void

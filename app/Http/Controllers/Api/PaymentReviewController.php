@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Enums\PaymentStatus;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PaymentHistoryRequest;
 use App\Http\Requests\RefundPaidRequest;
 use App\Http\Requests\RejectPaymentRequest;
 use App\Http\Resources\PaymentResource;
 use App\Models\Payment;
+use App\Models\PaymentAllocation;
 use App\Models\Refund;
 use App\Services\Payment\PaymentService;
 use App\Services\Payment\RefundLedger;
@@ -28,7 +30,7 @@ class PaymentReviewController extends Controller
         $complex = $this->requireComplex();
 
         $pending = Payment::where('status', PaymentStatus::Pending)
-            ->with(['unit', 'user', 'bill'])
+            ->with(['unit', 'user', 'bill.batch'])
             ->latest()
             ->get();
 
@@ -43,6 +45,33 @@ class PaymentReviewController extends Controller
             'pending' => $pending->map(fn (Payment $p) => $this->present($p))->values(),
             'recent' => $recent->map(fn (Payment $p) => $this->present($p))->values(),
             'pendingTotal' => (float) $pending->sum('amount'),
+        ]);
+    }
+
+    /**
+     * «تاریخچه» (۱۶/۸؛ سندِ «مدیر»، مالی ۲): همه‌ی پرداخت‌های یک ماه یا یک روزِ آن، با تاریخ و ساعت. ماه بر اساسِ زمانِ خودِ
+     * پرداخت است، نه ماهِ قبض. هیچ مسیری برای پاک‌کردنشان نیست (`Payment` ِ `NeverDeleted`).
+     */
+    public function history(PaymentHistoryRequest $request): JsonResponse
+    {
+        $complex = $this->requireComplex();
+        $period = $request->validated('period') ?? Jalali::currentPeriod();
+        $day = $request->validated('day') !== null ? (int) $request->validated('day') : null;
+
+        $query = Payment::query()->where('status', PaymentStatus::Success->value)->whereBetween('paid_at', Jalali::periodRange($period, $day));
+        $total = (float) (clone $query)->sum('amount');
+        $page = $query->with(['unit', 'user:id,name', 'allocations.bill.batch', 'bill.batch'])->orderByDesc('paid_at')->orderByDesc('id')->paginate(30);
+
+        return response()->json([
+            'periodLabel' => ($day !== null ? Jalali::digits($day).' ' : '').Jalali::periodLabel($period),
+            'currency' => $complex->currencyLabel(),
+            'totalAmount' => $total,
+            'items' => array_map(fn (Payment $p): array => $this->present($p) + [
+                'billNames' => $p->allocations->toBase()->map(fn (PaymentAllocation $a) => $a->bill?->name())->push($p->bill?->name())->filter()->unique()->values(),
+                'trackingCode' => $p->tracking_code,
+                'pdfUrl' => route('payments.receipt', $p),
+            ], $page->items()),
+            'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
         ]);
     }
 

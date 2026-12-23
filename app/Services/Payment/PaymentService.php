@@ -215,13 +215,10 @@ class PaymentService
         // پولِ هر کس فقط سهمِ خودش را می‌پردازد (۱۴/۲؛ سندِ مدیر ۱۱.۸ و ۱۲.۵) — نه سهمِ مالک یا مستأجرِ دیگر
         $payer = $payment->user_id !== null ? User::withoutGlobalScopes()->find($payment->user_id) : null;
 
-        $bills = collect();
-        if ($payment->bill_id) {
-            $linked = Bill::withoutGlobalScopes()->lockForUpdate()->find($payment->bill_id);
-            if ($linked) {
-                $bills->push($linked);
-            }
-        }
+        // قبض‌هایی که خودِ پرداخت‌کننده انتخاب کرده — یکی، یا چند قبض در یک پرداختِ اینترنتی (۱۶/۸)
+        $targets = $payment->billIds();
+        $bills = $targets === [] ? collect() : Bill::withoutGlobalScopes()->whereIn('id', $targets)
+            ->orderBy('due_date')->orderBy('id')->lockForUpdate()->get();
 
         /*
          * `lockForUpdate` اینجا حیاتی است.
@@ -237,7 +234,7 @@ class PaymentService
         $others = Bill::withoutGlobalScopes()
             ->where('unit_id', $payment->unit_id)
             ->whereIn('status', [BillStatus::Unpaid, BillStatus::Partial])
-            ->when($payment->bill_id, fn ($q) => $q->where('id', '!=', $payment->bill_id))
+            ->whereNotIn('id', $targets)
             ->orderBy('due_date')
             ->orderBy('period')
             ->lockForUpdate()

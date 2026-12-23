@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Ban, Plus, TrendingDown, TrendingUp, Wallet, Split } from 'lucide-react'
-import { Card } from '@/shared/ui/Card'
+import { Ban, Plus, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { StatCard } from '@/shared/ui/StatCard'
 import { Modal } from '@/shared/ui/Modal'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
@@ -10,7 +9,7 @@ import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
-import { ExportBar } from '@/shared/ui/ExportBar'
+import { Card, ExportBar } from '@/shared/ui/Card'
 import { useAuthStore } from '@/shared/stores/authStore'
 import { PendingExpensesCard } from './PendingExpensesCard'
 import { ExpenseForm } from './ExpenseForm'
@@ -34,8 +33,6 @@ interface FinanceResponse {
     title: string
     amount: number
     categoryLabel: string
-    splitLabel: string | null
-    isDistributed: boolean
     description: string | null
     spendDate: string | null
   }[]
@@ -47,7 +44,6 @@ interface FinanceResponse {
     typeLabel?: string | null
     receivedDate: string | null
   }[]
-  splitMethods: Option[]
   categories: Option[]
   /** ۱۴/۲: نوعِ هزینه */
   expenseTypes?: Option[]
@@ -233,19 +229,6 @@ export function FinancePage() {
                         >
                           <span>{expense.categoryLabel}</span>
                           {expense.spendDate && <span>· {expense.spendDate}</span>}
-                          {expense.isDistributed && expense.splitLabel && (
-                            <span
-                              className="flex items-center gap-1 rounded-full px-2 py-0.5"
-                              style={{
-                                backgroundColor:
-                                  'color-mix(in srgb, var(--color-brand-500) 13%, transparent)',
-                                color: 'var(--color-brand-600)',
-                              }}
-                            >
-                              <Split size={9} />
-                              {expense.splitLabel}
-                            </span>
-                          )}
                         </p>
                       </div>
 
@@ -361,7 +344,6 @@ export function FinancePage() {
           <ExpenseForm
             period={data.period}
             categories={data.categories}
-            splitMethods={data.splitMethods}
             expenseTypes={data.expenseTypes ?? []}
             onSaved={() => {
               setAdding(null)

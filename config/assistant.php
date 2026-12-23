@@ -23,7 +23,6 @@ return [
         Tools\PaymentsTool::class,
         Tools\ExpensesTool::class,
         Tools\IncomesTool::class,
-        Tools\FundTool::class,
         Tools\DebtTool::class,
         Tools\NotificationsTool::class,
         Tools\MembershipRequestsTool::class,

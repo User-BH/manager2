@@ -46,6 +46,13 @@ class DeleteSemanticsTest extends TestCase
         // ── مالی ──
         'bills.complex_id' => ['complexes', 'RESTRICT'],
         'bills.unit_id' => ['units', 'RESTRICT'],
+        'bills.batch_id' => ['bill_batches', 'RESTRICT'],
+        // قبضِ صادرشده و فایل‌هایش (۱۶/۸)
+        'bill_batches.complex_id' => ['complexes', 'RESTRICT'],
+        'bill_batches.created_by' => ['users', 'SET NULL'],
+        'bill_batches.voided_by' => ['users', 'SET NULL'],
+        'bill_files.complex_id' => ['complexes', 'RESTRICT'],
+        'bill_files.batch_id' => ['bill_batches', 'RESTRICT'],
         // ۱۴/۲: مسئولانِ تاریخیِ پرداخت و ابطال‌کننده — حذفِ حساب قبض را نمی‌برد
         'bills.owner_payer_id' => ['users', 'SET NULL'],
         'bills.tenant_payer_id' => ['users', 'SET NULL'],

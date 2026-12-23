@@ -28,7 +28,6 @@ final class ReportCenter
     public const TYPES = [
         'expenses' => 'هزینه‌ها',
         'incomes' => 'درآمدها',
-        'fund' => 'صندوقِ ساختمان',
         'payments' => 'پرداخت‌ها',
         'debts' => 'بدهی‌ها',
     ];
@@ -36,8 +35,6 @@ final class ReportCenter
     public const MAX_ROWS = 5000;
 
     public const MAX_DAYS = 731;
-
-    public function __construct(private readonly FundLedger $ledger) {}
 
     /**
      * @param  array{type: string, from: CarbonImmutable, to: CarbonImmutable, kind?: string|null}  $filters
@@ -55,7 +52,6 @@ final class ReportCenter
         $report = match ($filters['type']) {
             'expenses' => $this->expenses($from, $to, $kind),
             'incomes' => $this->incomes($from, $to, $kind),
-            'fund' => $this->fund($complex, $from, $to),
             'payments' => $this->payments($from, $to),
             'debts' => $this->debts($to),
             default => throw DomainException::invalid('نوعِ گزارش نامعتبر است.', 'report.type'),
@@ -88,21 +84,6 @@ final class ReportCenter
             $i->received_date ? Jalali::date($i->received_date) : null, $i->title,
             IncomeType::tryFrom((string) $i->income_type)?->label(), $i->source, (float) $i->amount,
         ])->all(), 4);
-    }
-
-    /** @return array{columns: list<string>, rows: list<list<mixed>>, totals: array<string, float>, truncated: bool} */
-    private function fund(Complex $complex, CarbonImmutable $from, CarbonImmutable $to): array
-    {
-        $statement = $this->ledger->statement($complex, $from, $to);
-
-        return [
-            'columns' => ['تاریخ', 'شرح', 'ورودی', 'خروجی', 'مانده'],
-            'rows' => array_map(fn (array $l) => [
-                $l['at'], $l['label'], $l['direction'] === 'in' ? $l['amount'] : null, $l['direction'] === 'out' ? $l['amount'] : null, $l['balance'],
-            ], $statement['lines']),
-            'totals' => ['opening' => $statement['opening'], 'in' => $statement['totalIn'], 'out' => $statement['totalOut'], 'closing' => $statement['closing']],
-            'truncated' => $statement['truncated'],
-        ];
     }
 
     /** @return array{columns: list<string>, rows: list<list<mixed>>, totals: array<string, float>, truncated: bool} */

@@ -56,10 +56,11 @@ describe('جابه‌جاییِ صفحه (CLS)', () => {
    * پایین — صفحه دو بار پرید. پس از اصلاح ‎۰٫۰۰۲۷.
    */
   it('سرصفحه‌ی قبض‌ها به پهنای متن و رسیدنِ داده بسته نیست', () => {
-    const bills = codeOf('resources/js/features/billing/bills/BillsPage.tsx')
+    const bills = codeOf('resources/js/features/billing/manage/IssuedBillsPage.tsx')
+    const header = bills.slice(bills.indexOf('<PageHeader'), bills.indexOf('</PageHeader>'))
 
-    expect(bills).toContain('<header className="flex flex-col gap-3 sm:flex-row')
-    expect(bills).not.toMatch(/\{data && data\.data\.length > 0 && \(/)
+    expect(header).toContain('to="/bills/new"')
+    expect(header).not.toMatch(/\{(data|isLoading|list)\b/)
   })
 })
 

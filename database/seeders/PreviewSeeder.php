@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\AnnouncementAudience;
-use App\Enums\ChargeRuleType;
 use App\Enums\ComplexType;
 use App\Enums\ContactCategory;
 use App\Enums\ContractCategory;
@@ -18,7 +17,6 @@ use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
 use App\Models\Announcement;
 use App\Models\Building;
-use App\Models\ChargeRule;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
 use App\Models\ComplexInvitation;
@@ -39,7 +37,7 @@ use App\Models\User;
 use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Auth\SessionRegistry;
-use App\Services\Charge\BillGenerator;
+use App\Services\Charge\BillIssuer;
 use App\Support\Audit;
 use App\Support\Jalali;
 use Illuminate\Database\Seeder;
@@ -546,27 +544,21 @@ class PreviewSeeder extends Seeder
             }
         }
 
-        ChargeRule::create([
-            'complex_id' => $complex->id, 'name' => 'شارژ ثابت پایه', 'type' => ChargeRuleType::Fixed,
-            'category' => ExpenseCategory::Tenant, 'config' => ['amount' => 250000], 'sort_order' => 1,
-        ]);
-        ChargeRule::create([
-            'complex_id' => $complex->id, 'name' => 'نظافت بر اساس متراژ', 'type' => ChargeRuleType::PerArea,
-            'category' => ExpenseCategory::Tenant, 'config' => ['amount' => 1500], 'sort_order' => 2,
-        ]);
-
         $period = Jalali::currentPeriod();
         Expense::create([
             'complex_id' => $complex->id, 'title' => 'سرویسِ نمونه‌ی آسانسور', 'amount' => 900000,
             'category' => ExpenseCategory::Tenant, 'period' => $period, 'spend_date' => now(),
-            'is_distributed' => false, 'created_by' => $admin?->id,
+            'created_by' => $admin?->id,
         ]);
         Income::create([
             'complex_id' => $complex->id, 'title' => 'درآمدِ نمونه', 'amount' => 1200000,
             'source' => 'دادهٔ آزمایشی', 'period' => $period, 'received_date' => now(),
         ]);
 
-        app(BillGenerator::class)->generate($complex, $period);
+        app(BillIssuer::class)->issue($complex, [
+            'type' => 'charge', 'total_amount' => 2_000_000, 'split_method' => 'area', 'all_units' => true,
+            'payer' => 'tenant', 'due_date' => now()->addDays(10)->toDateString(),
+        ], $admin);
 
         Announcement::create([
             'complex_id' => $complex->id, 'title' => 'اطلاعیه‌ی نمونه',

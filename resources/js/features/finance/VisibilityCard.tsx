@@ -9,14 +9,13 @@ import { alertError, toastSuccess } from '@/shared/lib/alert'
 import type { Option } from './financeFormParts'
 
 const level = z.enum(['none', 'all', 'owners', 'tenants'])
-const schema = z.object({ expenses: level, incomes: level, fund: level })
+const schema = z.object({ expenses: level, incomes: level })
 
 export type FinanceVisibility = z.infer<typeof schema>
 
 const SECTIONS: { key: keyof FinanceVisibility; label: string }[] = [
   { key: 'expenses', label: 'هزینه‌ها' },
   { key: 'incomes', label: 'درآمدها' },
-  { key: 'fund', label: 'موجودیِ صندوق' },
 ]
 
 /**

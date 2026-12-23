@@ -196,7 +196,7 @@ class Notifications
     private static function linkFor(array $data): ?string
     {
         return match (true) {
-            isset($data['billId']) => '/my-bills/'.$data['billId'],
+            isset($data['billId']) => '/my-bills',
             isset($data['serviceRequestId']) => '/requests',
             // پاسخ به بازخورد: متنِ کامل در تاریخچه‌ی اعلان‌ها (مرحلهٔ ۸ · فاز ۶)
             isset($data['feedbackReplyId']) => '/notifications',

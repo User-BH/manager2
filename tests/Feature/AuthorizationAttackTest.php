@@ -707,10 +707,12 @@ class AuthorizationAttackTest extends TestCase
         'app/Console/Commands/NotifyContractsEnding.php' => [1, 'کارِ زمان‌بندی‌شده بی کاربر و بی مجتمعِ فعال؛ قراردادهای همه‌ی مجتمع‌ها را می‌خواند و گیرنده از همان مجتمع است'],
         'app/Console/Commands/NotifyServicesToday.php' => [1, 'کارِ زمان‌بندی‌شده بی کاربر و بی مجتمعِ فعال؛ سرویس‌های همه‌ی مجتمع‌ها را می‌پیماید و هر اعلان `complexId` ِ همان سرویس را دارد'],
         'app/Services/Support/TicketDesk.php' => [1, 'قفلِ ردیفِ حسابِ خودِ نویسنده پیش از ثبتِ تیکت — حساب مالِ همین کاربر است، نه مجتمعی (ثبتِ تکراری و هم‌زمان)'],
-        'app/Services/Finance/FundEntries.php' => [5, 'قفلِ ردیفِ مجتمع و ردیفِ صندوق، و یکتاییِ افتتاحیه و برگشت زیرِ همان قفل — مجتمع از درخواست، نه از ورودی'],
-        'app/Services/Finance/FundLedger.php' => [10, 'دفترِ صندوقِ یک مجتمع از پنج منبع؛ هر کوئری صریحاً `complex_id` ِ همان مجتمع را دارد (کارِ زمان‌بندی و داشبورد هم صدایش می‌کنند)'],
         'app/Services/Finance/FinancialInvariants.php' => [1, 'ترمیمِ کشِ مانده‌ی واحدِ ناهمخوانی که سنجشِ سراسریِ `finance:check` پیدا کرده (حتی واحدِ نرم‌حذف‌شده)'],
-        'app/Services/Charge/BillGenerator.php' => [4, 'تولیدِ قبض با مجتمعِ صریح در پارامتر'],
+        // قبوض و شارژ (۱۶/۸): قفل و بازخوانیِ همان قبض، تکرارِ صدور زیرِ قفلِ مجتمع، و نامِ پرداخت‌کننده‌ها
+        'app/Services/Charge/BillIssuer.php' => [7, 'مجتمع صریح در پارامتر یا از ردیفِ همان قبض؛ زمان‌بند و seeder هم صدایش می‌کنند'],
+        'app/Services/Charge/LatePenalty.php' => [5, 'جریمه‌ی روزانه‌ی همه‌ی مجتمع‌ها در زمان‌بند، بی کاربر؛ هر قبض زیرِ قفلِ خودش'],
+        'app/Services/Finance/BillReport.php' => [1, 'فقط نامِ پرداخت‌کننده‌های قبض‌های همین گزارش — شاید دیگر عضو نباشند'],
+        'app/Http/Controllers/Api/BillBatchController.php' => [1, 'فقط نام و شماره‌ی پرداخت‌کننده‌های همین قبض — شاید دیگر عضو نباشند'],
 
         // ── شمارشِ سهمیه با مجتمعِ صریح ──
         'app/Services/Subscription/PlanGate.php' => [1, 'شمارشِ واحدهای یک مجتمعِ مشخص'],
