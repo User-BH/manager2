@@ -35,7 +35,7 @@ class SubscriptionReviewController extends Controller
             ->latest()
             ->get();
 
-        $recent = Subscription::whereIn('status', ['active', 'failed', 'canceled'])
+        $recent = Subscription::whereIn('status', ['active', 'failed', 'canceled', 'paid'])
             ->with(['complex', 'user', 'reviewer'])
             ->latest()
             ->limit(30)

@@ -107,9 +107,7 @@ class SubscriptionCheckoutController extends Controller
         // تراکنشی که تکلیفش روشن شده دوباره تایید نمی‌شود: بازگشت دوباره نباید
         // دوره را تمدید کند و نباید اشتراکِ فعال را «ناموفق» علامت بزند.
         if ($subscription->status !== 'pending') {
-            return in_array($subscription->status, ['active', 'applied'], true)
-                ? $this->paidRedirect($subscription, (string) $subscription->tracking_code)
-                : redirect('/account?checkout=failed');
+            return $this->settledRedirect($subscription);
         }
 
         /*
@@ -154,24 +152,27 @@ class SubscriptionCheckoutController extends Controller
          */
         $result = $this->renewal->complete($subscription, $tracking);
 
-        if (! in_array($result->status, ['active', 'applied'], true)) {
+        if ($result->status === 'failed') {
             Log::warning('[subscription] tracking code already used elsewhere', [
                 'subscription' => $subscription->id,
                 'tracking' => $tracking,
             ]);
-
-            return redirect('/account?checkout=failed');
         }
 
-        return $this->paidRedirect($result, $tracking);
+        return $this->settledRedirect($result);
     }
 
-    /** بازگشتِ موفق — `kind` فقط متنِ پیام را عوض می‌کند؛ وضعیت را صفحه از سرور می‌خواند */
-    private function paidRedirect(Subscription $subscription, string $tracking)
+    /** مقصد از وضعیتِ ردیف در سرور — `kind` فقط متنِ پیام را عوض می‌کند */
+    private function settledRedirect(Subscription $subscription)
     {
         $kind = $subscription->purchase_kind === UnitAdjustment::KIND ? '&kind=units' : '';
 
-        return redirect('/account?checkout=success'.$kind.'&tracking='.urlencode($tracking));
+        return match ($subscription->status) {
+            'active', 'applied' => redirect('/account?checkout=success'.$kind.'&tracking='.urlencode((string) $subscription->tracking_code)),
+            // پول گرفته شد ولی دوره‌اش خاتمه یافته بود: «مبلغی کسر نشد» دروغ است
+            'paid' => redirect('/account?checkout=review'.$kind),
+            default => redirect('/account?checkout=failed'),
+        };
     }
 
     /* ─────────────── خریدِ مجتمع توسطِ حسابِ اولیه (مرحلهٔ ۹ · فاز ۴) ─────────────── */

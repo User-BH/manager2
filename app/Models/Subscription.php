@@ -18,6 +18,7 @@ use LogicException;
  * @property int|null $units تعدادِ واحدی که همین خرید پوشش داد (۱۶/۱)
  * @property string|null $list_amount مبلغِ پیش از تخفیفِ مدت
  * @property int $discount_percent درصدِ تخفیفِ مدت در لحظه‌ی خرید
+ * @property list<int>|null $covered_periods دوره‌هایی که پرداختِ افزایشِ واحد مبلغشان را حساب کرده (۱۶/۳)
  */
 class Subscription extends Model implements GatewayOrder
 {
@@ -40,6 +41,7 @@ class Subscription extends Model implements GatewayOrder
             'units' => 'integer',
             'list_amount' => 'decimal:2',
             'discount_percent' => 'integer',
+            'covered_periods' => 'array',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'paid_at' => 'datetime',
@@ -228,6 +230,8 @@ class Subscription extends Model implements GatewayOrder
             'replaced' => 'خاتمه با تغییرِ پلن',
             // افزایشِ تعدادِ واحد (۱۶/۳) دوره نیست — پرداخت شد و روی دوره‌ها اعمال شد
             'applied' => 'اعمال شد',
+            // پولِ افزایشِ واحد گرفته شد ولی دوره‌اش پیش از تأیید خاتمه یافته بود
+            'paid' => 'پرداخت‌شده، در انتظارِ بررسی',
             default => 'منقضی‌شده',
         };
     }

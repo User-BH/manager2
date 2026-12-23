@@ -25,8 +25,10 @@ use Illuminate\Support\Facades\DB;
  *
  * 🔴 مقاوم در برابرِ دستکاری و هم‌زمانی (فایلِ اجرایی ۲۳۷): مبلغ فقط این‌جا و از داده‌ی سرور حساب می‌شود؛ ردیفِ
  * `purchase_kind = units` تا تأییدِ مستقلِ درگاه `pending` است و اعمالش زیرِ قفلِ همان ردیف و دوره‌ها، یک بار. پوششِ
- * پرداخت (`starts_at`..`ends_at` ِ همان ردیف) در لحظه‌ی شروع ثابت می‌شود: تمدیدی که بعد از آن خریده شود از این پرداخت
- * واحدِ رایگان نمی‌گیرد، و ظرفیتِ مؤثر هرگز از پرداخت‌شده‌ی دوره‌ی جاری بیشتر نیست (`PlanGate::purchasedUnits`).
+ * پرداخت (`covered_periods`: شناسه‌ی دوره‌هایی که مبلغشان حساب شد) در لحظه‌ی شروع ثابت می‌شود: تمدید یا **پلنِ دیگری**
+ * که بعد از آن خریده شود از این پرداخت واحدِ رایگان نمی‌گیرد، و ظرفیتِ مؤثر هرگز از پرداخت‌شده‌ی دوره‌ی جاری بیشتر نیست
+ * (`PlanGate::purchasedUnits`). اگر هیچ‌کدام از آن دوره‌ها نمانده باشد، پول گرفته شده ولی چیزی برای اعمال نیست: ردیف
+ * `paid` می‌ماند تا آدم تکلیفش را روشن کند (همتای `CheckoutIntent::PAID`) — نه «اعمال شد»، نه «ناموفق».
  */
 final class UnitAdjustment
 {
@@ -142,6 +144,7 @@ final class UnitAdjustment
             'list_amount' => $quote['listAmount'],
             'discount_percent' => $quote['discountPercent'],
             // پوششِ این پرداخت — همان دوره‌هایی که مبلغشان حساب شد، نه دوره‌ای که بعداً خریده شود
+            'covered_periods' => array_column($quote['periods'], 'id'),
             'starts_at' => now(),
             'ends_at' => $quote['coverageEnds'],
         ]);
@@ -149,7 +152,7 @@ final class UnitAdjustment
 
     /**
      * درگاه تأیید کرد — درونِ قفل و تراکنشِ `SubscriptionRenewal::complete` (ردیف `pending` و کدِ رهگیری سنجیده شده).
-     * دوره‌هایی که پوشش داده شدند تعدادِ تازه را می‌گیرند و ظرفیتِ مجتمع همان می‌شود.
+     * دوره‌هایی که پوشش داده شدند و هنوز فعال‌اند تعدادِ تازه را می‌گیرند و ظرفیتِ مجتمع همان می‌شود.
      */
     public function applyPaid(Subscription $row, string $tracking): Subscription
     {
@@ -158,9 +161,13 @@ final class UnitAdjustment
         $covered = Subscription::query()->where('complex_id', $row->complex_id)
             ->where('status', 'active')
             ->where('ends_at', '>', now())
-            ->when($row->ends_at !== null, fn ($q) => $q->where('starts_at', '<', $row->ends_at))
+            ->whereKey($row->covered_periods ?? [])
             ->lockForUpdate()
             ->get();
+
+        if ($covered->isEmpty()) {
+            return $this->holdForReview($row, $tracking);
+        }
 
         foreach ($covered as $period) {
             if ((int) $period->units < $target) {
@@ -182,6 +189,26 @@ final class UnitAdjustment
             'amount' => (int) $row->amount,
             'tracking_code' => $tracking,
             'periods' => $covered->pluck('id')->all(),
+        ], $row->complex_id);
+
+        return $row;
+    }
+
+    /** پول گرفته شد ولی دوره‌ای که برایش پرداخت شده بود پیش از تأیید خاتمه یافت (تغییرِ پلن یا پایانِ دوره) */
+    private function holdForReview(Subscription $row, string $tracking): Subscription
+    {
+        $row->update([
+            'status' => 'paid',
+            'tracking_code' => $tracking,
+            'paid_at' => now(),
+            'review_note' => 'پرداختِ افزایشِ واحد تأیید شد ولی دوره‌ی اشتراکش پیش از آن خاتمه یافته بود؛ واحدی افزوده نشد — بازپرداخت لازم است.',
+        ]);
+
+        Audit::log('subscription.units_unapplied', 'پرداختِ افزایشِ واحد اعمال نشد؛ دوره‌ی اشتراکش خاتمه یافته بود', $row, [
+            'units' => (int) $row->units,
+            'amount' => (int) $row->amount,
+            'tracking_code' => $tracking,
+            'periods' => $row->covered_periods,
         ], $row->complex_id);
 
         return $row;

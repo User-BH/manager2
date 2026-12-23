@@ -9,6 +9,7 @@ use App\Models\CheckoutIntent;
 use App\Models\Payment;
 use App\Models\Subscription;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 
 /**
  * پرداخت‌هایی که سرنوشتشان روشن نشده (R59).
@@ -96,6 +97,9 @@ class StalePayments extends Command
             ->sortBy('id')
             ->values();
 
+        // افزایشِ واحدی که پولش گرفته شد ولی دوره‌اش پیش از تأیید خاتمه یافته بود (۱۶/۳) — بازپرداخت با آدم است
+        $unapplied = Subscription::query()->where('status', 'paid')->orderBy('id')->get();
+
         $this->line(sprintf(
             'رهاشده: %d پرداخت  ·  اشتراکِ نیمه‌کاره: %d  ·  خریدِ مجتمعِ رهاشده: %d',
             $abandoned->count(),
@@ -120,8 +124,23 @@ class StalePayments extends Command
             );
         }
 
+        if ($unapplied->isNotEmpty()) {
+            $this->newLine();
+            $this->error($unapplied->count().' پرداختِ افزایشِ واحد اعمال نشده و بازپرداخت می‌خواهد:');
+            $this->table(
+                ['شناسه', 'مجتمع', 'مبلغ', 'رهگیری', 'زمان'],
+                $unapplied->map(fn (Subscription $row) => [
+                    $row->id,
+                    $row->complex_id ?? '—',
+                    number_format((float) $row->amount),
+                    $row->tracking_code ?: '—',
+                    $row->paid_at !== null ? Carbon::parse($row->paid_at)->format('Y-m-d H:i') : '—',
+                ])->all(),
+            );
+        }
+
         if ($unknown->isEmpty()) {
-            if ($intentsToReview->isNotEmpty()) {
+            if ($intentsToReview->isNotEmpty() || $unapplied->isNotEmpty()) {
                 $this->newLine();
                 $this->line('رویه: docs/DISASTER_RECOVERY.md — سناریوی «درگاهِ پرداخت».');
 

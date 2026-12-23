@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountPage } from '@/features/account/AccountPage'
 import type { ManageResponse, UnitsQuote } from '@/features/account/SubscriptionSettings'
+import { alertInfo } from '@/shared/lib/alert'
 import type { PaymentHistoryResponse } from '@/shared/ui/plans/types'
 
 /**
@@ -275,6 +276,16 @@ describe('تنظیماتِ اشتراکِ مدیر', () => {
     expect(await screen.findByRole('article', { name: 'پلنِ فعلی' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'خریدِ پلنِ جدید' })).toBeNull()
     expect(screen.getByRole('note')).toHaveTextContent('فقط با مدیرِ اصلیِ مجتمع است')
+  })
+
+  it('پرداختِ افزایشِ واحدی که اعمال نشد: نه «مجتمع ساخته نشد» و نه «مبلغی کسر نشد»', async () => {
+    renderPage('/account?checkout=review&kind=units')
+
+    await waitFor(() => expect(alertInfo).toHaveBeenCalledTimes(1))
+    expect(alertInfo).toHaveBeenCalledWith(
+      'پرداخت تأیید شد ولی واحدی افزوده نشد.',
+      expect.stringContaining('دوباره پرداخت نکنید'),
+    )
   })
 
   it('«تاریخچه‌ی پرداخت‌ها» نوعِ خرید و تعدادِ واحد را دارد و صفحه‌بندی دارد', async () => {

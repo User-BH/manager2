@@ -61,6 +61,8 @@ const STATUS_COLOR: Record<string, string> = {
   pending: 'var(--state-info)',
   failed: 'var(--color-danger)',
   canceled: 'var(--text-tertiary)',
+  // پولِ افزایشِ واحد گرفته شد ولی اعمال نشد — بازپرداخت با آدم است (۱۶/۳)
+  paid: 'var(--color-danger)',
 }
 
 /**

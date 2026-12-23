@@ -202,6 +202,46 @@ class SubscriptionSettingsTest extends TestCase
         $this->assertSame(10, app(PlanGate::class)->purchasedUnits($this->complex->fresh()), 'ظرفیت از پرداخت‌شده‌ی دوره بیشتر شد.');
     }
 
+    public function test_a_paid_increase_never_moves_to_a_plan_bought_before_it_was_confirmed(): void
+    {
+        $this->fakeZarinpal();
+        $old = $this->period('basic', 10, 1, '-27 days', '+3 days');
+
+        // تبِ اول: ۹۰ واحدِ افزوده برای ۳ روزِ پلنِ پایه = ۴۵۰٬۰۰۰، هنوز پرداخت‌نشده
+        $this->actingAs($this->manager)->post('/subscription/checkout', ['purpose' => 'units', 'units' => 100])->assertRedirect();
+        $units = Subscription::query()->where('purchase_kind', 'units')->firstOrFail();
+        $this->assertSame([450_000, [$old->id]], [(int) $units->amount, $units->covered_periods]);
+
+        // تبِ دوم: پلنِ پیشرفته‌ی ۱۲ماهه با ۱۰ واحد خریده و تأیید شد
+        $renewal = app(SubscriptionRenewal::class);
+        $change = $renewal->complete($renewal->begin($this->complex->fresh(), $this->manager, 'business', 12, true), '77700050');
+        $this->assertSame(['active', 'replaced'], [$change->status, $old->fresh()->status]);
+
+        // حالا پرداختِ تبِ اول تأیید می‌شود: هیچ واحدی به پلنِ تازه نمی‌رود
+        $callback = "/subscription/callback/{$units->id}?Authority=".self::AUTHORITY.'&Status=OK';
+        $this->get($callback)->assertRedirect('/account?checkout=review&kind=units');
+        $this->assertSame([10, 10], [$change->fresh()->units, $this->complex->fresh()->units_purchased], 'واحدِ پلنِ گران‌تر با قیمتِ پلنِ قبلی گرفته شد.');
+        $this->assertSame(10, app(PlanGate::class)->purchasedUnits($this->complex->fresh()));
+
+        // پولِ گرفته‌شده گم نمی‌شود: رهگیری و علت می‌ماند، بازگشتِ دوباره همان را می‌گوید و اپراتور می‌بیندش
+        $units->refresh();
+        $this->assertSame(['paid', '77700011'], [$units->status, $units->tracking_code]);
+        $this->assertNotNull($units->paid_at);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'subscription.units_unapplied', 'subject_id' => $units->id]);
+        $this->get($callback)->assertRedirect('/account?checkout=review&kind=units');
+        $this->artisan('payments:stale')->expectsOutputToContain('بازپرداخت')->assertFailed();
+    }
+
+    public function test_a_paid_increase_still_applies_to_the_current_and_queued_periods_it_charged_for(): void
+    {
+        $current = $this->period('basic', 10, 1, '-1 day', '+30 days');
+        $queued = $this->period('basic', 10, 1, '+30 days', '+60 days');
+        $pending = app(UnitAdjustment::class)->begin($this->complex->fresh(), $this->manager, 20);
+
+        $this->assertSame('applied', app(SubscriptionRenewal::class)->complete($pending, '77700051')->status);
+        $this->assertSame([20, 20], [$current->fresh()->units, $queued->fresh()->units]);
+    }
+
     public function test_a_decrease_is_free_immediate_and_a_later_increase_within_the_paid_units_is_free_too(): void
     {
         $current = $this->period('basic', 10, 1, '-1 day', '+30 days');
