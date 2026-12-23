@@ -1,16 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import {
-  TrendingUp,
-  TrendingDown,
-  Wallet,
-  AlertTriangle,
-  Building2,
-  Users,
-  Receipt,
-  ArrowLeft,
-} from 'lucide-react'
+import { TrendingUp, TrendingDown, Wallet, AlertTriangle, Building2, ArrowLeft } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { StatCard, type StatCardProps } from '@/shared/ui/StatCard'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
@@ -29,7 +20,7 @@ import { OverviewTile, useOverviewCards } from './components/OverviewCards'
 import { CompletionPrompt } from '@/shared/ui/CompletionPrompt'
 import type { MessagePoll } from '@/shared/ui/PollCard'
 
-/** نظرسنجی‌های باز (R24) و چینشِ خودِ کاربر از «تنظیمات داشبورد» (۱۶/۵)، مشترکِ هر سه نوع */
+/** نظرسنجی‌های باز (R24) و چینشِ خودِ کاربر از «تنظیمات داشبورد» (۱۶/۵)، مشترکِ هر دو نوع */
 interface Shared {
   openPolls?: MessagePoll[]
   widgets: string[]
@@ -51,14 +42,6 @@ interface AdminDashboard {
   debtors: { id: number; label: string; floor: number; balance: number }[] | null
 }
 
-interface SystemDashboard {
-  type: 'system'
-  totalComplexes: number
-  totalUnits: number
-  totalUsers: number
-  complexes: { id: number; name: string; units: number; users: number }[]
-}
-
 interface ResidentDashboard {
   type: 'resident'
   /** از فیلدهای لازم (۱۶/۵) — تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است */
@@ -76,7 +59,7 @@ interface ResidentDashboard {
   }[]
 }
 
-type DashboardData = (AdminDashboard | SystemDashboard | ResidentDashboard) & Shared
+type DashboardData = (AdminDashboard | ResidentDashboard) & Shared
 
 export function DashboardPage() {
   const { user } = useAuth()
@@ -108,11 +91,7 @@ export function DashboardPage() {
           سلام {user?.name} 👋
         </h1>
         <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          {data.type === 'admin'
-            ? `دوره‌ی جاری: ${data.periodLabel}`
-            : data.type === 'system'
-              ? 'نمای کلی سیستم'
-              : 'خلاصه‌ی وضعیت واحدهای شما'}
+          {data.type === 'admin' ? `دوره‌ی جاری: ${data.periodLabel}` : 'خلاصه‌ی وضعیت واحدهای شما'}
         </p>
       </motion.header>
 
@@ -149,7 +128,7 @@ function InformationPrompt({ data }: { data: DashboardData }) {
  * با همان کلید می‌فرستد؛ کارتی که سرور نداده (مجوز، نوعِ مجتمع) جای خالی نمی‌گذارد.
  */
 function Widgets({ data }: { data: DashboardData }) {
-  const overview = useOverviewCards(data.type !== 'system')
+  const overview = useOverviewCards()
   const cards = new Map(overview.data?.cards.map((card) => [card.key, card]))
 
   return (
@@ -248,7 +227,6 @@ const BUILT_IN: Record<string, ((data: DashboardData) => BuiltIn | null) | undef
       ? { span: '', node: <Debtors rows={data.debtors} /> }
       : null,
   units: (data) => (data.type === 'resident' ? wide(<MyUnits data={data} />) : null),
-  complexes: (data) => (data.type === 'system' ? wide(<Complexes rows={data.complexes} />) : null),
 }
 
 function Summary({ data }: { data: DashboardData }) {
@@ -265,18 +243,6 @@ function Summary({ data }: { data: DashboardData }) {
 type Tile = Pick<StatCardProps, 'label' | 'value' | 'unit' | 'icon' | 'tone'>
 
 function summaryTiles(data: DashboardData): Tile[] {
-  if (data.type === 'system') {
-    return [
-      {
-        label: 'مجتمع‌ها',
-        value: formatNumber(data.totalComplexes),
-        icon: Building2,
-        tone: 'brand',
-      },
-      { label: 'کل واحدها', value: formatNumber(data.totalUnits), icon: Receipt, tone: 'info' },
-      { label: 'کل کاربران', value: formatNumber(data.totalUsers), icon: Users, tone: 'success' },
-    ]
-  }
   const unit = data.currency
   if (data.type === 'resident') {
     return [
@@ -352,36 +318,6 @@ function Debtors({ rows }: { rows: NonNullable<AdminDashboard['debtors']> }) {
               <span style={{ color: 'var(--text-primary)' }}>{row.label}</span>
               <span className="tabular-nums font-semibold" style={{ color: 'var(--color-danger)' }}>
                 {formatMoney(row.balance)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  )
-}
-
-function Complexes({ rows }: { rows: SystemDashboard['complexes'] }) {
-  return (
-    <Card title="مجتمع‌ها" subtitle="برای ورود به هر مجتمع، آن را انتخاب کنید">
-      {rows.length === 0 ? (
-        <EmptyState
-          message="هنوز مجتمعی ثبت نشده است."
-          hint="از «مدیریت مجتمع‌ها» اولین مجتمع را بسازید."
-        />
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {rows.map((complex) => (
-            <li
-              key={complex.id}
-              className="flex items-center justify-between rounded-xl px-3 py-3 text-sm"
-              style={{ backgroundColor: 'var(--surface-sunken)' }}
-            >
-              <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                {complex.name}
-              </span>
-              <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                {formatNumber(complex.units)} واحد · {formatNumber(complex.users)} کاربر
               </span>
             </li>
           ))}

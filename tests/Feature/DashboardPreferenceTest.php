@@ -79,6 +79,33 @@ class DashboardPreferenceTest extends TestCase
         $this->assertNotContains('debtors', $keys($owner));
     }
 
+    /** ۱۶/۱۲: چینشِ سوپر ادمین روی همان بیست کارتِ نمای کلی و فهرستِ مجتمع‌ها اثر دارد، نه فقط در فرم */
+    public function test_the_super_admin_arranges_and_hides_the_platform_cards(): void
+    {
+        $admin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
+        $overview = fn () => $this->as($admin)->getJson('/api/v1/system/overview')->assertOk();
+        $settings = $this->as($admin)->getJson(self::URL)->assertOk();
+        $this->assertNotContains('messenger', array_column($settings->json('surfaces'), 'key'));
+
+        $default = $overview();
+        $this->assertSame(array_column($settings->json('widgets'), 'key'), $default->json('widgets'));
+        $this->assertSame([...array_column($default->json('cards'), 'key'), 'complexes'], $default->json('widgets'));
+        $this->assertSame($this->complex->id, $default->json('complexes.0.id'));
+
+        $this->as($admin)->putJson(self::URL, ['widgets' => [
+            ['key' => 'errors', 'visible' => true], ['key' => 'users_total', 'visible' => false], ['key' => 'complexes', 'visible' => false],
+        ]])->assertOk();
+        $arranged = $overview();
+        $this->assertSame('errors', $arranged->json('widgets.0'));
+        $this->assertNotContains('users_total', $arranged->json('widgets'));
+        $this->assertNotContains('users_total', array_column($arranged->json('cards'), 'key'));
+        $this->assertSame([], $arranged->json('complexes'));
+
+        // چینشِ یک سوپر ادمین مالِ خودش است
+        $other = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
+        $this->assertSame('users_total', $this->as($other)->getJson('/api/v1/system/overview')->assertOk()->json('widgets.0'));
+    }
+
     public function test_preferences_belong_to_the_account_and_the_dashboard_kind(): void
     {
         $this->as($this->manager)->putJson(self::URL, ['widgets' => [['key' => 'bills', 'visible' => false]]])->assertOk();

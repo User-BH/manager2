@@ -28,7 +28,7 @@ class PlatformPanelController extends Controller
     {
         $range = $this->range($request);
 
-        return response()->json(['rangeLabel' => $range->label, 'cards' => $this->overview->cards($range, $request->user())]);
+        return response()->json(['rangeLabel' => $range->label, ...$this->overview->dashboard($range, $request->user())]);
     }
 
     public function report(PlatformRangeRequest $request): JsonResponse

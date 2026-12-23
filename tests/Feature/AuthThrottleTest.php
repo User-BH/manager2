@@ -115,7 +115,7 @@ class AuthThrottleTest extends TestCase
     {
         $blocked = false;
         for ($i = 0; $i < 20; $i++) {
-            $status = $this->postJson('/api/account-recovery/code', ['phone' => '09120005555'])->status();
+            $status = $this->postJson('/api/register', ['phone' => '09120005555'])->status();
 
             if ($status === 429) {
                 $blocked = true;

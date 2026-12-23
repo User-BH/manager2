@@ -101,10 +101,10 @@ class ComplexTypeTest extends TestCase
 
         $slugs = collect(
             $this->actingAs($this->admin(ComplexType::Residential))
-                ->getJson('/api/v1/subscription')
+                ->getJson('/api/v1/subscription/manage')
                 ->assertOk()
-                ->json('plans')
-        )->pluck('value')->all();
+                ->json('upgrade.plans')
+        )->pluck('slug')->all();
 
         $this->assertContains('res', $slugs);
         $this->assertContains('both', $slugs, 'پکیجِ بی‌نوع باید برای هر دو دیده شود.');
@@ -118,10 +118,10 @@ class ComplexTypeTest extends TestCase
 
         $slugs = collect(
             $this->actingAs($this->admin(ComplexType::Commercial))
-                ->getJson('/api/v1/subscription')
+                ->getJson('/api/v1/subscription/manage')
                 ->assertOk()
-                ->json('plans')
-        )->pluck('value')->all();
+                ->json('upgrade.plans')
+        )->pluck('slug')->all();
 
         $this->assertContains('com', $slugs);
         $this->assertNotContains('res', $slugs);

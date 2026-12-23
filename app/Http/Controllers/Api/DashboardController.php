@@ -39,7 +39,8 @@ class DashboardController extends Controller
         $user = Auth::user();
 
         if ($user->isSuperAdmin() && ! $this->currentComplex()) {
-            return response()->json(['type' => 'system', 'widgets' => $this->widgets($user)] + $this->systemData());
+            // نمای کلیِ سکو از `system/overview` می‌آید (۱۶/۱۲)؛ این پاسخ فقط می‌گوید مجتمعی برگزیده نیست
+            return response()->json(['type' => 'system', 'widgets' => []]);
         }
 
         /*
@@ -62,23 +63,6 @@ class DashboardController extends Controller
     private function widgets(User $user): array
     {
         return app(DashboardPreferences::class)->visibleHere($user, $this->currentComplex());
-    }
-
-    private function systemData(): array
-    {
-        $complexes = Complex::withCount(['units', 'users'])->get();
-
-        return [
-            'totalComplexes' => $complexes->count(),
-            'totalUnits' => (int) $complexes->sum('units_count'),
-            'totalUsers' => (int) $complexes->sum('users_count'),
-            'complexes' => $complexes->map(fn (Complex $c) => [
-                'id' => $c->id,
-                'name' => $c->name,
-                'units' => (int) $c->units_count,
-                'users' => (int) $c->users_count,
-            ])->values(),
-        ];
     }
 
     private function adminData(): array

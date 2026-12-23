@@ -645,15 +645,15 @@ class AuthorizationAttackTest extends TestCase
         // ۱۳/۱: +۱ برای زیرپرسشِ «مجتمع‌های آزمایشی» که از همه‌ی آمارها کنار گذاشته می‌شوند
         'app/Services/System/PlatformStats.php' => [15, 'آمارِ کلِ پلتفرم؛ فقط ادمینِ کل'],
         // ۱۴/۹: پنلِ سوپر ادمین — مسیرها فقط `role:super_admin`
-        'app/Services/System/PlatformOverview.php' => [12, 'نمای کلی و گزارشِ کلِ پلتفرم؛ فقط ادمینِ کل'],
+        'app/Services/System/PlatformOverview.php' => [14, 'نمای کلی و گزارشِ کلِ پلتفرم؛ فقط ادمینِ کل'],
         'app/Http/Controllers/Api/System/AccountDetailController.php' => [11, 'جزئیاتِ هر مجتمع و حساب برای ادمینِ کل؛ فقط خواندن'],
         'app/Http/Controllers/Api/System/ComplexController.php' => [1, 'اشتراکِ جاریِ مجتمع‌های همین صفحه برای ادمینِ کل'],
         // ۱۳/۱: +۱ برای بخشِ «حساب‌های آزمایشی» (حساب‌های نشان‌دارِ همه‌ی مجتمع‌ها)
         // ۲۰۲۶-۱۰-۲۹: «فعالیتِ مدیران» — فهرستِ سوپر ادمین‌ها (بی مجتمع) برای فیلترِ «کدام مدیر»
         'app/Http/Controllers/Api/System/AuditLogController.php' => [1, 'مدیرانِ سامانه (سوپر ادمین، بی مجتمع) برای فیلترِ لاگ؛ role:super_admin'],
         'app/Http/Controllers/Api/System/MemberController.php' => [4, 'فهرستِ کاربرانِ همه‌ی مجتمع‌ها؛ role:super_admin'],
-        // ۱۲/۴: پکیجِ فروخته‌شده حذف نمی‌شود — «فروخته شده؟» در همه‌ی مجتمع‌ها سنجیده می‌شود؛ پنلِ ادمینِ کل زمینه‌ی مجتمع ندارد
-        'app/Http/Controllers/Api/System/PlanController.php' => [2, 'آیا پکیج در هیچ مجتمعی اشتراک یا قصدِ خرید دارد؛ role:super_admin، فقط exists'],
+        // ۱۶/۱۲: «خریدها» — دفترِ همه‌ی مجتمع‌ها؛ فقط خواندن
+        'app/Services/System/PurchaseLedger.php' => [2, 'خریدهای همه‌ی مجتمع‌ها برای ادمینِ کل؛ role:super_admin، فقط خواندن'],
 
         // ── پیش از آنکه کاربر عضوِ مجتمعی باشد ──
         // یکی کمتر از پیش: بررسیِ «قبلاً ثبت شده» در گامِ اولِ ثبت‌نام برداشته شد (شمارشِ حساب)
@@ -671,7 +671,6 @@ class AuthorizationAttackTest extends TestCase
         'app/Services/Account/PhoneChange.php' => [3, 'قفلِ حسابِ خود و یکتاییِ شماره در همه‌ی مجتمع‌ها؛ حسابِ اولیه هم مجتمع ندارد'],
         // ۲۰۲۶-۱۰-۲۵: قفلِ ردیفِ خودِ سوپر ادمین برای ضدِ replay و مصرفِ یک‌باره‌ی کدِ بازیابی؛ مرز `id = همان حساب`
         'app/Services/Auth/AdminTwoFactor.php' => [2, 'قفلِ ردیفِ خودِ حساب (سوپر ادمین مجتمع ندارد) هنگامِ پذیرشِ کدِ TOTP و مصرفِ کدِ بازیابی'],
-        'app/Services/Account/AccountRecovery.php' => [3, 'حسابِ منطبق با شماره‌ی قبلی در هر مجتمعی، قفلِ آن و یکتاییِ شماره‌ی تازه در کلِ سکو'],
         // مرحلهٔ ۹ · فاز ۴: قفلِ خریدار — حسابِ اولیه هنوز مجتمعی ندارد
         'app/Services/Subscription/ComplexPurchase.php' => [3, 'خریدار هنوز عضوِ هیچ مجتمعی نیست؛ قفل و بازخوانیِ همان کاربرِ خودش (۱۲/۲: تکمیلِ دوباره‌ی قصدِ پرداخت‌شده هم)'],
         'app/Http/Middleware/EnsureEntitled.php' => [1, 'پلنِ مجتمعِ فعالِ همین نشست وقتی `SetCurrentComplex` هنوز آن را نگذاشته (۱۴/۱)؛ فقط خواندنِ خودِ مجتمع'],

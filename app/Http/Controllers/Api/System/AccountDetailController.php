@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\System;
 use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
-use App\Models\AccountRecoveryRequest;
 use App\Models\AuditLog;
 use App\Models\Backup;
 use App\Models\Complex;
@@ -186,8 +185,6 @@ class AccountDetailController extends Controller
                 'from' => $u->start_date ? Jalali::date($u->start_date) : null,
                 'to' => $u->end_date ? Jalali::date($u->end_date) : null,
             ])->values(),
-            'recoveries' => AccountRecoveryRequest::query()->where('user_id', $row->id)->latest('id')->limit(10)->get(['id', 'status', 'created_at'])
-                ->map(fn (AccountRecoveryRequest $r) => ['id' => $r->id, 'status' => $r->status, 'createdAt' => $r->created_at ? Jalali::dateTime($r->created_at) : null])->values(),
             'tickets' => SupportTicket::query()->where('user_id', $row->id)->latest('id')->limit(20)->get(['id', 'title', 'status', 'created_at'])
                 ->map(fn (SupportTicket $t) => ['id' => $t->id, 'title' => $t->title, 'statusLabel' => $t->status->label()])->values(),
             'history' => AuditLog::query()->where('subject_type', User::class)->where('subject_id', $row->id)->with('user:id,name')->latest('id')->limit(30)->get()

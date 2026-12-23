@@ -504,6 +504,7 @@
     "items": [
       {
         "amountRial": "null",
+        "contract": "null",
         "endLabel": "null",
         "ended": "bool",
         "endsOn": "null",
@@ -807,39 +808,6 @@
   },
   "/api/v1/subscription": {
     "account": "string",
-    "bankInfo": {
-      "bank_name": "string",
-      "card": "string",
-      "holder": "string",
-      "iban": "string"
-    },
-    "baseFeatures": ["string"],
-    "catalog": {
-      "residential": [
-        {
-          "badge": "null",
-          "capabilities": ["string"],
-          "complexType": "string",
-          "description": "string",
-          "features": ["string"],
-          "includesEverything": "bool",
-          "isCurrent": "bool",
-          "name": "string",
-          "prices": [
-            {
-              "months": "int",
-              "price": "int",
-              "priceLabel": "string"
-            }
-          ],
-          "slug": "string",
-          "tagline": "string",
-          "tier": "string",
-          "tierLabel": "string",
-          "upcoming": "array:empty"
-        }
-      ]
-    },
     "checkoutAction": "string",
     "checkoutEnabled": "bool",
     "complexName": "string",
@@ -870,65 +838,6 @@
     },
     "currentPlan": "string",
     "currentPlanLabel": "string",
-    "durations": ["int"],
-    "freeFeatures": ["string"],
-    "history": [
-      {
-        "amount": "int",
-        "amountLabel": "string",
-        "buyerName": "string",
-        "createdAt": "string",
-        "daysLeft": "int",
-        "endsAt": "string",
-        "hasReceipt": "bool",
-        "id": "int",
-        "method": "string",
-        "methodLabel": "string",
-        "plan": "string",
-        "planLabel": "string",
-        "reviewNote": "null",
-        "startsAt": "string",
-        "status": "string",
-        "statusLabel": "string",
-        "trackingCode": "null"
-      }
-    ],
-    "newComplexPlans": {
-      "commercial": [
-        {
-          "features": "array:empty",
-          "label": "string",
-          "months": "int",
-          "price": "int",
-          "priceLabel": "string",
-          "savingPercent": "int",
-          "value": "string"
-        }
-      ],
-      "residential": [
-        {
-          "features": ["string"],
-          "label": "string",
-          "months": "int",
-          "price": "int",
-          "priceLabel": "string",
-          "savingPercent": "int",
-          "value": "string"
-        }
-      ]
-    },
-    "plans": [
-      {
-        "features": ["string"],
-        "label": "string",
-        "months": "int",
-        "price": "int",
-        "priceLabel": "string",
-        "savingPercent": "int",
-        "value": "string"
-      }
-    ],
-    "renewal": "null",
     "supportPhone": "string",
     "usage": {
       "unitLimit": "null",

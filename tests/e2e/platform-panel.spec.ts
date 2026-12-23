@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { signedIn } from './accounts'
 
 /**
  * پنلِ سوپر ادمین در مرورگرِ واقعی — ۱۴/۹ (سند ۵–۱۹، ۳۱–۳۳، ۳۸–۴۲).
@@ -35,12 +36,26 @@ test('نمای کلی، جزئیاتِ مجتمع و حساب، گزارش و ر
 
   // ── نمای کلی: بیست کارت با تعریف؛ بازه درخواستِ تازه می‌زند ──
   await page.goto('/dashboard')
-  const cards = page.getByRole('list', { name: 'شاخص‌ها' }).getByRole('listitem')
+  const cards = page.locator('[data-card]')
   await expect(cards).toHaveCount(20)
   const refreshed = page.waitForResponse((r) => r.url().includes('/system/overview?range=7d'))
   await page.getByRole('button', { name: '۷ روز' }).click()
   expect((await refreshed).status()).toBe(200)
   await expect(page.locator('[data-card="users_active"]')).toContainText('۳۰ روزِ اخیر')
+
+  // ── «تنظیمات داشبورد»: پنهان‌کردنِ یک کارت در نمای کلی دیده می‌شود، و برگرداندنش هم ──
+  for (const visible of [false, true]) {
+    await page.goto('/settings/dashboard')
+    await page.getByRole('checkbox', { name: 'کلِ واحدها' }).setChecked(visible)
+    const stored = page.waitForResponse(
+      (r) => r.url().endsWith('/dashboard/preferences') && r.request().method() === 'PUT',
+    )
+    await page.getByRole('button', { name: 'ذخیره تنظیمات' }).click()
+    expect((await stored).status()).toBe(200)
+    await page.goto('/dashboard')
+    await expect(page.locator('[data-card="users_total"]')).toBeVisible()
+    await expect(page.locator('[data-card="units_total"]')).toHaveCount(visible ? 1 : 0)
+  }
 
   // ── مجتمع‌ها: جست‌وجو و جزئیات ──
   await page.goto('/system/complexes')
@@ -71,6 +86,62 @@ test('نمای کلی، جزئیاتِ مجتمع و حساب، گزارش و ر
   await expect(page.getByRole('heading', { name: 'مرکز رویدادها' })).toBeVisible()
   await page.getByLabel('اهمیت').selectOption('critical')
   await page.getByLabel('اهمیت').selectOption('')
+
+  expect(errors, 'خطای JavaScript').toEqual([])
+})
+
+test('قیمتِ تازه به خریدار می‌رسد و خریدش در «خریدها» جمع می‌شود', async ({ page, browser }) => {
+  test.slow()
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await signIn(page)
+
+  // ── «تنظیمات حساب»: قیمتِ هر واحدِ پیشرفته‌ی تجاری. تلاشِ دوباره عددِ دیگری می‌نویسد تا فرم واقعاً عوض شود ──
+  await page.goto('/system/plans')
+  const commercial = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'قیمت هر واحد — تجاری' }) })
+  const field = commercial.getByLabel('پیشرفته')
+  const price = (await field.inputValue()) === '210000' ? 220_000 : 210_000
+  const faPrice = price === 210_000 ? '۲۱۰,۰۰۰' : '۲۲۰,۰۰۰'
+  await field.fill(String(price))
+  await expect(commercial.getByText(`${faPrice} تومان`)).toBeVisible()
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith('/system/pricing') && r.request().method() === 'PUT' && r.ok(),
+  )
+  await page.getByRole('button', { name: 'ذخیره‌ی قیمت‌ها' }).click()
+  // تأییدِ دوباره‌ی هویت، اگر از عمرِ ورود گذشته باشد
+  const password = page.getByRole('dialog').getByLabel('رمز عبور')
+  await Promise.race([saved, password.waitFor().catch(() => undefined)])
+  if (await password.isVisible()) {
+    await password.fill('password')
+    await page.getByRole('button', { name: 'تأیید', exact: true }).click()
+  }
+  await saved
+
+  // ── مدیرِ مجتمعِ تجاری همان قیمت را می‌بیند و با همان می‌خرد ──
+  const manager = await signedIn(browser, '09120000151')
+  await manager.goto('/account')
+  await manager.getByRole('button', { name: 'تمدیدِ پلنِ فعلی' }).click()
+  await manager.getByRole('button', { name: /^اشتراکِ ۱ ماهه/ }).click()
+  await manager.getByRole('button', { name: 'پرداخت', exact: true }).click()
+  await manager.waitForURL(/\/account\?checkout=/, { timeout: 20_000 })
+  expect(new URL(manager.url()).searchParams.get('checkout')).toBe('success')
+  await manager.context().close()
+
+  // ── «خریدها»: همان خرید در ماهِ جاری، در سال، و با جست‌وجو؛ بی دکمه‌ی پاک‌کردن ──
+  await page.goto('/system/purchases')
+  await expect(page.getByRole('heading', { name: 'خریدها', exact: true })).toBeVisible()
+  await page.getByPlaceholder(/نام یا موبایل خریدار/).fill('09120000151')
+  const row = page.getByRole('listitem').filter({ hasText: 'تمدید · مجتمع اسناد سرتاسری' }).first()
+  await expect(row).toContainText('موفق')
+  await expect(row).toContainText('پیشرفته')
+  await expect(row).toContainText('تجاری')
+  // دو واحدِ ثبت‌شده × قیمتِ تازه × یک ماه
+  await expect(row).toContainText(price === 210_000 ? '۴۲۰,۰۰۰ تومان' : '۴۴۰,۰۰۰ تومان')
+  await page.getByRole('button', { name: /^کل سال/ }).click()
+  await expect(page.getByText(/^جمع خرید سال/)).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: /حذف|پاک/ })).toHaveCount(0)
 
   expect(errors, 'خطای JavaScript').toEqual([])
 })

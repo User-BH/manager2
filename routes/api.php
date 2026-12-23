@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\AccountContextController;
-use App\Http\Controllers\Api\AccountRecoveryController;
 use App\Http\Controllers\Api\AdSpaceController;
 use App\Http\Controllers\Api\AdvertisementController;
 use App\Http\Controllers\Api\AmenityController;
@@ -64,7 +63,6 @@ use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\SupportChatController;
 use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\System\AccountDetailController;
-use App\Http\Controllers\Api\System\AccountRecoveryController as SystemAccountRecoveryController;
 use App\Http\Controllers\Api\System\AdvertisementController as SystemAdvertisementController;
 use App\Http\Controllers\Api\System\AuditLogController;
 use App\Http\Controllers\Api\System\BackupController as SystemBackupController;
@@ -74,17 +72,17 @@ use App\Http\Controllers\Api\System\ComplexController as SystemComplexController
 use App\Http\Controllers\Api\System\FeedbackController as SystemFeedbackController;
 use App\Http\Controllers\Api\System\MemberController;
 use App\Http\Controllers\Api\System\ObservabilityController;
-use App\Http\Controllers\Api\System\PlanCardController;
 use App\Http\Controllers\Api\System\PlanController;
 use App\Http\Controllers\Api\System\PlatformAnnouncementController;
 use App\Http\Controllers\Api\System\PlatformExportController;
 use App\Http\Controllers\Api\System\PlatformPanelController;
 use App\Http\Controllers\Api\System\PlatformSmsController;
 use App\Http\Controllers\Api\System\PlatformStatsController;
+use App\Http\Controllers\Api\System\PricingController;
+use App\Http\Controllers\Api\System\PurchaseController;
 use App\Http\Controllers\Api\System\SettlementAccountController as SystemSettlementAccountController;
 use App\Http\Controllers\Api\System\SiteSettingsController;
 use App\Http\Controllers\Api\System\SmsController;
-use App\Http\Controllers\Api\System\SubscriptionReviewController;
 use App\Http\Controllers\Api\System\SupportTicketController as SystemSupportTicketController;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\UnitController;
@@ -127,12 +125,6 @@ Route::post('login/two-factor', [AuthController::class, 'loginTwoFactor'])
 // کاربران رمز ندارند و رمزِ مدیر فقط از شل ِ سرور (`admin:password`) عوض می‌شود.
 Route::post('admin/login', [AuthController::class, 'adminLogin'])
     ->middleware('throttle:login')->name('admin.login');
-
-// بازیابیِ حساب بی شماره‌ی قبلی (مرحلهٔ ۹): کدِ شماره‌ی تازه ← ثبتِ درخواست؛ تصمیم با ادمینِ کل
-Route::post('account-recovery/code', [AccountRecoveryController::class, 'code'])
-    ->middleware('throttle:otp-request')->name('account-recovery.code');
-Route::post('account-recovery', [AccountRecoveryController::class, 'store'])
-    ->middleware(['throttle:otp-verify', 'throttle:account-recovery'])->name('account-recovery.store');
 
 /*
 | ⚠️ پرچمِ `public_registration` سمتِ سرور اعمال می‌شود، نه فقط با پنهان‌کردنِ
@@ -946,9 +938,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::get('complexes/{complex}/details', [AccountDetailController::class, 'complex'])->whereNumber('complex')->name('complexes.details');
         Route::get('complexes/{complex}/units', [AccountDetailController::class, 'complexUnits'])->whereNumber('complex')->name('complexes.units');
         Route::get('members/{user}/details', [AccountDetailController::class, 'member'])->whereNumber('user')->name('members.details');
-        Route::get('plans/{plan}/card', [PlanCardController::class, 'show'])->name('plans.card.show');
-        Route::put('plans/{plan}/card', [PlanCardController::class, 'save'])->name('plans.card.save');
-        Route::post('plans/{plan}/card/publish', [PlanCardController::class, 'publish'])->middleware('reauth')->name('plans.card.publish');
         Route::get('platform-exports', [PlatformExportController::class, 'index'])->name('platform-exports.index');
         Route::post('platform-exports', [PlatformExportController::class, 'store'])->middleware(['reauth', 'throttle:backups'])->name('platform-exports.store');
         Route::get('platform-exports/{export}/download', [PlatformExportController::class, 'download'])->middleware('reauth')->name('platform-exports.download');
@@ -1014,13 +1003,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             ->middleware('throttle:feedback-reply')->name('feedback.reply');
         Route::put('site-settings', [SiteSettingsController::class, 'update'])->name('site-settings.update');
 
-        // صفِ بازیابیِ حساب (مرحلهٔ ۹): تأیید و رد با تأییدِ دوباره‌ی رمز
-        Route::get('account-recovery', [SystemAccountRecoveryController::class, 'index'])->name('account-recovery.index');
-        Route::post('account-recovery/{recovery}/approve', [SystemAccountRecoveryController::class, 'approve'])
-            ->middleware('reauth')->name('account-recovery.approve');
-        Route::post('account-recovery/{recovery}/reject', [SystemAccountRecoveryController::class, 'reject'])
-            ->middleware('reauth')->name('account-recovery.reject');
-
         // همه‌ی اعضای ثبت‌نام‌شده: جست‌وجو، مشاهده و تغییر نقش
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         // نقش و حذفِ هر کاربرِ سامانه (فاز ۱۰)
@@ -1029,20 +1011,18 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::delete('members/{user}', [MemberController::class, 'destroy'])
             ->middleware('reauth')->name('members.destroy');
 
-        // پکیج‌های اشتراک: تعریف/ویرایش + فعال‌سازیِ دستی برای مجتمع
+        // «تنظیمات حساب» (۱۶/۱۲): قیمتِ هر واحد و تخفیفِ مدت‌ها؛ شش پلن ثابت‌اند و فقط روشن و خاموش می‌شوند
+        Route::get('pricing', [PricingController::class, 'show'])->name('pricing.show');
+        Route::put('pricing', [PricingController::class, 'update'])->middleware('reauth')->name('pricing.update');
         Route::get('plans', [PlanController::class, 'index'])->name('plans.index');
-        Route::post('plans', [PlanController::class, 'store'])->name('plans.store');
         Route::post('plans/grant', [PlanController::class, 'grant'])->name('plans.grant');
         Route::post('plans/revoke', [PlanController::class, 'revoke'])->name('plans.revoke');
-        Route::put('plans/{plan}', [PlanController::class, 'update'])->name('plans.update');
         Route::patch('plans/{plan}/toggle', [PlanController::class, 'toggle'])->name('plans.toggle');
-        Route::delete('plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy');
 
-        // بررسی رسیدهای اشتراک: پول اشتراک به حساب سرویس‌دهنده می‌رود، پس
-        // تاییدش کار ادمین کل است نه مدیر مجتمعی که خودش پرداخت کرده.
-        Route::get('subscriptions', [SubscriptionReviewController::class, 'index'])
-            ->name('subscriptions.index');
-        Route::get('subscriptions/{subscription}/receipt', [SubscriptionReviewController::class, 'receipt'])
+        // «خریدها» (۱۶/۱۲): جمعِ ماهانه و سالانه با جزئیات — فقط دیدن
+        Route::get('purchases', [PurchaseController::class, 'index'])->name('purchases.index');
+        Route::get('purchases/overview', [PurchaseController::class, 'overview'])->name('purchases.overview');
+        Route::get('subscriptions/{subscription}/receipt', [PurchaseController::class, 'receipt'])
             ->name('subscriptions.receipt');
         // ۱۲/۲: تأیید و ردِ دستی برداشته شد — هیچ اشتراکی جز با تأییدِ درگاه فعال نمی‌شود؛ یک چرخه ۴۱۰
         Route::post('subscriptions/{subscription}/approve', [RetiredEndpointController::class, 'onlineOnly'])
@@ -1050,7 +1030,7 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::post('subscriptions/{subscription}/reject', [RetiredEndpointController::class, 'onlineOnly'])
             ->whereNumber('subscription')->name('subscriptions.reject');
         // ۱۲/۲: «پرداخت شد ولی مجتمع ساخته نشد» ← ثبتِ بازپرداختِ بانکی، با تأییدِ تازه‌ی رمز؛ فعال‌سازی نیست
-        Route::post('checkouts/{intent}/refund', [SubscriptionReviewController::class, 'refund'])
+        Route::post('checkouts/{intent}/refund', [PurchaseController::class, 'refund'])
             ->middleware('reauth')->name('checkouts.refund');
 
         // تبلیغات صفحه‌ی فرود سطح پلتفرم‌اند (نه متعلق به یک مجتمع)

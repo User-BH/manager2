@@ -87,7 +87,7 @@ final class DashboardMenu
 
         // ── سوپر ادمین ────────────────────────────────────────────────────────────────────
         'platform-account' => ['label' => 'تنظیمات حساب', 'path' => '/system/plans'],
-        'platform-purchases' => ['label' => 'خریدها', 'path' => '/system/subscriptions'],
+        'platform-purchases' => ['label' => 'خریدها', 'path' => '/system/purchases'],
         'platform-complexes' => ['label' => 'مجتمع‌ها', 'path' => '/system/complexes'],
         'platform-users' => ['label' => 'کاربران', 'path' => '/system/members'],
         'platform-ads' => ['label' => 'تبلیغات صفحه اصلی', 'path' => '/system/ads'],

@@ -2,7 +2,7 @@ import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import { Navigate, Route, Routes, matchPath, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { leaveToAuth } from '@/shared/lib/leaveToAuth'
-import { useAuth } from '@/shared/stores/authStore'
+import { useAuth, useAuthStore } from '@/shared/stores/authStore'
 import type { UserRole } from '@/shared/types'
 import { ProtectedRoute } from './ProtectedRoute'
 
@@ -32,19 +32,20 @@ export interface DashboardRoute {
 const CalendarPage = page(() => import('@/features/calendar/CalendarPage'), 'CalendarPage')
 const panel = () => import('@/features/system/panel/pages')
 const systemPages = () => import('@/features/system/pages')
+const systemBilling = () => import('@/features/system/billing/pages')
 const DashboardHome = page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage')
 const PlatformOverview = page(panel, 'PlatformOverviewPanel')
-// صفحه‌ی اصلیِ سوپر ادمین (۱۴/۹؛ سند ۵): نمای کلی و زیرش داشبوردِ همان زمینه؛ چانکِ ریزِ تازه نمی‌سازد
-const PlatformHome = lazy(() =>
-  Promise.resolve({
-    default: () => (
-      <div className="flex flex-col gap-5">
-        <PlatformOverview />
-        <DashboardHome />
-      </div>
-    ),
-  }),
-)
+function PlatformHomePage() {
+  const inComplex = useAuthStore((state) => Boolean(state.user?.complex))
+  return (
+    <div className="flex flex-col gap-5">
+      <PlatformOverview />
+      {inComplex && <DashboardHome />}
+    </div>
+  )
+}
+// صفحه‌ی اصلیِ سوپر ادمین (۱۴/۹؛ سند ۵): نمای کلی و، اگر مجتمعی را برگزیده، زیرش داشبوردِ همان؛ چانکِ ریزِ تازه نمی‌سازد
+const PlatformHome = lazy(() => Promise.resolve({ default: PlatformHomePage }))
 const billing = () => import('@/features/billing/pages')
 const ledger = () => import('@/features/billing/ledger/pages')
 const managers = () => import('@/features/managers/pages')
@@ -274,10 +275,9 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
     path: '/system/stats',
     page: page(() => import('@/features/system/PlatformStatsPage'), 'PlatformStatsPage'),
   },
-  {
-    path: '/system/subscriptions',
-    page: page(() => import('@/features/system/SubscriptionsPage'), 'SubscriptionsPage'),
-  },
+  // «تنظیمات حساب» و «خریدها» (۱۶/۱۲)
+  { path: '/system/plans', page: page(systemBilling, 'PricingPage') },
+  { path: '/system/purchases', page: page(systemBilling, 'PurchasesPage') },
   {
     path: '/system/ads',
     page: page(() => import('@/features/system/ads/AdvertisementsPage'), 'AdvertisementsPage'),
@@ -318,10 +318,6 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
     page: page(systemPages, 'FeedbackInboxPage'),
   },
   {
-    path: '/system/account-recovery',
-    page: page(systemPages, 'AccountRecoveryPage'),
-  },
-  {
     path: '/system/settlement-accounts',
     page: page(systemPages, 'SettlementAccountsPage'),
   },
@@ -329,7 +325,6 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
     path: '/system/members',
     page: page(() => import('@/features/system/MembersPage'), 'MembersPage'),
   },
-  { path: '/system/plans', page: page(() => import('@/features/system/PlansPage'), 'PlansPage') },
   { path: '/system/sms', page: page(systemPages, 'SmsPage') },
   { path: '/system/events', page: page(panel, 'SystemEventsPage') },
   { path: '/system/complexes/:id', page: page(panel, 'ComplexDetailPage') },

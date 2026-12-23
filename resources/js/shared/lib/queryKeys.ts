@@ -289,15 +289,17 @@ export const queryKeys = {
     complexes: (params: { page?: number; includeDemo?: boolean } = {}) =>
       ['system', 'complexes', params] as const,
     plans: () => ['system', 'plans'] as const,
+    // قیمتِ هر واحد و تخفیفِ مدت‌ها (۱۶/۱۲)
+    pricing: () => ['system', 'pricing'] as const,
     siteSettings: () => ['system', 'site-settings'] as const,
     // صفِ بازخوردهای صفحه‌ی پشتیبانی (مرحلهٔ ۷ · فاز ۴)
     feedback: (params: { status?: string; page?: number } = {}) =>
       ['system', 'feedback', params] as const,
     sms: () => ['system', 'sms'] as const,
-    // صفِ بازیابیِ حساب (مرحلهٔ ۹)
-    accountRecovery: () => ['system', 'recovery'] as const,
     settlementAccounts: () => ['system', 'settlement'] as const,
-    subscriptions: () => ['system', 'subscriptions'] as const,
+    // «خریدها» (۱۶/۱۲)
+    purchases: (params: object) => ['system', 'purchases', params] as const,
+    purchaseOverview: (year: string) => ['system', 'purchase-overview', year] as const,
     observability: () => ['system', 'observability'] as const,
   },
 } as const

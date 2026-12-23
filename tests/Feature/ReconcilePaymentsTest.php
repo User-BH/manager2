@@ -188,7 +188,7 @@ class ReconcilePaymentsTest extends TestCase
         $this->actingAs($this->manager)->postJson("/api/v1/system/checkouts/{$intent->public_id}/refund", ['reference' => 'REF-123456'])->assertForbidden();
         $this->actingAs($super)->postJson("/api/v1/system/checkouts/{$intent->public_id}/refund", ['reference' => ''])->assertStatus(422);
 
-        $listed = $this->actingAs($super)->getJson('/api/v1/system/subscriptions')->assertOk()->json('checkouts');
+        $listed = $this->actingAs($super)->getJson('/api/v1/system/purchases/overview')->assertOk()->json('attention');
         $this->assertSame([$intent->public_id], array_column($listed, 'id'));
 
         $this->actingAs($super)->postJson("/api/v1/system/checkouts/{$intent->public_id}/refund", ['reference' => 'REF-123456'])->assertOk();

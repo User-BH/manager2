@@ -5,14 +5,13 @@ namespace Tests\Concerns;
 use App\Enums\PlanTier;
 use App\Models\Complex;
 use App\Models\Plan;
-use App\Models\PlanPrice;
 use App\Models\Subscription;
 
 /**
- * پلنِ آزمون به شکلِ ساختارِ ۱۳/۶ (سطح + قیمتِ هر مدت) — همان چیزی که پنلِ سوپر ادمین می‌سازد.
+ * پلنِ آزمون با سطح و قیمتِ هر واحد (۱۶/۲).
  *
- * آزمون‌های پیش از ۱۳/۶ پلن را با یک `price` و یک `months` می‌ساختند. این‌جا همان دو، ردیفِ `plan_prices` ِ همان مدت
- * می‌شوند و سطحِ نیامده اولین سطحی است که هنوز پلنِ فعالی از همان نوع ندارد — تا چند پلنِ یک آزمون همه کارت شوند.
+ * آزمون‌های پیش از ۱۳/۶ پلن را با یک `price` و یک `months` می‌ساختند. این‌جا همان قیمت، قیمتِ هر واحد
+ * می‌شود و سطحِ نیامده اولین سطحی است که هنوز پلنِ فعالی از همان نوع ندارد — تا چند پلنِ یک آزمون همه کارت شوند.
  */
 final class TestPlans
 {
@@ -22,16 +21,8 @@ final class TestPlans
         $attributes['tier'] ??= self::freeTier($attributes);
         // ۱۶/۲: قیمتِ هر واحد در ماه همان `price` ِ قدیمی — یک واحد × یک ماه همان مبلغِ پیشین است
         $attributes['unit_price'] ??= ((int) ($attributes['price'] ?? 0)) ?: null;
-        $plan = Plan::create($attributes);
 
-        PlanPrice::create([
-            'plan_id' => $plan->id,
-            'months' => (int) ($attributes['months'] ?? 1),
-            'price' => (int) ($attributes['price'] ?? 0),
-            'is_active' => true,
-        ]);
-
-        return $plan->load('prices');
+        return Plan::create($attributes);
     }
 
     /**

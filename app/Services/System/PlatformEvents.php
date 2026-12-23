@@ -2,7 +2,6 @@
 
 namespace App\Services\System;
 
-use App\Models\AccountRecoveryRequest;
 use App\Models\Backup;
 use App\Models\Complex;
 use App\Models\Feedback;
@@ -52,12 +51,11 @@ final class PlatformEvents
             }
         });
         Feedback::created(fn (Feedback $f) => self::record('feedback.received', PlatformEvent::INFO, 'بازخوردِ تازه', null, '/system/feedback', 'feedback', $f->id, 'feedback.received:'.$f->id));
-        AccountRecoveryRequest::created(fn (AccountRecoveryRequest $r) => self::record('recovery.requested', PlatformEvent::WARNING, 'درخواستِ بازیابیِ حساب', null, '/system/account-recovery', 'recovery', $r->id, 'recovery.requested:'.$r->id));
         SupportTicket::created(fn (SupportTicket $t) => self::record('ticket.created', PlatformEvent::INFO, 'تیکتِ تازه: '.$t->title, null, '/system/tickets/'.$t->id, 'ticket', $t->id, 'ticket.created:'.$t->id));
         Subscription::saved(function (Subscription $s): void {
             if ($s->wasChanged('status') || $s->wasRecentlyCreated) {
                 $failed = $s->status === 'failed';
-                self::record('subscription.changed', $failed ? PlatformEvent::WARNING : PlatformEvent::INFO, 'اشتراک: '.$s->statusLabel(), null, $s->complex_id ? '/system/complexes/'.$s->complex_id : '/system/subscriptions', 'subscription', $s->id, 'subscription.changed:'.$s->id.':'.$s->status);
+                self::record('subscription.changed', $failed ? PlatformEvent::WARNING : PlatformEvent::INFO, 'اشتراک: '.$s->statusLabel(), null, $s->complex_id ? '/system/complexes/'.$s->complex_id : '/system/purchases', 'subscription', $s->id, 'subscription.changed:'.$s->id.':'.$s->status);
             }
         });
         Backup::saved(function (Backup $b): void {

@@ -77,8 +77,11 @@ test('ثبتِ ایمیل با کد، و ورودِ بعدی با ایمیل + �
   await confirmedByCode(page, card.getByLabel(/کدِ فرستاده‌شده به/))
   const { devCode } = (await (await started).json()) as { devCode: string }
   await card.getByLabel(/کدِ فرستاده‌شده به/).fill(devCode)
+  const confirmed = page.waitForResponse((r) => r.url().endsWith('/profile/email-login/verify'))
   await card.getByRole('button', { name: /تأییدِ کد/ }).click()
-  await expect(card.getByText(email)).toBeVisible()
+  // ایمیل در برچسبِ فیلدِ کد هم هست؛ منتظرِ آن ماندن پیش از پایانِ ثبت می‌گذشت و `about:blank` درخواست را می‌برید (CI ِ 91923e7)
+  expect((await confirmed).status()).toBe(200)
+  await expect(card.getByText(/^ورود با .* فعال است/)).toContainText(email)
 
   // ── ورود ──
   // داشبوردِ باز بی کوکی خودش به /auth می‌رود و با `goto` مسابقه می‌داد (net::ERR_ABORTED در CI)؛ اول بسته می‌شود

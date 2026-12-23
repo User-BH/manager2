@@ -37,14 +37,13 @@ const NOTICE_COLOR: Record<CardState, string> = {
  * ⚠️ `gcTime: 0` و بازخوانی با هر ورود: کارِ اصلی در صفحه‌های دیگر انجام می‌شود، پس برگشت به داشبورد عددِ کهنه نشان
  * نمی‌دهد و Polling هم لازم نیست (سندِ مدیر ۳.۳). خطا پیامِ خطا است، نه صفر.
  */
-export function useOverviewCards(enabled = true) {
+export function useOverviewCards() {
   return useQuery({
     queryKey: [...queryKeys.dashboard.all(), 'overview'],
     queryFn: ({ signal }) => api<OverviewResponse>('/dashboard/overview', { signal }),
     staleTime: 0,
     gcTime: 0,
     refetchOnMount: 'always',
-    enabled,
   })
 }
 

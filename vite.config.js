@@ -88,7 +88,7 @@ export default defineConfig({
           // آیکون‌هایی که فقط یک بخشِ تنبل دارد (امورِ عمومی، پرونده‌ی واحد، پنلِ سوپر ادمین…) با همان صفحه می‌آید
           // وگرنه صفحه‌ی فرود هم دانلودش می‌کرد
           if (
-            /lucide-react.+\/icons\/(archive|arrow-down|arrow-left-right|award|baby|ban|bath|bed-double|book-open|boxes|calendar-check|calendar-plus|calendar-range|car|car-front|chevrons-left|clapperboard|delete|dumbbell|file-down|file-plus-2|file-search|file-spreadsheet|flame|gavel|gift|globe|image-down|image-plus|image-up|laptop|list-checks|list-filter|mail-open|message-square-off|party-popper|presentation|qr-code|ruler|scale|search-x|server-crash|smile|store|sunset|toggle-right|trees|user-check|user-minus|user-x|volleyball|washing-machine|waves|wrench)\.\w+$/.test(
+            /lucide-react.+\/icons\/(archive|arrow-down|arrow-left-right|award|baby|ban|bath|bed-double|book-open|boxes|calendar-check|calendar-plus|calendar-range|car|car-front|chevrons-left|clapperboard|delete|dumbbell|file-down|file-plus-2|file-search|file-spreadsheet|flame|gavel|gift|globe|image-down|image-plus|image-up|laptop|list-checks|list-filter|mail-open|message-square-off|party-popper|presentation|qr-code|receipt-text|ruler|scale|search-x|server-crash|smile|store|sunset|toggle-right|trees|user-check|user-minus|user-x|volleyball|washing-machine|waves|wrench)\.\w+$/.test(
               id,
             )
           ) {

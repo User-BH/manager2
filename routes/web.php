@@ -102,7 +102,6 @@ $authView = [
 Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function () use ($authView) {
     Route::view('/auth', 'public.auth', $authView)->name('login');
     Route::view('/auth/verify', 'public.auth', $authView);
-    Route::view('/auth/recover', 'public.auth', $authView);
     /*
      * درِ ورودِ دو مدیرِ سامانه (۲۰۲۶-۱۰-۳۰): نام کاربری + رمز + Authenticator. هیچ پیوندی در سایت به آن نیست؛ Preview یک
      * در دارد (`/auth`، نام کاربریِ حساب‌های نمونه)، پس آن‌جا به همان می‌رود.

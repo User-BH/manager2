@@ -40,22 +40,13 @@ class DataPreservationTest extends TestCase
         $this->actingAs($this->super)->postJson('/api/v1/system/plans/grant', ['complex_id' => $complex->id, 'plan_id' => $plan->id])->assertCreated();
         $subscription = Subscription::withoutGlobalScopes()->where('plan_id', $plan->id)->sole();
 
-        $this->actingAs($this->super)->deleteJson("/api/v1/system/plans/{$plan->id}")
-            ->assertStatus(409)->assertJsonPath('code', 'plan.in_use');
+        // از ۱۶/۱۲ مسیرِ حذفِ پلن اصلاً نیست
+        $this->actingAs($this->super)->deleteJson("/api/v1/system/plans/{$plan->id}")->assertNotFound();
 
         $this->assertNotNull($plan->fresh());
         $this->assertSame($plan->id, $subscription->fresh()->plan_id);
 
         $this->actingAs($this->super)->patchJson("/api/v1/system/plans/{$plan->id}/toggle")->assertOk();
         $this->assertFalse($plan->fresh()->is_active);
-    }
-
-    /** پکیجی که هرگز فروخته نشده هنوز حذف می‌شود — قاعده فقط سابقه را نگه می‌دارد، نه هر پکیجی را. */
-    public function test_an_unused_plan_is_still_deleted(): void
-    {
-        $plan = TestPlans::create(['name' => 'آزمایشی', 'slug' => 'trial-x', 'price' => 50000, 'months' => 1, 'is_active' => true]);
-
-        $this->actingAs($this->super)->deleteJson("/api/v1/system/plans/{$plan->id}")->assertOk();
-        $this->assertNull($plan->fresh());
     }
 }

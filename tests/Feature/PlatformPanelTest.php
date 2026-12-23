@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\Feature;
 use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
@@ -13,8 +12,6 @@ use App\Models\BlogPostView;
 use App\Models\Complex;
 use App\Models\Feedback;
 use App\Models\Plan;
-use App\Models\PlanCardVersion;
-use App\Models\PlanPrice;
 use App\Models\PlatformEvent;
 use App\Models\PlatformExport;
 use App\Models\SettlementAccount;
@@ -24,12 +21,10 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\Auth\PasswordConfirmation;
 use App\Services\Blog\BlogViews;
-use App\Services\Subscription\Entitlements;
 use App\Services\System\PlatformEvents;
 use App\Services\System\PlatformOverview;
 use App\Services\System\PlatformRange;
 use App\Services\Units\TenureService;
-use App\Support\PlanCatalog;
 use App\Support\PrivateFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -78,7 +73,7 @@ class PlatformPanelTest extends TestCase
         foreach ([
             '/api/v1/system/overview', '/api/v1/system/stats/report', '/api/v1/system/stats/export', '/api/v1/system/events',
             "/api/v1/system/complexes/{$this->complex->id}/details", "/api/v1/system/complexes/{$this->complex->id}/units",
-            "/api/v1/system/members/{$this->owner->id}/details", "/api/v1/system/plans/{$plan->id}/card", '/api/v1/system/platform-exports',
+            "/api/v1/system/members/{$this->owner->id}/details", '/api/v1/system/pricing', '/api/v1/system/purchases', '/api/v1/system/purchases/overview', '/api/v1/system/platform-exports',
         ] as $path) {
             $this->as($this->manager)->getJson($path)->assertForbidden();
             $this->as($this->owner)->getJson($path)->assertForbidden();
@@ -88,7 +83,7 @@ class PlatformPanelTest extends TestCase
 
     /* ── نمای کلی ─────────────────────────────────────────────────────── */
 
-    public function test_the_overview_has_all_twenty_defined_cards_and_follows_the_range(): void
+    public function test_the_overview_has_all_its_defined_cards_and_follows_the_range(): void
     {
         $cards = fn (string $query) => collect($this->as($this->admin)->getJson('/api/v1/system/overview?'.$query)->assertOk()->json('cards'))->keyBy('key');
 
@@ -212,72 +207,6 @@ class PlatformPanelTest extends TestCase
     {
         $this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/details", ['X-Request-Id' => 'abc-123'])->assertOk();
         $this->assertNotNull(AuditLog::query()->where('action', 'system.complex_viewed')->sole()->getAttribute('request_id'));
-    }
-
-    /* ── کارتِ پلن ────────────────────────────────────────────────────── */
-
-    public function test_a_card_goes_from_draft_to_published_and_the_buyer_sees_it_only_after_publishing(): void
-    {
-        $plan = $this->plan(PlanTier::Professional);
-        $original = PlanCatalog::card($plan->fresh())['name'];
-
-        $this->as($this->admin)->putJson("/api/v1/system/plans/{$plan->id}/card", $this->cardBody(['title' => 'حرفه‌ای ویژه']))->assertOk();
-        $this->assertSame($original, PlanCatalog::card($plan->fresh())['name'], 'پیش‌نویس به خریدار نمی‌رسد.');
-
-        // انتشار تأییدِ دوباره می‌خواهد
-        $this->as($this->admin)->postJson("/api/v1/system/plans/{$plan->id}/card/publish")->assertStatus(403);
-        $this->confirmed()->postJson("/api/v1/system/plans/{$plan->id}/card/publish")->assertOk();
-
-        $card = PlanCatalog::card($plan->fresh());
-        $this->assertSame('حرفه‌ای ویژه', $card['name']);
-        $this->assertSame('پیشنهادی', $card['badge']);
-        $this->assertSame(1, AuditLog::query()->where('action', 'plan_card.published')->count());
-
-        // نسخه‌ی تازه، نسخه‌ی قبلی بایگانی
-        $this->as($this->admin)->putJson("/api/v1/system/plans/{$plan->id}/card", $this->cardBody(['title' => 'نسخه دو']))->assertOk();
-        $this->confirmed()->postJson("/api/v1/system/plans/{$plan->id}/card/publish")->assertOk();
-        $this->assertSame(['published', 'archived'], PlanCardVersion::query()->where('plan_id', $plan->id)->orderByDesc('number')->pluck('status')->all());
-        $this->confirmed()->postJson("/api/v1/system/plans/{$plan->id}/card/publish")->assertStatus(409);
-    }
-
-    public function test_removing_a_line_from_the_card_never_changes_real_access_or_past_orders(): void
-    {
-        $plan = $this->plan(PlanTier::Professional);
-        TestPlans::subscribe($this->complex, PlanTier::Professional);
-        $subscription = Subscription::withoutGlobalScopes()->where('complex_id', $this->complex->id)->firstOrFail();
-        $amount = (float) $subscription->amount;
-        $activePlan = $subscription->plan_id;
-        $this->assertTrue(app(Entitlements::class)->allows($this->complex, Feature::Reports));
-
-        $target = Plan::query()->findOrFail($activePlan);
-        $this->as($this->admin)->putJson("/api/v1/system/plans/{$target->id}/card", ['title' => 'کارت کوتاه', 'items' => ['units', 'sms']])->assertOk();
-        $this->confirmed()->postJson("/api/v1/system/plans/{$target->id}/card/publish")->assertOk();
-
-        $this->assertNotContains(Feature::Reports->label(), PlanCatalog::capabilities($target->fresh()));
-        $this->assertTrue(app(Entitlements::class)->allows($this->complex->fresh(), Feature::Reports));
-        $this->assertEquals($amount, (float) $subscription->fresh()->amount);
-        $this->assertNotNull($plan->id);
-    }
-
-    public function test_a_card_cannot_promise_what_the_plan_lacks_or_list_a_line_twice(): void
-    {
-        $plan = $this->plan(PlanTier::Basic);
-        $this->as($this->admin)->putJson("/api/v1/system/plans/{$plan->id}/card", $this->cardBody(['items' => ['units', Feature::Contracts->value]]))->assertStatus(422)->assertJsonValidationErrors('items');
-        $this->as($this->admin)->putJson("/api/v1/system/plans/{$plan->id}/card", $this->cardBody(['items' => ['units', 'نامعلوم']]))->assertStatus(422);
-        $this->as($this->admin)->putJson("/api/v1/system/plans/{$plan->id}/card", $this->cardBody(['items' => ['units', 'units']]))->assertStatus(422);
-
-        $legacy = Plan::query()->create(['name' => 'قدیمی', 'slug' => 'old-plan', 'price' => 1000, 'months' => 1, 'unit_limit' => 10, 'real_gateway' => false, 'excel_export' => false, 'is_active' => true]);
-        $this->as($this->admin)->putJson("/api/v1/system/plans/{$legacy->id}/card", $this->cardBody(['items' => ['units']]))->assertStatus(422);
-        $this->assertSame(0, PlanCardVersion::query()->count());
-    }
-
-    public function test_a_plan_without_an_active_price_is_not_published(): void
-    {
-        $plan = $this->plan(PlanTier::Professional);
-        PlanPrice::query()->where('plan_id', $plan->id)->update(['is_active' => false]);
-        $this->as($this->admin)->putJson("/api/v1/system/plans/{$plan->id}/card", $this->cardBody())->assertOk();
-        $this->confirmed()->postJson("/api/v1/system/plans/{$plan->id}/card/publish")->assertStatus(422);
-        $this->assertSame('draft', PlanCardVersion::query()->sole()->status);
     }
 
     /* ── مرکزِ رویدادها ───────────────────────────────────────────────── */
@@ -435,21 +364,9 @@ class PlatformPanelTest extends TestCase
 
     /* ── ابزار ─────────────────────────────────────────────────────────── */
 
-    /**
-     * @param  array<string, mixed>  $extra
-     * @return array<string, mixed>
-     */
-    private function cardBody(array $extra = []): array
-    {
-        return [...['title' => 'عنوان کارت', 'description' => 'توضیح', 'badge' => 'پیشنهادی', 'items' => ['units', 'sms']], ...$extra];
-    }
-
     private function plan(PlanTier $tier): Plan
     {
-        $plan = TestPlans::create(['name' => 'پلن '.$tier->label(), 'slug' => 'test-'.$tier->value, 'tier' => $tier->value]);
-        PlanPrice::query()->updateOrCreate(['plan_id' => $plan->id, 'months' => 1], ['price' => 100000, 'is_active' => true]);
-
-        return $plan;
+        return TestPlans::create(['name' => 'پلن '.$tier->label(), 'slug' => 'test-'.$tier->value, 'tier' => $tier->value, 'price' => 100000]);
     }
 
     private function confirmed(): static

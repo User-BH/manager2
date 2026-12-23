@@ -474,7 +474,6 @@ class MassAssignmentTest extends TestCase
 
         // ── محتوای عمومی؛ `is_active` یعنی «نمایش داده شود یا نه» ──
         'StoreAdvertisementRequest.php' => ['is_active'],
-        'StorePlanRequest.php' => ['is_active'],
     ];
 
     /**

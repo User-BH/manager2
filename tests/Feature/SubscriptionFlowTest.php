@@ -203,7 +203,7 @@ class SubscriptionFlowTest extends TestCase
     {
         $subscription = $this->activatePro();
 
-        $this->actingAs($this->admin)->getJson('/api/system/subscriptions')->assertStatus(403);
+        $this->actingAs($this->admin)->getJson('/api/system/purchases')->assertStatus(403);
         $this->actingAs($this->admin)
             ->postJson("/api/system/subscriptions/{$subscription->id}/approve")
             ->assertStatus(403);

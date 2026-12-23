@@ -24,37 +24,6 @@ export interface SubscriptionRow {
 /** نوعِ مجتمع در خرید — همان دو نوعِ دامنه (`ComplexType`؛ Mixed-Use: INTENTIONALLY NOT BUILT) */
 export type PlanComplexType = 'residential' | 'commercial'
 
-export interface PlanDurationPrice {
-  months: number
-  price: number
-  priceLabel: string
-}
-
-/** کارتِ یک پلن — از `PlanCatalog` ِ سرور؛ رابط هیچ قیمت یا قابلیتی نمی‌سازد */
-export interface PlanCard {
-  slug: string
-  name: string
-  description: string | null
-  /** عنوانِ کوتاهِ سطح از سرور (۱۴/۱۰) */
-  tagline?: string | null
-  /** برچسبِ منتشرشده‌ی سوپر ادمین (۱۴/۹) */
-  badge?: string | null
-  tier: 'basic' | 'professional' | 'advanced'
-  tierLabel: string
-  complexType: PlanComplexType | null
-  /** قابلیت‌های سطح از کاتالوگِ سرور (۱۴/۱، `Feature`) به‌علاوه‌ی سقفِ واحد و سهمیه‌ی پیامک — همان که سرور اعمال می‌کند */
-  capabilities: string[]
-  /** قابلیت‌های همین سطح که هنوز ساخته نشده‌اند — «به‌زودی»، هرگز تیکِ فعال (سندِ اولیه ۷.۱) */
-  upcoming?: string[]
-  /** متنِ کارت که سوپر ادمین نوشته */
-  features: string[]
-  /** «تمامِ امکانات بدون محدودیت» — فقط وقتی سرور می‌گوید واقعاً بی‌سقف است */
-  includesEverything: boolean
-  /** فقط مدت‌هایی که قیمت دارند */
-  prices: PlanDurationPrice[]
-  isCurrent: boolean
-}
-
 export interface CurrentSubscription extends SubscriptionRow {
   tierLabel: string | null
   months: number
@@ -71,16 +40,10 @@ export interface AccountSettingsResponse {
   currentPlan: string
   currentPlanLabel: string
   current: CurrentSubscription | null
-  /** «تمدیدِ پلنِ فعلی»: فقط مدیر و فقط اگر همان پلن هنوز عرضه می‌شود */
-  renewal: { plan: string } | null
   usage: { units: number; unitLimit: number | null } | null
-  catalog: Partial<Record<PlanComplexType, PlanCard[]>>
-  durations: number[]
-  baseFeatures: string[]
   checkoutEnabled: boolean
   checkoutAction: string
   supportPhone: string
-  history: SubscriptionRow[]
 }
 
 export interface PaymentHistoryRow {

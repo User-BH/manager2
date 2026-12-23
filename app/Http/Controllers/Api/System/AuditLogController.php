@@ -109,6 +109,8 @@ class AuditLogController extends Controller
             'account_recovery.approved' => 'تأییدِ بازیابیِ حساب',
             'account_recovery.rejected' => 'ردِ بازیابیِ حساب',
             'account_recovery.requested' => 'درخواستِ بازیابیِ حساب',
+            'pricing.updated' => 'تغییرِ قیمت و تخفیفِ اشتراک',
+            'subscription.revoked' => 'غیرفعال‌سازیِ اشتراک',
             'plan.created' => 'ساختِ پکیج',
             'plan.updated' => 'ویرایشِ پکیج',
             'plan.toggled' => 'فعال/غیرفعال‌کردنِ پکیج',

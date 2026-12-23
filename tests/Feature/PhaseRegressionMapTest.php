@@ -821,14 +821,15 @@ class PhaseRegressionMapTest extends TestCase
             '🔴 مدیر شماره و رمزِ ساکن را عوض نمی‌کند (هیچ مسیری)' => [
                 'PhoneChangeTest', 'test_a_manager_cannot_change_a_residents_phone_or_password', '۹',
             ],
-            '🔴 بازیابیِ حساب بی تأییدِ ادمینِ کل هیچ‌چیز را عوض نمی‌کند' => [
-                'AccountRecoveryTest', 'test_a_verified_request_changes_nothing_until_approved', '۹',
+            // ۱۶/۱۲ (ت-۱): صفِ «بازیابیِ حساب» برداشته شد و «ورود با ایمیل» جایش است؛ محافظِ همان سه موضوع این‌ها هستند
+            '🔴 کسی که شماره‌ی قبلی را ندارد با رمزِ ایمیل هویتش را تأیید می‌کند' => [
+                'EmailLoginTest', 'test_someone_without_the_old_phone_can_confirm_with_the_email_password', '۹',
             ],
-            '🔴 تأییدِ بازیابی همه‌ی نشست‌ها و دستگاه‌ها را می‌بندد' => [
-                'AccountRecoveryTest', 'test_approval_moves_the_phone_and_ends_every_session', '۹',
+            '🔴 ایمیل و رمز فقط پس از کدِ ایمیلی ذخیره می‌شود' => [
+                'EmailLoginTest', 'test_the_email_and_password_are_saved_only_after_the_emailed_code', '۹',
             ],
-            '🔴 ادمینِ کل بازیابیِ حسابِ خودش را تأیید نمی‌کند' => [
-                'AccountRecoveryTest', 'test_a_super_admin_cannot_approve_their_own_recovery', '۹',
+            '🔴 مسیرهای صفِ بازیابیِ حساب دیگر نیستند' => [
+                'PricingAndPurchasesTest', 'test_the_account_recovery_queue_is_gone_but_its_records_stay', '۹',
             ],
             'گروهِ عمومی و گروهِ واحدهای مدیر دو نوعِ جدا' => [
                 'MessengerHistoryPolicyTest', 'test_the_public_group_and_a_managers_unit_group_are_different_kinds', '۹',

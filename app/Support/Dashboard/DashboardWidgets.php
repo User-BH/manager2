@@ -61,10 +61,29 @@ final class DashboardWidgets
         'managers' => ['مدیران مجتمع', false],
     ];
 
-    /** @var array<string, array{0: string, 1: bool, 2?: Feature}> */
+    /** کارت‌های `PlatformOverview`؛ نامِ هر کارت همین‌جاست (۱۶/۱۲) @var array<string, array{0: string, 1: bool, 2?: Feature}> */
     private const PLATFORM = [
-        'finance-summary' => ['آمار پلتفرم', true],
-        'complexes' => ['مجتمع‌ها', true],
+        'users_total' => ['کلِ کاربران', true],
+        'users_active' => ['کاربرانِ فعال', true],
+        'users_registered' => ['ثبت‌نامِ این بازه', true],
+        'complexes_total' => ['کلِ مجتمع‌ها', true],
+        'complexes_active' => ['مجتمع‌های فعال', true],
+        'complexes_types' => ['مسکونی / تجاری', true],
+        'units_total' => ['کلِ واحدها', true],
+        'subscriptions_active' => ['اشتراک‌های فعال', true],
+        'subscriptions_expired' => ['اشتراک‌های منقضی', true],
+        'plan_purchases' => ['خریدِ پلن در بازه', true],
+        'plan_revenue' => ['مبلغِ خریدِ پلن در بازه', true],
+        'payments_pending' => ['پرداختِ در انتظار', true],
+        'payments_failed' => ['پرداختِ ناموفق در بازه', true],
+        'tickets_open' => ['تیکت‌های باز', true],
+        'tickets_unanswered' => ['تیکتِ بی‌پاسخ', true],
+        'feedback_new' => ['بازخوردِ تازه', true],
+        'events_important' => ['رویدادهای مهم', true],
+        'backup_last' => ['آخرین بکاپ', true],
+        'monitoring' => ['خطای حل‌نشده و Job ناموفق', true],
+        'errors' => ['خطا در بازه', true],
+        'complexes' => ['تازه‌ترین مجتمع‌ها', true],
     ];
 
     /** @return array<string, array{label: string, visible: bool}> به ترتیبِ پیش‌فرض */

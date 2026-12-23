@@ -56,8 +56,8 @@ class SubscriptionActivationTest extends TestCase
     {
         $pending = $this->unpaidRenewal();
 
-        $queue = $this->actingAs($this->super)->getJson('/api/v1/system/subscriptions')->assertOk();
-        $this->assertContains($pending->id, collect($queue->json('pending'))->pluck('id'), 'پایش هنوز دیده می‌شود.');
+        $queue = $this->actingAs($this->super)->getJson('/api/v1/system/purchases?state=pending')->assertOk();
+        $this->assertContains('subscription-'.$pending->id, collect($queue->json('data'))->pluck('id'), 'پایش هنوز دیده می‌شود.');
 
         foreach (['approve', 'reject'] as $action) {
             $this->actingAs($this->super)->postJson("/api/v1/system/subscriptions/{$pending->id}/{$action}", ['note' => 'x', 'tracking_code' => 'MAN-1', 'status' => 'active'])
@@ -128,19 +128,14 @@ class SubscriptionActivationTest extends TestCase
             ->sort()->values()->all();
 
         $this->assertSame([
-            'DELETE system/plans/{plan}',
             'PATCH system/plans/{plan}/toggle',
             'POST subscription/receipt',                              // ۴۱۰
             'POST subscription/units',                                // ۱۶/۳: فقط تغییرِ بی‌پرداختِ تعداد؛ فعال‌سازی و افزایشِ پولی نه
             'POST subscription/{subscription}/cancel',                // لغوِ اشتراکِ خودِ مجتمع، نه فعال‌سازی
-            'POST system/plans',
             'POST system/plans/grant',                                // اهدا: ردیفِ تازه‌ی manual
             'POST system/plans/revoke',                               // غیرفعال‌سازی
-            'POST system/plans/{plan}/card/publish',                  // ۱۴/۹: فقط متنِ کارت؛ اشتراک فعال نمی‌شود
             'POST system/subscriptions/{subscription}/approve',       // ۴۱۰
             'POST system/subscriptions/{subscription}/reject',        // ۴۱۰
-            'PUT system/plans/{plan}',
-            'PUT system/plans/{plan}/card',                           // ۱۴/۹: فقط متنِ کارت؛ اشتراک فعال نمی‌شود
         ], $writes);
     }
 
@@ -164,7 +159,7 @@ class SubscriptionActivationTest extends TestCase
         $this->assertSame([], $offenders, 'کدی بیرون از مسیرِ پرداختِ تأییدشده اشتراکی را فعال می‌کند.');
 
         // و صفحه‌ی ادمینِ کل هیچ فراخوانیِ تأیید یا رد ندارد
-        $page = (string) file_get_contents(resource_path('js/features/system/SubscriptionsPage.tsx'));
+        $page = (string) file_get_contents(resource_path('js/features/system/billing/PurchasesPage.tsx'));
         $this->assertDoesNotMatchRegularExpression('#/approve|/reject#', $page);
 
         // و هیچ صفحه‌ای مسیرِ بازنشسته‌ی رسیدِ اشتراک را صدا نمی‌زند (رسیدِ قبض جداست: `pay/{bill}/receipt`)

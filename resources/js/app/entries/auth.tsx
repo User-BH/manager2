@@ -17,7 +17,6 @@ import { isUsernameLogin } from '@/features/auth/loginMode'
  * (بودجه‌ی باندلِ نشست).
  */
 const loadRare = () => import('@/features/auth/rarePages')
-const RecoverAccountPage = lazy(() => loadRare().then((m) => ({ default: m.RecoverAccountPage })))
 const UsernameLoginPage = lazy(() => loadRare().then((m) => ({ default: m.UsernameLoginPage })))
 const TwoFactorLoginPage = lazy(() => loadRare().then((m) => ({ default: m.TwoFactorLoginPage })))
 
@@ -82,8 +81,6 @@ createRoot(document.getElementById('root')!).render(
               path="/auth/admin"
               element={usernameOnly ? toLogin : <UsernameLoginPage variant="admin" />}
             />
-            {/* بازیابیِ حساب بی شماره‌ی قبلی (مرحلهٔ ۹): فقط ثبتِ درخواست برای ادمینِ کل */}
-            <Route path="/auth/recover" element={usernameOnly ? toLogin : <RecoverAccountPage />} />
             {/* نشانیِ قدیمیِ ورود با نام کاربری (۱۳/۱) — حالا همان `/auth` */}
             <Route path="/auth/username" element={toLogin} />
             {/* گامِ دومِ سوپر ادمین: کدِ Authenticator یا کدِ بازیابی (۲۰۲۶-۱۰-۲۵) */}

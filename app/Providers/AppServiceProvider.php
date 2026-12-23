@@ -464,11 +464,6 @@ class AppServiceProvider extends ServiceProvider
          * سقفِ `otp-request` به ازای **شماره‌ی مقصد** است؛ این سقف به ازای **حساب**،
          * تا یک حساب نتواند پشتِ‌سرِهم به شماره‌های مختلف پیامک بفرستد.
          */
-        // بازیابیِ حساب (مرحلهٔ ۹): هر درخواست کارِ دستیِ ادمینِ کل است؛ سقفِ روزانه برای هر IP
-        RateLimiter::for('account-recovery', fn (Request $request) => [
-            Limit::perDay(5)->by('account-recovery:'.$request->ip()),
-        ]);
-
         RateLimiter::for('phone-change', fn (Request $request) => [
             Limit::perDay(5)->by('phone-change:'.($request->user()?->id ?: $request->ip())),
         ]);

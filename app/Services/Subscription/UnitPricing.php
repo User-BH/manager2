@@ -7,6 +7,7 @@ use App\Enums\PlanTier;
 use App\Exceptions\DomainException;
 use App\Models\Complex;
 use App\Models\Plan;
+use App\Models\TermDiscount;
 use Illuminate\Support\Collection;
 
 /**
@@ -15,7 +16,7 @@ use Illuminate\Support\Collection;
  *   مبلغِ اصلی = قیمتِ هر واحد در ماه × تعدادِ واحد × ماه
  *   مبلغِ پرداختی = مبلغِ اصلی × (۱۰۰ − درصدِ تخفیفِ مدت) ÷ ۱۰۰
  *
- * شش مدت با تخفیفِ ثابت: ۱ ماه ۰٪، ۲ ماه ۱۰٪، ۳ ماه ۲۰٪، ۶ ماه ۳۰٪، ۹ ماه ۴۰٪، ۱۲ ماه ۵۰٪. مثالِ سند: ۱۰۰ واحدِ مسکونیِ
+ * شش مدت ثابت‌اند و درصدشان را سوپر ادمین در «تنظیمات حساب» می‌گذارد (۱۶/۱۲، `PriceBook`)؛ مقدارِ سند: ۱ ماه ۰٪، ۲ ماه ۱۰٪، ۳ ماه ۲۰٪، ۶ ماه ۳۰٪، ۹ ماه ۴۰٪، ۱۲ ماه ۵۰٪. مثالِ سند: ۱۰۰ واحدِ مسکونیِ
  * پایه، ۱۲ ماه = ۶۰٬۰۰۰٬۰۰۰ ← ۳۰٬۰۰۰٬۰۰۰؛ ۹ ماه = ۴۵٬۰۰۰٬۰۰۰ ← ۲۷٬۰۰۰٬۰۰۰.
  *
  * ⚠️ فقط عددِ صحیح (تومان، بی float) و فقط در سرور: رابط همین را از `/subscription/quotes` می‌گیرد و نشان می‌دهد؛
@@ -23,7 +24,7 @@ use Illuminate\Support\Collection;
  */
 final class UnitPricing
 {
-    /** @var array<int, int> ماه ← درصدِ تخفیف */
+    /** @var array<int, int> ماه ← درصدِ سند: مقدارِ آغازین، و تخفیفِ خریدهای پیش از ثبتِ درصد روی ردیف */
     public const DISCOUNTS = [1 => 0, 2 => 10, 3 => 20, 6 => 30, 9 => 40, 12 => 50];
 
     /** سقفِ واحد در یک خرید: بزرگ‌ترین مجتمعِ واقعی کمتر است و مبلغ از سقفِ درگاه نمی‌گذرد */
@@ -33,6 +34,18 @@ final class UnitPricing
     public static function durations(): array
     {
         return array_keys(self::DISCOUNTS);
+    }
+
+    /** @return array<int, int> ماه ← درصدِ تخفیفِ امروز */
+    public function discounts(): array
+    {
+        $stored = TermDiscount::query()->pluck('percent', 'months');
+        $discounts = [];
+        foreach (self::DISCOUNTS as $months => $percent) {
+            $discounts[$months] = (int) ($stored[$months] ?? $percent);
+        }
+
+        return $discounts;
     }
 
     /**
@@ -56,7 +69,8 @@ final class UnitPricing
             ?? throw DomainException::invalid('این پلن برای این نوع مجتمع خریدنی نیست.', 'subscription.invalid_plan');
     }
 
-    public function quote(Plan $plan, int $units, int $months): PriceQuote
+    /** @param  array<int, int>|null  $discounts  درصدهای خوانده‌شده، وقتی چند مبلغ با هم حساب می‌شود (`quotes`) */
+    public function quote(Plan $plan, int $units, int $months, ?array $discounts = null): PriceQuote
     {
         if (! array_key_exists($months, self::DISCOUNTS)) {
             throw DomainException::invalid('مدتِ اشتراک باید یکی از ۱، ۲، ۳، ۶، ۹ یا ۱۲ ماه باشد.', 'subscription.invalid_duration');
@@ -70,7 +84,7 @@ final class UnitPricing
         }
 
         $list = $unitPrice * $units * $months;
-        $discount = self::DISCOUNTS[$months];
+        $discount = ($discounts ?? $this->discounts())[$months];
 
         return new PriceQuote(
             tier: $plan->tier,
@@ -81,6 +95,19 @@ final class UnitPricing
             discountPercent: $discount,
             amount: intdiv($list * (100 - $discount), 100),
         );
+    }
+
+    /**
+     * مبلغِ هر شش مدت برای یک پلن.
+     *
+     * @param  array<int, int>|null  $discounts
+     * @return list<array<string, int>>
+     */
+    public function quotes(Plan $plan, int $units, ?array $discounts = null): array
+    {
+        $discounts ??= $this->discounts();
+
+        return array_map(fn (int $months) => $this->quote($plan, $units, $months, $discounts)->toArray(), self::durations());
     }
 
     /**
@@ -105,12 +132,14 @@ final class UnitPricing
      */
     public function catalog(ComplexType $type, int $units, ?PlanTier $except = null): array
     {
+        $discounts = $this->discounts();
+
         return $this->plans($type)->reject(fn (Plan $plan) => $except !== null && $plan->tier === $except)->map(fn (Plan $plan) => [
             'slug' => $plan->slug,
             'tier' => (string) $plan->tier?->value,
             'name' => (string) $plan->tier?->label(),
             'unitPrice' => (int) $plan->unit_price,
-            'quotes' => array_map(fn (int $months) => $this->quote($plan, $units, $months)->toArray(), self::durations()),
+            'quotes' => $this->quotes($plan, $units, $discounts),
         ])->values()->all();
     }
 }

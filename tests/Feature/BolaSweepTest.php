@@ -804,7 +804,6 @@ class BolaSweepTest extends TestCase
 
         return match (true) {
             $name === 'invitation' && str_starts_with($uri, 'join-requests') => 'join',
-            $name === 'recovery' => null,
             $name === 'file' && str_starts_with($uri, 'contracts') => 'contractFile',
             $name === 'file' && str_starts_with($uri, 'ad-spaces') => 'adFile',
             $name === 'booking' && str_starts_with($uri, 'ad-spaces') => 'adBooking',

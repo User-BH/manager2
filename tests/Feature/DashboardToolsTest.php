@@ -9,7 +9,6 @@ use App\Models\Announcement;
 use App\Models\AnnouncementRead;
 use App\Models\Complex;
 use App\Models\Plan;
-use App\Models\PlanPrice;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
@@ -398,14 +397,14 @@ class DashboardToolsTest extends TestCase
 
     public function test_subscription_page_lists_plans_with_server_side_prices(): void
     {
-        $response = $this->actingAs($this->admin)->getJson('/api/subscription')->assertOk();
+        $response = $this->actingAs($this->admin)->getJson('/api/subscription/manage')->assertOk();
 
         $this->assertNull($response->json('current'));
-        // پکیج‌ها حالا از دیتابیس می‌آیند (سه پکیجِ پیش‌فرض)، با قیمتِ سمت سرور.
-        $this->assertCount(3, $response->json('plans'));
+        // سه پلنِ نوعِ همین مجتمع از دیتابیس، با قیمتِ سمت سرور (۱۶/۲)
+        $this->assertCount(3, $response->json('upgrade.plans'));
         $this->assertSame(
-            Plan::where('slug', 'basic')->value('price'),
-            $response->json('plans.0.price'),
+            Plan::where('slug', 'basic')->value('unit_price'),
+            $response->json('upgrade.plans.0.unitPrice'),
         );
     }
 
@@ -432,8 +431,6 @@ class DashboardToolsTest extends TestCase
     {
         config(['subscription.gateway' => 'sandbox']);
 
-        // پلنِ سالانه: قیمتِ مدتِ ۱۲ ماهه را سوپر ادمین گذاشته است (۱۳/۶)
-        PlanPrice::create(['plan_id' => Plan::where('slug', 'basic')->value('id'), 'months' => 12, 'price' => 2_490_000, 'is_active' => true]);
         $this->actingAs($this->admin)->post('/subscription/checkout', ['plan' => 'basic', 'months' => 12]);
         $subscription = Subscription::where('user_id', $this->admin->id)->firstOrFail();
 

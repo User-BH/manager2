@@ -3,9 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\AccountState;
-use App\Enums\ComplexType;
-use App\Enums\PlanTier;
-use App\Enums\SubscriptionPlan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SubscriptionQuotesRequest;
 use App\Http\Requests\SubscriptionUnitsRequest;
@@ -60,13 +57,6 @@ class SubscriptionController extends Controller
         $plan = $this->plans->planFor($complex);
         $currentPlan = $active?->planRef;
 
-        // مدیر فقط کارت‌های نوعِ مجتمعِ خودش را می‌بیند (نوع را فقط سوپر ادمین عوض می‌کند)؛ حسابِ اولیه هر دو نوع را
-        $types = $complex ? [$complex->type] : ComplexType::cases();
-        $catalog = collect($types)->mapWithKeys(fn (ComplexType $type) => [
-            $type->value => PlanCatalog::cards($type, $currentPlan?->id),
-        ])->all();
-        $renewable = $currentPlan && $complex && Plan::catalogFor($complex->type)->contains('id', $currentPlan->id);
-
         return response()->json([
             'account' => $initial ? 'initial' : 'manager',
             'complexName' => $complex?->name,
@@ -85,34 +75,14 @@ class SubscriptionController extends Controller
                 'paidUntil' => Jalali::date($this->paidUntil($active)),
                 'daysLeftTotal' => max(0, (int) now()->diffInDays($this->paidUntil($active), false)),
             ] : null,
-            // «تمدیدِ پلنِ فعلی» (بندِ ۲۰): فقط مدیر و فقط اگر همان پلن هنوز عرضه می‌شود
-            'renewal' => $renewable ? ['plan' => $currentPlan->slug] : null,
             // مصرف فعلی در برابر سقف پلن — تا کاربر بداند چرا محدود شده
             'usage' => $complex ? [
                 'units' => $this->plans->unitCount($complex),
                 'unitLimit' => $plan->unitLimit(),
             ] : null,
-            'catalog' => $catalog,
-            'durations' => PlanTier::DURATIONS,
-            'baseFeatures' => PlanCatalog::base(),
             'checkoutEnabled' => $this->gateways->isEnabled(),
             'checkoutAction' => route('subscription.checkout'),
             'supportPhone' => config('subscription.support_phone'),
-
-            /*
-             * ⚠️ شکلِ پیش از ۱۳/۶ — یک چرخه‌ی استقرار برای تبِ بازِ نسخه‌ی پیشین (Expand→Contract ِ `API_COMPATIBILITY.md`).
-             * همان کارت‌ها با قیمتِ امروزِ همان مدتی که آن صفحه نشان می‌داد؛ خرید از آن صفحه با همان قاعده‌های سرور.
-             */
-            'freeFeatures' => SubscriptionPlan::Free->features(),
-            'plans' => $complex ? $this->legacyPlans($complex->type) : [],
-            'newComplexPlans' => collect(ComplexType::cases())->mapWithKeys(fn (ComplexType $type) => [
-                $type->value => $this->legacyPlans($type),
-            ])->all(),
-            'bankInfo' => ['holder' => '', 'bank_name' => '', 'card' => '', 'iban' => ''],
-            'history' => $complex
-                ? Subscription::where('complex_id', $complex->id)->with(['user', 'planRef'])->orderByDesc('created_at')->limit(20)->get()
-                    ->map(fn (Subscription $s) => $this->present($s))->values()
-                : [],
         ]);
     }
 
@@ -254,7 +224,7 @@ class SubscriptionController extends Controller
                 'name' => (string) $renewPlan->tier?->label(),
                 'unitPrice' => (int) $renewPlan->unit_price,
                 'units' => $units,
-                'quotes' => array_map(fn (int $m) => $pricing->quote($renewPlan, $units, $m)->toArray(), UnitPricing::durations()),
+                'quotes' => $pricing->quotes($renewPlan, $units),
             ] : null,
             // «خریدِ پلنِ جدید»: دو سطحِ دیگر — پلنِ فعلی در فهرست نیست (سند: پایه ← حرفه‌ای و پیشرفته)
             'upgrade' => [
@@ -320,30 +290,6 @@ class SubscriptionController extends Controller
             'units' => $request->units(),
             'plans' => app(UnitPricing::class)->catalog($request->complexType(), $request->units()),
         ]);
-    }
-
-    /**
-     * کارت‌ها به شکلِ پیش از ۱۳/۶: یک قیمت و یک مدت — مدتِ پیشینِ پلن (`plans.months`) اگر هنوز قیمت دارد، وگرنه کوتاه‌ترین
-     * مدتِ قیمت‌دار. فقط برای تبِ باز؛ مبلغِ واقعی را همان لحظه سرور از جدول می‌خواند.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function legacyPlans(ComplexType $type): array
-    {
-        return Plan::catalogFor($type)->map(function (Plan $p): array {
-            $months = $p->priceFor((int) $p->months) !== null ? (int) $p->months : (int) collect(PlanTier::DURATIONS)->first(fn (int $m) => $p->priceFor($m) !== null);
-            $price = (int) $p->priceFor($months);
-
-            return [
-                'value' => $p->slug,
-                'label' => $p->name,
-                'price' => $price,
-                'priceLabel' => Jalali::money($price),
-                'months' => $months,
-                'features' => $p->features ?? [],
-                'savingPercent' => 0,
-            ];
-        })->values()->all();
     }
 
     /**

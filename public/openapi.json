@@ -48,131 +48,6 @@
         }
     },
     "paths": {
-        "/api/v1/account-recovery": {
-            "post": {
-                "summary": "api.account-recovery.store",
-                "tags": [
-                    "account-recovery"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "old_phone": {
-                                        "type": "string",
-                                        "description": "شماره‌ی قبلی"
-                                    },
-                                    "new_phone": {
-                                        "type": "string",
-                                        "description": "شماره‌ی تازه"
-                                    },
-                                    "code": {
-                                        "type": "string",
-                                        "description": "کد تأیید"
-                                    },
-                                    "national_id": {
-                                        "type": "string",
-                                        "description": "کد ملی"
-                                    },
-                                    "explanation": {
-                                        "type": "string",
-                                        "description": "شرح"
-                                    }
-                                },
-                                "required": [
-                                    "old_phone",
-                                    "new_phone",
-                                    "code",
-                                    "explanation"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/account-recovery/code": {
-            "post": {
-                "summary": "api.account-recovery.code",
-                "tags": [
-                    "account-recovery"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "new_phone": {
-                                        "type": "string",
-                                        "description": "شماره‌ی تازه"
-                                    }
-                                },
-                                "required": [
-                                    "new_phone"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/account/context": {
             "post": {
                 "summary": "api.account.context",
@@ -23143,224 +23018,6 @@
                 }
             }
         },
-        "/api/v1/system/account-recovery": {
-            "get": {
-                "summary": "api.system.account-recovery.index",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin"
-            }
-        },
-        "/api/v1/system/account-recovery/{recovery}/approve": {
-            "post": {
-                "summary": "api.system.account-recovery.approve",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [
-                    {
-                        "name": "recovery",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin",
-                "requestBody": {
-                    "required": false,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "note": {
-                                        "type": "string",
-                                        "description": "یادداشت"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/system/account-recovery/{recovery}/reject": {
-            "post": {
-                "summary": "api.system.account-recovery.reject",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [
-                    {
-                        "name": "recovery",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "note": {
-                                        "type": "string",
-                                        "description": "دلیل"
-                                    }
-                                },
-                                "required": [
-                                    "note"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/system/ads": {
             "get": {
                 "summary": "api.system.ads.index",
@@ -26725,143 +26382,6 @@
                     }
                 },
                 "description": "فقط برای نقشِ: super_admin"
-            },
-            "post": {
-                "summary": "api.system.plans.store",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "نام"
-                                    },
-                                    "slug": {
-                                        "type": "string",
-                                        "description": "شناسه"
-                                    },
-                                    "complex_type": {
-                                        "type": "string",
-                                        "description": "نوع مجتمع"
-                                    },
-                                    "tier": {
-                                        "type": "string",
-                                        "description": "سطح"
-                                    },
-                                    "description": {
-                                        "type": "string",
-                                        "description": "توضیح"
-                                    },
-                                    "price": {
-                                        "type": "number",
-                                        "description": "قیمت"
-                                    },
-                                    "months": {
-                                        "type": "number",
-                                        "description": "مدت"
-                                    },
-                                    "prices": {
-                                        "type": "array",
-                                        "description": "قیمتِ مدت‌ها"
-                                    },
-                                    "prices.*.months": {
-                                        "type": "number",
-                                        "description": "مدت"
-                                    },
-                                    "prices.*.price": {
-                                        "type": "number",
-                                        "description": "قیمت"
-                                    },
-                                    "prices.*.is_active": {
-                                        "type": "boolean"
-                                    },
-                                    "unit_limit": {
-                                        "type": "number"
-                                    },
-                                    "real_gateway": {
-                                        "type": "boolean"
-                                    },
-                                    "excel_export": {
-                                        "type": "boolean"
-                                    },
-                                    "features": {
-                                        "type": "array"
-                                    },
-                                    "features.*": {
-                                        "type": "string"
-                                    },
-                                    "is_active": {
-                                        "type": "boolean"
-                                    },
-                                    "sort_order": {
-                                        "type": "number"
-                                    }
-                                },
-                                "required": [
-                                    "name",
-                                    "slug",
-                                    "tier",
-                                    "prices",
-                                    "prices.*.months",
-                                    "prices.*.price"
-                                ]
-                            }
-                        }
-                    }
-                }
             }
         },
         "/api/v1/system/plans/grant": {
@@ -27018,451 +26538,6 @@
                         }
                     }
                 }
-            }
-        },
-        "/api/v1/system/plans/{plan}": {
-            "put": {
-                "summary": "api.system.plans.update",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [
-                    {
-                        "name": "plan",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "نام"
-                                    },
-                                    "slug": {
-                                        "type": "string",
-                                        "description": "شناسه"
-                                    },
-                                    "complex_type": {
-                                        "type": "string",
-                                        "description": "نوع مجتمع"
-                                    },
-                                    "tier": {
-                                        "type": "string",
-                                        "description": "سطح"
-                                    },
-                                    "description": {
-                                        "type": "string",
-                                        "description": "توضیح"
-                                    },
-                                    "price": {
-                                        "type": "number",
-                                        "description": "قیمت"
-                                    },
-                                    "months": {
-                                        "type": "number",
-                                        "description": "مدت"
-                                    },
-                                    "prices": {
-                                        "type": "array",
-                                        "description": "قیمتِ مدت‌ها"
-                                    },
-                                    "prices.*.months": {
-                                        "type": "number",
-                                        "description": "مدت"
-                                    },
-                                    "prices.*.price": {
-                                        "type": "number",
-                                        "description": "قیمت"
-                                    },
-                                    "prices.*.is_active": {
-                                        "type": "boolean"
-                                    },
-                                    "unit_limit": {
-                                        "type": "number"
-                                    },
-                                    "real_gateway": {
-                                        "type": "boolean"
-                                    },
-                                    "excel_export": {
-                                        "type": "boolean"
-                                    },
-                                    "features": {
-                                        "type": "array"
-                                    },
-                                    "features.*": {
-                                        "type": "string"
-                                    },
-                                    "is_active": {
-                                        "type": "boolean"
-                                    },
-                                    "sort_order": {
-                                        "type": "number"
-                                    }
-                                },
-                                "required": [
-                                    "name",
-                                    "slug",
-                                    "tier",
-                                    "prices",
-                                    "prices.*.months",
-                                    "prices.*.price"
-                                ]
-                            }
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "summary": "api.system.plans.destroy",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [
-                    {
-                        "name": "plan",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin"
-            }
-        },
-        "/api/v1/system/plans/{plan}/card": {
-            "get": {
-                "summary": "api.system.plans.card.show",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [
-                    {
-                        "name": "plan",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin"
-            },
-            "put": {
-                "summary": "api.system.plans.card.save",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [
-                    {
-                        "name": "plan",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "title": {
-                                        "type": "string",
-                                        "description": "عنوان"
-                                    },
-                                    "description": {
-                                        "type": "string",
-                                        "description": "توضیح"
-                                    },
-                                    "badge": {
-                                        "type": "string",
-                                        "description": "نشان"
-                                    },
-                                    "items": {
-                                        "type": "array",
-                                        "description": "قابلیت‌ها"
-                                    },
-                                    "items.*": {
-                                        "type": "string",
-                                        "description": "قابلیت"
-                                    },
-                                    "sort_order": {
-                                        "type": "number",
-                                        "description": "ترتیب"
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "description": "یادداشت"
-                                    }
-                                },
-                                "required": [
-                                    "title",
-                                    "items",
-                                    "items.*"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/system/plans/{plan}/card/publish": {
-            "post": {
-                "summary": "api.system.plans.card.publish",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [
-                    {
-                        "name": "plan",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin"
             }
         },
         "/api/v1/system/plans/{plan}/toggle": {
@@ -28741,6 +27816,387 @@
                 }
             }
         },
+        "/api/v1/system/pricing": {
+            "get": {
+                "summary": "api.system.pricing.show",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin"
+            },
+            "put": {
+                "summary": "api.system.pricing.update",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "version": {
+                                        "type": "string",
+                                        "description": "نسخه"
+                                    },
+                                    "prices": {
+                                        "type": "string",
+                                        "description": "قیمت‌ها"
+                                    },
+                                    "discounts": {
+                                        "type": "string",
+                                        "description": "تخفیف‌ها"
+                                    },
+                                    "prices.residential": {
+                                        "type": "string",
+                                        "description": "قیمت‌های مسکونی"
+                                    },
+                                    "prices.residential.basic": {
+                                        "type": "number",
+                                        "description": "قیمتِ پایه ِ مسکونی"
+                                    },
+                                    "prices.residential.professional": {
+                                        "type": "number",
+                                        "description": "قیمتِ حرفه‌ای ِ مسکونی"
+                                    },
+                                    "prices.residential.advanced": {
+                                        "type": "number",
+                                        "description": "قیمتِ پیشرفته ِ مسکونی"
+                                    },
+                                    "prices.commercial": {
+                                        "type": "string",
+                                        "description": "قیمت‌های تجاری"
+                                    },
+                                    "prices.commercial.basic": {
+                                        "type": "number",
+                                        "description": "قیمتِ پایه ِ تجاری"
+                                    },
+                                    "prices.commercial.professional": {
+                                        "type": "number",
+                                        "description": "قیمتِ حرفه‌ای ِ تجاری"
+                                    },
+                                    "prices.commercial.advanced": {
+                                        "type": "number",
+                                        "description": "قیمتِ پیشرفته ِ تجاری"
+                                    },
+                                    "discounts.1": {
+                                        "type": "number",
+                                        "description": "تخفیفِ 1 ماهه"
+                                    },
+                                    "discounts.2": {
+                                        "type": "number",
+                                        "description": "تخفیفِ 2 ماهه"
+                                    },
+                                    "discounts.3": {
+                                        "type": "number",
+                                        "description": "تخفیفِ 3 ماهه"
+                                    },
+                                    "discounts.6": {
+                                        "type": "number",
+                                        "description": "تخفیفِ 6 ماهه"
+                                    },
+                                    "discounts.9": {
+                                        "type": "number",
+                                        "description": "تخفیفِ 9 ماهه"
+                                    },
+                                    "discounts.12": {
+                                        "type": "number",
+                                        "description": "تخفیفِ 12 ماهه"
+                                    }
+                                },
+                                "required": [
+                                    "version",
+                                    "prices",
+                                    "discounts",
+                                    "prices.residential",
+                                    "prices.residential.basic",
+                                    "prices.residential.professional",
+                                    "prices.residential.advanced",
+                                    "prices.commercial",
+                                    "prices.commercial.basic",
+                                    "prices.commercial.professional",
+                                    "prices.commercial.advanced",
+                                    "discounts.1",
+                                    "discounts.2",
+                                    "discounts.3",
+                                    "discounts.6",
+                                    "discounts.9",
+                                    "discounts.12"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/system/purchases": {
+            "get": {
+                "summary": "api.system.purchases.index",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "period": {
+                                        "type": "string",
+                                        "description": "بازه"
+                                    },
+                                    "kind": {
+                                        "type": "string",
+                                        "description": "نوع خرید"
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "description": "وضعیت پرداخت"
+                                    },
+                                    "search": {
+                                        "type": "string",
+                                        "description": "جست‌وجو"
+                                    },
+                                    "page": {
+                                        "type": "number",
+                                        "description": "صفحه"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/system/purchases/overview": {
+            "get": {
+                "summary": "api.system.purchases.overview",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "period": {
+                                        "type": "string",
+                                        "description": "بازه"
+                                    },
+                                    "kind": {
+                                        "type": "string",
+                                        "description": "نوع خرید"
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "description": "وضعیت پرداخت"
+                                    },
+                                    "search": {
+                                        "type": "string",
+                                        "description": "جست‌وجو"
+                                    },
+                                    "page": {
+                                        "type": "number",
+                                        "description": "صفحه"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/system/settlement-accounts": {
             "get": {
                 "summary": "api.system.settlement-accounts.index",
@@ -29736,61 +29192,6 @@
                         }
                     }
                 }
-            }
-        },
-        "/api/v1/system/subscriptions": {
-            "get": {
-                "summary": "api.system.subscriptions.index",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin"
             }
         },
         "/api/v1/system/subscriptions/{subscription}/approve": {

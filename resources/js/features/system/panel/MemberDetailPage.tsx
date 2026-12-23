@@ -43,7 +43,6 @@ interface MemberDetail {
     from: string | null
     to: string | null
   }[]
-  recoveries: { id: number; status: string; createdAt: string | null }[]
   tickets: { id: number; title: string; statusLabel: string }[]
   history: {
     id: number
@@ -148,7 +147,7 @@ export function MemberDetailPage() {
             </ul>
           </Card>
 
-          <Card title="تیکت‌ها و بازیابی">
+          <Card title="تیکت‌ها">
             <ul
               className="flex flex-col gap-1.5 text-small"
               style={{ color: 'var(--text-secondary)' }}
@@ -161,10 +160,7 @@ export function MemberDetailPage() {
                   {` · ${t.statusLabel}`}
                 </li>
               ))}
-              {data.recoveries.map((r) => (
-                <li key={r.id}>{`درخواست بازیابی · ${r.status} · ${r.createdAt ?? ''}`}</li>
-              ))}
-              {data.tickets.length + data.recoveries.length === 0 && <li>موردی نیست.</li>}
+              {data.tickets.length === 0 && <li>موردی نیست.</li>}
             </ul>
           </Card>
 

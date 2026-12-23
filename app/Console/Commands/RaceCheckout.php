@@ -9,7 +9,6 @@ use App\Models\CheckoutIntent;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Plan;
-use App\Models\PlanPrice;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Account\MembershipLedger;
@@ -66,8 +65,6 @@ class RaceCheckout extends Command
             'name' => 'آزمونِ همزمانی', 'slug' => "race-{$tag}", 'complex_type' => ComplexType::Residential,
             'tier' => PlanTier::Basic, 'price' => 100000, 'unit_price' => 10000, 'months' => 1, 'is_active' => true,
         ]);
-        // قیمتِ مدت از ۱۳/۶ در جدولِ خودش است (`Plan::priceFor`)
-        PlanPrice::create(['plan_id' => $plan->id, 'months' => 1, 'price' => 100000, 'is_active' => true]);
         $user = User::create([
             'first_name' => 'آزمون', 'last_name' => 'همزمانی', 'name' => 'آزمون همزمانی',
             'phone' => '0912'.random_int(1000000, 9999999), 'password' => Str::random(32),

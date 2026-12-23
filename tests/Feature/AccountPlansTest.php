@@ -10,13 +10,11 @@ use App\Models\CheckoutIntent;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Plan;
-use App\Models\PlanPrice;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Account\MembershipLedger;
 use App\Services\Subscription\SubscriptionRenewal;
 use App\Services\Subscription\UnitPricing;
-use App\Support\PlanCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -24,8 +22,8 @@ use Tests\TestCase;
 /**
  * «تنظیماتِ حساب، پلن‌ها، تمدید، پرداخت و تاریخچه» — مرحلهٔ ۱۳ · فاز ۶ (ایرادات ۱۰، بخشِ اول، بندهای ۱ تا ۲۹ و ۱۰۵).
  *
- * هر آزمون یک الزامِ همان بخش، از سمتِ سرور: چه کسی این بخش را دارد، کارت‌ها از کجا می‌آیند، قیمتِ هر مدت در لحظه،
- * تمدید در برابرِ تغییر، تأییدِ صریح، تاریخچه‌ی صفحه‌بندی‌شده، و مدیریتِ پلن با audit. درگاه `sandbox` است.
+ * هر آزمون یک الزامِ همان بخش، از سمتِ سرور: چه کسی این بخش را دارد، قیمتِ تازه در لحظه، تمدید در برابرِ تغییر، تأییدِ صریح
+ * و تاریخچه‌ی صفحه‌بندی‌شده. ویرایشِ قیمت و تخفیف در `PricingAndPurchasesTest` است. درگاه `sandbox` است.
  */
 class AccountPlansTest extends TestCase
 {
@@ -52,28 +50,15 @@ class AccountPlansTest extends TestCase
 
         // سه پلنِ پیش‌فرضِ مهاجرت کنار می‌روند تا کارت‌ها دقیقاً همین سه باشند
         Plan::query()->update(['is_active' => false]);
-        $this->basic = $this->plan('res-basic', PlanTier::Basic, ComplexType::Residential, [1 => 100_000, 3 => 280_000], unitLimit: 25);
-        $this->pro = $this->plan('res-pro', PlanTier::Professional, ComplexType::Residential, [1 => 200_000, 3 => 550_000, 6 => 1_000_000]);
-        $this->advanced = $this->plan('res-adv', PlanTier::Advanced, ComplexType::Residential, [1 => 400_000, 12 => 4_000_000], unitLimit: null, everything: true);
+        $this->basic = $this->plan('res-basic', PlanTier::Basic, ComplexType::Residential, unitLimit: 25);
+        $this->pro = $this->plan('res-pro', PlanTier::Professional, ComplexType::Residential);
+        $this->advanced = $this->plan('res-adv', PlanTier::Advanced, ComplexType::Residential, unitLimit: null, everything: true);
 
         $this->complex = Complex::factory()->create(['type' => ComplexType::Residential, 'name' => 'مجتمع آفتاب']);
         $this->manager = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09125558001']);
     }
 
     /* ── بندهای ۲ و ۵: چه کسی «تنظیماتِ حساب» و خرید دارد ─────────────── */
-
-    public function test_the_card_shows_the_tier_tagline_and_a_default_only_when_no_text_was_written(): void
-    {
-        $this->basic->update(['description' => null]);
-        $this->pro->update(['description' => 'متنِ سوپر ادمین']);
-
-        $cards = collect(PlanCatalog::cards(ComplexType::Residential))->keyBy('slug');
-
-        $this->assertSame('مدیریت ضروری مجتمع', $cards['res-basic']['tagline']);
-        $this->assertSame(PlanTier::Basic->cardDescription(), $cards['res-basic']['description']);
-        $this->assertSame('متنِ سوپر ادمین', $cards['res-pro']['description']);
-        $this->assertSame('تمام امکانات ساکنا', $cards['res-adv']['tagline']);
-    }
 
     public function test_only_the_manager_and_the_initial_account_have_account_settings(): void
     {
@@ -110,57 +95,22 @@ class AccountPlansTest extends TestCase
 
     /* ── بندهای ۹ تا ۱۶: کارت‌ها ───────────────────────────────────────── */
 
-    public function test_the_manager_sees_three_cards_of_their_own_type_with_only_priced_durations(): void
-    {
-        $data = $this->actingAs($this->manager)->getJson('/api/v1/subscription')->assertOk()->json();
-
-        $this->assertSame(['residential'], array_keys($data['catalog']), 'مدیر کارتِ نوعِ دیگر دید.');
-        $cards = $data['catalog']['residential'];
-        $this->assertSame(['basic', 'professional', 'advanced'], array_column($cards, 'tier'));
-        $this->assertSame(['پایه', 'حرفه‌ای', 'پیشرفته'], array_column($cards, 'tierLabel'));
-        $this->assertSame([1, 2, 3, 6, 12, 18, 24, 30], $data['durations']);
-
-        // فقط مدت‌هایی که قیمت دارند؛ قیمت از جدول
-        $this->assertSame([1, 3, 6], array_column($cards[1]['prices'], 'months'));
-        $this->assertSame([200_000, 550_000, 1_000_000], array_column($cards[1]['prices'], 'price'));
-
-        // «همه‌ی امکانات بدون محدودیت» فقط وقتی واقعاً بی‌سقف (بندِ ۱۵)
-        $this->assertSame([false, false, true], array_column($cards, 'includesEverything'));
-        $this->assertContains('تا ۲۵ واحد', $cards[0]['capabilities']);
-        $this->assertContains('واحدِ نامحدود', $cards[2]['capabilities']);
-        $this->assertNotEmpty($data['baseFeatures']);
-    }
-
-    /** حسابِ اولیه هر دو نوع را می‌بیند (بندِ ۹) و «تمدیدِ پلنِ فعلی» ندارد (بندِ ۳) */
-    public function test_the_initial_account_chooses_the_type_and_has_no_renewal(): void
-    {
-        $this->plan('com-basic', PlanTier::Basic, ComplexType::Commercial, [1 => 150_000]);
-        $initial = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true]);
-
-        $data = $this->actingAs($initial)->getJson('/api/v1/subscription')->assertOk()->json();
-
-        $this->assertSame(['residential', 'commercial'], array_keys($data['catalog']));
-        $this->assertSame(['com-basic'], array_column($data['catalog']['commercial'], 'slug'));
-        $this->assertNull($data['current']);
-        $this->assertNull($data['renewal']);
-    }
-
     /**
      * 🔴 پلنِ مخصوصِ یک نوع جای پلنِ «هر دو نوع» ِ همان سطح را می‌گیرد — و پلنِ سایه‌خورده با slug ِ مستقیم هم خریدنی
      * نیست؛ وگرنه مدیرِ تجاری تعرفه‌ی ارزان‌ترِ مشترک را دور می‌زد (R67).
      */
     public function test_a_typed_plan_shadows_the_shared_one_and_the_shadowed_slug_is_not_purchasable(): void
     {
-        $shared = $this->plan('shared-pro', PlanTier::Professional, null, [1 => 50_000]);
+        Plan::query()->update(['is_active' => false]);
+        $shared = $this->plan('shared-pro', PlanTier::Professional, null);
         $commercial = Complex::factory()->create(['type' => ComplexType::Commercial]);
         $manager = User::factory()->create(['complex_id' => $commercial->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
+        $offered = fn () => array_column($this->actingAs($manager)->getJson('/api/v1/subscription/manage')->assertOk()->json('upgrade.plans'), 'slug');
 
-        $cards = $this->actingAs($manager)->getJson('/api/v1/subscription')->json('catalog.commercial');
-        $this->assertSame(['shared-pro'], array_column($cards, 'slug'), 'تا پلنِ تجاری نیست، همان مشترک');
+        $this->assertSame(['shared-pro'], $offered(), 'تا پلنِ تجاری نیست، همان مشترک');
 
-        $this->plan('com-pro', PlanTier::Professional, ComplexType::Commercial, [1 => 300_000]);
-        $cards = $this->actingAs($manager)->getJson('/api/v1/subscription')->json('catalog.commercial');
-        $this->assertSame(['com-pro'], array_column($cards, 'slug'));
+        $this->plan('com-pro', PlanTier::Professional, ComplexType::Commercial);
+        $this->assertSame(['com-pro'], $offered());
 
         $this->actingAs($manager)->post('/subscription/checkout', ['plan' => $shared->slug, 'months' => 1])
             ->assertRedirectContains('checkout=error');
@@ -174,20 +124,21 @@ class AccountPlansTest extends TestCase
         $this->activate($this->pro, 3);
         $super = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
 
-        $this->actingAs($super)->putJson("/api/v1/system/plans/{$this->pro->id}", $this->payload($this->pro, [1 => 200_000, 3 => 777_000, 6 => 1_000_000]))
-            ->assertOk();
-        $this->assertSame(777_000, $this->card('res-pro')['prices'][1]['price'], 'کارت قیمتِ کهنه را نشان داد.');
-
-        /*
-         * ۱۶/۳: تمدید هم مثلِ خریدِ اولیه از تعرفه‌ی واحدمحور است (`UnitPricing`)، نه جدولِ قیمتِ هر مدت: ۱ واحد × ۵۰٬۰۰۰ ×
-         * ۳ ماه − ۲۰٪. قیمتِ تازه‌ی هر واحد (ویرایشِ سوپر ادمین، فاز ۱۲) همان لحظه در تمدیدِ بعدی است و ردیفِ ثبت‌شده‌ی
-         * پیشین عوض نمی‌شود. مبلغِ کلاینت همچنان نادیده.
-         */
+        // ۱ واحد × ۵۰٬۰۰۰ × ۳ ماه − ۲۰٪؛ مبلغِ کلاینت نادیده
         $pending = $this->checkout(['plan' => 'res-pro', 'months' => 3, 'amount' => 1, 'price' => 1]);
         $this->assertSame(120_000, (int) $pending->amount);
-        $this->pro->forceFill(['unit_price' => 70_000])->save();
+
+        $pricing = $this->actingAs($super)->getJson('/api/v1/system/pricing')->assertOk()->json();
+        $prices = collect($pricing['types'])->mapWithKeys(fn (array $t) => [$t['type'] => array_column($t['plans'], 'unitPrice', 'tier')])->all();
+        $prices['residential']['professional'] = 70_000;
+        $this->actingAs($super)->putJson('/api/v1/system/pricing', [
+            'version' => $pricing['version'], 'prices' => $prices,
+            'discounts' => array_replace(array_column($pricing['discounts'], 'percent', 'months'), [3 => 40]),
+        ])->assertOk();
+
+        // همان لحظه در تمدیدِ بعدی: ۷۰٬۰۰۰ × ۳ − ۴۰٪؛ خریدِ در راهِ درگاه مبلغِ خودش را دارد
         $next = $this->checkout(['plan' => 'res-pro', 'months' => 3, 'amount' => 1]);
-        $this->assertSame([168_000, 120_000], [(int) $next->amount, (int) $pending->fresh()->amount]);
+        $this->assertSame([126_000, 40, 120_000, 20], [(int) $next->amount, $next->discount_percent, (int) $pending->fresh()->amount, $pending->fresh()->discount_percent]);
 
         $initial = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true]);
         $this->actingAs($initial)->post('/subscription/checkout', [
@@ -197,11 +148,6 @@ class AccountPlansTest extends TestCase
             app(UnitPricing::class)->quote($this->pro->fresh(), 4, 3)->amount,
             (int) CheckoutIntent::where('user_id', $initial->id)->sole()->amount,
         );
-
-        // و تغییرِ قیمت در audit با قبل و بعد
-        $log = AuditLog::where('action', 'plan.updated')->sole();
-        $this->assertSame([550_000, true], $log->properties['before']['prices'][3]);
-        $this->assertSame([777_000, true], $log->properties['after']['prices'][3]);
     }
 
     /** ۱۶/۳: تمدید فقط با شش مدتِ سند و تخفیفِ همان مدت؛ مبلغ و مدت از سرور، نه از کلاینت */
@@ -241,8 +187,8 @@ class AccountPlansTest extends TestCase
         $this->withConfirmedPassword();
         $leftUntil = $current->fresh()->ends_at;
 
-        $data = $this->actingAs($this->manager)->getJson('/api/v1/subscription')->assertOk()->json();
-        $this->assertSame(['plan' => 'res-pro'], $data['renewal'], '«تمدیدِ پلنِ فعلی» پیشنهاد نشد.');
+        $data = $this->actingAs($this->manager)->getJson('/api/v1/subscription/manage')->assertOk()->json();
+        $this->assertSame('res-pro', $data['renewal']['slug'], '«تمدیدِ پلنِ فعلی» پیشنهاد نشد.');
         $this->assertSame('حرفه‌ای', $data['current']['tierLabel']);
 
         // بی تأییدِ تغییر — چون تغییر نیست — و با مدتِ دیگرِ همان پلن
@@ -366,51 +312,17 @@ class AccountPlansTest extends TestCase
         $this->assertSame('در انتظار پرداخت', $rows[0]['statusLabel']);
     }
 
-    /* ── بندهای ۶ و ۷: مدیریتِ پلن‌ها ──────────────────────────────────── */
-
-    public function test_the_super_admin_manages_tier_and_duration_prices_with_validation(): void
-    {
-        $super = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
-        $base = ['name' => 'پایه‌ی تجاری', 'slug' => 'com-basic-2', 'complex_type' => 'commercial', 'is_active' => true];
-
-        // سطحِ نیامده، مدتِ بیرون از فهرست، مدتِ تکراری، قیمتِ منفی — همه رد
-        $this->actingAs($super)->postJson('/api/v1/system/plans', [...$base, 'prices' => [['months' => 1, 'price' => 1]]])->assertJsonValidationErrors('tier');
-        foreach ([[['months' => 5, 'price' => 1]], [['months' => 1, 'price' => 1], ['months' => 1, 'price' => 2]], [['months' => 1, 'price' => -1]]] as $prices) {
-            $this->actingAs($super)->postJson('/api/v1/system/plans', [...$base, 'tier' => 'basic', 'prices' => $prices])->assertStatus(422);
-        }
-
-        $created = $this->actingAs($super)->postJson('/api/v1/system/plans', [...$base, 'tier' => 'basic', 'description' => 'برای مجتمع‌های تجاریِ کوچک',
-            'prices' => [['months' => 1, 'price' => 120_000], ['months' => 12, 'price' => 1_200_000], ['months' => 30, 'price' => 2_700_000]]])->assertCreated();
-        // ۱۵/۳: ۳۰ ماه هم قیمت می‌گیرد
-        $this->assertSame([1, 12, 30], array_column($created->json('plan.prices'), 'months'));
-        $this->assertSame(1, AuditLog::where('action', 'plan.created')->count());
-
-        // پلنِ فعالِ دوم برای همان سطح و نوع رد: کارتِ دوم بی‌صدا پنهان می‌ماند
-        $this->actingAs($super)->postJson('/api/v1/system/plans', [...$base, 'slug' => 'com-basic-3', 'tier' => 'basic', 'prices' => [['months' => 1, 'price' => 1]]])
-            ->assertJsonValidationErrors('tier');
-
-        // مدیرِ مجتمع به مدیریتِ پلن نمی‌رسد
-        $this->actingAs($this->manager)->putJson("/api/v1/system/plans/{$this->pro->id}", $this->payload($this->pro, [1 => 1]))->assertForbidden();
-        $this->assertSame(200_000, $this->pro->fresh()->priceFor(1));
-    }
-
     /* ── کمکی ──────────────────────────────────────────────────────────── */
 
-    /** @param  array<int, int>  $prices */
-    private function plan(string $slug, PlanTier $tier, ?ComplexType $type, array $prices, ?int $unitLimit = 120, bool $everything = false): Plan
+    private function plan(string $slug, PlanTier $tier, ?ComplexType $type, ?int $unitLimit = 120, bool $everything = false): Plan
     {
-        // ستون‌های تک‌قیمتیِ پیشین عمداً کهنه‌اند: هیچ مسیرِ خریدی نباید از آن‌ها بخواند (`Plan::priceFor`)
-        $plan = Plan::create([
+        // ستون‌های تک‌قیمتیِ پیشین عمداً کهنه‌اند: هیچ مسیرِ خریدی نباید از آن‌ها بخواند
+        return Plan::create([
             'name' => $tier->label(), 'slug' => $slug, 'tier' => $tier, 'complex_type' => $type, 'is_active' => true,
             'price' => 1, 'months' => 1, 'unit_price' => 50_000,
             'unit_limit' => $unitLimit, 'real_gateway' => $everything || $tier !== PlanTier::Basic, 'excel_export' => $everything,
             'features' => ['متنِ کارت'],
         ]);
-        foreach ($prices as $months => $price) {
-            PlanPrice::create(['plan_id' => $plan->id, 'months' => $months, 'price' => $price, 'is_active' => true]);
-        }
-
-        return $plan->fresh(['prices']);
     }
 
     /** اشتراکِ پرداخت‌شده‌ی همین پلن از مسیرِ واقعی — درگاهِ sandbox */
@@ -435,25 +347,5 @@ class AccountPlansTest extends TestCase
     {
         return $this->actingAs($this->manager)->get("/subscription/callback/{$pending->id}?ref={$pending->fresh()->ref_id}")
             ->assertRedirectContains('checkout=success');
-    }
-
-    /** @return array<string, mixed> */
-    private function card(string $slug): array
-    {
-        return collect($this->actingAs($this->manager)->getJson('/api/v1/subscription')->json('catalog.residential'))->firstWhere('slug', $slug);
-    }
-
-    /**
-     * @param  array<int, int>  $prices
-     * @return array<string, mixed>
-     */
-    private function payload(Plan $plan, array $prices): array
-    {
-        return [
-            'name' => $plan->name, 'slug' => $plan->slug, 'tier' => $plan->tier?->value, 'complex_type' => $plan->complex_type?->value,
-            'unit_limit' => $plan->unit_limit, 'real_gateway' => $plan->real_gateway, 'excel_export' => $plan->excel_export,
-            'features' => $plan->features, 'is_active' => true,
-            'prices' => collect($prices)->map(fn (int $price, int $months) => ['months' => $months, 'price' => $price, 'is_active' => true])->values()->all(),
-        ];
     }
 }

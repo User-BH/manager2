@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateDashboardPreferenceRequest;
 use App\Models\User;
 use App\Services\Dashboard\DashboardPreferences;
+use App\Support\Dashboard\DashboardMenu;
 use App\Support\Dashboard\DashboardThemes;
 use App\Support\Dashboard\DashboardWidgets;
 use Illuminate\Http\JsonResponse;
@@ -55,7 +56,8 @@ class DashboardPreferenceController extends Controller
             'dashboard' => $kind,
             'widgets' => DashboardWidgets::resolve($kind, $stored?->widgets),
             'themes' => DashboardThemes::resolve($stored?->themes),
-            'surfaces' => $list(DashboardThemes::SURFACES),
+            // سوپر ادمین پیام‌رسان ندارد؛ انتخابِ رنگش دکمه‌ی بی‌اثر می‌شد (۱۶/۱۲)
+            'surfaces' => $list($kind === DashboardMenu::PLATFORM ? array_diff_key(DashboardThemes::SURFACES, ['messenger' => true]) : DashboardThemes::SURFACES),
             'accents' => $list(DashboardThemes::ACCENTS),
             'backgrounds' => $list(DashboardThemes::BACKGROUNDS),
         ];
