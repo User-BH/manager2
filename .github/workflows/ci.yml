@@ -246,7 +246,7 @@ jobs:
   #  سرورِ خودش را دارد؛ درونِ هر موتور ترتیب همان است (`workers: 1`). پروفایل‌های رزولوشن کنارِ موتوری‌اند که رویش
   #  اجرا می‌شوند. `CiWorkflowTest` می‌سنجد که هیچ پروژه‌ی `playwright.config.ts` از این فهرست جا نماند.
   e2e:
-    name: سرتاسری (${{ matrix.engine }})
+    name: سرتاسری (${{ matrix.engine }} ${{ matrix.shard }})
     if: ${{ needs.build.outputs.e2e != 'false' }}
     strategy:
       # شکستِ یک موتور نتیجه‌ی بقیه را پنهان نکند
@@ -255,10 +255,17 @@ jobs:
         include:
           - engine: chromium
             projects: --project=chromium --project="موبایل" --project="لپ‌تاپ"
+            shard: 1/1
           - engine: firefox
             projects: --project=firefox
+            shard: 1/1
+          # WebKit ِ رانر کندتر است (۱۷ دقیقه در برابرِ ۱۰٫۵) — دو بخش؛ هر فایلِ آزمون کامل در یک بخش می‌ماند
           - engine: webkit
             projects: --project=webkit --project="موبایلِ iOS" --project="تبلت"
+            shard: 1/2
+          - engine: webkit
+            projects: --project=webkit --project="موبایلِ iOS" --project="تبلت"
+            shard: 2/2
     # ⚠️ ایمیجِ ثابت (۲۰۲۶-۱۱-۰۱): `ubuntu-latest` به ۲۶.۰۴ رفت و WebKit ِ Playwright کتابخانه‌ی ICU ِ ۲۴.۰۴
     # (`libicudata.so.74`) را می‌خواهد؛ ارتقای ایمیج با ارتقای Playwright، نه بی‌صدا.
     runs-on: ubuntu-24.04
@@ -336,7 +343,7 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.engine }}
 
       - name: تستِ سرتاسری
-        run: npx playwright test ${{ matrix.projects }}
+        run: npx playwright test ${{ matrix.projects }} --shard=${{ matrix.shard }}
         env:
           DB_CONNECTION: sqlite
           DB_DATABASE: database/database.sqlite
@@ -354,7 +361,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           if-no-files-found: ignore
-          name: playwright-report-${{ matrix.engine }}
+          name: playwright-report-${{ matrix.engine }}-${{ strategy.job-index }}
           path: |
             playwright-report
             test-results

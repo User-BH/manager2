@@ -154,10 +154,26 @@ class CiWorkflowTest extends TestCase
     public function test_every_playwright_project_runs_in_the_matrix_exactly_once(): void
     {
         preg_match_all("/^\s*(?:\{ )?name: '([^']+)'/mu", (string) file_get_contents(base_path('playwright.config.ts')), $declared);
-        preg_match_all('/--project="?([^"\n]+?)"?(?=\s+--project|\s*$)/mu', $this->jobBlock('ci', 'e2e'), $run);
+        preg_match_all('/^\s*projects: (.+)\n\s*shard: (\d+)\/(\d+)$/mu', $this->jobBlock('ci', 'e2e'), $entries, PREG_SET_ORDER);
+
+        $shards = [];
+        foreach ($entries as [, $projects, $index, $total]) {
+            preg_match_all('/--project="?([^"\n]+?)"?(?=\s+--project|\s*$)/u', $projects, $names);
+            foreach ($names[1] as $name) {
+                $shards[$name][(int) $total][] = (int) $index;
+            }
+        }
 
         $this->assertGreaterThanOrEqual(7, count($declared[1]));
-        $this->assertEqualsCanonicalizing($declared[1], $run[1], 'پروژه‌های Playwright و ماتریسِ سرتاسری یکی نیستند.');
+        $this->assertEqualsCanonicalizing($declared[1], array_keys($shards), 'پروژه‌های Playwright و ماتریسِ سرتاسری یکی نیستند.');
+
+        // بخشی که جا بماند یعنی نیمی از آزمون‌های آن موتور هرگز اجرا نمی‌شود
+        foreach ($shards as $name => $byTotal) {
+            $this->assertCount(1, $byTotal, "«{$name}» با دو تقسیمِ ناهمخوان اجرا می‌شود.");
+            $total = array_key_first($byTotal);
+            $this->assertEqualsCanonicalizing(range(1, $total), $byTotal[$total], "همه‌ی بخش‌های «{$name}» اجرا نمی‌شوند.");
+        }
+        $this->assertStringContainsString('--shard=${{ matrix.shard }}', $this->jobBlock('ci', 'e2e'));
     }
 
     /**

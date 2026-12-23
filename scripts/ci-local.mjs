@@ -274,7 +274,8 @@ async function mysqlConstraints() {
 // همان گروه‌بندیِ ماتریسِ ci.yml؛ هر موتور درگاه و پایگاه‌داده‌ی خودش را دارد
 const ENGINES = [
   { engine: 'chromium', port: 8001, projects: ['chromium', 'موبایل', 'لپ‌تاپ'] },
-  { engine: 'webkit', port: 8002, projects: ['webkit', 'موبایلِ iOS', 'تبلت'] },
+  { engine: 'webkit', shard: '1/2', port: 8002, projects: ['webkit', 'موبایلِ iOS', 'تبلت'] },
+  { engine: 'webkit', shard: '2/2', port: 8004, projects: ['webkit', 'موبایلِ iOS', 'تبلت'] },
   { engine: 'firefox', port: 8003, projects: ['firefox'] },
 ]
 
@@ -286,8 +287,9 @@ async function e2e() {
   await Promise.all(ENGINES.filter((e) => firefox || e.engine !== 'firefox').map(e2eEngine))
 }
 
-async function e2eEngine({ engine, port, projects }) {
-  const name = `سرتاسری: ${engine}`
+async function e2eEngine({ engine, shard = '1/1', port, projects }) {
+  const slug = `${engine}-${shard.replace('/', 'of')}`
+  const name = `سرتاسری: ${engine} ${shard}`
   if (!(await portFree(port))) {
     results.push({
       name,
@@ -301,7 +303,7 @@ async function e2eEngine({ engine, port, projects }) {
   // پایگاه‌داده‌ی تازه، هرگز `database/database.sqlite` ِ توسعه (یادداشتِ پروژه)
   const dir = join(tmpdir(), 'sakena-ci-local')
   mkdirSync(dir, { recursive: true })
-  const db = join(dir, `e2e-${stamp}-${engine}.sqlite`)
+  const db = join(dir, `e2e-${stamp}-${slug}.sqlite`)
   writeFileSync(db, '')
   const env = { DB_CONNECTION: 'sqlite', DB_DATABASE: db, E2E_PORT: String(port), ...E2E_ENV }
 
@@ -317,10 +319,10 @@ async function e2eEngine({ engine, port, projects }) {
         // پوشه‌ی خروجیِ جدا: Playwright پوشه‌اش را در آغازِ اجرا پاک می‌کند و ردِ شکستِ موتورِ دیگر را می‌برد
         [
           'Playwright',
-          `npx playwright test${only} ${list} --reporter=line --output="test-results/${engine}"`,
+          `npx playwright test${only} ${list} --shard=${shard} --reporter=line --output="test-results/${slug}"`,
         ],
       ],
-      { slug: `e2e-${engine}`, env },
+      { slug: `e2e-${slug}`, env },
     )
   } finally {
     rmSync(db, { force: true })
