@@ -1,58 +1,46 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountPage } from '@/features/account/AccountPage'
-import type {
-  AccountSettingsResponse,
-  PaymentHistoryResponse,
-  PlanCard,
-} from '@/shared/ui/plans/types'
+import type { ManageResponse, UnitsQuote } from '@/features/account/SubscriptionSettings'
+import type { PaymentHistoryResponse } from '@/shared/ui/plans/types'
 
 /**
- * «تنظیماتِ حساب» ِ مدیر (۱۳/۶؛ ایرادات ۱۰، بندهای ۴، ۲۰ تا ۲۴ و ۲۶ تا ۲۸).
- *
- * پلنِ فعلی و مجتمع بالای صفحه، «تمدیدِ پلنِ فعلی» مستقیم به گامِ مدت، هشدار و تأییدِ صریحِ «تغییرِ پلن»، و
- * تاریخچه‌ی صفحه‌بندی‌شده. قاعده‌ی واقعی در سرور است (`AccountPlansTest`)؛ این‌جا فقط آنچه رابط می‌پرسد و می‌فرستد.
+ * «تنظیماتِ اشتراک» ِ مدیر (۱۶/۳؛ سندِ مدیر، بندِ ۲): پلنِ فعلی و مانده، تمدید، ویرایشِ تعدادِ واحد و خریدِ پلنِ جدید،
+ * به‌علاوه‌ی تاریخچه. قاعده و مبلغِ واقعی در سرور است (`SubscriptionSettingsTest`)؛ این‌جا فقط آنچه رابط نشان می‌دهد و
+ * می‌فرستد — و این‌که هیچ مبلغی به درگاه نمی‌رود.
  */
 
-const card = (
-  slug: string,
-  tier: PlanCard['tier'],
-  tierLabel: string,
-  isCurrent = false,
-): PlanCard => ({
-  slug,
-  name: tierLabel,
-  description: null,
-  tier,
-  tierLabel,
-  complexType: 'residential',
-  capabilities: [],
-  features: [],
-  includesEverything: false,
-  prices: [
-    { months: 1, price: 200000, priceLabel: '۲۰۰,۰۰۰' },
-    { months: 3, price: 550000, priceLabel: '۵۵۰,۰۰۰' },
-  ],
-  isCurrent,
-})
+const quotes = (unitPrice: number, units: number) =>
+  [1, 2, 3, 6, 9, 12].map((months) => {
+    const discount = { 1: 0, 2: 10, 3: 20, 6: 30, 9: 40, 12: 50 }[months] ?? 0
+    const list = unitPrice * units * months
+    return {
+      months,
+      listAmount: list,
+      discountPercent: discount,
+      amount: (list * (100 - discount)) / 100,
+    }
+  })
 
 const state = vi.hoisted(() => ({
-  settings: {} as AccountSettingsResponse,
+  manage: {} as ManageResponse,
+  quote: {} as UnitsQuote,
   history: {} as PaymentHistoryResponse,
-  requested: [] as string[],
+  requested: [] as { path: string; body?: unknown }[],
 }))
 
 vi.mock('@/shared/lib/api', () => ({
-  api: vi.fn((path: string) => {
-    state.requested.push(path)
-    return Promise.resolve(
-      path.startsWith('/subscription/history') ? state.history : state.settings,
-    )
+  api: vi.fn((path: string, options?: { body?: unknown }) => {
+    state.requested.push({ path, body: options?.body })
+    if (path.startsWith('/subscription/history')) return Promise.resolve(state.history)
+    if (path.startsWith('/subscription/units/quote')) return Promise.resolve(state.quote)
+    if (path === '/subscription/units')
+      return Promise.resolve({ message: 'تعدادِ واحدهای اشتراک ۵ شد.', units: 5 })
+    return Promise.resolve(state.manage)
   }),
-  ApiError: class extends Error {},
 }))
 vi.mock('@/shared/lib/alert', () => ({
   alertInfo: vi.fn(),
@@ -84,117 +72,231 @@ beforeEach(() => {
     submitted.push(Object.fromEntries(new FormData(this).entries()))
   })
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
-  state.settings = {
-    account: 'manager',
+  state.manage = {
     complexName: 'مجتمع مسکونی آفتاب',
     complexType: 'residential',
     complexTypeLabel: 'مسکونی',
-    currentPlan: 'res-pro',
-    currentPlanLabel: 'حرفه‌ای',
-    current: {
-      id: 9,
-      plan: 'res-pro',
-      planLabel: 'حرفه‌ای',
-      status: 'active',
-      statusLabel: 'فعال',
-      method: 'online',
-      methodLabel: 'پرداخت آنلاین',
-      amount: 550000,
-      amountLabel: '۵۵۰,۰۰۰',
-      buyerName: 'مدیر',
-      startsAt: '۱۴۰۵/۰۷/۰۱',
-      endsAt: '۱۴۰۵/۱۰/۰۱',
-      daysLeft: 45,
-      trackingCode: null,
-      reviewNote: null,
-      hasReceipt: false,
-      createdAt: '۱۴۰۵/۰۷/۰۱',
-      tierLabel: 'حرفه‌ای',
-      months: 3,
-      paidUntil: '۱۴۰۵/۱۰/۰۱',
-      daysLeftTotal: 45,
-    },
-    renewal: { plan: 'res-pro' },
-    usage: { units: 10, unitLimit: null },
-    catalog: {
-      residential: [
-        card('res-basic', 'basic', 'پایه'),
-        card('res-pro', 'professional', 'حرفه‌ای', true),
-        card('res-adv', 'advanced', 'پیشرفته'),
-      ],
-    },
-    durations: [1, 2, 3, 6, 12, 18, 24, 30],
-    baseFeatures: ['پیام‌رسان'],
+    canManage: true,
     checkoutEnabled: true,
     checkoutAction: '/subscription/checkout',
-    supportPhone: '021-1',
-    history: [],
+    pending: false,
+    current: {
+      planSlug: 'basic',
+      tier: 'basic',
+      tierLabel: 'پایه',
+      active: true,
+      startsAt: '۱۴۰۵/۰۹/۰۱',
+      endsAt: '۱۴۰۵/۱۰/۰۱',
+      paidUntil: '۱۴۰۵/۱۰/۰۱',
+      daysLeft: 20,
+      paidUnits: 10,
+    },
+    units: { current: 10, registered: 8, max: 2000 },
+    renewal: {
+      slug: 'basic',
+      tier: 'basic',
+      name: 'پایه',
+      unitPrice: 50000,
+      units: 10,
+      quotes: quotes(50000, 10),
+    },
+    upgrade: {
+      units: 10,
+      plans: [
+        {
+          slug: 'plus',
+          tier: 'professional',
+          name: 'حرفه‌ای',
+          unitPrice: 80000,
+          quotes: quotes(80000, 10),
+        },
+        {
+          slug: 'business',
+          tier: 'advanced',
+          name: 'پیشرفته',
+          unitPrice: 100000,
+          quotes: quotes(100000, 10),
+        },
+      ],
+    },
+  }
+  state.quote = {
+    current: 10,
+    target: 20,
+    registered: 8,
+    direction: 'increase',
+    amount: 500000,
+    listAmount: 500000,
+    discountPercent: 0,
+    needsPayment: true,
+    coverageEnds: '۱۴۰۵/۱۰/۰۱',
+    periods: [
+      {
+        paidUnits: 10,
+        addedUnits: 10,
+        days: 30,
+        unitPrice: 50000,
+        discountPercent: 0,
+        listAmount: 500000,
+        amount: 500000,
+        endsAt: '۱۴۰۵/۱۰/۰۱',
+      },
+    ],
   }
 })
 afterEach(() => vi.restoreAllMocks())
 
-describe('تنظیماتِ حسابِ مدیر', () => {
-  it('پلنِ فعلی و مجتمع بالای صفحه؛ «تمدیدِ پلنِ فعلی» مستقیم به مدت، بی انتخابِ دوباره‌ی نوع و پلن', async () => {
-    const user = userEvent.setup()
+describe('تنظیماتِ اشتراکِ مدیر', () => {
+  it('بخشِ «الف»: پلنِ فعلی، روزهای مانده و سه دکمه‌ی سند', async () => {
     renderPage()
 
-    expect(await screen.findByText(/پلنِ فعلیِ شما: حرفه‌ای — ۳ ماهه/)).toBeInTheDocument()
-    expect(screen.getByText('مجتمع: مجتمع مسکونی آفتاب')).toBeInTheDocument()
-    expect(screen.getByText('۴۵ روز باقی‌مانده')).toBeInTheDocument()
-    // مدیر نوعِ مجتمع را انتخاب نمی‌کند: از کارت‌های پلن شروع می‌شود
-    expect(screen.queryByRole('heading', { name: 'نوع مجتمع خود را انتخاب کنید.' })).toBeNull()
-
-    await user.click(screen.getByRole('button', { name: 'تمدید پلن فعلی' }))
-    expect(screen.getByRole('heading', { name: 'مدتِ اشتراکِ پلنِ «حرفه‌ای»' })).toBeInTheDocument()
-    expect(screen.getByText(/مدتِ تازه به مدتِ باقی‌مانده اضافه می‌شود/)).toBeInTheDocument()
-    const steps = screen.getByRole('navigation', { name: 'مراحلِ خرید' })
-    expect(within(steps).getByText('مدت اشتراک')).toHaveAttribute('aria-current', 'step')
-
-    await user.click(screen.getByRole('button', { name: /۳ ماهه/ }))
-    expect(
-      screen.getByText(/به پایانِ اشتراکِ فعلی \(۱۴۰۵\/۱۰\/۰۱\) اضافه می‌شود/),
-    ).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'تأیید و پرداخت' }))
-
-    await waitFor(() => expect(submitted).toHaveLength(1))
-    expect(submitted[0]).toMatchObject({
-      plan: 'res-pro',
-      months: '3',
-      confirm_change: '0',
-      purpose: '',
-    })
+    const current = await screen.findByRole('article', { name: 'پلنِ فعلی' })
+    expect(current).toHaveTextContent('پلنِ پایه')
+    expect(current).toHaveTextContent('۲۰')
+    expect(current).toHaveTextContent('روزِ باقی‌مانده')
+    expect(current).toHaveTextContent('تا ۱۴۰۵/۱۰/۰۱')
+    for (const name of ['تمدیدِ پلنِ فعلی', 'ویرایشِ تعدادِ واحدها', 'خریدِ پلنِ جدید']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('heading', { level: 1, name: 'تنظیمات اشتراک' })).toBeInTheDocument()
   })
 
-  it('تغییرِ پلن: هشدارِ روشن و تأییدِ صریح پیش از پرداخت؛ بی تأیید چیزی نمی‌رود', async () => {
+  it('بخشِ «ب»: تمدید ← کارت‌های مدت ← پرداخت؛ به درگاه فقط پلن و مدت، نه مبلغ', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: /پیشرفته/ }))
-    expect(screen.getByText(/این تغییرِ پلن است/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /۱ ماهه/ }))
+    await user.click(await screen.findByRole('button', { name: 'تمدیدِ پلنِ فعلی' }))
+    expect(screen.getByRole('heading', { name: 'تمدیدِ پلنِ فعلی' })).toBeInTheDocument()
+    // ۱۰ واحد × ۵۰٬۰۰۰ × ۱۲ = ۶٬۰۰۰٬۰۰۰ ← ۵۰٪
+    await user.click(screen.getByRole('button', { name: 'اشتراکِ ۱۲ ماهه: ۳,۰۰۰,۰۰۰ تومان' }))
+    await user.click(screen.getByRole('button', { name: 'پرداخت' }))
 
-    expect(screen.getByRole('heading', { name: 'تأییدِ تغییرِ پلن' })).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'پلنِ فعلیِ شما خاتمه پیدا می‌کند و مدتِ باقی‌مانده‌اش منتقل نمی‌شود',
+    expect(submitted).toHaveLength(1)
+    expect(submitted[0]).toMatchObject({ purpose: 'renewal', plan: 'basic', months: '12' })
+    expect(submitted[0]).not.toHaveProperty('amount')
+    expect(submitted[0]).not.toHaveProperty('confirm_change')
+
+    await user.click(screen.getByRole('button', { name: 'بازگشت' }))
+    expect(screen.getByRole('article', { name: 'پلنِ فعلی' })).toBeInTheDocument()
+  })
+
+  it('بخشِ «پ»: افزایش با توضیحِ دقیقِ محاسبه و پرداخت؛ فقط تعدادِ تازه به درگاه', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'ویرایشِ تعدادِ واحدها' }))
+    const input = screen.getByRole('textbox', { name: /تعدادِ تازه‌ی واحدها/ })
+    await user.clear(input)
+    await user.type(input, 'ده')
+    await user.click(screen.getByRole('button', { name: 'محاسبه‌ی مبلغ' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('تعداد واحد را با عدد بنویسید.')
+
+    await user.clear(input)
+    await user.type(input, '۲۰')
+    await user.click(screen.getByRole('button', { name: 'محاسبه‌ی مبلغ' }))
+
+    const note = await screen.findByRole('note')
+    expect(note).toHaveTextContent('تا امروز برای ۱۰ واحد پرداخت کرده‌اید')
+    expect(note).toHaveTextContent('۱۰ واحدِ افزوده')
+    expect(note).toHaveTextContent('۳۰ روزِ مانده')
+    expect(note).toHaveTextContent('مدتِ اشتراک عوض نمی‌شود')
+    expect(state.requested.map((r) => r.path)).toContain('/subscription/units/quote?units=20')
+
+    await user.click(screen.getByRole('button', { name: 'پرداخت' }))
+    expect(submitted).toEqual([expect.objectContaining({ purpose: 'units', units: '20' })])
+    expect(submitted[0]).not.toHaveProperty('amount')
+  })
+
+  it('بخشِ «پ»: کاهش بی پرداخت ثبت می‌شود و هشدارِ واحدهای ثبت‌شده‌ی اضافه را می‌دهد', async () => {
+    const user = userEvent.setup()
+    state.quote = {
+      ...state.quote,
+      target: 5,
+      direction: 'decrease',
+      amount: 0,
+      listAmount: 0,
+      needsPayment: false,
+      coverageEnds: null,
+      periods: [],
+    }
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'ویرایشِ تعدادِ واحدها' }))
+    const input = screen.getByRole('textbox', { name: /تعدادِ تازه‌ی واحدها/ })
+    await user.clear(input)
+    await user.type(input, '5')
+    await user.click(screen.getByRole('button', { name: 'محاسبه‌ی مبلغ' }))
+
+    const note = await screen.findByRole('note')
+    expect(note).toHaveTextContent('مبلغی هم بازگردانده نمی‌شود')
+    expect(note).toHaveTextContent('۸ واحد در داشبورد ثبت شده است')
+    expect(screen.queryByRole('button', { name: 'پرداخت' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'ثبتِ ۵ واحد' }))
+    await waitFor(() =>
+      expect(state.requested).toContainEqual({ path: '/subscription/units', body: { units: 5 } }),
     )
-    const pay = screen.getByRole('button', { name: 'تأیید و پرداخت' })
-    expect(pay).toBeDisabled()
-    await user.click(pay)
-    // و بی دکمه هم (Enter در فرم): خودِ ارسال تأیید را می‌خواهد، نه فقط دکمه‌ی خاموش
-    fireEvent.submit(pay.closest('form')!)
-    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(submitted).toHaveLength(0)
-
-    await user.click(screen.getByRole('checkbox', { name: /متوجه شدم/ }))
-    await user.click(pay)
-    await waitFor(() => expect(submitted).toHaveLength(1))
-    expect(submitted[0]).toMatchObject({ plan: 'res-adv', months: '1', confirm_change: '1' })
   })
 
-  it('«تاریخچه‌ی پرداخت‌ها» محتوای وسط را عوض می‌کند و صفحه‌بندی دارد', async () => {
+  it('بخشِ «ت»: دو کارتِ دیگر (نه پلنِ فعلی)، متنِ جایگزینی سرِ جایش، و تأییدِ تغییر به درگاه', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'خریدِ پلنِ جدید' }))
+    expect(screen.getByText(/پلنِ فعلی و مدتِ باقی‌مانده‌اش از بین می‌رود/)).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'پلنِ پایه' })).toBeNull()
+    expect(screen.getByRole('article', { name: 'پلنِ حرفه‌ای' })).toBeInTheDocument()
+
+    await user.click(
+      within(screen.getByRole('article', { name: 'پلنِ پیشرفته' })).getByRole('button', {
+        name: 'انتخابِ پلنِ پیشرفته',
+      }),
+    )
+    expect(screen.getByText(/پلنِ فعلی و مدتِ باقی‌مانده‌اش از بین می‌رود/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'اشتراکِ ۱ ماهه: ۱,۰۰۰,۰۰۰ تومان' }))
+    await user.click(screen.getByRole('button', { name: 'پرداخت' }))
+
+    expect(submitted[0]).toMatchObject({ plan: 'business', months: '1', confirm_change: '1' })
+    expect(submitted[0]).not.toHaveProperty('amount')
+  })
+
+  it('پیوندِ صفحه‌ی بلورینِ پلن (`?view=upgrade`) مستقیم به «خریدِ پلنِ جدید» می‌آید', async () => {
+    renderPage('/account?view=upgrade')
+
+    expect(await screen.findByRole('heading', { name: 'خریدِ پلنِ جدید' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'پلنِ حرفه‌ای' })).toBeInTheDocument()
+  })
+
+  it('مدیرِ فرعی فقط پلن و مانده را می‌بیند؛ دکمه‌ی خرید ندارد', async () => {
+    state.manage = { ...state.manage, canManage: false }
+    renderPage('/account?view=upgrade')
+
+    expect(await screen.findByRole('article', { name: 'پلنِ فعلی' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'خریدِ پلنِ جدید' })).toBeNull()
+    expect(screen.getByRole('note')).toHaveTextContent('فقط با مدیرِ اصلیِ مجتمع است')
+  })
+
+  it('«تاریخچه‌ی پرداخت‌ها» نوعِ خرید و تعدادِ واحد را دارد و صفحه‌بندی دارد', async () => {
     const user = userEvent.setup()
     state.history = {
       data: [
+        {
+          id: 'subscription-2',
+          planLabel: 'پایه',
+          tierLabel: 'پایه',
+          complexTypeLabel: 'مسکونی',
+          complexName: 'مجتمع مسکونی آفتاب',
+          kindLabel: 'افزایشِ تعدادِ واحد',
+          units: 20,
+          months: 0,
+          amountLabel: '۵۰۰,۰۰۰',
+          date: '۲۵ آذر ۱۴۰۵',
+          time: '14:35',
+          status: 'applied',
+          statusLabel: 'اعمال شد',
+          trackingCode: '1',
+        },
         {
           id: 'subscription-1',
           planLabel: 'حرفه‌ای',
@@ -217,13 +319,14 @@ describe('تنظیماتِ حسابِ مدیر', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'تاریخچه پرداخت‌ها' }),
     ).toBeInTheDocument()
-    expect(await screen.findByText('حرفه‌ای — ۳ ماهه')).toBeInTheDocument()
+    expect(await screen.findByText('افزایشِ تعدادِ واحد · پایه — ۲۰ واحد')).toBeInTheDocument()
+    expect(screen.getByText('حرفه‌ای — ۳ ماهه')).toBeInTheDocument()
     expect(screen.getByText(/۲۵ مهر ۱۴۰۵ ساعت 14:35/)).toBeInTheDocument()
-    expect(screen.getByText('۳,۵۰۰,۰۰۰ تومان')).toBeInTheDocument()
-    expect(screen.getByText('موفق')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'تمدید پلن فعلی' })).toBeNull()
+    expect(screen.getByText('اعمال شد')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /بعدی/ }))
-    await waitFor(() => expect(state.requested).toContain('/subscription/history?page=2'))
+    await waitFor(() =>
+      expect(state.requested.map((r) => r.path)).toContain('/subscription/history?page=2'),
+    )
   })
 })

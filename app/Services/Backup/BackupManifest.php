@@ -130,6 +130,8 @@ final class BackupManifest
         'service_request_comments',
         'settings',
         'subscriptions',
+        // یادآورِ تمدیدِ اشتراک (۱۶/۳) پس از اشتراک — مثلِ `contract_notices`: بی آن، بازگردانی یادآورِ امروز را دوباره می‌فرستاد
+        'subscription_reminders',
         // قصدِ خرید پیش از وجودِ مجتمع (مرحلهٔ ۹ · فاز ۴) — سابقه‌ی مالی
         'checkout_intents',
         'sms_campaigns',

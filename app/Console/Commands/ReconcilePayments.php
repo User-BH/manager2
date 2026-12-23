@@ -61,7 +61,8 @@ class ReconcilePayments extends Command
             ->whereNotNull('ref_id')->whereBetween('created_at', [$since, $before])->orderBy('id')->get();
         foreach ($renewals as $subscription) {
             $tally[$this->settle($driver, $subscription,
-                fn (string $tracking) => $renewal->complete($subscription, $tracking)->status === 'active',
+                // افزایشِ واحد (۱۶/۳) پس از پرداخت `applied` است، نه `active`
+                fn (string $tracking) => in_array($renewal->complete($subscription, $tracking)->status, ['active', 'applied'], true),
                 fn () => $renewal->fail($subscription, 'بازبینی: درگاه پرداختی ثبت نکرده است'))]++;
         }
 

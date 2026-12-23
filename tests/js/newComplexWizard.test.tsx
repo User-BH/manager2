@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewComplexWizard, infoSchema } from '@/features/registrant/NewComplexWizard'
-import { PLAN_FEATURES } from '@/features/registrant/planCopy'
+import { PLAN_FEATURES } from '@/shared/ui/plans/planCopy'
 
 /**
  * جادوی خریدِ مجتمعِ تازه (۱۶/۲؛ سندِ «اولیه»). قیمت از سرور می‌آید (`UnitPricingTest`)؛ این‌جا ترتیبِ پنج مرحله، دکمه‌ی

@@ -1,0 +1,257 @@
+<?php
+
+namespace App\Services\Subscription;
+
+use App\Enums\SubscriptionPlan;
+use App\Exceptions\DomainException;
+use App\Models\Complex;
+use App\Models\Plan;
+use App\Models\Subscription;
+use App\Models\User;
+use App\Support\Audit;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * «ویرایشِ تعدادِ واحدها» (مرحلهٔ ۱۶ · فاز ۳؛ سندِ مدیر، تنظیماتِ اشتراک «پ»؛ تصمیمِ ت-۲).
+ *
+ *   افزایش: فقط واحدهای افزوده × قیمتِ هر واحد × روزهای مانده ÷ ۳۰، با همان درصدِ تخفیفِ همان دوره — مدت عوض نمی‌شود.
+ *   کاهش:  بی پرداخت و بی بازپرداخت؛ ظرفیت فوراً با تعدادِ تازه سنجیده می‌شود.
+ *   هر دو: تمدیدِ بعدی با تعدادِ تازه حساب می‌شود (`UnitPricing::renewalUnits`).
+ *
+ * مبلغ برای **هر دوره‌ی پرداخت‌شده** جدا حساب می‌شود (دوره‌ی جاری و تمدیدهای صف‌شده‌ی پشتش)، چون هر دوره با تعداد و
+ * تخفیفِ خودش خریده شده: واحدی که در یک دوره پرداخت شده دوباره گرفته نمی‌شود (مثالِ سند: ۱۰ ← ۲۰ فقط ۱۰ واحد).
+ *
+ * 🔴 مقاوم در برابرِ دستکاری و هم‌زمانی (فایلِ اجرایی ۲۳۷): مبلغ فقط این‌جا و از داده‌ی سرور حساب می‌شود؛ ردیفِ
+ * `purchase_kind = units` تا تأییدِ مستقلِ درگاه `pending` است و اعمالش زیرِ قفلِ همان ردیف و دوره‌ها، یک بار. پوششِ
+ * پرداخت (`starts_at`..`ends_at` ِ همان ردیف) در لحظه‌ی شروع ثابت می‌شود: تمدیدی که بعد از آن خریده شود از این پرداخت
+ * واحدِ رایگان نمی‌گیرد، و ظرفیتِ مؤثر هرگز از پرداخت‌شده‌ی دوره‌ی جاری بیشتر نیست (`PlanGate::purchasedUnits`).
+ */
+final class UnitAdjustment
+{
+    public const KIND = 'units';
+
+    /** ماهِ تعرفه در محاسبه‌ی روزانه */
+    public const DAYS_PER_MONTH = 30;
+
+    public function __construct(
+        private readonly PlanGate $gate,
+        private readonly UnitPricing $pricing,
+    ) {}
+
+    /** تعدادِ واحدی که مدیر امروز دارد (پیش‌فرضِ فرم و مبنای مقایسه) */
+    public function currentUnits(Complex $complex): int
+    {
+        return $this->pricing->renewalUnits($complex);
+    }
+
+    /**
+     * پیش‌نمایشِ دقیقِ تغییر — همان که فرم نشان می‌دهد و همان که هنگامِ پرداخت از نو حساب می‌شود.
+     *
+     * @return array{current: int, target: int, registered: int, direction: string, amount: int, listAmount: int,
+     *     discountPercent: int, coverageEnds: Carbon|null, periods: list<array{id: int, paidUnits: int, addedUnits: int,
+     *     days: int, unitPrice: int, discountPercent: int, listAmount: int, amount: int, endsAt: Carbon}>}
+     */
+    public function quote(Complex $complex, int $target): array
+    {
+        if ($target < 1 || $target > UnitPricing::MAX_UNITS) {
+            throw DomainException::invalid('تعدادِ واحد باید بینِ ۱ و '.UnitPricing::MAX_UNITS.' باشد.', 'subscription.invalid_units');
+        }
+
+        $current = $this->currentUnits($complex);
+        if ($target === $current) {
+            throw DomainException::invalid('تعدادِ تازه با تعدادِ فعلیِ واحدها یکی است.', 'subscription.units_unchanged');
+        }
+
+        $periods = [];
+        if ($target > $current) {
+            foreach ($this->running($complex) as $period) {
+                $periods[] = $this->periodCharge($complex, $period, $target);
+            }
+            $periods = array_values(array_filter($periods, fn (array $p) => $p['addedUnits'] > 0 && $p['days'] > 0));
+        }
+
+        $first = $this->gate->activeSubscription($complex);
+        $coverage = collect($periods)->max('endsAt');
+
+        return [
+            'current' => $current,
+            'target' => $target,
+            'registered' => $this->gate->unitCount($complex),
+            'direction' => $target > $current ? 'increase' : 'decrease',
+            'amount' => array_sum(array_column($periods, 'amount')),
+            'listAmount' => array_sum(array_column($periods, 'listAmount')),
+            'discountPercent' => $periods[0]['discountPercent'] ?? $this->discountOf($first),
+            'coverageEnds' => $coverage !== null ? Carbon::parse($coverage) : null,
+            'periods' => $periods,
+        ];
+    }
+
+    /**
+     * تغییرِ بی‌پرداخت — کاهش، یا افزایشی که چیزی برای پرداخت ندارد (واحدها پیش‌تر در همین دوره پرداخت شده‌اند، یا
+     * دوره‌ی فعالی نیست و تعدادِ تازه فقط مبنای خریدِ بعدی است). زیرِ قفلِ مجتمع از نو حساب می‌شود: درخواستی که در فاصله‌ی
+     * پیش‌نمایش تا تأیید پولی شده باشد این‌جا رد می‌شود.
+     */
+    public function applyWithoutPayment(Complex $complex, User $actor, int $target): Complex
+    {
+        return DB::transaction(function () use ($complex, $actor, $target): Complex {
+            $locked = Complex::query()->lockForUpdate()->findOrFail($complex->id);
+            $quote = $this->quote($locked, $target);
+
+            if ($quote['amount'] > 0) {
+                throw DomainException::invalid('افزایشِ واحد پرداخت لازم دارد؛ از دکمه‌ی پرداخت استفاده کنید.', 'subscription.units_payment_required');
+            }
+
+            $locked->forceFill(['units_purchased' => $target])->save();
+
+            Audit::log('subscription.units_changed', $quote['direction'] === 'decrease'
+                ? 'کاهشِ تعدادِ واحدهای اشتراک (بی بازپرداخت)'
+                : 'افزایشِ تعدادِ واحدهای اشتراک (پیش‌تر پرداخت‌شده)', $locked, [
+                    'from' => $quote['current'],
+                    'to' => $target,
+                    'by' => $actor->id,
+                ], $locked->id);
+
+            return $locked;
+        }, attempts: 3);
+    }
+
+    /** ردیفِ در انتظارِ درگاه برای افزایشِ پولی؛ مبلغ از همین سرویس، هرگز از درخواست */
+    public function begin(Complex $complex, User $buyer, int $target): Subscription
+    {
+        $quote = $this->quote($complex, $target);
+
+        if ($quote['amount'] <= 0) {
+            throw DomainException::invalid('این تغییر پرداختی ندارد و بی درگاه ثبت می‌شود.', 'subscription.units_no_payment');
+        }
+
+        $active = $this->gate->activeSubscription($complex);
+
+        return Subscription::query()->forceCreate([
+            'complex_id' => $complex->id,
+            'user_id' => $buyer->id,
+            'plan' => SubscriptionPlan::Pro->value,
+            'plan_id' => $active?->plan_id,
+            'status' => 'pending',
+            'method' => 'online',
+            'purchase_kind' => self::KIND,
+            'amount' => $quote['amount'],
+            'months' => 0,
+            'units' => $target,
+            'list_amount' => $quote['listAmount'],
+            'discount_percent' => $quote['discountPercent'],
+            // پوششِ این پرداخت — همان دوره‌هایی که مبلغشان حساب شد، نه دوره‌ای که بعداً خریده شود
+            'starts_at' => now(),
+            'ends_at' => $quote['coverageEnds'],
+        ]);
+    }
+
+    /**
+     * درگاه تأیید کرد — درونِ قفل و تراکنشِ `SubscriptionRenewal::complete` (ردیف `pending` و کدِ رهگیری سنجیده شده).
+     * دوره‌هایی که پوشش داده شدند تعدادِ تازه را می‌گیرند و ظرفیتِ مجتمع همان می‌شود.
+     */
+    public function applyPaid(Subscription $row, string $tracking): Subscription
+    {
+        $target = (int) $row->units;
+
+        $covered = Subscription::query()->where('complex_id', $row->complex_id)
+            ->where('status', 'active')
+            ->where('ends_at', '>', now())
+            ->when($row->ends_at !== null, fn ($q) => $q->where('starts_at', '<', $row->ends_at))
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($covered as $period) {
+            if ((int) $period->units < $target) {
+                $period->forceFill(['units' => $target])->save();
+            }
+        }
+
+        Complex::query()->whereKey($row->complex_id)->lockForUpdate()->first()
+            ?->forceFill(['units_purchased' => $target])->save();
+
+        $row->update([
+            'status' => 'applied',
+            'tracking_code' => $tracking,
+            'paid_at' => now(),
+        ]);
+
+        Audit::log('subscription.units_increased', 'افزایشِ تعدادِ واحدهای اشتراک با پرداختِ آنلاین', $row, [
+            'units' => $target,
+            'amount' => (int) $row->amount,
+            'tracking_code' => $tracking,
+            'periods' => $covered->pluck('id')->all(),
+        ], $row->complex_id);
+
+        return $row;
+    }
+
+    /** @return Collection<int, Subscription> دوره‌ی جاری و تمدیدهای صف‌شده، به ترتیب */
+    private function running(Complex $complex): Collection
+    {
+        return Subscription::query()->where('complex_id', $complex->id)
+            ->where('status', 'active')
+            ->where('ends_at', '>', now())
+            ->with('planRef')
+            ->orderBy('starts_at')
+            ->get();
+    }
+
+    /**
+     * @return array{id: int, paidUnits: int, addedUnits: int, days: int, unitPrice: int, discountPercent: int,
+     *     listAmount: int, amount: int, endsAt: Carbon}
+     */
+    private function periodCharge(Complex $complex, Subscription $period, int $target): array
+    {
+        $paid = (int) ($period->units ?? $complex->units_purchased ?? 0);
+        $added = max(0, $target - $paid);
+        $starts = $period->starts_at !== null ? Carbon::parse($period->starts_at) : null;
+        $from = $starts !== null && $starts->isFuture() ? $starts : now();
+        $ends = Carbon::parse($period->ends_at);
+        // روزِ ناقص یک روز است: کمتر از یک روز هم مدتی است که واحدِ افزوده استفاده می‌شود
+        $days = $ends->gt($from) ? (int) ceil($from->diffInSeconds($ends) / 86400) : 0;
+        $unitPrice = $this->unitPriceOf($complex, $period);
+        $discount = $this->discountOf($period);
+        $base = $unitPrice * $added * $days;
+
+        return [
+            'id' => $period->id,
+            'paidUnits' => $paid,
+            'addedUnits' => $added,
+            'days' => $days,
+            'unitPrice' => $unitPrice,
+            'discountPercent' => $discount,
+            'listAmount' => intdiv($base, self::DAYS_PER_MONTH),
+            'amount' => intdiv($base * (100 - $discount), self::DAYS_PER_MONTH * 100),
+            'endsAt' => $ends,
+        ];
+    }
+
+    /** قیمتِ امروزِ هر واحد برای سطحِ همان دوره — افزایش خریدِ تازه است (فایلِ اجرایی ۲۶۰: قیمتِ تازه فقط برای خریدِ تازه) */
+    private function unitPriceOf(Complex $complex, Subscription $period): int
+    {
+        $plan = $period->planRef;
+        if ($plan instanceof Plan && (int) $plan->unit_price > 0) {
+            return (int) $plan->unit_price;
+        }
+
+        $tier = $plan?->tier;
+        $price = $tier !== null ? $this->pricing->plans($complex->type)->first(fn (Plan $p) => $p->tier === $tier)?->unit_price : null;
+
+        if ((int) $price <= 0) {
+            throw DomainException::invalid('پلنِ فعلیِ این مجتمع تعرفه‌ی واحدمحور ندارد؛ ابتدا پلن را تمدید یا عوض کنید.', 'subscription.invalid_plan');
+        }
+
+        return (int) $price;
+    }
+
+    private function discountOf(?Subscription $period): int
+    {
+        if ($period === null) {
+            return 0;
+        }
+
+        return (int) ($period->discount_percent ?? UnitPricing::DISCOUNTS[(int) $period->months] ?? 0);
+    }
+}

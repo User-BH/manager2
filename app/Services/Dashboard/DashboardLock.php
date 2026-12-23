@@ -7,6 +7,7 @@ use App\Models\Complex;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Completion\CompletionPolicy;
+use App\Services\Subscription\PlanGate;
 use Illuminate\Http\Request;
 
 /**
@@ -84,7 +85,9 @@ final class DashboardLock
             return null;
         }
 
-        if ($this->expired($complex)) {
+        $latest = $this->latestPeriod($complex);
+
+        if ($this->expired($latest)) {
             return $manager
                 ? $this->lock(self::EXPIRED, 'اشتراکِ مجتمع به پایان رسیده',
                     'امکاناتِ داشبورد تا تمدید در دسترس نیست؛ همه‌ی اطلاعات و تاریخچه سرِ جایش است.',
@@ -107,7 +110,8 @@ final class DashboardLock
                     [...self::MANAGER_OVERVIEW_ITEMS, 'support'], self::MANAGER_OVERVIEW_ROUTES, ['missing' => $missing]);
             }
 
-            $issues = $this->capacity->issues($complex);
+            // ظرفیتِ مؤثر با تعدادِ پرداخت‌شده‌ی همین دوره (۱۶/۳) — از همان یک کوئریِ دوره، بی کوئریِ تازه
+            $issues = $this->capacity->issues($complex, PlanGate::effectiveUnits($complex->units_purchased, $latest?->units), known: true);
             if ($issues !== []) {
                 return $this->lock(self::CAPACITY, 'ناسازگاری در ظرفیتِ مجتمع',
                     'تا رفعِ ناسازگاری، بخش‌های مالی، مدیریت و عمومی بسته‌اند. '.$issues[0]['message'],
@@ -144,15 +148,21 @@ final class DashboardLock
      * اشتراکی داشته و تمام شده، و دوره‌ی فعالی ندارد. مجتمعی که هرگز نخریده «منقضی» نیست (پلنِ پایه، ۱۶/۱) — ولی
      * مجتمعِ تازه بی خرید ساخته نمی‌شود (فاز ۲).
      */
-    private function expired(Complex $complex): bool
+    /**
+     * یک کوئری برای هر درخواست: دوره‌ای که دیرتر از همه تمام می‌شود و شروع شده — همان معیارِ
+     * `PlanGate::activeSubscription`. هم انقضا از آن است و هم تعدادِ پرداخت‌شده‌ی دوره برای ظرفیت.
+     */
+    private function latestPeriod(Complex $complex): ?Subscription
     {
-        // یک کوئری برای هر درخواست: دوره‌ای که دیرتر از همه تمام می‌شود و شروع شده — همان معیارِ `PlanGate::activeSubscription`
-        $latest = Subscription::query()->where('complex_id', $complex->id)
+        return Subscription::query()->where('complex_id', $complex->id)
             ->whereIn('status', ['active', 'expired'])
             ->where('starts_at', '<=', now())
             ->orderByDesc('ends_at')
-            ->first(['status', 'ends_at']);
+            ->first(['status', 'ends_at', 'units']);
+    }
 
+    private function expired(?Subscription $latest): bool
+    {
         return $latest !== null && ! ($latest->status === 'active' && $latest->ends_at !== null && now()->lt($latest->ends_at));
     }
 

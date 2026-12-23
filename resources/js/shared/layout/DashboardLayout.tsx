@@ -8,7 +8,7 @@ import { reportError } from '@/shared/lib/observability'
 import { InlineSpinner } from '@/shared/ui/PageState'
 import { registerPresenceBeacon } from '@/shared/lib/presenceBeacon'
 import type { NavSection } from '@/shared/types'
-import { DashboardLockGate } from './DashboardGuards'
+import { DashboardLockGate, PlanLockGate } from './DashboardGuards'
 
 interface DashboardLayoutProps {
   /** منوی سایدبار؛ بی آن، منوی نقش (`navigation.ts`) */
@@ -81,7 +81,9 @@ export function DashboardLayout({
           <ErrorBoundary resetKey={pathname} onError={reportError}>
             <Suspense fallback={<InlineSpinner />}>
               <DashboardLockGate>
-                <Outlet />
+                <PlanLockGate>
+                  <Outlet />
+                </PlanLockGate>
               </DashboardLockGate>
             </Suspense>
           </ErrorBoundary>

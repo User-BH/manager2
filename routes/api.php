@@ -516,6 +516,11 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
     // ۱۶/۲: کارت‌های پلن و مدتِ جادوی خرید برای یک نوع و تعدادِ واحد — مبلغ فقط از سرور (`UnitPricing`)
     Route::get('subscription/quotes', [SubscriptionController::class, 'quotes'])->middleware('throttle:60,1')->name('subscription.quotes');
+    // ۱۶/۳: «تنظیماتِ اشتراک» ِ مدیر — چهار بخش؛ ویرایشِ تعدادِ واحد: پیش‌نمایش و تغییرِ بی‌پرداخت (افزایشِ پولی از درگاه)
+    Route::get('subscription/manage', [SubscriptionController::class, 'manage'])->name('subscription.manage');
+    Route::get('subscription/units/quote', [SubscriptionController::class, 'unitsQuote'])->middleware('throttle:60,1')->name('subscription.units.quote');
+    Route::post('subscription/units', [SubscriptionController::class, 'updateUnits'])
+        ->middleware(['manager:primary', 'throttle:20,1'])->name('subscription.units.update');
     // «تاریخچه‌ی پرداخت‌ها» ِ تنظیماتِ حساب (۱۳/۶، بندهای ۲۶ تا ۲۸) — مدیرِ مجتمعِ فعال یا حسابِ اولیه
     Route::get('subscription/history', [SubscriptionController::class, 'history'])->name('subscription.history');
 

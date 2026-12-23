@@ -411,13 +411,14 @@ test.describe('سفرِ مدیریت', () => {
 
     await page.goto('/account')
 
-    // جادوگرِ ۱۳/۶: مدیر نوع را انتخاب نمی‌کند — پلن ← مدت ← تأیید ← پرداخت
-    await page.getByRole('button', { name: /^پایه/ }).first().click()
-    await page.getByRole('button', { name: /^۱ ماهه/ }).click()
-    // اگر مجتمع پلنِ دیگری دارد، این تغییرِ پلن است و تأییدِ صریح می‌خواهد (بندِ ۲۲)
-    const accept = page.getByRole('checkbox', { name: /متوجه شدم/ })
-    if (await accept.isVisible()) await accept.check()
-    const pay = page.getByRole('button', { name: 'تأیید و پرداخت' })
+    // ۱۶/۳: «تنظیماتِ اشتراک» — «خریدِ پلنِ جدید» ← کارتِ پلن ← مدت ← پرداخت (تأییدِ تغییر را صفحه خودش می‌فرستد)
+    await page.getByRole('button', { name: 'خریدِ پلنِ جدید' }).click()
+    await page
+      .getByRole('button', { name: /^انتخابِ پلنِ/ })
+      .first()
+      .click()
+    await page.getByRole('button', { name: /^اشتراکِ ۱ ماهه/ }).click()
+    const pay = page.getByRole('button', { name: 'پرداخت', exact: true })
     await expect(
       pay,
       'دکمه‌ی پرداختِ آنلاین نیست؛ SUBSCRIPTION_GATEWAY=sandbox و PAYMENT_SANDBOX_ENABLED=true لازم است.',
@@ -427,6 +428,27 @@ test.describe('سفرِ مدیریت', () => {
     // فرمِ واقعیِ مرورگر → درگاهِ آزمایشی → بازگشت
     await page.waitForURL(/\/account\?checkout=/, { timeout: 20_000 })
     expect(new URL(page.url()).searchParams.get('checkout')).toBe('success')
+
+    // ویرایشِ تعدادِ واحد: یک واحد بیشتر ← توضیحِ دقیق ← پرداخت ← داشبورد با تعدادِ تازه
+    await page.goto('/account')
+    await page.getByRole('button', { name: 'ویرایشِ تعدادِ واحدها' }).click()
+    const units = page.getByRole('textbox', { name: /تعدادِ تازه‌ی واحدها/ })
+    const before = Number(await units.inputValue())
+    await units.fill(String(before + 1))
+    await page.getByRole('button', { name: 'محاسبه‌ی مبلغ' }).click()
+    // پوسته‌ی داشبورد هم یادداشتِ «مجتمعِ فعال» دارد — توضیحِ محاسبه درونِ همین بخش است
+    const settings = page.getByRole('region', { name: 'تنظیمات اشتراک' })
+    await expect(settings.getByRole('note')).toContainText('فقط واحدهای افزوده')
+    await page.getByRole('button', { name: 'پرداخت', exact: true }).click()
+    await page.waitForURL(/\/account\?checkout=/, { timeout: 20_000 })
+    expect(new URL(page.url()).searchParams.get('kind')).toBe('units')
+    // پیامِ موفقیت تا بسته نشود بقیه‌ی صفحه را از درختِ دسترسی پنهان می‌کند
+    const done = page.getByRole('dialog', { name: 'تعدادِ واحدهای اشتراک به‌روز شد.' })
+    await expect(done).toBeVisible()
+    await done.getByRole('button', { name: 'باشه' }).click()
+    await expect(page.getByRole('article', { name: 'پلنِ فعلی', exact: true })).toContainText(
+      `برای ${(before + 1).toLocaleString('fa-IR', { useGrouping: false })} واحد`,
+    )
   })
 
   test('خروج از منوی کاربر، و بسته‌شدنِ نشستِ سرور', async ({ page }, testInfo) => {

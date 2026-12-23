@@ -131,6 +131,7 @@ class SubscriptionActivationTest extends TestCase
             'DELETE system/plans/{plan}',
             'PATCH system/plans/{plan}/toggle',
             'POST subscription/receipt',                              // ۴۱۰
+            'POST subscription/units',                                // ۱۶/۳: فقط تغییرِ بی‌پرداختِ تعداد؛ فعال‌سازی و افزایشِ پولی نه
             'POST subscription/{subscription}/cancel',                // لغوِ اشتراکِ خودِ مجتمع، نه فعال‌سازی
             'POST system/plans',
             'POST system/plans/grant',                                // اهدا: ردیفِ تازه‌ی manual

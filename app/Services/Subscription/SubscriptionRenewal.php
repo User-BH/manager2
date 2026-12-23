@@ -2,7 +2,6 @@
 
 namespace App\Services\Subscription;
 
-use App\Enums\ComplexType;
 use App\Enums\SubscriptionPlan;
 use App\Exceptions\DomainException;
 use App\Models\Complex;
@@ -37,43 +36,39 @@ class SubscriptionRenewal
     /** پلنِ دیگر: پلنِ قبلی در لحظه‌ی تأییدِ پرداخت خاتمه می‌یابد، باقی‌مانده منتقل نمی‌شود (بندِ ۲۲) */
     public const CHANGE = 'change';
 
-    public function __construct(private readonly PlanGate $gate) {}
+    public function __construct(
+        private readonly PlanGate $gate,
+        private readonly UnitPricing $pricing,
+        private readonly UnitAdjustment $units,
+    ) {}
 
     /**
-     * پلن، مدت و مبلغ — فقط از کارت‌های همین نوع مجتمع (`Plan::catalogFor`) و جدولِ قیمت‌ها، در همین لحظه (بندهای ۷، ۸ و
-     * ۲۵). مبلغ هرگز از درخواست نیست.
+     * پلن، مدت و مبلغ — از تعرفه‌ی واحدمحور (۱۶/۳؛ `UnitPricing`)، در همین لحظه. مبلغ هرگز از درخواست نیست.
      *
-     * 🔴 از ۱۳/۶ پلن‌های قدیمیِ درون‌کد (`SubscriptionPlan::Pro`، `ProYearly`) خریدنی نیستند: قیمتشان در کد بود و از
-     * قیمت‌گذاریِ سوپر ادمین و تعرفه‌ی نوعِ مجتمع می‌گذشت (بندِ ۷: «نباید قیمتی در کد hard-code شده باشد»). اشتراک‌های
-     * قدیمیِ آن‌ها خوانده می‌شوند، ولی خرید و تمدید فقط از جدولِ پلن‌هاست.
+     *   مبلغ = قیمتِ هر واحدِ همین پلن × تعدادِ واحدِ مجتمع (`renewalUnits`: همان تعدادِ ویرایش‌شده) × ماه − تخفیفِ مدت
      *
-     * ⚠️ `$months` ِ خالی فقط برای تبِ بازِ نسخه‌ی پیشین (Expand ِ `API_COMPATIBILITY.md`): همان مدتی که آن صفحه نشان
-     * می‌داد (`plans.months`)، با قیمتِ امروزِ جدول.
+     * پلن فقط از سه پلنِ خریدنیِ همین نوعِ مجتمع؛ پلنِ قدیمیِ بی قیمتِ واحد خریدنی نیست. `$months` ِ خالی فقط برای تبِ
+     * بازِ نسخه‌ی پیشین: یک ماه.
      *
-     * @return array{plan: Plan, amount: int, months: int}
+     * @return array{plan: Plan, amount: int, months: int, quote: PriceQuote}
      */
-    public function resolvePlan(string $slug, ?int $months, ComplexType $type): array
+    public function resolvePlan(string $slug, ?int $months, Complex $complex): array
     {
-        $plan = Plan::catalogFor($type)->firstWhere('slug', $slug);
+        $plan = $this->pricing->plans($complex->type)->firstWhere('slug', $slug);
 
         if (! $plan) {
             // قاعده‌ی کسب‌وکار است، نه نبودِ دسترسی
             throw DomainException::invalid('پکیجِ انتخاب‌شده معتبر نیست.', 'subscription.invalid_plan');
         }
 
-        $months ??= (int) $plan->months;
-        $amount = $plan->priceFor($months);
+        $quote = $this->pricing->quote($plan, $this->pricing->renewalUnits($complex), $months ?? 1);
 
-        if ($amount === null) {
-            throw DomainException::invalid('این مدت برای این پلن قیمت ندارد و فعلاً خریدنی نیست.', 'subscription.invalid_duration');
-        }
-
-        return ['plan' => $plan, 'amount' => $amount, 'months' => $months];
+        return ['plan' => $plan, 'amount' => $quote->amount, 'months' => $quote->months, 'quote' => $quote];
     }
 
     /**
-     * تمدید یا تغییر؟ از اشتراکِ جاریِ مجتمع، در سرور. «همان پلن» یعنی همان ردیفِ پلن (`plan_id`) — مدتِ دیگرِ همان پلن
-     * هم تمدید است. بی اشتراکِ جاری: `null` (خریدِ تازه، از امروز).
+     * تمدید یا تغییر؟ از اشتراکِ جاریِ مجتمع، در سرور. «همان پلن» یعنی همان سطح (۱۶/۳: هر نوع سه پلن دارد، یکی برای هر
+     * سطح) — مدتِ دیگرِ همان سطح هم تمدید است. بی اشتراکِ جاری: `null` (خریدِ تازه، از امروز).
      */
     public function kindFor(Complex $complex, Plan $plan): ?string
     {
@@ -83,7 +78,13 @@ class SubscriptionRenewal
             return null;
         }
 
-        return $current->plan_id === $plan->id ? self::RENEWAL : self::CHANGE;
+        if ($current->plan_id === $plan->id) {
+            return self::RENEWAL;
+        }
+
+        $tier = $current->planRef?->tier;
+
+        return $tier !== null && $tier === $plan->tier ? self::RENEWAL : self::CHANGE;
     }
 
     /**
@@ -94,7 +95,7 @@ class SubscriptionRenewal
      */
     public function begin(Complex $complex, User $buyer, string $slug, ?int $months = null, bool $confirmChange = false): Subscription
     {
-        $resolved = $this->resolvePlan($slug, $months, $complex->type);
+        $resolved = $this->resolvePlan($slug, $months, $complex);
         $kind = $this->kindFor($complex, $resolved['plan']);
 
         if ($kind === self::CHANGE && ! $confirmChange) {
@@ -104,7 +105,7 @@ class SubscriptionRenewal
             );
         }
 
-        return Subscription::create([
+        return Subscription::query()->forceCreate([
             'complex_id' => $complex->id,
             'user_id' => $buyer->id,
             // ستونِ enum سایه می‌گیرد تا cast نشکند؛ منبعِ واقعی plan_id است
@@ -115,6 +116,10 @@ class SubscriptionRenewal
             'purchase_kind' => $kind ?? self::RENEWAL,
             'amount' => $resolved['amount'],
             'months' => $resolved['months'],
+            // شرایطِ همین خرید (۱۶/۱): تغییرِ بعدیِ قیمت یا تعداد این ردیف را عوض نمی‌کند
+            'units' => $resolved['quote']->units,
+            'list_amount' => $resolved['quote']->listAmount,
+            'discount_percent' => $resolved['quote']->discountPercent,
         ]);
     }
 
@@ -137,6 +142,11 @@ class SubscriptionRenewal
                 $fresh->update(['status' => 'failed', 'review_note' => 'کدِ رهگیری پیش‌تر مصرف شده است']);
 
                 return $fresh;
+            }
+
+            // افزایشِ واحد (۱۶/۳) دوره نمی‌سازد: تعدادِ دوره‌های پوشش‌داده و ظرفیتِ مجتمع را بالا می‌برد
+            if ($fresh->purchase_kind === UnitAdjustment::KIND) {
+                return $this->units->applyPaid($fresh, $tracking);
             }
 
             $running = Subscription::where('complex_id', $fresh->complex_id)

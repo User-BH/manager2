@@ -89,6 +89,9 @@ export interface PaymentHistoryRow {
   tierLabel: string | null
   complexTypeLabel: string
   complexName: string | null
+  /** ۱۶/۳: خریدِ اولیه، تمدید، تغییرِ پلن یا افزایشِ واحد (پاسخِ پیش از ۱۶/۳ ندارد) */
+  kindLabel?: string
+  units?: number | null
   months: number
   amountLabel: string
   date: string

@@ -1,0 +1,734 @@
+import { useRef, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  ArrowLeft,
+  CalendarClock,
+  Crown,
+  Hourglass,
+  Layers,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react'
+import { z } from 'zod'
+import { api } from '@/shared/lib/api'
+import { ApiError } from '@/shared/lib/apiError'
+import { alertError, toastSuccess } from '@/shared/lib/alert'
+import { formatMoney, formatNumber, toEnglishDigits } from '@/shared/lib/format'
+import { queryKeys } from '@/shared/lib/queryKeys'
+import { useAuthStore } from '@/shared/stores/authStore'
+import { ErrorState } from '@/shared/ui/PageState'
+import { CardListSkeleton } from '@/shared/ui/Skeleton'
+import {
+  DurationGrid,
+  PlanCardGrid,
+  csrfToken,
+  monthsLabel,
+  type PlanQuotes,
+  type Quote,
+} from '@/shared/ui/plans/PlanCards'
+import type { ComplexTypeKey } from '@/shared/ui/plans/planCopy'
+
+/**
+ * «تنظیماتِ اشتراک» ِ مدیر (مرحلهٔ ۱۶ · فاز ۳؛ سندِ مدیر، بندِ ۲): چهار بخش.
+ *
+ *   الف) پلنِ فعلی و مدتِ باقی‌مانده؛
+ *   ب) تمدیدِ پلنِ فعلی ← کارت‌های مدت (همان کارت‌های داشبوردِ اولیه) ← پرداخت؛ مدت به پایانِ فعلی افزوده می‌شود؛
+ *   پ) ویرایشِ تعدادِ واحدها ← عدد ← مبلغِ دقیقِ واحدهای افزوده برای روزهای مانده ← پرداخت (کاهش: بی پرداخت)؛
+ *   ت) خریدِ پلنِ جدید ← دو کارتِ دیگر (پلنِ فعلی نه) ← مدت ← پرداخت؛ پلنِ فعلی و مانده‌اش جایگزین می‌شوند.
+ *
+ * با هر دکمه محتوای وسطِ صفحه عوض می‌شود و «بازگشت» به بخش‌ها برمی‌گرداند. هیچ مبلغی این‌جا حساب نمی‌شود: همه از
+ * `/subscription/manage` و `/subscription/units/quote`، و هنگامِ پرداخت سرور از نو حساب می‌کند.
+ */
+
+export type SettingsView = 'home' | 'renew' | 'units' | 'upgrade'
+
+export interface ManageResponse {
+  complexName: string
+  complexType: ComplexTypeKey
+  complexTypeLabel: string
+  canManage: boolean
+  checkoutEnabled: boolean
+  checkoutAction: string
+  pending: boolean
+  current: {
+    planSlug: string | null
+    tier: string | null
+    tierLabel: string
+    active: boolean
+    startsAt: string | null
+    endsAt: string | null
+    paidUntil: string | null
+    daysLeft: number
+    paidUnits: number | null
+  } | null
+  units: { current: number; registered: number; max: number }
+  renewal: (PlanQuotes & { units: number }) | null
+  upgrade: { units: number; plans: PlanQuotes[] }
+}
+
+export interface UnitsQuote {
+  current: number
+  target: number
+  registered: number
+  direction: 'increase' | 'decrease'
+  amount: number
+  listAmount: number
+  discountPercent: number
+  needsPayment: boolean
+  coverageEnds: string | null
+  periods: {
+    paidUnits: number
+    addedUnits: number
+    days: number
+    unitPrice: number
+    discountPercent: number
+    listAmount: number
+    amount: number
+    endsAt: string
+  }[]
+}
+
+export function unitsSchema(max: number) {
+  return z.object({
+    units: z
+      .string()
+      .transform((value) => toEnglishDigits(value).trim())
+      .refine((value) => /^\d+$/.test(value), 'تعداد واحد را با عدد بنویسید.')
+      .transform(Number)
+      .refine(
+        (value) => value >= 1 && value <= max,
+        `تعداد واحد بین ۱ و ${formatNumber(max)} است.`,
+      ),
+  })
+}
+
+interface Props {
+  initialView?: SettingsView
+}
+
+export function SubscriptionSettings({ initialView = 'home' }: Props) {
+  const [view, setView] = useState<SettingsView>(initialView)
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: queryKeys.subscription.manage(),
+    queryFn: ({ signal }) => api<ManageResponse>('/subscription/manage', { signal }),
+  })
+
+  if (isLoading) return <CardListSkeleton items={3} />
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
+  if (!data) return null
+
+  const home = () => {
+    setView('home')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  // کاربری که نمی‌خرد (مدیرِ فرعی) فقط بخشِ «الف» را می‌بیند
+  const active = data.canManage ? view : 'home'
+
+  return (
+    <section aria-label="تنظیمات اشتراک" className="flex flex-col gap-5" data-money-flow>
+      {active === 'home' && (
+        <>
+          <CurrentPlan data={data} />
+          {data.pending && (
+            <p
+              role="status"
+              className="rounded-xl border px-4 py-3 text-body leading-7"
+              style={{
+                borderColor: 'var(--color-warning)',
+                backgroundColor: 'color-mix(in srgb, var(--color-warning) 10%, transparent)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              یک پرداختِ اشتراک برای این مجتمع در جریان است. اگر از درگاه برگشته‌اید و نتیجه را
+              ندیده‌اید، تا روشن شدنِ وضعیت دوباره پرداخت نکنید.
+            </p>
+          )}
+          {data.canManage ? (
+            <div className="grid gap-4 lg:grid-cols-3">
+              <ActionCard
+                icon={RefreshCw}
+                title="تمدیدِ پلنِ فعلی"
+                text={
+                  data.renewal
+                    ? `پلنِ ${data.renewal.name} را برای ${formatNumber(data.renewal.units)} واحد تمدید کنید. مدتِ تازه به پایانِ اشتراکِ فعلی اضافه می‌شود و از روزهای پرداخت‌شده چیزی کم نمی‌شود.`
+                    : 'پلنِ فعلیِ این مجتمع دیگر عرضه نمی‌شود؛ از «خریدِ پلنِ جدید» یکی از پلن‌های امروز را انتخاب کنید.'
+                }
+                action="تمدیدِ پلنِ فعلی"
+                disabled={data.renewal === null}
+                onClick={() => setView('renew')}
+              />
+              <ActionCard
+                icon={Layers}
+                title="ویرایشِ تعدادِ واحدها"
+                text={`اشتراک امروز برای ${formatNumber(data.units.current)} واحد است. با افزایش فقط واحدهای افزوده برای روزهای باقی‌مانده پرداخت می‌شود؛ کاهش هزینه‌ای ندارد.`}
+                action="ویرایشِ تعدادِ واحدها"
+                onClick={() => setView('units')}
+              />
+              <ActionCard
+                icon={Sparkles}
+                title="خریدِ پلنِ جدید"
+                text="پلنِ دیگری با امکاناتِ متفاوت بخرید. با خریدِ پلنِ جدید، پلنِ فعلی و مدتِ باقی‌مانده‌اش جایگزین می‌شوند؛ داده‌های مجتمع هرگز پاک نمی‌شوند."
+                action="خریدِ پلنِ جدید"
+                onClick={() => setView('upgrade')}
+              />
+            </div>
+          ) : (
+            <p
+              role="note"
+              className="text-body leading-7"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              تمدید، ویرایشِ تعدادِ واحد و خریدِ پلن فقط با مدیرِ اصلیِ مجتمع است.
+            </p>
+          )}
+        </>
+      )}
+
+      {active === 'renew' && data.renewal && (
+        <Panel
+          title="تمدیدِ پلنِ فعلی"
+          text={`پلنِ ${data.renewal.name} برای ${formatNumber(data.renewal.units)} واحد. مدتِ دلخواه را انتخاب کنید: هر چه بلندتر، تخفیف بیشتر. ${data.current?.active ? `پس از پرداخت، این مدت به پایانِ اشتراکِ فعلی (${data.current.paidUntil}) اضافه می‌شود.` : 'اشتراکِ قبلی تمام شده است؛ مدتِ تازه از لحظه‌ی پرداخت شروع می‌شود.'}`}
+          onBack={home}
+        >
+          <DurationCheckout
+            data={data}
+            plan={data.renewal}
+            units={data.renewal.units}
+            summary="تمدیدِ پلنِ فعلی"
+          />
+        </Panel>
+      )}
+
+      {active === 'units' && (
+        <Panel
+          title="ویرایشِ تعدادِ واحدها"
+          text="تعدادِ تازه‌ی واحدهای مجتمع را بنویسید. اگر بیشتر از تعدادِ فعلی باشد، فقط مبلغِ واحدهای افزوده و فقط برای روزهایی که از اشتراکِ فعلی مانده حساب می‌شود؛ مدتِ اشتراک عوض نمی‌شود و تمدیدِ بعدی با تعدادِ تازه است. کاهش هزینه‌ای ندارد و مبلغی هم بازگردانده نمی‌شود."
+          onBack={home}
+        >
+          <UnitsEditor data={data} onDone={home} />
+        </Panel>
+      )}
+
+      {active === 'upgrade' && (
+        <Panel
+          title="خریدِ پلنِ جدید"
+          text="با خریدِ پلنِ جدید، پلنِ فعلی و مدتِ باقی‌مانده‌اش از بین می‌رود و پلنِ جدید از همان لحظه جایگزینش می‌شود. هیچ داده‌ای پاک نمی‌شود: امکاناتی که در پلنِ تازه نیستند فقط بسته می‌شوند و با پلنِ مناسب دوباره باز می‌شوند."
+          onBack={home}
+        >
+          <UpgradeFlow data={data} />
+        </Panel>
+      )}
+    </section>
+  )
+}
+
+function CurrentPlan({ data }: { data: ManageResponse }) {
+  const current = data.current
+  const expired = current !== null && !current.active
+
+  return (
+    <article
+      aria-label="پلنِ فعلی"
+      className="relative overflow-hidden rounded-2xl p-6 text-white shadow-lg"
+      style={{
+        background:
+          'linear-gradient(135deg, var(--color-brand-600), color-mix(in srgb, var(--color-brand-500) 70%, var(--color-brand-800)))',
+      }}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="flex items-center gap-1.5 text-small opacity-85">
+            <Crown size={15} /> پلنِ فعلیِ {data.complexName} ({data.complexTypeLabel})
+          </p>
+          <h2 className="mt-1 text-2xl font-extrabold">
+            {current ? `پلنِ ${current.tierLabel}` : 'پلنی فعال نیست'}
+          </h2>
+          {current && (
+            <p className="mt-1 text-body opacity-85">
+              برای {formatNumber(data.units.current)} واحد · {formatNumber(data.units.registered)}{' '}
+              واحد ثبت‌شده
+            </p>
+          )}
+        </div>
+        {current && (
+          <div className="flex flex-col items-end gap-1 text-end">
+            {expired ? (
+              <>
+                <span className="flex items-center gap-1.5 text-lg font-extrabold">
+                  <Hourglass size={17} /> منقضی شده
+                </span>
+                <span className="text-small opacity-85">پایان: {current.endsAt}</span>
+              </>
+            ) : (
+              <>
+                <span className="text-3xl font-extrabold tabular-nums">
+                  {formatNumber(current.daysLeft)}
+                </span>
+                <span className="text-small opacity-85">روزِ باقی‌مانده</span>
+                <span className="flex items-center gap-1.5 text-small opacity-85">
+                  <CalendarClock size={14} /> تا {current.paidUntil}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {expired && (
+        <p className="mt-4 rounded-xl bg-white/15 px-4 py-2.5 text-body leading-7">
+          با پایانِ پلن، امکاناتِ داشبورد بسته است؛ داده‌ها سرِ جایشان‌اند و با تمدید یا خریدِ پلنِ
+          جدید دوباره در دسترس‌اند.
+        </p>
+      )}
+    </article>
+  )
+}
+
+function ActionCard({
+  icon: Icon,
+  title,
+  text,
+  action,
+  onClick,
+  disabled = false,
+}: {
+  icon: typeof RefreshCw
+  title: string
+  text: string
+  action: string
+  onClick: () => void
+  disabled?: boolean
+}) {
+  return (
+    <article
+      aria-label={title}
+      className="flex flex-col gap-3 rounded-2xl border p-5"
+      style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--surface-base)' }}
+    >
+      <h3
+        className="flex items-center gap-2 text-base font-extrabold"
+        style={{ color: 'var(--text-primary)' }}
+      >
+        <span
+          className="flex size-9 items-center justify-center rounded-xl"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--color-brand-500) 14%, transparent)',
+            color: 'var(--color-brand-600)',
+          }}
+        >
+          <Icon size={18} />
+        </span>
+        {title}
+      </h3>
+      <p className="flex-1 text-body leading-7" style={{ color: 'var(--text-secondary)' }}>
+        {text}
+      </p>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onClick}
+        className="self-start rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+        style={{ backgroundColor: 'var(--color-brand-500)' }}
+      >
+        {action}
+      </button>
+    </article>
+  )
+}
+
+function Panel({
+  title,
+  text,
+  onBack,
+  children,
+}: {
+  title: string
+  text: string
+  onBack: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-5">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
+            {title}
+          </h2>
+          <p
+            className="mt-1.5 max-w-3xl text-sm leading-7"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            {text}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-body font-semibold"
+          style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+        >
+          بازگشت
+          <ArrowLeft size={15} />
+        </button>
+      </header>
+      {children}
+    </div>
+  )
+}
+
+/** مدت ← خلاصه ← پرداخت؛ مشترکِ تمدید و پلنِ جدید. به درگاه فقط «چه» می‌رود: پلن و مدت */
+function DurationCheckout({
+  data,
+  plan,
+  units,
+  summary,
+  change = false,
+}: {
+  data: ManageResponse
+  plan: PlanQuotes
+  units: number
+  summary: string
+  change?: boolean
+}) {
+  const [quote, setQuote] = useState<Quote | null>(null)
+
+  return (
+    <div className="flex flex-col gap-5">
+      <DurationGrid quotes={plan.quotes} selectedMonths={quote?.months ?? null} onPick={setQuote} />
+      {quote && (
+        <GatewayBox
+          data={data}
+          amount={quote.amount}
+          rows={[
+            ['خرید', summary],
+            ['پلن', plan.name],
+            ['تعدادِ واحد', formatNumber(units)],
+            ['مدت', monthsLabel(quote.months)],
+          ]}
+          fields={{
+            purpose: 'renewal',
+            plan: plan.slug,
+            months: String(quote.months),
+            ...(change ? { confirm_change: '1' } : {}),
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function UpgradeFlow({ data }: { data: ManageResponse }) {
+  const [plan, setPlan] = useState<PlanQuotes | null>(null)
+
+  if (plan) {
+    return (
+      <div className="flex flex-col gap-4">
+        <button
+          type="button"
+          onClick={() => setPlan(null)}
+          className="self-start text-body font-semibold underline underline-offset-4"
+          style={{ color: 'var(--color-brand-700)' }}
+        >
+          انتخابِ پلنِ دیگر
+        </button>
+        <DurationCheckout
+          data={data}
+          plan={plan}
+          units={data.upgrade.units}
+          summary="خریدِ پلنِ جدید (جایگزینِ پلنِ فعلی)"
+          change={data.current?.active === true}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <PlanCardGrid
+      plans={data.upgrade.plans}
+      type={data.complexType}
+      selectedSlug={null}
+      onPick={setPlan}
+    />
+  )
+}
+
+function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => void }) {
+  const queryClient = useQueryClient()
+  const refreshUser = useAuthStore((state) => state.refresh)
+  const [quote, setQuote] = useState<UnitsQuote | null>(null)
+  const [saving, setSaving] = useState(false)
+  const form = useForm<
+    z.input<ReturnType<typeof unitsSchema>>,
+    unknown,
+    z.output<ReturnType<typeof unitsSchema>>
+  >({
+    resolver: zodResolver(unitsSchema(data.units.max)),
+    defaultValues: { units: String(data.units.current) },
+  })
+
+  const calculate = form.handleSubmit(async ({ units }) => {
+    try {
+      setQuote(await api<UnitsQuote>(`/subscription/units/quote?units=${units}`))
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 422) {
+        form.setError('units', { message: err.message })
+        return
+      }
+      alertError(err, 'محاسبه‌ی مبلغ ممکن نشد.')
+    }
+  })
+
+  async function saveWithoutPayment(target: number) {
+    setSaving(true)
+    try {
+      const result = await api<{ message: string }>('/subscription/units', {
+        method: 'POST',
+        body: { units: target },
+      })
+      toastSuccess(result.message)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.subscription.all() }),
+        refreshUser(),
+      ])
+      onDone()
+    } catch (err) {
+      alertError(err, 'ثبتِ تعدادِ تازه ممکن نشد.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (quote) {
+    return (
+      <div className="flex max-w-2xl flex-col gap-4">
+        <UnitsExplanation quote={quote} />
+        {quote.needsPayment ? (
+          <GatewayBox
+            data={data}
+            amount={quote.amount}
+            rows={[
+              ['خرید', 'افزایشِ تعدادِ واحد'],
+              ['تعدادِ فعلی', formatNumber(quote.current)],
+              ['تعدادِ تازه', formatNumber(quote.target)],
+              [
+                'مدتِ اشتراک',
+                `بدونِ تغییر${quote.coverageEnds ? ` (تا ${quote.coverageEnds})` : ''}`,
+              ],
+            ]}
+            fields={{ purpose: 'units', units: String(quote.target) }}
+          />
+        ) : (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void saveWithoutPayment(quote.target)}
+            className="flex items-center gap-2 self-start rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+            style={{ backgroundColor: 'var(--color-brand-500)' }}
+          >
+            {saving && <Loader2 size={15} className="animate-spin" />}
+            ثبتِ {formatNumber(quote.target)} واحد
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setQuote(null)}
+          className="self-start text-body font-semibold underline underline-offset-4"
+          style={{ color: 'var(--color-brand-700)' }}
+        >
+          تغییرِ عدد
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <form
+      onSubmit={(event) => void calculate(event)}
+      className="flex max-w-md flex-col gap-4"
+      noValidate
+    >
+      <label
+        className="flex flex-col gap-1.5 text-body font-semibold"
+        style={{ color: 'var(--text-primary)' }}
+      >
+        تعدادِ تازه‌ی واحدها
+        <input
+          {...form.register('units')}
+          inputMode="numeric"
+          autoComplete="off"
+          aria-invalid={form.formState.errors.units ? true : undefined}
+          className="field rounded-xl px-3.5 py-2.5 text-sm font-normal tabular-nums"
+        />
+        <span className="text-small font-normal" style={{ color: 'var(--text-tertiary)' }}>
+          تعدادِ فعلی: {formatNumber(data.units.current)} واحد · ثبت‌شده در داشبورد:{' '}
+          {formatNumber(data.units.registered)} واحد
+        </span>
+        {form.formState.errors.units && (
+          <span
+            role="alert"
+            className="text-small font-normal"
+            style={{ color: 'var(--color-danger-600)' }}
+          >
+            {form.formState.errors.units.message}
+          </span>
+        )}
+      </label>
+      <button
+        type="submit"
+        disabled={form.formState.isSubmitting}
+        className="flex items-center gap-2 self-start rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+        style={{ backgroundColor: 'var(--color-brand-500)' }}
+      >
+        {form.formState.isSubmitting && <Loader2 size={15} className="animate-spin" />}
+        محاسبه‌ی مبلغ
+      </button>
+    </form>
+  )
+}
+
+/** توضیحِ دقیقِ محاسبه — سند: «باید دقیق نوشته و توضیح داده شود تا کاربر کاملاً متوجه شود» */
+function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
+  const box = {
+    borderColor: 'var(--border-default)',
+    backgroundColor: 'var(--surface-base)',
+    color: 'var(--text-primary)',
+  }
+
+  if (quote.direction === 'decrease') {
+    const over = quote.registered > quote.target
+    return (
+      <div
+        role="note"
+        className="flex flex-col gap-2 rounded-2xl border p-5 text-body leading-7"
+        style={box}
+      >
+        <p>
+          تعدادِ واحدها از {formatNumber(quote.current)} به {formatNumber(quote.target)} کم می‌شود.
+          کاهش هزینه‌ای ندارد و مبلغی هم بازگردانده نمی‌شود؛ مدتِ اشتراک همان است.
+        </p>
+        <p>
+          ظرفیتِ داشبورد از همین حالا {formatNumber(quote.target)} واحد (و تا{' '}
+          {formatNumber(quote.target * 2)} عضو) است و تمدیدِ بعدی هم با همین تعداد حساب می‌شود.
+        </p>
+        {over && (
+          <p style={{ color: 'var(--color-danger-600)' }}>
+            {formatNumber(quote.registered)} واحد در داشبورد ثبت شده است؛ تا وقتی واحدهای اضافه
+            ویرایش یا حذف نشوند، داشبورد با پیامِ ظرفیت قفل می‌ماند.
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  if (!quote.needsPayment) {
+    return (
+      <div role="note" className="rounded-2xl border p-5 text-body leading-7" style={box}>
+        تعدادِ واحدها از {formatNumber(quote.current)} به {formatNumber(quote.target)} می‌رسد. این
+        واحدها در اشتراکِ جاری پیش‌تر پرداخت شده‌اند (یا اشتراکِ فعالی نیست)، پس پرداختی لازم نیست؛
+        تمدیدِ بعدی با {formatNumber(quote.target)} واحد حساب می‌شود.
+      </div>
+    )
+  }
+
+  return (
+    <div
+      role="note"
+      className="flex flex-col gap-3 rounded-2xl border p-5 text-body leading-7"
+      style={box}
+    >
+      <p>
+        تا امروز برای {formatNumber(quote.current)} واحد پرداخت کرده‌اید. با{' '}
+        {formatNumber(quote.target)} واحد، فقط واحدهای افزوده و فقط برای روزهای باقی‌مانده‌ی اشتراک
+        حساب می‌شوند — مبلغِ واحدهای قبلی دوباره گرفته نمی‌شود.
+      </p>
+      <ul className="flex flex-col gap-1.5">
+        {quote.periods.map((period) => (
+          <li
+            key={period.endsAt}
+            className="rounded-xl px-3.5 py-2.5 tabular-nums"
+            style={{ backgroundColor: 'var(--surface-sunken)' }}
+          >
+            {formatNumber(period.addedUnits)} واحدِ افزوده × {formatMoney(period.unitPrice)} تومان
+            در ماه × {formatNumber(period.days)} روزِ مانده تا {period.endsAt} ÷ ۳۰
+            {period.discountPercent > 0 &&
+              ` − ${formatNumber(period.discountPercent)}٪ تخفیفِ همین دوره`}{' '}
+            = <strong>{formatMoney(period.amount)} تومان</strong>
+          </li>
+        ))}
+      </ul>
+      <p style={{ color: 'var(--text-secondary)' }}>
+        مدتِ اشتراک عوض نمی‌شود. پس از پرداخت، داشبورد بلافاصله با {formatNumber(quote.target)} واحد
+        به‌روز می‌شود و تمدیدِ بعدی با همین تعداد است.
+      </p>
+    </div>
+  )
+}
+
+/** خلاصه، مبلغ و دکمه‌ی پرداخت؛ فرمِ پنهانی که فقط «چه» را به درگاه می‌فرستد، نه مبلغ */
+function GatewayBox({
+  data,
+  amount,
+  rows,
+  fields,
+}: {
+  data: ManageResponse
+  amount: number
+  rows: [string, string][]
+  fields: Record<string, string>
+}) {
+  const gatewayForm = useRef<HTMLFormElement>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  return (
+    <div
+      className="flex max-w-xl flex-col gap-4 rounded-2xl border p-5"
+      style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--surface-base)' }}
+    >
+      <dl className="grid grid-cols-2 gap-y-2 text-body" style={{ color: 'var(--text-secondary)' }}>
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt>{label}</dt>
+            <dd style={{ color: 'var(--text-primary)' }}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 border-t pt-4"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <p className="text-body" style={{ color: 'var(--text-secondary)' }}>
+          مبلغِ پرداختی:{' '}
+          <strong className="text-lg tabular-nums" style={{ color: 'var(--text-primary)' }}>
+            {formatMoney(amount)} تومان
+          </strong>
+        </p>
+        <button
+          type="button"
+          disabled={!data.checkoutEnabled || submitting}
+          onClick={() => {
+            setSubmitting(true)
+            gatewayForm.current?.submit()
+          }}
+          className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+          style={{ backgroundColor: 'var(--color-brand-500)' }}
+        >
+          {submitting && <Loader2 size={15} className="animate-spin" />}
+          پرداخت
+        </button>
+      </div>
+      {!data.checkoutEnabled && (
+        <p role="note" className="text-small" style={{ color: 'var(--color-danger-600)' }}>
+          پرداختِ آنلاین فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.
+        </p>
+      )}
+      <form ref={gatewayForm} method="POST" action={data.checkoutAction} className="hidden">
+        <input type="hidden" name="_token" value={csrfToken()} />
+        {Object.entries(fields).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+      </form>
+    </div>
+  )
+}

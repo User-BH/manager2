@@ -175,13 +175,17 @@ class AccountPlansTest extends TestCase
             ->assertOk();
         $this->assertSame(777_000, $this->card('res-pro')['prices'][1]['price'], 'کارت قیمتِ کهنه را نشان داد.');
 
-        $pending = $this->checkout(['plan' => 'res-pro', 'months' => 3, 'amount' => 1, 'price' => 1]);
-        $this->assertSame(777_000, (int) $pending->amount);
-
         /*
-         * مجتمعِ تازه از ۱۶/۲ با تعرفه‌ی واحدمحور خریده می‌شود (`UnitPricing`)، نه جدولِ قیمتِ هر مدت؛ مبلغِ کلاینت
-         * همچنان نادیده است. (تمدید در فاز ۳ به همان تعرفه می‌رود.)
+         * ۱۶/۳: تمدید هم مثلِ خریدِ اولیه از تعرفه‌ی واحدمحور است (`UnitPricing`)، نه جدولِ قیمتِ هر مدت: ۱ واحد × ۵۰٬۰۰۰ ×
+         * ۳ ماه − ۲۰٪. قیمتِ تازه‌ی هر واحد (ویرایشِ سوپر ادمین، فاز ۱۲) همان لحظه در تمدیدِ بعدی است و ردیفِ ثبت‌شده‌ی
+         * پیشین عوض نمی‌شود. مبلغِ کلاینت همچنان نادیده.
          */
+        $pending = $this->checkout(['plan' => 'res-pro', 'months' => 3, 'amount' => 1, 'price' => 1]);
+        $this->assertSame(120_000, (int) $pending->amount);
+        $this->pro->forceFill(['unit_price' => 70_000])->save();
+        $next = $this->checkout(['plan' => 'res-pro', 'months' => 3, 'amount' => 1]);
+        $this->assertSame([168_000, 120_000], [(int) $next->amount, (int) $pending->fresh()->amount]);
+
         $initial = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true]);
         $this->actingAs($initial)->post('/subscription/checkout', [
             'plan' => 'res-pro', 'months' => 3, 'units' => 4, 'complex_name' => 'مجتمع نفیس', 'complex_type' => 'residential', 'amount' => 1,
@@ -197,32 +201,26 @@ class AccountPlansTest extends TestCase
         $this->assertSame([777_000, true], $log->properties['after']['prices'][3]);
     }
 
-    /** ۱۵/۳ (تصمیمِ ت-۱): ۲ و ۳۰ ماه با قیمتِ سوپر ادمین خریدنی‌اند؛ مبلغ و مدت از جدولِ سرور، نه از کلاینت */
-    public function test_the_new_two_and_thirty_month_durations_are_bought_at_the_table_price(): void
+    /** ۱۶/۳: تمدید فقط با شش مدتِ سند و تخفیفِ همان مدت؛ مبلغ و مدت از سرور، نه از کلاینت */
+    public function test_renewal_uses_the_six_document_durations_and_their_discounts(): void
     {
         $this->activate($this->pro, 3);
-        $super = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
-        $this->actingAs($super)->putJson("/api/v1/system/plans/{$this->pro->id}", $this->payload($this->pro, [1 => 200_000, 2 => 390_000, 3 => 550_000, 6 => 1_000_000, 30 => 4_500_000]))
-            ->assertOk();
 
-        $this->assertSame([1, 2, 3, 6, 30], array_column($this->card('res-pro')['prices'], 'months'));
-        foreach ([2 => 390_000, 30 => 4_500_000] as $months => $price) {
+        // ۱ واحد × ۵۰٬۰۰۰ × ماه − تخفیفِ مدت (۲: ۱۰٪، ۱۲: ۵۰٪)
+        foreach ([2 => 90_000, 12 => 300_000] as $months => $price) {
             $pending = $this->checkout(['plan' => 'res-pro', 'months' => $months, 'amount' => 1, 'price' => 1]);
             $this->assertSame([$price, $months], [(int) $pending->amount, (int) $pending->months]);
         }
     }
 
-    /** مدتِ بی‌قیمت یا بیرون از هشت مدت خریدنی نیست — قیمت حدس زده نمی‌شود */
+    /** مدتِ بیرون از شش مدت، یا پلنِ بی قیمتِ واحد، خریدنی نیست — قیمت حدس زده نمی‌شود */
     public function test_an_unpriced_or_unknown_duration_is_refused_without_creating_anything(): void
     {
-        $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 12])
-            ->assertRedirectContains('checkout=error');
-        // ۱۵/۳: ۲ ماه از مدت‌هاست ولی این پلن قیمتش را ندارد؛ ۵ ماه اصلاً مدت نیست
-        $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 2])
-            ->assertRedirectContains('checkout=error');
-        $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 5])
-            ->assertSessionHasErrors('months');
-        PlanPrice::where('plan_id', $this->pro->id)->where('months', 6)->update(['is_active' => false]);
+        foreach ([5, 18, 30] as $months) {
+            $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => $months])
+                ->assertSessionHasErrors('months');
+        }
+        $this->pro->forceFill(['unit_price' => null])->save();
         $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-pro', 'months' => 6])
             ->assertRedirectContains('checkout=error');
 
@@ -272,7 +270,7 @@ class AccountPlansTest extends TestCase
         ]);
 
         $this->assertSame($this->complex->id, $renewal->complex_id, 'تمدید به مجتمعِ نام‌برده در درخواست رفت.');
-        $this->assertEquals(550_000, (float) $renewal->amount, 'مبلغِ درخواست جای قیمتِ سرور نشست.');
+        $this->assertEquals(120_000, (float) $renewal->amount, 'مبلغِ درخواست جای قیمتِ سرور نشست.');
         $this->pay($renewal);
         $this->assertSame(0, Subscription::withoutGlobalScopes()->where('complex_id', $other->id)->count());
     }

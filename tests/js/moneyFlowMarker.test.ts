@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
  */
 describe('نشانِ جریانِ پول', () => {
   it.each([
-    'resources/js/shared/ui/plans/PlanWizard.tsx',
+    'resources/js/features/account/SubscriptionSettings.tsx',
+    'resources/js/features/registrant/NewComplexWizard.tsx',
     'resources/js/features/payments/pay/PayBillPage.tsx',
   ])('%s نشان را دارد', (file) => {
     expect(readFileSync(file, 'utf8')).toContain('data-money-flow')

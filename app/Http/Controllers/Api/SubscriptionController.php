@@ -8,6 +8,7 @@ use App\Enums\PlanTier;
 use App\Enums\SubscriptionPlan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SubscriptionQuotesRequest;
+use App\Http\Requests\SubscriptionUnitsRequest;
 use App\Http\Resources\SubscriptionResource;
 use App\Models\CheckoutIntent;
 use App\Models\Plan;
@@ -15,6 +16,7 @@ use App\Models\Subscription;
 use App\Services\Subscription\ComplexPurchase;
 use App\Services\Subscription\PlanGate;
 use App\Services\Subscription\SubscriptionGatewayManager;
+use App\Services\Subscription\UnitAdjustment;
 use App\Services\Subscription\UnitPricing;
 use App\Support\Jalali;
 use App\Support\PlanCatalog;
@@ -135,6 +137,8 @@ class SubscriptionController extends Controller
                 'tierLabel' => $i->plan?->tier?->label(),
                 'complexTypeLabel' => $i->complex_type->label(),
                 'complexName' => $i->complex_name,
+                'kindLabel' => 'خریدِ اولیه',
+                'units' => $i->units,
                 'months' => $i->months,
                 'amountLabel' => Jalali::money($i->amount),
                 'date' => Jalali::date($i->created_at),
@@ -153,6 +157,9 @@ class SubscriptionController extends Controller
                 'tierLabel' => $s->planRef?->tier?->label(),
                 'complexTypeLabel' => $complex->type->label(),
                 'complexName' => $complex->name,
+                // نوعِ خرید و تعدادِ واحد (۱۶/۳؛ فایلِ اجرایی، «خریدها»)
+                'kindLabel' => $s->kindLabel(),
+                'units' => $s->units,
                 'months' => $s->months,
                 'amountLabel' => Jalali::money($s->amount),
                 'date' => Jalali::date($s->created_at),
@@ -192,6 +199,114 @@ class SubscriptionController extends Controller
             ->where('ends_at', '>', now())->max('ends_at');
 
         return $latest !== null ? Carbon::parse($latest) : Carbon::parse($active->ends_at);
+    }
+
+    /**
+     * «تنظیماتِ اشتراک» ِ مدیر (۱۶/۳؛ سندِ مدیر، بندِ ۲): چهار بخش — پلنِ فعلی و مانده، تمدید، ویرایشِ تعدادِ واحد و خریدِ
+     * پلنِ جدید. همه‌ی مبلغ‌ها از `UnitPricing` با تعدادِ ویرایش‌شده‌ی مجتمع؛ رابط فقط نشان می‌دهد و هنگامِ پرداخت سرور از
+     * نو حساب می‌کند. هر مدیرِ همان مجتمع می‌بیند؛ فقط مدیرِ اصلی می‌خرد (`canManage`).
+     */
+    public function manage(): JsonResponse
+    {
+        $this->authorize('viewAccount', Subscription::class);
+        $complex = $this->requireComplex();
+
+        $pricing = app(UnitPricing::class);
+        $active = $this->plans->activeSubscription($complex);
+        $last = $active ?? Subscription::query()->where('complex_id', $complex->id)
+            ->whereIn('status', ['active', 'expired', 'replaced', 'canceled'])->whereNotNull('plan_id')
+            ->whereNotNull('ends_at')->orderByDesc('ends_at')->with('planRef')->first();
+        $tier = $last?->planRef?->tier;
+        $units = $pricing->renewalUnits($complex);
+
+        // تمدید: همان سطح در تعرفه‌ی امروزِ همین نوع (پلنِ قدیمیِ بی سطح تمدیدی ندارد؛ خریدِ پلنِ جدید دارد)
+        $renewPlan = $tier !== null ? $pricing->plans($complex->type)->first(fn (Plan $p) => $p->tier === $tier) : null;
+        $paidUntil = $active ? $this->paidUntil($active) : null;
+
+        return response()->json([
+            'complexName' => $complex->name,
+            'complexType' => $complex->type->value,
+            'complexTypeLabel' => $complex->type->label(),
+            'canManage' => Auth::user()->can('purchase', Subscription::class),
+            'checkoutEnabled' => $this->gateways->isEnabled(),
+            'checkoutAction' => route('subscription.checkout'),
+            'pending' => Subscription::query()->where('complex_id', $complex->id)->where('status', 'pending')->where('method', 'online')
+                ->where('created_at', '>', now()->subMinutes(30))->exists(),
+            'current' => $last ? [
+                'planSlug' => $last->planRef?->slug,
+                'tier' => $tier?->value,
+                'tierLabel' => $tier?->label() ?? $last->planLabel(),
+                'active' => $active !== null,
+                'startsAt' => Jalali::date($last->starts_at),
+                'endsAt' => Jalali::date($last->ends_at),
+                'paidUntil' => Jalali::date($paidUntil ?? $last->ends_at),
+                'daysLeft' => $paidUntil ? max(0, (int) ceil(now()->diffInSeconds($paidUntil, false) / 86400)) : 0,
+                'paidUnits' => $active?->units,
+            ] : null,
+            'units' => [
+                'current' => $units,
+                'registered' => $this->plans->unitCount($complex),
+                'max' => UnitPricing::MAX_UNITS,
+            ],
+            'renewal' => $renewPlan ? [
+                'slug' => $renewPlan->slug,
+                'tier' => (string) $renewPlan->tier?->value,
+                'name' => (string) $renewPlan->tier?->label(),
+                'unitPrice' => (int) $renewPlan->unit_price,
+                'units' => $units,
+                'quotes' => array_map(fn (int $m) => $pricing->quote($renewPlan, $units, $m)->toArray(), UnitPricing::durations()),
+            ] : null,
+            // «خریدِ پلنِ جدید»: دو سطحِ دیگر — پلنِ فعلی در فهرست نیست (سند: پایه ← حرفه‌ای و پیشرفته)
+            'upgrade' => [
+                'units' => $units,
+                'plans' => $pricing->catalog($complex->type, $units, $active !== null ? $tier : null),
+            ],
+        ]);
+    }
+
+    /** پیش‌نمایشِ دقیقِ «ویرایشِ تعدادِ واحدها» (۱۶/۳) — همان محاسبه‌ای که هنگامِ پرداخت از نو انجام می‌شود */
+    public function unitsQuote(SubscriptionUnitsRequest $request): JsonResponse
+    {
+        $this->authorize('purchase', Subscription::class);
+        $complex = $this->requireComplex();
+        $quote = app(UnitAdjustment::class)->quote($complex, $request->units());
+
+        return response()->json([
+            'current' => $quote['current'],
+            'target' => $quote['target'],
+            'registered' => $quote['registered'],
+            'direction' => $quote['direction'],
+            'amount' => $quote['amount'],
+            'listAmount' => $quote['listAmount'],
+            'discountPercent' => $quote['discountPercent'],
+            'needsPayment' => $quote['amount'] > 0,
+            'coverageEnds' => $quote['coverageEnds'] ? Jalali::date($quote['coverageEnds']) : null,
+            'periods' => array_map(fn (array $p) => [
+                'paidUnits' => $p['paidUnits'],
+                'addedUnits' => $p['addedUnits'],
+                'days' => $p['days'],
+                'unitPrice' => $p['unitPrice'],
+                'discountPercent' => $p['discountPercent'],
+                'listAmount' => $p['listAmount'],
+                'amount' => $p['amount'],
+                'endsAt' => Jalali::date($p['endsAt']),
+            ], $quote['periods']),
+        ]);
+    }
+
+    /**
+     * تغییرِ بی‌پرداختِ تعدادِ واحد (۱۶/۳؛ ت-۲): کاهش — بی بازپرداخت، ظرفیت فوراً — یا افزایشی که پیش‌تر پرداخت شده.
+     * افزایشِ پولی فقط از درگاه (`subscription.checkout` با `purpose=units`)؛ این‌جا رد می‌شود.
+     */
+    public function updateUnits(SubscriptionUnitsRequest $request): JsonResponse
+    {
+        $this->authorize('purchase', Subscription::class);
+        $complex = app(UnitAdjustment::class)->applyWithoutPayment($this->requireComplex(), Auth::user(), $request->units());
+
+        return response()->json([
+            'message' => 'تعدادِ واحدهای اشتراک '.Jalali::digits((int) $complex->units_purchased).' شد.',
+            'units' => (int) $complex->units_purchased,
+        ]);
     }
 
     /**

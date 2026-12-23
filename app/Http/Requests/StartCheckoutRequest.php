@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Enums\AccountState;
 use App\Enums\ComplexType;
-use App\Enums\PlanTier;
 use App\Models\User;
 use App\Services\Subscription\UnitPricing;
 use Illuminate\Validation\Rule;
@@ -23,16 +22,16 @@ class StartCheckoutRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'plan' => ['required', 'string'],
+            // افزایشِ واحد (۱۶/۳) پلن نمی‌خواهد: پلنِ دوره‌ی جاری می‌ماند
+            'plan' => [$this->wantsUnits() ? 'nullable' : 'required', 'string'],
             /*
              * مدتِ اشتراک (۱۳/۶، بندِ ۱۶): فقط از هشت مدت (۱۵/۳)؛ قیمتش را سرور از جدول می‌خواند. خالی فقط برای تبِ بازِ نسخه‌ی پیشین
              * (همان مدتی که آن صفحه نشان می‌داد) — یک چرخه‌ی استقرار، سپس اجباری.
              */
-            // ۱۶/۲: مجتمعِ تازه فقط با شش مدتِ تعرفه‌ی واحدمحور و تعدادِ واحد؛ تمدید تا فاز ۳ همان جدولِ پیشین
-            'months' => $this->needsComplex()
-                ? ['required', 'integer', Rule::in(UnitPricing::durations())]
-                : ['nullable', 'integer', Rule::in(PlanTier::DURATIONS)],
-            'units' => [$this->needsComplex() ? 'required' : 'nullable', 'integer', 'min:1', 'max:'.UnitPricing::MAX_UNITS],
+            // ۱۶/۲–۱۶/۳: خرید، تمدید و تغییر فقط با شش مدتِ تعرفه‌ی واحدمحور (خالی فقط برای تبِ بازِ نسخه‌ی پیشین: یک ماه)
+            'months' => [$this->needsComplex() ? 'required' : 'nullable', 'integer', Rule::in(UnitPricing::durations())],
+            // مجتمعِ تازه و افزایشِ واحد: تعدادِ واحد؛ تمدید و تغییر با همان تعدادِ ویرایش‌شده‌ی مجتمع (سرور)
+            'units' => [$this->needsComplex() || $this->wantsUnits() ? 'required' : 'nullable', 'integer', 'min:1', 'max:'.UnitPricing::MAX_UNITS],
             // تأییدِ صریحِ «تغییرِ پلن» (بندِ ۲۲): بی آن تغییر ساخته نمی‌شود؛ برای تمدیدِ همان پلن بی‌اثر
             'confirm_change' => ['nullable', 'boolean'],
 
@@ -41,7 +40,7 @@ class StartCheckoutRequest extends BaseFormRequest
              * می‌خرد، پس دیگر نمی‌شود هدف را فقط از «حسابِ اولیه است یا نه» فهمید. حسابِ اولیه همیشه
              * مجتمعِ تازه است، هر چه فرستاده باشد.
              */
-            'purpose' => ['nullable', Rule::in(['renewal', 'new_complex'])],
+            'purpose' => ['nullable', Rule::in(['renewal', 'new_complex', 'units'])],
 
             /*
              * خریدارِ «حالتِ اولیه» با همین خرید مجتمعش را می‌سازد (مرحلهٔ ۹ · فاز ۴)؛
@@ -83,6 +82,12 @@ class StartCheckoutRequest extends BaseFormRequest
     public function wantsNewComplex(): bool
     {
         return $this->needsComplex();
+    }
+
+    /** افزایشِ تعدادِ واحدِ همین مجتمع (۱۶/۳) — هرگز برای حسابِ اولیه، که مجتمعی ندارد */
+    public function wantsUnits(): bool
+    {
+        return ! $this->needsComplex() && $this->input('purpose') === 'units';
     }
 
     private function needsComplex(): bool

@@ -46,6 +46,9 @@ Schedule::command('assistant:prune')->dailyAt('04:10');
 // اشتراک‌های سررسیدشده را منقضی و تراکنش‌های آنلاینِ رهاشده را می‌بندد
 Schedule::command('subscriptions:maintain')->dailyAt('02:00');
 
+// یادآورِ تمدید (۱۶/۳) — از پنج روز مانده، روزی یک بار؛ یکتا برای هر اشتراک و روز
+Schedule::command('subscriptions:remind-renewal')->dailyAt('09:30');
+
 /*
 | پرداخت‌هایی که سرنوشتشان دانسته نشد (R59).
 |

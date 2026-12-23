@@ -80,10 +80,11 @@ class SubscriptionRenewalTest extends TestCase
 
         $pending = $this->start(['amount' => 1, 'price' => 1, 'months' => 3]);
 
-        $this->assertSame([300000, 3, 'pending', 'online'], [(int) $pending->amount, $pending->months, $pending->status, $pending->method]);
+        // ۱۶/۳: تعرفه‌ی واحدمحور — ۱ واحد × ۳۰۰٬۰۰۰ × ۳ ماه − ۲۰٪ = ۷۲۰٬۰۰۰
+        $this->assertSame([720000, 3, 'pending', 'online'], [(int) $pending->amount, $pending->months, $pending->status, $pending->method]);
 
         $this->back($pending)->assertRedirectContains('checkout=success');
-        Http::assertSent(fn ($request) => $request->url() === self::VERIFY_URL && $request['amount'] === 3_000_000);
+        Http::assertSent(fn ($request) => $request->url() === self::VERIFY_URL && $request['amount'] === 7_200_000);
         $this->assertSame('active', $pending->fresh()->status);
     }
 

@@ -198,6 +198,8 @@ export const queryKeys = {
     all: () => ['subscription'] as const,
     // «تاریخچه‌ی پرداخت‌ها» ِ تنظیماتِ حساب (۱۳/۶)
     history: (page: number) => ['subscription', 'history', page] as const,
+    // «تنظیماتِ اشتراک» ِ مدیر (۱۶/۳) — چهار بخش
+    manage: () => ['subscription', 'manage'] as const,
   },
 
   // ── جست‌وجوی سراسری: صفحه‌های یک گروه (۱۰/۸) ──────────────────────────────

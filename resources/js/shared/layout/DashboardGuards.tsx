@@ -154,3 +154,62 @@ export function DashboardLockGate({ children }: { children: ReactNode }) {
     </div>
   )
 }
+
+/**
+ * صفحه‌ی بلورینِ «این آیتم برای مجتمعِ شما فعال نیست» (مرحلهٔ ۱۶ · فاز ۳؛ سندِ مدیر، تنظیماتِ اشتراک): آیتمی از منوی سرور
+ * که پلنِ امروزِ مجتمع ندارد (`locked`). داده پاک نشده و همان‌جاست؛ فقط استفاده بسته است. دکمه‌ی «خریدِ پلنِ جدید» به
+ * بخشِ چهارمِ تنظیماتِ اشتراک می‌رود — فقط برای کسی که منویش «تنظیماتِ اشتراک» را باز دارد (مدیر)؛ ساکن فقط پیام را
+ * می‌بیند. مرزِ واقعی باز هم سرور است (`entitled:`، ۴۰۲) و صفحه‌ی بسته درخواستی نمی‌فرستد.
+ */
+export function PlanLockGate({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const menu = useAuthStore((state) => state.user?.menu)
+  const items = menu?.sections.flatMap((section) => section.items) ?? []
+  const match = items
+    .filter((item) => item.path && (pathname === item.path || pathname.startsWith(`${item.path}/`)))
+    .sort((a, b) => (b.path?.length ?? 0) - (a.path?.length ?? 0))[0]
+
+  if (!match || match.state !== 'locked') return <>{children}</>
+
+  const canBuy = items.some((item) => item.key === 'subscription' && item.state === 'open')
+
+  return (
+    <div className="relative min-h-80">
+      <div aria-hidden className="grid gap-4 opacity-60 blur-sm sm:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div
+            key={i}
+            className="h-28 rounded-2xl"
+            style={{ backgroundColor: 'var(--surface-sunken)' }}
+          />
+        ))}
+      </div>
+      <div
+        role="alert"
+        data-plan-lock={match.key}
+        className="absolute inset-x-0 top-6 mx-auto flex max-w-xl flex-col items-start gap-3 rounded-2xl border p-6 text-body leading-7 shadow-lg"
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
+      >
+        <h1
+          className="flex items-center gap-2 text-lg font-extrabold"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          <Sparkles size={19} style={{ color: 'var(--color-brand-600)' }} />
+          {match.label}
+        </h1>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          این آیتم برای مجتمعِ شما فعال نیست و برای استفاده نیاز به پلنِ {match.requiredTier} دارد.
+        </p>
+        {canBuy && (
+          <Link
+            to="/account?view=upgrade"
+            className="rounded-xl px-4 py-2.5 font-bold text-white"
+            style={{ backgroundColor: 'var(--color-brand-500)' }}
+          >
+            خریدِ پلنِ جدید
+          </Link>
+        )}
+      </div>
+    </div>
+  )
+}

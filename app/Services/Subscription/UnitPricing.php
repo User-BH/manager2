@@ -3,7 +3,9 @@
 namespace App\Services\Subscription;
 
 use App\Enums\ComplexType;
+use App\Enums\PlanTier;
 use App\Exceptions\DomainException;
+use App\Models\Complex;
 use App\Models\Plan;
 use Illuminate\Support\Collection;
 
@@ -82,13 +84,28 @@ final class UnitPricing
     }
 
     /**
+     * تعدادِ واحدی که تمدید و تغییرِ پلن با آن حساب می‌شود (۱۶/۳؛ ت-۲): همان تعدادِ ویرایش‌شده‌ی مدیر — چه افزایش، چه
+     * کاهش. مجتمعِ پیش از ۱۶/۱ (بی `units_purchased`) با واحدهای ثبت‌شده‌اش، و دست‌کم یک واحد.
+     */
+    public function renewalUnits(Complex $complex): int
+    {
+        if ($complex->units_purchased !== null) {
+            return max(1, (int) $complex->units_purchased);
+        }
+
+        return max(1, min(self::MAX_UNITS, app(PlanGate::class)->unitCount($complex)));
+    }
+
+    /**
      * همه‌ی کارت‌های مرحله‌ی پلن و مدت برای یک نوع و تعدادِ واحد — همان که رابط نشان می‌دهد.
+     *
+     * `$except`: «خریدِ پلنِ جدید» (۱۶/۳) پلنِ فعلی را نشان نمی‌دهد — دو کارتِ دیگر از سه سطح.
      *
      * @return list<array{slug: string, tier: string, name: string, unitPrice: int, quotes: list<array<string, int>>}>
      */
-    public function catalog(ComplexType $type, int $units): array
+    public function catalog(ComplexType $type, int $units, ?PlanTier $except = null): array
     {
-        return $this->plans($type)->map(fn (Plan $plan) => [
+        return $this->plans($type)->reject(fn (Plan $plan) => $except !== null && $plan->tier === $except)->map(fn (Plan $plan) => [
             'slug' => $plan->slug,
             'tier' => (string) $plan->tier?->value,
             'name' => (string) $plan->tier?->label(),

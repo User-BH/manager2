@@ -2,14 +2,22 @@ import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Building2, Check, Loader2, Store } from 'lucide-react'
+import { ArrowLeft, Building2, Loader2, Store } from 'lucide-react'
 import { z } from 'zod'
 import { api } from '@/shared/lib/api'
 import { ApiError } from '@/shared/lib/apiError'
 import { formatMoney, formatNumber, toEnglishDigits } from '@/shared/lib/format'
 import { filterPersianAlphanumeric } from '@/shared/lib/inputFilters'
 import { ErrorState } from '@/shared/ui/PageState'
-import { PLAN_FEATURES, PLAN_TAGLINE, type ComplexTypeKey, type PlanTierKey } from './planCopy'
+import type { ComplexTypeKey } from '@/shared/ui/plans/planCopy'
+import {
+  DurationGrid,
+  PlanCardGrid,
+  csrfToken,
+  monthsLabel,
+  type PlanQuotes,
+  type Quote,
+} from '@/shared/ui/plans/PlanCards'
 
 /**
  * جادوی خریدِ مجتمعِ تازه (مرحلهٔ ۱۶ · فاز ۲؛ سندِ «اولیه»): نوع ← نام و تعدادِ واحد ← پلن ← مدت ← پرداخت.
@@ -40,21 +48,6 @@ export const infoSchema = z.object({
 
 type InfoInput = z.input<typeof infoSchema>
 type InfoValues = z.output<typeof infoSchema>
-
-interface Quote {
-  months: number
-  listAmount: number
-  discountPercent: number
-  amount: number
-}
-
-interface PlanQuotes {
-  slug: string
-  tier: PlanTierKey
-  name: string
-  unitPrice: number
-  quotes: Quote[]
-}
 
 interface QuotesResponse {
   plans: PlanQuotes[]
@@ -130,10 +123,6 @@ function writeDraft(draft: Draft | null) {
   } catch {
     // بی پیش‌نویس هم کار می‌کند
   }
-}
-
-function monthsLabel(months: number): string {
-  return `${formatNumber(months)} ماهه`
 }
 
 export function NewComplexWizard({
@@ -230,7 +219,7 @@ export function NewComplexWizard({
   }
 
   return (
-    <section aria-labelledby="wizard-title" className="flex flex-col gap-5">
+    <section aria-labelledby="wizard-title" className="flex flex-col gap-5" data-money-flow>
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[12px] font-semibold" style={{ color: 'var(--text-tertiary)' }}>
@@ -372,126 +361,27 @@ export function NewComplexWizard({
       )}
 
       {step === 'plan' && type && quotes.data && (
-        <div className="grid gap-4 lg:grid-cols-3">
-          {quotes.data.plans.map((option) => (
-            <article
-              key={option.slug}
-              aria-label={`پلنِ ${option.name}`}
-              className="flex flex-col gap-3 rounded-2xl border p-5"
-              style={{
-                borderColor:
-                  plan?.slug === option.slug ? 'var(--color-brand-500)' : 'var(--border-default)',
-                backgroundColor: 'var(--surface-base)',
-              }}
-            >
-              <div>
-                <h3 className="text-base font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                  {option.name}
-                </h3>
-                <p
-                  className="mt-1 text-[12.5px] leading-6"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  {PLAN_TAGLINE[option.tier]}
-                </p>
-              </div>
-              <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-                <span
-                  className="text-xl font-extrabold tabular-nums"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  {formatMoney(option.unitPrice)}
-                </span>{' '}
-                تومان، به ازای هر واحد برای هر ماه
-              </p>
-              <ul
-                className="flex flex-1 flex-col gap-1.5 text-[13px] leading-6"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {PLAN_FEATURES[type][option.tier].map((feature) => (
-                  <li key={feature} className="flex items-start gap-2">
-                    <Check
-                      size={15}
-                      className="mt-1 shrink-0"
-                      style={{ color: 'var(--color-brand-600)' }}
-                    />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() => {
-                  if (plan?.slug !== option.slug) setQuote(null)
-                  setPlan(option)
-                  setStep('duration')
-                }}
-                className="rounded-xl px-4 py-2.5 text-sm font-bold text-white"
-                style={{ backgroundColor: 'var(--color-brand-500)' }}
-              >
-                انتخابِ پلنِ {option.name}
-              </button>
-            </article>
-          ))}
-        </div>
+        <PlanCardGrid
+          plans={quotes.data.plans}
+          type={type}
+          selectedSlug={plan?.slug ?? null}
+          onPick={(option) => {
+            if (plan?.slug !== option.slug) setQuote(null)
+            setPlan(option)
+            setStep('duration')
+          }}
+        />
       )}
 
       {step === 'duration' && plan && quotes.data && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(quotes.data.plans.find((p) => p.slug === plan.slug) ?? plan).quotes.map((option) => (
-            <button
-              key={option.months}
-              type="button"
-              aria-pressed={quote?.months === option.months}
-              aria-label={`اشتراکِ ${monthsLabel(option.months)}: ${formatMoney(option.amount)} تومان`}
-              onClick={() => {
-                setQuote(option)
-                setStep('pay')
-              }}
-              className="flex flex-col items-start gap-1.5 rounded-2xl border p-5 text-start hover:border-(--color-brand-500)"
-              style={{
-                borderColor: 'var(--border-default)',
-                backgroundColor: 'var(--surface-base)',
-              }}
-            >
-              <span className="flex w-full items-center justify-between gap-2">
-                <span className="text-base font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                  {monthsLabel(option.months)}
-                </span>
-                {option.discountPercent > 0 ? (
-                  <span
-                    className="rounded-full px-2.5 py-0.5 text-[11.5px] font-bold"
-                    style={{
-                      backgroundColor:
-                        'color-mix(in srgb, var(--color-brand-500) 14%, transparent)',
-                      color: 'var(--color-brand-700)',
-                    }}
-                  >
-                    {formatNumber(option.discountPercent)}٪ تخفیف
-                  </span>
-                ) : (
-                  <span className="text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>
-                    بدونِ تخفیف
-                  </span>
-                )}
-              </span>
-              {option.discountPercent > 0 && (
-                <span
-                  className="text-[12.5px] tabular-nums line-through"
-                  style={{ color: 'var(--text-tertiary)' }}
-                >
-                  {formatMoney(option.listAmount)} تومان
-                </span>
-              )}
-              <span
-                className="text-lg font-extrabold tabular-nums"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {formatMoney(option.amount)} تومان
-              </span>
-            </button>
-          ))}
-        </div>
+        <DurationGrid
+          quotes={(quotes.data.plans.find((p) => p.slug === plan.slug) ?? plan).quotes}
+          selectedMonths={quote?.months ?? null}
+          onPick={(option) => {
+            setQuote(option)
+            setStep('pay')
+          }}
+        />
       )}
 
       {step === 'pay' && type && info && plan && quote && (
@@ -556,8 +446,4 @@ export function NewComplexWizard({
       )}
     </section>
   )
-}
-
-function csrfToken(): string {
-  return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ''
 }

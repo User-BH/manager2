@@ -14,6 +14,7 @@ use App\Services\Payment\TrackingCodes;
 use App\Services\Subscription\ComplexPurchase;
 use App\Services\Subscription\SubscriptionGatewayManager;
 use App\Services\Subscription\SubscriptionRenewal;
+use App\Services\Subscription\UnitAdjustment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -30,6 +31,7 @@ class SubscriptionCheckoutController extends Controller
         protected SubscriptionGatewayManager $gateways,
         protected ComplexPurchase $purchase,
         protected SubscriptionRenewal $renewal,
+        protected UnitAdjustment $units,
     ) {}
 
     public function start(StartCheckoutRequest $request)
@@ -59,15 +61,20 @@ class SubscriptionCheckoutController extends Controller
             return redirect('/account?checkout=error&message='.urlencode('پرداختِ آنلاینِ اشتراک فعلاً در دسترس نیست.'));
         }
 
-        // مبلغ و مدت سمتِ سرور، از پلن (`SubscriptionRenewal::resolvePlan`)
+        /*
+         * مبلغ و مدت سمتِ سرور: تمدید و تغییر از تعرفه‌ی واحدمحور (`SubscriptionRenewal::resolvePlan`)، افزایشِ واحد از
+         * روزهای مانده‌ی هر دوره (`UnitAdjustment::quote`، ۱۶/۳). از درخواست فقط «چه»، نه «چقدر».
+         */
         try {
-            $subscription = $this->renewal->begin(
-                $complex,
-                $user,
-                $request->string('plan')->value(),
-                $request->months(),
-                $request->boolean('confirm_change'),
-            );
+            $subscription = $request->wantsUnits()
+                ? $this->units->begin($complex, $user, $request->units())
+                : $this->renewal->begin(
+                    $complex,
+                    $user,
+                    $request->string('plan')->value(),
+                    $request->months(),
+                    $request->boolean('confirm_change'),
+                );
         } catch (DomainException $e) {
             return redirect('/account?checkout=error&message='.urlencode($e->getMessage()));
         }
@@ -100,8 +107,8 @@ class SubscriptionCheckoutController extends Controller
         // تراکنشی که تکلیفش روشن شده دوباره تایید نمی‌شود: بازگشت دوباره نباید
         // دوره را تمدید کند و نباید اشتراکِ فعال را «ناموفق» علامت بزند.
         if ($subscription->status !== 'pending') {
-            return $subscription->status === 'active'
-                ? redirect('/account?checkout=success&tracking='.urlencode((string) $subscription->tracking_code))
+            return in_array($subscription->status, ['active', 'applied'], true)
+                ? $this->paidRedirect($subscription, (string) $subscription->tracking_code)
                 : redirect('/account?checkout=failed');
         }
 
@@ -147,7 +154,7 @@ class SubscriptionCheckoutController extends Controller
          */
         $result = $this->renewal->complete($subscription, $tracking);
 
-        if ($result->status !== 'active') {
+        if (! in_array($result->status, ['active', 'applied'], true)) {
             Log::warning('[subscription] tracking code already used elsewhere', [
                 'subscription' => $subscription->id,
                 'tracking' => $tracking,
@@ -156,7 +163,15 @@ class SubscriptionCheckoutController extends Controller
             return redirect('/account?checkout=failed');
         }
 
-        return redirect('/account?checkout=success&tracking='.urlencode($tracking));
+        return $this->paidRedirect($result, $tracking);
+    }
+
+    /** بازگشتِ موفق — `kind` فقط متنِ پیام را عوض می‌کند؛ وضعیت را صفحه از سرور می‌خواند */
+    private function paidRedirect(Subscription $subscription, string $tracking)
+    {
+        $kind = $subscription->purchase_kind === UnitAdjustment::KIND ? '&kind=units' : '';
+
+        return redirect('/account?checkout=success'.$kind.'&tracking='.urlencode($tracking));
     }
 
     /* ─────────────── خریدِ مجتمع توسطِ حسابِ اولیه (مرحلهٔ ۹ · فاز ۴) ─────────────── */

@@ -57,7 +57,7 @@ test.describe('پیشنهادِ نصب', () => {
     await home(page)
     await offerUntilShown(page)
 
-    // همان نشانی که `PlanWizard` و `PayBillPage` دارند (`tests/js/moneyFlowMarker.test.ts`)
+    // همان نشانی که `SubscriptionSettings`، `NewComplexWizard` و `PayBillPage` دارند (`tests/js/moneyFlowMarker.test.ts`)
     await page.evaluate(() => {
       document.body
         .appendChild(document.createElement('section'))

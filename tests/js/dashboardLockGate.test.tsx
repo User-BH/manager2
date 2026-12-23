@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
-import { DashboardLockGate } from '@/shared/layout/DashboardGuards'
+import { DashboardLockGate, PlanLockGate } from '@/shared/layout/DashboardGuards'
 import { useAuthStore } from '@/shared/stores/authStore'
 import type { CurrentUser, DashboardLockState } from '@/shared/types'
 
@@ -75,6 +75,85 @@ describe('DashboardLockGate', () => {
 
   it('بی‌قفل هیچ چیزی نمی‌بندد', () => {
     at('/my-bills', null)
+    expect(screen.getByText('محتوای صفحه')).toBeInTheDocument()
+  })
+})
+
+/**
+ * صفحه‌ی بلورینِ پلن (۱۶/۳؛ سندِ مدیر): آیتمِ منویی که پلنِ مجتمع ندارد (`locked`) — پیامِ سند و «خریدِ پلنِ جدید» که به
+ * بخشِ چهارمِ تنظیماتِ اشتراک می‌رود؛ ساکن دکمه‌ی خرید نمی‌بیند. وضعیت از منوی سرور است، نه قاعده‌ای در رابط.
+ */
+function withMenu(path: string, manager: boolean) {
+  const item = (
+    key: string,
+    label: string,
+    itemPath: string,
+    state: string,
+    requiredTier: string | null = null,
+  ) => ({
+    key,
+    label,
+    path: itemPath,
+    state,
+    feature: null,
+    requiredTier,
+  })
+  useAuthStore.setState({
+    user: {
+      id: 1,
+      role: manager ? 'complex_admin' : 'owner',
+      lock: null,
+      menu: {
+        kind: manager ? 'residential_manager' : 'residential_unit',
+        sections: [
+          {
+            key: 'overview',
+            title: 'نمای کلی',
+            items: [
+              ...(manager ? [item('subscription', 'تنظیمات اشتراک', '/account', 'open')] : []),
+              item('calendar', 'تقویم و یادآور', '/calendar', 'locked', 'پیشرفته'),
+              item('expenses', 'هزینه‌ها', '/expenses', 'open'),
+            ],
+          },
+        ],
+      },
+    } as unknown as CurrentUser,
+    isLoading: false,
+  })
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <PlanLockGate>
+        <p>محتوای صفحه</p>
+      </PlanLockGate>
+    </MemoryRouter>,
+  )
+}
+
+describe('PlanLockGate', () => {
+  it('آیتمِ بسته‌ی پلن بلورین است با متنِ سند و «خریدِ پلنِ جدید» برای مدیر', () => {
+    withMenu('/calendar', true)
+
+    expect(screen.queryByText('محتوای صفحه')).toBeNull()
+    expect(screen.getByRole('alert')).toHaveAttribute('data-plan-lock', 'calendar')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'این آیتم برای مجتمعِ شما فعال نیست و برای استفاده نیاز به پلنِ پیشرفته دارد.',
+    )
+    expect(screen.getByRole('link', { name: 'خریدِ پلنِ جدید' })).toHaveAttribute(
+      'href',
+      '/account?view=upgrade',
+    )
+  })
+
+  it('ساکن همان پیام را می‌بیند ولی دکمه‌ی خرید ندارد', () => {
+    withMenu('/calendar/2026-12-01', false)
+
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'خریدِ پلنِ جدید' })).toBeNull()
+  })
+
+  it.each(['/expenses', '/account', '/profile'])('%s باز می‌ماند', (path) => {
+    withMenu(path, true)
+
     expect(screen.getByText('محتوای صفحه')).toBeInTheDocument()
   })
 })

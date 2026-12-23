@@ -211,6 +211,8 @@ class Notifications
             isset($data['invitationId']) => '/invitations',
             // یادآورِ تقویم: همان روزِ رویداد در تقویم (مرحلهٔ ۱۳ · فاز ۷)
             isset($data['reminderId']) => '/calendar?date='.($data['occurrence'] ?? ''),
+            // یادآورِ تمدیدِ اشتراک (۱۶/۳): «تنظیماتِ اشتراک»
+            isset($data['subscriptionReminderId']) => '/account',
             default => null,
         };
     }

@@ -30,6 +30,7 @@ use App\Notifications\PaymentReviewedNotification;
 use App\Notifications\PhoneChangedNotification;
 use App\Notifications\ReminderDueNotification;
 use App\Notifications\ServiceRequestNotification;
+use App\Notifications\SubscriptionRenewalReminder;
 use App\Notifications\SupportTicketAdminNotification;
 use App\Notifications\SupportTicketNotification;
 use App\Notifications\SystemHealthNotification;
@@ -133,6 +134,8 @@ class CommunityIsolationTest extends TestCase
             // واگذاریِ مدیریتِ اصلی (۱۴/۱، پ۵): مالِ همان مجتمع
             // عملیاتِ مجتمع (۱۴/۶): سرویس، گزارش و حادثه مالِ همان مجتمع‌اند
             OperationNotification::class => [new OperationNotification($this->a->id, 'incident', 'حادثه', '/incidents/1'), $this->a->id],
+            // یادآورِ تمدید (۱۶/۳): مالِ اشتراکِ همان مجتمع
+            SubscriptionRenewalReminder::class => [new SubscriptionRenewalReminder($this->a->id, 1, 5, 'ی'), $this->a->id],
             ManagerTransferNotification::class => [new ManagerTransferNotification((new ManagerTransfer)->forceFill(['id' => 1, 'complex_id' => $this->a->id]), ManagerTransferNotification::REQUESTED, 'م'), $this->a->id],
         ];
         $account = [

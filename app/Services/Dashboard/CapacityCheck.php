@@ -8,6 +8,7 @@ use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Unit;
 use App\Models\UnitTenure;
+use App\Services\Subscription\PlanGate;
 
 /**
  * ناسازگاریِ ظرفیت (مرحلهٔ ۱۶ · فاز ۱؛ فایلِ اجرایی، «محدودیت‌های تعداد واحد و اعضا»).
@@ -24,10 +25,18 @@ use App\Models\UnitTenure;
  */
 final class CapacityCheck
 {
-    /** @return list<array{kind: string, message: string, unit: string|null, people: list<string>}> */
-    public function issues(Complex $complex): array
+    /**
+     * `$purchased`: ظرفیتِ مؤثر اگر صدازننده پیش‌تر دانسته — `DashboardLock` آن را از کوئریِ دوره‌ی خودش می‌سازد تا
+     * هر درخواست کوئریِ تازه نسازد؛ وگرنه از `PlanGate::purchasedUnits` (تعدادِ ویرایش‌شده، نه بیش از پرداخت‌شده‌ی
+     * دوره‌ی جاری؛ ۱۶/۳).
+     *
+     * @return list<array{kind: string, message: string, unit: string|null, people: list<string>}>
+     */
+    public function issues(Complex $complex, ?int $purchased = null, bool $known = false): array
     {
-        $purchased = $complex->units_purchased;
+        if (! $known) {
+            $purchased = app(PlanGate::class)->purchasedUnits($complex);
+        }
         if ($purchased === null) {
             return [];
         }

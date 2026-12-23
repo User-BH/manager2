@@ -226,7 +226,21 @@ class Subscription extends Model implements GatewayOrder
             'canceled' => 'لغو شده',
             // پلنِ دیگری با پرداختِ موفق جایش را گرفت (۱۳/۶، بندِ ۲۲)
             'replaced' => 'خاتمه با تغییرِ پلن',
+            // افزایشِ تعدادِ واحد (۱۶/۳) دوره نیست — پرداخت شد و روی دوره‌ها اعمال شد
+            'applied' => 'اعمال شد',
             default => 'منقضی‌شده',
+        };
+    }
+
+    /** نوعِ خرید برای تاریخچه (فایلِ اجرایی، «خریدها»: خرید، تمدید، تغییرِ پلن، افزایشِ واحد) */
+    public function kindLabel(): string
+    {
+        return match ($this->purchase_kind) {
+            'renewal' => 'تمدید',
+            'change' => 'تغییرِ پلن',
+            'units' => 'افزایشِ تعدادِ واحد',
+            // خریدِ مجتمعِ تازه (`ComplexPurchase`) نوع نمی‌نویسد
+            default => 'خریدِ اولیه',
         };
     }
 }

@@ -54,6 +54,26 @@ class PlanGate
         return $this->activeSubscription($complex) !== null;
     }
 
+    /**
+     * ظرفیتِ مؤثرِ امروز (۱۶/۳؛ ت-۲): تعدادِ ویرایش‌شده‌ی مدیر (`units_purchased`) — ولی نه بیش از آنچه دوره‌ی جاری
+     * واقعاً برایش پرداخت شده. کاهش فوراً اثر دارد؛ افزایش فقط پس از پرداختِ همان دوره. پس تمدیدی که پیش از افزایش با
+     * تعدادِ کمتر خریده شده، وقتی نوبتش برسد ظرفیتِ بیشتری نمی‌دهد. `null` یعنی مجتمعِ پیش از ۱۶/۱ — سنجیده نمی‌شود.
+     */
+    public function purchasedUnits(Complex $complex): ?int
+    {
+        return self::effectiveUnits($complex->units_purchased, $this->activeSubscription($complex)?->units);
+    }
+
+    /** همان قاعده برای صدازننده‌ای که دوره را خودش خوانده (`DashboardLock`) */
+    public static function effectiveUnits(?int $target, ?int $paid): ?int
+    {
+        if ($target === null || $paid === null) {
+            return $target;
+        }
+
+        return min($target, $paid);
+    }
+
     /** تعداد واحدهای فعلی مجتمع. */
     public function unitCount(Complex $complex): int
     {

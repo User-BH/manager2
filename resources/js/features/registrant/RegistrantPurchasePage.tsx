@@ -9,7 +9,7 @@ import { useDocumentTitle } from '@/shared/hooks'
 import { useAuth } from '@/shared/stores/authStore'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { ErrorState } from '@/shared/ui/PageState'
-import { PAYMENT_HISTORY_PATH, PaymentHistory } from '@/shared/ui/plans/PlanWizard'
+import { PAYMENT_HISTORY_PATH, PaymentHistory } from '@/shared/ui/plans/PaymentHistory'
 import type { AccountSettingsResponse } from '@/shared/ui/plans/types'
 import { NewComplexWizard } from './NewComplexWizard'
 

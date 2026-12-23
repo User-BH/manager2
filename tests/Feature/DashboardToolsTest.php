@@ -13,6 +13,7 @@ use App\Models\PlanPrice;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Subscription\UnitPricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -411,8 +412,12 @@ class DashboardToolsTest extends TestCase
 
         $subscription = Subscription::where('user_id', $this->admin->id)->firstOrFail();
 
-        // مبلغ از جدولِ قیمتِ سرور (۱۳/۶)، نه از درخواست
-        $this->assertEquals(Plan::where('slug', 'basic')->sole()->priceFor(1), (float) $subscription->amount);
+        // مبلغ از تعرفه‌ی واحدمحورِ سرور (۱۶/۳: قیمتِ هر واحد × واحدهای مجتمع × ۱ ماه)، نه از درخواست
+        $complex = Complex::query()->findOrFail($subscription->complex_id);
+        $this->assertEquals(
+            app(UnitPricing::class)->quote(Plan::where('slug', 'basic')->sole(), app(UnitPricing::class)->renewalUnits($complex), 1)->amount,
+            (float) $subscription->amount,
+        );
         $this->assertSame('pending', $subscription->status);
     }
 
