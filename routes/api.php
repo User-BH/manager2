@@ -14,7 +14,6 @@ use App\Http\Controllers\Api\ChargeRuleController;
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\CommunityCalendarController;
 use App\Http\Controllers\Api\CommunityFinanceController;
-use App\Http\Controllers\Api\CommunityManagersController;
 use App\Http\Controllers\Api\ComplexInformationController;
 use App\Http\Controllers\Api\ContractController;
 use App\Http\Controllers\Api\ConversationController;
@@ -35,7 +34,6 @@ use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\JoinLinkController;
 use App\Http\Controllers\Api\JoinRequestController;
 use App\Http\Controllers\Api\ManagerController;
-use App\Http\Controllers\Api\ManagerTransferController;
 use App\Http\Controllers\Api\MeetingMinuteController;
 use App\Http\Controllers\Api\MessageActionController;
 use App\Http\Controllers\Api\MessageReportController;
@@ -301,7 +299,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
                 ->middleware('throttle:messenger-send')->name('messenger.messages.report');
         });
         Route::post('messenger/conversations/{conversation}/pin', [MessageActionController::class, 'pin'])
-            ->middleware('throttle:messenger-send')->middleware('manager:primary')->name('messenger.conversations.pin');
+            // ناظرِ گروه و دو طرفِ گفت‌وگوی خصوصی هم سنجاق می‌کنند؛ حقش در `ConversationRights`
+            ->middleware('throttle:messenger-send')->name('messenger.conversations.pin');
         Route::get('messenger/conversations/{conversation}/search', [MessageActionController::class, 'search'])
             ->middleware('throttle:search')->name('messenger.conversations.search');
 
@@ -361,18 +360,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         ->middleware('manager:announcements')->name('announcements.destroy');
 
     Route::get('good-payers', [GoodPayerController::class, 'index'])->name('good-payers.index');
-
-    /*
-     * دو طرفِ واگذاریِ مدیریتِ اصلی (۱۴/۱، پ۵) — بیرون از گروهِ مدیر، چون گیرنده ممکن است ساکن باشد. فقط دو طرفِ
-     * همان درخواست (`ManagerTransferService::assertOpenFor`)؛ کد با همان سقف‌های ورود.
-     */
-    Route::get('manager-transfer', [ManagerTransferController::class, 'show'])->name('manager-transfer.show');
-    Route::post('manager-transfer/{transfer}/code', [ManagerTransferController::class, 'code'])
-        ->middleware('throttle:otp-request')->name('manager-transfer.code');
-    Route::post('manager-transfer/{transfer}/confirm', [ManagerTransferController::class, 'confirm'])
-        ->middleware('throttle:otp-verify')->name('manager-transfer.confirm');
-    Route::delete('manager-transfer/{transfer}', [ManagerTransferController::class, 'cancel'])
-        ->name('manager-transfer.cancel');
 
     // زنگوله‌ی هدر. منبعش همان اطلاعیه‌هاست، فقط با وضعیت خوانده/نخوانده.
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -659,8 +646,34 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::post('unit-exports', [UnitExportController::class, 'store'])->middleware(['reauth', 'throttle:backups'])->name('unit-exports.store');
         Route::get('unit-exports/{export}/download', [UnitExportController::class, 'download'])->whereNumber('export')->name('unit-exports.download');
     });
-    Route::get('community-managers', [CommunityManagersController::class, 'index'])
-        ->middleware('role:owner,tenant')->name('community-managers.index');
+    // «مدیران مجتمع» برای همه‌ی اعضا یکی است (۱۶/۷)؛ تعیینِ مدیر پایین‌تر، فقط با مدیرِ اصلی
+    Route::get('managers', [ManagerController::class, 'index'])->name('managers.index');
+
+    /*
+     * ۱۶/۷: کارهایی که مدیرِ اصلی به مدیرِ فرعی می‌سپارد. مدیرِ فرعی مالک یا مستأجر است، پس این مسیرها بیرون از گروهِ نقشِ
+     * مدیرند و `manager:<مجوز>` خودش در است. هر نوشتنی ردی در تاریخچه دارد.
+     */
+    Route::middleware('manager:periodic_services')->group(function () {
+        Route::post('services', [PeriodicServiceController::class, 'store'])->name('services.store');
+        Route::post('services/{service}', [PeriodicServiceController::class, 'update'])->name('services.update');
+        Route::post('services/{service}/status', [PeriodicServiceController::class, 'status'])->name('services.status');
+        Route::get('services/{service}/details', [PeriodicServiceController::class, 'details'])->name('services.details');
+    });
+    Route::middleware('manager:guards')->group(function () {
+        Route::post('guards', [GuardController::class, 'store'])->name('guards.store');
+        Route::put('guards/{guard}', [GuardController::class, 'update'])->name('guards.update');
+        Route::post('guards/{guard}/active', [GuardController::class, 'active'])->name('guards.active');
+        Route::post('guards/{guard}/shifts', [GuardController::class, 'plan'])->name('guards.shifts.plan');
+        Route::put('guard-shifts/{shift}', [GuardController::class, 'updateShift'])->name('guard-shifts.update');
+        Route::post('guard-shifts/{shift}/cancel', [GuardController::class, 'cancelShift'])->name('guard-shifts.cancel');
+    });
+    Route::post('operation-reports/{report}/respond', [OperationReportController::class, 'respond'])
+        ->middleware('manager:periodic_services|guards')->name('operation-reports.respond');
+    Route::middleware('manager:incidents')->group(function () {
+        Route::patch('incidents/{incident}', [IncidentController::class, 'update'])->name('incidents.update');
+        Route::post('incidents/{incident}/attachments/{attachment}/hide', [IncidentController::class, 'hideAttachment'])
+            ->whereNumber('attachment')->name('incidents.attachments.hide');
+    });
 
     // ۱۴/۳: هزینه، درآمد و صندوقِ مجتمع برای ساکن — فقط آنچه سیاستِ نمایشِ مدیر به نقشِ او داده (سمتِ سرور)
     Route::get('community-finance', [CommunityFinanceController::class, 'show'])
@@ -769,47 +782,24 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::post('bills/generate', [BillController::class, 'generate'])
             ->middleware('throttle:bills-generate')->middleware('manager:primary')->middleware('complex-complete')->name('bills.generate');
 
-        Route::get('managers', [ManagerController::class, 'index'])->name('managers.index');
-        // ۱۴/۱: مجوزِ مدیرِ فرعی و آغازِ واگذاریِ مدیریتِ اصلی — فقط مدیرِ اصلی، با تأییدِ دوباره
-        Route::put('managers/{manager}/permissions', [ManagerController::class, 'permissions'])
-            ->middleware(['reauth', 'manager:primary'])->name('managers.permissions');
-        Route::post('managers/transfer', [ManagerController::class, 'transfer'])
-            ->middleware(['reauth', 'manager:primary'])->name('managers.transfer');
-        // 🔴 دادن و گرفتنِ نقشِ مدیر: تأییدِ دوباره‌ی رمز (مرحلهٔ ۵ · فاز ۱۰)
-        // ۱۴/۱: افزودنِ مدیر قابلیتِ پلنِ حرفه‌ای است؛ فهرست و پایانِ مدیریت برای همه می‌ماند (کاهش هیچ‌گاه بسته نیست)
-        Route::post('managers', [ManagerController::class, 'store'])
-            ->middleware(['reauth', 'entitled:managers'])->middleware('manager:primary')->name('managers.store');
-        Route::delete('managers/{manager}', [ManagerController::class, 'destroy'])
-            ->middleware('reauth')->middleware('manager:primary')->name('managers.destroy');
-
         /*
-         * ۱۶/۱: مدیریتِ عملیات با سه مجوزِ جدا ِ مدیرِ فرعی (سرویس، نگهبانی، حادثه) — هر نوشتنی ردی در تاریخچه دارد.
-         * پیوندِ سرویس به هزینه مالی است و فقط با مدیرِ اصلی.
+         * «تعیین مدیران مجتمع» (۱۶/۷): از میانِ اعضای همین مجتمع. 🔴 دادن و گرفتنِ اختیار با تأییدِ دوباره (مرحلهٔ ۵ · فاز ۱۰).
+         * دادنِ نقش قابلیتِ پلن است؛ گرفتنش هیچ‌گاه بسته نیست.
          */
+        Route::middleware('manager:primary')->group(function () {
+            Route::get('managers/members', [ManagerController::class, 'members'])->name('managers.members');
+            Route::get('managers/unit-members', [ManagerController::class, 'unitMembers'])->name('managers.unit-members');
+            Route::post('managers/{manager}/primary', [ManagerController::class, 'promote'])
+                ->middleware(['reauth', 'entitled:managers'])->name('managers.promote');
+            Route::delete('managers/{manager}/primary', [ManagerController::class, 'demote'])->middleware('reauth')->name('managers.demote');
+            Route::put('managers/{manager}/permissions', [ManagerController::class, 'permissions'])->middleware('reauth')->name('managers.permissions');
+            Route::put('managers/{manager}/duties', [ManagerController::class, 'duties'])->name('managers.duties');
+        });
+
+        // پیوندِ سرویس به هزینه مالی است و فقط با مدیرِ اصلی (۱۶/۱)
         Route::middleware('manager:primary')->group(function () {
             Route::get('services/expense-options', [PeriodicServiceController::class, 'expenseOptions'])->name('services.expense-options');
             Route::post('services/{service}/expense', [PeriodicServiceController::class, 'linkExpense'])->name('services.expense');
-        });
-        Route::middleware('manager:periodic_services')->group(function () {
-            Route::post('services', [PeriodicServiceController::class, 'store'])->name('services.store');
-            Route::post('services/{service}', [PeriodicServiceController::class, 'update'])->name('services.update');
-            Route::post('services/{service}/status', [PeriodicServiceController::class, 'status'])->name('services.status');
-            Route::get('services/{service}/details', [PeriodicServiceController::class, 'details'])->name('services.details');
-        });
-        Route::middleware('manager:guards')->group(function () {
-            Route::post('guards', [GuardController::class, 'store'])->name('guards.store');
-            Route::put('guards/{guard}', [GuardController::class, 'update'])->name('guards.update');
-            Route::post('guards/{guard}/active', [GuardController::class, 'active'])->name('guards.active');
-            Route::post('guards/{guard}/shifts', [GuardController::class, 'plan'])->name('guards.shifts.plan');
-            Route::put('guard-shifts/{shift}', [GuardController::class, 'updateShift'])->name('guard-shifts.update');
-            Route::post('guard-shifts/{shift}/cancel', [GuardController::class, 'cancelShift'])->name('guard-shifts.cancel');
-        });
-        Route::post('operation-reports/{report}/respond', [OperationReportController::class, 'respond'])
-            ->middleware('manager:periodic_services|guards')->name('operation-reports.respond');
-        Route::middleware('manager:incidents')->group(function () {
-            Route::patch('incidents/{incident}', [IncidentController::class, 'update'])->name('incidents.update');
-            Route::post('incidents/{incident}/attachments/{attachment}/hide', [IncidentController::class, 'hideAttachment'])
-                ->whereNumber('attachment')->name('incidents.attachments.hide');
         });
 
         // ۱۴/۷: نوشتنِ اسناد با مجوزِ جدا و پلنِ پیشرفته
@@ -921,6 +911,9 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             ->name('settlement-accounts.suspend');
         Route::get('complexes', [SystemComplexController::class, 'index'])->name('complexes.index');
         Route::post('complexes', [SystemComplexController::class, 'store'])->name('complexes.store');
+        // 🔴 دادنِ نقشِ مدیر: تأییدِ دوباره‌ی رمز (مرحلهٔ ۵ · فاز ۱۰)
+        Route::post('complexes/{complex}/manager-invitation', [SystemComplexController::class, 'inviteManager'])
+            ->middleware('reauth')->name('complexes.manager-invitation');
         Route::post('complexes/{complex}/select', [SystemComplexController::class, 'select'])
             ->name('complexes.select');
         Route::post('complexes/clear', [SystemComplexController::class, 'clear'])->name('complexes.clear');

@@ -34,16 +34,7 @@ final class OperationsDesk
     /** سوپر ادمین، مدیرِ اصلی، یا مدیرِ فرعیِ دارای یکی از همین مجوزها (سرویس، نگهبانی یا حادثه؛ ۱۶/۱) */
     public function canManage(Complex $complex, User $user, ManagerPermission ...$any): bool
     {
-        if ($user->isSuperAdmin()) {
-            return true;
-        }
-        if ($user->role !== UserRole::ComplexAdmin) {
-            return false;
-        }
-
-        $granted = $this->authority->permissionsOf($user, $complex->id);
-
-        return collect($any)->contains(fn (ManagerPermission $p) => in_array($p->value, $granted, true));
+        return $user->isSuperAdmin() || array_intersect(array_column($any, 'value'), $this->authority->permissionsOf($user, $complex->id)) !== [];
     }
 
     public function log(Complex $complex, string $type, int $id, ?User $actor, string $summary, ?string $note = null, bool $public = false): void
@@ -77,15 +68,10 @@ final class OperationsDesk
     {
         $keys = array_map(fn (ManagerPermission $p) => $p->value, $any);
 
-        return ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->where('users.is_active', true)->get()
-            ->filter(function (User $m) use ($keys): bool {
-                if ($m->getAttribute('membership_is_primary')) {
-                    return true;
-                }
-                $stored = json_decode((string) $m->getAttribute('membership_permissions'), true);
-
-                return is_array($stored) && array_intersect($keys, $stored) !== [];
-            })->values();
+        return ComplexMembers::managers($complex->id)->where('users.is_active', true)->orderBy('users.name')->get()
+            ->filter(fn (User $m): bool => $m->getAttribute('membership_role') === UserRole::ComplexAdmin->value
+                || array_intersect($keys, (array) json_decode((string) $m->getAttribute('membership_permissions'), true)) !== [])
+            ->values();
     }
 
     /** اعلان پس از ثبت؛ شکستش کار را برنمی‌گرداند */

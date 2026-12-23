@@ -46,6 +46,7 @@ const PlatformHome = lazy(() =>
     ),
   }),
 )
+const managers = () => import('@/features/managers/pages')
 const operations = () => import('@/features/operations/pages')
 // چهار فرمِ اطلاعات، خروجیِ واحد و «تنظیمات داشبورد» یک چانک‌اند (۱۶/۵)
 const information = () => import('@/features/information/pages')
@@ -91,8 +92,6 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   { path: '/incidents', page: page(operations, 'IncidentsPage') },
   { path: '/incidents/:id', page: page(operations, 'IncidentDetailPage') },
   // ۱۴/۷: اسنادِ مجتمع برای هر عضو
-  { path: '/minutes', page: page(documents, 'MinutesPage') },
-  { path: '/minutes/:id', page: page(documents, 'MinuteDetailPage') },
   { path: '/contracts', page: page(documents, 'ContractsPage') },
   { path: '/contracts/:id', page: page(documents, 'ContractDetailPage') },
   // ۱۴/۵: دفترچه‌ی تلفن برای هر عضو و مدیرانِ مجتمع برای ساکن
@@ -100,13 +99,7 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/phone-book',
     page: page(() => import('@/features/residents/pages'), 'PhoneBookPage'),
   },
-  {
-    path: '/community-managers',
-    page: page(
-      () => import('@/features/community/managers/CommunityManagersPage'),
-      'CommunityManagersPage',
-    ),
-  },
+  { path: '/community-managers', page: page(managers, 'ManagersListPage') },
   // ۱۴/۴: تیکتِ پشتیبانیِ خودِ حساب — مدیر و واحد (حسابِ اولیه در `RegistrantRouter`)
   {
     path: '/tickets',
@@ -130,10 +123,6 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   {
     path: '/pay/:billId',
     page: page(() => import('@/features/payments/pay/PayBillPage'), 'PayBillPage'),
-  },
-  {
-    path: '/top-residents',
-    page: page(() => import('@/features/finance/good-payers/GoodPayersPage'), 'GoodPayersPage'),
   },
   {
     path: '/search',
@@ -214,18 +203,13 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
     page: page(() => import('@/features/information/pages'), 'ResidentOverviewPage'),
   },
   { path: '/bills', page: page(() => import('@/features/billing/bills/BillsPage'), 'BillsPage') },
-  {
-    path: '/managers',
-    page: page(() => import('@/features/managers/ManagersPage'), 'ManagersPage'),
-  },
-  {
-    path: '/charge-rules',
-    page: page(() => import('@/features/billing/charge-rules/ChargeRulesPage'), 'ChargeRulesPage'),
-  },
+  { path: '/managers', page: page(managers, 'ManagersPage') },
+  { path: '/managers/assign', page: page(managers, 'AssignManagersPage') },
+  { path: '/managers/assign/primary', page: page(managers, 'PrimaryManagersPage') },
+  { path: '/managers/assign/sub', page: page(managers, 'SubManagersPage') },
   { path: '/finance', page: page(() => import('@/features/finance/FinancePage'), 'FinancePage') },
   // ۱۶/۱: آیتمِ «درآمدها» ِ منو — تا فاز ۹ همان صفحه
   { path: '/incomes', page: page(() => import('@/features/finance/FinancePage'), 'FinancePage') },
-  { path: '/fund', page: page(() => import('@/features/finance/fund/FundPage'), 'FundPage') },
   {
     path: '/reports',
     page: page(() => import('@/features/finance/reports/ReportsPage'), 'ReportsPage'),
@@ -233,10 +217,6 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   {
     path: '/payments',
     page: page(() => import('@/features/payments/review/PaymentReviewPage'), 'PaymentReviewPage'),
-  },
-  {
-    path: '/discounts',
-    page: page(() => import('@/features/billing/discounts/DiscountsPage'), 'DiscountsPage'),
   },
   {
     path: '/settings/information',

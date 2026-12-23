@@ -26,7 +26,6 @@ use App\Services\Blog\BlogImporter;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 
@@ -94,6 +93,14 @@ class E2eSeeder extends Seeder
     public const DOCUMENTS = ['manager' => '09120000151', 'owner' => '09120000152', 'tenant' => '09120000153', 'neighbor' => '09120000154'];
 
     /**
+     * مدیرانِ مجتمع (۱۶/۷) — برای هر موتور یک مجتمعِ جدا با مدیرِ اصلی و یک مالک: سفر نقش و دسترسیِ مالک را عوض می‌کند و هر
+     * تغییر داشبوردِ بازِ او را از نو بار می‌کند، پس با هیچ سفرِ دیگری مشترک نیست.
+     */
+    public const MANAGING_PRIMARIES = ['09120000161', '09120000162', '09120000163'];
+
+    public const MANAGING_MEMBERS = ['09120000164', '09120000165', '09120000166'];
+
+    /**
      * QR ِ ورودِ عمومی (مرحلهٔ ۱۰ · فاز ۵) — برای هر موتور یک مجتمعِ جدا با مدیرِ خودش، و یک حسابِ اولیه که
      * با QR درخواست می‌دهد. مجتمعِ جدا چون «QR ِ تازه» ِ یک موتور QR ِ موتورِ دیگر را باطل می‌کرد.
      */
@@ -158,6 +165,7 @@ class E2eSeeder extends Seeder
          */
         $this->multiMembers();
         $this->qrComplexes();
+        $this->managedComplexes();
         $this->perEngineMembers();
         $this->invitees();
         $this->declareUnits();
@@ -273,9 +281,31 @@ class E2eSeeder extends Seeder
                 $tenures->open($home, $user, $relation, 100, now()->subYear());
             }
         }
-        DB::table('complex_memberships')->where('complex_id', $complex->id)
-            ->where('user_id', User::withoutGlobalScopes()->where('phone', self::DOCUMENTS['manager'])->value('id'))
-            ->update(['is_primary' => true]);
+    }
+
+    /** مجتمع‌های سفرِ «مدیران مجتمع» (۱۶/۷): هر بار هر دو عضویت از نو، پس نقش و دسترسیِ اجرای پیشین نمی‌ماند */
+    private function managedComplexes(): void
+    {
+        foreach (self::MANAGING_PRIMARIES as $i => $phone) {
+            $complex = Complex::firstOrCreate(['slug' => 'e2e-managers-'.($i + 1)], [
+                'name' => 'مجتمع مدیران سرتاسری '.($i + 1), 'type' => ComplexType::Residential,
+                'address' => 'نشانیِ آزمونِ سرتاسری', 'payment_gateway' => 'none',
+            ]);
+            $this->ready($complex, PlanTier::Advanced);
+
+            foreach ([[$phone, 'مهناز', UserRole::ComplexAdmin], [self::MANAGING_MEMBERS[$i], 'کاوه', UserRole::Owner]] as [$number, $first, $role]) {
+                $user = User::withoutGlobalScopes()->firstOrNew(['phone' => $number]);
+                while ($user->exists && $user->complex_id !== null) {
+                    app(MembershipLedger::class)->end($user, ComplexMembership::END_REMOVED);
+                    $user->refresh();
+                }
+                $user->fill(['complex_id' => null, 'first_name' => $first, 'last_name' => 'سرتاسری', ...self::PERSONAL,
+                    'password' => Hash::make('password'), 'role' => UserRole::Owner, 'is_active' => true, 'terms_accepted_at' => now()])->save();
+                // تأییدِ دوباره‌ی چهار کارِ حساسِ همین سفر با رمزِ «ورود با ایمیل»: کدِ پیامکی سه بار در ده دقیقه است
+                $user->forceFill(['email' => $number.'@e2e.test', 'email_verified_at' => now()])->save();
+                app(MembershipLedger::class)->start($user, $complex, $role, ComplexMembership::SOURCE_DIRECT);
+            }
+        }
     }
 
     /** مجتمعی با اشتراکِ فعالِ پیشرفته (همان پلنِ پیش‌فرضِ مهاجرتِ ۱۳/۶) و یک هزینه‌ی ماهِ جاری */

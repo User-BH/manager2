@@ -66,8 +66,9 @@ class ComplexDocumentsTest extends TestCase
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
         $this->primary = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000801', 'name' => 'مدیر اصلی']);
         $invited = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09120000802', 'name' => 'مدیر فرعی']);
-        app(MembershipLedger::class)->start($invited, $this->complex, UserRole::ComplexAdmin, ComplexMembership::SOURCE_INVITATION);
+        app(MembershipLedger::class)->start($invited, $this->complex, UserRole::Owner, ComplexMembership::SOURCE_INVITATION);
         $this->sub = $invited->fresh();
+        app(TenureService::class)->open(Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '99']), $this->sub, ResidentRelation::Owner);
         $this->unit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '31']);
         $this->neighborUnit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '32']);
         $this->owner = $this->resident('09120000803', 'مالک یک', $this->unit, UserRole::Owner, ResidentRelation::Owner);
@@ -96,7 +97,7 @@ class ComplexDocumentsTest extends TestCase
         $this->as($this->owner)->postJson('/api/v1/contracts', $this->contractBody())->assertForbidden();
 
         $this->grant(ManagerPermission::cases());
-        $this->as($this->sub)->getJson('/api/v1/contracts/options')->assertForbidden()->assertJsonPath('code', 'manager.primary_only');
+        $this->as($this->sub)->getJson('/api/v1/contracts/options')->assertForbidden();
         $this->as($this->primary)->getJson('/api/v1/contracts/options')->assertOk();
     }
 

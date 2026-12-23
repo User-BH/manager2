@@ -2,6 +2,7 @@
 
 namespace App\Services\Messenger;
 
+use App\Enums\ManagerPermission;
 use App\Enums\MessageAudience;
 use App\Enums\PollVoterScope;
 use App\Enums\PollWeightMode;
@@ -11,6 +12,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Account\ManagerAuthority;
 use App\Support\PrivateFiles;
 use App\Support\PublicIdentity;
 use App\Support\Uploads;
@@ -56,9 +58,9 @@ class MessageSender
 
         /*
          * بندِ ۶۱ (مرحلهٔ ۱۰ · فاز ۱۱): نظرسنجی فقط در گروه — گروهِ مجتمع یا گروهِ مدیر — نه در گفت‌وگوی خصوصی، و نه
-         * بی‌صدا به پیامِ ساده تبدیل‌شده. (فیلدهای نظرسنجی از غیرِ مدیر همچنان نادیده‌اند: ساختن کارِ مدیر است.)
+         * بی‌صدا به پیامِ ساده تبدیل‌شده. (فیلدهای نظرسنجی از کسی که اجازه ندارد نادیده‌اند: ساختن کارِ مدیر و مدیرِ فرعیِ دارای همین مجوز است، ۱۶/۷.)
          */
-        if (! empty($data['poll_question']) && $user->role->isAdmin()
+        if (! empty($data['poll_question']) && app(ManagerAuthority::class)->allows($user, ManagerPermission::Polls)
             && ! in_array($conversation->type, [Conversation::CHANNEL, Conversation::GROUP], true)) {
             throw DomainException::invalid('نظرسنجی فقط در گروه ساخته می‌شود.', 'messenger.poll_only_in_groups');
         }
@@ -211,8 +213,8 @@ class MessageSender
                 $message->recipientUnits()->sync($conversation->units()->pluck('units.id'));
             }
 
-            // نظرسنجی تصمیمِ ساختمان است؛ فقط مدیریت
-            if (! empty($data['poll_question']) && $user->role->isAdmin()) {
+            // نظرسنجی تصمیمِ ساختمان است؛ مدیر، یا مدیرِ فرعیِ دارای همین مجوز (۱۶/۷)
+            if (! empty($data['poll_question']) && app(ManagerAuthority::class)->allows($user, ManagerPermission::Polls)) {
                 $this->createPoll($message, $data);
             }
 

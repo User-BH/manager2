@@ -122,7 +122,7 @@ final class CapacityCheck
     private static function members(int $complexId): Builder
     {
         return ComplexMembership::withoutGlobalScopes()->where('complex_id', $complexId)
-            ->where(fn ($q) => $q->where('role', '!=', UserRole::ComplexAdmin->value)->orWhere('is_primary', false));
+            ->where('role', '!=', UserRole::ComplexAdmin->value);
     }
 
     /**

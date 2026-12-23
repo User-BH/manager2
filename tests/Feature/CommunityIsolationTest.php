@@ -12,7 +12,6 @@ use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
-use App\Models\ManagerTransfer;
 use App\Models\Payment;
 use App\Models\Reminder;
 use App\Models\ServiceRequest;
@@ -24,7 +23,7 @@ use App\Notifications\EmailLoginChangedNotification;
 use App\Notifications\FeedbackReplyNotification;
 use App\Notifications\InvitationReceivedNotification;
 use App\Notifications\JoinRequestNotification;
-use App\Notifications\ManagerTransferNotification;
+use App\Notifications\ManagerRoleNotification;
 use App\Notifications\NewDeviceLoginNotification;
 use App\Notifications\OperationNotification;
 use App\Notifications\PaymentReviewedNotification;
@@ -132,12 +131,12 @@ class CommunityIsolationTest extends TestCase
             ServiceRequestNotification::class => [new ServiceRequestNotification($request, 'ت', 'ش'), $this->a->id],
             // یادآور (۱۳/۷): مالِ زمینه‌ای که در آن ساخته شد
             ReminderDueNotification::class => [new ReminderDueNotification((new Reminder)->forceFill(['complex_id' => $this->b->id, 'title' => 'ی', 'target_date' => '2031-01-01']), '2031-01-01'), $this->b->id],
-            // واگذاریِ مدیریتِ اصلی (۱۴/۱، پ۵): مالِ همان مجتمع
             // عملیاتِ مجتمع (۱۴/۶): سرویس، گزارش و حادثه مالِ همان مجتمع‌اند
             OperationNotification::class => [new OperationNotification($this->a->id, 'incident', 'حادثه', '/incidents/1'), $this->a->id],
             // یادآورِ تمدید (۱۶/۳): مالِ اشتراکِ همان مجتمع
             SubscriptionRenewalReminder::class => [new SubscriptionRenewalReminder($this->a->id, 1, 5, 'ی'), $this->a->id],
-            ManagerTransferNotification::class => [new ManagerTransferNotification((new ManagerTransfer)->forceFill(['id' => 1, 'complex_id' => $this->a->id]), ManagerTransferNotification::REQUESTED, 'م'), $this->a->id],
+            // نقش و دسترسیِ مدیر (۱۶/۷): مالِ همان مجتمع
+            ManagerRoleNotification::class => [new ManagerRoleNotification(ManagerRoleNotification::PROMOTED, $this->a->id, 'م'), $this->a->id],
         ];
         $account = [
             NewDeviceLoginNotification::class => new NewDeviceLoginNotification('Firefox', null),

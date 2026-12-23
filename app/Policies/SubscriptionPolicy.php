@@ -6,7 +6,6 @@ use App\Enums\AccountState;
 use App\Enums\UserRole;
 use App\Models\Subscription;
 use App\Models\User;
-use App\Services\Account\ManagerAuthority;
 use App\Support\ComplexResolver;
 
 /**
@@ -35,8 +34,7 @@ class SubscriptionPolicy
         // تمدید و تغییرِ پلنِ مجتمع با مدیرِ اصلی است — همان خریدار (۱۴/۱-پ۴)؛ مدیرِ فرعی نه
         $complexId = ComplexResolver::idFor($user);
 
-        return $user->role === UserRole::ComplexAdmin && $complexId !== null
-            && app(ManagerAuthority::class)->isPrimary($user, $complexId);
+        return $user->role === UserRole::ComplexAdmin && $complexId !== null;
     }
 
     /**

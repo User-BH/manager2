@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\User;
+use App\Services\Account\ManagerAuthority;
 use App\Support\ComplexResolver;
 use App\Support\SessionContext;
 use App\Support\TenantContext;
@@ -123,7 +124,7 @@ class SetCurrentComplex
                     ->where('cm.status', ComplexMembership::ACTIVE);
             })
             ->whereIn('complexes.id', array_values(array_unique(array_filter([$pinned, $default]))))
-            ->get(['complexes.*', 'cm.role as membership_role', 'cm.is_primary as membership_is_primary', 'cm.permissions as membership_permissions'])
+            ->get(['complexes.*', 'cm.role as membership_role', 'cm.permissions as membership_permissions'])
             ->keyBy('id');
 
         $base = $rows->get($default);
@@ -149,12 +150,11 @@ class SetCurrentComplex
         $role = UserRole::from((string) $complex->getAttribute('membership_role'));
         $permissions = json_decode((string) $complex->getAttribute('membership_permissions'), true);
         $request->attributes->set(self::MANAGER, [
+            'user_id' => $user->id,
             'complex_id' => $complex->id,
-            'is_primary' => (bool) $complex->getAttribute('membership_is_primary'),
             'permissions' => is_array($permissions) ? $permissions : [],
         ]);
         $complex->offsetUnset('membership_role');
-        $complex->offsetUnset('membership_is_primary');
         $complex->offsetUnset('membership_permissions');
         $complex->syncOriginal();
 
@@ -183,10 +183,23 @@ class SetCurrentComplex
          * پاسخِ همگانی مالِ هیچ زمینه‌ای نیست، پس سربرگ هم نمی‌گیرد.
          */
         if (! ApiCacheHeaders::isPublic($request)) {
-            $response->headers->set(self::CONTEXT_HEADER, $complex->id.':'.$role->value);
+            $response->headers->set(self::CONTEXT_HEADER, self::contextOf($complex->id, $role, is_array($permissions) ? $permissions : []));
         }
 
         return $response;
+    }
+
+    /**
+     * «مجتمع:نقش» و برای مدیرِ فرعی «مجتمع:نقش:مجوزها» (۱۶/۷): گرفتن یا دادنِ دسترسی باید «بلافاصله» در داشبوردِ بازِ او
+     * دیده شود؛ رابط با نخستین پاسخی که زمینه‌ی دیگری دارد خودش را تازه می‌کند.
+     *
+     * @param  list<string>  $permissions
+     */
+    public static function contextOf(int $complexId, UserRole $role, array $permissions): string
+    {
+        $granted = $role === UserRole::ComplexAdmin ? [] : ManagerAuthority::granted($role, $permissions);
+
+        return $complexId.':'.$role->value.($granted === [] ? '' : ':'.implode(',', $granted));
     }
 
     /**

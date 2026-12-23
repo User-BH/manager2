@@ -4,7 +4,6 @@ namespace App\Support\Dashboard;
 
 use App\Enums\ComplexType;
 use App\Enums\Feature;
-use App\Enums\ManagerPermission;
 use InvalidArgumentException;
 
 /**
@@ -17,7 +16,6 @@ use InvalidArgumentException;
  * هر آیتم می‌گوید:
  *   - `feature`     قابلیتِ پلنی که بازش می‌کند (null = برای همه). آیتمِ قابلیتی که به نوعِ مجتمع عرضه نمی‌شود اصلاً در
  *                   منوی آن نوع نیست — همان تفاوتِ منوی مسکونی و تجاری.
- *   - `permission`  برای مدیرِ فرعی: کلیدِ `ManagerPermission`، `self::ANY_MANAGER` (هر مدیر) یا null (فقط مدیرِ اصلی).
  *   - `path`        null یعنی صفحه هنوز ساخته نشده و آیتم «به‌زودی» است — پیوندِ بی‌مقصد ساخته نمی‌شود.
  *
  * وضعیتِ هر آیتم برای بیننده: `open`، `locked` (پلنِ مجتمع ندارد)، `soon`، یا `blocked` — قفلِ داشبورد (`DashboardLock`)
@@ -37,46 +35,43 @@ final class DashboardMenu
 
     public const PLATFORM = 'platform';
 
-    /** آیتمی که هر مدیری (اصلی یا فرعی) می‌بیند */
-    public const ANY_MANAGER = '*';
-
     /**
      * تعریفِ آیتم‌ها. کلید ثابت است؛ برچسب عینِ سند.
      *
-     * @var array<string, array{label: string, path: string|null, feature?: Feature, permission?: ManagerPermission|string|null}>
+     * @var array<string, array{label: string, path: string|null, feature?: Feature}>
      */
     private const ITEMS = [
         // ── مدیر ──────────────────────────────────────────────────────────────────────────
-        'dashboard' => ['label' => 'داشبورد', 'path' => '/dashboard', 'permission' => self::ANY_MANAGER],
+        'dashboard' => ['label' => 'داشبورد', 'path' => '/dashboard'],
         'subscription' => ['label' => 'تنظیمات اشتراک', 'path' => '/account'],
         'complex-information' => ['label' => 'اطلاعات مجتمع', 'path' => '/settings/information'],
         // ع-۵: «بعداً می‌گویم» — آیتم هست، رفتاری اختراع نمی‌شود
         'bank-information' => ['label' => 'اطلاعات بانکی', 'path' => null],
         'invitations' => ['label' => 'دعوت', 'path' => '/invitations', 'feature' => Feature::Residents],
-        'rules' => ['label' => 'آیین‌نامه و مقررات', 'path' => null, 'feature' => Feature::Rules, 'permission' => self::ANY_MANAGER],
+        'rules' => ['label' => 'آیین‌نامه و مقررات', 'path' => null, 'feature' => Feature::Rules],
         'residents' => ['label' => 'ساکنین', 'path' => '/residents', 'feature' => Feature::Residents],
-        'phone-book' => ['label' => 'دفترچه تلفن', 'path' => '/phone-book', 'feature' => Feature::PhoneBook, 'permission' => self::ANY_MANAGER],
+        'phone-book' => ['label' => 'دفترچه تلفن', 'path' => '/phone-book', 'feature' => Feature::PhoneBook],
         'rent' => ['label' => 'اجاره‌بها', 'path' => null, 'feature' => Feature::Rent],
         'bills' => ['label' => 'قبوض و شارژ', 'path' => '/bills', 'feature' => Feature::Bills],
         'payments' => ['label' => 'بررسی پرداخت‌ها', 'path' => '/payments', 'feature' => Feature::PaymentReview],
         'expenses' => ['label' => 'هزینه‌ها', 'path' => '/finance', 'feature' => Feature::Expenses],
         'incomes' => ['label' => 'درآمدها', 'path' => '/incomes', 'feature' => Feature::Incomes],
         'reports' => ['label' => 'گزارشات', 'path' => '/reports', 'feature' => Feature::Reports],
-        'managers' => ['label' => 'مدیران مجتمع', 'path' => '/managers', 'feature' => Feature::Managers, 'permission' => self::ANY_MANAGER],
+        'managers' => ['label' => 'مدیران مجتمع', 'path' => '/managers', 'feature' => Feature::Managers],
         'contracts' => ['label' => 'قراردادها', 'path' => '/contracts', 'feature' => Feature::Contracts],
-        'services' => ['label' => 'سرویس‌های دوره‌ای', 'path' => '/services', 'feature' => Feature::PeriodicServices, 'permission' => ManagerPermission::PeriodicServices],
+        'services' => ['label' => 'سرویس‌های دوره‌ای', 'path' => '/services', 'feature' => Feature::PeriodicServices],
         'ad-spaces' => ['label' => 'فضاهای تبلیغاتی', 'path' => null, 'feature' => Feature::AdSpaces],
-        'guards' => ['label' => 'نگهبانی', 'path' => '/guards', 'feature' => Feature::Guard, 'permission' => ManagerPermission::Guards],
-        'announcements' => ['label' => 'اطلاعیه‌ها', 'path' => '/announcements', 'feature' => Feature::Announcements, 'permission' => ManagerPermission::Announcements],
-        'notifications' => ['label' => 'اعلان‌ها', 'path' => '/notifications', 'permission' => self::ANY_MANAGER],
+        'guards' => ['label' => 'نگهبانی', 'path' => '/guards', 'feature' => Feature::Guard],
+        'announcements' => ['label' => 'اطلاعیه‌ها', 'path' => '/announcements', 'feature' => Feature::Announcements],
+        'notifications' => ['label' => 'اعلان‌ها', 'path' => '/notifications'],
         'sms' => ['label' => 'پیامک', 'path' => '/sms-campaign'],
-        'messenger' => ['label' => 'پیام‌رسان', 'path' => '/messenger', 'feature' => Feature::Messenger, 'permission' => self::ANY_MANAGER],
-        'incidents' => ['label' => 'ثبت خسارات و حوادث', 'path' => '/incidents', 'feature' => Feature::Incidents, 'permission' => ManagerPermission::Incidents],
-        'complaints' => ['label' => 'ثبت شکایات', 'path' => null, 'feature' => Feature::Complaints, 'permission' => ManagerPermission::Complaints],
-        'amenities' => ['label' => 'رزرو مشاعات', 'path' => null, 'feature' => Feature::Amenities, 'permission' => ManagerPermission::Amenities],
+        'messenger' => ['label' => 'پیام‌رسان', 'path' => '/messenger', 'feature' => Feature::Messenger],
+        'incidents' => ['label' => 'ثبت خسارات و حوادث', 'path' => '/incidents', 'feature' => Feature::Incidents],
+        'complaints' => ['label' => 'ثبت شکایات', 'path' => null, 'feature' => Feature::Complaints],
+        'amenities' => ['label' => 'رزرو مشاعات', 'path' => null, 'feature' => Feature::Amenities],
         'complex-backup' => ['label' => 'بکاپ مجتمع', 'path' => '/settings/backup'],
-        'dashboard-settings' => ['label' => 'تنظیمات داشبورد', 'path' => '/settings/dashboard', 'permission' => self::ANY_MANAGER],
-        'support' => ['label' => 'پشتیبانی', 'path' => '/tickets', 'permission' => self::ANY_MANAGER],
+        'dashboard-settings' => ['label' => 'تنظیمات داشبورد', 'path' => '/settings/dashboard'],
+        'support' => ['label' => 'پشتیبانی', 'path' => '/tickets'],
 
         // ── واحد ──────────────────────────────────────────────────────────────────────────
         'unit-information' => ['label' => 'اطلاعات واحد', 'path' => '/my-unit'],
@@ -199,22 +194,17 @@ final class DashboardMenu
      * منوی آماده‌ی رابط برای یک بیننده.
      *
      * @param  callable(Feature): bool  $entitled  آیا پلنِ مجتمع این قابلیت را دارد
-     * @param  callable(ManagerPermission|string|null): bool  $permitted  آیا این بیننده آیتم را می‌بیند (مدیرِ فرعی)
      * @param  callable(Feature): ?string  $requiredTier  برچسبِ پلنِ لازم برای قابلیتِ بسته
      * @param  list<string>|null  $openItems  آیتم‌های بازِ قفلِ فعالِ داشبورد؛ null یعنی قفلی نیست
      * @return list<array{key: string, title: string, items: list<array<string, mixed>>}>
      */
-    public static function for(string $kind, callable $entitled, callable $permitted, callable $requiredTier, ?array $openItems = null): array
+    public static function for(string $kind, callable $entitled, callable $requiredTier, ?array $openItems = null): array
     {
         $menu = [];
         foreach (self::layout($kind) as $section) {
             $items = [];
             foreach ($section['items'] as $key) {
                 $item = self::ITEMS[$key];
-                if (! $permitted($item['permission'] ?? null)) {
-                    continue;
-                }
-
                 $feature = $item['feature'] ?? null;
                 $state = match (true) {
                     $item['path'] === null => 'soon',
@@ -270,7 +260,7 @@ final class DashboardMenu
      */
     public static function selectedComplex(ComplexType $type): array
     {
-        $sections = self::for((string) self::kindFor($type, 'manager'), fn (): bool => true, fn (): bool => true, fn (): ?string => null);
+        $sections = self::for((string) self::kindFor($type, 'manager'), fn (): bool => true, fn (): ?string => null);
         $items = array_merge(...array_column($sections, 'items'));
 
         return ['key' => 'selected-complex', 'title' => 'مجتمعِ برگزیده', 'items' => array_values(array_filter(

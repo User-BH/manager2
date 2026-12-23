@@ -1,0 +1,185 @@
+import { useCallback, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Crown, Loader2, UserMinus } from 'lucide-react'
+import { Card, PageHeader } from '@/shared/ui/Card'
+import { EmptyState, ErrorState } from '@/shared/ui/PageState'
+import { Pager } from '@/shared/ui/Pager'
+import { SearchInput } from '@/shared/ui/SearchInput'
+import { TableSkeleton } from '@/shared/ui/Skeleton'
+import { UserAvatar } from '@/shared/ui/UserAvatar'
+import { api } from '@/shared/lib/api'
+import { toPersianDigits } from '@/shared/lib/format'
+import { queryKeys } from '@/shared/lib/queryKeys'
+import { useDocumentTitle } from '@/shared/hooks'
+import { useAction } from '@/shared/hooks/useAction'
+
+interface Member {
+  id: number
+  name: string
+  phone: string | null
+  avatarUrl: string | null
+  isPrimary: boolean
+  isSelf: boolean
+}
+
+/**
+ * «ایجاد مدیر اصلی» (۱۶/۷): همه‌ی اعضا به ترتیبِ الفبا. مدیرِ اصلیِ تازه هم‌رده‌ی همین مدیر است و داشبوردش همان لحظه عوض
+ * می‌شود؛ پس پیش از هر کار نتیجه‌اش گفته و تأیید گرفته می‌شود (و سرور تأییدِ دوباره‌ی هویت می‌خواهد).
+ */
+export function PrimaryManagersPage() {
+  useDocumentTitle('ایجاد مدیر اصلی')
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const queryClient = useQueryClient()
+  const { run, pendingKey } = useAction()
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: queryKeys.managers.members(search, page),
+    queryFn: ({ signal }) =>
+      api<{ data: Member[]; meta: { currentPage: number; lastPage: number; total: number } }>(
+        `/managers/members?page=${page}&search=${encodeURIComponent(search)}`,
+        { signal },
+      ),
+  })
+  const handleSearch = useCallback((value: string) => {
+    setSearch(value)
+    setPage(1)
+  }, [])
+
+  const change = (member: Member) => {
+    const demoting = member.isPrimary
+    return run(
+      () =>
+        api<{ message: string }>(`/managers/${member.id}/primary`, {
+          method: demoting ? 'DELETE' : 'POST',
+        }),
+      {
+        key: member.id,
+        confirm: demoting
+          ? {
+              title: member.isSelf
+                ? 'از مدیریت اصلی کنار می‌روید؟'
+                : `${member.name} از مدیریت اصلی خارج شود؟`,
+              text: `داشبورد ${member.isSelf ? 'شما' : 'او'} بلافاصله به داشبورد واحد تبدیل می‌شود و هیچ اختیار مدیریتی نمی‌ماند. سابقه‌ی کارها حفظ می‌شود.`,
+              confirmLabel: member.isSelf ? 'کنار می‌روم' : 'خارج کردن',
+              danger: true,
+            }
+          : {
+              title: `${member.name} مدیر اصلی مجتمع شود؟`,
+              text: 'هم‌رده‌ی شما می‌شود: داشبوردش بلافاصله داشبورد مدیر می‌شود و همه‌ی اختیارات شما را دارد، حتی خارج کردن خود شما از مدیریت.',
+              confirmLabel: 'مدیر اصلی شود',
+            },
+        success: demoting
+          ? `${member.name} دیگر مدیر اصلی نیست.`
+          : `${member.name} مدیر اصلی مجتمع شد.`,
+        onDone: () => void queryClient.invalidateQueries(),
+      },
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader title="ایجاد مدیر اصلی" back="/managers/assign" />
+
+      <Explanation>
+        با انتخاب یک نفر، او <b>هم‌رده‌ی خود شما</b> و مدیر اصلی مجتمع می‌شود. داشبوردش همان لحظه از
+        داشبورد واحد به داشبورد مدیر تغییر می‌کند و دقیقاً همه‌ی اختیارات شما را دارد. این برای
+        مجتمع‌هایی است که چند مدیر اصلی دارند؛ اگر فقط می‌خواهید بخشی از کارها را بسپارید، «مدیر
+        فرعی» بسازید. مدیر اصلی را از همین جدول می‌توانید دوباره به داشبورد واحد برگردانید.
+      </Explanation>
+
+      <SearchInput onSearch={handleSearch} placeholder="نام یا شماره موبایل…" />
+
+      {isLoading && <TableSkeleton />}
+      {error && <ErrorState error={error} onRetry={() => void refetch()} />}
+      {data && (
+        <Card>
+          {data.data.length === 0 ? (
+            <EmptyState message="عضوی با این مشخصات نیست." />
+          ) : (
+            <table className="w-full text-start text-small">
+              <thead className="max-sm:sr-only">
+                <tr style={{ color: 'var(--text-tertiary)' }}>
+                  <th className="px-3 pb-3 text-start font-medium">نام و نام خانوادگی</th>
+                  <th className="px-3 pb-3 text-start font-medium">شماره موبایل</th>
+                  <th className="px-3 pb-3 text-end font-medium">مدیریت اصلی</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.data.map((member) => (
+                  <tr
+                    key={member.id}
+                    className="odd:bg-[var(--surface-sunken)] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-2 max-sm:rounded-2xl max-sm:p-3"
+                  >
+                    <td className="rounded-s-xl max-sm:w-full sm:px-3 sm:py-2.5">
+                      <span
+                        className="flex items-center gap-3 text-body font-bold"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        <UserAvatar name={member.name} url={member.avatarUrl} size={34} />
+                        {member.name}
+                        {member.isPrimary && (
+                          <span
+                            className="flex items-center gap-1 rounded-full px-2 py-0.5 text-tiny font-bold text-white"
+                            style={{ backgroundColor: 'var(--color-brand-500)' }}
+                          >
+                            <Crown size={11} />
+                            {member.isSelf ? 'شما، مدیر اصلی' : 'مدیر اصلی'}
+                          </span>
+                        )}
+                      </span>
+                    </td>
+                    <td
+                      className="tabular-nums sm:px-3 sm:py-2.5"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      <bdi>{toPersianDigits(member.phone ?? '—')}</bdi>
+                    </td>
+                    <td className="rounded-e-xl max-sm:ms-auto sm:px-3 sm:py-2.5">
+                      <button
+                        type="button"
+                        disabled={pendingKey !== null}
+                        onClick={() => void change(member)}
+                        className="ms-auto flex items-center gap-1.5 rounded-lg border px-3 py-2 font-semibold disabled:opacity-60"
+                        style={{
+                          borderColor: 'var(--border-default)',
+                          color: member.isPrimary ? 'var(--color-danger)' : 'var(--text-primary)',
+                        }}
+                      >
+                        {pendingKey === member.id ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : member.isPrimary ? (
+                          <UserMinus size={14} />
+                        ) : (
+                          <Crown size={14} />
+                        )}
+                        {member.isPrimary ? 'خارج کردن' : 'انتخاب'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <Pager meta={data.meta} onChange={setPage} noun="عضو" />
+        </Card>
+      )}
+    </div>
+  )
+}
+
+/** «این توضیحات باید کامل نوشته شود تا مدیر بداند» — بالای هر دو جدولِ تعیینِ مدیر */
+export function Explanation({ children }: { children: React.ReactNode }) {
+  return (
+    <p
+      role="note"
+      className="rounded-2xl border p-4 text-small leading-7"
+      style={{
+        borderColor: 'color-mix(in srgb, var(--color-brand-500) 35%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--color-brand-500) 6%, transparent)',
+        color: 'var(--text-primary)',
+      }}
+    >
+      {children}
+    </p>
+  )
+}

@@ -33,8 +33,10 @@ class ReauthenticationTest extends TestCase
      * 🔴 فهرست فقط بزرگ می‌شود: حذفِ `reauth` از هرکدام این تست را قرمز می‌کند.
      */
     private const GUARDED = [
-        'api.managers.store' => 'دادنِ نقشِ مدیرِ مجتمع',
-        'api.managers.destroy' => 'گرفتنِ نقشِ مدیرِ مجتمع',
+        'api.managers.promote' => 'دادنِ نقشِ مدیرِ اصلی',
+        'api.managers.demote' => 'گرفتنِ نقشِ مدیرِ اصلی',
+        'api.managers.permissions' => 'دسترسی‌های مدیرِ فرعی',
+        'api.system.complexes.manager-invitation' => 'دعوتِ مدیرِ یک مجتمع',
         'api.backups.download' => 'کلِ داده‌ی مجتمع در یک فایل',
         'api.system.backups.download' => 'کلِ داده‌ی سامانه در یک فایل',
         'api.system.backups.restore' => 'بازنویسیِ کلِ دیتابیس',
@@ -151,13 +153,10 @@ class ReauthenticationTest extends TestCase
 
         $this->withUnencryptedCookie(TrustedDeviceService::COOKIE, $device->id.':'.$plain)
             ->withCredentials()
-            ->postJson('/api/v1/managers', [
-                'name' => 'مدیرِ دوم', 'phone' => '09120000043', 'password' => 'Secret123x',
-            ])
+            ->deleteJson("/api/v1/managers/{$this->manager->id}/primary")
             ->assertForbidden()
             ->assertJsonPath('code', 'auth.reauth_required');
 
-        $this->assertDatabaseMissing('users', ['phone' => '09120000043']);
     }
 
     /**

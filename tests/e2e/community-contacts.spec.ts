@@ -71,8 +71,8 @@ test('دفترچه، مدیران، دعوتِ چندشماره و طرحِ چا
   // صفحه‌ی مدیران، از منوی ساکن
   await tenant.getByRole('link', { name: 'مدیران مجتمع' }).first().click()
   await expect(tenant).toHaveURL(/\/community-managers$/)
-  await expect(tenant.getByText('مدیرِ اصلی').first()).toBeVisible()
-  await expect(tenant.getByText('همه‌ی امکاناتِ مدیریت').first()).toBeVisible()
+  await expect(tenant.getByText('مدیر اصلی').first()).toBeVisible()
+  await expect(tenant.getByText('همه‌ی کارهای مدیریت مجتمع با اوست.').first()).toBeVisible()
 
   // ── جدولِ ساکنین و نمای کلیِ یک نفر ──
 

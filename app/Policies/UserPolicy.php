@@ -3,9 +3,9 @@
 namespace App\Policies;
 
 use App\Enums\UserRole;
+use App\Models\ComplexMembership;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
-use App\Services\Account\ManagerAuthority;
 use App\Support\ComplexResolver;
 
 /**
@@ -25,17 +25,14 @@ use App\Support\ComplexResolver;
 class UserPolicy
 {
     /**
-     * مدیریتِ یک مدیرِ مجتمع: هدف باید مدیرِ فعالِ مجتمعِ جاریِ کنشگر باشد. ادمینِ کل
-     * هم از مجتمعی که انتخاب کرده؛ بی مجتمعِ انتخاب‌شده چیزی برای سنجیدن نیست.
+     * تعیینِ مدیرِ اصلی و فرعی (۱۶/۷): فقط مدیرِ اصلی، و فقط برای عضوِ همان مجتمع. ادمینِ کل هم از مجتمعی که برگزیده.
      */
-    public function manageManager(User $user, User $manager): bool
+    public function appointManager(User $user, User $member): bool
     {
         $complexId = ComplexResolver::idFor($user);
 
-        // ۱۴/۱: مدیران و مجوزهایشان فقط به دستِ مدیرِ اصلی (سوپر ادمین هم همان مجتمعِ برگزیده)
-        return $complexId !== null
-            && ComplexMembers::has($manager, $complexId, [UserRole::ComplexAdmin], withSuspended: true)
-            && ($user->isSuperAdmin() || app(ManagerAuthority::class)->isPrimary($user, $complexId));
+        return $complexId !== null && $user->isAdmin()
+            && ComplexMembers::has($member, $complexId, ComplexMembership::ROLES, withSuspended: true);
     }
 
     /**

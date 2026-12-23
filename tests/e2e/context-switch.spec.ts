@@ -60,12 +60,11 @@ async function me(page: Page) {
 }
 
 /**
- * مدیرانِ مجتمعِ فعال — دادهٔ وابسته به زمینه که هر مدیرِ همان مجتمع (اصلی یا فرعی) می‌بیند و ساکن نه. از ۱۶/۱ «ساکنین»
- * فقط با مدیرِ اصلی است و حساب‌های چندمجتمعیِ سرتاسری مدیرِ فرعیِ مجتمعِ دوم‌اند (یک مدیرِ اصلی؛ چند اصلی در فاز ۷).
+ * نامزدهای مدیریتِ مجتمعِ فعال — دادهٔ وابسته به زمینه که فقط مدیرِ اصلیِ همان مجتمع می‌بیند و ساکن نه (۱۶/۷).
  */
 async function managerNames(page: Page): Promise<{ status: number; names: string[] }> {
   return page.evaluate(async () => {
-    const res = await fetch('/api/v1/managers', {
+    const res = await fetch('/api/v1/managers/members', {
       credentials: 'include',
       headers: { Accept: 'application/json' },
     })
@@ -136,8 +135,8 @@ test.describe('تعویضِ مجتمع', () => {
     const managers = await managerNames(page)
     expect(managers.status).toBe(200)
     expect(managers.names, 'خودش در فهرستِ مدیرانِ مجتمعِ دوم').toHaveLength(1)
-    await page.goto('/managers')
-    await expect(page).toHaveURL(/\/managers$/)
+    await page.goto('/managers/assign/primary')
+    await expect(page).toHaveURL(/\/managers\/assign\/primary$/)
     await expect(page.getByText(managers.names[0]).first()).toBeVisible()
 
     // تبِ دوم خودش از نو بار شد و حالا مجتمعِ دوم را می‌بیند

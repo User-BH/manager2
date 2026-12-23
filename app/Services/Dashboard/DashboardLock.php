@@ -40,7 +40,7 @@ final class DashboardLock
         '*.me', '*.logout', '*.csrf-token', '*.features.index', '*.site-settings', '*.ads.index',
         '*.account.*', '*.profile.*', '*.users.avatar',
         '*.notifications.*', '*.invitations.*', '*.join-requests.lookup', '*.join-requests.store', '*.join-requests.mine', '*.join-link.enter',
-        '*.manager-transfer.*', '*.presence.offline',
+        '*.presence.offline',
         '*.support.*', '*.feedback.store', '*.client-errors.store', '*.web-vitals.store',
     ];
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Poll;
 
+use App\Enums\ManagerPermission;
 use App\Enums\MessageAudience;
 use App\Enums\PollVoterScope;
 use App\Enums\PollWeightMode;
@@ -14,6 +15,7 @@ use App\Models\PollVote;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
+use App\Services\Account\ManagerAuthority;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -322,6 +324,8 @@ class PollService
             'myOptionIds' => $votes->where('user_id', $viewer->id)->pluck('poll_option_id')->values()->all(),
             'maxSelections' => max(1, (int) $poll->max_selections),
             'blockReason' => $this->blockReason($poll, $viewer),
+            // بستن و اعلامِ نتیجه: مدیر، یا مدیرِ فرعیِ دارای همین مجوز — که خودش عضوِ واحد است و رأی هم می‌دهد (۱۶/۷)
+            'canClose' => app(ManagerAuthority::class)->allows($viewer, ManagerPermission::Polls),
             /*
              * بندِ ۶۶: «می‌بیند ولی مجاز نیست» جدا از «بسته است» یا «رأیش قابل تغییر نیست» — رابط با همین می‌گوید «شما
              * مجاز به رأی دادن در این نظرسنجی نیستید». سرور به‌هرحال رأیِ غیرمجاز را خودش رد می‌کند.

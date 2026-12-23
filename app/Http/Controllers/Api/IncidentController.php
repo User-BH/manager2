@@ -6,17 +6,16 @@ use App\Enums\IncidentCategory;
 use App\Enums\IncidentSeverity;
 use App\Enums\IncidentStatus;
 use App\Enums\ManagerPermission;
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IncidentAttachmentRequest;
 use App\Http\Requests\StoreIncidentRequest;
 use App\Http\Requests\UpdateIncidentRequest;
+use App\Models\Complex;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\OperationNotification;
-use App\Services\Account\ComplexMembers;
 use App\Services\Operations\OperationsDesk;
 use App\Support\Audit;
 use App\Support\Jalali;
@@ -52,7 +51,7 @@ class IncidentController extends Controller
                 'categories' => IncidentCategory::options(),
                 'severities' => IncidentSeverity::options(),
                 'statuses' => IncidentStatus::options(),
-                'units' => $this->unitsFor($user, $complex->id),
+                'units' => $this->unitsFor($user, $complex),
             ],
         ]);
     }
@@ -86,8 +85,8 @@ class IncidentController extends Controller
             ],
             'history' => $this->desk->history('incident', $row->id, $manage),
             // گزینه‌های رسیدگی فقط برای مدیر
-            'units' => $manage ? $this->unitsFor($request->user(), $complex->id) : [],
-            'managers' => $manage ? ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->where('users.is_active', true)->orderBy('users.name')->get()
+            'units' => $manage ? $this->unitsFor($request->user(), $complex) : [],
+            'managers' => $manage ? $this->desk->managers($complex, ManagerPermission::Incidents)
                 ->map(fn (User $m) => ['value' => $m->id, 'label' => $m->name])->values() : [],
         ]);
     }
@@ -146,7 +145,7 @@ class IncidentController extends Controller
             }
 
             if (array_key_exists('assignee_id', $data) && $data['assignee_id'] !== $incident->assignee_id) {
-                $assignee = $data['assignee_id'] === null ? null : ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->where('users.id', $data['assignee_id'])->first();
+                $assignee = $data['assignee_id'] === null ? null : $this->desk->managers($complex, ManagerPermission::Incidents)->firstWhere('id', $data['assignee_id']);
                 if ($data['assignee_id'] !== null && $assignee === null) {
                     throw ValidationException::withMessages(['assignee_id' => 'مسئولِ پیگیری باید مدیرِ همین مجتمع باشد.']);
                 }
@@ -241,11 +240,11 @@ class IncidentController extends Controller
      *
      * @return list<array{value: int, label: string}>
      */
-    private function unitsFor(User $user, int $complexId): array
+    private function unitsFor(User $user, Complex $complex): array
     {
-        $query = Unit::query()->where('complex_id', $complexId)->orderByRaw('length(unit_number), unit_number');
-        if ($user->role !== UserRole::ComplexAdmin && ! $user->isSuperAdmin()) {
-            $query->whereIn('id', DB::table('unit_user')->where('user_id', $user->id)->where('complex_id', $complexId)->where('is_current', true)->pluck('unit_id'));
+        $query = Unit::query()->where('complex_id', $complex->id)->orderByRaw('length(unit_number), unit_number');
+        if (! $this->desk->canManage($complex, $user, ManagerPermission::Incidents)) {
+            $query->whereIn('id', DB::table('unit_user')->where('user_id', $user->id)->where('complex_id', $complex->id)->where('is_current', true)->pluck('unit_id'));
         }
 
         return array_values($query->limit(500)->get(['id', 'unit_number'])->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number])->all());

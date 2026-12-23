@@ -38,6 +38,7 @@ interface ThreadInfo {
   conversation: ConversationSummary | null
   canSend: boolean
   isAdmin: boolean
+  canPoll: boolean
   /** ۱۰/۱۰: چند سنجاق، تازه‌ترین اول */
   pins: ChatMessage[]
   /** حضور («چند نکته»، بندِ ۳): شمارِ آنلاینِ گروه، ساعتِ سرور و اختلافش با این دستگاه */
@@ -84,6 +85,7 @@ export function ConversationThread({
     conversation: null,
     canSend: false,
     isAdmin: false,
+    canPoll: false,
     pins: [],
     onlineCount: null,
     serverTime: undefined,
@@ -131,6 +133,7 @@ export function ConversationThread({
       conversation: data.conversation,
       canSend: data.canSend,
       isAdmin: data.isAdmin,
+      canPoll: data.canPoll ?? data.isAdmin,
       pins: data.pins ?? (data.pinned ? [data.pinned] : []),
       onlineCount: data.onlineCount ?? null,
       serverTime: data.serverTime,
@@ -273,7 +276,7 @@ export function ConversationThread({
     const payload: Record<string, string | string[]> = { client_id: clientId, body: outgoing.body }
     if (outgoing.replyTo) payload.reply_to_id = String(outgoing.replyTo.id)
 
-    if (outgoing.poll && info.isAdmin) {
+    if (outgoing.poll && info.canPoll) {
       const poll = outgoing.poll
       payload.poll_question = poll.question.trim()
       const options = poll.options.map((o) => o.text.trim()).filter(Boolean)
@@ -688,7 +691,7 @@ export function ConversationThread({
             isAdmin={info.isAdmin}
             uploads={uploads ?? undefined}
             canPoll={
-              info.isAdmin &&
+              info.canPoll &&
               (info.conversation?.type === 'channel' || info.conversation?.type === 'group')
             }
             target={compose}

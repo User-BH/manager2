@@ -70,6 +70,8 @@ export function ComplexesPage() {
   const [creating, setCreating] = useState(false)
   // پیوندِ دعوتِ مدیرِ مجتمعِ تازه — فقط همین یک بار (مرحلهٔ ۹ · فاز ۶)
   const [invited, setInvited] = useState<InviteResult | null>(null)
+  /** مجتمعی که برایش مدیر دعوت می‌کنیم — دعوتِ نخست منقضی یا گم شده (۱۶/۷) */
+  const [inviting, setInviting] = useState<ComplexRow | null>(null)
   const [switching, setSwitching] = useState<number | null>(null)
   /** مجتمعی که در حال تعلیق‌کردنش هستیم؛ مودالِ دلیل روی آن باز می‌شود. */
   const [suspending, setSuspending] = useState<ComplexRow | null>(null)
@@ -343,7 +345,18 @@ export function ComplexesPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setInviting(complex)}
+                      className="rounded-lg border px-3 py-2 text-xs"
+                      style={{
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      دعوت مدیر
+                    </button>
                     {complex.isSuspended ? (
                       <button
                         onClick={() => void activate(complex)}
@@ -396,15 +409,30 @@ export function ComplexesPage() {
       )}
 
       <Modal
-        open={creating || invited !== null}
-        title={invited ? 'پیوندِ دعوتِ مدیر' : 'مجتمع جدید'}
+        open={creating || invited !== null || inviting !== null}
+        title={
+          invited
+            ? 'پیوندِ دعوتِ مدیر'
+            : inviting
+              ? `دعوت مدیر برای ${inviting.name}`
+              : 'مجتمع جدید'
+        }
         onClose={() => {
           setCreating(false)
+          setInviting(null)
           setInvited(null)
         }}
       >
         {invited ? (
           <InviteLinkPanel {...invited} onDone={() => setInvited(null)} />
+        ) : inviting ? (
+          <ManagerInviteForm
+            complexId={inviting.id}
+            onSaved={(result) => {
+              setInviting(null)
+              setInvited(result)
+            }}
+          />
         ) : (
           <ComplexForm
             onSaved={(result) => {
@@ -592,6 +620,64 @@ function ComplexForm({
           انصراف
         </button>
       </div>
+    </form>
+  )
+}
+
+const inviteSchema = complexSchema.pick({ admin_phone: true })
+
+/** دعوتِ مدیرِ اصلی برای مجتمعِ موجود؛ پیوندِ پیشینِ همان شماره از کار می‌افتد */
+function ManagerInviteForm({
+  complexId,
+  onSaved,
+}: {
+  complexId: number
+  onSaved: (result: InviteResult) => void
+}) {
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(inviteSchema), defaultValues: { admin_phone: '' } })
+
+  return (
+    <form
+      onSubmit={handleSubmit(async ({ admin_phone: phone }) => {
+        try {
+          const { link, invitation } = await api<{
+            link: string
+            invitation: { phone: string | null; expiresAt: string | null }
+          }>(`/system/complexes/${complexId}/manager-invitation`, {
+            method: 'POST',
+            body: { phone },
+          })
+          onSaved({ link, phone: invitation.phone, expiresAt: invitation.expiresAt })
+        } catch (err) {
+          setError('admin_phone', {
+            message: err instanceof ApiError ? err.message : 'ارتباط با سرور برقرار نشد.',
+          })
+        }
+      })}
+      className="flex flex-col gap-4"
+      noValidate
+    >
+      <TextField
+        label="شماره موبایل مدیر"
+        dir="ltr"
+        inputMode="numeric"
+        error={errors.admin_phone?.message}
+        {...register('admin_phone')}
+      />
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white disabled:opacity-70"
+        style={{ backgroundColor: 'var(--color-brand-500)' }}
+      >
+        {isSubmitting && <Loader2 size={16} className="animate-spin" />}
+        ساخت دعوت
+      </button>
     </form>
   )
 }

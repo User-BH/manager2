@@ -452,8 +452,6 @@ class MassAssignmentTest extends TestCase
         'UpdateModeratorRequest.php' => ['user_id'],
 
         // ── ۱۴/۱: فقط مدیرِ اصلی (`manager:primary`) ──
-        // گیرنده‌ی واگذاری: شناسه فقط «کدام عضو» است؛ عضوِ فعالِ همین مجتمع بودنش در `ManagerTransferService`
-        'StartManagerTransferRequest.php' => ['user_id'],
         // مجوزِ مدیرِ فرعی: فقط کلیدهای `ManagerPermission`؛ مدیرِ اصلی مجوزی ندارد که گرفته شود
         'UpdateManagerPermissionsRequest.php' => ['permissions'],
 

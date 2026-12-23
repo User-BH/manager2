@@ -28,7 +28,7 @@ class BuildPlatformExport extends BaseJob
         'buildings' => ['id', 'complex_id', 'name', 'created_at'],
         'units' => ['id', 'complex_id', 'building_id', 'unit_number', 'block', 'floor', 'area', 'unit_type', 'occupancy_status', 'created_at'],
         'users' => ['id', 'name', 'phone', 'role', 'is_active', 'last_seen_at', 'created_at'],
-        'complex_memberships' => ['id', 'user_id', 'complex_id', 'role', 'status', 'is_primary', 'started_at', 'ended_at', 'end_reason'],
+        'complex_memberships' => ['id', 'user_id', 'complex_id', 'role', 'status', 'started_at', 'ended_at', 'end_reason'],
         'unit_user' => ['id', 'complex_id', 'unit_id', 'user_id', 'relation', 'is_current', 'start_date', 'end_date'],
         'plans' => ['id', 'name', 'slug', 'tier', 'complex_type', 'is_active', 'sort_order'],
         'plan_prices' => ['id', 'plan_id', 'months', 'price', 'is_active'],

@@ -109,14 +109,14 @@ final class PhoneBook
             ->where('u.is_active', true)
             ->whereNotNull('u.phone')
             ->when(! $manages, fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->where('cm.role', UserRole::ComplexAdmin->value)
+                ->where('cm.role', UserRole::ComplexAdmin->value)->orWhereNotNull('cm.permissions')
                 ->orWhereIn('u.id', $this->otherSide($complex, $viewer))))
             ->selectRaw("'member' as source, u.id as ref_id, u.name as name, u.phone as phone")
-            ->selectRaw("CASE WHEN cm.role = 'complex_admin' AND cm.is_primary = 1 THEN 'primary_manager' WHEN cm.role = 'complex_admin' THEN 'manager' ELSE cm.role END as category")
+            ->selectRaw("CASE WHEN cm.role = 'complex_admin' THEN 'primary_manager' ELSE cm.role END as category")
             // متنِ «سمت» برای جست‌وجو، بی همزه؛ برچسبِ نمایشی در `role`
-            ->selectRaw("CASE WHEN cm.role = 'complex_admin' AND cm.is_primary = 1 THEN 'مدیر اصلی' WHEN cm.role = 'complex_admin' THEN 'مدیر فرعی' WHEN cm.role = 'owner' THEN 'مالک' ELSE 'مستاجر' END as role_text")
+            ->selectRaw("CASE WHEN cm.role = 'complex_admin' THEN 'مدیر اصلی' WHEN cm.role = 'owner' AND cm.permissions IS NOT NULL THEN 'مدیر فرعی مالک' WHEN cm.role = 'owner' THEN 'مالک' WHEN cm.permissions IS NOT NULL THEN 'مدیر فرعی مستاجر' ELSE 'مستاجر' END as role_text")
             ->selectRaw($unit.' as unit_number')
-            ->selectRaw("CASE WHEN cm.role = 'complex_admin' AND cm.is_primary = 1 THEN 1 WHEN cm.role = 'complex_admin' THEN 2 ELSE 3 END as rank_no");
+            ->selectRaw("CASE WHEN cm.permissions IS NULL THEN 0 ELSE 1 END as is_sub, CASE WHEN cm.role = 'complex_admin' THEN 1 WHEN cm.permissions IS NOT NULL THEN 2 ELSE 3 END as rank_no");
     }
 
     /** مالک برای مستأجر و مستأجر برای مالک — فقط در واحدی که بیننده الان در آن است */
@@ -133,7 +133,7 @@ final class PhoneBook
     {
         return DB::table('periodic_services as s')->where('s.complex_id', $complex->id)
             ->where('s.status', '!=', 'ended')->whereNotNull('s.contact_phone')
-            ->selectRaw("'service' as source, s.id as ref_id, COALESCE(s.contact_name, s.provider_company, s.title) as name, s.contact_phone as phone, 'service_provider' as category, s.title as role_text, NULL as unit_number, 4 as rank_no");
+            ->selectRaw("'service' as source, s.id as ref_id, COALESCE(s.contact_name, s.provider_company, s.title) as name, s.contact_phone as phone, 'service_provider' as category, s.title as role_text, NULL as unit_number, 0 as is_sub, 4 as rank_no");
     }
 
     /** نگهبان‌ها؛ شماره‌ای که مدیر برای ساکنان باز نگذاشته در نمای واحد نیست (۱۴/۶) */
@@ -141,14 +141,14 @@ final class PhoneBook
     {
         return DB::table('complex_guards as g')->where('g.complex_id', $complex->id)->where('g.is_active', true)->whereNotNull('g.phone')
             ->when(! $manages, fn (Builder $q) => $q->where('g.show_phone', true))
-            ->selectRaw("'guard' as source, g.id as ref_id, g.name as name, g.phone as phone, 'guard' as category, COALESCE(g.title, 'نگهبان') as role_text, NULL as unit_number, 5 as rank_no");
+            ->selectRaw("'guard' as source, g.id as ref_id, g.name as name, g.phone as phone, 'guard' as category, COALESCE(g.title, 'نگهبان') as role_text, NULL as unit_number, 0 as is_sub, 5 as rank_no");
     }
 
     private function contacts(Complex $complex, User $viewer, bool $manages): Builder
     {
         return DB::table('phone_book_contacts as c')->where('c.complex_id', $complex->id)->where('c.is_active', true)
             ->when($manages, fn (Builder $q) => $q->whereNull('c.owner_user_id'), fn (Builder $q) => $q->where('c.owner_user_id', $viewer->id))
-            ->selectRaw("'contact' as source, c.id as ref_id, c.name as name, c.phone as phone, c.category as category, COALESCE(c.title, '') as role_text, NULL as unit_number, 6 as rank_no");
+            ->selectRaw("'contact' as source, c.id as ref_id, c.name as name, c.phone as phone, c.category as category, COALESCE(c.title, '') as role_text, NULL as unit_number, 0 as is_sub, 6 as rank_no");
     }
 
     /**
@@ -193,6 +193,9 @@ final class PhoneBook
     {
         $label = self::MEMBER_LABELS[$row->category] ?? null;
         if ($label !== null && $row->source === 'member') {
+            // مدیرِ فرعی مالک یا مستأجرِ یک واحد هم هست (۱۶/۷)
+            $label = $row->is_sub ? 'مدیر فرعی، '.$label : $label;
+
             return $row->unit_number !== null ? $label.' واحد '.Jalali::digits((string) $row->unit_number) : $label;
         }
 

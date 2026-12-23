@@ -656,7 +656,7 @@ class AuthorizationAttackTest extends TestCase
         'app/Http/Controllers/Api/JoinRequestController.php' => [1, 'تاریخچه‌ی درخواست‌های خودِ حساب در همه‌ی مجتمع‌ها (۱۵/۵)'],
         'app/Services/Account/JoinRequests.php' => [3, 'قفلِ ردیفِ حسابِ خودش و درخواست‌های خودش با همان شماره یا همان `live_key` (۱۵/۵)'],
         'app/Http/Controllers/Api/InvitationController.php' => [3, 'گیرنده‌ی دعوت هنوز عضو نیست؛ واحد و دعوت‌کننده‌ی همان دعوتِ خودش (مرحلهٔ ۹ · فاز ۶)'],
-        'app/Services/Account/Membership.php' => [6, 'پیوستن و پایانِ عضویت: حسابِ بی‌مجتمع، و واحدِ دعوت زیرِ قفل (مرحلهٔ ۹ · فاز ۶)'],
+        'app/Services/Account/Membership.php' => [7, 'پیوستن و پایانِ عضویت: حسابِ بی‌مجتمع، و واحدِ دعوت زیرِ قفل (مرحلهٔ ۹ · فاز ۶)'],
         'app/Services/Account/ComplexUpgrader.php' => [1, 'کاربر در همین لحظه صاحبِ مجتمع می‌شود'],
         'app/Services/Account/MembershipLedger.php' => [7, 'دفترِ عضویت: حساب و عضویت‌هایش (فعال و معلق) در همه‌ی مجتمع‌ها زیرِ قفل، و سنجشِ هم‌خوانی (مرحلهٔ ۱۰ · فاز ۲، ۳ و ۶)'],
         'app/Http/Controllers/Api/AccountContextController.php' => [1, 'عضویت‌های خودِ حساب در همه‌ی مجتمع‌ها؛ مرز `user_id = خودش` (مرحلهٔ ۱۰ · فاز ۳)'],
@@ -681,8 +681,6 @@ class AuthorizationAttackTest extends TestCase
         'app/Services/Assistant/ComplexMention.php' => [1, 'نامِ مجتمع‌های عضویتِ زنده‌ی خودِ حساب (مرز `user_id`)؛ هیچ داده‌ای از آن مجتمع‌ها خوانده نمی‌شود'],
 
         // ── قفل و بازخوانی، **پس از** اینکه مجوز سنجیده شده ──
-        // ۱۴/۱: گیرنده‌ی واگذاری با شناسه؛ عضوِ فعالِ همین مجتمع بودنش در `ManagerTransferService::start` سنجیده می‌شود
-        'app/Http/Controllers/Api/ManagerController.php' => [1, 'گیرنده‌ی واگذاری؛ عضویتش در سرویس سنجیده می‌شود'],
         'app/Http/Controllers/Api/PaymentController.php' => [1, 'بازخوانیِ قبض داخلِ قفل؛ مجوزش بالاتر سنجیده شده'],
         'app/Http/Controllers/GatewayController.php' => [2, 'بازگشتِ بانک نشست ندارد؛ اصالت با شناسه‌ی مرجع'],
         // تسویه‌ی آنلاین از کنترلر به این‌جا آمد (۲۰۲۶-۱۰-۳۱) تا بازبینی هم همان را بزند: همان دو بازخوانیِ قفل‌دار
@@ -691,9 +689,7 @@ class AuthorizationAttackTest extends TestCase
         'app/Services/Charge/BillVoiding.php' => [2, 'قفلِ همان قبض و رسیدهای همان قبض'],
         // بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱): خواندنِ دفترِ همان قبض و قفلِ همان ردیف، در هر زمینه‌ای که کاهش یا تسویه رخ دهد
         // مدیرِ اصلی و مجوزِ مدیرِ فرعی (۱۴/۱): عضویتِ مدیریتیِ مجتمعی که صریحاً داده شده — پیش از زمینه یا بیرون از آن (Job، دفترِ عضویت)
-        'app/Services/Account/ManagerAuthority.php' => [5, 'عضویتِ مدیریتیِ همان مجتمعِ داده‌شده؛ مدیرِ اصلی و جانشینش'],
-        // واگذاریِ مدیریتِ اصلی (۱۴/۱، پ۵): قفلِ همان درخواست و دو عضویتِ دو طرف در مجتمعِ همان درخواست
-        'app/Services/Account/ManagerTransferService.php' => [6, 'همان درخواست و دو طرفش؛ همه با شناسه‌ی مجتمعِ همان درخواست'],
+        'app/Services/Account/ManagerAuthority.php' => [8, 'عضویتِ همان مجتمعِ داده‌شده: مدیرِ اصلی و فرعی، قفلِ ردیفِ مجتمع و «آخرین مدیر»، و نسبتِ خودِ شخص با واحدش (۱۶/۷)'],
         // قفلِ واحدِ ناقص (۱۴/۱، د-۵): واحدهای فعلیِ همین حساب در مجتمعِ داده‌شده، از دوره‌های سکونتِ خودش
         'app/Services/Completion/CompletionPolicy.php' => [2, 'واحدهای فعلیِ خودِ حساب در همان مجتمع؛ پیش از زمینه در میان‌افزار'],
         'app/Services/Dashboard/CapacityCheck.php' => [5, 'شمارِ عضویت، واحد و سکونتِ همان مجتمعِ صریح (`complex_id`)؛ در میان‌افزارِ قفل، پیش از زمینه'],

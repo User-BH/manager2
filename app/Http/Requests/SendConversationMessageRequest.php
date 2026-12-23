@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ManagerPermission;
 use App\Enums\PollVoterScope;
 use App\Enums\PollWeightMode;
+use App\Services\Account\ManagerAuthority;
 use App\Services\Messenger\AttachmentPolicy;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
@@ -20,7 +22,7 @@ class SendConversationMessageRequest extends BaseFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $instead = $this->user()?->role->isAdmin() ? 'attachment,poll_question,voice,video_message' : 'attachment,voice,video_message';
+        $instead = $this->mayCreatePolls() ? 'attachment,poll_question,voice,video_message' : 'attachment,voice,video_message';
 
         return [
             /*
@@ -70,6 +72,13 @@ class SendConversationMessageRequest extends BaseFormRequest
             }],
             'poll_closes_at' => ['nullable', 'date', 'after:now'],
         ];
+    }
+
+    private function mayCreatePolls(): bool
+    {
+        $user = $this->user();
+
+        return $user !== null && app(ManagerAuthority::class)->allows($user, ManagerPermission::Polls);
     }
 
     /** @return array<string, string> */

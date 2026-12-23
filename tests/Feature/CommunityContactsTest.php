@@ -59,8 +59,10 @@ class CommunityContactsTest extends TestCase
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
         $this->primary = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000201', 'name' => 'مدیر اصلی']);
         $invited = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09120000202', 'name' => 'مدیر فرعی']);
-        app(MembershipLedger::class)->start($invited, $this->complex, UserRole::ComplexAdmin, ComplexMembership::SOURCE_INVITATION);
+        app(MembershipLedger::class)->start($invited, $this->complex, UserRole::Owner, ComplexMembership::SOURCE_INVITATION);
         $this->sub = $invited->fresh();
+        app(TenureService::class)->open(Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '99']), $this->sub, ResidentRelation::Owner);
+        ComplexMembership::query()->where('user_id', $this->sub->id)->update(['permissions' => json_encode([ManagerPermission::Guards->value])]);
         $this->unitA = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '11']);
         $this->unitB = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '12']);
         $this->unitC = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '13']);
@@ -202,18 +204,24 @@ class CommunityContactsTest extends TestCase
     public function test_a_resident_reads_managers_with_real_permissions_and_cannot_change_anything(): void
     {
         $this->grant([ManagerPermission::Guards->value]);
+        $this->as($this->primary)->putJson("/api/v1/managers/{$this->sub->id}/duties", ['duties' => 'شیفتِ شب'])->assertOk();
 
-        $rows = collect($this->as($this->owner)->getJson('/api/v1/community-managers')->assertOk()->json('data'));
+        $response = $this->as($this->owner)->getJson('/api/v1/managers')->assertOk()->assertJsonPath('canManage', false);
+        $rows = collect($response->json('data'));
         $primary = $rows->firstWhere('name', 'مدیر اصلی');
         $sub = $rows->firstWhere('name', 'مدیر فرعی');
-        $this->assertSame('مدیرِ اصلی', $primary['roleLabel']);
+        $this->assertCount(2, $rows, 'عضوِ بی مجوز در فهرستِ مدیران نیست.');
+        $this->assertSame('مدیر اصلی', $primary['roleLabel']);
         $this->assertCount(count(ManagerPermission::cases()), $primary['permissions']);
-        $this->assertSame('مدیرِ فرعی', $sub['roleLabel']);
-        $this->assertSame([ManagerPermission::Guards->label()], $sub['permissions'], 'مدیرِ فرعی معادلِ مدیرِ اصلی نیست.');
+        $this->assertSame('مدیر فرعی', $sub['roleLabel']);
+        $this->assertSame([ManagerPermission::Guards->label()], array_column($sub['permissions'], 'label'), 'مدیرِ فرعی معادلِ مدیرِ اصلی نیست.');
+        $this->assertSame('شیفتِ شب', $sub['duties']);
         $this->assertSame('09120000201', $primary['phone']);
 
         $this->as($this->owner)->withConfirmedPassword()->putJson("/api/v1/managers/{$this->sub->id}/permissions", ['permissions' => ManagerPermission::values()])->assertForbidden();
-        $this->as($this->owner)->postJson('/api/v1/community-managers', [])->assertStatus(405);
+        $this->as($this->owner)->putJson("/api/v1/managers/{$this->sub->id}/duties", ['duties' => 'x'])->assertForbidden();
+        $this->as($this->owner)->getJson('/api/v1/managers/members')->assertForbidden();
+        $this->as($this->owner)->getJson('/api/v1/managers/unit-members')->assertForbidden();
     }
 
     /* ── عملِ گروهی روی درخواست‌ها ─────────────────────────────────────── */

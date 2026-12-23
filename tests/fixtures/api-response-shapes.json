@@ -666,15 +666,23 @@
     ]
   },
   "/api/v1/managers": {
-    "complexName": "string",
+    "canManage": "bool",
     "data": [
       {
-        "createdAt": "string",
+        "avatarUrl": "null",
+        "duties": "null",
         "id": "int",
         "isActive": "bool",
-        "isSelf": "bool",
+        "isPrimary": "bool",
         "name": "string",
-        "phone": "null"
+        "permissions": [
+          {
+            "description": "string",
+            "label": "string"
+          }
+        ],
+        "phone": "null",
+        "roleLabel": "string"
       }
     ]
   },

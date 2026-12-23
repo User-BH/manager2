@@ -62,8 +62,9 @@ class ComplexOperationsTest extends TestCase
         $this->complex = Complex::factory()->create();
         $this->primary = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000701', 'name' => 'مدیر اصلی']);
         $invited = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09120000702', 'name' => 'مدیر فرعی']);
-        app(MembershipLedger::class)->start($invited, $this->complex, UserRole::ComplexAdmin, ComplexMembership::SOURCE_INVITATION);
+        app(MembershipLedger::class)->start($invited, $this->complex, UserRole::Owner, ComplexMembership::SOURCE_INVITATION);
         $this->sub = $invited->fresh();
+        app(TenureService::class)->open(Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '99']), $this->sub, ResidentRelation::Owner);
         $this->ownerUnit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '21']);
         $this->neighborUnit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '22']);
         $this->owner = $this->resident('09120000703', 'ساکن یک', $this->ownerUnit);
@@ -369,6 +370,9 @@ class ComplexOperationsTest extends TestCase
         $this->as($this->owner)->post("/api/v1/incidents/{$id}/attachments", ['attachment' => UploadedFile::fake()->image('d.jpg', 20, 20)], ['Accept' => 'application/json'])->assertCreated();
         $attachment = DB::table('incident_attachments')->value('id');
 
+        // مسئولِ پیگیری فقط کسی است که مجوزِ همین کار را دارد
+        $this->as($this->primary)->patchJson("/api/v1/incidents/{$id}", ['assignee_id' => $this->sub->id])->assertStatus(422);
+        $this->grant([ManagerPermission::Incidents->value]);
         Notification::fake();
         $this->as($this->primary)->patchJson("/api/v1/incidents/{$id}", ['status' => 'resolved', 'public_note' => 'تعمیر شد', 'assignee_id' => $this->sub->id])->assertOk();
         Notification::assertSentTo($this->owner, OperationNotification::class);

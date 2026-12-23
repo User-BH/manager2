@@ -125,7 +125,8 @@ class EntitlementTest extends TestCase
             ->assertStatus(402)->assertJsonPath('feature', 'calendar_reminders')
             ->assertJsonPath('upgradeRequired', true)->assertJsonPath('requiredTier', 'advanced');
         $this->asManager()->getJson('/api/v1/reminders')->assertStatus(402);
-        $this->asManager()->withConfirmedPassword()->postJson('/api/v1/managers', ['phone' => '09121234567'])->assertCreated();
+        $member = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Owner, 'is_active' => true]);
+        $this->asManager()->withConfirmedPassword()->postJson("/api/v1/managers/{$member->id}/primary")->assertOk();
 
         // درآمد در تجاریِ پایه: پلنِ حرفه‌ای بازش می‌کند
         $this->commercial();

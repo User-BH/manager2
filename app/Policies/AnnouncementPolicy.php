@@ -2,8 +2,10 @@
 
 namespace App\Policies;
 
+use App\Enums\ManagerPermission;
 use App\Models\Announcement;
 use App\Models\User;
+use App\Services\Account\ManagerAuthority;
 use App\Support\ComplexResolver;
 
 /**
@@ -33,12 +35,12 @@ class AnnouncementPolicy
 
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return app(ManagerAuthority::class)->allows($user, ManagerPermission::Announcements);
     }
 
     public function update(User $user, Announcement $announcement): bool
     {
-        return $user->isAdmin() && $this->sameComplex($user, $announcement);
+        return app(ManagerAuthority::class)->allows($user, ManagerPermission::Announcements) && $this->sameComplex($user, $announcement);
     }
 
     public function delete(User $user, Announcement $announcement): bool

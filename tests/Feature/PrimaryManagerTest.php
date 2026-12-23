@@ -6,27 +6,31 @@ use App\Enums\ManagerPermission;
 use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
+use App\Exceptions\DomainException;
+use App\Models\Announcement;
 use App\Models\AuditLog;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
+use App\Models\Conversation;
 use App\Models\Expense;
-use App\Models\ManagerTransfer;
+use App\Models\Message;
 use App\Models\Unit;
 use App\Models\User;
+use App\Notifications\ManagerRoleNotification;
 use App\Services\Account\ManagerAuthority;
+use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
- * مدیرِ اصلی، مجوزِ مدیرِ فرعی، صفِ تأییدِ هزینه و انتقالِ مدیریتِ اصلی (مرحلهٔ ۱۴/۱؛ سندِ مدیر ۱۰ و ۱۳.۴؛ تصمیم‌های
- * پ۴، پ۵، پ۱۱ و د-۳).
+ * مدیرانِ اصلیِ هم‌رده و مدیرِ فرعی روی داشبوردِ واحد (مرحلهٔ ۱۴/۱؛ ۱۶/۷ طبقِ سندِ مدیر، «مدیران مجتمع») و صفِ هزینه (د-۳).
  */
 class PrimaryManagerTest extends TestCase
 {
@@ -36,7 +40,9 @@ class PrimaryManagerTest extends TestCase
 
     private User $primary;
 
-    private User $sub;
+    private User $owner;
+
+    private User $tenant;
 
     protected function setUp(): void
     {
@@ -44,91 +50,156 @@ class PrimaryManagerTest extends TestCase
 
         $this->complex = Complex::factory()->create(['name' => 'مجتمع اصلی']);
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
-        $this->primary = $this->manager('09120000001');
-        $this->sub = $this->invitedManager('09120000002');
+        $this->primary = User::factory()->create([
+            'complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000001', 'name' => 'پریسا',
+        ]);
+        $this->owner = $this->resident('09120000002', 'آرش', '10', ResidentRelation::Owner);
+        $this->tenant = $this->resident('09120000003', 'بهار', '2', ResidentRelation::Tenant);
     }
 
     /* ── مدیرِ اصلی ─────────────────────────────────────────────────────── */
 
-    public function test_the_first_manager_is_primary_and_the_database_refuses_a_second(): void
+    public function test_a_promoted_member_is_an_equal_primary_at_once_and_can_be_sent_back(): void
     {
-        $authority = app(ManagerAuthority::class);
+        Notification::fake();
+        $this->as($this->owner)->getJson('/api/v1/me')->assertJsonPath('user.dashboard', 'unit');
+        $this->as($this->owner)->getJson('/api/v1/units')->assertForbidden();
 
-        $this->assertTrue($authority->isPrimary($this->primary, $this->complex->id));
-        $this->assertFalse($authority->isPrimary($this->sub, $this->complex->id));
-        $this->assertSame($this->primary->id, $authority->primaryOf($this->complex->id)?->id);
+        $this->promote($this->primary, $this->owner)->assertOk();
 
-        $this->expectException(UniqueConstraintViolationException::class);
-        DB::table('complex_memberships')->where('user_id', $this->sub->id)
-            ->update(['is_primary' => true, 'primary_key' => (string) $this->complex->id]);
+        // همان لحظه داشبوردِ مدیر، با همه‌ی اختیارات — حتی تعیینِ مدیر
+        $me = $this->as($this->owner)->getJson('/api/v1/me')->assertHeader('X-Sakena-Context', $this->complex->id.':complex_admin');
+        $me->assertJsonPath('user.dashboard', 'manager')->assertJsonPath('user.role', 'complex_admin')->assertJsonPath('user.isPrimaryManager', true);
+        $this->as($this->owner)->getJson('/api/v1/units')->assertOk();
+        $this->promote($this->owner, $this->tenant)->assertOk();
+        $this->assertSame(3, $this->primaries());
+
+        // و برگشت به داشبوردِ واحد، با همان نسبتی که با واحدش دارد
+        $this->demote($this->owner, $this->tenant)->assertOk();
+        $this->assertSame(UserRole::Tenant, $this->role($this->tenant));
+        $this->as($this->tenant)->getJson('/api/v1/me')->assertJsonPath('user.dashboard', 'unit');
+        $this->as($this->tenant)->getJson('/api/v1/units')->assertForbidden();
+        $this->assertSame([], app(ManagerAuthority::class)->permissionsOf($this->tenant, $this->complex->id));
+
+        Notification::assertSentToTimes($this->tenant, ManagerRoleNotification::class, 2);
+        $this->assertSame(2, AuditLog::where('action', 'manager.promoted')->count());
+        $this->assertSame([], app(MembershipLedger::class)->violations());
     }
 
-    public function test_an_invited_sub_manager_starts_with_no_permission(): void
+    public function test_the_complex_never_loses_its_last_primary(): void
     {
-        $this->assertSame([], app(ManagerAuthority::class)->permissionsOf($this->sub, $this->complex->id));
-        $this->assertSame(ManagerPermission::values(), app(ManagerAuthority::class)->permissionsOf($this->primary, $this->complex->id));
+        $this->demote($this->primary, $this->primary)->assertStatus(422)->assertJsonPath('code', 'manager.last_primary');
+
+        try {
+            app(Membership::class)->end($this->primary, $this->primary, $this->complex->id);
+            $this->fail('عضویتِ آخرین مدیر بسته شد.');
+        } catch (DomainException $e) {
+            $this->assertSame('manager.last_primary', $e->errorCode);
+        }
+
+        // مدیرِ غیرفعال جانشین حساب نمی‌شود
+        $this->promote($this->primary, $this->owner)->assertOk();
+        DB::table('users')->where('id', $this->owner->id)->update(['is_active' => false]);
+        $this->demote($this->primary, $this->primary)->assertStatus(422);
+
+        DB::table('users')->where('id', $this->owner->id)->update(['is_active' => true]);
+        $this->demote($this->primary, $this->primary)->assertOk();
+        $this->assertSame(1, $this->primaries());
+
+        // و کسی که کنار رفت دیگر نمی‌تواند دیگری را خارج کند
+        // (۴۲۳: داشبوردِ واحدش تا نوشتنِ مشخصاتِ واحد قفل است)
+        $this->assertContains($this->demote($this->primary, $this->owner)->status(), [403, 423]);
+        $this->assertSame(1, $this->primaries());
     }
 
-    /** ساختِ مستقیم (داده‌ی نمونه و ابزارِ آزمون، نه دعوت) همان قاعده‌ی مهاجرت را دارد: مدیرِ دوم همه‌ی مجوزها */
-    public function test_a_directly_seeded_second_manager_keeps_every_permission(): void
+    /** زیرِ قفل دوباره سنجیده می‌شود: دو مدیر که هم‌زمان یکدیگر را خارج می‌کنند مجتمع را بی مدیر نمی‌گذارند */
+    public function test_a_stale_primary_is_refused_inside_the_lock(): void
     {
-        $user = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09120000009']);
-        app(MembershipLedger::class)->start($user, $this->complex, UserRole::ComplexAdmin, ComplexMembership::SOURCE_DIRECT);
+        $this->promote($this->primary, $this->owner)->assertOk();
+        $stale = User::withoutGlobalScopes()->findOrFail($this->primary->id);
+        $this->demote($this->owner, $this->primary)->assertOk();
 
-        $this->assertSame(ManagerPermission::values(), app(ManagerAuthority::class)->permissionsOf($user->fresh(), $this->complex->id));
-        // «همه‌ی مجوزها» از ۱۶/۱ یعنی هفت کارِ مدیرِ فرعی؛ ساکنین همچنان فقط با مدیرِ اصلی
-        $this->as($user)->getJson('/api/v1/announcements/units')->assertOk();
-        $this->as($user)->getJson('/api/v1/units')->assertForbidden();
+        $this->expectExceptionObject(new DomainException('فقط مدیرِ اصلیِ مجتمع مدیران را تعیین می‌کند.', 'manager.primary_only', 403));
+        app(ManagerAuthority::class)->demote($stale, $this->owner, $this->complex);
     }
 
-    public function test_when_the_primary_membership_ends_the_oldest_manager_takes_over(): void
+    public function test_repeated_suspended_and_outside_people_are_refused(): void
     {
-        app(MembershipLedger::class)->end($this->primary, ComplexMembership::END_REMOVED, null, $this->complex->id);
+        $this->promote($this->primary, $this->primary)->assertStatus(409)->assertJsonPath('code', 'manager.already_primary');
+        $this->demote($this->primary, $this->owner)->assertStatus(409)->assertJsonPath('code', 'manager.not_primary');
 
-        $this->assertTrue(app(ManagerAuthority::class)->isPrimary($this->sub, $this->complex->id));
+        $stranger = User::factory()->create(['complex_id' => Complex::factory()->create()->id, 'role' => UserRole::Owner, 'is_active' => true]);
+        $this->assertContains($this->promote($this->primary, $stranger)->status(), [403, 404]);
+        $this->assertContains($this->put_($this->primary, $stranger, ['guards'])->status(), [403, 404]);
+
+        ComplexMembership::query()->where('user_id', $this->owner->id)->update(['status' => ComplexMembership::SUSPENDED, 'suspended_at' => now()]);
+        $this->promote($this->primary, $this->owner)->assertStatus(422)->assertJsonPath('code', 'manager.member_inactive');
+        $this->assertSame(1, $this->primaries());
     }
 
-    public function test_existing_complexes_get_the_buyer_as_primary_and_everyone_else_every_permission(): void
+    public function test_the_candidates_are_listed_as_the_document_says(): void
     {
-        $complex = Complex::factory()->create();
-        $first = $this->manager('09121110001', $complex);
-        $buyer = $this->manager('09121110002', $complex);
-        DB::table('subscriptions')->insert([
-            'complex_id' => $complex->id, 'user_id' => $buyer->id, 'plan' => 'pro', 'status' => 'active', 'method' => 'online',
-            'amount' => 1, 'months' => 1, 'starts_at' => now(), 'ends_at' => now()->addMonth(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        // وضعیتِ پیش از ۱۴/۱: هیچ اصلی، هیچ مجوز
-        DB::table('complex_memberships')->where('complex_id', $complex->id)
-            ->update(['is_primary' => false, 'primary_key' => null, 'permissions' => null]);
+        // مدیرِ اصلی: همه‌ی اعضا به ترتیبِ الفبا
+        $members = $this->as($this->primary)->getJson('/api/v1/managers/members')->assertOk()->assertJsonPath('meta.total', 3);
+        $this->assertEqualsCanonicalizing(['آرش', 'بهار', 'پریسا'], array_column($members->json('data'), 'name'));
+        $this->assertTrue(collect($members->json('data'))->firstWhere('name', 'پریسا')['isSelf']);
 
-        $migration = require base_path('database/migrations/2026_11_01_000004_primary_manager_permissions_and_expense_approval.php');
-        (fn () => $this->backfillPrimaries())->call($migration);
+        // مدیرِ فرعی: فقط مالک و مستأجر، به ترتیبِ واحد (۲ پیش از ۱۰)
+        $units = $this->as($this->primary)->getJson('/api/v1/managers/unit-members')->assertOk();
+        $this->assertSame([['بهار', '2', 'مستاجر'], ['آرش', '10', 'مالک']], array_map(fn (array $m) => [$m['name'], $m['unit'], $m['roleLabel']], $units->json('data')));
+        $this->assertSame(ManagerPermission::values(), array_column($units->json('permissionOptions'), 'value'));
 
-        $authority = app(ManagerAuthority::class);
-        $this->assertTrue($authority->isPrimary($buyer, $complex->id), 'خریدار اصلی نشد.');
-        $this->assertSame(ManagerPermission::values(), $authority->permissionsOf($first, $complex->id), 'مدیرِ قدیمی دسترسی از دست داد.');
+        $this->as($this->primary)->getJson('/api/v1/managers/unit-members?search='.urlencode('آرش'))->assertOk()->assertJsonPath('meta.total', 1);
+        $this->as($this->primary)->getJson('/api/v1/managers/members?search=0000003')->assertOk()->assertJsonPath('data.0.name', 'بهار');
     }
 
-    /* ── مجوزِ مدیرِ فرعی ──────────────────────────────────────────────── */
+    /* ── مدیرِ فرعی ─────────────────────────────────────────────────────── */
 
     public function test_a_sub_manager_reaches_only_what_was_granted_and_revocation_is_immediate(): void
     {
-        $this->as($this->sub)->getJson('/api/v1/announcements/units')->assertForbidden()->assertJsonPath('permission', 'announcements');
+        $context = $this->complex->id.':owner';
+        $this->as($this->owner)->getJson('/api/v1/announcements/units')->assertForbidden()->assertJsonPath('permission', 'announcements');
 
         $this->grant([ManagerPermission::Announcements->value]);
-        $this->as($this->sub)->getJson('/api/v1/announcements/units')->assertOk();
+        $this->as($this->owner)->getJson('/api/v1/announcements/units')->assertOk()->assertHeader('X-Sakena-Context', $context.':announcements');
+        $this->as($this->owner)->getJson('/api/v1/me')->assertJsonPath('user.dashboard', 'unit')->assertJsonPath('user.managerPermissions', ['announcements']);
+        // مجوزِ یک کار، کارِ دیگر را باز نمی‌کند
+        $this->as($this->owner)->postJson('/api/v1/guards', [])->assertForbidden()->assertJsonPath('permission', 'guards');
 
         $this->grant([]);
-        $this->as($this->sub)->getJson('/api/v1/announcements/units')->assertForbidden();
+        $this->as($this->owner)->getJson('/api/v1/announcements/units')->assertForbidden()->assertHeader('X-Sakena-Context', $context);
+        $this->assertSame([], $this->as($this->owner)->getJson('/api/v1/me')->json('user.managerPermissions'));
 
         $this->assertSame(2, AuditLog::where('action', 'manager.permissions_changed')->count());
     }
 
+    public function test_a_sub_manager_writes_announcements_and_polls_like_the_primary(): void
+    {
+        $notice = ['title' => 'قطعیِ آب', 'body' => 'فردا', 'audience' => 'all'];
+        $this->as($this->owner)->postJson('/api/v1/announcements', $notice)->assertForbidden();
+        $this->assertFalse($this->as($this->owner)->getJson('/api/v1/announcements')->json('canManage'));
+
+        $this->as($this->owner)->getJson('/api/v1/messenger/conversations')->assertOk();
+        $group = (int) Conversation::withoutGlobalScopes()->where('complex_id', $this->complex->id)->where('type', Conversation::CHANNEL)->firstOrFail()->id;
+        $this->assertNull($this->poll($this->owner, $group)->poll, 'بی مجوز نظرسنجی ساخت.');
+
+        $this->grant([ManagerPermission::Announcements->value, ManagerPermission::Polls->value]);
+        $this->as($this->owner)->postJson('/api/v1/announcements', $notice)->assertSuccessful();
+        $this->assertSame($this->owner->id, Announcement::withoutGlobalScopes()->sole()->created_by);
+        $this->assertTrue($this->as($this->owner)->getJson('/api/v1/announcements')->json('canManage'));
+
+        $this->assertNotNull($this->poll($this->owner, $group)->poll);
+        $messages = $this->as($this->owner)->getJson("/api/v1/messenger/conversations/{$group}/messages")->assertOk()
+            ->assertJsonPath('canPoll', true)->assertJsonPath('isAdmin', false);
+        $this->assertTrue(collect($messages->json('messages'))->pluck('poll')->filter()->last()['canClose']);
+        $this->as($this->tenant)->getJson("/api/v1/messenger/conversations/{$group}/messages")->assertJsonPath('canPoll', false);
+    }
+
     /**
-     * ۱۶/۱: مدیرِ فرعی فقط هفت کار دارد (سرویس، نگهبانی، اطلاعیه، نظرسنجی، حادثه، شکایت، مشاعات). ساکنین، دعوت، قبض،
-     * پرداخت، هزینه، گزارش و پیامک — حتی با همه‌ی هفت مجوز — فقط با مدیرِ اصلی است.
+     * ۱۶/۱: مدیرِ فرعی فقط هفت کار دارد. ساکنین، دعوت، قبض، پرداخت، هزینه، تنظیمات، پلن و خودِ مدیران — حتی با همه‌ی هفت
+     * مجوز — فقط با مدیرِ اصلی است.
      */
-    public function test_a_sub_manager_never_reaches_residents_money_or_invitations_even_with_every_permission(): void
+    public function test_a_sub_manager_never_reaches_money_settings_or_managers_even_with_every_permission(): void
     {
         $this->assertSame(
             ['periodic_services', 'guards', 'announcements', 'polls', 'incidents', 'complaints', 'amenities'],
@@ -136,52 +207,96 @@ class PrimaryManagerTest extends TestCase
         );
         $this->grant(ManagerPermission::values());
 
-        foreach (['/api/v1/bills', '/api/v1/units', '/api/v1/payments', '/api/v1/finance', '/api/v1/finance/expenses/pending', '/api/v1/sent-invitations'] as $path) {
-            $this->as($this->sub)->getJson($path)->assertForbidden()->assertJsonPath('code', 'manager.primary_only');
+        foreach (['bills', 'units', 'payments', 'finance', 'finance/expenses/pending', 'sent-invitations', 'settlement-account', 'backups', 'managers/members', 'managers/unit-members'] as $path) {
+            $this->as($this->owner)->getJson('/api/v1/'.$path)->assertForbidden();
         }
-        $this->as($this->sub)->postJson('/api/v1/finance/expenses', $this->expense(300000))->assertForbidden();
+        $this->as($this->owner)->postJson('/api/v1/finance/expenses', $this->expense(300000))->assertForbidden();
+        $this->as($this->owner)->putJson('/api/v1/settings', [])->assertForbidden();
+        $this->as($this->owner)->post('/subscription/checkout', ['plan' => 'test-advanced', 'months' => 12])->assertForbidden();
+        $this->promote($this->owner, $this->owner)->assertForbidden();
+        $this->demote($this->owner, $this->primary)->assertForbidden();
+        $this->put_($this->owner, $this->tenant, ['guards'])->assertForbidden();
+
         $this->assertSame(0, Expense::withoutGlobalScope(Expense::APPROVAL_SCOPE)->count());
+        $this->assertSame(1, $this->primaries());
 
         // کلیدِ سیزده‌گانه‌ی قدیم دیگر پذیرفته نمی‌شود (ت-۳)
-        $this->as($this->primary)->withConfirmedPassword()
-            ->putJson("/api/v1/managers/{$this->sub->id}/permissions", ['permissions' => ['bills']])->assertStatus(422);
+        $this->put_($this->primary, $this->owner, ['bills'])->assertStatus(422);
+        $this->put_($this->primary, $this->owner, ['everything'])->assertStatus(422);
+    }
+
+    public function test_permissions_belong_to_this_membership_only(): void
+    {
+        $other = Complex::factory()->create();
+        app(MembershipLedger::class)->start($this->owner, $other, UserRole::Owner, ComplexMembership::SOURCE_DIRECT);
+        $this->grant(ManagerPermission::values());
+
+        $authority = app(ManagerAuthority::class);
+        $this->assertSame([], $authority->permissionsOf($this->owner, $other->id));
+
+        // عوض شدنِ نسبت با واحد مجوز را نمی‌برد؛ پایانِ عضویت می‌برد
+        app(MembershipLedger::class)->changeRole($this->owner->fresh(), UserRole::Tenant, $this->primary, $this->complex->id);
+        $this->assertSame(ManagerPermission::values(), $authority->permissionsOf($this->owner, $this->complex->id));
+        app(Membership::class)->end($this->owner, $this->primary, $this->complex->id);
+        $this->assertSame([], $authority->permissionsOf($this->owner, $this->complex->id));
+    }
+
+    public function test_promotion_replaces_the_sub_role_and_demotion_does_not_bring_it_back(): void
+    {
+        $this->grant([ManagerPermission::Guards->value]);
+        $this->promote($this->primary, $this->owner)->assertOk();
+        $this->put_($this->primary, $this->owner, [])->assertStatus(422)->assertJsonPath('code', 'manager.primary_permissions');
+        $this->demote($this->primary, $this->owner)->assertOk();
+
+        $this->assertSame([], app(ManagerAuthority::class)->permissionsOf($this->owner, $this->complex->id));
+    }
+
+    /* ── شرحِ وظایف ─────────────────────────────────────────────────────── */
+
+    public function test_only_the_primary_writes_duties_and_every_member_reads_the_same_list(): void
+    {
+        $this->duties($this->primary, $this->owner, 'x')->assertStatus(422)->assertJsonPath('code', 'manager.not_manager');
+        $this->grant([ManagerPermission::Guards->value]);
+        $this->duties($this->owner, $this->owner, 'خودم نوشتم')->assertForbidden();
+        $this->duties($this->primary, $this->owner, 'برنامه‌ی نگهبان‌ها')->assertOk();
+        $this->duties($this->primary, $this->owner, str_repeat('ا', 1001))->assertStatus(422);
+
+        $manager = $this->as($this->primary)->getJson('/api/v1/managers')->assertOk()->assertJsonPath('canManage', true)->json('data');
+        $unit = $this->as($this->tenant)->getJson('/api/v1/managers')->assertOk()->assertJsonPath('canManage', false)->json('data');
+        $this->assertSame($manager, $unit);
+        $this->assertSame([['پریسا', 'مدیر اصلی'], ['آرش', 'مدیر فرعی']], array_map(fn (array $m) => [$m['name'], $m['roleLabel']], $unit));
+        $this->assertSame('برنامه‌ی نگهبان‌ها', $unit[1]['duties']);
+
+        // با رفتنِ آخرین مجوز، از فهرست و همراهش شرحِ وظایف می‌رود
+        $this->grant([]);
+        $this->assertCount(1, $this->as($this->tenant)->getJson('/api/v1/managers')->json('data'));
+        $this->assertNull(ComplexMembership::query()->where('user_id', $this->owner->id)->value('manager_duties'));
+    }
+
+    /* ── دادهٔ پیشین ────────────────────────────────────────────────────── */
+
+    public function test_the_migration_turns_old_sub_managers_into_unit_members_with_the_same_permissions(): void
+    {
+        $migration = require base_path('database/migrations/2026_12_26_000001_equal_primary_managers_and_unit_sub_managers.php');
+        $second = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
+        $migration->down();
+        DB::table('complex_memberships')->where('user_id', $second->id)->update(['permissions' => json_encode(['guards'])]);
+        $migration->up();
+
+        $this->assertSame(UserRole::ComplexAdmin, $this->role($this->primary));
+        $this->assertSame(UserRole::Owner, $this->role($second));
+        $this->assertSame(UserRole::Owner, User::withoutGlobalScopes()->findOrFail($second->id)->role);
+        $this->assertSame(['guards'], app(ManagerAuthority::class)->permissionsOf($second, $this->complex->id));
     }
 
     public function test_the_old_keys_are_dropped_from_stored_memberships(): void
     {
-        DB::table('complex_memberships')->where('user_id', $this->sub->id)->update(['permissions' => json_encode(['bills', 'announcements', 'operations', 'residents_view'])]);
+        DB::table('complex_memberships')->where('user_id', $this->owner->id)->update(['permissions' => json_encode(['bills', 'announcements', 'operations', 'residents_view'])]);
 
         $migration = require base_path('database/migrations/2026_12_22_000003_narrow_sub_manager_permissions.php');
         $migration->up();
 
-        $this->assertSame(['announcements'], app(ManagerAuthority::class)->permissionsOf($this->sub->fresh(), $this->complex->id));
-    }
-
-    public function test_only_the_primary_manages_managers_settings_money_accounts_and_the_plan(): void
-    {
-        $this->grant(ManagerPermission::values());
-        $sub = $this->as($this->sub)->withConfirmedPassword();
-
-        $sub->putJson("/api/v1/managers/{$this->primary->id}/permissions", ['permissions' => []])->assertForbidden();
-        $this->as($this->sub)->withConfirmedPassword()->postJson('/api/v1/managers', ['phone' => '09129998877'])->assertForbidden();
-        $this->as($this->sub)->withConfirmedPassword()->deleteJson("/api/v1/managers/{$this->primary->id}")->assertForbidden();
-        $this->as($this->sub)->putJson('/api/v1/settings', [])->assertForbidden();
-        $this->as($this->sub)->getJson('/api/v1/settlement-account')->assertForbidden();
-        $this->as($this->sub)->getJson('/api/v1/backups')->assertForbidden();
-        $this->as($this->sub)->withConfirmedPassword()->postJson('/api/v1/managers/transfer', ['user_id' => $this->primary->id])->assertForbidden();
-        $this->as($this->sub)->post('/subscription/checkout', ['plan' => 'test-advanced', 'months' => 12])->assertForbidden();
-
-        $this->assertTrue(app(ManagerAuthority::class)->isPrimary($this->primary, $this->complex->id));
-    }
-
-    public function test_the_primary_cannot_be_given_or_stripped_of_permissions(): void
-    {
-        $this->as($this->primary)->withConfirmedPassword()
-            ->putJson("/api/v1/managers/{$this->primary->id}/permissions", ['permissions' => []])
-            ->assertStatus(422);
-        $this->as($this->primary)->withConfirmedPassword()
-            ->putJson("/api/v1/managers/{$this->sub->id}/permissions", ['permissions' => ['everything']])
-            ->assertStatus(422);
+        $this->assertSame(['announcements'], app(ManagerAuthority::class)->permissionsOf($this->owner->fresh(), $this->complex->id));
     }
 
     /* ── صفِ تأییدِ هزینه (د-۳) ───────────────────────────────────────── */
@@ -194,108 +309,62 @@ class PrimaryManagerTest extends TestCase
         $this->assertSame(1, Expense::count());
     }
 
-    /* ── انتقالِ مدیریتِ اصلی (پ۵) ─────────────────────────────────────── */
-
-    public function test_both_sides_confirm_with_their_own_code_and_the_roles_swap_atomically(): void
-    {
-        $resident = $this->resident('09123334444');
-        $transfer = $this->startTransfer($resident);
-
-        // کدِ طرفِ دیگر به کارِ این طرف نمی‌آید (کد پیش از `as()` گرفته می‌شود: `codeFor` خودش کاربر را عوض می‌کند)
-        $primaryCode = $this->codeFor($this->primary, $transfer);
-        $this->as($resident)->postJson("/api/v1/manager-transfer/{$transfer}/confirm", [
-            'code' => $primaryCode, 'previous_role' => 'sub_manager',
-        ])->assertStatus(422);
-
-        $primaryCode = $this->codeFor($this->primary, $transfer);
-        $this->as($this->primary)->postJson("/api/v1/manager-transfer/{$transfer}/confirm", ['code' => $primaryCode])
-            ->assertOk()->assertJsonPath('transfer.status', ManagerTransfer::PENDING);
-        $this->assertTrue(app(ManagerAuthority::class)->isPrimary($this->primary, $this->complex->id), 'پیش از تأییدِ دوم جابه‌جا شد.');
-
-        $residentCode = $this->codeFor($resident, $transfer);
-        $this->as($resident)->postJson("/api/v1/manager-transfer/{$transfer}/confirm", [
-            'code' => $residentCode, 'previous_role' => 'sub_manager',
-        ])->assertOk()->assertJsonPath('transfer.status', ManagerTransfer::COMPLETED);
-
-        $authority = app(ManagerAuthority::class);
-        $this->assertTrue($authority->isPrimary($resident, $this->complex->id));
-        $this->assertFalse($authority->isPrimary($this->primary, $this->complex->id));
-        $this->assertSame(ManagerPermission::values(), $authority->permissionsOf($this->primary, $this->complex->id));
-        $this->assertSame(1, ComplexMembership::withoutGlobalScopes()->where('complex_id', $this->complex->id)->where('is_primary', true)->count());
-        $this->assertSame(1, AuditLog::where('action', 'manager.primary_transferred')->count());
-    }
-
-    public function test_the_previous_primary_can_become_a_plain_resident_only_with_a_unit(): void
-    {
-        $successor = $this->sub;
-        $transfer = $this->startTransfer($successor);
-        $this->confirmBoth($transfer, $successor, 'resident')->assertStatus(422)->assertJsonPath('code', 'manager.transfer_no_unit');
-        $this->assertTrue(app(ManagerAuthority::class)->isPrimary($this->primary, $this->complex->id), 'تغییرِ نیمه‌کاره ماند.');
-
-        $unit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '۴']);
-        app(TenureService::class)->open($unit, $this->primary, ResidentRelation::Owner, 100, now()->subYear());
-        $this->confirmBoth($transfer, $successor, 'resident')->assertOk();
-
-        $this->assertSame(UserRole::Owner, ComplexMembership::withoutGlobalScopes()->live()
-            ->where('user_id', $this->primary->id)->where('complex_id', $this->complex->id)->value('role'));
-        $this->assertTrue(app(ManagerAuthority::class)->isPrimary($successor, $this->complex->id));
-    }
-
-    public function test_a_stale_expired_or_foreign_transfer_changes_nothing(): void
-    {
-        $resident = $this->resident('09123335555');
-        $transfer = $this->startTransfer($resident);
-
-        // انتقالِ بازِ دوم پذیرفته نیست
-        $this->as($this->primary)->withConfirmedPassword()->postJson('/api/v1/managers/transfer', ['user_id' => $this->sub->id])->assertStatus(409);
-
-        // شخصِ سوم: نیست
-        $this->as($this->sub)->postJson("/api/v1/manager-transfer/{$transfer}/confirm", ['code' => '123456'])->assertNotFound();
-
-        // گیرنده رفت: تأییدِ دوم ۴۰۹ و هیچ تغییری
-        $primaryCode = $this->codeFor($this->primary, $transfer);
-        $this->as($this->primary)->postJson("/api/v1/manager-transfer/{$transfer}/confirm", ['code' => $primaryCode])->assertOk();
-        app(MembershipLedger::class)->end($resident, ComplexMembership::END_REMOVED, null, $this->complex->id);
-        $this->assertTrue(app(ManagerAuthority::class)->isPrimary($this->primary, $this->complex->id));
-
-        // مهلت گذشت: بسته
-        $this->travel(ManagerTransfer::TTL_MINUTES + 1)->minutes();
-        $this->as($this->primary)->getJson('/api/v1/manager-transfer')->assertOk()->assertJsonPath('transfer', null);
-        $this->assertSame(ManagerTransfer::EXPIRED, ManagerTransfer::withoutGlobalScopes()->find($transfer)->status);
-    }
-
     /* ── کمکی ───────────────────────────────────────────────────────────── */
 
-    private function manager(string $phone, ?Complex $complex = null): User
+    private function resident(string $phone, string $name, string $unit, ResidentRelation $relation): User
     {
-        return User::factory()->create([
-            'complex_id' => ($complex ?? $this->complex)->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => $phone,
-        ]);
-    }
-
-    /** مدیرِ فرعی از راهِ جریانِ محصول (دعوت ← پذیرش) — بی مجوز */
-    private function invitedManager(string $phone): User
-    {
-        $user = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => $phone]);
-        app(MembershipLedger::class)->start($user, $this->complex, UserRole::ComplexAdmin, ComplexMembership::SOURCE_INVITATION);
-
-        return $user->fresh();
-    }
-
-    private function resident(string $phone): User
-    {
-        $user = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => $phone]);
-        $unit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => substr($phone, -3)]);
-        app(TenureService::class)->open($unit, $user, ResidentRelation::Owner, 100, now()->subYear());
+        $role = $relation === ResidentRelation::Tenant ? UserRole::Tenant : UserRole::Owner;
+        $user = User::factory()->create(['complex_id' => $this->complex->id, 'role' => $role, 'is_active' => true, 'phone' => $phone, 'name' => $name]);
+        $home = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => $unit]);
+        app(TenureService::class)->open($home, $user, $relation, 100, now()->subYear());
 
         return $user;
+    }
+
+    private function promote(User $by, User $member): TestResponse
+    {
+        return $this->as($by)->withConfirmedPassword()->postJson("/api/v1/managers/{$member->id}/primary");
+    }
+
+    private function demote(User $by, User $member): TestResponse
+    {
+        return $this->as($by)->withConfirmedPassword()->deleteJson("/api/v1/managers/{$member->id}/primary");
+    }
+
+    private function duties(User $by, User $member, string $duties): TestResponse
+    {
+        return $this->as($by)->putJson("/api/v1/managers/{$member->id}/duties", ['duties' => $duties]);
+    }
+
+    /** @param  list<string>  $permissions */
+    private function put_(User $by, User $member, array $permissions): TestResponse
+    {
+        return $this->as($by)->withConfirmedPassword()->putJson("/api/v1/managers/{$member->id}/permissions", ['permissions' => $permissions]);
     }
 
     /** @param  list<string>  $permissions */
     private function grant(array $permissions): void
     {
-        $this->as($this->primary)->withConfirmedPassword()
-            ->putJson("/api/v1/managers/{$this->sub->id}/permissions", ['permissions' => $permissions])->assertOk();
+        $this->put_($this->primary, $this->owner, $permissions)->assertOk();
+    }
+
+    private function poll(User $by, int $conversation): Message
+    {
+        $id = $this->as($by)->postJson("/api/v1/messenger/conversations/{$conversation}/messages", [
+            'body' => 'رأی بدهید', 'poll_question' => 'رنگِ لابی؟', 'poll_options' => ['سفید', 'کرم'],
+        ])->assertCreated()->json('message.id');
+
+        return Message::withoutGlobalScopes()->findOrFail($id);
+    }
+
+    private function role(User $user): UserRole
+    {
+        return ComplexMembership::withoutGlobalScopes()->live()->where('user_id', $user->id)->where('complex_id', $this->complex->id)->firstOrFail()->role;
+    }
+
+    private function primaries(): int
+    {
+        return ComplexMembership::withoutGlobalScopes()->active()->where('complex_id', $this->complex->id)->where('role', UserRole::ComplexAdmin->value)->count();
     }
 
     private function as(User $user): static
@@ -303,34 +372,6 @@ class PrimaryManagerTest extends TestCase
         $this->flushSession();
 
         return $this->actingAs(User::withoutGlobalScopes()->findOrFail($user->id));
-    }
-
-    private function startTransfer(User $target): int
-    {
-        return (int) $this->as($this->primary)->withConfirmedPassword()
-            ->postJson('/api/v1/managers/transfer', ['user_id' => $target->id])->assertCreated()->json('transfer.id');
-    }
-
-    private function codeFor(User $party, int $transfer): string
-    {
-        DB::table('otp_codes')->delete();
-
-        return (string) $this->as($party)->postJson("/api/v1/manager-transfer/{$transfer}/code")->assertOk()->json('devCode');
-    }
-
-    private function confirmBoth(int $transfer, User $target, string $previousRole): TestResponse
-    {
-        $row = ManagerTransfer::withoutGlobalScopes()->find($transfer);
-        if ($row->from_confirmed_at === null) {
-            $code = $this->codeFor($this->primary, $transfer);
-            $this->as($this->primary)->postJson("/api/v1/manager-transfer/{$transfer}/confirm", ['code' => $code])->assertOk();
-        }
-
-        $code = $this->codeFor($target, $transfer);
-
-        return $this->as($target)->postJson("/api/v1/manager-transfer/{$transfer}/confirm", [
-            'code' => $code, 'previous_role' => $previousRole,
-        ]);
     }
 
     /** @return array<string, mixed> */

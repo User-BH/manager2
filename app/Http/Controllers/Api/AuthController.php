@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Enums\AccountState;
 use App\Enums\ComplexType;
 use App\Enums\Feature;
-use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
@@ -779,30 +778,23 @@ class AuthController extends Controller
     }
 
     /**
-     * منوی همین بیننده (۱۶/۱). مدیرِ فرعی فقط آیتم‌هایی را می‌بیند که مجوزش را دارد یا برای هر مدیری است؛ آیتمِ فقط-اصلی
-     * (null) برایش نمی‌آید. داشبوردهای «انتخاب» و «اولیه» منوی نوارِ راست ندارند.
+     * منوی همین بیننده (۱۶/۱). مدیرِ فرعی همان منوی داشبوردِ واحد را دارد؛ مجوزش کارت‌های درونِ همان آیتم‌ها را باز می‌کند
+     * (۱۶/۷). داشبوردهای «انتخاب» و «اولیه» منوی نوارِ راست ندارند.
      *
-     * @param  list<string>  $permissions
      * @param  list<string>  $entitlements
      * @param  list<string>|null  $openItems
      * @return array{kind: string, sections: list<array<string, mixed>>}|null
      */
-    private function menuOf(User $user, ?Complex $complex, string $dashboard, bool $isPrimary, array $permissions, array $entitlements, ?array $openItems): ?array
+    private function menuOf(User $user, ?Complex $complex, string $dashboard, array $entitlements, ?array $openItems): ?array
     {
         $kind = DashboardMenu::kindFor($complex?->type, $dashboard);
         if ($kind === null) {
             return null;
         }
 
-        $fullManager = $user->isSuperAdmin() || $isPrimary || $user->role !== UserRole::ComplexAdmin;
-        $permitted = fn (ManagerPermission|string|null $permission): bool => $fullManager
-            || $permission === DashboardMenu::ANY_MANAGER
-            || ($permission instanceof ManagerPermission && in_array($permission->value, $permissions, true));
-
         $sections = DashboardMenu::for(
             $kind,
             fn (Feature $f): bool => in_array($f->value, $entitlements, true),
-            $permitted,
             fn (Feature $f): ?string => $complex === null ? null : $f->tierFor($complex->type)?->label(),
             $openItems,
         );
@@ -825,11 +817,9 @@ class AuthController extends Controller
             : $user->complex;
 
         // یک بار برای هر پاسخ: کلیدها، منو و نشانِ مدیر همه از همین سه می‌خوانند
-        $isPrimary = $complex !== null && $user->role === UserRole::ComplexAdmin
-            && app(ManagerAuthority::class)->isPrimary($user, $complex->id);
-        $permissions = $complex !== null && ($user->role === UserRole::ComplexAdmin || $user->isSuperAdmin())
-            ? app(ManagerAuthority::class)->permissionsOf($user, $complex->id)
-            : [];
+        $isPrimary = $complex !== null && $user->role === UserRole::ComplexAdmin;
+        // مدیرِ فرعی همان عضوِ واحد است با چند مجوز (۱۶/۷)
+        $permissions = $complex !== null ? app(ManagerAuthority::class)->permissionsOf($user, $complex->id) : [];
         $entitlements = $user->isSuperAdmin()
             ? array_map(fn (Feature $f) => $f->value, array_values(array_filter(Feature::cases(), fn (Feature $f) => ! $f->isRetired())))
             : app(Entitlements::class)->allowedKeys($complex);
@@ -889,7 +879,7 @@ class AuthController extends Controller
              * منوی نوارِ سمتِ راست (مرحلهٔ ۱۶ · فاز ۱؛ `DashboardMenu`): بخش‌ها و آیتم‌های عینِ سندِ همین داشبورد، با
              * وضعیتِ هر آیتم — باز، «نیاز به پلنِ X» یا «به‌زودی». رابط فقط همین را می‌کشد.
              */
-            'menu' => $this->menuOf($user, $complex, $dashboard, $isPrimary, $permissions, $entitlements, $lock['openItems'] ?? null),
+            'menu' => $this->menuOf($user, $complex, $dashboard, $entitlements, $lock['openItems'] ?? null),
             // تمِ هر سطح (۱۶/۵) همراهِ حساب می‌آید تا داشبورد با رنگِ پیش‌فرض چشمک نزند
             'themes' => DashboardThemes::resolve(app(DashboardPreferences::class)->find($user, DashboardPreferences::kind($user, $complex))?->themes),
             /*

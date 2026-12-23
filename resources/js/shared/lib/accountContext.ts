@@ -80,6 +80,7 @@ export function contextMismatch(
     role: string
     dashboard?: string
     complex: { id: number } | null
+    managerPermissions?: string[]
   } | null,
 ): boolean {
   if (!user || user.isSuperAdmin) return false
@@ -90,8 +91,12 @@ function expectedContext(user: {
   role: string
   dashboard?: string
   complex: { id: number } | null
+  managerPermissions?: string[]
 }) {
   if (user.dashboard === 'select') return '0:choose'
   if (user.dashboard === 'initial') return '0:initial'
-  return `${user.complex?.id ?? 0}:${user.role}`
+  const context = `${user.complex?.id ?? 0}:${user.role}`
+  // مدیرِ فرعی (۱۶/۷): گرفتن یا دادنِ دسترسی هم زمینه را عوض می‌کند تا بخشِ بسته‌شده باز نماند
+  const granted = user.role === 'complex_admin' ? '' : user.managerPermissions?.join()
+  return granted ? `${context}:${granted}` : context
 }

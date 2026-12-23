@@ -272,6 +272,12 @@ class Membership
                 throw DomainException::invalid('این کاربر عضوِ این مجتمع نیست.', 'membership.not_member');
             }
 
+            // آخرین مدیرِ اصلی عضویتش را نمی‌بندد؛ مجتمع بی صاحبِ تنظیمات می‌ماند (۱۶/۷). بی `$by` کارِ خودِ سامانه است
+            if ($by !== null && ComplexMembers::has($account, $target, [UserRole::ComplexAdmin])) {
+                Complex::withoutGlobalScopes()->whereKey($target)->lockForUpdate()->first();
+                app(ManagerAuthority::class)->assertNotLast($account, $target);
+            }
+
             // پیش از بستنِ دوره: داده‌ی شخصیِ او (کسب‌وکار، تعدادِ ساکنان، …) از ردیفِ واحد پاک شود، مشخصاتِ واحد بماند (۱۶/۵)
             $this->declarations->forget($account, $target);
             $this->tenures->endAllFor($account, null, $target);

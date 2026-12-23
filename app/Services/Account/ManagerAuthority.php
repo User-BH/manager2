@@ -3,41 +3,49 @@
 namespace App\Services\Account;
 
 use App\Enums\ManagerPermission;
+use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
+use App\Http\Middleware\SetCurrentComplex;
+use App\Models\Complex;
 use App\Models\ComplexMembership;
+use App\Models\UnitDeclaration;
 use App\Models\User;
+use App\Notifications\ManagerRoleNotification;
 use App\Support\Audit;
-use Illuminate\Database\UniqueConstraintViolationException;
+use App\Support\ComplexResolver;
+use Closure;
 use Illuminate\Support\Facades\DB;
 
 /**
- * مدیرِ اصلی و مجوزِ مدیرِ فرعی (مرحلهٔ ۱۴/۱؛ سندِ مدیر ۱۰؛ تصمیم‌های پ۴ و پ۱۱).
+ * مدیرانِ مجتمع (مرحلهٔ ۱۴/۱؛ از ۱۶/۷ طبقِ سندِ مدیر، «مدیران مجتمع»).
  *
- * مجوز روی **عضویتِ مدیریتی** است، نه روی حساب: همان حساب در مجتمعِ دیگر مجوزِ دیگری دارد، و پایانِ نقشِ مدیریتی
- * مجوزها را با خودِ عضویت می‌بندد. هر بار از دیتابیس خوانده می‌شود — کش یا نشستی نیست که مجوزِ لغوشده را زنده نگه
- * دارد (۱۰.۴): درخواستِ بعدی همان لحظه رد می‌شود.
+ *   مدیرِ اصلی   عضویتِ `complex_admin`. می‌تواند چند نفر باشد، همه هم‌رده: داشبوردِ مدیر و همه‌ی اختیارات.
+ *   مدیرِ فرعی   مالک یا مستأجری که یک یا چند مجوز (`ManagerPermission`) دارد. داشبوردش همان داشبوردِ واحد می‌ماند و فقط
+ *                همان بخش‌ها برایش باز می‌شوند.
  *
- * یک مدیرِ اصلی برای هر مجتمع با کلیدِ یکتای `primary_key` در دیتابیس. نخستین مدیرِ مجتمع (خریدار در خرید، یا نخستین
- * مدیرِ پذیرفته در مجتمعی که سوپر ادمین ساخته) اصلی می‌شود؛ اگر عضویتِ اصلی به هر دلیلی بسته شود، قدیمی‌ترین مدیرِ
- * فعالِ باقی‌مانده جایش را می‌گیرد تا مجتمع هیچ لحظه بی صاحبِ تنظیمات نماند.
+ * مجوز روی **عضویت** است، نه روی حساب: همان حساب در مجتمعِ دیگر مجوزِ دیگری دارد و پایانِ عضویت مجوز را با خودش می‌بندد.
+ * هر بار از دیتابیس خوانده می‌شود — کش یا نشستی نیست که مجوزِ لغوشده را زنده نگه دارد: درخواستِ بعدی همان لحظه رد می‌شود.
+ *
+ * همه‌ی تغییرها زیرِ قفلِ ردیفِ مجتمع‌اند، پس دو مدیرِ اصلی نمی‌توانند هم‌زمان یکدیگر را خارج کنند و مجتمع را بی مدیر بگذارند.
  */
 final class ManagerAuthority
 {
+    public function __construct(private readonly MembershipLedger $ledger) {}
+
     public function membership(User $user, int $complexId): ?ComplexMembership
     {
-        return ComplexMembership::withoutGlobalScopes()->live()
+        return ComplexMembership::withoutGlobalScopes()->active()
             ->where('user_id', $user->id)->where('complex_id', $complexId)
-            ->where('role', UserRole::ComplexAdmin->value)
             ->first();
     }
 
     public function isPrimary(User $user, int $complexId): bool
     {
-        return (bool) $this->membership($user, $complexId)?->is_primary;
+        return $this->membership($user, $complexId)?->role === UserRole::ComplexAdmin;
     }
 
-    /** @return list<string> سوپر ادمین و مدیرِ اصلی همه؛ مدیرِ فرعی فقط آنچه گرفته؛ غیرِ مدیر هیچ */
+    /** @return list<string> سوپر ادمین و مدیرِ اصلی همه؛ عضوِ واحد فقط آنچه گرفته؛ غیرِ عضو هیچ */
     public function permissionsOf(User $user, int $complexId): array
     {
         if ($user->isSuperAdmin()) {
@@ -46,88 +54,180 @@ final class ManagerAuthority
 
         $membership = $this->membership($user, $complexId);
 
-        return match (true) {
-            $membership === null => [],
-            (bool) $membership->is_primary => ManagerPermission::values(),
-            default => array_values(array_intersect(ManagerPermission::values(), (array) ($membership->permissions ?? []))),
-        };
+        return $membership === null ? [] : self::granted($membership->role, $membership->permissions);
     }
 
-    public function can(User $user, int $complexId, ManagerPermission $permission): bool
+    /** @return list<string> */
+    public static function granted(UserRole $role, mixed $stored): array
     {
-        return in_array($permission->value, $this->permissionsOf($user, $complexId), true);
+        return $role === UserRole::ComplexAdmin
+            ? ManagerPermission::values()
+            : array_values(array_intersect(ManagerPermission::values(), is_array($stored) ? $stored : []));
     }
 
+    /**
+     * آیا **کاربرِ همین درخواست** در مجتمعِ جاری این کار را می‌تواند؟ از همان ردیفِ عضویتی که `SetCurrentComplex` همین
+     * درخواست خواند، بی کوئریِ تازه؛ بیرون از آن از دیتابیس.
+     */
+    public function allows(User $user, ManagerPermission ...$any): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        $complexId = ComplexResolver::idFor($user);
+        if ($complexId === null) {
+            return false;
+        }
+
+        $known = request()->attributes->get(SetCurrentComplex::MANAGER);
+        $granted = is_array($known) && $known['complex_id'] === $complexId && $known['user_id'] === $user->id
+            ? self::granted($user->role, $known['permissions'])
+            : $this->permissionsOf($user, $complexId);
+
+        return array_intersect(array_column($any, 'value'), $granted) !== [];
+    }
+
+    /** قدیمی‌ترین مدیرِ اصلی — برای جایی که یک نام لازم است (کارتِ داشبورد) */
     public function primaryOf(int $complexId): ?User
     {
-        $userId = ComplexMembership::withoutGlobalScopes()->live()
-            ->where('complex_id', $complexId)->where('is_primary', true)->value('user_id');
+        $userId = ComplexMembership::withoutGlobalScopes()->active()
+            ->where('complex_id', $complexId)->where('role', UserRole::ComplexAdmin->value)
+            ->orderBy('started_at')->orderBy('id')->value('user_id');
 
         return $userId === null ? null : User::withoutGlobalScopes()->find($userId);
     }
 
-    /**
-     * مجتمعِ بی مدیرِ اصلی (نخستین مدیر، یا پس از بسته‌شدنِ عضویتِ اصلی): قدیمی‌ترین مدیرِ فعال اصلی می‌شود. هم‌زمانی را
-     * کلیدِ یکتا می‌گیرد؛ برنده‌ی دوم چیزی عوض نمی‌کند.
-     */
-    public function ensurePrimary(int $complexId): void
+    /** عضو را هم‌رده‌ی مدیرِ اصلی می‌کند؛ داشبوردش در درخواستِ بعدی داشبوردِ مدیر است */
+    public function promote(User $by, User $member, Complex $complex): void
     {
-        if ($this->primaryOf($complexId) !== null) {
-            return;
-        }
+        $this->change($by, $member, $complex, function (ComplexMembership $membership) use ($by, $member, $complex): string {
+            if ($membership->role === UserRole::ComplexAdmin) {
+                throw DomainException::conflict('این فرد همین حالا مدیرِ اصلی است.', 'manager.already_primary');
+            }
+            if ($membership->status !== ComplexMembership::ACTIVE || ! $member->is_active) {
+                throw DomainException::invalid('عضوِ غیرفعال مدیر نمی‌شود؛ اول از «ساکنین» فعالش کنید.', 'manager.member_inactive');
+            }
 
-        $next = ComplexMembership::withoutGlobalScopes()->active()
-            ->where('complex_id', $complexId)->where('role', UserRole::ComplexAdmin->value)
-            ->orderBy('started_at')->orderBy('id')->first();
+            $this->ledger->changeRole($member, UserRole::ComplexAdmin, $by, $complex->id);
+            Audit::log('manager.promoted', 'افزودنِ مدیرِ اصلی', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
 
-        if ($next === null) {
-            return;
-        }
-
-        try {
-            DB::table('complex_memberships')->where('id', $next->id)
-                ->update(['is_primary' => true, 'primary_key' => (string) $complexId, 'permissions' => null, 'updated_at' => now()]);
-        } catch (UniqueConstraintViolationException) {
-            // درخواستِ هم‌زمان زودتر اصلی را گذاشت
-        }
+            return ManagerRoleNotification::PROMOTED;
+        });
     }
 
     /**
-     * مجوزهای مدیرِ فرعی — فقط به دستِ مدیرِ اصلیِ همان مجتمع. مدیرِ اصلی مجوزی ندارد که گرفته شود.
+     * مدیرِ اصلی را به عضوِ واحد برمی‌گرداند (خودِ شخص هم می‌تواند کنار برود). مجتمع همیشه یک مدیرِ اصلی دارد.
+     */
+    public function demote(User $by, User $member, Complex $complex): void
+    {
+        $this->change($by, $member, $complex, function (ComplexMembership $membership) use ($by, $member, $complex): string {
+            if ($membership->role !== UserRole::ComplexAdmin) {
+                throw DomainException::conflict('این فرد مدیرِ اصلی نیست.', 'manager.not_primary');
+            }
+            $this->assertNotLast($member, $complex->id);
+
+            $this->ledger->changeRole($member, $this->unitRoleOf($member, $complex->id), $by, $complex->id);
+            Audit::log('manager.demoted', 'خارج کردن از مدیریتِ اصلی', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
+
+            return ManagerRoleNotification::DEMOTED;
+        });
+    }
+
+    /**
+     * مجوزهای مدیرِ فرعی. فهرستِ خالی یعنی از مدیریتِ فرعی خارج شد.
      *
      * @param  list<string>  $permissions
      */
-    public function setPermissions(User $primary, User $manager, int $complexId, array $permissions): ComplexMembership
+    public function setPermissions(User $by, User $member, Complex $complex, array $permissions): void
     {
-        if (! $this->isPrimary($primary, $complexId)) {
-            throw new DomainException('فقط مدیرِ اصلیِ مجتمع مجوزِ مدیران را تعیین می‌کند.', 'manager.primary_only', 403);
-        }
-
-        return DB::transaction(function () use ($primary, $manager, $complexId, $permissions): ComplexMembership {
-            $membership = ComplexMembership::withoutGlobalScopes()->live()
-                ->where('user_id', $manager->id)->where('complex_id', $complexId)
-                ->where('role', UserRole::ComplexAdmin->value)->lockForUpdate()->first();
-
-            if ($membership === null) {
-                throw new DomainException('این کاربر مدیرِ این مجتمع نیست.', 'manager.not_manager', 404);
-            }
-            if ($membership->is_primary) {
+        $this->change($by, $member, $complex, function (ComplexMembership $membership) use ($by, $member, $complex, $permissions): ?string {
+            if ($membership->role === UserRole::ComplexAdmin) {
                 throw DomainException::invalid('مدیرِ اصلی همه‌ی دسترسی‌ها را دارد و مجوزش تغییر نمی‌کند.', 'manager.primary_permissions');
             }
 
-            $before = (array) ($membership->permissions ?? []);
+            $before = self::granted($membership->role, $membership->permissions);
             $after = array_values(array_intersect(ManagerPermission::values(), $permissions));
+            if ($before === $after) {
+                return null;
+            }
 
-            $membership->forceFill(['permissions' => $after])->save();
+            $membership->forceFill([
+                'permissions' => $after === [] ? null : $after,
+                // شرحِ وظایف مالِ مدیر است؛ با رفتنِ آخرین مجوز می‌رود
+                ...($after === [] ? ['manager_duties' => null] : []),
+            ])->save();
 
-            Audit::log('manager.permissions_changed', 'تغییرِ مجوزهای مدیرِ فرعی', $manager, [
-                'complex_id' => $complexId,
-                'by' => $primary->id,
+            Audit::log('manager.permissions_changed', 'تغییرِ مجوزهای مدیرِ فرعی', $member, [
+                'complex_id' => $complex->id,
+                'by' => $by->id,
                 'added' => array_values(array_diff($after, $before)),
                 'removed' => array_values(array_diff($before, $after)),
             ]);
 
-            return $membership;
+            return $after === [] ? ManagerRoleNotification::REVOKED : ManagerRoleNotification::PERMISSIONS;
+        });
+    }
+
+    /** «فقط مدیر میتواند برای هر مدیر یک توضیح و شرح وظایف دیگری بنویسد» */
+    public function setDuties(User $by, User $member, Complex $complex, ?string $duties): void
+    {
+        $this->change($by, $member, $complex, function (ComplexMembership $membership) use ($by, $member, $complex, $duties): null {
+            if (self::granted($membership->role, $membership->permissions) === []) {
+                throw DomainException::invalid('این فرد مدیرِ این مجتمع نیست.', 'manager.not_manager');
+            }
+
+            $membership->forceFill(['manager_duties' => $duties])->save();
+            Audit::log('manager.duties_changed', 'ویرایشِ شرحِ وظایفِ مدیر', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
+
+            return null;
+        });
+    }
+
+    /** مجتمع بی مدیرِ اصلی نمی‌ماند؛ زیرِ قفلِ ردیفِ مجتمع صدا زده می‌شود */
+    public function assertNotLast(User $member, int $complexId): void
+    {
+        $others = ComplexMembership::withoutGlobalScopes()->active()->where('complex_id', $complexId)
+            ->where('role', UserRole::ComplexAdmin->value)->where('user_id', '!=', $member->id)
+            ->whereHas('user', fn ($q) => $q->withoutGlobalScopes()->where('is_active', true))->exists();
+
+        if (! $others) {
+            throw DomainException::invalid('مجتمع باید دستِ‌کم یک مدیرِ اصلی داشته باشد؛ اول یک نفرِ دیگر را مدیرِ اصلی کنید.', 'manager.last_primary');
+        }
+    }
+
+    /** @param  Closure(ComplexMembership): ?string  $apply  رویدادِ اعلان، یا null */
+    private function change(User $by, User $member, Complex $complex, Closure $apply): void
+    {
+        $event = DB::transaction(function () use ($by, $member, $complex, $apply): ?string {
+            Complex::withoutGlobalScopes()->whereKey($complex->id)->lockForUpdate()->firstOrFail();
+
+            // زیرِ قفل دوباره: شاید همین لحظه خودش از مدیریت خارج شده باشد
+            if (! $by->isSuperAdmin() && ! $this->isPrimary($by, $complex->id)) {
+                throw new DomainException('فقط مدیرِ اصلیِ مجتمع مدیران را تعیین می‌کند.', 'manager.primary_only', 403);
+            }
+
+            $membership = ComplexMembership::withoutGlobalScopes()->live()
+                ->where('user_id', $member->id)->where('complex_id', $complex->id)->lockForUpdate()->first();
+            if ($membership === null) {
+                throw new DomainException('این فرد عضوِ این مجتمع نیست.', 'manager.not_member', 404);
+            }
+
+            return $apply($membership);
         }, attempts: 3);
+
+        if ($event !== null && $by->id !== $member->id) {
+            rescue(fn () => $member->notify(new ManagerRoleNotification($event, $complex->id, $complex->name)));
+        }
+    }
+
+    /** نسبتِ کسی که از مدیریتِ اصلی خارج می‌شود: از واحدِ فعلی، یا از فرمی که خودش پر کرده؛ بی هیچ‌کدام مالک */
+    private function unitRoleOf(User $user, int $complexId): UserRole
+    {
+        $relation = DB::table('unit_user')->where('complex_id', $complexId)->where('user_id', $user->id)
+            ->where('is_current', true)->orderByRaw("relation = 'owner' desc")->value('relation')
+            ?? UnitDeclaration::withoutGlobalScopes()->where('complex_id', $complexId)->where('user_id', $user->id)->toBase()->value('relation');
+
+        return $relation === ResidentRelation::Tenant->value ? UserRole::Tenant : UserRole::Owner;
     }
 }

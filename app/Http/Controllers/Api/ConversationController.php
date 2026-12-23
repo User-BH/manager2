@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
@@ -18,6 +19,7 @@ use App\Models\Message;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
+use App\Services\Account\ManagerAuthority;
 use App\Services\Account\ProfilePhoto;
 use App\Services\Messenger\AttachmentPolicy;
 use App\Services\Messenger\ConversationDirectory;
@@ -199,6 +201,8 @@ class ConversationController extends Controller
                 : null,
             'canSend' => $this->canSend($conversation, $user),
             'isAdmin' => $user->isAdmin(),
+            // مدیر، یا مدیرِ فرعیِ دارای مجوزِ نظرسنجی (۱۶/۷)
+            'canPoll' => app(ManagerAuthority::class)->allows($user, ManagerPermission::Polls),
             // سقف و پسوندهای پیوست برای کادرِ نوشتن (۱۰/۱۲)؛ سرور خودش دوباره می‌سنجد
             'uploads' => ['limitsKb' => AttachmentPolicy::limits(), 'extensions' => AttachmentPolicy::extensions()],
         ]);

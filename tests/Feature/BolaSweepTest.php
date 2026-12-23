@@ -33,7 +33,6 @@ use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
 use App\Models\Income;
-use App\Models\ManagerTransfer;
 use App\Models\MeetingMinute;
 use App\Models\MeetingMinuteVersion;
 use App\Models\Message;
@@ -624,11 +623,6 @@ class BolaSweepTest extends TestCase
             'user_id' => $resident->id, 'complex_id' => $complex->id, 'status' => UnitExport::COMPLETED,
             'path' => $file('export.zip', 'EXPORT-FILE'), 'size' => 10, 'expires_at' => now()->addDay(),
         ]);
-        // انتقالِ مدیریت فقط در «ب»: در «الف۲» مدیرِ الف خودِ مهاجم است
-        $transfer = $tag === 'ZQB' ? $this->forged(new ManagerTransfer, [
-            'complex_id' => $complex->id, 'from_user_id' => $manager->id, 'to_user_id' => $resident->id, 'status' => 'pending',
-            'pending_key' => 'c'.$complex->id, 'expires_at' => now()->addDay(),
-        ]) : null;
 
         return [
             'targets' => [
@@ -638,7 +632,7 @@ class BolaSweepTest extends TestCase
                 'contract' => (int) $contract->getKey(), 'contractFile' => (int) $contractFile->getKey(), 'number' => 1,
                 'ticket' => (int) $ticket->getKey(), 'ticketMessage' => (int) $ticketMessage->getKey(),
                 'entry' => (int) $entry->getKey(), 'contact' => (int) $contact->getKey(), 'refund' => (int) $refund->getKey(),
-                'export' => (int) $export->getKey(), 'user' => $resident->id, ...($transfer ? ['transfer' => (int) $transfer->getKey()] : []),
+                'export' => (int) $export->getKey(), 'user' => $resident->id,
             ],
             'markers' => [
                 "{$tag}-INCIDENT", "{$tag}-MINUTE", "{$tag}-CONTRACT", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",

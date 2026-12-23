@@ -181,7 +181,7 @@ class MembershipLifecycleTest extends TestCase
             fn () => $this->patchJson("/api/v1/residents/{$stranger->id}/toggle-active"),
             fn () => $this->patchJson("/api/v1/residents/{$stranger->id}/toggle-messaging"),
             fn () => $this->deleteJson("/api/v1/residents/{$stranger->id}"),
-            fn () => $this->withConfirmedPassword()->deleteJson("/api/v1/managers/{$otherManager->id}"),
+            fn () => $this->withConfirmedPassword()->deleteJson("/api/v1/managers/{$otherManager->id}/primary"),
         ];
         foreach ($attempts as $i => $attempt) {
             $this->as($this->manager);
@@ -207,23 +207,24 @@ class MembershipLifecycleTest extends TestCase
 
     /* ── F4: مدیرِ دوم ────────────────────────────────────────────────── */
 
-    public function test_removing_a_manager_ends_the_role_not_the_account(): void
+    public function test_removing_a_manager_ends_the_role_not_the_account_or_the_membership(): void
     {
         $second = User::factory()->create([
             'complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true,
         ]);
 
-        $this->as($this->manager)->withConfirmedPassword()->deleteJson("/api/v1/managers/{$second->id}")->assertOk();
+        $this->as($this->manager)->withConfirmedPassword()->deleteJson("/api/v1/managers/{$second->id}/primary")->assertOk();
 
-        $fresh = User::withoutGlobalScopes()->find($second->id);
-        $this->assertNotNull($fresh);
-        $this->assertNull($fresh->complex_id);
+        // ۱۶/۷: به داشبوردِ واحد برمی‌گردد؛ عضویتش در مجتمع می‌ماند
+        $fresh = User::withoutGlobalScopes()->findOrFail($second->id);
+        $this->assertSame($this->complex->id, $fresh->complex_id);
         $this->assertSame(UserRole::Owner, $fresh->role);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'manager.removed']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'manager.demoted']);
 
-        // قاعده‌های پیشین سرِ جایشان: آخرین مدیر و خودِ مدیر
-        $this->as($this->manager)->withConfirmedPassword()->deleteJson("/api/v1/managers/{$this->manager->id}")->assertStatus(422);
-        $this->assertSame($this->complex->id, $this->manager->fresh()->complex_id);
+        // آخرین مدیر کنار نمی‌رود
+        $this->as($this->manager)->withConfirmedPassword()->deleteJson("/api/v1/managers/{$this->manager->id}/primary")
+            ->assertStatus(422)->assertJsonPath('code', 'manager.last_primary');
+        $this->assertSame(UserRole::ComplexAdmin, $this->manager->fresh()->role);
     }
 
     /* ── مرزِ ساکنِ تازه ──────────────────────────────────────────────── */
@@ -365,9 +366,9 @@ class MembershipLifecycleTest extends TestCase
         $superAdmin = $this->superAdmin();
         $phone = '09126660077';
 
-        $this->as($superAdmin)->postJson("/api/v1/system/complexes/{$this->complex->id}/select")->assertOk();
-        $first = $this->withConfirmedPassword()->postJson('/api/v1/managers', ['phone' => $phone])->assertCreated();
-        $second = $this->withConfirmedPassword()->postJson('/api/v1/managers', ['phone' => $phone])->assertCreated();
+        $this->as($superAdmin);
+        $first = $this->withConfirmedPassword()->postJson("/api/v1/system/complexes/{$this->complex->id}/manager-invitation", ['phone' => $phone])->assertCreated();
+        $second = $this->withConfirmedPassword()->postJson("/api/v1/system/complexes/{$this->complex->id}/manager-invitation", ['phone' => $phone])->assertCreated();
 
         $this->assertNotSame($first->json('link'), $second->json('link'));
         $this->assertSame(ComplexInvitation::REVOKED, ComplexInvitation::find($first->json('invitation.id'))->status);

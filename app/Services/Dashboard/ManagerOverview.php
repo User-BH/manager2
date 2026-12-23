@@ -135,11 +135,13 @@ class ManagerOverview extends OverviewBuilder
     /** @return array<string, mixed> */
     private function managers(Complex $complex): array
     {
-        $total = ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->count();
+        $managers = ComplexMembers::managers($complex->id)->pluck('cm.role');
+        $primaries = $managers->filter(fn (string $role): bool => $role === UserRole::ComplexAdmin->value)->count();
 
         return $this->card('managers', 'مدیران مجتمع', '/managers', [
             ['label' => 'مدیرِ اصلی', 'value' => $this->authority->primaryOf($complex->id)->name ?? '—'],
-            ['label' => 'مدیرانِ فرعی', 'value' => $this->count(max(0, $total - 1))],
+            ...($primaries > 1 ? [['label' => 'مدیرانِ اصلی', 'value' => $this->count($primaries)]] : []),
+            ['label' => 'مدیرانِ فرعی', 'value' => $this->count($managers->count() - $primaries)],
         ]);
     }
 

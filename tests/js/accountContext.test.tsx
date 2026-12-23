@@ -137,6 +137,11 @@ describe('تعویضِ مجتمع', () => {
     expect(contextMismatch('5:owner', { ...base, dashboard: 'unit', complex: { id: 5 } })).toBe(
       false,
     )
+    // مدیرِ فرعی (۱۶/۷): گرفتن یا دادنِ دسترسی هم زمینه را عوض می‌کند
+    const sub = { ...base, dashboard: 'unit', complex: { id: 5 }, managerPermissions: ['guards'] }
+    expect(contextMismatch('5:owner:guards', sub)).toBe(false)
+    expect(contextMismatch('5:owner', sub)).toBe(true)
+    expect(contextMismatch('5:owner:guards,polls', sub)).toBe(true)
   })
 
   it('تب‌های دیگر پیامِ «context» را می‌شناسند', async () => {

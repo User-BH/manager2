@@ -2291,61 +2291,6 @@
                 "description": "فقط برای نقشِ: owner,tenant"
             }
         },
-        "/api/v1/community-managers": {
-            "get": {
-                "summary": "api.community-managers.index",
-                "tags": [
-                    "community-managers"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: owner,tenant"
-            }
-        },
         "/api/v1/complex/information": {
             "get": {
                 "summary": "api.complex.information.show",
@@ -5596,7 +5541,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -5697,7 +5641,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -5823,7 +5766,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -5926,7 +5868,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -6028,8 +5969,7 @@
                             }
                         }
                     }
-                },
-                "description": "فقط برای نقشِ: super_admin,complex_admin"
+                }
             }
         },
         "/api/v1/guards/{guard}/shifts": {
@@ -6093,7 +6033,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -6419,7 +6358,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": false,
                     "content": {
@@ -6686,8 +6624,7 @@
                             }
                         }
                     }
-                },
-                "description": "فقط برای نقشِ: super_admin,complex_admin"
+                }
             }
         },
         "/api/v1/invitations": {
@@ -8330,249 +8267,6 @@
                 }
             }
         },
-        "/api/v1/manager-transfer": {
-            "get": {
-                "summary": "api.manager-transfer.show",
-                "tags": [
-                    "manager-transfer"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/manager-transfer/{transfer}": {
-            "delete": {
-                "summary": "api.manager-transfer.cancel",
-                "tags": [
-                    "manager-transfer"
-                ],
-                "parameters": [
-                    {
-                        "name": "transfer",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/manager-transfer/{transfer}/code": {
-            "post": {
-                "summary": "api.manager-transfer.code",
-                "tags": [
-                    "manager-transfer"
-                ],
-                "parameters": [
-                    {
-                        "name": "transfer",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/manager-transfer/{transfer}/confirm": {
-            "post": {
-                "summary": "api.manager-transfer.confirm",
-                "tags": [
-                    "manager-transfer"
-                ],
-                "parameters": [
-                    {
-                        "name": "transfer",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/managers": {
             "get": {
                 "summary": "api.managers.index",
@@ -8624,11 +8318,67 @@
                             }
                         }
                     }
+                }
+            }
+        },
+        "/api/v1/managers/members": {
+            "get": {
+                "summary": "api.managers.members",
+                "tags": [
+                    "managers"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
                 },
                 "description": "فقط برای نقشِ: super_admin,complex_admin"
-            },
-            "post": {
-                "summary": "api.managers.store",
+            }
+        },
+        "/api/v1/managers/unit-members": {
+            "get": {
+                "summary": "api.managers.unit-members",
                 "tags": [
                     "managers"
                 ],
@@ -8678,111 +8428,12 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "phone": {
-                                        "type": "string",
-                                        "description": "شماره تلفن"
-                                    },
-                                    "name": {
-                                        "type": "string"
-                                    },
-                                    "password": {
-                                        "type": "string"
-                                    }
-                                },
-                                "required": [
-                                    "phone"
-                                ]
-                            }
-                        }
-                    }
-                }
+                "description": "فقط برای نقشِ: super_admin,complex_admin"
             }
         },
-        "/api/v1/managers/transfer": {
-            "post": {
-                "summary": "api.managers.transfer",
-                "tags": [
-                    "managers"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیتِ نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "user_id": {
-                                        "type": "number",
-                                        "description": "گیرنده"
-                                    }
-                                },
-                                "required": [
-                                    "user_id"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/managers/{manager}": {
-            "delete": {
-                "summary": "api.managers.destroy",
+        "/api/v1/managers/{manager}/duties": {
+            "put": {
+                "summary": "api.managers.duties",
                 "tags": [
                     "managers"
                 ],
@@ -8841,7 +8492,22 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin"
+                "description": "فقط برای نقشِ: super_admin,complex_admin",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "duties": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/managers/{manager}/permissions": {
@@ -8925,6 +8591,132 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/managers/{manager}/primary": {
+            "post": {
+                "summary": "api.managers.promote",
+                "tags": [
+                    "managers"
+                ],
+                "parameters": [
+                    {
+                        "name": "manager",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin,complex_admin"
+            },
+            "delete": {
+                "summary": "api.managers.demote",
+                "tags": [
+                    "managers"
+                ],
+                "parameters": [
+                    {
+                        "name": "manager",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin,complex_admin"
             }
         },
         "/api/v1/me": {
@@ -13124,7 +12916,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -18096,7 +17887,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -18309,7 +18099,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -18529,8 +18318,7 @@
                             }
                         }
                     }
-                },
-                "description": "فقط برای نقشِ: super_admin,complex_admin"
+                }
             }
         },
         "/api/v1/services/{service}/expense": {
@@ -18764,7 +18552,6 @@
                         }
                     }
                 },
-                "description": "فقط برای نقشِ: super_admin,complex_admin",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -22323,6 +22110,95 @@
                     }
                 },
                 "description": "فقط برای نقشِ: super_admin"
+            }
+        },
+        "/api/v1/system/complexes/{complex}/manager-invitation": {
+            "post": {
+                "summary": "api.system.complexes.manager-invitation",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [
+                    {
+                        "name": "complex",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: super_admin",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "phone": {
+                                        "type": "string",
+                                        "description": "شماره تلفن"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "phone"
+                                ]
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/system/complexes/{complex}/select": {

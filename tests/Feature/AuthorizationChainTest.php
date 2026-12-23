@@ -136,7 +136,6 @@ class AuthorizationChainTest extends TestCase
         $this->as($mina)->getJson('/api/v1/residents')->assertForbidden();
 
         // زمینه‌ی الف: مدیرِ اصلی — و فقط واحدهای الف (ساکنین از ۱۶/۱ فقط با مدیرِ اصلی است)
-        $this->makePrimary($mina, $this->a->id);
         $this->switchTo($mina, $this->a->id)->assertOk();
         $this->assertSame(UserRole::ComplexAdmin, User::withoutGlobalScopes()->find($mina->id)->role);
         $units = $this->as($mina)->getJson('/api/v1/units')->assertOk()->json('data');
@@ -329,7 +328,7 @@ class AuthorizationChainTest extends TestCase
         $this->assertSame([$this->managerB->id], array_column($managersOfB, 'id'));
         // با تأییدِ دوباره‌ی رمز، تا ۴۰۳ از خودِ قاعده بیاید نه از `reauth`
         $this->as($this->managerB)->withSession(['auth.password_confirmed_at' => time()])
-            ->deleteJson("/api/v1/managers/{$mina->id}")->assertForbidden()->assertJsonPath('code', 'forbidden');
+            ->deleteJson("/api/v1/managers/{$mina->id}/primary")->assertStatus(409)->assertJsonPath('code', 'manager.not_primary');
 
         $managersOfA = $this->as($this->managerA)->getJson('/api/v1/managers')->assertOk()->json('data');
         $this->assertEqualsCanonicalizing([$this->managerA->id, $mina->id], array_column($managersOfA, 'id'));
@@ -355,14 +354,5 @@ class AuthorizationChainTest extends TestCase
 
         $this->expectException(DomainException::class);
         app(Membership::class)->invite($this->a, $this->ali->phone, UserRole::Tenant, $this->unitA, $this->managerA);
-    }
-
-    /** مدیرِ اصلیِ این مجتمع را عوض می‌کند (کلیدِ یکتای `primary_key` یک اصلی می‌خواهد) */
-    private function makePrimary(User $user, int $complexId): void
-    {
-        DB::table('complex_memberships')->where('complex_id', $complexId)->where('is_primary', true)
-            ->update(['is_primary' => false, 'primary_key' => null]);
-        DB::table('complex_memberships')->where('complex_id', $complexId)->where('user_id', $user->id)->whereNull('ended_at')
-            ->update(['is_primary' => true, 'primary_key' => (string) $complexId, 'permissions' => null]);
     }
 }

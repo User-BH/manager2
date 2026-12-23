@@ -5,164 +5,162 @@ namespace App\Http\Controllers\Api;
 use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StartManagerTransferRequest;
-use App\Http\Requests\StoreManagerRequest;
+use App\Http\Requests\UpdateManagerDutiesRequest;
 use App\Http\Requests\UpdateManagerPermissionsRequest;
-use App\Http\Resources\InvitationPresenter;
 use App\Models\ComplexMembership;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
-use App\Services\Account\ManagerTransferService;
-use App\Services\Account\Membership;
-use App\Support\Audit;
-use App\Support\Jalali;
+use App\Services\Account\ProfilePhoto;
+use App\Support\Phone;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
+/**
+ * «مدیران مجتمع» (مرحلهٔ ۱۶ · فاز ۷): کارتِ اول برای همه‌ی اعضا (`index`)، کارتِ دوم — تعیینِ مدیرِ اصلی و فرعی — فقط برای
+ * مدیرِ اصلی. مدیر از میانِ **اعضای همین مجتمع** برگزیده می‌شود، نه با شماره‌ی تازه.
+ */
 class ManagerController extends Controller
 {
-    public function index(): JsonResponse
+    public function __construct(private readonly ManagerAuthority $authority) {}
+
+    /** همان فهرستی که واحدها هم می‌بینند: مدیرانِ اصلی، سپس فرعی‌ها، با تواناییِ واقعی و شرحِ وظایف */
+    public function index(Request $request): JsonResponse
     {
         $complex = $this->requireComplex();
-        $viewer = Auth::user();
-        $viewerIsPrimary = $viewer->isSuperAdmin() || $this->authority->isPrimary($viewer, $complex->id);
 
-        $managers = ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])
-            ->orderByDesc('cm.is_primary')
-            ->orderBy('users.name')
-            ->get();
+        $managers = ComplexMembers::managers($complex->id)
+            ->orderByRaw("case when cm.role = 'complex_admin' then 0 else 1 end")->orderBy('users.name')->orderBy('users.id')->get();
 
         return response()->json([
-            'data' => $managers->map(fn (User $m) => [
-                'id' => $m->id,
-                'name' => $m->name,
-                'phone' => $m->phone,
-                'isActive' => (bool) $m->is_active,
-                'isSelf' => $m->id === Auth::id(),
-                'createdAt' => Jalali::date($m->created_at),
-                // ۱۴/۱: مدیرِ اصلی همه را دارد؛ مجوزِ مدیرِ فرعی فقط برای مدیرِ اصلی دیده می‌شود
-                'isPrimary' => (bool) $m->getAttribute('membership_is_primary'),
-                'permissions' => $viewerIsPrimary || $m->id === Auth::id()
-                    ? $this->authority->permissionsOf($m, $complex->id)
-                    : null,
-            ])->values(),
-            'complexName' => $complex->name,
-            'viewerIsPrimary' => $viewerIsPrimary,
-            'permissionOptions' => collect(ManagerPermission::cases())
-                ->map(fn (ManagerPermission $p) => ['value' => $p->value, 'label' => $p->label()])->values(),
-            // گیرندگانِ ممکنِ انتقال: اعضای فعالِ همین مجتمع جز خودِ مدیرِ اصلی
-            'transferCandidates' => $viewerIsPrimary ? ComplexMembers::query($complex->id, ComplexMembership::ROLES)
-                ->where('users.id', '!=', $viewer->id)->where('users.is_active', true)
-                ->orderBy('users.name')->limit(300)->get()
-                ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'roleLabel' => ComplexMembers::displayedRole($u)->label()])
-                ->values() : [],
-            'canBecomeResident' => $this->transfers->residentRelationOf($viewer, $complex->id) !== null,
+            'data' => $managers->map(fn (User $m): array => $this->present($m))
+                ->filter(fn (array $m): bool => $m['permissions'] !== [])->values(),
+            'canManage' => $request->user()->isAdmin(),
         ]);
     }
 
-    public function __construct(
-        private readonly Membership $membership,
-        private readonly ManagerAuthority $authority,
-        private readonly ManagerTransferService $transfers,
-    ) {}
+    /** نامزدهای مدیریتِ اصلی: همه‌ی اعضا به ترتیبِ الفبا، صفحه‌بندی‌شده */
+    public function members(Request $request): JsonResponse
+    {
+        $page = $this->people($request, ComplexMembership::ROLES)->orderBy('users.name')->orderBy('users.id')->paginate(20)->withQueryString();
 
-    /** مجوزهای مدیرِ فرعی (۱۴/۱؛ سندِ مدیر ۱۰.۱ و ۱۰.۴) — فقط مدیرِ اصلی؛ اثرِ فوری در درخواستِ بعدی */
+        return response()->json([
+            'data' => array_map(fn (User $u): array => [
+                ...$this->person($u),
+                'isPrimary' => $u->getAttribute('membership_role') === UserRole::ComplexAdmin->value,
+                'isSelf' => $u->id === $request->user()->id,
+            ], $page->items()),
+            'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
+        ]);
+    }
+
+    /** نامزدهای مدیریتِ فرعی: همه‌ی مالک‌ها و مستأجرها به ترتیبِ واحد، با مجوزهای فعلی */
+    public function unitMembers(Request $request): JsonResponse
+    {
+        $page = $this->people($request, [UserRole::Owner, UserRole::Tenant])
+            ->orderByRaw('CASE WHEN unit_number IS NULL THEN 1 ELSE 0 END, LENGTH(unit_number), unit_number')
+            ->orderBy('users.name')->orderBy('users.id')->paginate(30)->withQueryString();
+
+        return response()->json([
+            'data' => array_map(fn (User $u): array => [
+                ...$this->person($u),
+                'unit' => $u->getAttribute('unit_number'),
+                'roleLabel' => UserRole::from((string) $u->getAttribute('membership_role'))->label(),
+                'permissions' => self::permissionsOf($u),
+            ], $page->items()),
+            'permissionOptions' => array_map(fn (ManagerPermission $p): array => [
+                'value' => $p->value, 'label' => $p->label(), 'description' => $p->description(),
+            ], ManagerPermission::cases()),
+            'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
+        ]);
+    }
+
+    public function promote(Request $request, User $manager): JsonResponse
+    {
+        $this->authorize('appointManager', $manager);
+        $this->authority->promote($request->user(), $manager, $this->requireComplex());
+
+        return response()->json(['message' => "{$manager->name} مدیرِ اصلیِ مجتمع شد."]);
+    }
+
+    public function demote(Request $request, User $manager): JsonResponse
+    {
+        $this->authorize('appointManager', $manager);
+        $this->authority->demote($request->user(), $manager, $this->requireComplex());
+
+        return response()->json(['message' => "{$manager->name} دیگر مدیرِ اصلی نیست و داشبوردِ واحد دارد."]);
+    }
+
+    /** مجوزهای مدیرِ فرعی — اثرِ فوری در درخواستِ بعدیِ او؛ فهرستِ خالی یعنی خارج از مدیریت */
     public function permissions(UpdateManagerPermissionsRequest $request, User $manager): JsonResponse
     {
-        $this->guard($manager);
-
-        $this->authority->setPermissions($request->user(), $manager, $this->requireComplex()->id, $request->validated('permissions') ?? []);
+        $this->authorize('appointManager', $manager);
+        $complex = $this->requireComplex();
+        $this->authority->setPermissions($request->user(), $manager, $complex, $request->validated('permissions') ?? []);
+        $permissions = $this->authority->permissionsOf($manager, $complex->id);
 
         return response()->json([
-            'message' => 'مجوزهای این مدیر به‌روز شد.',
-            'permissions' => $this->authority->permissionsOf($manager, $this->requireComplex()->id),
+            'message' => $permissions === [] ? "{$manager->name} دیگر مدیرِ فرعی نیست." : "دسترسی‌های {$manager->name} ثبت شد.",
+            'permissions' => $permissions,
         ]);
     }
 
-    /** آغازِ واگذاریِ مدیریتِ اصلی (۱۴/۱، پ۵) — تأییدِ هر دو طرف در `ManagerTransferController` */
-    public function transfer(StartManagerTransferRequest $request): JsonResponse
+    public function duties(UpdateManagerDutiesRequest $request, User $manager): JsonResponse
     {
-        $complex = $this->requireComplex();
-        $target = User::withoutGlobalScopes()->findOrFail((int) $request->validated('user_id'));
+        $this->authorize('appointManager', $manager);
+        $this->authority->setDuties($request->user(), $manager, $this->requireComplex(), $request->validated('duties'));
 
-        $transfer = $this->transfers->start($request->user(), $target, $complex);
-
-        return response()->json([
-            'message' => 'درخواستِ واگذاری ثبت شد. هر دو نفر باید با کدِ پیامکیِ شماره‌ی خودشان تأیید کنند.',
-            'transfer' => ManagerTransferController::present($transfer->load(['from:id,name', 'to:id,name']), $request->user()),
-        ], 201);
+        return response()->json(['message' => 'شرحِ وظایف ثبت شد.']);
     }
 
-    /**
-     * «مدیر جدید» = دعوتِ امن با نقشِ مدیر (مرحلهٔ ۹ · فاز ۶، F5).
-     *
-     * پیش از این حساب با رمزی که همین مدیر انتخاب می‌کرد ساخته می‌شد؛ یعنی
-     * او رمزِ حسابِ مدیرِ دوم را می‌دانست. حالا صاحبِ شماره خودش با OTP
-     * ثبت‌نام می‌کند و با کدِ تازه می‌پذیرد. دادنِ نقشِ مدیر همچنان تأییدِ
-     * دوباره‌ی رمز می‌خواهد (`reauth`).
-     */
-    public function store(StoreManagerRequest $request): JsonResponse
+    /** @param  list<UserRole>  $roles */
+    private function people(Request $request, array $roles)
     {
         $complex = $this->requireComplex();
+        $unitSql = ComplexMembers::unitNumberSql('users.id', 'cm.complex_id');
+        $term = SearchTerm::parse(mb_substr($request->string('search')->value(), 0, 60));
 
-        [$invitation, $token] = $this->membership->invite(
-            $complex,
-            $request->validated()['phone'],
-            UserRole::ComplexAdmin,
-            null,
-            $request->user(),
+        return ComplexMembers::query($complex->id, $roles)
+            ->where('users.is_active', true)
+            ->selectRaw($unitSql.' as unit_number')
+            ->when($term->text !== '', fn ($query) => $query->where(function ($q) use ($term): void {
+                $q->where('users.name', 'like', "%{$term->text}%");
+                if (preg_match('/^[\d\s\-+]{4,}$/', $term->digits) === 1) {
+                    $q->orWhere('users.phone', 'like', '%'.Phone::normalize($term->digits).'%');
+                }
+            }));
+    }
+
+    /** @return array<string, mixed> */
+    private function person(User $user): array
+    {
+        return ['id' => $user->id, 'name' => $user->name, 'phone' => $user->phone, 'avatarUrl' => ProfilePhoto::url($user)];
+    }
+
+    /** @return array<string, mixed> */
+    private function present(User $manager): array
+    {
+        $primary = $manager->getAttribute('membership_role') === UserRole::ComplexAdmin->value;
+
+        return [
+            ...$this->person($manager),
+            'isPrimary' => $primary,
+            'roleLabel' => $primary ? 'مدیر اصلی' : 'مدیر فرعی',
+            'isActive' => (bool) $manager->is_active,
+            'permissions' => array_map(fn (string $key): array => [
+                'label' => ManagerPermission::from($key)->label(), 'description' => ManagerPermission::from($key)->description(),
+            ], self::permissionsOf($manager)),
+            'duties' => $manager->getAttribute('membership_duties'),
+        ];
+    }
+
+    /** @return list<string> */
+    private static function permissionsOf(User $member): array
+    {
+        return ManagerAuthority::granted(
+            UserRole::from((string) $member->getAttribute('membership_role')),
+            json_decode((string) $member->getAttribute('membership_permissions'), true),
         );
-
-        Audit::log('invitation.sent', 'ارسال دعوتِ مدیر', $invitation, [
-            'phone' => $invitation->phone,
-            'role' => UserRole::ComplexAdmin->value,
-        ]);
-
-        return response()->json([
-            'invited' => true,
-            'invitation' => InvitationPresenter::forSender($invitation),
-            'link' => InvitationPresenter::link($token),
-            'message' => 'دعوتِ مدیر ساخته شد. پیوند را برای صاحبِ این شماره بفرستید.',
-        ], 201);
-    }
-
-    public function destroy(User $manager): JsonResponse
-    {
-        $this->guard($manager);
-
-        $complexId = $this->requireComplex()->id;
-
-        // مجتمع نباید بدون مدیر بماند، وگرنه دیگر کسی به تنظیماتش دسترسی ندارد.
-        $count = ComplexMembers::query($complexId, [UserRole::ComplexAdmin])->count();
-
-        if ($count <= 1) {
-            return response()->json([
-                'message' => 'حداقل یک مدیر باید برای مجتمع باقی بماند.',
-            ], 422);
-        }
-
-        if ($manager->id === Auth::id()) {
-            return response()->json([
-                'message' => 'نمی‌توانید حساب خودتان را حذف کنید.',
-            ], 422);
-        }
-
-        Audit::log('manager.removed', 'پایانِ مدیریتِ مجتمع', $manager, [
-            'name' => $manager->name,
-            'phone' => $manager->phone,
-            'complex_id' => $complexId,
-        ]);
-
-        // F4: پایانِ عضویت، نه حذفِ حساب — سابقه‌ی کارهای مدیر (تأییدها، پیام‌ها) می‌ماند
-        $this->membership->end($manager, Auth::user(), $complexId);
-
-        return response()->json(['message' => 'دسترسیِ مدیریتیِ این کاربر پایان یافت. حسابش حفظ شد.']);
-    }
-
-    /** قاعده‌اش حالا در `UserPolicy::manageManager` است، نه اینجا. */
-    private function guard(User $manager): void
-    {
-        $this->authorize('manageManager', $manager);
     }
 }

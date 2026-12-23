@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\AnnouncementAudience;
+use App\Enums\ManagerPermission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AnnouncementAttachmentRequest;
 use App\Http\Requests\StoreAnnouncementRequest;
 use App\Http\Resources\AnnouncementResource;
 use App\Models\Announcement;
 use App\Models\Unit;
+use App\Services\Account\ManagerAuthority;
 use App\Support\Audit;
 use App\Support\Notifications;
 use App\Support\Uploads;
@@ -25,14 +27,16 @@ class AnnouncementController extends Controller
     {
         $user = Auth::user();
 
+        // مدیر و مدیرِ فرعیِ دارای همین مجوز همه را می‌بینند تا پیگیری کنند (۱۶/۷)
+        $manage = app(ManagerAuthority::class)->allows($user, ManagerPermission::Announcements);
         $announcements = Announcement::query()
-            ->visibleTo($user)
+            ->when(! $manage, fn ($q) => $q->visibleTo($user))
             ->orderByDesc('is_pinned')
             ->orderByDesc('published_at')
             ->paginate(15);
 
         // واحدهای مخاطب فقط برای مدیر و فقط اگر چنین اطلاعیه‌ای در همین صفحه هست
-        if ($user->isAdmin()) {
+        if ($manage) {
             collect($announcements->items())->filter(fn (Announcement $a) => $a->audience === AnnouncementAudience::Units)->pipe(fn ($rows) => $rows->isEmpty() ? null : (new EloquentCollection($rows->all()))->load('visibleUnits:units.id'));
         }
 
@@ -48,7 +52,7 @@ class AnnouncementController extends Controller
                 'lastPage' => $announcements->lastPage(),
                 'total' => $announcements->total(),
             ],
-            'canManage' => $user->isAdmin(),
+            'canManage' => $manage,
             'audienceOptions' => collect(AnnouncementAudience::cases())
                 ->map(fn ($c) => ['value' => $c->value, 'label' => $c->label()])->values(),
         ]);

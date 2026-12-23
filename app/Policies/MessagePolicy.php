@@ -2,8 +2,10 @@
 
 namespace App\Policies;
 
+use App\Enums\ManagerPermission;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Account\ManagerAuthority;
 
 /**
  * پیام‌های مسنجرِ مجتمع.
@@ -31,6 +33,6 @@ class MessagePolicy
      */
     public function closePoll(User $user, Message $message): bool
     {
-        return $user->isAdmin() && Message::query()->visibleTo($user)->whereKey($message->id)->exists();
+        return app(ManagerAuthority::class)->allows($user, ManagerPermission::Polls) && Message::query()->visibleTo($user)->whereKey($message->id)->exists();
     }
 }

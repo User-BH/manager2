@@ -16,6 +16,8 @@ export interface MessagePollOption {
 }
 
 export interface MessagePoll {
+  /** بستن و اعلامِ نتیجه: مدیر، یا مدیرِ فرعیِ دارای مجوزِ نظرسنجی (۱۶/۷) */
+  canClose?: boolean
   id: number
   question: string
   isClosed: boolean
@@ -299,7 +301,7 @@ export function PollCard({
         {poll.blockReason && <p>{poll.blockReason}</p>}
       </div>
 
-      {isAdmin && !poll.isClosed && (
+      {(poll.canClose ?? isAdmin) && !poll.isClosed && (
         <button
           type="button"
           onClick={() => void close()}

@@ -86,7 +86,7 @@ class DashboardMenuTest extends TestCase
         ];
 
         foreach ($expected as $kind => $document) {
-            $menu = DashboardMenu::for($kind, fn () => true, fn () => true, fn () => null);
+            $menu = DashboardMenu::for($kind, fn () => true, fn () => null);
             $this->assertSame($document, $this->labels($menu), $kind);
         }
     }
@@ -126,23 +126,18 @@ class DashboardMenuTest extends TestCase
         $this->assertSame('soon', $items['bank-information']['state']);
     }
 
-    public function test_a_sub_manager_sees_only_what_was_granted_and_what_every_manager_has(): void
+    /** ۱۶/۷: مدیرِ فرعی همان منوی داشبوردِ واحد را دارد؛ مجوز آیتمی نمی‌افزاید، کارتِ درونِ همان بخش را باز می‌کند */
+    public function test_a_sub_manager_keeps_the_unit_menu(): void
     {
         [$complex] = $this->managed(ComplexType::Residential);
         TestPlans::subscribe($complex, PlanTier::Advanced);
         $sub = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true]);
-        app(MembershipLedger::class)->start($sub, $complex, UserRole::ComplexAdmin, ComplexMembership::SOURCE_INVITATION);
-        ComplexMembership::query()->where('user_id', $sub->id)->update(['permissions' => json_encode([ManagerPermission::Guards->value])]);
+        app(MembershipLedger::class)->start($sub, $complex, UserRole::Owner, ComplexMembership::SOURCE_INVITATION);
+        $before = $this->menu($sub->fresh());
 
-        $keys = collect($this->menu($sub->fresh())['sections'])->flatMap(fn (array $s) => array_column($s['items'], 'key'))->all();
+        ComplexMembership::query()->where('user_id', $sub->id)->update(['permissions' => json_encode(ManagerPermission::values())]);
 
-        $this->assertContains('guards', $keys);
-        $this->assertContains('dashboard', $keys);
-        $this->assertContains('messenger', $keys);
-        $this->assertNotContains('services', $keys, 'مجوزِ نداده‌شده');
-        foreach (['bills', 'payments', 'residents', 'invitations', 'subscription', 'sms', 'complex-backup'] as $primaryOnly) {
-            $this->assertNotContains($primaryOnly, $keys, $primaryOnly);
-        }
+        $this->assertSame($before, $this->menu($sub->fresh()));
     }
 
     public function test_the_initial_and_choose_dashboards_have_no_side_menu(): void

@@ -38,6 +38,20 @@ enum ManagerPermission: string
         };
     }
 
+    /** توضیحِ یک‌خطی برای مدیرِ اصلی هنگامِ دادنِ دسترسی، و برای واحدها در کارتِ هر مدیر (۱۶/۷) */
+    public function description(): string
+    {
+        return match ($this) {
+            self::PeriodicServices => 'ساختن، ویرایش و حذفِ سرویس‌ها',
+            self::Guards => 'ثبتِ نگهبان و برنامه‌ی شیفت‌ها',
+            self::Announcements => 'فرستادنِ اطلاعیه برای واحدها',
+            self::Polls => 'گذاشتن و بستنِ نظرسنجی در پیام‌رسان',
+            self::Incidents => 'دیدن و پاسخ به خسارت‌ها و حادثه‌های ثبت‌شده',
+            self::Complaints => 'دیدن و پاسخ به شکایت‌ها',
+            self::Amenities => 'ساختن و ویرایشِ مشاعات و دیدنِ رزروها',
+        };
+    }
+
     /** قابلیتِ پلنی که این مجوز را معنادار می‌کند — مجوزِ کاری که پلن ندارد چیزی باز نمی‌کند */
     public function feature(): Feature
     {

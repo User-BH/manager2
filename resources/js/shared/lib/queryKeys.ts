@@ -53,8 +53,9 @@ export const queryKeys = {
 
   managers: {
     all: () => ['managers'] as const,
-    // انتقالِ بازِ مدیریتِ اصلی (۱۴/۱، پ۵)
-    transfer: () => ['managers', 'transfer'] as const,
+    list: () => ['managers', 'list'] as const,
+    members: (search: string, page: number) => ['managers', 'members', search, page] as const,
+    unitMembers: (search: string) => ['managers', 'unit-members', search] as const,
   },
 
   /*
@@ -93,29 +94,16 @@ export const queryKeys = {
     detail: (id: number) => ['bills', 'detail', id] as const,
   },
 
-  chargeRules: {
-    all: () => ['charge-rules'] as const,
-  },
-
-  discounts: {
-    list: (params: { period?: string } = {}) => ['discounts', 'list', params] as const,
-  },
-
   finance: {
     all: () => ['finance'] as const,
     summary: (params: { period?: string } = {}) => ['finance', 'summary', params] as const,
-    goodPayers: () => ['finance', 'good-payers'] as const,
     // صفِ تأییدِ هزینه‌ی مدیرانِ فرعی (۱۴/۱، د-۳)
     pendingExpenses: () => ['finance', 'pending'] as const,
     // واحدهای مشمولِ فرمِ هزینه (۱۴/۲)
     units: () => ['finance', 'units'] as const,
   },
 
-  // ۱۴/۳: صندوقِ ساختمان، مرکزِ گزارش، و مالیِ مجتمع برای ساکن
-  fund: {
-    all: () => ['fund'] as const,
-    summary: () => ['fund', 'summary'] as const,
-  },
+  // ۱۴/۳: مرکزِ گزارش و مالیِ مجتمع برای ساکن
   reports: {
     view: (params: Record<string, string>) => ['reports', 'view', params] as const,
   },
@@ -149,7 +137,6 @@ export const queryKeys = {
     all: () => ['phone-book'] as const,
     list: (search: string) => ['phone-book', 'list', search] as const,
     history: (page: number) => ['phone-book', 'history', page] as const,
-    managers: () => ['phone-book', 'managers'] as const,
   },
 
   // ۱۴/۴: تیکتِ پشتیبانی — تیکت‌های خودِ حساب و صفِ سوپر ادمین

@@ -166,6 +166,8 @@ export interface MessagesResponse {
   onlineCount?: number | null
   canSend: boolean
   isAdmin: boolean
+  /** ساختنِ نظرسنجی: مدیر، یا مدیرِ فرعیِ دارای مجوزش (۱۶/۷) */
+  canPoll?: boolean
 }
 
 export interface SearchHit {

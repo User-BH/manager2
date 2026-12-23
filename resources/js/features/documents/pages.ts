@@ -1,5 +1,3 @@
-// یک چانک برای چهار صفحه‌ی اسناد: جدولِ مسیرها در پوسته است و بودجه‌ی نشست تنگ
-export { MinutesPage } from './MinutesPage'
-export { MinuteDetailPage } from './MinuteDetailPage'
+// یک چانک برای دو صفحه‌ی اسناد: جدولِ مسیرها در پوسته است و بودجه‌ی نشست تنگ
 export { ContractsPage } from './ContractsPage'
 export { ContractDetailPage } from './ContractDetailPage'

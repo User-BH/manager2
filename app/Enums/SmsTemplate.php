@@ -43,7 +43,6 @@ enum SmsTemplate: string
     case Welcome = 'welcome';
     case Invitation = 'invitation';
     case ExpensePending = 'expense_pending';
-    case ManagerTransfer = 'manager_transfer';
     case SubscriptionExpiring = 'subscription_expiring';
     case SubscriptionRenewed = 'subscription_renewed';
     case NewDevice = 'new_device';
@@ -71,7 +70,6 @@ enum SmsTemplate: string
             self::Welcome => 'خوش‌آمدِ عضوِ تازه',
             self::Invitation => 'دعوت به مجتمع',
             self::ExpensePending => 'هزینه‌ی منتظرِ تأیید (به مدیرِ اصلی)',
-            self::ManagerTransfer => 'واگذاریِ مدیریتِ اصلی',
             self::SubscriptionExpiring => 'پایانِ نزدیکِ اشتراک (به مدیر)',
             self::SubscriptionRenewed => 'تمدیدِ اشتراک (به مدیر)',
             self::NewDevice => 'ورود از دستگاهِ تازه',
@@ -108,7 +106,6 @@ enum SmsTemplate: string
             self::Welcome => "ساکنا | %complex%\n%name% عزیز، عضویت شما فعال شد. به ساکنا خوش آمدید.",
             self::Invitation => "ساکنا | %complex%\nبه مجتمع دعوت شده‌اید. برای پذیرش: %link%",
             self::ExpensePending => "ساکنا | %complex%\n%manager% هزینه %amount% تومانی ثبت کرد که منتظر تأیید شماست.",
-            self::ManagerTransfer => "ساکنا | %complex%\n%from% می‌خواهد مدیریت اصلی را به شما بسپارد. برای تأیید وارد ساکنا شوید.",
             self::SubscriptionExpiring => "ساکنا | %complex%\nاشتراک ساکنا %days% روز دیگر (%date%) پایان می‌یابد. برای تمدید وارد ساکنا شوید.",
             self::SubscriptionRenewed => "ساکنا | %complex%\nاشتراک %plan% تا %date% فعال شد. سپاس از اعتماد شما.",
             self::NewDevice => "ساکنا\nورود تازه به حساب شما از %device%. اگر شما نبودید، نشست‌ها را در پروفایل ببندید.",

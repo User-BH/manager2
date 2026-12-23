@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ManagerPermission;
 use App\Enums\MessageAudience;
 use App\Enums\PollVoterScope;
 use App\Enums\PollWeightMode;
+use App\Services\Account\ManagerAuthority;
 use Illuminate\Validation\Rule;
 
 /**
@@ -33,7 +35,7 @@ class StoreMessageRequest extends BaseFormRequest
              * نظرسنجی فقط کارِ مدیر است و فیلدهایش از دیگران نادیده‌اند؛ پس پرسشِ نظرسنجیِ غیرِمدیر جای متن را نمی‌گیرد —
              * وگرنه پیامِ خالی ثبت می‌شد (یافته‌ی «چند نکته»، بندِ ۴: آزمونِ خطای فارسی ۲۰۱ گرفت، نه ۴۲۲).
              */
-            'body' => ['required_without_all:'.($this->user()?->role->isAdmin() ? 'attachment,poll_question' : 'attachment'), 'nullable', 'string', 'max:1000'],
+            'body' => ['required_without_all:'.($this->mayCreatePolls() ? 'attachment,poll_question' : 'attachment'), 'nullable', 'string', 'max:1000'],
 
             /*
              * مخاطب (R23) — فقط مدیر می‌تواند تعیینش کند و خودِ کنترلر این را
@@ -79,6 +81,13 @@ class StoreMessageRequest extends BaseFormRequest
                 Rule::exists('units', 'id')->where('complex_id', $this->currentComplexId()),
             ],
         ];
+    }
+
+    private function mayCreatePolls(): bool
+    {
+        $user = $this->user();
+
+        return $user !== null && app(ManagerAuthority::class)->allows($user, ManagerPermission::Polls);
     }
 
     /**

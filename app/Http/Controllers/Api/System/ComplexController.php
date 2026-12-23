@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreComplexRequest;
+use App\Http\Requests\StoreManagerRequest;
 use App\Http\Requests\SuspendComplexRequest;
 use App\Http\Requests\UpdateComplexTypeRequest;
 use App\Http\Resources\InvitationPresenter;
@@ -63,7 +64,7 @@ class ComplexController extends Controller
         // مدیرِ اصلی و اشتراکِ جاریِ همین صفحه، با دو کوئریِ ثابت (سند ۱۲)
         $ids = $complexes->getCollection()->pluck('id')->all();
         $primary = DB::table('complex_memberships')->join('users', 'users.id', '=', 'complex_memberships.user_id')->whereIn('complex_memberships.complex_id', $ids)
-            ->where('complex_memberships.is_primary', true)->where('complex_memberships.status', ComplexMembership::ACTIVE)->pluck('users.name', 'complex_memberships.complex_id');
+            ->where('complex_memberships.role', UserRole::ComplexAdmin->value)->where('complex_memberships.status', ComplexMembership::ACTIVE)->pluck('users.name', 'complex_memberships.complex_id');
         $current = Subscription::withoutGlobalScopes()->whereIn('complex_id', $ids)->where('status', 'active')->orderBy('ends_at')->with('planRef:id,name')->get()->keyBy('complex_id');
 
         return response()->json([
@@ -137,6 +138,28 @@ class ComplexController extends Controller
 
         return response()->json([
             'message' => 'مجتمع ساخته شد. پیوندِ دعوت را برای مدیرش بفرستید؛ با همان شماره ثبت‌نام می‌کند و می‌پذیرد.',
+            'link' => InvitationPresenter::link($token),
+            'invitation' => InvitationPresenter::forSender($invitation),
+        ], 201);
+    }
+
+    /**
+     * دعوتِ (دوباره‌ی) مدیرِ اصلی برای مجتمعِ موجود: دعوتِ نخست منقضی یا گم شده و مجتمع هنوز مدیری ندارد (تصمیمِ کارفرما Q4).
+     * پیوندِ پیشینِ همان شماره می‌میرد. مدیرِ خودِ مجتمع مدیر را از میانِ اعضا برمی‌گزیند، نه با شماره (۱۶/۷).
+     */
+    public function inviteManager(StoreManagerRequest $request, Complex $complex): JsonResponse
+    {
+        [$invitation, $token] = $this->membership->invite(
+            $complex, $request->validated('phone'), UserRole::ComplexAdmin, null, $request->user(),
+        );
+
+        Audit::log('invitation.sent', 'ارسال دعوتِ مدیر', $invitation, [
+            'phone' => $invitation->phone,
+            'complex_id' => $complex->id,
+        ]);
+
+        return response()->json([
+            'message' => 'دعوتِ مدیر ساخته شد. پیوند را برای صاحبِ این شماره بفرستید.',
             'link' => InvitationPresenter::link($token),
             'invitation' => InvitationPresenter::forSender($invitation),
         ], 201);

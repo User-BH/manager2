@@ -21,7 +21,6 @@ use App\Models\SupportTicket;
 use App\Models\Unit;
 use App\Models\UnitExport;
 use App\Models\User;
-use App\Services\Account\ManagerAuthority;
 use App\Services\Auth\PasswordConfirmation;
 use App\Services\Subscription\Entitlements;
 use App\Services\Units\TenureService;
@@ -58,7 +57,6 @@ class DashboardOverviewTest extends TestCase
 
         $this->complex = Complex::factory()->create(['name' => 'مجتمع نمای کلی']);
         $this->primary = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'name' => 'مدیر اصلی']);
-        app(ManagerAuthority::class)->ensurePrimary($this->complex->id);
 
         $this->unit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '7', 'unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1]);
         $this->owner = $this->resident($this->unit, 'مالک هفت');
@@ -104,15 +102,6 @@ class DashboardOverviewTest extends TestCase
     private function ticket(array $attributes): SupportTicket
     {
         return SupportTicket::query()->create([...$attributes, 'topic' => 'account']);
-    }
-
-    private function subManager(array $permissions): User
-    {
-        $sub = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin]);
-        ComplexMembership::query()->where('user_id', $sub->id)->where('complex_id', $this->complex->id)
-            ->update(['permissions' => json_encode(array_map(fn (ManagerPermission $p) => $p->value, $permissions))]);
-
-        return $sub;
     }
 
     public function test_the_primary_manager_gets_every_card_of_a_residential_complex_with_canonical_numbers(): void
@@ -161,29 +150,22 @@ class DashboardOverviewTest extends TestCase
         $this->assertArrayNotHasKey('fund', $cards);
     }
 
-    /** ۱۶/۱: مالی، دعوت، پیامک، پلن و بانک فقط با مدیرِ اصلی است — مدیرِ فرعی با هر هفت مجوز هم داده‌ای از آن‌ها نمی‌گیرد */
-    public function test_a_sub_manager_gets_no_data_for_a_primary_only_section(): void
+    /** ۱۶/۷: داشبوردِ مدیرِ فرعی همان داشبوردِ واحد است — با هر هفت مجوز هم داده‌ی مالیِ مجتمع را نمی‌گیرد */
+    public function test_a_sub_manager_keeps_the_unit_dashboard_and_gets_no_complex_money(): void
     {
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
         Bill::factory()->create(['complex_id' => $this->complex->id, 'unit_id' => $this->unit->id, 'total_amount' => 777_000, 'paid_amount' => 0]);
-        $sub = $this->subManager(ManagerPermission::cases());
+        $before = array_keys($this->cards($this->owner));
+        $stats = fn (): mixed => $this->as($this->owner)->getJson('/api/v1/dashboard')->assertOk()->collect()->only(['income', 'trend', 'totalDebt', 'debtors', 'statusCounts'])->all();
+        $own = $stats();
+        ComplexMembership::query()->where('user_id', $this->owner->id)->update(['permissions' => json_encode(ManagerPermission::values())]);
 
-        $cards = $this->cards($sub);
+        $this->assertSame($before, array_keys($this->cards($this->owner)));
 
-        foreach (['bills', 'payments', 'sms', 'plan', 'bank', 'join-requests'] as $key) {
-            $this->assertSame('denied', $cards[$key]['state'], $key);
-            $this->assertSame([], $cards[$key]['lines'], $key);
-            $this->assertNull($cards[$key]['to'], $key);
-        }
-        $this->assertSame('ready', $cards['services']['state']);
-
-        // آمار و نمودارِ `/dashboard` هم همان مرز را دارند
-        $dashboard = $this->as($sub)->getJson('/api/v1/dashboard')->assertOk();
-        $this->assertNull($dashboard->json('income'));
-        $this->assertNull($dashboard->json('trend'));
-        $this->assertNull($dashboard->json('totalDebt'));
-        $this->assertNull($dashboard->json('debtors'));
-        $this->assertNull($dashboard->json('statusCounts'));
+        // بدهیِ خودِ واحد همان می‌ماند؛ درآمد و بدهکارانِ مجتمع نه
+        $this->assertSame($own, $stats());
+        $this->assertNull($own['income'] ?? null);
+        $this->assertNull($own['debtors'] ?? null);
     }
 
     public function test_a_feature_outside_the_plan_shows_the_plan_state_without_data(): void

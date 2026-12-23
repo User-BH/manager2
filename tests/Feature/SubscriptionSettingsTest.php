@@ -3,17 +3,20 @@
 namespace Tests\Feature;
 
 use App\Enums\ComplexType;
+use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\SubscriptionRenewalReminder;
 use App\Services\Account\MembershipLedger;
 use App\Services\Subscription\PlanGate;
 use App\Services\Subscription\SubscriptionRenewal;
 use App\Services\Subscription\UnitAdjustment;
+use App\Services\Units\TenureService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -268,11 +271,12 @@ class SubscriptionSettingsTest extends TestCase
     {
         $this->period('basic', 10, 1, '-1 day', '+30 days');
         $sub = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09125556302']);
-        app(MembershipLedger::class)->start($sub, $this->complex, UserRole::ComplexAdmin, ComplexMembership::SOURCE_INVITATION);
+        app(MembershipLedger::class)->start($sub, $this->complex, UserRole::Owner, ComplexMembership::SOURCE_INVITATION);
+        app(TenureService::class)->open(Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '99']), $sub->fresh(), ResidentRelation::Owner);
 
         $this->actingAs($sub->fresh())->getJson('/api/v1/subscription/units/quote?units=20')->assertForbidden();
         $this->actingAs($sub->fresh())->postJson('/api/v1/subscription/units', ['units' => 5])->assertForbidden();
-        $this->assertFalse($this->actingAs($sub->fresh())->getJson('/api/v1/subscription/manage')->json('canManage'));
+        $this->assertNotTrue($this->actingAs($sub->fresh())->getJson('/api/v1/subscription/manage')->json('canManage'));
 
         $this->actingAs($this->manager)->getJson('/api/v1/subscription/units/quote?units=0')->assertStatus(422);
         $this->actingAs($this->manager)->getJson('/api/v1/subscription/units/quote?units=2001')->assertStatus(422);

@@ -19,7 +19,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -272,11 +271,10 @@ class MaintenanceAndLimitsTest extends TestCase
 
     public function test_manager_creation_never_takes_a_password(): void
     {
-        // افزودنِ مدیر قابلیتِ پلنِ حرفه‌ای است (۱۴/۱)؛ این آزمون قاعده‌ی رمز را می‌سنجد
-        TestPlans::subscribe($this->admin->complex);
+        $super = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
 
         foreach (['123456', 'strong123'] as $password) {
-            $this->actingAs($this->admin)->postJson('/api/managers', [
+            $this->actingAs($super)->withConfirmedPassword()->postJson("/api/v1/system/complexes/{$this->admin->complex_id}/manager-invitation", [
                 'phone' => '09127778888', 'password' => $password,
             ])->assertStatus(422)->assertJsonValidationErrors('password');
         }

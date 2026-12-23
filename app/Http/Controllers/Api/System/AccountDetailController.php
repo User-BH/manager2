@@ -38,9 +38,10 @@ class AccountDetailController extends Controller
         $unitTotal = (clone $units)->count();
 
         $managers = DB::table('complex_memberships as cm')->join('users', 'users.id', '=', 'cm.user_id')
-            ->where('cm.complex_id', $row->id)->where('cm.role', UserRole::ComplexAdmin->value)
-            ->orderByDesc('cm.is_primary')->orderBy('cm.started_at')
-            ->get(['users.id', 'users.name', 'users.phone', 'users.is_active', 'users.last_seen_at', 'cm.status', 'cm.is_primary', 'cm.permissions', 'cm.started_at', 'cm.ended_at']);
+            ->where('cm.complex_id', $row->id)
+            ->where(fn ($q) => $q->where('cm.role', UserRole::ComplexAdmin->value)->orWhereNotNull('cm.permissions'))
+            ->orderByRaw("case when cm.role = 'complex_admin' then 0 else 1 end")->orderBy('cm.started_at')
+            ->get(['users.id', 'users.name', 'users.phone', 'users.is_active', 'users.last_seen_at', 'cm.status', 'cm.role', 'cm.permissions', 'cm.started_at', 'cm.ended_at']);
 
         $settlement = SettlementAccount::withoutGlobalScopes()->where('complex_id', $row->id)->latest('id')->first();
         $subscriptions = Subscription::withoutGlobalScopes()->where('complex_id', $row->id)->with('planRef:id,name')->latest('id')->limit(30)->get();
@@ -78,12 +79,12 @@ class AccountDetailController extends Controller
                 'name' => $m->name,
                 'phone' => $m->phone,
                 'accountActive' => (bool) $m->is_active,
-                'isPrimary' => (bool) $m->is_primary,
+                'isPrimary' => $m->role === UserRole::ComplexAdmin->value,
                 'status' => $m->status,
                 'startedAt' => $m->started_at ? Jalali::dateTime($m->started_at) : null,
                 'endedAt' => $m->ended_at ? Jalali::dateTime($m->ended_at) : null,
                 'lastSeenAt' => $m->last_seen_at ? Jalali::dateTime($m->last_seen_at) : null,
-                'permissions' => $m->is_primary ? ['همه‌ی مجوزها'] : self::permissionLabels($m->permissions),
+                'permissions' => $m->role === UserRole::ComplexAdmin->value ? ['همه‌ی مجوزها'] : self::permissionLabels($m->permissions),
             ])->values(),
             'subscriptions' => $subscriptions->map(fn (Subscription $s) => [
                 'id' => $s->id,
@@ -171,7 +172,7 @@ class AccountDetailController extends Controller
                 'complex' => $m->complex?->name,
                 'roleLabel' => $m->role->label(),
                 'status' => $m->status,
-                'isPrimary' => (bool) $m->is_primary,
+                'isPrimary' => $m->role === UserRole::ComplexAdmin,
                 'isCurrent' => $m->status !== ComplexMembership::ENDED,
                 'startedAt' => Jalali::dateTime($m->started_at),
                 'endedAt' => $m->ended_at ? Jalali::dateTime($m->ended_at) : null,
