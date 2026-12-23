@@ -127,6 +127,22 @@ async function submitCheckout(page: Page, complexName: string) {
   await page.getByRole('button', { name: 'پرداخت', exact: true }).click()
 }
 
+/**
+ * نشانی‌های ثبت‌شده‌ی فریمِ اصلی، از همین لحظه.
+ *
+ * 🔴 «بازگشت به کجا بود» از این فهرست سنجیده می‌شود، نه از `page.url()`: رابط پس از نشان‌دادنِ پیام، `checkout` را از
+ * نشانی برمی‌دارد (`useCheckoutReturn`) و `toHaveURL` که نشانیِ لحظه را نمونه می‌گیرد گاهی دیر می‌رسید (WebKit ِ CI).
+ */
+function recordVisits(page: Page): string[] {
+  const visited: string[] = []
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) visited.push(frame.url())
+  })
+  return visited
+}
+
+const SUCCESS_RETURN = /\/dashboard\?checkout=success/
+
 test.describe.configure({ mode: 'serial' })
 
 test.describe('خریدِ آنلاینِ اشتراک', () => {
@@ -156,10 +172,7 @@ test.describe('خریدِ آنلاینِ اشتراک', () => {
     })
 
     // هدایت‌های این زنجیره رویدادِ `response` نمی‌دهند؛ ناوبری‌های ثبت‌شده شمرده می‌شوند
-    const visited: string[] = []
-    page.on('framenavigated', (frame) => {
-      if (frame === page.mainFrame()) visited.push(frame.url())
-    })
+    const visited = recordVisits(page)
 
     await submitCheckout(page, `مجتمع جعلی ${SUFFIX[testInfo.project.name] ?? 'چهار'}`)
 
@@ -199,8 +212,10 @@ test.describe('خریدِ آنلاینِ اشتراک', () => {
     expect(before.accountState).toBe('initial')
     expect([before.firstName, before.lastName, before.phone]).toEqual(['خریدار', 'سرتاسری', phone])
 
+    const bought = recordVisits(page)
     await submitCheckout(page, complexName)
-    await page.waitForURL(/\/dashboard\?checkout=success/)
+    await expect.poll(() => bought.some((url) => SUCCESS_RETURN.test(url))).toBe(true)
+    await page.waitForLoadState('load')
 
     const user = await me(page)
     expect(identity(user), 'گذار به مدیر حساب یا پروفایل را عوض کرد').toEqual(identity(before))
@@ -210,8 +225,9 @@ test.describe('خریدِ آنلاینِ اشتراک', () => {
 
     // refresh ِ بازگشت: همان نتیجه، هیچ مجتمعِ دوم
     expect(callbackUrl).not.toBe('')
+    const returned = recordVisits(page)
     await page.goto(callbackUrl)
-    await expect(page).toHaveURL(/\/dashboard\?checkout=success/)
+    await expect.poll(() => returned.some((url) => SUCCESS_RETURN.test(url))).toBe(true)
     expect((await me(page)).complex?.name).toBe(complexName)
   })
 })
