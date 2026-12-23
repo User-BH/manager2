@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ComplexType;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\Bill;
@@ -53,18 +54,18 @@ class CompletionLockTest extends TestCase
 
         $refused = $this->as($this->manager)->postJson('/api/v1/bills/generate', ['period' => Jalali::currentPeriod()])
             ->assertStatus(423)->assertJsonPath('code', 'complex.incomplete');
-        $this->assertSame(['استان', 'نشانی'], $refused->json('missing'));
+        $this->assertSame(['استان', 'نشانی کامل'], $refused->json('missing'));
 
         $this->as($this->manager)->postJson('/api/v1/residents', ['phone' => '09125556677', 'unit_id' => $this->unit->id, 'role' => 'owner'])->assertStatus(423);
         $this->as($this->manager)->postJson('/api/v1/join-link')->assertStatus(423);
         $this->as($this->manager)->postJson('/api/v1/sms-campaign')->assertStatus(423);
 
         // باز: فقط «نمای کلی» (۱۶/۱) — اطلاعات و تنظیماتِ مجتمع و پلن؛ «مدیران» در بخشِ مدیریت است و بسته
-        $this->as($this->manager)->getJson('/api/v1/complex/information')->assertOk()->assertJsonPath('completion.missing', ['استان', 'نشانی']);
+        $this->as($this->manager)->getJson('/api/v1/complex/information')->assertOk()->assertJsonPath('completion.missing', ['استان', 'نشانی کامل']);
         $this->as($this->manager)->getJson('/api/v1/settings')->assertOk();
         $this->as($this->manager)->getJson('/api/v1/subscription')->assertOk();
         $this->as($this->manager)->getJson('/api/v1/managers')->assertStatus(423);
-        $this->assertSame(['استان', 'نشانی'], $this->as($this->manager)->getJson('/api/v1/me')->json('user.completion.complexMissing'));
+        $this->assertSame(['استان', 'نشانی کامل'], $this->as($this->manager)->getJson('/api/v1/me')->json('user.completion.complexMissing'));
     }
 
     public function test_completing_the_complex_opens_it_and_emptying_a_field_locks_it_again(): void
@@ -74,6 +75,7 @@ class CompletionLockTest extends TestCase
 
         $this->as($this->manager)->putJson('/api/v1/complex/information', [
             'name' => 'مجتمع تکمیل', 'address' => 'خیابان یک', 'province' => 'تهران', 'city' => 'تهران',
+            'building_type' => 'tower', 'floors_count' => 12,
         ])->assertOk()->assertJsonPath('completion.missing', []);
         $this->as($this->manager)->postJson('/api/v1/join-link')->assertSuccessful();
 
@@ -86,7 +88,7 @@ class CompletionLockTest extends TestCase
 
     public function test_an_incomplete_unit_leaves_only_the_overview_and_the_15_1_exceptions_open(): void
     {
-        $this->unit->forceFill(['rooms_count' => null, 'bedrooms_count' => null])->save();
+        $this->unit->forceFill(['rooms_count' => null, 'bathrooms_count' => null])->save();
 
         foreach (['/api/v1/my-bills', '/api/v1/messenger', '/api/v1/service-requests', '/api/v1/announcements', '/api/v1/search?q=x'] as $path) {
             $this->as($this->owner)->getJson($path)->assertStatus(423)
@@ -101,7 +103,7 @@ class CompletionLockTest extends TestCase
         // ۱۵.۱: نمای کلی، خودِ فرم، حساب و امنیت، اعلان، پشتیبانی
         $this->as($this->owner)->getJson('/api/v1/dashboard')->assertOk();
         $this->as($this->owner)->getJson("/api/v1/units/{$this->unit->id}/information")->assertOk()
-            ->assertJsonPath('completion.missing', ['تعدادِ اتاق', 'تعدادِ اتاقِ خواب']);
+            ->assertJsonPath('completion.missing', ['تعداد اتاق', 'تعداد سرویس بهداشتی']);
         $this->as($this->owner)->getJson('/api/v1/profile')->assertOk();
         $this->as($this->owner)->getJson('/api/v1/notifications')->assertOk();
         $this->as($this->owner)->getJson('/api/v1/account/memberships')->assertOk();
@@ -112,24 +114,28 @@ class CompletionLockTest extends TestCase
     {
         $this->unit->forceFill(['rooms_count' => null])->save();
 
-        // «۰» پاسخِ معتبر است، نه خالی؛ خوابِ واحدِ مسکونی لازم است
-        $this->as($this->owner)->putJson("/api/v1/units/{$this->unit->id}/information", [
-            'unit_type' => 'residential', 'rooms_count' => 2, 'bathrooms_count' => 0,
-        ])->assertStatus(422)->assertJsonValidationErrors('bedrooms_count');
+        // «۰» پاسخِ معتبر است، نه خالی؛ مساحت لازم است
+        $this->as($this->owner)->putJson('/api/v1/my-unit/information', [
+            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'rooms_count' => 2, 'bathrooms_count' => 0,
+        ])->assertStatus(422)->assertJsonValidationErrors('area');
 
-        $this->as($this->owner)->putJson("/api/v1/units/{$this->unit->id}/information", [
-            'unit_type' => 'residential', 'rooms_count' => 2, 'bedrooms_count' => 1, 'bathrooms_count' => 0,
+        $this->as($this->owner)->putJson('/api/v1/my-unit/information', [
+            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'area' => 70, 'rooms_count' => 2, 'bathrooms_count' => 0,
         ])->assertOk()->assertJsonPath('completion.missing', []);
 
         $this->as($this->owner)->getJson('/api/v1/my-bills')->assertOk();
         $this->assertNull($this->as($this->owner)->getJson('/api/v1/me')->json('user.completion.unitId'));
     }
 
-    public function test_a_commercial_unit_needs_no_bedroom_count(): void
+    /** فهرستِ لازم به نوعِ مجتمع بند است (۱۶/۵): نامِ کسب و کار و نبش فقط در تجاری لازم‌اند */
+    public function test_the_required_fields_follow_the_complex_type(): void
     {
-        $this->unit->forceFill(['unit_type' => 'shop', 'bedrooms_count' => null])->save();
-
+        $this->unit->forceFill(['details' => null])->save();
         $this->as($this->owner)->getJson('/api/v1/my-bills')->assertOk();
+
+        $this->complex->forceFill(['type' => ComplexType::Commercial])->save();
+        $this->as($this->owner)->getJson('/api/v1/my-bills')->assertStatus(423)
+            ->assertJsonPath('missing', ['چند نبش', 'موقعیت واحد', 'نام کسب و کار', 'نوع کسب و کار']);
     }
 
     public function test_the_manager_is_never_held_by_a_unit_lock(): void

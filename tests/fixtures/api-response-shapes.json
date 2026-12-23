@@ -27,7 +27,6 @@
     }
   },
   "/api/v1/dashboard": {
-    "balance": "int",
     "currency": "string",
     "debtors": [
       {
@@ -38,13 +37,6 @@
       }
     ],
     "expense": "int",
-    "goodPayers": [
-      {
-        "id": "int",
-        "label": "string",
-        "onTime": "int"
-      }
-    ],
     "income": "int",
     "openPolls": [
       {

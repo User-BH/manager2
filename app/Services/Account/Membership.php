@@ -12,6 +12,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\InvitationReceivedNotification;
 use App\Services\Units\TenureService;
+use App\Services\Units\UnitDeclarations;
 use App\Support\Phone;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,7 @@ class Membership
 
     public function __construct(
         private readonly TenureService $tenures,
+        private readonly UnitDeclarations $declarations,
         private readonly MembershipLedger $ledger,
     ) {}
 
@@ -238,10 +240,15 @@ class Membership
                 throw DomainException::invalid('این کاربر عضوِ این مجتمع نیست.', 'membership.not_member');
             }
 
+            // پیش از بستنِ دوره: داده‌ی شخصیِ او (کسب‌وکار، تعدادِ ساکنان، …) از ردیفِ واحد پاک شود، مشخصاتِ واحد بماند (۱۶/۵)
+            $this->declarations->forget($account, $target);
             $this->tenures->endAllFor($account, null, $target);
 
             // عضویت با زمانِ پایان، پایان‌دهنده و دلیل بسته می‌شود؛ زمینه‌ی حساب جابه‌جا یا اولیه
             $this->ledger->end($account, ComplexMembership::END_REMOVED, $by, $target);
+
+            // جایش باز شد: کسی که همین شماره را نوشته بود و جا نداشت، حالا وصل می‌شود
+            $this->declarations->reconcile(Complex::findOrFail($target));
         }, attempts: 3);
     }
 

@@ -8,6 +8,7 @@ use App\Models\Complex;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Units\UnitDeclarations;
 use App\Support\Audit;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -40,6 +41,7 @@ final class UnitAdjustment
     public function __construct(
         private readonly PlanGate $gate,
         private readonly UnitPricing $pricing,
+        private readonly UnitDeclarations $declarations,
     ) {}
 
     /** تعدادِ واحدی که مدیر امروز دارد (پیش‌فرضِ فرم و مبنای مقایسه) */
@@ -106,6 +108,8 @@ final class UnitAdjustment
             }
 
             $locked->forceFill(['units_purchased' => $target])->save();
+            // اعلام‌هایی که بی‌ظرفیت مانده بودند (۱۶/۵)
+            $this->declarations->reconcile($locked);
 
             Audit::log('subscription.units_changed', $quote['direction'] === 'decrease'
                 ? 'کاهشِ تعدادِ واحدهای اشتراک (بی بازپرداخت)'
@@ -175,8 +179,11 @@ final class UnitAdjustment
             }
         }
 
-        Complex::query()->whereKey($row->complex_id)->lockForUpdate()->first()
-            ?->forceFill(['units_purchased' => $target])->save();
+        $complex = Complex::query()->whereKey($row->complex_id)->lockForUpdate()->first();
+        if ($complex !== null) {
+            $complex->forceFill(['units_purchased' => $target])->save();
+            $this->declarations->reconcile($complex);
+        }
 
         $row->update([
             'status' => 'applied',

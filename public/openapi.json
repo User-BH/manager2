@@ -2461,15 +2461,11 @@
                                 "properties": {
                                     "name": {
                                         "type": "string",
-                                        "description": "نامِ مجتمع"
+                                        "description": "نام مجتمع"
                                     },
-                                    "brand_name": {
+                                    "building_type": {
                                         "type": "string",
-                                        "description": "نامِ تجاری"
-                                    },
-                                    "address": {
-                                        "type": "string",
-                                        "description": "نشانی"
+                                        "description": "نوع ساختمان"
                                     },
                                     "province": {
                                         "type": "string",
@@ -2479,29 +2475,33 @@
                                         "type": "string",
                                         "description": "شهر"
                                     },
-                                    "postal_code": {
+                                    "address": {
                                         "type": "string",
-                                        "description": "کدِ پستی"
+                                        "description": "نشانی کامل"
                                     },
-                                    "latitude": {
+                                    "floors_count": {
                                         "type": "number",
-                                        "description": "عرضِ جغرافیایی"
+                                        "description": "تعداد طبقات"
                                     },
-                                    "longitude": {
+                                    "blocks_count": {
                                         "type": "number",
-                                        "description": "طولِ جغرافیایی"
+                                        "description": "تعداد بلوک"
                                     },
-                                    "description": {
-                                        "type": "string",
-                                        "description": "توضیحات"
+                                    "basements_count": {
+                                        "type": "number",
+                                        "description": "تعداد طبقه‌ی زیرزمین"
                                     },
-                                    "structure": {
-                                        "type": "string",
-                                        "description": "ساختارِ ساختمان"
+                                    "build_year": {
+                                        "type": "number",
+                                        "description": "سال ساخت (شمسی)"
                                     },
-                                    "common_areas": {
+                                    "units_per_floor": {
+                                        "type": "number",
+                                        "description": "واحد در هر طبقه"
+                                    },
+                                    "facade": {
                                         "type": "string",
-                                        "description": "بخش‌های مشترک"
+                                        "description": "نمای ساختمان"
                                     },
                                     "facilities": {
                                         "type": "array",
@@ -2512,33 +2512,77 @@
                                     },
                                     "facilities_other": {
                                         "type": "string",
-                                        "description": "سایرِ امکانات"
+                                        "description": "امکانات دیگر"
+                                    },
+                                    "common_areas": {
+                                        "type": "string",
+                                        "description": "مشاعات"
+                                    },
+                                    "heating": {
+                                        "type": "string",
+                                        "description": "سیستم گرمایش"
+                                    },
+                                    "cooling": {
+                                        "type": "string",
+                                        "description": "سیستم سرمایش"
+                                    },
+                                    "shared_meters": {
+                                        "type": "array",
+                                        "description": "کنتورهای مشترک"
+                                    },
+                                    "shared_meters.*": {
+                                        "type": "string"
                                     },
                                     "phone": {
                                         "type": "string",
-                                        "description": "تلفنِ مدیریت"
+                                        "description": "تلفن مدیریت"
+                                    },
+                                    "response_hours": {
+                                        "type": "string",
+                                        "description": "ساعات پاسخ‌گویی"
                                     },
                                     "board": {
                                         "type": "string",
                                         "description": "هیئت‌مدیره"
                                     },
-                                    "response_hours": {
-                                        "type": "string",
-                                        "description": "ساعاتِ پاسخ‌گویی"
-                                    },
                                     "emergency_info": {
                                         "type": "string",
-                                        "description": "اطلاعاتِ اضطراری"
+                                        "description": "اطلاعات اضطراری"
+                                    },
+                                    "brand_name": {
+                                        "type": "string",
+                                        "description": "نام تجاری"
+                                    },
+                                    "postal_code": {
+                                        "type": "string",
+                                        "description": "کد پستی"
+                                    },
+                                    "latitude": {
+                                        "type": "number",
+                                        "description": "عرض جغرافیایی"
+                                    },
+                                    "longitude": {
+                                        "type": "number",
+                                        "description": "طول جغرافیایی"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "description": "توضیحات"
                                     },
                                     "type": {
+                                        "type": "string"
+                                    },
+                                    "units_purchased": {
                                         "type": "string"
                                     }
                                 },
                                 "required": [
                                     "name",
-                                    "address",
+                                    "building_type",
                                     "province",
-                                    "city"
+                                    "city",
+                                    "address",
+                                    "floors_count"
                                 ]
                             }
                         }
@@ -3760,6 +3804,154 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/Error"
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/preferences": {
+            "get": {
+                "summary": "api.dashboard.preferences.show",
+                "tags": [
+                    "dashboard"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "summary": "api.dashboard.preferences.update",
+                "tags": [
+                    "dashboard"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "widgets": {
+                                        "type": "array"
+                                    },
+                                    "widgets.*": {
+                                        "type": "string"
+                                    },
+                                    "widgets.*.key": {
+                                        "type": "string"
+                                    },
+                                    "widgets.*.visible": {
+                                        "type": "boolean"
+                                    },
+                                    "themes": {
+                                        "type": "string"
+                                    },
+                                    "themes.*.accent": {
+                                        "type": "string"
+                                    },
+                                    "themes.*.background": {
+                                        "type": "string"
+                                    },
+                                    "user_id": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "widgets.*.key",
+                                    "widgets.*.visible",
+                                    "themes.*.accent",
+                                    "themes.*.background"
+                                ]
                             }
                         }
                     }
@@ -11440,6 +11632,255 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/Error"
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/my-unit/information": {
+            "get": {
+                "summary": "api.my-unit.show",
+                "tags": [
+                    "my-unit"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: owner,tenant"
+            },
+            "put": {
+                "summary": "api.my-unit.update",
+                "tags": [
+                    "my-unit"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیتِ نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقشِ: owner,tenant",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "unit_digits": {
+                                        "type": "string",
+                                        "description": "شماره واحد"
+                                    },
+                                    "unit_suffix": {
+                                        "type": "string",
+                                        "description": "حرف واحد"
+                                    },
+                                    "relation": {
+                                        "type": "string",
+                                        "description": "مالک یا مستأجر"
+                                    },
+                                    "floor": {
+                                        "type": "number",
+                                        "description": "طبقه"
+                                    },
+                                    "area": {
+                                        "type": "number",
+                                        "description": "متراژ (متر مربع)"
+                                    },
+                                    "rooms_count": {
+                                        "type": "number",
+                                        "description": "تعداد اتاق"
+                                    },
+                                    "bathrooms_count": {
+                                        "type": "number",
+                                        "description": "تعداد سرویس بهداشتی"
+                                    },
+                                    "residents_count": {
+                                        "type": "number",
+                                        "description": "تعداد ساکنان"
+                                    },
+                                    "plates": {
+                                        "type": "string",
+                                        "description": "پلاک خودرو"
+                                    },
+                                    "pets": {
+                                        "type": "string",
+                                        "description": "حیوان خانگی"
+                                    },
+                                    "bedrooms_count": {
+                                        "type": "number",
+                                        "description": "تعداد خواب"
+                                    },
+                                    "block": {
+                                        "type": "string",
+                                        "description": "بلوک"
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "description": "نشانی واحد"
+                                    },
+                                    "parking_count": {
+                                        "type": "number",
+                                        "description": "تعداد پارکینگ"
+                                    },
+                                    "parking_numbers": {
+                                        "type": "string",
+                                        "description": "شماره پارکینگ"
+                                    },
+                                    "storage_count": {
+                                        "type": "number",
+                                        "description": "تعداد انباری"
+                                    },
+                                    "storage_numbers": {
+                                        "type": "string",
+                                        "description": "شماره انباری"
+                                    },
+                                    "orientation": {
+                                        "type": "string",
+                                        "description": "جهت واحد"
+                                    },
+                                    "kitchen": {
+                                        "type": "string",
+                                        "description": "آشپزخانه"
+                                    },
+                                    "amenities": {
+                                        "type": "array",
+                                        "description": "امکانات واحد"
+                                    },
+                                    "amenities.*": {
+                                        "type": "string"
+                                    },
+                                    "amenities_other": {
+                                        "type": "string",
+                                        "description": "امکانات دیگر"
+                                    },
+                                    "heating": {
+                                        "type": "string",
+                                        "description": "گرمایش"
+                                    },
+                                    "cooling": {
+                                        "type": "string",
+                                        "description": "سرمایش"
+                                    },
+                                    "flooring": {
+                                        "type": "string",
+                                        "description": "کف‌پوش"
+                                    },
+                                    "meter_water": {
+                                        "type": "string",
+                                        "description": "شماره کنتور آب"
+                                    },
+                                    "meter_electricity": {
+                                        "type": "string",
+                                        "description": "شماره کنتور برق"
+                                    },
+                                    "meter_gas": {
+                                        "type": "string",
+                                        "description": "شماره کنتور گاز"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "description": "توضیحات"
+                                    },
+                                    "unit_id": {
+                                        "type": "string"
+                                    },
+                                    "user_id": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "unit_digits",
+                                    "relation",
+                                    "floor",
+                                    "area",
+                                    "rooms_count",
+                                    "bathrooms_count"
+                                ]
                             }
                         }
                     }
@@ -27681,52 +28122,104 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "unit_type": {
+                                    "floor": {
+                                        "type": "number",
+                                        "description": "طبقه"
+                                    },
+                                    "area": {
+                                        "type": "number",
+                                        "description": "متراژ (متر مربع)"
+                                    },
+                                    "rooms_count": {
+                                        "type": "number",
+                                        "description": "تعداد اتاق"
+                                    },
+                                    "bathrooms_count": {
+                                        "type": "number",
+                                        "description": "تعداد سرویس بهداشتی"
+                                    },
+                                    "residents_count": {
+                                        "type": "number",
+                                        "description": "تعداد ساکنان"
+                                    },
+                                    "plates": {
                                         "type": "string",
-                                        "description": "نوعِ واحد"
+                                        "description": "پلاک خودرو"
+                                    },
+                                    "pets": {
+                                        "type": "string",
+                                        "description": "حیوان خانگی"
+                                    },
+                                    "bedrooms_count": {
+                                        "type": "number",
+                                        "description": "تعداد خواب"
                                     },
                                     "block": {
                                         "type": "string",
                                         "description": "بلوک"
                                     },
-                                    "rooms_count": {
-                                        "type": "number",
-                                        "description": "تعدادِ اتاق"
+                                    "address": {
+                                        "type": "string",
+                                        "description": "نشانی واحد"
                                     },
-                                    "bedrooms_count": {
+                                    "parking_count": {
                                         "type": "number",
-                                        "description": "تعدادِ خواب"
-                                    },
-                                    "bathrooms_count": {
-                                        "type": "number",
-                                        "description": "تعدادِ سرویس"
+                                        "description": "تعداد پارکینگ"
                                     },
                                     "parking_numbers": {
                                         "type": "string",
-                                        "description": "شماره‌ی پارکینگ"
+                                        "description": "شماره پارکینگ"
+                                    },
+                                    "storage_count": {
+                                        "type": "number",
+                                        "description": "تعداد انباری"
                                     },
                                     "storage_numbers": {
                                         "type": "string",
-                                        "description": "شماره‌ی انباری"
-                                    },
-                                    "has_terrace": {
-                                        "type": "boolean",
-                                        "description": "تراس"
-                                    },
-                                    "has_balcony": {
-                                        "type": "boolean",
-                                        "description": "بالکن"
+                                        "description": "شماره انباری"
                                     },
                                     "orientation": {
                                         "type": "string",
-                                        "description": "جهت"
+                                        "description": "جهت واحد"
                                     },
-                                    "meters": {
+                                    "kitchen": {
                                         "type": "string",
-                                        "description": "کنتورها"
+                                        "description": "آشپزخانه"
                                     },
-                                    "meters.*": {
+                                    "amenities": {
+                                        "type": "array",
+                                        "description": "امکانات واحد"
+                                    },
+                                    "amenities.*": {
                                         "type": "string"
+                                    },
+                                    "amenities_other": {
+                                        "type": "string",
+                                        "description": "امکانات دیگر"
+                                    },
+                                    "heating": {
+                                        "type": "string",
+                                        "description": "گرمایش"
+                                    },
+                                    "cooling": {
+                                        "type": "string",
+                                        "description": "سرمایش"
+                                    },
+                                    "flooring": {
+                                        "type": "string",
+                                        "description": "کف‌پوش"
+                                    },
+                                    "meter_water": {
+                                        "type": "string",
+                                        "description": "شماره کنتور آب"
+                                    },
+                                    "meter_electricity": {
+                                        "type": "string",
+                                        "description": "شماره کنتور برق"
+                                    },
+                                    "meter_gas": {
+                                        "type": "string",
+                                        "description": "شماره کنتور گاز"
                                     },
                                     "description": {
                                         "type": "string",
@@ -27735,28 +28228,13 @@
                                     "unit_number": {
                                         "type": "string"
                                     },
-                                    "floor": {
-                                        "type": "string"
-                                    },
                                     "building_id": {
-                                        "type": "string"
-                                    },
-                                    "area": {
-                                        "type": "string"
-                                    },
-                                    "residents_count": {
                                         "type": "string"
                                     },
                                     "coefficient": {
                                         "type": "string"
                                     },
                                     "uses_elevator": {
-                                        "type": "string"
-                                    },
-                                    "parking_count": {
-                                        "type": "string"
-                                    },
-                                    "storage_count": {
                                         "type": "string"
                                     },
                                     "occupancy_status": {
@@ -27773,10 +28251,14 @@
                                     },
                                     "notes": {
                                         "type": "string"
+                                    },
+                                    "registered_at": {
+                                        "type": "string"
                                     }
                                 },
                                 "required": [
-                                    "unit_type",
+                                    "floor",
+                                    "area",
                                     "rooms_count",
                                     "bathrooms_count"
                                 ]

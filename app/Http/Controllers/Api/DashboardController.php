@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Feature;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetCurrentComplex;
 use App\Models\Bill;
@@ -10,8 +11,10 @@ use App\Models\Message;
 use App\Models\MessagePoll;
 use App\Models\ServiceRequest;
 use App\Models\Unit;
+use App\Models\User;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Completion\CompletionPolicy;
+use App\Services\Dashboard\DashboardPreferences;
 use App\Services\Finance\ResidentDebt;
 use App\Services\Poll\PollService;
 use App\Services\ReportService;
@@ -37,7 +40,7 @@ class DashboardController extends Controller
         $user = Auth::user();
 
         if ($user->isSuperAdmin() && ! $this->currentComplex()) {
-            return response()->json(['type' => 'system'] + $this->systemData());
+            return response()->json(['type' => 'system', 'widgets' => $this->widgets($user)] + $this->systemData());
         }
 
         /*
@@ -45,6 +48,7 @@ class DashboardController extends Controller
          * محتوایشان با دامنه‌ی دید فرق دارد.
          */
         $shared = [
+            'widgets' => $this->widgets($user),
             'openPolls' => $this->openPolls(),
             'openRequests' => $this->openRequestCount(),
         ];
@@ -54,6 +58,12 @@ class DashboardController extends Controller
         }
 
         return response()->json(['type' => 'resident'] + $this->residentData() + $shared);
+    }
+
+    /** @return list<string> کلیدِ نماها به ترتیبِ خودِ کاربر (۱۶/۵؛ «تنظیمات داشبورد») */
+    private function widgets(User $user): array
+    {
+        return app(DashboardPreferences::class)->visibleHere($user, $this->currentComplex());
     }
 
     private function systemData(): array
@@ -81,6 +91,8 @@ class DashboardController extends Controller
         // مالی فقط با مدیرِ اصلی است (۱۶/۱): مدیرِ فرعی هیچ مجوزِ مالی ندارد و کوئریِ مالی هم برایش اجرا نمی‌شود
         $finance = $this->isPrimaryHere($complex);
         $collections = $finance;
+        // هزینه و درآمد فقط در مجتمعِ تجاری عرضه می‌شود (ماتریسِ «اولیه»)؛ مسکونی فقط بدهی و وضعیتِ پرداخت دارد
+        $ledger = $finance && Feature::Incomes->availableFor($complex->type);
 
         return [
             // یادآوریِ «اطلاعاتِ مجتمع را تکمیل کنید» تا نخستین تکمیل (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۷)
@@ -91,27 +103,20 @@ class DashboardController extends Controller
             'period' => $period,
             'periodLabel' => Jalali::periodLabel($period),
             'currency' => $complex->currencyLabel(),
-            'income' => $finance ? (float) $report->monthlyIncome($period) : null,
-            'expense' => $finance ? (float) $report->monthlyExpense($period) : null,
-            'balance' => $finance ? (float) $report->fundBalance() : null,
+            'income' => $ledger ? (float) $report->monthlyIncome($period) : null,
+            'expense' => $ledger ? (float) $report->monthlyExpense($period) : null,
             'totalDebt' => $collections ? (float) $report->totalDebt() : null,
             'statusCounts' => $collections ? $report->paymentStatusCounts($period) : null,
 
             // trend خروجی ReportService سه آرایه‌ی موازی است؛ برای Recharts
             // به آرایه‌ای از رکوردها تبدیل می‌شود تا هر نقطه یک شیء باشد.
-            'trend' => $finance ? $this->flattenTrend($report->trend($period)) : null,
+            'trend' => $ledger ? $this->flattenTrend($report->trend($period)) : null,
 
             'debtors' => $collections ? $report->debtors()->map(fn ($unit) => [
                 'id' => $unit->id,
                 'label' => 'واحد '.$unit->unit_number,
                 'floor' => (int) $unit->floor,
                 'balance' => (float) $unit->balance,
-            ])->values() : null,
-
-            'goodPayers' => $collections ? $report->goodPayers(5)->map(fn ($row) => [
-                'id' => $row['unit']->id,
-                'label' => 'واحد '.$row['unit']->unit_number,
-                'onTime' => (int) ($row['on_time'] ?? 0),
             ])->values() : null,
         ];
     }
@@ -147,7 +152,15 @@ class DashboardController extends Controller
         // بدهیِ دوره‌های خودِ ساکن، نه مانده‌ی کلِ واحد (۱۰/۱۳؛ همان عددِ «قبض‌های من» و پروفایل)
         $debts = app(ResidentDebt::class)->perUnit($user);
 
+        // حسابِ اولیه مجتمعی ندارد و کمبودی هم ندارد
+        $complex = $this->currentComplex();
+        $missing = $complex === null ? null : app(CompletionPolicy::class)->memberMissing($user, $complex);
+
         return [
+            // یادآوریِ «اطلاعات واحد» با کمبود و درصد (۱۰/۷، ۱۴/۱۱)؛ از ۱۶/۵ برای خودِ عضو، چون بی واحد هم لازم است
+            'informationCompleted' => $missing === null,
+            'informationMissing' => $missing['missing'] ?? [],
+            'informationPercent' => $missing['percent'] ?? 100,
             'unitCount' => $units->count(),
             'totalDebt' => round(array_sum($debts), 2),
             'currency' => $user->complex?->currencyLabel() ?? 'تومان',
@@ -158,12 +171,6 @@ class DashboardController extends Controller
                 return [
                     'id' => $unit->id,
                     'label' => Jalali::digits($unit->label()),
-                    // یادآوریِ «اطلاعاتِ واحد خود را تکمیل کنید» (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۹) — بی کوئریِ تازه
-                    'informationCompleted' => app(CompletionPolicy::class)->unitComplete($unit),
-                    // ۱۴/۱: تا تکمیل، بقیه‌ی داشبوردِ واحد بسته است (`EnsureDashboardUnlocked`)
-                    'informationMissing' => app(CompletionPolicy::class)->unitMissing($unit),
-                    // درصدِ تکمیل (۱۴/۱۱؛ سندِ واحد ۹.۱۰)
-                    'informationPercent' => app(CompletionPolicy::class)->unitPercent($unit),
                     'balance' => $debts[$unit->id] ?? 0.0,
                     'latestBill' => $latest ? [
                         'id' => $latest->id,

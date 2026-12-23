@@ -96,7 +96,7 @@ class DemoSeeder extends Seeder
             'good_payer_enabled' => true,
         ]);
         // اطلاعاتِ لازمِ مجتمع (۱۴/۱، د-۵) — بیرون از `fillable`
-        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران'])->save();
+        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران', 'details' => ['building_type' => 'apartment', 'floors_count' => 5]])->save();
 
         $admin = User::create([
             'complex_id' => $complex->id,

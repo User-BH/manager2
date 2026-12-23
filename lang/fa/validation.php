@@ -36,6 +36,7 @@ return [
     'prohibits' => ':attribute را نمی‌توان هم‌زمان با موردِ دیگری فرستاد.',
     'required_if' => 'وقتی :other «:value» است، وارد کردن :attribute الزامی است.',
     'required_unless' => 'جز وقتی :other «:values» است، وارد کردن :attribute الزامی است.',
+    'required_array_keys' => 'بخشی از :attribute فرستاده نشده است: :values.',
     'required_with' => 'وقتی :values هست، وارد کردن :attribute الزامی است.',
     // گامِ دومِ سوپر ادمین: کدِ برنامه یا کدِ بازیابی (۲۰۲۶-۱۰-۲۵)
     'required_without' => 'وقتی :values نیست، وارد کردن :attribute الزامی است.',
@@ -49,6 +50,7 @@ return [
     'confirmed' => ':attribute با تکرارش یکسان نیست.',
     'date' => ':attribute یک تاریخ معتبر نیست.',
     'date_format' => 'قالبِ :attribute با :format هم‌خوان نیست.',
+    'decimal' => ':attribute باید :decimal رقمِ اعشار داشته باشد.',
     'different' => ':attribute و :other نباید یکسان باشند.',
     'email' => 'قالب :attribute معتبر نیست.',
     'exists' => ':attribute انتخاب‌شده معتبر نیست.',
@@ -70,6 +72,7 @@ return [
         'string' => ':attribute باید حداقل :min کاراکتر باشد.',
     ],
     'numeric' => ':attribute باید عدد باشد.',
+    'not_regex' => 'قالبِ :attribute درست نیست.',
     'regex' => 'قالب :attribute معتبر نیست.',
     'required' => 'وارد کردن :attribute الزامی است.',
     'same' => ':attribute و :other باید یکسان باشند.',

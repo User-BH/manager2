@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Completion\CompletionPolicy;
 use App\Support\Audit;
+use App\Support\Information\InformationForms;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -25,20 +26,6 @@ use Illuminate\Support\Facades\DB;
  */
 class ComplexInformationController extends Controller
 {
-    /** امکاناتِ ۷.۴ — کلیدِ ثابت ← برچسب */
-    public const FACILITIES = [
-        'elevator' => 'آسانسور',
-        'parking' => 'پارکینگ',
-        'storage' => 'انباری',
-        'lobby' => 'لابی',
-        'guard' => 'نگهبانی',
-        'hall' => 'سالن',
-        'pool' => 'استخر',
-        'gym' => 'باشگاه',
-        'green_space' => 'فضای سبز',
-        'access_control' => 'سیستمِ کنترلِ ورود',
-    ];
-
     /** نوع‌هایی از واحد که «فضای تجاری» شمرده می‌شوند (۷.۲) */
     private const COMMERCIAL_UNIT_TYPES = ['commercial', 'shop', 'office'];
 
@@ -50,12 +37,14 @@ class ComplexInformationController extends Controller
     public function update(UpdateComplexInformationRequest $request): JsonResponse
     {
         $complex = $this->complex();
-        $data = $request->validated();
+        $values = $request->fields();
+        $columns = array_intersect_key($values, array_flip(InformationForms::COMPLEX_COLUMNS));
         $first = $complex->information_completed_at === null;
 
         $complex->forceFill([
-            ...$data,
-            'facilities' => array_values($data['facilities'] ?? []),
+            ...$columns,
+            'facilities' => $values['facilities'] ?? [],
+            'details' => array_filter(array_diff_key($values, $columns), fn ($v): bool => $v !== null && $v !== []) ?: null,
             'information_completed_at' => $complex->information_completed_at ?? now(),
         ])->save();
 
@@ -70,7 +59,18 @@ class ComplexInformationController extends Controller
     /** @return array<string, mixed> */
     private function payload(Complex $complex): array
     {
+        $fields = InformationForms::complex($complex->type);
+        $values = [];
+        foreach (array_keys(InformationForms::labels($fields)) as $name) {
+            $values[$name] = in_array($name, InformationForms::COMPLEX_COLUMNS, true) ? $complex->getAttribute($name) : ($complex->details[$name] ?? null);
+        }
+
         return [
+            // فرمِ رابط از همین دو ساخته می‌شود (۱۶/۵)؛ مسکونی و تجاری فهرستِ جدا دارند
+            'fields' => InformationForms::describe($fields),
+            'values' => $values,
+            // از خریدِ اشتراک؛ ویرایشش در «تنظیمات اشتراک» (ت-۲)
+            'unitsPurchased' => $complex->units_purchased,
             'information' => [
                 'name' => $complex->name,
                 'type' => $complex->type->value,
@@ -96,7 +96,7 @@ class ComplexInformationController extends Controller
             'derived' => $this->derived($complex),
             // ۱۴/۱ (د-۵): تا کامل نشود، قبض و دعوت و QR و پیامک بسته است
             'completion' => ['missing' => app(CompletionPolicy::class)->complexMissing($complex)],
-            'facilityOptions' => collect(self::FACILITIES)->map(fn ($label, $key) => ['value' => $key, 'label' => $label])->values(),
+            'facilityOptions' => collect(InformationForms::describe($fields))->firstWhere('name', 'facilities')['options'] ?? [],
         ];
     }
 

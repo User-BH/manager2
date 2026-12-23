@@ -43,6 +43,8 @@ use LogicException;
  * @property array<string, string>|null $meters
  * @property string|null $description
  * @property Carbon|null $information_completed_at
+ * @property array<string, mixed>|null $details فیلدهای بی‌ستونِ `InformationForms::unit` (۱۶/۵)
+ * @property Carbon|null $registered_at لحظه‌ی «ثبت» ِ مدیر؛ پس از آن نوشته‌ی عضو ردیف را عوض نمی‌کند (۱۶/۵)
  */
 class Unit extends Model
 {
@@ -85,6 +87,8 @@ class Unit extends Model
             'has_balcony' => 'boolean',
             'meters' => 'array',
             'information_completed_at' => 'datetime',
+            'details' => 'array',
+            'registered_at' => 'datetime',
         ];
     }
 

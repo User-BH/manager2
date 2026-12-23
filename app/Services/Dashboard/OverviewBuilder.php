@@ -54,12 +54,32 @@ abstract class OverviewBuilder
         return $this->card($key, $title, $to, [], [], ['state' => $state, 'message' => $message]);
     }
 
+    /** @var list<string>|null نماهایی که کاربر در «تنظیمات داشبورد» روشن گذاشته (۱۶/۵)؛ null یعنی همه */
+    private ?array $only = null;
+
+    /** @param  list<string>  $keys  بقیه اصلاً ساخته نمی‌شوند — نه کوئری، نه پاسخ */
+    public function only(array $keys): static
+    {
+        $copy = clone $this;
+        $copy->only = $keys;
+
+        return $copy;
+    }
+
+    protected function wanted(string $key): bool
+    {
+        return $this->only === null || in_array($key, $this->only, true);
+    }
+
     /**
      * @param  callable(): array<string, mixed>  $build
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null null = کاربر این نما را پنهان کرده
      */
-    protected function guarded(string $key, string $title, callable $build): array
+    protected function guarded(string $key, string $title, callable $build): ?array
     {
+        if (! $this->wanted($key)) {
+            return null;
+        }
         try {
             return $build();
         } catch (Throwable $e) {

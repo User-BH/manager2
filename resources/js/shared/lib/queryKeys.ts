@@ -40,6 +40,9 @@ export const queryKeys = {
   complexInformation: {
     current: () => ['complex-information'] as const,
   },
+  // «اطلاعات واحد» ِ خودِ عضو و «تنظیمات داشبورد» (۱۶/۵)
+  myUnit: () => ['my-unit'] as const,
+  dashboardPreferences: () => ['dashboard-preferences'] as const,
 
   residents: {
     all: () => ['residents'] as const,

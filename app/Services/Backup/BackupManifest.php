@@ -49,6 +49,8 @@ final class BackupManifest
         'buildings',
         'units',
         'unit_user',
+        // نوشته‌ی خودِ ساکن درباره‌ی واحدش (۱۶/۵) — پس از مجتمع، حساب و واحد
+        'unit_declarations',
         'complex_invitations',
         // عضویت‌ها و تاریخچه‌شان (مرحلهٔ ۱۰ · فاز ۲) — پس از حساب، مجتمع و دعوت
         'complex_memberships',
@@ -153,6 +155,8 @@ final class BackupManifest
         // یادآورهای تقویم (۱۳/۷) — نوشته‌ی کاربر
         'reminders',
         'reminder_skips',
+        // چینش و تمِ داشبوردِ هر حساب (۱۶/۵)
+        'dashboard_preferences',
         'audit_logs',
     ];
 

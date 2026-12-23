@@ -17,6 +17,8 @@ use App\Models\Plan;
 use App\Models\Reminder;
 use App\Models\Subscription;
 use App\Models\Unit;
+use App\Models\UnitDeclaration;
+use App\Models\UnitTenure;
 use App\Models\User;
 use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
@@ -158,6 +160,7 @@ class E2eSeeder extends Seeder
         $this->qrComplexes();
         $this->perEngineMembers();
         $this->invitees();
+        $this->declareUnits();
 
         $importer->import();
     }
@@ -201,6 +204,30 @@ class E2eSeeder extends Seeder
         AssistantMessage::whereIn('user_id', User::withoutGlobalScopes()->whereIn('phone', self::ASSISTANT)->select('id'))->delete();
 
         $this->documentsComplex();
+    }
+
+    /**
+     * ۱۶/۵: عضوِ بی‌واحد تا نوشتنِ «اطلاعات واحد» قفل است. سفرهایی که موضوعشان قفل نیست عضوِ بی‌واحد دارند؛ فرمِ آن‌ها نوشته
+     * شده و به واحدی وصل نیست — حالتِ واقعیِ کسی که جایش پر است. قفل و فرم را `management-journey` از رابط می‌سنجد.
+     */
+    private function declareUnits(): void
+    {
+        $complexes = Complex::where('slug', 'aftab')->orWhere('slug', 'like', 'e2e-%')->pluck('id');
+        ComplexMembership::withoutGlobalScopes()->active()->whereIn('complex_id', $complexes)
+            ->whereIn('role', [UserRole::Owner, UserRole::Tenant])->get()
+            ->each(function (ComplexMembership $membership): void {
+                $housed = UnitTenure::withoutGlobalScopes()->current()
+                    ->where('complex_id', $membership->complex_id)->where('user_id', $membership->user_id)->exists();
+                if (! $housed) {
+                    UnitDeclaration::withoutGlobalScopes()->firstOrCreate(
+                        ['complex_id' => $membership->complex_id, 'user_id' => $membership->user_id],
+                        ['relation' => $membership->role === UserRole::Owner ? 'owner' : 'tenant', 'unit_number' => '9000', 'details' => [
+                            'floor' => 1, 'area' => 80, 'rooms_count' => 2, 'bathrooms_count' => 1,
+                            'corners_count' => '1', 'position' => 'main_corridor', 'business_name' => 'فروشگاه نمونه', 'business_type' => 'clothing',
+                        ]],
+                    );
+                }
+            });
     }
 
     /** مجتمعِ اسناد (۱۴/۷): هر بار حساب‌ها و واحدها از نو؛ سندها نام‌های یکتا دارند و می‌مانند */
@@ -283,9 +310,12 @@ class E2eSeeder extends Seeder
      */
     private function ready(Complex $complex, ?PlanTier $tier = null): void
     {
-        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران'])->save();
-        Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('rooms_count')
-            ->update(['unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1]);
+        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران', 'details' => ['building_type' => 'apartment', 'floors_count' => 5]])->save();
+        // لازم‌های تجاری هم (۱۶/۵؛ `InformationForms::unit`) — برای مسکونی خوانده نمی‌شوند
+        Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('details')->update([
+            'unit_type' => $complex->type->value, 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1,
+            'details' => json_encode(['corners_count' => '1', 'position' => 'main_corridor', 'business_name' => 'فروشگاه نمونه', 'business_type' => 'clothing']),
+        ]);
 
         if ($tier === null) {
             return;

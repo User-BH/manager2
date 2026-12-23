@@ -409,6 +409,9 @@ class MassAssignmentTest extends TestCase
         'ConfirmPhoneChangeRequest.php' => ['user_id'],
         // پروفایل: شماره و رمز `prohibited`؛ مسیرهای امنِ خودشان را دارند
         'UpdateProfileRequest.php' => ['password'],
+        // ── ۱۶/۵: «اطلاعات واحد» و «تنظیمات داشبورد» همیشه مالِ خودِ حساب‌اند؛ شناسه‌ها `prohibited` ──
+        'UpdateMyUnitInformationRequest.php' => ['user_id'],
+        'UpdateDashboardPreferenceRequest.php' => ['user_id'],
         // ── ۱۶/۴: رمزِ «ورود با ایمیل» ِ خودِ درخواست‌کننده، پس از کدِ همان ایمیل؛ در گامِ کد و برای شناسه‌ها `prohibited` ──
         'StartEmailLoginRequest.php' => ['password', 'user_id'],
         'ConfirmEmailLoginRequest.php' => ['password'],

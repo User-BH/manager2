@@ -32,6 +32,9 @@ class AccountRecoveryTest extends TestCase
     use LegacyWallet;
     use RefreshDatabase;
 
+    /** عضوِ بی‌واحدِ این آزمون فرمش را نوشته (۱۶/۵)؛ قفلِ واحد موضوعِ این فایل نیست */
+    protected bool $membersDeclareUnits = true;
+
     private const OLD = '09126660101';
 
     private const NEW = '09126660199';

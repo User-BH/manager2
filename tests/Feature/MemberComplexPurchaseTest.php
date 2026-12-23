@@ -41,6 +41,9 @@ class MemberComplexPurchaseTest extends TestCase
     use LegacyWallet;
     use RefreshDatabase;
 
+    /** عضوِ بی‌واحدِ این آزمون فرمش را نوشته (۱۶/۵)؛ قفلِ واحد موضوعِ این فایل نیست */
+    protected bool $membersDeclareUnits = true;
+
     private const AUTHORITY = 'A00000000000000000000000000000054321';
 
     private Complex $a;

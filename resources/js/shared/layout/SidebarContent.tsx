@@ -1,5 +1,4 @@
 import { menuSections } from '@/shared/config/dashboardMenu'
-import { visibleSections } from '@/shared/config/navigation'
 import { useAuth } from '@/shared/stores/authStore'
 import { SidebarBrand } from './SidebarBrand'
 import { SidebarSection } from './SidebarSection'
@@ -8,7 +7,7 @@ import type { NavSection } from '@/shared/types'
 interface SidebarContentProps {
   collapsed: boolean
   onNavigate?: () => void
-  /** منوی پوسته‌ای که منوی نقش را ندارد (داشبوردِ اولیه)؛ بی آن، منوی نقش */
+  /** منوی پوسته‌ای که منوی سرور ندارد (داشبوردِ اولیه) */
   sections?: NavSection[]
   /** نامِ دسترس‌پذیرِ منو */
   navLabel?: string
@@ -21,26 +20,11 @@ export function SidebarContent({
   navLabel,
 }: SidebarContentProps) {
   const { user } = useAuth()
-  const legacy = () =>
-    visibleSections(user?.role, {
-      complexSelected: user?.complex != null,
-      managerPermissions: user?.managerPermissions,
-      isPrimaryManager: user?.isPrimaryManager,
-    })
-
   /*
-   * منوی سرور (۱۶/۱، `DashboardMenu`) عینِ سندِ همین داشبورد است و بر منوی قدیمِ رابط مقدم است. سوپر ادمینی که مجتمعی
-   * را برگزیده، بخشِ «مجتمعِ برگزیده» را هم دارد (ابزارهای همان مجتمع). پاسخِ پیشینِ بی `menu` همان منوی قدیم را
-   * می‌گیرد تا تبِ بازِ نسخه‌ی قبل خالی نشود.
+   * منو فقط از سرور است (۱۶/۱، `DashboardMenu`)؛ منوی دومی در رابط نیست (۱۶/۵). سوپر ادمینی که مجتمعی را برگزیده بخشِ
+   * «مجتمعِ برگزیده» را هم از همان‌جا می‌گیرد.
    */
-  const sections =
-    own ??
-    (user?.menu
-      ? [
-          ...menuSections(user.menu),
-          ...(user.isSuperAdmin ? legacy().filter((s) => s.id === 'selected-complex') : []),
-        ]
-      : legacy())
+  const sections = own ?? (user?.menu ? menuSections(user.menu) : [])
 
   return (
     <div className="flex h-full flex-col">

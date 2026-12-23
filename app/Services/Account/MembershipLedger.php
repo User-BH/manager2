@@ -8,6 +8,7 @@ use App\Exceptions\DomainException;
 use App\Models\Complex;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
+use App\Models\UnitDeclaration;
 use App\Models\User;
 use App\Support\SessionContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -119,6 +120,8 @@ class MembershipLedger
             }
 
             $this->close($account, $reason, $by, $target);
+            // اعلامِ واحدِ شخص با عضویتش می‌رود (۱۶/۵)؛ پاک‌سازیِ داده‌ی شخصی از ردیفِ واحد در `UnitDeclarations::forget`
+            UnitDeclaration::withoutGlobalScopes()->where('complex_id', $target)->where('user_id', $account->id)->delete();
             // مدیرِ اصلی رفت: قدیمی‌ترین مدیرِ فعالِ باقی‌مانده جایش (۱۴/۱)
             app(ManagerAuthority::class)->ensurePrimary($target);
 

@@ -8,10 +8,11 @@ import { reportError } from '@/shared/lib/observability'
 import { InlineSpinner } from '@/shared/ui/PageState'
 import { registerPresenceBeacon } from '@/shared/lib/presenceBeacon'
 import type { NavSection } from '@/shared/types'
+import { surfaceTheme, useAuthStore, useDashboardTheme } from '@/shared/stores/authStore'
 import { DashboardLockGate, PlanLockGate } from './DashboardGuards'
 
 interface DashboardLayoutProps {
-  /** منوی سایدبار؛ بی آن، منوی نقش (`navigation.ts`) */
+  /** منوی سایدبار؛ بی آن، منوی سرور (`user.menu`) */
   sections?: NavSection[]
   navLabel?: string
   /** نشانِ پوسته برای آزمون‌ها و CSS (`data-experience`) */
@@ -37,6 +38,10 @@ export function DashboardLayout({
   presence = true,
 }: DashboardLayoutProps = {}) {
   const { pathname } = useLocation()
+  const themes = useAuthStore((state) => state.user?.themes)
+  useDashboardTheme(themes?.dashboard)
+  // صفحه‌ی تقویم و پیام‌رسان تمِ خودش را دارد (۱۶/۵)؛ بقیه همان تمِ کلِ داشبورد
+  const surface = surfaceTheme(themes, pathname)
   // بستنِ داشبورد همان لحظه «آفلاین» است، نه ۹۰ ثانیه بعد («چند نکته»، بندِ ۳)
   useEffect(() => (presence ? registerPresenceBeacon() : undefined), [presence])
 
@@ -62,7 +67,8 @@ export function DashboardLayout({
            * برمی‌گردد و کلِ پیوند بی‌اثر می‌شود.
            */
           tabIndex={-1}
-          className="scrollbar-thin flex-1 overflow-y-auto p-4 sm:p-6"
+          {...surface}
+          className="dashboard-surface scrollbar-thin flex-1 overflow-y-auto p-4 sm:p-6"
         >
           {/*
             ── چرا Suspense و ErrorBoundary اینجا و نه فقط در ریشه؟ ──────────

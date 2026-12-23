@@ -75,7 +75,7 @@ final class DashboardMenu
         'complaints' => ['label' => 'ثبت شکایات', 'path' => null, 'feature' => Feature::Complaints, 'permission' => ManagerPermission::Complaints],
         'amenities' => ['label' => 'رزرو مشاعات', 'path' => null, 'feature' => Feature::Amenities, 'permission' => ManagerPermission::Amenities],
         'complex-backup' => ['label' => 'بکاپ مجتمع', 'path' => '/settings/backup'],
-        'dashboard-settings' => ['label' => 'تنظیمات داشبورد', 'path' => null, 'permission' => self::ANY_MANAGER],
+        'dashboard-settings' => ['label' => 'تنظیمات داشبورد', 'path' => '/settings/dashboard', 'permission' => self::ANY_MANAGER],
         'support' => ['label' => 'پشتیبانی', 'path' => '/tickets', 'permission' => self::ANY_MANAGER],
 
         // ── واحد ──────────────────────────────────────────────────────────────────────────
@@ -108,7 +108,7 @@ final class DashboardMenu
         'platform-observability' => ['label' => 'پایش و تحلیل', 'path' => '/system/observability'],
         'platform-audit' => ['label' => 'لاگ فعالیت', 'path' => '/system/audit'],
         'platform-backup' => ['label' => 'بکاپ‌گیری', 'path' => '/system/backup'],
-        'platform-dashboard-settings' => ['label' => 'تنظیمات داشبورد', 'path' => null],
+        'platform-dashboard-settings' => ['label' => 'تنظیمات داشبورد', 'path' => '/settings/dashboard'],
     ];
 
     /** @var array<string, string> عنوانِ بخش‌ها */
@@ -260,6 +260,23 @@ final class DashboardMenu
         }
 
         return array_values(array_unique($paths));
+    }
+
+    /**
+     * ابزارهای مجتمعی که سوپر ادمین برگزیده، در یک بخش زیرِ منوی سکو — همان آیتم‌های مدیرِ آن نوع، جز آن‌چه خودِ منوی سکو
+     * دارد (داشبورد، اعلان‌ها، تنظیمات) یا مالِ خریدِ مدیر است.
+     *
+     * @return array{key: string, title: string, items: list<array<string, mixed>>}
+     */
+    public static function selectedComplex(ComplexType $type): array
+    {
+        $sections = self::for((string) self::kindFor($type, 'manager'), fn (): bool => true, fn (): bool => true, fn (): ?string => null);
+        $items = array_merge(...array_column($sections, 'items'));
+
+        return ['key' => 'selected-complex', 'title' => 'مجتمعِ برگزیده', 'items' => array_values(array_filter(
+            $items,
+            fn (array $item): bool => ! in_array($item['key'], ['dashboard', 'subscription', 'notifications', 'dashboard-settings', 'support'], true) && $item['path'] !== null,
+        ))];
     }
 
     /** @return list<string> همه‌ی کلیدهای آیتم — برای آزمونِ رابط (هر کلید آیکون دارد) */

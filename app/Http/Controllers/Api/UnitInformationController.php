@@ -2,27 +2,36 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ComplexType;
 use App\Enums\OccupancyStatus;
 use App\Enums\ResidentRelation;
+use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateMyUnitInformationRequest;
 use App\Http\Requests\UpdateUnitInformationRequest;
+use App\Models\Complex;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Completion\CompletionPolicy;
+use App\Services\Units\UnitDeclarations;
 use App\Support\Audit;
+use App\Support\Information\InformationForms;
+use App\Support\Information\UnitNumber;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * «اطلاعاتِ واحد» (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۹ ِ فایلِ معماری).
+ * «اطلاعاتِ واحد» (مرحلهٔ ۱۰ · فاز ۷؛ از ۱۶/۵ فرمِ کاملِ جدا برای مسکونی و تجاری).
  *
- * چه کسی: مدیرِ همان مجتمع، یا مالک/مستأجرِ **فعلیِ** همان واحد. ساکنِ واحدِ دیگر یا ساکنِ قبلی نه — همان ۴۰۴ ِ
- * «نیست» (اتصالِ مدلِ مسیر هم واحد را به مجتمعِ فعال محدود می‌کند).
+ * دو در:
+ *   - `my-unit`: مالک یا مستأجر واحدِ خودش را با شماره و نسبت می‌نویسد (`UnitDeclarations`). بی واحد هم کار می‌کند —
+ *     عضوی که با لینک یا QR آمده هنوز واحدی ندارد.
+ *   - `units/{unit}/information`: «اطلاعاتِ ثبت‌شده» ِ مدیر روی خودِ واحد. مالک و مستأجرِ فعلی فقط می‌خوانند؛ دیگران همان
+ *     ۴۰۴ ِ «نیست».
  *
- * چه چیزی: مشخصاتِ توصیفی نوشتنی‌اند (`UpdateUnitInformationRequest`)؛ مشخصاتِ شارژ و نفراتِ واحد فقط خوانده
- * می‌شوند — شارژی‌ها از فرمِ مدیر، مالک و مستأجر و اطلاعاتِ تماسشان از دوره‌های سکونت و حساب‌ها (بندِ ۲: هیچ‌کدام
- * کپی نمی‌شود).
+ * فیلدها، «لازم» بودن و گزینه‌ها فقط از `InformationForms`؛ رابط همان فهرست را می‌گیرد و فرمش را از آن می‌سازد.
  */
 class UnitInformationController extends Controller
 {
@@ -34,10 +43,65 @@ class UnitInformationController extends Controller
         'other' => 'سایر',
     ];
 
-    public const ORIENTATIONS = [
-        'north' => 'شمالی', 'south' => 'جنوبی', 'east' => 'شرقی', 'west' => 'غربی',
-        'northeast' => 'شمال‌شرقی', 'northwest' => 'شمال‌غربی', 'southeast' => 'جنوب‌شرقی', 'southwest' => 'جنوب‌غربی',
-    ];
+    public const ORIENTATIONS = InformationForms::ORIENTATIONS;
+
+    /* ── خودِ عضو ─────────────────────────────────────────────────────────── */
+
+    public function mine(Request $request, UnitDeclarations $declarations): JsonResponse
+    {
+        return response()->json($this->minePayload($request->user(), $this->requireComplex(), $declarations));
+    }
+
+    public function saveMine(UpdateMyUnitInformationRequest $request, UnitDeclarations $declarations): JsonResponse
+    {
+        $complex = $this->requireComplex();
+        $data = $request->validated();
+
+        $declarations->save(
+            $request->user(),
+            $complex,
+            UnitNumber::compose($data['unit_digits'], $data['unit_suffix'] ?? null),
+            ResidentRelation::from($data['relation']),
+            $request->fields(),
+        );
+
+        // عمداً یک پیام برای هر نتیجه: عضو نمی‌فهمد جایش پر بوده؛ مدیر می‌بیند (سند: «هیچ ارور یا پیامی برای واحد نیاید»)
+        return response()->json([
+            ...$this->minePayload($request->user(), $complex, $declarations),
+            'message' => 'اطلاعاتِ واحد ذخیره شد.',
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function minePayload(User $user, Complex $complex, UnitDeclarations $declarations): array
+    {
+        $fields = InformationForms::unit($complex->type);
+        $declaration = $declarations->of($user, $complex->id);
+        $assigned = $declarations->assignedTenure($user, $complex->id, $declaration);
+        $unit = $assigned->unit ?? $declaration?->unit;
+        $number = $assigned?->unit->unit_number ?? $declaration?->unit_number;
+        $parts = $number !== null ? UnitNumber::parse($number) : null;
+
+        return [
+            'type' => $complex->type->value,
+            'identity' => [
+                'digits' => $parts['digits'] ?? '',
+                'suffix' => $parts['suffix'] ?? '',
+                // شماره‌ای که مدیر آزاد نوشته («QR-1») در دو خانه‌ی عدد و حرف جا نمی‌شود؛ همان‌طور که هست دیده می‌شود
+                'number' => $number,
+                'relation' => ($assigned->relation ?? $declaration?->relation)?->value,
+                'assigned' => $assigned !== null,
+            ],
+            'fields' => InformationForms::describe($fields),
+            // نوشته‌ی خودش؛ و اگر هنوز چیزی ننوشته، آن‌چه از واحد معلوم است
+            'values' => (object) ($declaration->details ?? ($unit !== null ? self::valuesOf($unit, $complex->type) : [])),
+            'complexAddress' => $complex->address,
+            'savedAt' => $declaration?->updated_at?->toIso8601String(),
+            'completion' => ['missing' => app(CompletionPolicy::class)->memberMissing($user, $complex)['missing'] ?? []],
+        ];
+    }
+
+    /* ── اطلاعاتِ ثبت‌شده‌ی مدیر ───────────────────────────────────────────── */
 
     public function show(Unit $unit): JsonResponse
     {
@@ -49,16 +113,14 @@ class UnitInformationController extends Controller
     public function update(UpdateUnitInformationRequest $request, Unit $unit): JsonResponse
     {
         $this->authorizeFor($unit);
-        $data = $request->validated();
-        $first = $unit->information_completed_at === null;
+        if (! $request->user()->isAdmin()) {
+            throw DomainException::invalid('اطلاعاتِ واحدِ خود را از «اطلاعات واحد» بنویسید.', 'unit.use_my_unit');
+        }
 
-        $unit->forceFill([
-            ...$data,
-            'meters' => array_filter($data['meters'] ?? [], fn ($v) => $v !== null && $v !== '') ?: null,
-            'information_completed_at' => $unit->information_completed_at ?? now(),
-        ])->save();
+        $first = $unit->registered_at === null;
+        self::register($unit, $request->fields());
 
-        Audit::log('unit.information_updated', 'به‌روزرسانیِ اطلاعاتِ واحد', $unit, [
+        Audit::log('unit.information_updated', 'ثبتِ اطلاعاتِ واحد به‌دستِ مدیر', $unit, [
             'unit_number' => $unit->unit_number,
             'first' => $first,
         ]);
@@ -66,28 +128,40 @@ class UnitInformationController extends Controller
         return response()->json([...$this->payload($unit->fresh() ?? $unit), 'message' => 'اطلاعاتِ واحد ذخیره شد.']);
     }
 
+    /**
+     * نوشتنِ ثبت‌شده‌ی مدیر: ستون‌ها روی خودِ ستون، بقیه در `details`؛ از این لحظه نوشته‌ی عضو ردیف را عوض نمی‌کند.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public static function register(Unit $unit, array $values): void
+    {
+        $columns = array_intersect_key($values, array_flip(InformationForms::UNIT_COLUMNS));
+        // ستون‌های شمارشی `NOT NULL` ‌اند: خالی یعنی مقدارِ پیش‌فرض، نه null
+        foreach (['residents_count' => 1, 'parking_count' => 0, 'storage_count' => 0] as $column => $default) {
+            if (array_key_exists($column, $columns)) {
+                $columns[$column] ??= $default;
+            }
+        }
+
+        $unit->forceFill([
+            ...$columns,
+            'details' => array_filter(array_diff_key($values, $columns), fn ($v): bool => $v !== null && $v !== [] && $v !== '') ?: null,
+            'registered_at' => now(),
+            'information_completed_at' => $unit->information_completed_at ?? now(),
+        ])->save();
+    }
+
     /** @return array<string, mixed> */
     private function payload(Unit $unit): array
     {
         $unit->loadMissing('building:id,name');
+        $type = $this->requireComplex()->type;
 
         return [
-            'information' => [
-                'unitType' => $unit->unit_type,
-                'block' => $unit->block,
-                'roomsCount' => $unit->rooms_count,
-                'bedroomsCount' => $unit->bedrooms_count,
-                'bathroomsCount' => $unit->bathrooms_count,
-                'parkingNumbers' => $unit->parking_numbers,
-                'storageNumbers' => $unit->storage_numbers,
-                'hasTerrace' => $unit->has_terrace,
-                'hasBalcony' => $unit->has_balcony,
-                'orientation' => $unit->orientation,
-                'meters' => (object) ($unit->meters ?? []),
-                'description' => $unit->description,
-                'completedAt' => $unit->information_completed_at?->toIso8601String(),
-            ],
-            // از فرمِ مدیر — این‌جا فقط خواندنی
+            'type' => $type->value,
+            'fields' => InformationForms::describe(InformationForms::unit($type)),
+            'values' => (object) self::valuesOf($unit, $type),
+            'registeredAt' => $unit->registered_at?->toIso8601String(),
             'managed' => [
                 'unitNumber' => $unit->unit_number,
                 'floor' => (int) $unit->floor,
@@ -109,11 +183,26 @@ class UnitInformationController extends Controller
                     'phone' => $p->phone,
                     'relationLabel' => ResidentRelation::from($p->relation)->label(),
                 ])->values(),
-            // ۱۴/۱ (د-۵): تا کامل نشود، بقیه‌ی داشبوردِ واحد بسته است
-            'completion' => ['missing' => app(CompletionPolicy::class)->unitMissing($unit)],
-            'unitTypeOptions' => $this->options(self::UNIT_TYPES),
-            'orientationOptions' => $this->options(self::ORIENTATIONS),
+            'completion' => ['missing' => app(CompletionPolicy::class)->unitMissing($unit, $type)],
         ];
+    }
+
+    /**
+     * مقدارهای یک واحد با نامِ همان فیلدها. مساحتِ صفر یعنی «نوشته نشده».
+     *
+     * @return array<string, mixed>
+     */
+    public static function valuesOf(Unit $unit, ComplexType $type): array
+    {
+        $values = [];
+        foreach (array_keys(InformationForms::labels(InformationForms::unit($type))) as $name) {
+            $value = in_array($name, InformationForms::UNIT_COLUMNS, true)
+                ? $unit->getAttribute($name)
+                : ($unit->details[$name] ?? null);
+            $values[$name] = $name === 'area' ? ((float) $value ?: null) : $value;
+        }
+
+        return $values;
     }
 
     private function authorizeFor(Unit $unit): void
@@ -129,14 +218,5 @@ class UnitInformationController extends Controller
             ->where('user_id', $user->id)
             ->where('is_current', true)
             ->exists());
-    }
-
-    /**
-     * @param  array<string, string>  $map
-     * @return list<array{value: string, label: string}>
-     */
-    private function options(array $map): array
-    {
-        return array_map(fn ($value, $label) => ['value' => $value, 'label' => $label], array_keys($map), $map);
     }
 }

@@ -47,12 +47,12 @@ final class DashboardLock
     /** نمای کلیِ مدیر: داشبورد، اشتراک، اطلاعاتِ مجتمع، اطلاعاتِ بانکی و دعوت */
     private const MANAGER_OVERVIEW_ROUTES = [
         '*.dashboard', '*.dashboard.overview', '*.subscription.*', '*.complex.information.*', '*.settings.*',
-        '*.settlement-account.*', '*.sent-invitations.*', '*.join-link.*', '*.join-requests.*',
+        '*.settlement-account.*', '*.sent-invitations.*', '*.join-link.*', '*.join-requests.*', '*.dashboard.preferences.*',
     ];
 
     private const MANAGER_OVERVIEW_ITEMS = ['dashboard', 'subscription', 'complex-information', 'bank-information', 'invitations'];
 
-    private const UNIT_OVERVIEW_ROUTES = ['*.dashboard', '*.dashboard.overview', '*.units.information.show', '*.units.information.update'];
+    private const UNIT_OVERVIEW_ROUTES = ['*.dashboard', '*.dashboard.overview', '*.units.information.show', '*.my-unit.*', '*.dashboard.preferences.*'];
 
     private const UNIT_OVERVIEW_ITEMS = ['dashboard', 'unit-information'];
 
@@ -94,7 +94,7 @@ final class DashboardLock
                     'امکاناتِ داشبورد تا تمدید در دسترس نیست؛ همه‌ی اطلاعات و تاریخچه سرِ جایش است.',
                     ['label' => 'تمدیدِ اشتراک', 'path' => '/account'],
                     ['dashboard', 'subscription', 'complex-information', 'complex-backup', 'support'],
-                    ['*.dashboard', '*.dashboard.overview', '*.subscription.*', '*.complex.information.show', '*.settings.show', '*.backups.*'])
+                    ['*.dashboard', '*.dashboard.overview', '*.dashboard.preferences.*', '*.subscription.*', '*.complex.information.show', '*.settings.show', '*.backups.*'])
                 : $this->lock(self::EXPIRED, 'اشتراکِ مجتمع به پایان رسیده',
                     'امکاناتِ داشبورد تا تمدیدِ اشتراک به‌دستِ مدیرِ مجتمع در دسترس نیست؛ اطلاعاتِ شما سرِ جایش است.',
                     null,
@@ -125,15 +125,13 @@ final class DashboardLock
             return null;
         }
 
-        $unit = $this->completion->incompleteUnitsOf($user, $complex->id)->first();
+        $unit = $this->completion->memberMissing($user, $complex);
         if ($unit !== null) {
-            $missing = $this->completion->unitMissing($unit);
-
             return $this->lock(self::UNIT_INFO, 'ابتدا اطلاعاتِ واحد را تکمیل کنید',
-                'تا تکمیلِ اطلاعاتِ لازمِ واحد فقط «نمای کلی» باز است. مانده: '.implode('، ', $missing).'.',
-                ['label' => 'تکمیلِ اطلاعاتِ واحد', 'path' => "/units/{$unit->id}/information"],
+                'تا تکمیلِ اطلاعاتِ لازمِ واحد فقط «نمای کلی» باز است. مانده: '.implode('، ', $unit['missing']).'.',
+                ['label' => 'تکمیلِ اطلاعاتِ واحد', 'path' => '/my-unit'],
                 [...self::UNIT_OVERVIEW_ITEMS, 'support'], self::UNIT_OVERVIEW_ROUTES,
-                ['unitId' => $unit->id, 'missing' => $missing]);
+                ['unitId' => $unit['unitId'], 'missing' => $unit['missing']]);
         }
 
         return null;

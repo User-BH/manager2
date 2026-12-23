@@ -35,10 +35,12 @@ use App\Services\Auth\SessionRegistry;
 use App\Services\Auth\TrustedDeviceService;
 use App\Services\Completion\CompletionPolicy;
 use App\Services\Dashboard\DashboardLock;
+use App\Services\Dashboard\DashboardPreferences;
 use App\Services\Messenger\Presence;
 use App\Services\Subscription\Entitlements;
 use App\Support\Audit;
 use App\Support\Dashboard\DashboardMenu;
+use App\Support\Dashboard\DashboardThemes;
 use App\Support\DemoData;
 use App\Support\Digits;
 use App\Support\Jalali;
@@ -771,9 +773,9 @@ class AuthController extends Controller
             return ['unitId' => null, 'missing' => [], 'complexMissing' => $policy->complexMissing($complex)];
         }
 
-        $unit = $policy->incompleteUnitsOf($user, $complex->id)->first();
+        $unit = $policy->memberMissing($user, $complex);
 
-        return ['unitId' => $unit?->id, 'missing' => $unit ? $policy->unitMissing($unit) : [], 'complexMissing' => []];
+        return ['unitId' => $unit['unitId'] ?? null, 'missing' => $unit['missing'] ?? [], 'complexMissing' => []];
     }
 
     /**
@@ -797,16 +799,18 @@ class AuthController extends Controller
             || $permission === DashboardMenu::ANY_MANAGER
             || ($permission instanceof ManagerPermission && in_array($permission->value, $permissions, true));
 
-        return [
-            'kind' => $kind,
-            'sections' => DashboardMenu::for(
-                $kind,
-                fn (Feature $f): bool => in_array($f->value, $entitlements, true),
-                $permitted,
-                fn (Feature $f): ?string => $complex === null ? null : $f->tierFor($complex->type)?->label(),
-                $openItems,
-            ),
-        ];
+        $sections = DashboardMenu::for(
+            $kind,
+            fn (Feature $f): bool => in_array($f->value, $entitlements, true),
+            $permitted,
+            fn (Feature $f): ?string => $complex === null ? null : $f->tierFor($complex->type)?->label(),
+            $openItems,
+        );
+        if ($user->isSuperAdmin() && $complex !== null) {
+            $sections[] = DashboardMenu::selectedComplex($complex->type);
+        }
+
+        return ['kind' => $kind, 'sections' => $sections];
     }
 
     /** شکل ثابتی از کاربر که کلاینت روی آن حساب می‌کند. */
@@ -886,6 +890,8 @@ class AuthController extends Controller
              * وضعیتِ هر آیتم — باز، «نیاز به پلنِ X» یا «به‌زودی». رابط فقط همین را می‌کشد.
              */
             'menu' => $this->menuOf($user, $complex, $dashboard, $isPrimary, $permissions, $entitlements, $lock['openItems'] ?? null),
+            // تمِ هر سطح (۱۶/۵) همراهِ حساب می‌آید تا داشبورد با رنگِ پیش‌فرض چشمک نزند
+            'themes' => DashboardThemes::resolve(app(DashboardPreferences::class)->find($user, DashboardPreferences::kind($user, $complex))?->themes),
             /*
              * قفلِ فعالِ داشبورد (۱۶/۱؛ `DashboardLock`): فقط نخستینِ ترتیب. همان که `dashboard-lock` در سرور با ۴۲۳ اجرا
              * می‌کند؛ رابط با `openPaths` صفحه‌های بسته را بلورین نشان می‌دهد و با `action` به همان فرم می‌برد.

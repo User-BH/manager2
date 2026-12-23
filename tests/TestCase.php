@@ -2,11 +2,15 @@
 
 namespace Tests;
 
+use App\Enums\UserRole;
 use App\Models\Complex;
+use App\Models\ComplexMembership;
 use App\Models\Unit;
+use App\Models\UnitDeclaration;
 use App\Models\User;
 use App\Services\Auth\PasswordConfirmation;
 use App\Support\SystemSettings;
+use Database\Factories\UnitFactory;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Testing\TestResponse;
 
@@ -58,17 +62,35 @@ abstract class TestCase extends BaseTestCase
          * فقط فیلدِ **نیامده** پر می‌شود؛ آزمونی که قفل را می‌سنجد (`CompletionLockTest`، اطلاعاتِ مجتمع و واحد) فیلد را
          * صریحاً خالی می‌کند یا با `completeByDefault = false` این را خاموش می‌کند.
          */
+        if ($this->membersDeclareUnits) {
+            ComplexMembership::created(function (ComplexMembership $membership): void {
+                if (in_array($membership->role, [UserRole::Owner, UserRole::Tenant], true)) {
+                    UnitDeclaration::withoutGlobalScopes()->firstOrCreate(
+                        ['complex_id' => $membership->complex_id, 'user_id' => $membership->user_id],
+                        ['relation' => $membership->role === UserRole::Owner ? 'owner' : 'tenant', 'unit_number' => '9000',
+                            'details' => ['floor' => 1, 'area' => 80, 'rooms_count' => 2, 'bathrooms_count' => 1, ...UnitFactory::COMMERCIAL]],
+                    );
+                }
+            });
+        }
+
         if ($this->completeByDefault) {
             Unit::creating(function (Unit $unit): void {
                 if (! $unit->isDirty('unit_type') && ! $unit->isDirty('rooms_count')) {
                     $unit->forceFill(['unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1]);
                 }
+                // ۱۶/۵: مساحت و فیلدهای تجاری هم لازم‌اند
+                $unit->forceFill([
+                    'area' => $unit->isDirty('area') ? $unit->area : 80,
+                    'details' => $unit->isDirty('details') ? $unit->details : UnitFactory::COMMERCIAL,
+                ]);
             });
             Complex::creating(function (Complex $complex): void {
                 $complex->forceFill([
                     'province' => $complex->province ?? 'تهران',
                     'city' => $complex->city ?? 'تهران',
                     'address' => $complex->address ?? 'نشانیِ آزمون',
+                    'details' => $complex->isDirty('details') ? $complex->details : ['building_type' => 'apartment', 'floors_count' => 5],
                 ]);
             });
         }
@@ -76,6 +98,12 @@ abstract class TestCase extends BaseTestCase
 
     /** واحد و مجتمعِ آزمون به‌طورِ پیش‌فرض کامل‌اند (۱۴/۱)؛ آزمونِ قفلِ تکمیل خاموشش می‌کند */
     protected bool $completeByDefault = true;
+
+    /**
+     * ۱۶/۵: عضوِ بی‌واحد تا نوشتنِ «اطلاعات واحد» قفل است. آزمونی که موضوعش قفل نیست ولی عضوِ بی‌واحد دارد این را روشن
+     * می‌کند: فرم نوشته شده و هنوز به واحدی وصل نیست — حالتِ واقعیِ کسی که جایش پر است.
+     */
+    protected bool $membersDeclareUnits = false;
 
     /** شماره‌ی یکتای حسابی که آزمونش شماره نداده؛ پیش‌شماره‌ی ۰۹۹۸ در هیچ آزمونی دستی نوشته نشده */
     private static int $phoneSequence = 0;

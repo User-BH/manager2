@@ -33,6 +33,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -389,7 +390,7 @@ class ResponseShapeTest extends TestCase
         $vacuous = [];
 
         foreach ($this->criticalEndpoints() as $endpoint) {
-            $response = $this->actingAs($this->admin)->getJson($endpoint);
+            $response = $this->fetch($endpoint);
 
             $this->assertSame(200, $response->status(), "مسیرِ «{$endpoint}» ۲۰۰ نداد.");
 
@@ -423,6 +424,15 @@ class ResponseShapeTest extends TestCase
         );
     }
 
+    /** داشبورد در مجتمعِ تجاری خوانده می‌شود: روندِ درآمد و هزینه فقط آن‌جا عرضه می‌شود (۱۶/۵، ماتریسِ «اولیه») */
+    private function fetch(string $endpoint): TestResponse
+    {
+        $type = $endpoint === '/api/v1/dashboard' ? 'commercial' : 'residential';
+        Complex::withoutGlobalScopes()->whereKey($this->admin->complex_id)->update(['type' => $type]);
+
+        return $this->actingAs($this->admin->fresh())->getJson($endpoint);
+    }
+
     public function test_no_critical_response_loses_a_field(): void
     {
         $path = base_path(self::SNAPSHOT);
@@ -439,7 +449,7 @@ class ResponseShapeTest extends TestCase
 
             foreach ($this->criticalEndpoints() as $endpoint) {
                 $fresh[$endpoint] = $this->shapeOf(
-                    $this->actingAs($this->admin)->getJson($endpoint)->json(),
+                    $this->fetch($endpoint)->json(),
                 );
             }
 
@@ -465,7 +475,7 @@ class ResponseShapeTest extends TestCase
         $broken = [];
 
         foreach ($this->criticalEndpoints() as $endpoint) {
-            $response = $this->actingAs($this->admin)->getJson($endpoint);
+            $response = $this->fetch($endpoint);
 
             $this->assertSame(200, $response->status(), "مسیرِ «{$endpoint}» ۲۰۰ نداد.");
 

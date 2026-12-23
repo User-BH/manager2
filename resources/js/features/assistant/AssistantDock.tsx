@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Send, Sparkles, Trash2, X } from 'lucide-react'
 import { api } from '@/shared/lib/api'
 import { alertError } from '@/shared/lib/alert'
+import { themeAttributes, useAuthStore } from '@/shared/stores/authStore'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { questionSchema, type QuestionValues } from './schema'
 import type {
@@ -83,6 +84,7 @@ interface PanelProps {
 
 function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
   const queryClient = useQueryClient()
+  const theme = useAuthStore((state) => state.user?.themes?.assistant)
   const history = useQuery({
     queryKey: queryKeys.assistant.history(),
     queryFn: ({ signal }) => api<AssistantHistory>('/assistant/history', { signal }),
@@ -174,10 +176,11 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
   return (
     <div
       id={id}
+      {...themeAttributes(theme)}
       role="dialog"
       aria-label="دستیارِ هوشمندِ ساکنا"
       dir="rtl"
-      className="fixed inset-x-2 bottom-20 z-40 flex max-h-[min(78vh,36rem)] flex-col overflow-hidden rounded-3xl border shadow-2xl sm:inset-x-auto sm:left-4 sm:w-[25rem]"
+      className="dashboard-surface fixed inset-x-2 bottom-20 z-40 flex max-h-[min(78vh,36rem)] flex-col overflow-hidden rounded-3xl border shadow-2xl sm:inset-x-auto sm:left-4 sm:w-[25rem]"
       style={{ backgroundColor: 'var(--surface-base)', borderColor: 'var(--border-subtle)' }}
     >
       <header

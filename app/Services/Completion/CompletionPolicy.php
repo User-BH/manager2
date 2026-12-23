@@ -2,12 +2,13 @@
 
 namespace App\Services\Completion;
 
+use App\Enums\ComplexType;
 use App\Models\Complex;
 use App\Models\Unit;
+use App\Models\UnitDeclaration;
 use App\Models\User;
+use App\Support\Information\InformationForms;
 use App\Support\NationalId;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * «اطلاعاتِ لازم تکمیل شده؟» — سمتِ سرور، از خودِ داده (مرحلهٔ ۱۴/۱؛ تصمیمِ د-۵؛ سندِ مدیر ۴.۳ تا ۴.۵ و سندِ واحد ۱۴).
@@ -18,31 +19,13 @@ use Illuminate\Support\Facades\DB;
  *
  * فیلدهای لازم:
  *   - شخص (۱۶/۴؛ سندِ «اطلاعات کاربری»): نام، نام خانوادگی، موبایل، تاریخِ تولد و کدِ ملیِ معتبر — شرطِ هر داشبوردی.
- *   - مجتمع: نام، نوع، استان، شهر، نشانی — بی این‌ها قبض، دعوت و پیامک نشانیِ معتبری ندارند.
- *   - واحد: نوع، تعدادِ اتاق و سرویس، و برای واحدِ مسکونی تعدادِ خواب. «۰» پاسخِ معتبر است («ندارد»)؛ فقط «پر نشده» کمبود
- *     است (سندِ واحد ۱۳.۲: کاربر به واردکردنِ اطلاعاتِ جعلی مجبور نشود).
+ *   - مجتمع و واحد: فیلدهای «لازم» ِ `InformationForms` برای همان نوع (۱۶/۵) — مسکونی و تجاری فهرستِ جدا دارند. «۰» پاسخِ
+ *     معتبر است («ندارد»)؛ فقط «پر نشده» کمبود است (سندِ واحد ۱۳.۲: کاربر به واردکردنِ اطلاعاتِ جعلی مجبور نشود).
+ *
+ * @phpstan-import-type Field from InformationForms
  */
 final class CompletionPolicy
 {
-    /** @var array<string, string> ستون ← نام */
-    public const COMPLEX_REQUIRED = [
-        'name' => 'نامِ مجتمع',
-        'type' => 'نوعِ مجتمع',
-        'province' => 'استان',
-        'city' => 'شهر',
-        'address' => 'نشانی',
-    ];
-
-    /** @var array<string, string> */
-    public const UNIT_REQUIRED = [
-        'unit_type' => 'نوعِ واحد',
-        'rooms_count' => 'تعدادِ اتاق',
-        'bathrooms_count' => 'تعدادِ سرویسِ بهداشتی',
-    ];
-
-    /** فقط برای واحدِ مسکونی */
-    public const UNIT_RESIDENTIAL_REQUIRED = ['bedrooms_count' => 'تعدادِ اتاقِ خواب'];
-
     /** @var array<string, string> */
     public const PERSONAL_REQUIRED = [
         'first_name' => 'نام',
@@ -75,55 +58,69 @@ final class CompletionPolicy
     /** @return list<string> نامِ فیلدهای لازمِ خالیِ مجتمع؛ خالی یعنی کامل */
     public function complexMissing(Complex $complex): array
     {
-        $missing = [];
-        foreach (self::COMPLEX_REQUIRED as $column => $label) {
-            if ($this->blank($complex->getAttribute($column))) {
-                $missing[] = $label;
-            }
-        }
-
-        return $missing;
+        return $this->missing(InformationForms::complex($complex->type), fn (string $name): mixed => in_array($name, InformationForms::COMPLEX_COLUMNS, true)
+            ? $complex->getAttribute($name)
+            : ($complex->details[$name] ?? null));
     }
 
-    /** @return list<string> */
-    public function unitMissing(Unit $unit): array
+    /** @return list<string> کمبودِ خودِ ردیفِ واحد؛ مساحتِ صفر یعنی «نوشته نشده» */
+    public function unitMissing(Unit $unit, ComplexType $type): array
     {
-        $required = self::UNIT_REQUIRED + ($unit->unit_type === 'residential' ? self::UNIT_RESIDENTIAL_REQUIRED : []);
-        $missing = [];
-        foreach ($required as $column => $label) {
-            if ($this->blank($unit->getAttribute($column))) {
-                $missing[] = $label;
-            }
-        }
+        return $this->missing(InformationForms::unit($type), function (string $name) use ($unit): mixed {
+            $value = in_array($name, InformationForms::UNIT_COLUMNS, true) ? $unit->getAttribute($name) : ($unit->details[$name] ?? null);
 
-        return $missing;
-    }
-
-    /** درصدِ فیلدهای لازمِ پرشده */
-    public function unitPercent(Unit $unit): int
-    {
-        $required = count(self::UNIT_REQUIRED) + ($unit->unit_type === 'residential' ? count(self::UNIT_RESIDENTIAL_REQUIRED) : 0);
-
-        return (int) round(100 * ($required - count($this->unitMissing($unit))) / $required);
-    }
-
-    public function unitComplete(Unit $unit): bool
-    {
-        return $this->unitMissing($unit) === [];
+            return $name === 'area' && (float) $value === 0.0 ? null : $value;
+        });
     }
 
     /**
-     * واحدهای فعلیِ این حساب در این مجتمع که هنوز ناقص‌اند (مالک یا مستأجر — هر کدام پر کند برای هر دو کامل است).
+     * کمبودِ «اطلاعات واحد» ِ یک عضو (۱۶/۵)، یا null اگر کامل است.
      *
-     * @return Collection<int, Unit>
+     * کامل یعنی فرمِ خودش را کامل نوشته، یا مدیر واحدی با اطلاعاتِ کامل به او داده. عضوی که با لینک یا QR آمده هیچ‌کدام را
+     * ندارد: باید شماره‌ی واحدش را بنویسد. بیش از یک کوئری فقط وقتی لازم است که ردیفِ واحد کافی نباشد.
+     *
+     * @return array{unitId: int|null, missing: list<string>, percent: int}|null
      */
-    public function incompleteUnitsOf(User $user, int $complexId): Collection
+    public function memberMissing(User $user, Complex $complex): ?array
     {
-        $ids = DB::table('unit_user')->where('complex_id', $complexId)->where('user_id', $user->id)
-            ->where('is_current', true)->pluck('unit_id');
+        $unit = Unit::withoutGlobalScopes()
+            ->join('unit_user', 'unit_user.unit_id', '=', 'units.id')
+            ->where('unit_user.complex_id', $complex->id)->where('unit_user.user_id', $user->id)->where('unit_user.is_current', true)
+            ->orderBy('units.id')->first('units.*');
+        $missing = $unit !== null ? $this->unitMissing($unit, $complex->type) : null;
+        if ($missing === []) {
+            return null;
+        }
 
-        return Unit::withoutGlobalScopes()->whereIn('id', $ids)->orderBy('id')->get()
-            ->reject(fn (Unit $unit) => $this->unitComplete($unit))->values();
+        $declaration = UnitDeclaration::withoutGlobalScopes()->where('complex_id', $complex->id)->where('user_id', $user->id)->first();
+        $fields = InformationForms::unit($complex->type);
+        if ($declaration !== null) {
+            $missing = $this->missing($fields, fn (string $name): mixed => $declaration->details[$name] ?? null);
+            if ($missing === []) {
+                return null;
+            }
+        }
+        $missing ??= ['شماره واحد', 'مالک یا مستأجر', ...array_values(InformationForms::labels($fields, requiredOnly: true))];
+        $total = count(InformationForms::labels($fields, requiredOnly: true)) + ($unit === null ? 2 : 0);
+
+        return ['unitId' => $unit?->id, 'missing' => $missing, 'percent' => (int) round(100 * max(0, $total - count($missing)) / $total)];
+    }
+
+    /**
+     * @param  list<Field>  $fields
+     * @param  callable(string): mixed  $value
+     * @return list<string>
+     */
+    private function missing(array $fields, callable $value): array
+    {
+        $missing = [];
+        foreach (InformationForms::labels($fields, requiredOnly: true) as $name => $label) {
+            if ($this->blank($value($name))) {
+                $missing[] = $label;
+            }
+        }
+
+        return $missing;
     }
 
     private function blank(mixed $value): bool

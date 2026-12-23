@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Outlet, useLocation } from 'react-router-dom'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -38,20 +39,18 @@ vi.mock('@/features/assistant/AssistantDock', () => ({
 type Modules = {
   AppRouter: (typeof import('@/app/AppRouter'))['AppRouter']
   routes: typeof import('@/app/dashboardRoutes')
-  navigation: typeof import('@/shared/config/navigation')
   useAuthStore: (typeof import('@/shared/stores/authStore'))['useAuthStore']
 }
 let m: Modules
 
 // ایمپورتِ سرد یک بار و با بودجه‌ی خودش (همان درسِ ۱۰/۱۵)
 beforeAll(async () => {
-  const [{ AppRouter }, routes, navigation, { useAuthStore }] = await Promise.all([
+  const [{ AppRouter }, routes, { useAuthStore }] = await Promise.all([
     import('@/app/AppRouter'),
     import('@/app/dashboardRoutes'),
-    import('@/shared/config/navigation'),
     import('@/shared/stores/authStore'),
   ])
-  m = { AppRouter, routes, navigation, useAuthStore }
+  m = { AppRouter, routes, useAuthStore }
 }, 30_000)
 
 afterEach(() => leaveToAuth.mockClear())
@@ -155,19 +154,21 @@ describe('مرزِ ساختاریِ سه روتر', () => {
     expect(new Set(paths('platform')).size).toBe(paths('platform').length)
   })
 
-  it('منوی هر نقش فقط مسیرهای روترِ همان داشبورد را دارد', () => {
-    for (const role of ROLES) {
-      const own = m.routes.DASHBOARD_ROUTES[m.routes.dashboardFor(role)].map((route) => route.path)
-      const menu = m.navigation
-        .visibleSections(role)
-        .flatMap((section) => section.items.map((item) => item.path))
+  it('هر آیتمِ منوی واحد در سرور مسیرش در روترِ واحد هست، نه فقط در روترِ مدیر', () => {
+    const php = readFileSync('app/Support/Dashboard/DashboardMenu.php', 'utf8')
+    const layout = php.slice(
+      php.indexOf('private const UNIT = ['),
+      php.indexOf('private const PLATFORM_MENU'),
+    )
+    const keys = [...layout.matchAll(/'([a-z-]+)'(?=[,\]])/g)].map((match) => match[1])
+    const own = m.routes.DASHBOARD_ROUTES.unit.map((route) => route.path)
+    const missing = keys.filter((key) => {
+      const path = new RegExp(`'${key}' => \\[.*'path' => '([^']+)'`).exec(php)?.[1]
+      return path !== undefined && !own.includes(path)
+    })
 
-      expect(menu.length, role).toBeGreaterThan(0)
-      expect(
-        menu.filter((path) => !own.includes(path)),
-        `${role}: آیتمِ منو بیرون از روترش`,
-      ).toEqual([])
-    }
+    expect(keys.length).toBeGreaterThan(15)
+    expect(missing).toEqual([])
   })
 
   it('نقشِ زمینه‌ی فعال داشبورد را تعیین می‌کند', () => {

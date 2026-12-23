@@ -224,6 +224,11 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // شماره‌ی واحد را عوض‌کردن دوره باز و بسته می‌کند؛ آزمودنِ پیاپیِ شماره‌ها برای یافتنِ جای خالی نباید رایگان باشد (۱۶/۵)
+        RateLimiter::for('unit-information', fn (Request $request) => [
+            Limit::perMinutes(10, 20)->by('unit-information:'.$request->user()?->id),
+        ]);
+
         // ثبتِ ایمیل: هر درخواست یک ایمیل به نشانیِ دلخواه می‌فرستد؛ حساب نباید ابزارِ ایمیل‌باران شود
         RateLimiter::for('email-register', fn (Request $request) => [
             Limit::perMinutes(10, 5)->by('email-register:'.$request->user()?->id),

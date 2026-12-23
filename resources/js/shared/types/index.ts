@@ -4,13 +4,6 @@ export interface NavItem {
   label: string
   path: string
   icon: LucideIcon
-  /** اگر خالی باشد برای همه‌ی نقش‌ها نمایش داده می‌شود */
-  roles?: UserRole[]
-  /**
-   * مجوزِ مدیرِ فرعی (۱۴/۱، `App\Enums\ManagerPermission`): کلید، چند کلید با `|` (هر یک کافی) یا `primary` (فقط مدیرِ
-   * اصلی). خالی یعنی همه‌ی مدیران.
-   */
-  permission?: string
   /** کلیدِ ثابتِ آیتم در `App\Support\Dashboard\DashboardMenu` (منوی سرور، ۱۶/۱) */
   key?: string
   /** «به‌زودی»: صفحه هنوز ساخته نشده و آیتم پیوند نیست؛ «بسته»: پلنِ مجتمع این آیتم را ندارد */
@@ -53,6 +46,16 @@ export interface ServerMenu {
     }[]
   }[]
 }
+
+export interface SurfaceTheme {
+  accent: string
+  background: string
+}
+
+export type DashboardThemes = Record<
+  'dashboard' | 'calendar' | 'messenger' | 'assistant',
+  SurfaceTheme
+>
 
 export interface NavSection {
   id: string
@@ -136,9 +139,11 @@ export interface CurrentUser {
   dashboard?: 'select' | 'initial' | 'manager' | 'unit' | 'platform'
   /**
    * منوی نوارِ سمتِ راستِ همین داشبورد (مرحلهٔ ۱۶ · فاز ۱): بخش‌ها و آیتم‌های عینِ سند از سرور. null برای داشبوردهای
-   * «انتخاب» و «اولیه»؛ نیامده (پاسخِ پیشین) یعنی منوی قدیمِ رابط.
+   * «انتخاب» و «اولیه».
    */
   menu?: ServerMenu | null
+  /** تمِ هر سطح از «تنظیمات داشبورد» (۱۶/۵) */
+  themes?: DashboardThemes
   /** قفلِ فعالِ داشبورد (۱۶/۱)؛ null یعنی بی‌قفل */
   lock?: DashboardLockState | null
   canWrite: boolean

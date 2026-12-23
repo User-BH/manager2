@@ -47,7 +47,8 @@ const PlatformHome = lazy(() =>
   }),
 )
 const operations = () => import('@/features/operations/pages')
-const unitInformation = () => import('@/features/units/UnitInformationPage')
+// چهار فرمِ اطلاعات، خروجیِ واحد و «تنظیمات داشبورد» یک چانک‌اند (۱۶/۵)
+const information = () => import('@/features/information/pages')
 
 /** مشترکِ هر سه: هر عضوِ واردشده — مدیر و ادمینِ کل هم واحدِ شخصی و کیف دارند. */
 export const SHARED_ROUTES: DashboardRoute[] = [
@@ -117,8 +118,8 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   },
   // ۱۴/۳: مالیِ مجتمع برای ساکن (سیاستِ نمایشِ مدیر، سمتِ سرور)
   // منوی واحد (۱۴/۱۱): «اطلاعات واحد» و بسته‌ی خروجی، یک چانک
-  { path: '/my-unit', page: page(unitInformation, 'MyUnitPage') },
-  { path: '/unit-export', page: page(unitInformation, 'UnitExportPage') },
+  { path: '/my-unit', page: page(information, 'MyUnitPage') },
+  { path: '/unit-export', page: page(information, 'UnitExportPage') },
   {
     path: '/community-finance',
     page: page(
@@ -153,10 +154,12 @@ export const SHARED_ROUTES: DashboardRoute[] = [
    */
   { path: '/calendar', page: CalendarPage },
   { path: '/calendar/history', page: CalendarPage },
+  // چینش و تمِ خودِ حساب — هر چهار داشبورد و سکو (۱۶/۵)
+  { path: '/settings/dashboard', page: page(information, 'DashboardSettingsPage') },
   // مالک/مستأجرِ فعلی یا مدیر — مجوز در سرور (مرحلهٔ ۱۰ · فاز ۷)
   {
     path: '/units/:unitId/information',
-    page: page(unitInformation, 'UnitInformationPage'),
+    page: page(information, 'UnitInformationPage'),
   },
 ]
 
@@ -214,10 +217,7 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   },
   {
     path: '/settings/information',
-    page: page(
-      () => import('@/features/settings/ComplexInformationPage'),
-      'ComplexInformationPage',
-    ),
+    page: page(information, 'ComplexInformationPage'),
   },
   {
     path: '/settings/complex',

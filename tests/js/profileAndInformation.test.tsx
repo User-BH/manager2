@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -8,8 +8,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
  * تصویرِ پروفایل، «اطلاعاتِ مجتمع» و «اطلاعاتِ واحد» در رابط — مرحلهٔ ۱۰ · فاز ۷ (بندهای ۲، ۵، ۷، ۹ و ۱۸).
  *
  * قاعده‌ها در سرور است (`ProfilePhotoTest`، `CommunityAndUnitInformationTest`)؛ اینجا: آواتار بی تصویر به شمایلِ
- * نام برمی‌گردد، فایلِ تصویر خام می‌رود و سرور پاکش می‌کند، صفحه‌ی مجتمع نوع و شمارش‌ها را نمی‌فرستد، و صفحه‌ی
- * واحد هیچ ورودیِ شارژی نمی‌فرستد.
+ * نام برمی‌گردد، فایلِ تصویر خام می‌رود و سرور پاکش می‌کند، و فرمی که از سرور می‌آید (۱۶/۵) الزامی و اختیاری را جدا
+ * نشان می‌دهد، پیش از ارسال می‌سنجد و فقط فیلدهای نوشتنی را می‌فرستد.
  */
 
 const calls = vi.hoisted(() => ({
@@ -46,9 +46,7 @@ vi.mock('@/shared/lib/alert', () => ({
 
 const { UserAvatar } = await import('@/shared/ui/UserAvatar')
 const { ProfilePhotoControl } = await import('@/features/profile/ProfilePhotoControl')
-const { ComplexInformationPage } = await import('@/features/settings/ComplexInformationPage')
-const { UnitInformationPage } = await import('@/features/units/UnitInformationPage')
-const { navSections } = await import('@/shared/config/navigation')
+const { ComplexInformationPage, MyUnitPage } = await import('@/features/information/pages')
 
 function wrap(node: React.ReactNode, path = '/', pattern = '*') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -107,139 +105,163 @@ describe('تصویرِ پروفایل', () => {
   })
 })
 
-describe('«اطلاعات مجتمع»', () => {
-  const response = {
-    information: {
-      name: 'مجتمع آفتاب',
-      typeLabel: 'مسکونی',
-      brandName: null,
-      address: 'خیابان اول',
-      province: 'تهران',
-      city: 'تهران',
-      postalCode: null,
-      latitude: null,
-      longitude: null,
-      description: null,
-      structure: null,
-      commonAreas: null,
-      facilities: ['elevator'],
-      facilitiesOther: null,
-      phone: null,
-      board: null,
-      responseHours: null,
-      emergencyInfo: null,
-      completedAt: null,
-    },
-    derived: {
-      buildings: 1,
-      blocks: 2,
-      floors: 6,
-      units: 24,
-      commercialSpaces: 3,
-      owners: 18,
-      tenants: 5,
-      occupiedUnits: 20,
-      vacantUnits: 4,
-      activeUnits: 24,
-      managers: ['علی مدیر'],
-    },
-    facilityOptions: [
+const FIELDS = [
+  { name: 'name', label: 'نام مجتمع', kind: 'text', required: true, group: 'هویت', max: 150 },
+  {
+    name: 'floors_count',
+    label: 'تعداد طبقات',
+    kind: 'integer',
+    required: true,
+    group: 'ساختار',
+    min: 1,
+    max: 200,
+  },
+  {
+    name: 'postal_code',
+    label: 'کد پستی',
+    kind: 'text',
+    required: false,
+    group: 'سایر',
+    max: 10,
+    pattern: '^[0-9]{10}$',
+    patternMessage: 'کد پستی ده رقم است.',
+  },
+  {
+    name: 'facilities',
+    label: 'امکانات',
+    kind: 'multi',
+    required: false,
+    group: 'امکانات',
+    options: [
       { value: 'elevator', label: 'آسانسور' },
       { value: 'pool', label: 'استخر' },
     ],
+  },
+]
+
+const put = () => calls.list.find((c) => c.options?.method === 'PUT')
+const bodyOf = () => put()!.options!.body as Record<string, unknown>
+
+describe('«اطلاعات مجتمع»', () => {
+  const response = {
+    fields: FIELDS,
+    values: {
+      name: 'مجتمع آفتاب',
+      floors_count: null,
+      postal_code: null,
+      facilities: ['elevator'],
+    },
+    unitsPurchased: 24,
+    information: { typeLabel: 'مسکونی' },
+    completion: { missing: ['تعداد طبقات'] },
+    derived: {
+      buildings: 1,
+      units: 20,
+      owners: 18,
+      tenants: 5,
+      occupiedUnits: 20,
+      vacantUnits: 0,
+      managers: [],
+    },
   }
 
-  it('شمارش‌ها فقط نمایش‌اند؛ ذخیره نه نوع می‌فرستد نه شمارش', async () => {
-    const user = userEvent.setup()
+  it('الزامی و اختیاری دو کادرِ جدا درونِ یک کادرند', async () => {
     routes.map = { '/complex/information': response }
-
     wrap(<ComplexInformationPage />)
 
-    expect(await screen.findByText('علی مدیر', { exact: false })).toBeInTheDocument()
-    expect(screen.getByLabelText<HTMLInputElement>('نوع مجتمع').disabled).toBe(true)
-    await user.click(screen.getByLabelText('استخر'))
-    await user.click(screen.getByRole('button', { name: /ذخیره اطلاعات مجتمع/ }))
-
-    await waitFor(() => expect(calls.list.some((c) => c.options?.method === 'PUT')).toBe(true))
-    const body = calls.list.find((c) => c.options?.method === 'PUT')!.options!.body as Record<
-      string,
-      unknown
-    >
-    expect(body.facilities).toEqual(['elevator', 'pool'])
-    expect(body).not.toHaveProperty('type')
-    for (const derived of ['units', 'owners', 'tenants', 'managers', 'buildings']) {
-      expect(body).not.toHaveProperty(derived)
-    }
-    // خالی یعنی null، نه رشته‌ی خالی
-    expect(body.postal_code).toBeNull()
+    const form = await screen.findByRole('form', { name: 'اطلاعات مجتمع' })
+    const required = within(form).getByRole('group', { name: 'اطلاعات الزامی' })
+    const optional = within(form).getByRole('group', { name: 'اطلاعات اختیاری' })
+    expect(within(required).getByLabelText('تعداد طبقات')).toBeInTheDocument()
+    expect(within(required).queryByLabelText('کد پستی')).toBeNull()
+    expect(within(optional).getByLabelText('کد پستی')).toBeInTheDocument()
   })
 
-  it('در منوی کناری فقط برای مدیر است', () => {
-    const item = navSections.flatMap((s) => s.items).find((i) => i.path === '/settings/information')
-    expect(item?.label).toBe('اطلاعات مجتمع')
-    expect(item?.roles).toEqual(expect.arrayContaining(['complex_admin']))
-    expect(item?.roles).not.toEqual(expect.arrayContaining(['owner']))
+  it('فیلدِ لازمِ خالی و قالبِ غلط پیش از ارسال گفته می‌شود؛ رقمِ فارسی پذیرفته است', async () => {
+    const user = userEvent.setup()
+    routes.map = {
+      '/complex/information': response,
+      'PUT /complex/information': { message: 'ذخیره شد.' },
+    }
+    wrap(<ComplexInformationPage />)
+
+    await user.type(await screen.findByLabelText('کد پستی'), '۱۲')
+    await user.click(screen.getByLabelText('استخر'))
+    await user.click(screen.getByRole('button', { name: 'ذخیره اطلاعات مجتمع' }))
+    expect(await screen.findByText('تعداد طبقات را وارد کنید.')).toBeInTheDocument()
+    expect(screen.getByText('کد پستی ده رقم است.')).toBeInTheDocument()
+    expect(put()).toBeUndefined()
+
+    await user.type(screen.getByLabelText('تعداد طبقات'), '۶')
+    await user.clear(screen.getByLabelText('کد پستی'))
+    await user.click(screen.getByRole('button', { name: 'ذخیره اطلاعات مجتمع' }))
+    await waitFor(() => expect(put()).toBeDefined())
+    // نوع، تعدادِ واحد و شمارش‌ها فقط نمایش‌اند؛ خالی یعنی null
+    expect(bodyOf()).toEqual({
+      name: 'مجتمع آفتاب',
+      floors_count: 6,
+      postal_code: null,
+      facilities: ['elevator', 'pool'],
+    })
   })
 })
 
 describe('«اطلاعات واحد»', () => {
-  it('مشخصاتِ شارژ فقط نمایش‌اند و هرگز فرستاده نمی‌شوند', async () => {
+  const unit = (assigned: boolean) => ({
+    identity: assigned
+      ? { digits: '', suffix: '', number: 'QR-1', relation: 'owner', assigned }
+      : { digits: '', suffix: '', number: null, relation: null, assigned },
+    fields: [
+      {
+        name: 'area',
+        label: 'متراژ',
+        kind: 'decimal',
+        required: true,
+        group: 'مشخصات',
+        min: 1,
+        max: 100000,
+      },
+    ],
+    values: {},
+    completion: { missing: ['متراژ'] },
+  })
+
+  it('شماره با دو ورودی (عدد و حرف) و نسبت فرستاده می‌شود', async () => {
     const user = userEvent.setup()
     routes.map = {
-      '/units/5/information': {
-        information: {
-          unitType: null,
-          block: null,
-          roomsCount: null,
-          bedroomsCount: null,
-          bathroomsCount: null,
-          parkingNumbers: null,
-          storageNumbers: null,
-          hasTerrace: null,
-          hasBalcony: null,
-          orientation: null,
-          meters: {},
-          description: null,
-          completedAt: null,
-        },
-        managed: {
-          unitNumber: '5',
-          floor: 2,
-          building: null,
-          area: 120,
-          parkingCount: 1,
-          storageCount: 0,
-          occupancyLabel: 'مستأجر',
-        },
-        people: [{ name: 'رضا', phone: '09120000000', relationLabel: 'مستأجر' }],
-        unitTypeOptions: [{ value: 'residential', label: 'مسکونی' }],
-        orientationOptions: [{ value: 'south', label: 'جنوبی' }],
-      },
+      '/my-unit/information': unit(false),
+      'PUT /my-unit/information': { message: 'ذخیره شد.' },
     }
+    wrap(<MyUnitPage />)
 
-    wrap(<UnitInformationPage />, '/units/5/information', '/units/:unitId/information')
+    await user.type(await screen.findByLabelText('شماره واحد (عدد)'), '۱۲')
+    await user.type(screen.getByLabelText('حرف واحد (اگر دارد)'), 'ب')
+    await user.selectOptions(screen.getByLabelText('مالک هستید یا مستأجر؟'), 'tenant')
+    await user.type(screen.getByLabelText('متراژ'), '۹۵٫۵')
+    await user.click(screen.getByRole('button', { name: 'ذخیره اطلاعات واحد' }))
 
-    expect(await screen.findByText('120')).toBeInTheDocument()
-    expect(screen.getByText(/رضا/)).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText('نوع واحد'), 'residential')
-    await user.type(screen.getByLabelText('کنتور آب'), '12345')
-    await user.click(screen.getByRole('button', { name: /ذخیره اطلاعات واحد/ }))
+    await waitFor(() => expect(put()).toBeDefined())
+    expect(bodyOf()).toEqual({
+      unit_digits: '12',
+      unit_suffix: 'ب',
+      relation: 'tenant',
+      area: 95.5,
+    })
+  })
 
-    await waitFor(() => expect(calls.list.some((c) => c.options?.method === 'PUT')).toBe(true))
-    const put = calls.list.find((c) => c.options?.method === 'PUT')!
-    expect(put.path).toBe('/units/5/information')
-    const body = put.options!.body as Record<string, unknown>
-    expect(body.unit_type).toBe('residential')
-    expect(body.meters).toEqual({ water: '12345', electricity: null, gas: null })
-    for (const billing of [
-      'area',
-      'floor',
-      'unit_number',
-      'residents_count',
-      'coefficient',
-      'parking_count',
-    ]) {
-      expect(body).not.toHaveProperty(billing)
+  it('واحدی که مدیر داده فقط دیده می‌شود و فرستاده نمی‌شود', async () => {
+    const user = userEvent.setup()
+    routes.map = {
+      '/my-unit/information': unit(true),
+      'PUT /my-unit/information': { message: 'ذخیره شد.' },
     }
+    wrap(<MyUnitPage />)
+
+    expect(await screen.findByLabelText('شماره واحد')).toBeDisabled()
+    expect(screen.getByLabelText('مالک هستید یا مستأجر؟')).toBeDisabled()
+    await user.type(screen.getByLabelText('متراژ'), '80')
+    await user.click(screen.getByRole('button', { name: 'ذخیره اطلاعات واحد' }))
+    await waitFor(() => expect(put()).toBeDefined())
+    expect(bodyOf()).toEqual({ area: 80 })
   })
 })

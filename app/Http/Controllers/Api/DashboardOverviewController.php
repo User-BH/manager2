@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\Completion\CompletionPolicy;
+use App\Services\Dashboard\DashboardPreferences;
 use App\Services\Dashboard\ManagerOverview;
 use App\Services\Dashboard\UnitOverview;
 use Illuminate\Http\JsonResponse;
@@ -17,19 +18,21 @@ use Illuminate\Http\Request;
  */
 class DashboardOverviewController extends Controller
 {
-    public function index(Request $request, ManagerOverview $manager, UnitOverview $unit, CompletionPolicy $completion): JsonResponse
+    public function index(Request $request, ManagerOverview $manager, UnitOverview $unit, CompletionPolicy $completion, DashboardPreferences $preferences): JsonResponse
     {
         $complex = $this->requireComplex();
         $user = $request->user();
+        // نمایی که کاربر پنهان کرده اصلاً ساخته نمی‌شود (۱۶/۵)
+        $visible = $preferences->visibleHere($user, $complex);
 
         if ($user->isAdmin()) {
-            return response()->json(['locked' => false, 'cards' => $manager->cards($complex, $user)]);
+            return response()->json(['locked' => false, 'cards' => $manager->only($visible)->cards($complex, $user)]);
         }
 
-        if ($completion->incompleteUnitsOf($user, $complex->id)->isNotEmpty()) {
+        if ($completion->memberMissing($user, $complex) !== null) {
             return response()->json(['locked' => true, 'cards' => []]);
         }
 
-        return response()->json(['locked' => false, 'cards' => $unit->cards($complex->refresh(), $user)]);
+        return response()->json(['locked' => false, 'cards' => $unit->only($visible)->cards($complex->refresh(), $user)]);
     }
 }

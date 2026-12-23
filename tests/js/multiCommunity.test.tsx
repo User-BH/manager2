@@ -76,7 +76,6 @@ type Modules = {
   CommunitySelectPage: (typeof import('@/features/context/CommunitySelectPage'))['CommunitySelectPage']
   ActiveCommunityBar: (typeof import('@/shared/layout/ActiveCommunityBar'))['ActiveCommunityBar']
   RegistrantDashboardPage: (typeof import('@/features/registrant/RegistrantDashboardPage'))['RegistrantDashboardPage']
-  navigation: typeof import('@/shared/config/navigation')
   useAuthStore: (typeof import('@/shared/stores/authStore'))['useAuthStore']
   createQueryClient: (typeof import('@/shared/lib/queryClient'))['createQueryClient']
 }
@@ -89,7 +88,6 @@ beforeAll(async () => {
     { CommunitySelectPage },
     { ActiveCommunityBar },
     { RegistrantDashboardPage },
-    navigation,
     { useAuthStore },
     { createQueryClient },
   ] = await Promise.all([
@@ -97,7 +95,6 @@ beforeAll(async () => {
     import('@/features/context/CommunitySelectPage'),
     import('@/shared/layout/ActiveCommunityBar'),
     import('@/features/registrant/RegistrantDashboardPage'),
-    import('@/shared/config/navigation'),
     import('@/shared/stores/authStore'),
     import('@/shared/lib/queryClient'),
   ])
@@ -106,7 +103,6 @@ beforeAll(async () => {
     CommunitySelectPage,
     ActiveCommunityBar,
     RegistrantDashboardPage,
-    navigation,
     useAuthStore,
     createQueryClient,
   }
@@ -259,22 +255,5 @@ describe('داشبوردِ اولیه‌ی عضو («ایجادِ حسابِ ج�
     expect(
       await screen.findByText('ثبت‌نام شما کامل است؛ هنوز عضو هیچ مجتمعی نیستید'),
     ).toBeInTheDocument()
-  })
-})
-
-describe('«تنظیماتِ حساب» در منوی کناری (۱۳/۳، ۱۳/۶)', () => {
-  it('مدیر و سوپر ادمین دارند؛ واحد نه — سوپر ادمین مدیریتِ پلن‌ها، نه خرید', () => {
-    const target = (role: CurrentUser['role']) =>
-      m.navigation
-        .visibleSections(role)
-        .flatMap((section) => section.items)
-        .find((item) => item.label.startsWith('تنظیمات حساب'))?.path ?? null
-
-    expect([
-      target('complex_admin'),
-      target('super_admin'),
-      target('owner'),
-      target('tenant'),
-    ]).toEqual(['/account', '/system/plans', null, null])
   })
 })

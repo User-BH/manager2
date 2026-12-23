@@ -2,77 +2,43 @@
 
 namespace App\Http\Requests;
 
-use App\Http\Controllers\Api\ComplexInformationController;
-use App\Support\Digits;
-use Illuminate\Validation\Rule;
+use App\Http\Requests\Concerns\ValidatesInformationForm;
+use App\Support\Information\InformationForms;
 
 /**
- * «اطلاعاتِ مجتمع» (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۷).
+ * «اطلاعاتِ مجتمع» (مرحلهٔ ۱۰ · فاز ۷؛ از ۱۶/۵ فرمِ جدا برای مسکونی و تجاری).
  *
- * ⚠️ نوعِ مجتمع این‌جا نیست: به تعرفه گره خورده و فقط ادمینِ کل عوضش می‌کند (R67). شمارش‌ها هم نیستند — از داده
- * حساب می‌شوند، نه از فرم (بندِ ۲). هیچ فیلدی اجباری نیست جز آنچه برای «تکمیل‌شده» لازم است، تا مدیر به پرکردنِ
- * فیلدِ نامرتبط مجبور نشود.
+ * ⚠️ نوعِ مجتمع این‌جا نیست: به تعرفه گره خورده و فقط ادمینِ کل عوضش می‌کند (R67). تعدادِ واحد هم نیست — از خریدِ
+ * اشتراک می‌آید و از «تنظیمات اشتراک» ویرایش می‌شود (ت-۲).
  */
 class UpdateComplexInformationRequest extends BaseFormRequest
 {
-    protected function prepareForValidation(): void
+    use ValidatesInformationForm;
+
+    /** @return list<array<string, mixed>> */
+    protected function formFields(): array
     {
-        if (is_string($this->input('postal_code'))) {
-            $this->merge(['postal_code' => Digits::toLatin($this->input('postal_code'))]);
-        }
+        return InformationForms::complex($this->complexType());
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function rules(): array
     {
-        return [
-            'name' => ['required', 'string', 'max:150'],
-            'brand_name' => ['nullable', 'string', 'max:150'],
-            'address' => ['required', 'string', 'max:255'],
-            'province' => ['required', 'string', 'max:60'],
-            'city' => ['required', 'string', 'max:60'],
-            'postal_code' => ['nullable', 'regex:/^\d{10}$/'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'structure' => ['nullable', 'string', 'max:500'],
-            'common_areas' => ['nullable', 'string', 'max:500'],
-            'facilities' => ['nullable', 'array'],
-            'facilities.*' => ['string', 'distinct', Rule::in(array_keys(ComplexInformationController::FACILITIES))],
-            'facilities_other' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'board' => ['nullable', 'string', 'max:500'],
-            'response_hours' => ['nullable', 'string', 'max:150'],
-            'emergency_info' => ['nullable', 'string', 'max:1000'],
-            // تعرفه و شمارش‌ها از جای دیگر
-            'type' => ['prohibited'],
-        ];
+        $rules = $this->formRules();
+        // مختصات جفت است
+        $rules['latitude'][] = 'required_with:longitude';
+        $rules['longitude'][] = 'required_with:latitude';
+
+        return [...$rules, 'type' => ['prohibited'], 'units_purchased' => ['prohibited']];
     }
 
-    /**
-     * @return array<string, string>
-     */
-    public function attributes(): array
-    {
-        return [
-            'name' => 'نامِ مجتمع', 'brand_name' => 'نامِ تجاری', 'address' => 'نشانی', 'province' => 'استان',
-            'city' => 'شهر', 'postal_code' => 'کدِ پستی', 'latitude' => 'عرضِ جغرافیایی', 'longitude' => 'طولِ جغرافیایی',
-            'description' => 'توضیحات', 'structure' => 'ساختارِ ساختمان', 'common_areas' => 'بخش‌های مشترک',
-            'facilities' => 'امکانات', 'facilities_other' => 'سایرِ امکانات', 'phone' => 'تلفنِ مدیریت',
-            'board' => 'هیئت‌مدیره', 'response_hours' => 'ساعاتِ پاسخ‌گویی', 'emergency_info' => 'اطلاعاتِ اضطراری',
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     public function messages(): array
     {
         return [
-            'postal_code.regex' => 'کدِ پستی ده رقم است.',
+            ...InformationForms::messages($this->formFields()),
             'type.prohibited' => 'نوعِ مجتمع به تعرفه بسته است و فقط ادمینِ کل آن را عوض می‌کند.',
+            'units_purchased.prohibited' => 'تعدادِ واحد از «تنظیمات اشتراک» ویرایش می‌شود.',
         ];
     }
 }

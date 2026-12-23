@@ -42,15 +42,15 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
   return page
 }
 
-test('مدیرِ مسکونی سیزده کارت می‌بیند و کارت به همان صفحه می‌برد', async ({ browser }) => {
+test('مدیرِ مسکونی چینشِ پیش‌فرض را می‌بیند و کارت به همان صفحه می‌برد', async ({ browser }) => {
   const page = await signedIn(browser, MANAGER)
   await page.goto('/dashboard')
 
   const overview = page.getByRole('region', { name: 'نمای کلی' })
-  // ۱۶/۱: صندوق بازنشسته و هزینه/درآمد مالِ تجاری است — مسکونی سیزده کارت (`DashboardOverviewTest`)
-  await expect(overview.getByRole('article')).toHaveCount(13)
+  // ۱۶/۵: از سیزده کارتِ مسکونی هشت‌تا پیش‌فرض دیده می‌شوند؛ بقیه در «تنظیمات داشبورد» (`DashboardWidgets`)
+  await expect(overview.locator('article[data-state]')).toHaveCount(8)
   await expect(overview.getByRole('heading', { name: 'بررسی پرداخت‌ها' })).toBeVisible()
-  await expect(overview.getByText('سهمیه‌ی پیامک')).toBeVisible()
+  await expect(overview.getByText('سهمیه‌ی پیامک')).toHaveCount(0)
 
   await overview.getByRole('link', { name: 'بررسی پرداخت‌ها' }).click()
   await expect(page).toHaveURL(/\/payments$/)
@@ -63,7 +63,7 @@ test('واحد: منوی شش‌بخشیِ سند، کارت‌های بی کی�
   await page.goto('/dashboard')
 
   const overview = page.getByRole('region', { name: 'نمای کلی' })
-  await expect(overview.getByRole('heading', { name: 'صورت‌حساب‌ها' })).toBeVisible({
+  await expect(overview.getByRole('heading', { name: 'صورت‌حساب‌ها', exact: true })).toBeVisible({
     timeout: 15_000,
   })
   await expect(overview.getByRole('heading', { name: 'نگهبانی' })).toBeVisible()
@@ -78,7 +78,22 @@ test('واحد: منوی شش‌بخشیِ سند، کارت‌های بی کی�
   }
 
   await menu.getByRole('link', { name: 'اطلاعات واحد', exact: true }).click()
-  await expect(page).toHaveURL(/\/units\/\d+\/information$/)
+  await expect(page).toHaveURL(/\/my-unit$/)
+  await expect(page.getByRole('group', { name: 'اطلاعات الزامی' })).toBeVisible()
+
+  // ۱۶/۵: «تنظیمات داشبورد» — چینش و تم ذخیره می‌شود و پس از بارگذاریِ دوباره می‌ماند
+  await menu.getByRole('link', { name: 'تنظیمات داشبورد' }).click()
+  await page.getByLabel('نگهبانی', { exact: true }).uncheck()
+  await page
+    .getByRole('radiogroup', { name: 'رنگ کل داشبورد' })
+    .getByRole('radio', { name: 'آبی اقیانوس' })
+    .click()
+  await page.getByRole('button', { name: 'ذخیره تنظیمات' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-accent', 'ocean')
+  await page.goto('/dashboard')
+  await expect(page.locator('html')).toHaveAttribute('data-accent', 'ocean')
+  await expect(overview.getByRole('heading', { name: 'صورت‌حساب‌ها', exact: true })).toBeVisible()
+  await expect(overview.getByRole('heading', { name: 'نگهبانی' })).toHaveCount(0)
 
   await page.goto('/unit-export')
   await expect(page.getByText(/چه چیزی نمی‌آید/)).toBeVisible()

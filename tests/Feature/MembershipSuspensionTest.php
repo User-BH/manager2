@@ -33,6 +33,9 @@ class MembershipSuspensionTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** عضوِ بی‌واحدِ این آزمون فرمش را نوشته (۱۶/۵)؛ قفلِ واحد موضوعِ این فایل نیست */
+    protected bool $membersDeclareUnits = true;
+
     private Complex $a;
 
     private Complex $b;

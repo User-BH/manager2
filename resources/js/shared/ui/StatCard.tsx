@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 
 export type StatTone = 'brand' | 'success' | 'danger' | 'warning' | 'info'
 
-interface StatCardProps {
+export interface StatCardProps {
   label: string
   value: string
   unit?: string

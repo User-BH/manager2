@@ -92,7 +92,7 @@ class ManagerOverview extends OverviewBuilder
      */
     private function section(string $key, string $title, bool $allowed, callable $build, ?Feature $feature = null, ?Complex $complex = null, bool $primary = false): ?array
     {
-        if ($feature !== null && $complex !== null && ! $feature->availableFor($complex->type)) {
+        if (! $this->wanted($key) || ($feature !== null && $complex !== null && ! $feature->availableFor($complex->type))) {
             return null;
         }
         if (! $allowed) {

@@ -46,7 +46,7 @@ class CommunityAndUnitInformationTest extends TestCase
         parent::setUp();
 
         // مجتمع و واحدِ تازه‌ساخته پیش از پرکردنِ «اطلاعات»: فیلدهای لازمِ ۱۴/۱ خالی
-        $this->complex = Complex::factory()->create(['name' => 'مجتمع اطلاعات', 'type' => ComplexType::Residential, 'province' => null, 'city' => null, 'address' => null]);
+        $this->complex = Complex::factory()->create(['name' => 'مجتمع اطلاعات', 'type' => ComplexType::Residential, 'province' => null, 'city' => null, 'address' => null, 'details' => null]);
         $this->manager = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
         $this->unit = Unit::factory()->create([
             'complex_id' => $this->complex->id, 'unit_number' => '5', 'floor' => 2, 'area' => 120, 'residents_count' => 3, 'coefficient' => 1,
@@ -68,7 +68,9 @@ class CommunityAndUnitInformationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('information.city', 'تهران')
             ->assertJsonPath('information.postalCode', '1234567890')
-            ->assertJsonPath('information.facilities', ['elevator', 'parking']);
+            ->assertJsonPath('information.facilities', ['elevator', 'parking'])
+            ->assertJsonPath('values.building_type', 'apartment')
+            ->assertJsonPath('values.floors_count', 6);
 
         $this->assertNotNull($this->complex->fresh()->information_completed_at);
         $this->assertTrue($this->as($this->manager)->getJson('/api/v1/dashboard')->json('complexInformationCompleted'));
@@ -106,7 +108,7 @@ class CommunityAndUnitInformationTest extends TestCase
 
         // نشانی، استان و شهر هستهٔ «تکمیل‌شده»اند
         $this->as($this->manager)->putJson('/api/v1/complex/information', ['name' => 'x'])
-            ->assertUnprocessable()->assertJsonValidationErrors(['address', 'province', 'city']);
+            ->assertUnprocessable()->assertJsonValidationErrors(['address', 'province', 'city', 'building_type', 'floors_count']);
         $this->assertNull($this->complex->fresh()->information_completed_at);
 
         // ارقامِ فارسیِ کدِ پستی پذیرفته می‌شود
@@ -119,7 +121,7 @@ class CommunityAndUnitInformationTest extends TestCase
         // مالکِ واحدِ هنوز ناقص پیش از قفلِ نقش به قفلِ واحد (۴۲۳، ۱۴/۱) می‌خورد؛ هر دو رد است و چیزی نمی‌رسد
         $this->assertContains($this->as($this->owner)->getJson('/api/v1/complex/information')->status(), [403, 423]);
         $this->assertContains($this->as($this->owner)->putJson('/api/v1/complex/information', $this->complexPayload())->status(), [403, 423]);
-        $this->unit->forceFill($this->unitPayload())->save();
+        $this->unit->forceFill(['rooms_count' => 3, 'bathrooms_count' => 2])->save();
         $this->as($this->owner)->getJson('/api/v1/complex/information')->assertForbidden();
         $this->as($this->owner)->putJson('/api/v1/complex/information', $this->complexPayload())->assertForbidden();
 
@@ -136,32 +138,37 @@ class CommunityAndUnitInformationTest extends TestCase
 
     public function test_a_member_completes_the_unit_information_and_the_prompt_goes_away(): void
     {
-        $this->assertFalse($this->as($this->owner)->getJson('/api/v1/dashboard')->json('units.0.informationCompleted'));
+        $this->assertFalse($this->as($this->tenant)->getJson('/api/v1/dashboard')->json('informationCompleted'));
 
-        $this->as($this->tenant)->putJson("/api/v1/units/{$this->unit->id}/information", $this->unitPayload())
+        $this->as($this->tenant)->putJson('/api/v1/my-unit/information', $this->unitPayload())
             ->assertOk()
-            ->assertJsonPath('information.unitType', 'residential')
-            ->assertJsonPath('information.meters.water', '12345')
-            ->assertJsonPath('managed.area', 120);
+            ->assertJsonPath('values.rooms_count', 3)
+            ->assertJsonPath('values.meter_water', '12345')
+            ->assertJsonPath('completion.missing', []);
 
-        $this->assertTrue($this->as($this->owner)->getJson('/api/v1/dashboard')->json('units.0.informationCompleted'));
-        $this->assertDatabaseHas('audit_logs', ['action' => 'unit.information_updated', 'user_id' => $this->tenant->id]);
+        $this->assertTrue($this->as($this->tenant)->getJson('/api/v1/dashboard')->json('informationCompleted'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'unit.declared', 'user_id' => $this->tenant->id]);
     }
 
     public function test_billing_inputs_are_never_written_here_not_even_by_the_manager(): void
     {
         // مجتمعِ ناقص فقط «نمای کلی» ِ مدیر را باز می‌گذارد (۱۶/۱)؛ موضوعِ این آزمون اعتبارسنجی است، نه آن قفل
-        $this->complex->forceFill(['province' => 'تهران', 'city' => 'تهران', 'address' => 'خیابان یک'])->save();
+        $this->complex->forceFill(['province' => 'تهران', 'city' => 'تهران', 'address' => 'خیابان یک', 'details' => ['building_type' => 'tower', 'floors_count' => 9]])->save();
+        $url = "/api/v1/units/{$this->unit->id}/information";
+        $fields = array_diff_key($this->unitPayload(), array_flip(['unit_digits', 'unit_suffix', 'relation']));
 
-        foreach ([$this->owner, $this->manager] as $actor) {
-            $this->as($actor)->putJson("/api/v1/units/{$this->unit->id}/information", [
-                ...$this->unitPayload(), 'area' => 30, 'residents_count' => 1, 'coefficient' => 0.1, 'floor' => 0, 'unit_number' => '99',
-            ])->assertUnprocessable()->assertJsonValidationErrors(['area', 'residents_count', 'coefficient', 'floor', 'unit_number']);
-        }
+        $this->as($this->manager)->putJson($url, [...$fields, 'coefficient' => 0.1, 'unit_number' => '99', 'balance' => 5, 'registered_at' => '2020-01-01'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['coefficient', 'unit_number', 'balance', 'registered_at']);
 
         $fresh = $this->unit->fresh();
         $this->assertSame([120.0, 3, 2, '5'], [(float) $fresh->area, (int) $fresh->residents_count, (int) $fresh->floor, $fresh->unit_number]);
-        $this->assertNull($fresh->information_completed_at);
+        $this->assertNull($fresh->registered_at);
+
+        $this->as($this->manager)->putJson($url, $fields)->assertOk()->assertJsonPath('values.area', 95.5);
+        $this->assertNotNull($this->unit->fresh()->registered_at);
+        $this->as($this->owner)->getJson($url)->assertOk()->assertJsonPath('values.area', 95.5);
+        $this->as($this->owner)->putJson($url, $fields)->assertUnprocessable()->assertJsonPath('code', 'unit.use_my_unit');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'unit.information_updated', 'user_id' => $this->manager->id]);
     }
 
     public function test_owner_and_tenant_come_from_current_tenures_not_a_copy(): void
@@ -206,9 +213,9 @@ class CommunityAndUnitInformationTest extends TestCase
 
     public function test_unit_values_are_validated_on_the_server(): void
     {
-        $this->as($this->owner)->putJson("/api/v1/units/{$this->unit->id}/information", [
-            'unit_type' => 'castle', 'orientation' => 'up', 'rooms_count' => -1, 'meters' => ['water' => '<script>', 'phone' => '1'],
-        ])->assertUnprocessable()->assertJsonValidationErrors(['unit_type', 'orientation', 'rooms_count', 'meters', 'meters.water']);
+        $this->as($this->owner)->putJson('/api/v1/my-unit/information', [
+            ...$this->unitPayload(), 'unit_digits' => '۱۲الف', 'relation' => 'landlord', 'orientation' => 'up', 'rooms_count' => -1, 'meter_water' => '<script>', 'area' => null,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['orientation', 'rooms_count', 'meter_water', 'area']);
     }
 
     /* ── کمکی ──────────────────────────────────────────────────────────── */
@@ -218,7 +225,8 @@ class CommunityAndUnitInformationTest extends TestCase
     {
         return [
             'name' => 'مجتمع اطلاعات', 'address' => 'خیابانِ اول، پلاکِ ۲', 'province' => 'تهران', 'city' => 'تهران',
-            'postal_code' => '1234567890', 'facilities' => ['elevator', 'parking'], 'structure' => 'دو بلوکِ شش‌طبقه',
+            'building_type' => 'apartment', 'floors_count' => '۶',
+            'postal_code' => '1234567890', 'facilities' => ['elevator', 'parking'],
             'response_hours' => 'شنبه تا چهارشنبه ۹ تا ۱۷', 'emergency_info' => 'آتش‌نشانی ۱۲۵',
         ];
     }
@@ -227,9 +235,8 @@ class CommunityAndUnitInformationTest extends TestCase
     private function unitPayload(): array
     {
         return [
-            'unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 2,
-            'has_terrace' => false, 'has_balcony' => true, 'orientation' => 'south', 'parking_numbers' => 'P-12',
-            'meters' => ['water' => '۱۲۳۴۵', 'electricity' => 'E-778'],
+            'unit_digits' => '5', 'relation' => 'tenant', 'floor' => 2, 'area' => '۹۵.۵', 'rooms_count' => 3, 'bathrooms_count' => 2,
+            'orientation' => 'south', 'parking_numbers' => 'P-12', 'meter_water' => '۱۲۳۴۵', 'meter_electricity' => 'E-778',
         ];
     }
 

@@ -9,10 +9,12 @@ use App\Http\Requests\TransferOwnershipRequest;
 use App\Http\Resources\UnitResource;
 use App\Models\Building;
 use App\Models\Unit;
+use App\Models\UnitDeclaration;
 use App\Models\UnitTenure;
 use App\Models\User;
 use App\Services\Subscription\PlanGate;
 use App\Services\Units\TenureService;
+use App\Services\Units\UnitDeclarations;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -109,13 +111,15 @@ class UnitController extends Controller
         $plans->assertCanAddUnit($complex);
 
         $unit = Unit::create($request->validated());
+        // مساحت و طبقه را مدیر نوشت: مبنای تقسیمِ قبض است و نوشته‌ی ساکن عوضش نمی‌کند (۱۶/۵، `UnitDeclarations::mirror`)
+        $unit->forceFill(['registered_at' => now()])->save();
 
         return response()->json(['unit' => $this->present($unit->load('building'))], 201);
     }
 
     public function update(StoreUnitRequest $request, Unit $unit): JsonResponse
     {
-        $unit->update($request->validated());
+        $unit->fill($request->validated())->forceFill(['registered_at' => $unit->registered_at ?? now()])->save();
 
         return response()->json(['unit' => $this->present($unit->fresh('building'))]);
     }
@@ -148,24 +152,28 @@ class UnitController extends Controller
     }
 
     /** بستنِ دستیِ یک دوره — مثلاً وقتی مستاجر رفته ولی هنوز جایگزینی نیامده. */
-    public function endTenure(Unit $unit, UnitTenure $tenure, TenureService $tenures): JsonResponse
+    public function endTenure(Unit $unit, UnitTenure $tenure, TenureService $tenures, UnitDeclarations $declarations): JsonResponse
     {
-        $this->requireComplex();
+        $complex = $this->requireComplex();
         $this->authorize('update', $unit);
 
         // ۴۰۴ و نه ۴۰۳: دوره‌ی واحدِ دیگری نباید حتی وجودش تایید شود
         abort_unless($tenure->unit_id === $unit->id, 404);
 
         $tenures->close($tenure);
+        UnitDeclaration::where('user_id', $tenure->user_id)->where('unit_id', $unit->id)->delete();
+        $declarations->reconcile($complex);
 
         return response()->json(['message' => 'این دوره بسته شد.']);
     }
 
-    public function destroy(Unit $unit): JsonResponse
+    public function destroy(Unit $unit, UnitDeclarations $declarations): JsonResponse
     {
         // حذف واحد آبشاری است و قبوض و پرداخت‌هایش را هم می‌برد؛ ردش باید
         // بماند — که `AuditObserver` خودکار انجامش می‌دهد.
         $unit->delete();
+        // جای یک واحد باز شد: اعلام‌های منتظر (۱۶/۵)
+        $declarations->reconcile($this->requireComplex());
 
         return response()->json(['message' => 'واحد حذف شد.']);
     }

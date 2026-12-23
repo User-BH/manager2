@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\ContractController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DashboardOverviewController;
+use App\Http\Controllers\Api\DashboardPreferenceController;
 use App\Http\Controllers\Api\DiscountController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EmailLoginController;
@@ -245,6 +246,10 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     // کارت‌های نمای کلی (۱۴/۱۱): خطای یک کارت آمار و نمودارِ بالا را نمی‌برد
     Route::get('dashboard/overview', [DashboardOverviewController::class, 'index'])
         ->middleware('throttle:dashboard')->name('dashboard.overview');
+
+    // چینشِ ویجت‌ها و تم‌های داشبورد، تقویم، پیام‌رسان و دستیار (۱۶/۵) — فقط مالِ خودِ حساب
+    Route::get('dashboard/preferences', [DashboardPreferenceController::class, 'show'])->name('dashboard.preferences.show');
+    Route::put('dashboard/preferences', [DashboardPreferenceController::class, 'update'])->name('dashboard.preferences.update');
 
     // --- مشترک بین همه‌ی نقش‌ها ---
     Route::get('messenger', [MessengerController::class, 'index'])
@@ -568,6 +573,9 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
      * «اطلاعاتِ واحد» (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۹): مدیر یا مالک/مستأجرِ فعلیِ همان واحد — مجوز در کنترلر، و اتصالِ
      * مدلِ مسیر واحد را به مجتمعِ فعال محدود می‌کند. مشخصاتِ شارژ از این مسیر نوشته نمی‌شوند.
      */
+    // «اطلاعات واحد» ِ خودِ مالک یا مستأجر (۱۶/۵): شماره، نسبت و مشخصات؛ بی واحد هم باز است چون راهِ گرفتنِ واحد همین است
+    Route::get('my-unit/information', [UnitInformationController::class, 'mine'])->middleware('role:owner,tenant')->name('my-unit.show');
+    Route::put('my-unit/information', [UnitInformationController::class, 'saveMine'])->middleware(['role:owner,tenant', 'throttle:unit-information'])->name('my-unit.update');
     Route::get('units/{unit}/information', [UnitInformationController::class, 'show'])->name('units.information.show');
     Route::put('units/{unit}/information', [UnitInformationController::class, 'update'])->name('units.information.update');
     Route::get('my-bills/{bill}', [MyBillController::class, 'show'])->name('my-bills.show');

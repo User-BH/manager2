@@ -448,6 +448,7 @@ class PreviewSeeder extends Seeder
             // اطلاعاتِ لازمِ مجتمع (۱۴/۱، د-۵)
             'province' => 'تهران',
             'city' => 'تهران',
+            'details' => ['building_type' => $spec['type'] === ComplexType::Commercial ? 'passage' : 'apartment', 'floors_count' => 5],
             'currency' => 'toman',
             'payment_gateway' => 'fake',
             'charge_due_day' => 10,
@@ -518,7 +519,12 @@ class PreviewSeeder extends Seeder
             ]);
 
             // اطلاعاتِ لازمِ واحد (۱۴/۱، د-۵): داده‌ی نمونه کامل است تا داشبوردِ واحد قفل نشود — بیرون از `fillable`
-            $unit->forceFill(['unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1])->save();
+            $unit->forceFill([
+                'unit_type' => $complex->type->value, 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1,
+                'details' => $complex->type === ComplexType::Commercial
+                    ? ['corners_count' => '1', 'position' => 'main_corridor', 'business_name' => "فروشگاه نمونه {$spec2['no']}", 'business_type' => 'clothing']
+                    : null,
+            ])->save();
 
             // واحدِ ۱ مالِ حسابِ آزمایشی است هر جا نقشش «واحد» است؛ بقیه ساکنِ نمونه دارند
             if ($spec2['no'] === '1' && $spec['role'] !== UserRole::ComplexAdmin) {

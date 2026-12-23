@@ -3,12 +3,10 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { api } from '@/shared/lib/api'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { ErrorState } from '@/shared/ui/PageState'
-import { CardListSkeleton } from '@/shared/ui/Skeleton'
 
 type CardState = 'ready' | 'denied' | 'plan' | 'setup' | 'failed'
 
-interface OverviewCard {
+export interface OverviewCard {
   key: string
   title: string
   state: CardState
@@ -33,37 +31,24 @@ const NOTICE_COLOR: Record<CardState, string> = {
 }
 
 /**
- * کارت‌های نمای کلی (۱۴/۱۱؛ سندِ مدیر ۳–۳.۴، سندِ واحد ۹–۱۰). همه‌ی متن و عدد از سرور است؛ این‌جا فقط چیدمان.
+ * کارت‌های نمای کلی (۱۴/۱۱؛ سندِ مدیر ۳–۳.۴، سندِ واحد ۹–۱۰). همه‌ی متن و عدد از سرور است؛ جای هر کارت را کاربر در
+ * «تنظیمات داشبورد» می‌گذارد (۱۶/۵) و سرور کارتِ پنهان را اصلاً نمی‌سازد.
  *
  * ⚠️ `gcTime: 0` و بازخوانی با هر ورود: کارِ اصلی در صفحه‌های دیگر انجام می‌شود، پس برگشت به داشبورد عددِ کهنه نشان
  * نمی‌دهد و Polling هم لازم نیست (سندِ مدیر ۳.۳). خطا پیامِ خطا است، نه صفر.
  */
-export function OverviewCards() {
-  const { data, error, isLoading, refetch } = useQuery({
+export function useOverviewCards(enabled = true) {
+  return useQuery({
     queryKey: [...queryKeys.dashboard.all(), 'overview'],
     queryFn: ({ signal }) => api<OverviewResponse>('/dashboard/overview', { signal }),
     staleTime: 0,
     gcTime: 0,
     refetchOnMount: 'always',
+    enabled,
   })
-
-  if (isLoading) return <CardListSkeleton items={3} />
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
-  if (!data?.cards?.length) return null
-
-  return (
-    <section
-      aria-label="نمای کلی"
-      className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3"
-    >
-      {data.cards.map((card) => (
-        <OverviewTile key={card.key} card={card} />
-      ))}
-    </section>
-  )
 }
 
-function OverviewTile({ card }: { card: OverviewCard }) {
+export function OverviewTile({ card }: { card: OverviewCard }) {
   return (
     <article
       data-state={card.state}

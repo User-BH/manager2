@@ -1,3 +1,5 @@
+// تم بخشی از همین حساب است؛ از این‌جا صادر می‌شود تا چانکِ ریزِ خودش نشود (`bundleBudget.test.ts`)
+export { surfaceTheme, themeAttributes, useDashboardTheme } from './dashboardTheme'
 import { create } from 'zustand'
 import { api } from '@/shared/lib/api'
 import { ApiError } from '@/shared/lib/apiError'

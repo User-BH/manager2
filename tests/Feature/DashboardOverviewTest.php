@@ -82,6 +82,12 @@ class DashboardOverviewTest extends TestCase
     /** @return array<string, array<string, mixed>> */
     private function cards(User $user): array
     {
+        // پیش‌فرض همه‌ی کارت‌ها را نشان نمی‌دهد (۱۶/۵)؛ موضوعِ این آزمون‌ها خودِ کارت‌هاست، پس کاربر همه را روشن کرده
+        $widgets = $this->as($user)->getJson('/api/v1/dashboard/preferences')->assertOk()->json('widgets');
+        $this->as($user)->putJson('/api/v1/dashboard/preferences', [
+            'widgets' => array_map(fn (array $w): array => ['key' => $w['key'], 'visible' => true], $widgets),
+        ])->assertOk();
+
         return collect($this->as($user)->getJson('/api/v1/dashboard/overview')->assertOk()->json('cards'))->keyBy('key')->all();
     }
 
@@ -128,6 +134,21 @@ class DashboardOverviewTest extends TestCase
         $this->assertSame('مدیر اصلی', $cards['managers']['lines'][0]['value']);
     }
 
+    /** ۱۶/۵: کارتِ پنهان نه در پاسخ است و نه ساخته می‌شود؛ `/dashboard` ترتیبِ خودِ کاربر را می‌دهد */
+    public function test_a_hidden_card_is_neither_sent_nor_built(): void
+    {
+        $this->as($this->primary)->putJson('/api/v1/dashboard/preferences', [
+            'widgets' => [['key' => 'incidents', 'visible' => true], ['key' => 'services', 'visible' => false], ['key' => 'bills', 'visible' => true]],
+        ])->assertOk();
+        // اگر ساخته می‌شد، نبودِ جدولش کارتِ «بارگذاری نشد» می‌ساخت
+        Schema::drop('periodic_services');
+
+        $keys = array_column($this->as($this->primary)->getJson('/api/v1/dashboard/overview')->assertOk()->json('cards'), 'key');
+        $this->assertNotContains('services', $keys);
+        $this->assertContains('bills', $keys);
+        $this->assertSame(['incidents', 'bills'], array_slice($this->as($this->primary)->getJson('/api/v1/dashboard')->json('widgets'), 0, 2));
+    }
+
     public function test_a_commercial_complex_gets_its_expenses_and_incomes_cards_and_still_no_fund(): void
     {
         $this->complex->forceFill(['type' => ComplexType::Commercial])->save();
@@ -159,7 +180,6 @@ class DashboardOverviewTest extends TestCase
         // آمار و نمودارِ `/dashboard` هم همان مرز را دارند
         $dashboard = $this->as($sub)->getJson('/api/v1/dashboard')->assertOk();
         $this->assertNull($dashboard->json('income'));
-        $this->assertNull($dashboard->json('balance'));
         $this->assertNull($dashboard->json('trend'));
         $this->assertNull($dashboard->json('totalDebt'));
         $this->assertNull($dashboard->json('debtors'));
@@ -263,10 +283,10 @@ class DashboardOverviewTest extends TestCase
 
     public function test_an_incomplete_unit_gets_only_the_lock_and_the_percent(): void
     {
-        $this->unit->forceFill(['bedrooms_count' => null, 'bathrooms_count' => null])->save();
+        $this->unit->forceFill(['rooms_count' => null, 'bathrooms_count' => null])->save();
 
         $this->as($this->owner)->getJson('/api/v1/dashboard/overview')->assertOk()->assertExactJson(['locked' => true, 'cards' => []]);
-        $this->assertSame(50, $this->as($this->owner)->getJson('/api/v1/dashboard')->assertOk()->json('units.0.informationPercent'));
+        $this->assertSame(50, $this->as($this->owner)->getJson('/api/v1/dashboard')->assertOk()->json('informationPercent'));
     }
 
     /**

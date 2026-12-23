@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property ComplexType $type
+ * @property array<string, mixed>|null $details فیلدهای بی‌ستونِ `InformationForms::complex` (۱۶/۵)
  * @property int|null $units_purchased ظرفیتِ امروز (۱۶/۱؛ ت-۲) — فقط سرویسِ خرید و ویرایشِ تعدادِ واحد؛ null = پیش از این مرحله
  * @property array<string, mixed>|null $settings
  * @property array<string, mixed>|null $gateway_config
@@ -69,6 +70,7 @@ class Complex extends Model
         return [
             'type' => ComplexType::class,
             'units_purchased' => 'integer',
+            'details' => 'array',
             'messenger_enabled' => 'boolean',
             'good_payer_enabled' => 'boolean',
             'good_payer_config' => 'array',

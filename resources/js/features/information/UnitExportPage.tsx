@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate } from 'react-router-dom'
 import { DatabaseBackup, Download, Loader2 } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
-import { EmptyState, ErrorState } from '@/shared/ui/PageState'
+import { ErrorState } from '@/shared/ui/PageState'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
 import { api } from '@/shared/lib/api'
@@ -11,50 +10,6 @@ import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
-
-interface MyUnitsResponse {
-  units?: { id: number; label: string }[]
-}
-
-/**
- * «اطلاعات واحد» در منوی واحد (۱۴/۱۱؛ سندِ واحد ۶): تک‌واحدی مستقیم به فرمِ همان واحد می‌رود و چندواحدی انتخاب می‌کند.
- * فهرست از `/dashboard` است؛ همان واحدهای فعلیِ خودِ حساب، و مجوزِ فرم در سرور.
- */
-export function MyUnitPage() {
-  useDocumentTitle('اطلاعات واحد')
-  const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.dashboard.all(),
-    queryFn: ({ signal }) => api<MyUnitsResponse>('/dashboard', { signal }),
-  })
-
-  if (isLoading) return <CardListSkeleton items={1} />
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
-
-  const units = data?.units ?? []
-  if (units.length === 1) return <Navigate to={`/units/${units[0].id}/information`} replace />
-
-  return (
-    <Card title="اطلاعات واحد">
-      {units.length === 0 ? (
-        <EmptyState message="واحدی به شما اختصاص نیافته است." hint="با مدیر مجتمع تماس بگیرید." />
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {units.map((unit) => (
-            <li key={unit.id}>
-              <Link
-                to={`/units/${unit.id}/information`}
-                className="block rounded-xl px-3 py-2.5 text-sm font-semibold"
-                style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-primary)' }}
-              >
-                {unit.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  )
-}
 
 interface ExportRow {
   id: number

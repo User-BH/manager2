@@ -2397,3 +2397,85 @@ body:has(main form, [role='dialog'] form) [data-placement='dashboard'] {
     position: relative;
     z-index: 10;
 }
+
+/* ==================================================================
+   ۳) تمِ «تنظیمات داشبورد» (مرحلهٔ ۱۶ · فاز ۵؛ `DashboardThemes`)
+
+   هر رنگ فقط یک زاویه و یک غلظت است و ده سایه از همان روشنیِ ثابتِ رنگِ
+   ساکنا ساخته می‌شوند؛ پس متنِ سفید روی هر رنگی همان خواناییِ سبز را دارد
+   (`dashboardThemes.test.ts` نسبتِ تضاد را حساب می‌کند). سطحِ تودرتو (تقویم
+   درونِ داشبوردی با تمِ دیگر) متغیرها را از نو تعریف می‌کند، پس `sakena` هم
+   این‌جا هست.
+   ================================================================== */
+[data-accent] {
+    --accent-h: 170;
+    --accent-c: 0.09;
+}
+[data-accent='ocean'] {
+    --accent-h: 235;
+    --accent-c: 0.1;
+}
+[data-accent='indigo'] {
+    --accent-h: 275;
+    --accent-c: 0.14;
+}
+[data-accent='violet'] {
+    --accent-h: 300;
+    --accent-c: 0.14;
+}
+[data-accent='rose'] {
+    --accent-h: 350;
+    --accent-c: 0.15;
+}
+[data-accent='crimson'] {
+    --accent-h: 25;
+    --accent-c: 0.15;
+}
+[data-accent='amber'] {
+    --accent-h: 60;
+    --accent-c: 0.09;
+}
+[data-accent='slate'] {
+    --accent-h: 250;
+    --accent-c: 0.03;
+}
+[data-accent]:not([data-accent='sakena']),
+[data-accent]:not([data-accent='sakena']) [data-accent='sakena'] {
+    --color-brand-50: oklch(0.955 calc(var(--accent-c) * 0.25) var(--accent-h));
+    --color-brand-100: oklch(0.91 calc(var(--accent-c) * 0.45) var(--accent-h));
+    --color-brand-200: oklch(0.84 calc(var(--accent-c) * 0.7) var(--accent-h));
+    --color-brand-300: oklch(0.75 var(--accent-c) var(--accent-h));
+    --color-brand-400: oklch(0.62 var(--accent-c) var(--accent-h));
+    --color-brand-500: oklch(0.48 var(--accent-c) var(--accent-h));
+    --color-brand-600: oklch(0.42 calc(var(--accent-c) * 0.9) var(--accent-h));
+    --color-brand-700: oklch(0.385 calc(var(--accent-c) * 0.8) var(--accent-h));
+    --color-brand-800: oklch(0.33 calc(var(--accent-c) * 0.7) var(--accent-h));
+    --color-brand-900: oklch(0.26 calc(var(--accent-c) * 0.5) var(--accent-h));
+    --tone-brand-bg: var(--color-brand-50);
+    --tone-brand-fg: var(--color-brand-600);
+    --ring-focus: var(--color-brand-500);
+}
+.dark[data-accent]:not([data-accent='sakena']),
+.dark [data-accent]:not([data-accent='sakena']) {
+    --tone-brand-bg: var(--color-brand-800);
+    --tone-brand-fg: var(--color-brand-200);
+    --ring-focus: var(--color-brand-400);
+}
+/* پس‌زمینه‌ی هم‌رنگ: سایه‌ای کم‌رنگ از همان رنگ روی بوم و فرورفتگی؛ کارت‌ها ساده می‌مانند */
+[data-backdrop] {
+    --surface-canvas: #f6f7f6;
+}
+.dark[data-backdrop],
+.dark [data-backdrop] {
+    --surface-canvas: #0f1411;
+}
+[data-backdrop='tinted'] {
+    --surface-canvas: color-mix(in oklab, var(--color-brand-500) 9%, #f6f7f6);
+}
+.dark[data-backdrop='tinted'],
+.dark [data-backdrop='tinted'] {
+    --surface-canvas: color-mix(in oklab, var(--color-brand-500) 18%, #0f1411);
+}
+.dashboard-surface {
+    background-color: var(--surface-canvas);
+}
