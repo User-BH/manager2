@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pageErrors } from './accounts'
 
 /**
  * هسته‌ی چندمجتمعی در مرورگرِ واقعی — مرحلهٔ ۱۳ · فاز ۳ (ایرادات ۱۰، بندهای ۳۳ تا ۳۸ و ۴۳–۴۴؛ ایرادات ۱۱، بندهای ۵.۳
@@ -84,8 +85,7 @@ test('ورود ← انتخاب ← «ایجادِ حسابِ جدید» ← ب�
   test.setTimeout(90_000)
   const phone = CHOOSERS[testInfo.project.name]
   test.skip(phone === undefined, 'حسابِ انتخاب فقط برای سه موتورِ دسکتاپ ساخته شده است.')
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
+  const errors = pageErrors(page)
 
   // ── ورود: صفحه‌ی انتخاب، هر نشانی‌ای؛ هیچ مجتمعی خودکار برگزیده نشده ──
   await signIn(page, phone)

@@ -255,17 +255,30 @@ jobs:
         include:
           - engine: chromium
             projects: --project=chromium --project="موبایل" --project="لپ‌تاپ"
-            shard: 1/1
+            shard: 1/2
+          - engine: chromium
+            projects: --project=chromium --project="موبایل" --project="لپ‌تاپ"
+            shard: 2/2
           - engine: firefox
             projects: --project=firefox
-            shard: 1/1
-          # WebKit ِ رانر کندتر است (۱۷ دقیقه در برابرِ ۱۰٫۵) — دو بخش؛ هر فایلِ آزمون کامل در یک بخش می‌ماند
-          - engine: webkit
-            projects: --project=webkit --project="موبایلِ iOS" --project="تبلت"
             shard: 1/2
+          - engine: firefox
+            projects: --project=firefox
+            shard: 2/2
+          # WebKit ِ رانر کندتر و نوسانی است: نیمه‌ی اولش در `2c48bbd` ۲۱ و در `99f7e5a` بیش از ۲۸ دقیقه شد و به سقف خورد (۱۶/۱۳).
+          # هر فایلِ آزمون کامل در یک بخش می‌ماند
           - engine: webkit
             projects: --project=webkit --project="موبایلِ iOS" --project="تبلت"
-            shard: 2/2
+            shard: 1/4
+          - engine: webkit
+            projects: --project=webkit --project="موبایلِ iOS" --project="تبلت"
+            shard: 2/4
+          - engine: webkit
+            projects: --project=webkit --project="موبایلِ iOS" --project="تبلت"
+            shard: 3/4
+          - engine: webkit
+            projects: --project=webkit --project="موبایلِ iOS" --project="تبلت"
+            shard: 4/4
     # ⚠️ ایمیجِ ثابت (۲۰۲۶-۱۱-۰۱): `ubuntu-latest` به ۲۶.۰۴ رفت و WebKit ِ Playwright کتابخانه‌ی ICU ِ ۲۴.۰۴
     # (`libicudata.so.74`) را می‌خواهد؛ ارتقای ایمیج با ارتقای Playwright، نه بی‌صدا.
     runs-on: ubuntu-24.04

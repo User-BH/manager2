@@ -90,6 +90,28 @@ describe('خروج، کشِ دستگاه را پاک می‌کند', () => {
     expect(deleted).toContain('sakena-pages-v4')
   })
 
+  /** 🔴 با رفتنِ `user` صفحه همان لحظه ترک می‌شود؛ خبری که پشتِ پاک‌سازیِ کش بماند شاید هرگز نرود (CI ِ `99f7e5a`) */
+  it('خبرِ خروج به تب‌های دیگر منتظرِ پاک‌سازیِ کش نمی‌ماند', async () => {
+    const order: string[] = []
+    vi.stubGlobal('caches', { keys: () => new Promise(() => {}), delete: vi.fn() })
+    vi.doMock('@/shared/lib/api', () => ({
+      api: () => Promise.resolve({}),
+      ApiError: class extends Error {},
+    }))
+    vi.doMock('@/shared/lib/authChannel', () => ({
+      announceAuth: (message: { type: string }) => order.push(message.type),
+    }))
+
+    const { useAuthStore } = await import('@/shared/stores/authStore')
+    useAuthStore.subscribe((state) => {
+      if (state.user === null) order.push('left')
+    })
+    void useAuthStore.getState().logout()
+
+    await vi.waitFor(() => expect(order).toEqual(['logout', 'left']))
+    vi.doUnmock('@/shared/lib/authChannel')
+  })
+
   /**
    * ⚠️ و حتی اگر درخواستِ خروج شکست بخورد.
    *

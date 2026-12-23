@@ -31,6 +31,8 @@ export default defineConfig({
    * ثانیه هنوز چانک‌های صفحه می‌رسیدند. مهلتِ بیشتر فقط صبرِ هر سنجش است؛ چیزی که نیاید همچنان قرمز می‌شود.
    */
   expect: { timeout: process.env.CI ? 12_000 : 5_000 },
+  // سفرهای چندصفحه‌ای در WebKit ِ رانر از ۳۰ ثانیه‌ی پیش‌فرض می‌گذشتند (`calendar`، `initial-dashboard`)
+  timeout: process.env.CI ? 60_000 : 30_000,
   reporter: process.env.CI ? 'github' : [['list']],
 
   use: {

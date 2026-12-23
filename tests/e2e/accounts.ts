@@ -58,3 +58,15 @@ export async function pickDate(page: Page, label: string) {
     .click()
   await expect(page.getByLabel(label)).not.toHaveValue('')
 }
+
+/**
+ * خطاهای JavaScript ِ صفحه، بی یک هشدارِ دروغین: WebKit درخواستِ XHR ِ **لغوشده با ناوبری** را «… due to access control checks»
+ * می‌نویسد و Playwright آن را `pageerror` می‌شمارد. نشانیِ این آزمون‌ها با API یکی است، پس چنین خطایی هرگز CORS ِ واقعی نیست.
+ */
+export function pageErrors(page: Page): string[] {
+  const errors: string[] = []
+  page.on('pageerror', ({ message }) => {
+    if (!message.endsWith('due to access control checks.')) errors.push(message)
+  })
+  return errors
+}

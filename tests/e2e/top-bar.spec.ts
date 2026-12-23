@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
+import { pageErrors } from './accounts'
 
 /**
  * نوارِ بالا و پنلِ جست‌وجو در مرورگرِ واقعی — مرحلهٔ ۱۳ · فاز ۴ (ایرادات ۱۱، بندهای ۲.۴ تا ۲.۹ و ۲.۱۱؛ ایرادات ۱۰،
@@ -113,8 +114,7 @@ for (const role of ['unit', 'manager', 'platform'] as const) {
     ]
     test.skip(phone === undefined, 'حساب‌های نوار فقط برای سه موتورِ دسکتاپ ساخته شده است.')
     const page = await signedIn(browser, phone)
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
+    const errors = pageErrors(page)
     await page.goto('/dashboard')
     const bar = page.getByRole('banner')
     const t = tools(bar)

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { signedIn } from './accounts'
+import { signedIn, pageErrors } from './accounts'
 
 /**
  * پنلِ سوپر ادمین در مرورگرِ واقعی — ۱۴/۹ (سند ۵–۱۹، ۳۱–۳۳، ۳۸–۴۲).
@@ -30,8 +30,7 @@ async function signIn(page: Page) {
 
 test('نمای کلی، جزئیاتِ مجتمع و حساب، گزارش و رویدادها', async ({ page }) => {
   test.setTimeout(120_000)
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
+  const errors = pageErrors(page)
   await signIn(page)
 
   // ── نمای کلی: بیست کارت با تعریف؛ بازه درخواستِ تازه می‌زند ──
@@ -94,8 +93,7 @@ test('نمای کلی، جزئیاتِ مجتمع و حساب، گزارش و ر
 
 test('قیمتِ تازه به خریدار می‌رسد و خریدش در «خریدها» جمع می‌شود', async ({ page, browser }) => {
   test.slow()
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
+  const errors = pageErrors(page)
   await signIn(page)
 
   // ── «تنظیمات حساب»: قیمتِ هر واحدِ پیشرفته‌ی تجاری. تلاشِ دوباره عددِ دیگری می‌نویسد تا فرم واقعاً عوض شود ──

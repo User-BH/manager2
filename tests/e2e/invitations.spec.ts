@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pageErrors } from './accounts'
 
 /**
  * اعلانِ دعوت در مرورگرِ واقعی — مرحلهٔ ۱۳ · فاز ۵ (ایرادات ۱۱، بندهای ۳.۴ و ۵.۱۳؛ آزمونِ ۱۴ ِ بندِ ۳.۱۲).
@@ -71,8 +72,7 @@ test('نشانِ دعوت ← داشبوردِ اولیه ← جزئیات ← �
   test.setTimeout(90_000)
   const phone = INVITEES[testInfo.project.name]
   test.skip(phone === undefined, 'حسابِ دعوت‌شده فقط برای سه موتورِ دسکتاپ ساخته شده است.')
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
+  const errors = pageErrors(page)
 
   await signIn(page, phone)
   await page.goto('/dashboard')

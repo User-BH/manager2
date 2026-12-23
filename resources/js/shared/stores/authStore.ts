@@ -64,6 +64,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       await api('/logout', { method: 'POST' })
     } finally {
+      /*
+       * 🔴 پیش از هر چیزِ دیگر (۱۶/۱۳). با `user: null` ِ پایین، `ProtectedRoute` همان لحظه صفحه را ترک می‌کند؛ خبر که پس از
+       * پاک‌سازیِ کش فرستاده می‌شد، اگر پاک‌سازی از رفتنِ صفحه کندتر بود هرگز نمی‌رسید و تبِ دیگر قبض و پیامِ حسابِ خارج‌شده
+       * را همچنان نشان می‌داد (Chromium ِ CI، `security-journey`).
+       */
+      announceAuth({ type: 'logout' })
       set({ user: null })
 
       /*
@@ -84,9 +90,6 @@ export const useAuthStore = create<AuthState>((set) => ({
        * بستنِ فوری روی دستگاهِ مشترک) کار نمی‌کرد.
        */
       await clearApiCache()
-
-      // تب‌های دیگرِ همین مرورگر هم بیرون می‌روند (فاز ۱۰)
-      announceAuth({ type: 'logout' })
     }
   },
   expire: async (reason) => {
