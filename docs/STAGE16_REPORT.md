@@ -5,15 +5,15 @@
 
 ## ۱. سه سطحِ آمادگی
 
-| سطح                      | تصمیم         | دلیل                                                                               |
-| ------------------------ | ------------- | ---------------------------------------------------------------------------------- |
-| **CODE READY**           | بخشِ ۵        | کد و آزمون‌ها آماده‌اند؛ فاز ۸ به بعد تا سبزشدنِ CI «IMPLEMENTATION READY» می‌ماند |
-| **ENVIRONMENT VERIFIED** | اعلام نمی‌شود | درگاهِ واقعی، فرستنده‌ی ایمیل، سرورِ آزمایشی، Safari و گوشیِ واقعی سنجیده نشده‌اند |
-| **PRODUCTION READY**     | اعلام نمی‌شود | پیش‌شرطش ENVIRONMENT VERIFIED و تأییدِ صریحِ کارفرماست                             |
+| سطح                      | تصمیم         | دلیل                                                                                                              |
+| ------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **CODE READY**           | اعلام می‌شود  | کد و آزمون‌ها آماده‌اند و CI ِ `0d20194` در هر سیزده کار سبز است؛ موردهای OPEN ِ بخشِ ۲ منتظرِ سندِ کارفرما هستند |
+| **ENVIRONMENT VERIFIED** | اعلام نمی‌شود | درگاهِ واقعی، فرستنده‌ی ایمیل، سرورِ آزمایشی، Safari و گوشیِ واقعی سنجیده نشده‌اند                                |
+| **PRODUCTION READY**     | اعلام نمی‌شود | پیش‌شرطش ENVIRONMENT VERIFIED و تأییدِ صریحِ کارفرماست                                                            |
 
 ## ۲. قابلیت‌ها، وضعیت و شاهد
 
-«آماده» = `IMPLEMENTATION READY — ENVIRONMENT VERIFICATION REQUIRED`: کد و آزمونِ محلی هست و یک محیطِ بیرونی یا CI مانده است.
+«آماده» = `IMPLEMENTATION READY — ENVIRONMENT VERIFICATION REQUIRED`: کد و آزمون هست و یک سرویسِ بیرونی مانده است.
 
 | قابلیت                                            | وضعیت                           | شاهد                                                                                   | محدودیت                               |
 | ------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------- |
@@ -30,21 +30,21 @@
 | دعوت با QR، لینک، شماره و Excel؛ ظرفیت            | VERIFIED                        | `InvitationsAndResidentsTest`، `invitations.spec`، `public-join.spec`                  | —                                     |
 | ساکنین و دفترچه‌ی تلفن                            | VERIFIED                        | `InvitationsAndResidentsTest`، `CommunityContactsTest`، `invitationsAndResidents.test` | —                                     |
 | چند مدیرِ اصلی و مدیرِ فرعی با هفت مجوز           | VERIFIED                        | `PrimaryManagerTest`، `managers.spec`، `management-journey.spec`                       | —                                     |
-| صدور و تقسیمِ قبض، جریمه، ویرایش و حذف            | آماده                           | `BillIssueTest`، `bills.test`، `bills-journey.spec`                                    | —                                     |
-| بررسیِ پرداخت‌ها، پرداختِ یک‌جا، تاریخچه          | آماده                           | `BillPaymentTest`، `RefundLedgerTest`، `PaymentStateMachineTest`                       | درگاهِ واقعی سنجیده نشده              |
-| گزارش با نمودار، PDF و Excel                      | آماده                           | `BillPaymentTest`، `LedgerTest`، `commercial-finance-journey.spec`                     | —                                     |
-| اجاره‌بها، دستی و خودکار (تجاری)                  | آماده                           | `RentTest`، `ledgerRent.test`                                                          | —                                     |
-| هزینه‌ها و درآمدهای مدیر و، جدا، واحد (تجاری)     | آماده                           | `LedgerTest`                                                                           | —                                     |
-| آیین‌نامه، سرویس‌های دوره‌ای، نگهبانی             | آماده                           | `RulesBoardTest`، `ComplexOperationsTest`، `operations-journey.spec`                   | —                                     |
-| اطلاعیه، خسارات و حوادث، شکایات                   | آماده                           | `CommunityCasesTest`، `ComplexCommunicationsTest`، `community-journey.spec`            | —                                     |
-| رزروِ مشاعات                                      | آماده                           | `AmenityBookingTest`، `AmenityConcurrencyTest`                                         | —                                     |
+| صدور و تقسیمِ قبض، جریمه، ویرایش و حذف            | VERIFIED                        | `BillIssueTest`، `bills.test`، `bills-journey.spec`                                    | —                                     |
+| بررسیِ پرداخت‌ها، پرداختِ یک‌جا، تاریخچه          | VERIFIED                        | `BillPaymentTest`، `RefundLedgerTest`، `PaymentStateMachineTest`                       | درگاهِ واقعی سنجیده نشده              |
+| گزارش با نمودار، PDF و Excel                      | VERIFIED                        | `BillPaymentTest`، `LedgerTest`، `commercial-finance-journey.spec`                     | —                                     |
+| اجاره‌بها، دستی و خودکار (تجاری)                  | VERIFIED                        | `RentTest`، `ledgerRent.test`                                                          | —                                     |
+| هزینه‌ها و درآمدهای مدیر و، جدا، واحد (تجاری)     | VERIFIED                        | `LedgerTest`                                                                           | —                                     |
+| آیین‌نامه، سرویس‌های دوره‌ای، نگهبانی             | VERIFIED                        | `RulesBoardTest`، `ComplexOperationsTest`، `operations-journey.spec`                   | —                                     |
+| اطلاعیه، خسارات و حوادث، شکایات                   | VERIFIED                        | `CommunityCasesTest`، `ComplexCommunicationsTest`، `community-journey.spec`            | —                                     |
+| رزروِ مشاعات                                      | VERIFIED                        | `AmenityBookingTest`، `AmenityConcurrencyTest`                                         | —                                     |
 | پیام‌رسان و نظرسنجی                               | VERIFIED                        | `MessengerAudienceTest`، `PollRulesTest`، `messenger-journey.spec`                     | —                                     |
-| قراردادها با پوشه (تجاری)                         | آماده                           | `ContractsTest`، `contractsPages.test`، `contracts-journey.spec`                       | —                                     |
-| فضاهای تبلیغاتی (تجاری)                           | آماده                           | `AdSpacesTest`                                                                         | —                                     |
-| سوپر ادمین: تنظیماتِ حساب، خریدها، نمای کلی       | آماده                           | `PricingAndPurchasesTest`، `systemBilling.test`، `platform-panel.spec`                 | —                                     |
+| قراردادها با پوشه (تجاری)                         | VERIFIED                        | `ContractsTest`، `contractsPages.test`، `contracts-journey.spec`                       | —                                     |
+| فضاهای تبلیغاتی (تجاری)                           | VERIFIED                        | `AdSpacesTest`                                                                         | —                                     |
+| سوپر ادمین: تنظیماتِ حساب، خریدها، نمای کلی       | VERIFIED                        | `PricingAndPurchasesTest`، `systemBilling.test`، `platform-panel.spec`                 | —                                     |
 | پیامکِ یادآوریِ مدیر                              | آماده                           | `SmsCampaignTest`                                                                      | ارسالِ واقعی به سرویس‌دهنده بند است   |
-| ریسپانسیو در شش اندازه، راست‌به‌چپ                | آماده                           | `dashboard-sizes.spec`، `responsive.spec`                                              | شبیه‌سازی است، نه گوشیِ واقعی         |
-| PWA                                               | آماده                           | `PwaTest`، `CachePolicyTest`، `serviceWorkerPolicy.test`، `offline.spec`               | نصب روی گوشیِ واقعی سنجیده نشده       |
+| ریسپانسیو در شش اندازه، راست‌به‌چپ                | VERIFIED                        | `dashboard-sizes.spec`، `responsive.spec`                                              | شبیه‌سازی است، نه گوشیِ واقعی         |
+| PWA                                               | VERIFIED                        | `PwaTest`، `CachePolicyTest`، `serviceWorkerPolicy.test`، `offline.spec`               | نصب روی گوشیِ واقعی سنجیده نشده       |
 | «اطلاعات بانکی» ِ مجتمع                           | OPEN                            | آیتمِ منو با «به‌زودی»                                                                 | سند: «بعداً می‌گویم» (ع-۵)            |
 | پیامک در داشبوردِ واحد                            | OPEN                            | آیتمِ منو با «به‌زودی»                                                                 | جزئیاتی در اسناد نیست (ع-۱۱)          |
 | جزئیاتِ تازه‌ی «حساب‌های تسهیم»                   | OPEN                            | صفحه‌ی پیشین دست نخورد                                                                 | سند: «بعداً می‌گویم» (ع-۶)            |
@@ -141,13 +141,13 @@ git diff --name-status 090d595..HEAD
 
 ## ۵. آزمون‌ها و نتیجه‌ی واقعی
 
-| اجرا                                      | نتیجه                                                                                                                               |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| PHPUnit، کامل، محلی                       | ۳۳۸۵ آزمون، بی شکست                                                                                                                 |
-| PHPStan، Pint، ESLint، TypeScript         | بی خطا                                                                                                                              |
-| Vitest، کامل                              | ۱۱۲۹ آزمون، بی شکست                                                                                                                 |
-| سرتاسریِ Chromium، محلی، پنج بخشِ هم‌زمان | ۱۳۳ گذشته، ۶ ردشده‌ی عمدی، ۱ شکست: `community-journey.spec` زیرِ بارِ پنج سرورِ هم‌زمان از ۵ ثانیه گذشت و تنها، دو بارِ پیاپی، گذشت |
-| CI ِ گیت‌هاب                              | برای این commit هنوز نیامده؛ فازهای ۸ تا ۱۳ تا اجرای سبز «آماده» می‌مانند                                                           |
+| اجرا                                      | نتیجه                                                                                                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PHPUnit، کامل، محلی                       | ۳۳۸۵ آزمون، بی شکست                                                                                                                                       |
+| PHPStan، Pint، ESLint، TypeScript         | بی خطا                                                                                                                                                    |
+| Vitest، کامل                              | ۱۱۲۹ آزمون، بی شکست                                                                                                                                       |
+| سرتاسریِ Chromium، محلی، پنج بخشِ هم‌زمان | ۱۳۳ گذشته، ۶ ردشده‌ی عمدی، ۱ شکست: `community-journey.spec` زیرِ بارِ پنج سرورِ هم‌زمان از ۵ ثانیه گذشت و تنها، دو بارِ پیاپی، گذشت                       |
+| CI ِ گیت‌هاب، `0d20194` (run 51419112080) | هر سیزده کار سبز: بک‌اند، فرانت، MySQL، امنیت، بیلد و هشت بخشِ سرتاسری در Chromium، Firefox و WebKit — ۴۵۹ گذشته، ۳۶ ردشده‌ی عمدی، بی شکست و بی ناپایداری |
 
 ### شکست‌های این فاز و علتشان
 
