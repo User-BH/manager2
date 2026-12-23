@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\ManagerPermission;
+use App\Enums\NotificationChannelKey;
+use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\Complex;
@@ -23,6 +25,7 @@ use App\Services\Operations\ServiceSchedule;
 use App\Services\ReportService;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
+use App\Support\NotificationPreferences;
 use App\Support\PrivateFiles;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,6 +34,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -60,7 +64,9 @@ class ComplexOperationsTest extends TestCase
         parent::setUp();
         Storage::fake(PrivateFiles::name());
 
-        $this->complex = Complex::factory()->create();
+        // تجاری: پیوندِ هزینه فقط آن‌جاست (۱۶/۹)؛ بقیه در مسکونی (`residential`) همین است
+        $this->complex = Complex::factory()->create(['type' => 'commercial']);
+        TestPlans::subscribe($this->complex, PlanTier::Advanced);
         $this->primary = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000701', 'name' => 'مدیر اصلی']);
         $invited = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09120000702', 'name' => 'مدیر فرعی']);
         app(MembershipLedger::class)->start($invited, $this->complex, UserRole::Owner, ComplexMembership::SOURCE_INVITATION);
@@ -99,14 +105,14 @@ class ComplexOperationsTest extends TestCase
         $this->assertSame([], $schedule->datesBetween($monthly, $monday, $monday->addDays(35)));
 
         $this->service(['repeat' => 'weekly', 'weekdays' => [0, 1, 2, 3, 4, 5, 6]]);
-        $rows = DB::table('periodic_services')->count() + DB::table('service_notices')->count();
+        $rows = DB::table('periodic_services')->count() + DB::table('operation_notices')->count();
         $from = ServiceSchedule::today()->toDateString();
         $to = ServiceSchedule::today()->addDays(6)->toDateString();
         for ($i = 0; $i < 3; $i++) {
             $events = $this->actingAs($this->owner)->getJson("/api/v1/community-calendar?from={$from}&to={$to}")->assertOk();
         }
         $this->assertCount(7, $events->json('data'));
-        $this->assertSame($rows, DB::table('periodic_services')->count() + DB::table('service_notices')->count());
+        $this->assertSame($rows, DB::table('periodic_services')->count() + DB::table('operation_notices')->count());
     }
 
     public function test_only_operations_managers_write_and_residents_never_see_internal_fields(): void
@@ -190,17 +196,88 @@ class ComplexOperationsTest extends TestCase
         $this->as($this->owner)->postJson("/api/v1/services/{$foreign->id}/rate", ['score' => 3])->assertNotFound();
     }
 
-    public function test_the_daily_notice_goes_once_and_only_for_a_service_due_today(): void
+    /** هشدارِ خودکار (۱۶/۱۰): امروز به همه، سه روز پیش و نگهبانیِ امروز به مدیران؛ هر کدام یک بار، فقط با پلنِ پیشرفته */
+    public function test_the_automatic_alerts_go_once_and_to_the_right_people(): void
     {
         $this->service(['title' => 'امروز', 'repeat' => 'weekly', 'weekdays' => [0, 1, 2, 3, 4, 5, 6]]);
+        $this->service(['title' => 'سه روز دیگر', 'start_date' => ServiceSchedule::today()->addDays(3)->toDateString()]);
         $this->service(['title' => 'فردا', 'start_date' => ServiceSchedule::today()->addDay()->toDateString()]);
+        $removed = $this->service(['title' => 'حذف‌شده']);
+        $this->as($this->primary)->deleteJson("/api/v1/services/{$removed->id}")->assertOk();
+        $guard = $this->guardRow();
+        $shift = new GuardShift;
+        $shift->forceFill(['complex_id' => $this->complex->id, 'complex_guard_id' => $guard->id, 'starts_at' => ServiceSchedule::stored(ServiceSchedule::today()->setTime(8, 0)), 'ends_at' => ServiceSchedule::stored(ServiceSchedule::today()->setTime(16, 0)), 'status' => 'scheduled'])->save();
         Notification::fake();
 
-        Artisan::call('services:notify-today');
-        Artisan::call('services:notify-today');
+        DB::table('subscriptions')->update(['plan_id' => TestPlans::plan(PlanTier::Professional)->id]);
+        Artisan::call('operations:alerts');
+        Notification::assertNothingSent();
+
+        DB::table('subscriptions')->update(['plan_id' => TestPlans::plan(PlanTier::Advanced)->id]);
+        Artisan::call('operations:alerts');
+        Artisan::call('operations:alerts');
 
         Notification::assertSentToTimes($this->owner, OperationNotification::class, 1);
-        $this->assertSame(1, DB::table('service_notices')->count());
+        Notification::assertSentToTimes($this->primary, OperationNotification::class, 3);
+        $this->assertSame(['guard_today', 'service_today', 'service_upcoming'], DB::table('operation_notices')->orderBy('kind')->pluck('kind')->all());
+    }
+
+    /** کانالِ خاموشِ «تنظیماتِ اعلان» واقعاً خاموش است */
+    public function test_a_member_who_muted_the_channel_gets_nothing(): void
+    {
+        $this->service(['title' => 'امروز', 'repeat' => 'weekly', 'weekdays' => [0, 1, 2, 3, 4, 5, 6]]);
+        app(NotificationPreferences::class)->set($this->owner, NotificationChannelKey::Operations, false);
+        Notification::fake();
+        Artisan::call('operations:alerts');
+
+        Notification::assertNotSentTo($this->owner, OperationNotification::class);
+        Notification::assertSentTo($this->neighbor, OperationNotification::class);
+    }
+
+    public function test_a_removed_service_leaves_every_view_and_its_history_stays(): void
+    {
+        $service = $this->service(['category' => 'other', 'category_other' => 'لایروبیِ فاضلاب', 'contact_name' => 'پیمانکار', 'contact_phone' => '02155559999']);
+        $this->as($this->primary)->postJson('/api/v1/services', $this->serviceBody(['category' => 'other']))->assertStatus(422)->assertJsonValidationErrors('category_other');
+        $this->assertSame('لایروبیِ فاضلاب', $this->as($this->owner)->getJson('/api/v1/services')->json('data.0.categoryLabel'));
+        $this->as($this->owner)->postJson("/api/v1/services/{$service->id}/rate", ['score' => 4])->assertOk();
+        $this->assertSame(80, $this->as($this->owner)->getJson('/api/v1/services')->json('data.0.ratingPercent'));
+
+        $this->as($this->owner)->deleteJson("/api/v1/services/{$service->id}")->assertForbidden();
+        $this->as($this->primary)->deleteJson("/api/v1/services/{$service->id}")->assertOk();
+
+        foreach ([$this->primary, $this->owner] as $user) {
+            $this->assertSame([], $this->as($user)->getJson('/api/v1/services')->json('data'));
+        }
+        $this->as($this->primary)->getJson("/api/v1/services/{$service->id}/details")->assertNotFound();
+        $this->assertNotContains('02155559999', array_column($this->as($this->owner)->getJson('/api/v1/phone-book')->json('items'), 'phone'));
+        $today = ServiceSchedule::today()->toDateString();
+        $this->assertSame([], $this->as($this->owner)->getJson("/api/v1/community-calendar?from={$today}&to={$today}")->json('data'));
+        $this->assertSame([1, 1], [PeriodicService::count(), ServiceRating::count()]);
+    }
+
+    public function test_a_guard_is_rated_monthly_shown_with_a_photo_and_removed_with_the_shifts_ahead(): void
+    {
+        $id = $this->as($this->primary)->post('/api/v1/guards', ['name' => 'رضا', 'photo' => UploadedFile::fake()->image('g.jpg', 20, 20)], ['Accept' => 'application/json'])->assertCreated()->json('id');
+        $this->as($this->primary)->post('/api/v1/guards', ['name' => 'بد', 'photo' => UploadedFile::fake()->create('g.svg', 1, 'image/svg+xml')], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->as($this->primary)->postJson("/api/v1/guards/{$id}/rate", ['score' => 5])->assertForbidden();
+        $this->as($this->owner)->postJson("/api/v1/guards/{$id}/rate", ['score' => 2])->assertOk();
+        $this->as($this->owner)->postJson("/api/v1/guards/{$id}/rate", ['score' => 5])->assertOk();
+        $this->as($this->neighbor)->postJson("/api/v1/guards/{$id}/rate", ['score' => 4, 'comment' => 'مؤدب'])->assertOk();
+
+        $row = $this->as($this->owner)->getJson('/api/v1/guards')->json('guards.0');
+        $this->assertSame([90, 2, 5], [$row['ratingPercent'], $row['ratingCount'], $row['myScore']]);
+        $this->as($this->owner)->get($row['photoUrl'])->assertOk();
+        $this->as($this->owner)->getJson("/api/v1/guards/{$id}/details")->assertForbidden();
+        $this->assertContains('مؤدب', array_column($this->as($this->primary)->getJson("/api/v1/guards/{$id}/details")->json('ratings'), 'comment'));
+
+        $day = ServiceSchedule::today()->addDay()->toDateString();
+        $this->as($this->primary)->postJson("/api/v1/guards/{$id}/shifts", ['from' => $day, 'to' => $day, 'start_time' => '08:00', 'end_time' => '16:00'])->assertCreated();
+        $this->as($this->owner)->deleteJson("/api/v1/guards/{$id}")->assertForbidden();
+        $this->as($this->primary)->deleteJson("/api/v1/guards/{$id}")->assertOk();
+        $this->assertSame([], $this->as($this->primary)->getJson('/api/v1/guards')->json('guards'));
+        $this->assertSame('cancelled', GuardShift::sole()->status);
+        $this->as($this->owner)->postJson("/api/v1/guards/{$id}/rate", ['score' => 1])->assertNotFound();
+        $this->assertSame(1, ComplexGuard::count());
     }
 
     /* ── نگهبان و شیفت ─────────────────────────────────────────────────── */

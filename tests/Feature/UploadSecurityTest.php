@@ -9,9 +9,12 @@ use App\Models\Complex;
 use App\Models\Payment;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Backup\BackupManifest;
 use App\Support\Uploads;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -288,6 +291,47 @@ class UploadSecurityTest extends TestCase
         $this->artisan('uploads:prune-orphans --delete')->assertSuccessful();
 
         Storage::disk('local')->assertExists('receipts/1/keep.jpg');
+    }
+
+    /**
+     * 🔴 فهرستِ «شناخته‌ها» تا ۱۶/۱۰ دستی بود و سندِ قبض، تصویرِ پروفایل، پیوستِ حادثه و اطلاعیه را یتیم می‌دید. حالا هر ستونِ
+     * `BackupManifest::PATH_COLUMNS` سنجیده می‌شود — ستونِ تازه خودبه‌خود همین‌جا می‌آید.
+     */
+    public function test_the_prune_command_knows_every_path_column(): void
+    {
+        DB::statement('PRAGMA ignore_check_constraints = ON');
+        // درونِ تراکنشِ آزمون خاموش‌کردنِ کلیدِ خارجی اثر ندارد؛ به‌تعویق‌انداختنش دارد (و تراکنش هرگز commit نمی‌شود)
+        DB::statement('PRAGMA defer_foreign_keys = ON');
+        $kept = [];
+        foreach (array_keys(BackupManifest::PATH_COLUMNS) as $i => $column) {
+            [$table, $name] = explode('.', $column);
+            $path = "operations/known-{$i}.jpg";
+            $row = [];
+            foreach (Schema::getColumns($table) as $c) {
+                if (! $c['nullable'] && $c['default'] === null && ! $c['auto_increment']) {
+                    $row[$c['name']] = match (true) {
+                        in_array($c['type_name'], ['integer', 'tinyint', 'numeric', 'float'], true) => 1,
+                        in_array($c['type_name'], ['date', 'datetime'], true) => '2031-01-01 00:00:00',
+                        default => $table.$i.$c['name'],
+                    };
+                }
+            }
+            if (DB::table($table)->where('id', 1)->exists() && in_array($table, ['users', 'complexes', 'units'], true)) {
+                DB::table($table)->where('id', 1)->update([$name => $path]);
+            } else {
+                DB::table($table)->insert([...$row, $name => $path]);
+            }
+            Storage::disk('local')->put($path, 'x');
+            $this->ageFile($path);
+            $kept[] = $path;
+        }
+
+        $this->artisan('uploads:prune-orphans --delete')->assertSuccessful();
+
+        $this->assertGreaterThan(12, count($kept));
+        foreach ($kept as $path) {
+            Storage::disk('local')->assertExists($path);
+        }
     }
 
     public function test_the_prune_command_spares_very_recent_files(): void

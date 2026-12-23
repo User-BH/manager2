@@ -34,7 +34,7 @@ export function PhoneLink({ phone }: { phone: string }) {
     <a
       href={`tel:${phone}`}
       dir="ltr"
-      className="flex items-center gap-1 text-small font-bold tabular-nums"
+      className="flex w-fit items-center gap-1 text-small font-bold tabular-nums"
       style={{ color: 'var(--color-brand-600)' }}
     >
       <Phone size={12} />

@@ -50,6 +50,7 @@ const billing = () => import('@/features/billing/pages')
 const ledger = () => import('@/features/billing/ledger/pages')
 const managers = () => import('@/features/managers/pages')
 const operations = () => import('@/features/operations/pages')
+const announcements = () => import('@/features/messaging/announcements/AnnouncementsPage')
 // چهار فرمِ اطلاعات، خروجیِ واحد و «تنظیمات داشبورد» یک چانک‌اند (۱۶/۵)
 const information = () => import('@/features/information/pages')
 
@@ -59,13 +60,10 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/dashboard',
     page: DashboardHome,
   },
-  {
-    path: '/announcements',
-    page: page(
-      () => import('@/features/messaging/announcements/AnnouncementsPage'),
-      'AnnouncementsPage',
-    ),
-  },
+  // ۱۶/۱۰: هر بخش دو کارت دارد — دیدن (`list`) و «ایجاد…» (`manage`)
+  { path: '/announcements', page: page(operations, 'AnnouncementsHome') },
+  { path: '/announcements/list', page: page(announcements, 'AnnouncementsPage') },
+  { path: '/announcements/manage', page: page(announcements, 'ManageAnnouncementsPage') },
   {
     path: '/messenger',
     page: page(() => import('@/features/messaging/messenger/MessengerPage'), 'MessengerPage'),
@@ -73,11 +71,6 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   {
     path: '/messenger/:id',
     page: page(() => import('@/features/messaging/messenger/MessengerPage'), 'MessengerPage'),
-  },
-  // ساکن ثبت می‌کند، مسئول پیگیری و مدیر واگذار — یک صفحه با دامنه‌ی دیدِ متفاوت
-  {
-    path: '/requests',
-    page: page(() => import('@/features/requests/ServiceRequestsPage'), 'ServiceRequestsPage'),
   },
   // تاریخچه و تنظیماتِ اعلان برای همه‌ی نقش‌ها (R27)
   {
@@ -94,11 +87,30 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   { path: '/my-reports/incomes', page: page(ledger, 'MyIncomesReportPage') },
   { path: '/my-expenses', page: page(ledger, 'MyExpensesPage') },
   { path: '/my-incomes', page: page(ledger, 'MyIncomesPage') },
-  // ۱۴/۶: عملیاتِ مجتمع برای هر عضو
-  { path: '/services', page: page(operations, 'ServicesPage') },
-  { path: '/guards', page: page(operations, 'GuardsPage') },
-  { path: '/incidents', page: page(operations, 'IncidentsPage') },
+  // ۱۴/۶ و ۱۶/۱۰: امورِ عمومی برای هر عضو؛ «ایجاد…» خودش مجوز را می‌سنجد و سرور دوباره
+  { path: '/services', page: page(operations, 'ServicesHome') },
+  { path: '/services/list', page: page(operations, 'ServicesPage') },
+  { path: '/services/manage', page: page(operations, 'ServicesManagePage') },
+  { path: '/guards', page: page(operations, 'GuardsHome') },
+  { path: '/guards/list', page: page(operations, 'GuardsPage') },
+  { path: '/guards/manage', page: page(operations, 'GuardsManagePage') },
+  { path: '/incidents', page: page(operations, 'IncidentsHome') },
+  { path: '/incidents/list', page: page(operations, 'IncidentsPage') },
+  { path: '/incidents/manage', page: page(operations, 'IncidentsManagePage') },
   { path: '/incidents/:id', page: page(operations, 'IncidentDetailPage') },
+  { path: '/complaints', page: page(operations, 'ComplaintsHome') },
+  { path: '/complaints/list', page: page(operations, 'ComplaintsPage') },
+  { path: '/complaints/manage', page: page(operations, 'ComplaintsManagePage') },
+  { path: '/complaints/:id', page: page(operations, 'ComplaintDetailPage') },
+  { path: '/amenities', page: page(operations, 'AmenitiesHome') },
+  { path: '/amenities/list', page: page(operations, 'AmenitiesPage') },
+  { path: '/amenities/mine', page: page(operations, 'MyBookingsPage') },
+  { path: '/amenities/manage', page: page(operations, 'AmenitiesManagePage') },
+  { path: '/amenities/manage/new', page: page(operations, 'AmenityFormPage') },
+  { path: '/amenities/manage/:id', page: page(operations, 'AmenityBookingsPage') },
+  { path: '/amenities/manage/:id/edit', page: page(operations, 'AmenityFormPage') },
+  { path: '/amenities/:id', page: page(operations, 'AmenityBookingPage') },
+  { path: '/rules', page: page(operations, 'RulesPage') },
   // ۱۴/۷: اسنادِ مجتمع برای هر عضو
   { path: '/contracts', page: page(documents, 'ContractsPage') },
   { path: '/contracts/:id', page: page(documents, 'ContractDetailPage') },
@@ -157,6 +169,9 @@ export const SHARED_ROUTES: DashboardRoute[] = [
 const AccountPage = page(() => import('@/features/account/AccountPage'), 'AccountPage')
 
 export const MANAGER_ROUTES: DashboardRoute[] = [
+  // آیین‌نامه (۱۶/۱۰): تابلو در `/rules` برای همه است؛ نوشتنش فقط با مدیرِ اصلی
+  { path: '/rules/board', page: page(operations, 'RulesBoardPage') },
+  { path: '/rules/manage', page: page(operations, 'RulesManagePage') },
   /*
    * «تنظیماتِ حساب» (۱۳/۶؛ ایرادات ۱۰، بندِ ۲): فقط داشبوردِ مدیر — نه واحد (پیش از این در مسیرهای مشترک بود). سوپر
    * ادمین «تنظیماتِ حساب» اش مدیریتِ پلن‌هاست (`/system/plans`) و سرور خرید را از او هم رد می‌کند. `/new-complex`

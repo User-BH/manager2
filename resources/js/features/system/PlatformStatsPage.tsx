@@ -22,7 +22,7 @@ import { formatMoney, formatNumber } from '@/shared/lib/format'
 
 interface Stats {
   complexes: { total: number; active: number; suspended: number; units: number }
-  people: { total: number; active: number; engaged: number; openRequests: number }
+  people: { total: number; active: number; engaged: number; openCases: number }
   money: {
     periodLabel: string
     paymentsCount: number
@@ -178,8 +178,8 @@ export function PlatformStatsPage() {
             />
             <Row
               icon={Building2}
-              label="درخواست‌های باز ساکنین"
-              value={formatNumber(data.people.openRequests)}
+              label="خسارت‌ها و شکایت‌های باز"
+              value={formatNumber(data.people.openCases)}
             />
           </ul>
 

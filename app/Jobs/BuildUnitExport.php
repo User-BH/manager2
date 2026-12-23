@@ -25,7 +25,7 @@ class BuildUnitExport extends BaseJob
 
     public int $tries = 1;
 
-    private const CSV = ['bills', 'payments', 'wallet_history', 'announcements', 'incidents', 'contracts', 'meeting_minutes'];
+    private const CSV = ['bills', 'payments', 'wallet_history', 'announcements', 'incidents', 'complaints', 'amenity_bookings', 'contracts', 'meeting_minutes'];
 
     public function __construct(public readonly int $exportId) {}
 

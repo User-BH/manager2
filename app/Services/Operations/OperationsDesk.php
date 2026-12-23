@@ -3,13 +3,14 @@
 namespace App\Services\Operations;
 
 use App\Enums\ManagerPermission;
+use App\Enums\NotificationChannelKey;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
 use App\Models\Expense;
 use App\Models\GuardShift;
-use App\Models\Incident;
+use App\Models\NotificationSetting;
 use App\Models\OperationEvent;
 use App\Models\User;
 use App\Notifications\OperationNotification;
@@ -17,7 +18,6 @@ use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
 use App\Support\Jalali;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 /**
- * قاعده‌های مشترکِ عملیاتِ مجتمع (۱۴/۶): مجوزِ بیننده، تاریخچه، گیرندگان و اعلان، برنامه‌ریزیِ شیفت و دیدنِ حادثه.
+ * قاعده‌های مشترکِ عملیاتِ مجتمع (۱۴/۶): مجوزِ بیننده، تاریخچه، گیرندگان و اعلان، و برنامه‌ریزیِ شیفت.
  */
 final class OperationsDesk
 {
@@ -74,11 +74,19 @@ final class OperationsDesk
             ->values();
     }
 
-    /** اعلان پس از ثبت؛ شکستش کار را برنمی‌گرداند */
+    /**
+     * اعلان پس از ثبت؛ شکستش کار را برنمی‌گرداند. کسی که این کانال را در «تنظیماتِ اعلان» خاموش کرده نمی‌گیردش — یک کوئری
+     * برای همه‌ی گیرنده‌ها.
+     *
+     * @param  iterable<User>  $users
+     */
     public function notify(iterable $users, OperationNotification $notification): void
     {
         try {
-            Notification::send($users, $notification);
+            $users = collect($users);
+            $muted = NotificationSetting::query()->whereIn('user_id', $users->pluck('id'))
+                ->where('channel_key', NotificationChannelKey::Operations->value)->where('enabled', false)->pluck('user_id')->all();
+            Notification::send($users->reject(fn (User $u) => in_array($u->id, $muted, true)), $notification);
         } catch (Throwable $e) {
             report($e);
         }
@@ -164,26 +172,18 @@ final class OperationsDesk
         }, attempts: 3);
     }
 
-    /**
-     * 🔴 مرزِ دیدنِ حادثه (مدیر ۲۰.۲، واحد ۷۴) — در خودِ کوئری: فهرست، جزئیات و پیوست همه از همین می‌خوانند. ثبت‌کننده همیشه
-     * گزارشِ خودش را می‌بیند؛ بقیه طبقِ سیاستِ همان حادثه.
-     *
-     * @return Builder<Incident>
-     */
-    public function visible(Complex $complex, User $user): Builder
+    /** @return int شمارِ شیفت‌های پیشِ رویی که لغو شد */
+    public function removeGuard(Complex $complex, ComplexGuard $guard, User $actor): int
     {
-        $query = Incident::query()->where('incidents.complex_id', $complex->id);
+        return DB::transaction(function () use ($complex, $guard, $actor): int {
+            $row = ComplexGuard::query()->lockForUpdate()->findOrFail($guard->id);
+            $row->forceFill(['removed_at' => now(), 'is_active' => false, 'deactivated_at' => $row->deactivated_at ?? now()])->save();
+            $cancelled = GuardShift::query()->where('complex_guard_id', $row->id)->where('status', GuardShift::SCHEDULED)->where('starts_at', '>', now())
+                ->update(['status' => GuardShift::CANCELLED, 'cancel_reason' => 'حذفِ نگهبان', 'cancelled_at' => now(), 'live_key' => null, 'updated_at' => now()]);
+            $this->log($complex, 'guard', $row->id, $actor, 'حذفِ نگهبان');
 
-        if ($this->canManage($complex, $user, ManagerPermission::Incidents)) {
-            return $query;
-        }
-
-        $units = DB::table('unit_user')->where('user_id', $user->id)->where('complex_id', $complex->id)->where('is_current', true)->pluck('unit_id');
-
-        return $query->where(fn (Builder $q) => $q
-            ->where('reporter_id', $user->id)
-            ->orWhere('visibility', Incident::ALL)
-            ->orWhere(fn (Builder $w) => $w->where('visibility', Incident::UNITS)->whereHas('visibleUnits', fn (Builder $u) => $u->whereIn('units.id', $units))));
+            return $cancelled;
+        }, attempts: 3);
     }
 
     /** هزینه‌ی انتخابی باید ثبت‌شده، تأییدشده و مالِ همین مجتمع باشد (`Expense` دامنه دارد) — هیچ هزینه‌ای این‌جا ساخته نمی‌شود */

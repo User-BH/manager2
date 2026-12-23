@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * نگهبانِ مجتمع (۱۴/۶؛ سندِ مدیر ۱۹، سندِ واحد ۶۷). غیرفعال می‌شود، نه حذف. نگهبان حسابِ کاربری نیست.
+ * نگهبانِ مجتمع (۱۴/۶؛ سندِ مدیر ۱۹، سندِ واحد ۶۷). غیرفعال می‌شود یا از فهرست می‌رود (`removed_at`، ۱۶/۱۰)؛ ردیف می‌ماند. نگهبان حسابِ کاربری نیست.
  *
  * @property int $id
  * @property int $complex_id
@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $note
  * @property bool $is_active
  * @property Carbon|null $deactivated_at
+ * @property string|null $photo_path
+ * @property Carbon|null $removed_at
  */
 class ComplexGuard extends Model
 {
@@ -30,7 +32,19 @@ class ComplexGuard extends Model
 
     protected function casts(): array
     {
-        return ['show_phone' => 'boolean', 'is_active' => 'boolean', 'deactivated_at' => 'datetime'];
+        return ['show_phone' => 'boolean', 'is_active' => 'boolean', 'deactivated_at' => 'datetime', 'removed_at' => 'datetime'];
+    }
+
+    /** ردیفِ حذف‌شده از مسیر هم «نیست» */
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        return parent::resolveRouteBindingQuery($query, $value, $field)->whereNull('removed_at');
+    }
+
+    /** @return HasMany<GuardRating, $this> */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(GuardRating::class);
     }
 
     /** @return HasMany<GuardShift, $this> */

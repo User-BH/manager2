@@ -13,6 +13,16 @@ enum ServiceCategory: string
     case Electricity = 'electricity';
     case Water = 'water';
     case Garden = 'garden';
+    case Heating = 'heating';
+    case Pest = 'pest';
+    case Pool = 'pool';
+    case Door = 'door';
+    case Camera = 'camera';
+    case Generator = 'generator';
+    case Facade = 'facade';
+    case Waste = 'waste';
+    case Internet = 'internet';
+    case Insurance = 'insurance';
     case Other = 'other';
 
     public function label(): string
@@ -26,6 +36,16 @@ enum ServiceCategory: string
             self::Electricity => 'برق',
             self::Water => 'آب',
             self::Garden => 'فضای سبز',
+            self::Heating => 'سرمایش و گرمایش',
+            self::Pest => 'سم‌پاشی',
+            self::Pool => 'استخر و سونا',
+            self::Door => 'درِ برقی و پارکینگ',
+            self::Camera => 'دوربین و امنیت',
+            self::Generator => 'ژنراتور',
+            self::Facade => 'نما و شیشه‌شویی',
+            self::Waste => 'زباله',
+            self::Internet => 'اینترنت و آنتن',
+            self::Insurance => 'بیمه و بازرسی',
             self::Other => 'سایر',
         };
     }

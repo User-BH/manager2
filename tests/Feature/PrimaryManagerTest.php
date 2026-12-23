@@ -157,16 +157,16 @@ class PrimaryManagerTest extends TestCase
     public function test_a_sub_manager_reaches_only_what_was_granted_and_revocation_is_immediate(): void
     {
         $context = $this->complex->id.':owner';
-        $this->as($this->owner)->getJson('/api/v1/announcements/units')->assertForbidden()->assertJsonPath('permission', 'announcements');
+        $this->as($this->owner)->getJson('/api/v1/audience')->assertForbidden()->assertJsonPath('permission', 'announcements');
 
         $this->grant([ManagerPermission::Announcements->value]);
-        $this->as($this->owner)->getJson('/api/v1/announcements/units')->assertOk()->assertHeader('X-Sakena-Context', $context.':announcements');
+        $this->as($this->owner)->getJson('/api/v1/audience')->assertOk()->assertHeader('X-Sakena-Context', $context.':announcements');
         $this->as($this->owner)->getJson('/api/v1/me')->assertJsonPath('user.dashboard', 'unit')->assertJsonPath('user.managerPermissions', ['announcements']);
         // مجوزِ یک کار، کارِ دیگر را باز نمی‌کند
         $this->as($this->owner)->postJson('/api/v1/guards', [])->assertForbidden()->assertJsonPath('permission', 'guards');
 
         $this->grant([]);
-        $this->as($this->owner)->getJson('/api/v1/announcements/units')->assertForbidden()->assertHeader('X-Sakena-Context', $context);
+        $this->as($this->owner)->getJson('/api/v1/audience')->assertForbidden()->assertHeader('X-Sakena-Context', $context);
         $this->assertSame([], $this->as($this->owner)->getJson('/api/v1/me')->json('user.managerPermissions'));
 
         $this->assertSame(2, AuditLog::where('action', 'manager.permissions_changed')->count());

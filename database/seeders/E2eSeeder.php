@@ -113,6 +113,11 @@ class E2eSeeder extends Seeder
 
     public const FINANCE_TENANTS = ['09120000184', '09120000185', '09120000186'];
 
+    /** امورِ عمومی (۱۶/۱۰): آیین‌نامه، شکایت و رزروِ مشاع — برای هر موتور یک مجتمع با مدیر و مستأجر */
+    public const COMMUNITY_MANAGERS = ['09120000191', '09120000192', '09120000193'];
+
+    public const COMMUNITY_TENANTS = ['09120000194', '09120000195', '09120000196'];
+
     /**
      * QR ِ ورودِ عمومی (مرحلهٔ ۱۰ · فاز ۵) — برای هر موتور یک مجتمعِ جدا با مدیرِ خودش، و یک حسابِ اولیه که
      * با QR درخواست می‌دهد. مجتمعِ جدا چون «QR ِ تازه» ِ یک موتور QR ِ موتورِ دیگر را باطل می‌کرد.
@@ -312,10 +317,14 @@ class E2eSeeder extends Seeder
         }
     }
 
-    /** مجتمع‌های سفرِ «قبوض و پرداخت» (۱۶/۸): دو واحد، یکی با مستأجر، درگاهِ آزمایشی */
+    /** مجتمع‌های سفرهای «قبوض و پرداخت» (۱۶/۸)، «مالی» (۱۶/۹) و «امور عمومی» (۱۶/۱۰): دو واحد، یکی با مستأجر، درگاهِ آزمایشی */
     private function billingComplexes(): void
     {
-        foreach ([[ComplexType::Residential, 'billing', 'قبوض', self::BILLING_MANAGERS, self::BILLING_TENANTS], [ComplexType::Commercial, 'finance', 'مالی', self::FINANCE_MANAGERS, self::FINANCE_TENANTS]] as [$type, $slug, $name, $managers, $tenants]) {
+        foreach ([
+            [ComplexType::Residential, 'billing', 'قبوض', self::BILLING_MANAGERS, self::BILLING_TENANTS],
+            [ComplexType::Commercial, 'finance', 'مالی', self::FINANCE_MANAGERS, self::FINANCE_TENANTS],
+            [ComplexType::Residential, 'community', 'امور عمومی', self::COMMUNITY_MANAGERS, self::COMMUNITY_TENANTS],
+        ] as [$type, $slug, $name, $managers, $tenants]) {
             foreach ($managers as $i => $phone) {
                 $complex = Complex::firstOrCreate(['slug' => "e2e-{$slug}-".($i + 1)], [
                     'name' => "مجتمع {$name} سرتاسری ".($i + 1), 'type' => $type,

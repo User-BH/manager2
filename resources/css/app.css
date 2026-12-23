@@ -2494,3 +2494,94 @@ body:has(main form, [role='dialog'] form) [data-placement='dashboard'] {
 .dashboard-surface {
     background-color: var(--surface-canvas);
 }
+
+/*
+ * منظره‌های رسم‌شده‌ی مشاعات و بیلبوردِ آیین‌نامه (۱۶/۱۰). رنگِ هویت‌اند، نه وضعیت؛ پس در هر دو تم یکی می‌مانند و متنِ رویشان سفید است.
+ */
+.scene {
+  background: linear-gradient(150deg, var(--scene-from), var(--scene-to));
+}
+.scene-pool {
+  --scene-from: #1b8fc4;
+  --scene-to: #0a4a78;
+}
+.scene-sauna {
+  --scene-from: #c4713a;
+  --scene-to: #6d3214;
+}
+.scene-gym {
+  --scene-from: #5a4fc0;
+  --scene-to: #2a2468;
+}
+.scene-hall {
+  --scene-from: #b03f7a;
+  --scene-to: #5a1a3e;
+}
+.scene-roof {
+  --scene-from: #d97a35;
+  --scene-to: #7c2f4a;
+}
+.scene-bbq {
+  --scene-from: #b8472a;
+  --scene-to: #541c12;
+}
+.scene-meeting {
+  --scene-from: #2f6f9f;
+  --scene-to: #163650;
+}
+.scene-playground {
+  --scene-from: #c98a12;
+  --scene-to: #7a4a06;
+}
+.scene-sports {
+  --scene-from: #2f8f4e;
+  --scene-to: #124427;
+}
+.scene-parking {
+  --scene-from: #55677a;
+  --scene-to: #263240;
+}
+.scene-cinema {
+  --scene-from: #7a2f8f;
+  --scene-to: #341440;
+}
+.scene-library {
+  --scene-from: #8a5a2f;
+  --scene-to: #432a12;
+}
+.scene-guest {
+  --scene-from: #3f7f8a;
+  --scene-to: #183c43;
+}
+.scene-laundry {
+  --scene-from: #3a8fa8;
+  --scene-to: #174757;
+}
+.scene-garden {
+  --scene-from: #3f8f3f;
+  --scene-to: #17451c;
+}
+.scene-other {
+  --scene-from: #0f6e56;
+  --scene-to: #052b24;
+}
+.scene-board-1 {
+  --scene-from: #0f6e56;
+  --scene-to: #052b24;
+}
+.scene-board-2 {
+  --scene-from: #1f4f8b;
+  --scene-to: #0c2340;
+}
+.scene-board-3 {
+  --scene-from: #7a4a10;
+  --scene-to: #3b2206;
+}
+.scene-board-4 {
+  --scene-from: #5b3a86;
+  --scene-to: #28163f;
+}
+.scene-board-5 {
+  --scene-from: #8b2f3f;
+  --scene-to: #3f121b;
+}

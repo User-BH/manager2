@@ -66,9 +66,9 @@ test('قبض: صدور، رسید، تأیید، ویرایش و حذف در ه�
 
   // ── مدیر: کارتِ قبض ← پرداخت‌نشده ← همان شخص ← تأیید ──
   await manager.goto('/payments')
+  // همان نام در فهرستِ رسیدهای منتظر هم هست و گاهی زودتر از کارت‌ها می‌رسد؛ کارت با نشانیِ خودش پیدا می‌شود
   await manager
-    .getByRole('link', { name: /لایروبی چاه/ })
-    .last()
+    .locator('a[href^="/payments/"]:not([href*="/bills/"])', { hasText: 'لایروبی چاه' })
     .click()
   await manager.getByRole('link', { name: /پرداخت‌نشده/ }).click()
   const unpaid = manager.getByRole('table', { name: 'پرداخت‌نشده' })

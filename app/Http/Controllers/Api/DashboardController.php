@@ -9,7 +9,6 @@ use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\Message;
 use App\Models\MessagePoll;
-use App\Models\ServiceRequest;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\ManagerAuthority;
@@ -50,7 +49,6 @@ class DashboardController extends Controller
         $shared = [
             'widgets' => $this->widgets($user),
             'openPolls' => $this->openPolls(),
-            'openRequests' => $this->openRequestCount(),
         ];
 
         if ($user->isAdmin()) {
@@ -224,24 +222,6 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (MessagePoll $poll) => $service->results($poll, $user))
             ->all();
-    }
-
-    /**
-     * شمارِ درخواست‌های بازِ قابلِ دیدِ کاربر (R25).
-     *
-     * برای مدیر یعنی «چند کار روی زمین مانده» و برای ساکن یعنی «چند
-     * درخواستِ من هنوز نتیجه نگرفته». همان `visibleTo` هر دو را می‌سازد،
-     * پس عددِ داشبورد هرگز چیزی را نمی‌شمارد که کاربر در فهرست نمی‌بیند.
-     */
-    private function openRequestCount(): int
-    {
-        $user = Auth::user();
-
-        if (! $this->currentComplex()) {
-            return 0;
-        }
-
-        return ServiceRequest::query()->visibleTo($user)->open()->count();
     }
 
     /** @param array{labels: string[], income: float[], expense: float[]} $trend */

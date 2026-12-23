@@ -58,7 +58,7 @@ test('اطلاعیه‌ی واحدی، پیامکِ الگویی و اطلاعی
   const manager = await signedIn(browser, MANAGER)
 
   // ── مدیر: اطلاعیه برای واحد ۷۱، با انقضا و پیوست ──
-  await manager.goto('/announcements')
+  await manager.goto('/announcements/manage')
   await manager
     .getByRole('button', { name: /اطلاعیه/ })
     .first()
@@ -79,12 +79,12 @@ test('اطلاعیه‌ی واحدی، پیامکِ الگویی و اطلاعی
 
   // ── مستأجرِ واحد می‌بیند؛ همسایه نه ──
   const tenant = await signedIn(browser, TENANT)
-  await tenant.goto('/announcements')
+  await tenant.goto('/announcements/list')
   await expect(tenant.getByText(notice)).toBeVisible()
   // اطلاعیه‌ی موتورِ قبلی هم همین پیوست را دارد
   await expect(tenant.getByRole('link', { name: /notice\.pdf/ }).first()).toBeVisible()
   const neighbor = await signedIn(browser, NEIGHBOR)
-  await neighbor.goto('/announcements')
+  await neighbor.goto('/announcements/list')
   await expect(neighbor.getByRole('heading', { name: 'اطلاعیه‌ها' })).toBeVisible()
   await expect(neighbor.getByText(notice)).toHaveCount(0)
 

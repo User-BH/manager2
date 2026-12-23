@@ -3,12 +3,13 @@
 namespace App\Services\System;
 
 use App\Enums\ComplexType;
+use App\Enums\IncidentStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\ErrorEvent;
+use App\Models\Incident;
 use App\Models\Payment;
-use App\Models\ServiceRequest;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
@@ -105,9 +106,9 @@ class PlatformStats
             'engaged' => $this->realUsers(User::withoutGlobalScopes())
                 ->where(fn ($q) => $q
                     ->whereHas('payments', fn ($p) => $p->where('created_at', '>=', $since))
-                    ->orWhereHas('serviceRequests', fn ($r) => $r->where('created_at', '>=', $since)))
+                    ->orWhereHas('reportedCases', fn ($r) => $r->where('created_at', '>=', $since)))
                 ->count(),
-            'openRequests' => $this->real(ServiceRequest::withoutGlobalScopes())->open()->count(),
+            'openCases' => $this->real(Incident::withoutGlobalScopes())->where('status', '!=', IncidentStatus::Resolved)->count(),
         ];
     }
 

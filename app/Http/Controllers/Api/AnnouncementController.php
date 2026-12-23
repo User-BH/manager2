@@ -9,16 +9,15 @@ use App\Http\Requests\AnnouncementAttachmentRequest;
 use App\Http\Requests\StoreAnnouncementRequest;
 use App\Http\Resources\AnnouncementResource;
 use App\Models\Announcement;
-use App\Models\Unit;
+use App\Models\Complex;
 use App\Services\Account\ManagerAuthority;
+use App\Services\Operations\Audience;
 use App\Support\Audit;
 use App\Support\Notifications;
 use App\Support\Uploads;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class AnnouncementController extends Controller
@@ -31,14 +30,10 @@ class AnnouncementController extends Controller
         $manage = app(ManagerAuthority::class)->allows($user, ManagerPermission::Announcements);
         $announcements = Announcement::query()
             ->when(! $manage, fn ($q) => $q->visibleTo($user))
+            ->with(['visibleUnits:units.id,unit_number', 'people:users.id,name'])
             ->orderByDesc('is_pinned')
             ->orderByDesc('published_at')
             ->paginate(15);
-
-        // واحدهای مخاطب فقط برای مدیر و فقط اگر چنین اطلاعیه‌ای در همین صفحه هست
-        if ($manage) {
-            collect($announcements->items())->filter(fn (Announcement $a) => $a->audience === AnnouncementAudience::Units)->pipe(fn ($rows) => $rows->isEmpty() ? null : (new EloquentCollection($rows->all()))->load('visibleUnits:units.id'));
-        }
 
         // کدام‌یک از همین صفحه را کاربر خوانده است (یک کوئری، نه N کوئری)
         $readIds = Notifications::readIds($user, collect($announcements->items())->pluck('id'));
@@ -65,9 +60,9 @@ class AnnouncementController extends Controller
 
         // قواعد در StoreAnnouncementRequest است؛ اینجا فقط داده‌ی معتبر می‌آید
         $data = $request->validated();
-        $units = $this->audienceUnits($data, $complex->id);
+        [$units, $people] = $this->audience($data, $complex);
 
-        $announcement = DB::transaction(function () use ($data, $request, $units): Announcement {
+        $announcement = DB::transaction(function () use ($data, $request, $units, $people): Announcement {
             $row = Announcement::create([
                 'title' => $data['title'],
                 'body' => $data['body'],
@@ -79,6 +74,7 @@ class AnnouncementController extends Controller
                 'expires_on' => $data['expires_on'] ?? null,
             ]);
             $row->visibleUnits()->sync($units);
+            $row->people()->sync($people);
 
             return $row;
         });
@@ -96,10 +92,10 @@ class AnnouncementController extends Controller
         $this->authorize('update', $announcement);
 
         $data = $request->validated();
-        $units = $this->audienceUnits($data, $announcement->complex_id);
+        [$units, $people] = $this->audience($data, $this->requireComplex());
         $before = $announcement->only(['title', 'body']);
 
-        DB::transaction(function () use ($announcement, $data, $request, $units): void {
+        DB::transaction(function () use ($announcement, $data, $request, $units, $people): void {
             $announcement->update([
                 'title' => $data['title'],
                 'body' => $data['body'],
@@ -109,6 +105,7 @@ class AnnouncementController extends Controller
                 'expires_on' => $data['expires_on'] ?? null,
             ]);
             $announcement->visibleUnits()->sync($units);
+            $announcement->people()->sync($people);
         });
 
         // اصلاحِ متن برای خواننده نشان داده می‌شود (واحد ۹۸)؛ سنجاق‌کردن اصلاح نیست
@@ -128,15 +125,6 @@ class AnnouncementController extends Controller
         $announcement->delete();
 
         return response()->json(['message' => 'اطلاعیه حذف شد.']);
-    }
-
-    /** واحدهای قابلِ انتخاب برای فرمِ مدیر؛ جدا از فهرست تا هر بار خوانده نشود */
-    public function units(): JsonResponse
-    {
-        $complex = $this->requireComplex();
-
-        return response()->json(['units' => Unit::query()->where('complex_id', $complex->id)->orderByRaw('length(unit_number), unit_number')->limit(500)->get(['id', 'unit_number'])
-            ->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number])->values()]);
     }
 
     public function attach(AnnouncementAttachmentRequest $request, Announcement $announcement): JsonResponse
@@ -160,22 +148,18 @@ class AnnouncementController extends Controller
     }
 
     /**
-     * واحدهای مخاطب: فقط از همین مجتمع.
+     * مخاطبِ مشخص فقط از همین مجتمع (`Audience`).
      *
      * @param  array<string, mixed>  $data
-     * @return list<int>
+     * @return array{0: list<int>, 1: list<int>} واحدها و افراد
      */
-    private function audienceUnits(array $data, int $complexId): array
+    private function audience(array $data, Complex $complex): array
     {
-        if ($data['audience'] !== AnnouncementAudience::Units->value) {
-            return [];
-        }
-        $units = Unit::query()->where('complex_id', $complexId)->whereIn('id', $data['unit_ids'] ?? [])->pluck('id')->all();
-        if ($units === []) {
-            throw ValidationException::withMessages(['unit_ids' => 'دستِ کم یک واحد انتخاب کنید.']);
-        }
-
-        return array_values($units);
+        return match ($data['audience']) {
+            AnnouncementAudience::Units->value => [Audience::units($complex, $data['unit_ids'] ?? []), []],
+            AnnouncementAudience::People->value => [[], Audience::people($complex, $data['user_ids'] ?? [])],
+            default => [[], []],
+        };
     }
 
     /** اطلاعیه‌ی تازه‌ساخته‌شده برای خودِ نویسنده خوانده حساب می‌شود. */

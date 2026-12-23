@@ -26,7 +26,7 @@ return [
         Tools\DebtTool::class,
         Tools\NotificationsTool::class,
         Tools\MembershipRequestsTool::class,
-        Tools\ServiceRequestsTool::class,
+        Tools\CasesTool::class,
         Tools\MessengerTool::class,
         Tools\AnnouncementsTool::class,
         Tools\CalendarTool::class,

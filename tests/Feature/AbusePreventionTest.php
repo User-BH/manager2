@@ -103,8 +103,11 @@ class AbusePreventionTest extends TestCase
     {
         $expected = [
             'api.messenger.store' => 'throttle:messenger-send',
-            'api.service-requests.store' => 'throttle:service-requests',
-            'api.service-requests.comment' => 'throttle:service-requests',
+            'api.incidents.store' => 'throttle:service-requests',
+            'api.complaints.store' => 'throttle:service-requests',
+            'api.complaints.messages.store' => 'throttle:case-messages',
+            'api.amenities.bookings.store' => 'throttle:bookings',
+            'api.guards.rate' => 'throttle:service-requests',
             'api.profile.password' => 'throttle:password-change',
             'api.system.sms.test' => 'throttle:sms-test',
             'payments.online' => 'throttle:payment-start',

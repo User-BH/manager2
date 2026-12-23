@@ -97,6 +97,8 @@ test('QR ِ عمومی: اسکن ← درخواست ← هنوز عضو نیست
   browser,
 }, testInfo) => {
   test.skip(!(testInfo.project.name in MANAGERS), 'فقط سه موتورِ دسکتاپ؛ هر کدام مجتمعِ خودش')
+  // سه ورود و دو زمینه؛ زیرِ بار از ۳۰ ثانیه می‌گذرد
+  test.slow()
   const complexName = `مجتمع QR سرتاسری ${INDEX[testInfo.project.name]}`
 
   // ── مدیر از «دعوت» QR می‌سازد ──

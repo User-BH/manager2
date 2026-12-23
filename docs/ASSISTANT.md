@@ -64,7 +64,7 @@
 | `finance.wallet`      | د — کیفِ پول                                     | واحد، مدیر        | `WalletService::balance`                              |
 | `notifications`       | ز — اعلان‌ها                                     | واحد، مدیر، سکو   | `Notifications::inContext`                            |
 | `requests.membership` | ح — درخواستِ عضویت و دعوت                        | واحد، مدیر        | `complex_invitations`                                 |
-| `requests.service`    | ح — درخواست‌های خدمات                            | واحد، مدیر        | `ServiceRequest::visibleTo`                           |
+| `cases`               | ح — خسارات، حوادث و شکایات (۱۶/۱۰)               | واحد، مدیر        | `CaseDesk::visible`                                   |
 | `messenger`           | و — وضعیتِ گفت‌وگوها (بی متنِ پیام)              | واحد، مدیر        | `Message::visibleTo`                                  |
 | `announcements`       | ط — اطلاعیه‌ها                                   | واحد، مدیر        | `Announcement::visibleTo`                             |
 | `calendar`            | هـ/ط — تاریخ و یادآورها (۱۳/۷)                   | واحد، مدیر، سکو   | `Reminder::occurrencesBetween`                        |

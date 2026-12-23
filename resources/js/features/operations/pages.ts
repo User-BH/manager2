@@ -1,5 +1,24 @@
-// یک چانک برای صفحه‌های عملیات: جدولِ مسیرها در پوسته است و بودجه‌ی نشست تنگ
-export { ServicesPage } from './ServicesPage'
-export { GuardsPage } from './GuardsPage'
-export { IncidentsPage } from './IncidentsPage'
-export { IncidentDetailPage } from './IncidentDetailPage'
+// یک چانک برای صفحه‌های امورِ عمومی: جدولِ مسیرها در پوسته است و بودجه‌ی نشست تنگ
+export {
+  AmenitiesHome,
+  AnnouncementsHome,
+  ComplaintsHome,
+  GuardsHome,
+  IncidentsHome,
+  ServicesHome,
+} from './SectionHomes'
+export { ServicesManagePage, ServicesPage } from './ServicesPage'
+export { GuardsManagePage, GuardsPage } from './GuardsPage'
+export {
+  ComplaintsManagePage,
+  ComplaintsPage,
+  IncidentsManagePage,
+  IncidentsPage,
+} from './cases/CasesPage'
+export { ComplaintDetailPage, IncidentDetailPage } from './cases/CaseDetailPage'
+export { RulesBoardPage, RulesPage } from './rules/RulesBoardPage'
+export { RulesManagePage } from './rules/RulesManagePage'
+export { AmenitiesManagePage, AmenitiesPage, MyBookingsPage } from './amenities/AmenitiesPages'
+export { AmenityBookingPage } from './amenities/AmenityBookingPage'
+export { AmenityBookingsPage } from './amenities/AmenityBookingsPage'
+export { AmenityFormPage } from './amenities/AmenityFormPage'

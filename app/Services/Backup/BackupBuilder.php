@@ -2,13 +2,16 @@
 
 namespace App\Services\Backup;
 
+use App\Models\Amenity;
 use App\Models\Backup;
 use App\Models\BillBatch;
 use App\Models\Complex;
+use App\Models\ComplexFile;
 use App\Models\ComplexGuard;
 use App\Models\Contract;
 use App\Models\DocumentAttachment;
 use App\Models\Expense;
+use App\Models\GuardRating;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\Income;
@@ -18,6 +21,8 @@ use App\Models\OperationReport;
 use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\RentSchedule;
+use App\Models\RuleEntry;
+use App\Models\ServiceRating;
 use App\Models\UnitRent;
 use App\Support\PrivateFiles;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +130,13 @@ class BackupBuilder
             'periodic_services' => PeriodicService::query()->where('complex_id', $complex->id)->get()->toArray(),
             'complex_guards' => ComplexGuard::query()->where('complex_id', $complex->id)->get()->toArray(),
             'guard_shifts' => GuardShift::query()->where('complex_id', $complex->id)->get()->toArray(),
-            'incidents' => Incident::query()->where('complex_id', $complex->id)->with(['attachments', 'visibleUnits:units.id'])->get()->toArray(),
+            'incidents' => Incident::query()->where('complex_id', $complex->id)->with(['attachments', 'messages', 'visibleUnits:units.id', 'people:users.id'])->get()->toArray(),
+            'service_ratings' => ServiceRating::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'guard_ratings' => GuardRating::query()->where('complex_id', $complex->id)->get()->toArray(),
+            // آیین‌نامه و مشاعات (۱۶/۱۰)
+            'rule_entries' => RuleEntry::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'amenities' => Amenity::query()->where('complex_id', $complex->id)->with('bookings')->get()->toArray(),
+            'complex_files' => ComplexFile::query()->where('complex_id', $complex->id)->get()->toArray(),
             'operation_reports' => OperationReport::query()->where('complex_id', $complex->id)->get()->toArray(),
             // ⚠️ قراردادِ خصوصیِ مالک و مستأجر (واحد ۸۶) در پشتیبانِ مدیر نمی‌رود: نه ردیف، نه طرف‌ها، نه پیوست و نه تاریخچه
             'operation_events' => OperationEvent::query()->where('complex_id', $complex->id)
@@ -141,7 +152,7 @@ class BackupBuilder
             'bill_batches' => BillBatch::query()->where('complex_id', $complex->id)->with('files')->get()->toArray(),
             'bills' => $complex->bills()->get()->toArray(),
             'payments' => $complex->payments()->get()->toArray(),
-            'announcements' => $complex->announcements()->get()->toArray(),
+            'announcements' => $complex->announcements()->with(['visibleUnits:units.id', 'people:users.id'])->get()->toArray(),
         ];
     }
 }

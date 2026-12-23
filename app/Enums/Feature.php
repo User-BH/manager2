@@ -133,9 +133,7 @@ enum Feature: string
     /** قابلیتی که صفحه‌اش هنوز ساخته نشده در کارتِ پلن «به‌زودی» می‌آید؛ هر فاز که بسازدش این‌جا `true` می‌شود */
     public function built(): bool
     {
-        return ! in_array($this, [
-            self::Rules, self::Complaints, self::AdSpaces, self::Amenities, self::AutomaticAlerts,
-        ], true);
+        return $this !== self::AdSpaces;
     }
 
     /** @return list<self> قابلیت‌هایی که این نوع در همین سطح (نه سطح‌های پایین‌تر) می‌گیرد */

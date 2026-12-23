@@ -163,10 +163,10 @@ class User extends Authenticatable
         return $this->hasMany(Payment::class);
     }
 
-    /** @return HasMany<ServiceRequest, $this> */
-    public function serviceRequests(): HasMany
+    /** @return HasMany<Incident, $this> خسارت و شکایت‌هایی که ثبت کرده */
+    public function reportedCases(): HasMany
     {
-        return $this->hasMany(ServiceRequest::class);
+        return $this->hasMany(Incident::class, 'reporter_id');
     }
 
     /**

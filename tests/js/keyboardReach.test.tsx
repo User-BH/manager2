@@ -210,14 +210,14 @@ describe('کارتِ اطلاعیه با کیبورد', () => {
       return Promise.resolve({ unreadCount: 0, items: [] })
     })
 
-    const { AnnouncementsPage } =
+    const { ManageAnnouncementsPage } =
       await import('@/features/messaging/announcements/AnnouncementsPage')
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
     render(
       <QueryClientProvider client={client}>
         <MemoryRouter>
-          <AnnouncementsPage />
+          <ManageAnnouncementsPage />
         </MemoryRouter>
       </QueryClientProvider>,
     )

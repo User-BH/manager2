@@ -52,8 +52,8 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   const manager = await signedIn(browser, MANAGER)
 
   // ── مدیر: سرویس ──
-  await manager.goto('/services')
-  await manager.getByRole('button', { name: 'سرویسِ تازه' }).click()
+  await manager.goto('/services/manage')
+  await manager.getByRole('button', { name: 'ایجاد', exact: true }).click()
   const serviceForm = manager.getByRole('dialog')
   await serviceForm.getByLabel('عنوان').fill(service)
   await serviceForm.getByLabel('نوع', { exact: true }).selectOption('elevator')
@@ -63,8 +63,8 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await expect(manager.getByText(service)).toBeVisible()
 
   // ── مدیر: نگهبان و شیفت ──
-  await manager.goto('/guards')
-  await manager.getByRole('button', { name: 'نگهبانِ تازه' }).click()
+  await manager.goto('/guards/manage')
+  await manager.getByRole('button', { name: 'ایجاد', exact: true }).click()
   const guardForm = manager.getByRole('dialog')
   await guardForm.getByLabel('نام', { exact: true }).fill(guard)
   await guardForm.getByRole('button', { name: 'ذخیره' }).click()
@@ -84,29 +84,25 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
 
   // ── ساکن: می‌بیند، امتیاز می‌دهد؛ دکمه‌ی مدیریتی ندارد ──
   const tenant = await signedIn(browser, TENANT)
-  await tenant.goto('/services')
+  await tenant.goto('/services/list')
   await expect(tenant.getByText(service)).toBeVisible()
-  await expect(tenant.getByRole('button', { name: 'سرویسِ تازه' })).toHaveCount(0)
-  await tenant.getByRole('button', { name: `امتیاز 5 به ${service}` }).click()
+  await expect(tenant.getByRole('button', { name: 'ایجاد', exact: true })).toHaveCount(0)
+  await tenant.getByRole('button', { name: `امتیاز ۵ به ${service}` }).click()
   await tenant.getByRole('button', { name: 'ثبتِ امتیاز' }).click()
   await expect(tenant.getByText('امتیاز شما ثبت شد.')).toBeVisible()
 
-  // ── مدیر: جزئیاتِ سرویس؛ امتیاز، تاریخچه و پیوند به هزینه‌ی ثبت‌شده ──
-  await manager.goto('/services')
+  // ── مدیر: جزئیاتِ سرویس؛ امتیاز و تاریخچه ──
+  await manager.goto('/services/manage')
   await manager.getByRole('button', { name: `جزئیات ${service}` }).click()
   const details = manager.getByRole('dialog')
   await expect(details.getByRole('list', { name: 'امتیازها' }).getByRole('listitem')).toHaveCount(1)
   await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('ثبتِ سرویس')
-  await details.getByLabel('هزینه‌ی ثبت‌شده').selectOption({ index: 1 })
-  await details.getByRole('button', { name: 'پیوند به این سرویس' }).click()
-  await expect(
-    details.getByRole('list', { name: 'هزینه‌های پیوندشده' }).getByRole('listitem'),
-  ).toHaveCount(1)
-  await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('پیوند به هزینه')
+  // دفترِ هزینه فقط در مجتمعِ تجاری است (ت-۱)؛ پیوندش در `commercial-finance-journey`
+  await expect(details.getByLabel('هزینه‌ی ثبت‌شده')).toHaveCount(0)
 
-  await tenant.goto('/guards')
+  await tenant.goto('/guards/list')
   await expect(tenant.getByText(guard).first()).toBeVisible()
-  await expect(tenant.getByRole('button', { name: 'نگهبانِ تازه' })).toHaveCount(0)
+  await expect(tenant.getByRole('button', { name: 'ایجاد', exact: true })).toHaveCount(0)
 
   // ── تقویم: برنامه‌ی امروزِ مجتمع ──
   await tenant.goto('/calendar')
@@ -115,8 +111,8 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await expect(plan.getByText(`نگهبانی: ${guard}`)).toBeVisible()
 
   // ── ساکن حادثه ثبت می‌کند، مدیر رسیدگی ──
-  await tenant.goto('/incidents')
-  await tenant.getByRole('button', { name: 'ثبتِ حادثه' }).click()
+  await tenant.goto('/incidents/list')
+  await tenant.getByRole('button', { name: 'ثبتِ خسارت یا حادثه' }).click()
   const incidentForm = tenant.getByRole('dialog')
   await incidentForm.getByLabel('عنوان').fill(incident)
   await incidentForm.getByLabel('دسته').selectOption('water')
@@ -124,16 +120,16 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await incidentForm.getByRole('button', { name: 'ثبت', exact: true }).click()
   await expect(incidentForm).toBeHidden()
 
-  await manager.goto('/incidents')
+  await manager.goto('/incidents/list')
   await manager.getByRole('link', { name: new RegExp(incident) }).click()
   await expect(manager).toHaveURL(/\/incidents\/\d+$/)
   // فهرست هم انتخابگرِ «وضعیت» دارد و تا بار شدنِ صفحه‌ی جزئیات همان روی صفحه است
   await expect(manager.getByRole('heading', { name: incident })).toBeVisible()
   await manager.getByLabel('وضعیت').selectOption('resolved')
   await manager.getByRole('button', { name: 'ثبت', exact: true }).click()
-  await expect(manager.getByText('حادثه به‌روز شد.')).toBeVisible()
+  await expect(manager.getByText('تغییر ثبت شد.')).toBeVisible()
 
-  await tenant.goto('/incidents')
+  await tenant.goto('/incidents/list')
   await expect(tenant.getByRole('link', { name: new RegExp(incident) })).toContainText('حل‌شده')
 
   // داشبوردِ باز تا پایانِ اجرا درخواست می‌زند و به سرورِ تک‌نخی‌ِ آزمون و سفرهای بعدی فشار می‌آورد

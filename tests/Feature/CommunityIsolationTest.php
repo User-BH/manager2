@@ -4,9 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\BillStatus;
 use App\Enums\ResidentRelation;
-use App\Enums\ServiceRequestCategory;
-use App\Enums\ServiceRequestPriority;
-use App\Enums\ServiceRequestStatus;
 use App\Enums\UserRole;
 use App\Models\Bill;
 use App\Models\BillBatch;
@@ -15,7 +12,6 @@ use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
 use App\Models\Payment;
 use App\Models\Reminder;
-use App\Models\ServiceRequest;
 use App\Models\SupportTicket;
 use App\Models\Unit;
 use App\Models\User;
@@ -31,7 +27,6 @@ use App\Notifications\OperationNotification;
 use App\Notifications\PaymentReviewedNotification;
 use App\Notifications\PhoneChangedNotification;
 use App\Notifications\ReminderDueNotification;
-use App\Notifications\ServiceRequestNotification;
 use App\Notifications\SubscriptionRenewalReminder;
 use App\Notifications\SupportTicketAdminNotification;
 use App\Notifications\SupportTicketNotification;
@@ -120,11 +115,6 @@ class CommunityIsolationTest extends TestCase
     public function test_every_notification_class_is_either_community_or_account_scoped(): void
     {
         $payment = Payment::factory()->create(['complex_id' => $this->b->id, 'unit_id' => $this->billB->unit_id, 'bill_id' => $this->billB->id, 'user_id' => $this->sara->id]);
-        $request = ServiceRequest::withoutGlobalScopes()->create([
-            'complex_id' => $this->a->id, 'unit_id' => Unit::factory()->create(['complex_id' => $this->a->id])->id, 'user_id' => $this->sara->id,
-            'category' => ServiceRequestCategory::Facilities, 'priority' => ServiceRequestPriority::Normal,
-            'status' => ServiceRequestStatus::New, 'title' => 'ت', 'description' => 'ش',
-        ]);
 
         $community = [
             // صدور، ویرایش و حذفِ قبض (۱۶/۸): مالِ مجتمعِ همان قبض
@@ -132,7 +122,6 @@ class CommunityIsolationTest extends TestCase
             BillDueReminderNotification::class => [new BillDueReminderNotification($this->billB, 3), $this->b->id],
             JoinRequestNotification::class => [new JoinRequestNotification($this->joinA, 'م'), $this->a->id],
             PaymentReviewedNotification::class => [new PaymentReviewedNotification($payment, true), $this->b->id],
-            ServiceRequestNotification::class => [new ServiceRequestNotification($request, 'ت', 'ش'), $this->a->id],
             // یادآور (۱۳/۷): مالِ زمینه‌ای که در آن ساخته شد
             ReminderDueNotification::class => [new ReminderDueNotification((new Reminder)->forceFill(['complex_id' => $this->b->id, 'title' => 'ی', 'target_date' => '2031-01-01']), '2031-01-01'), $this->b->id],
             // عملیاتِ مجتمع (۱۴/۶): سرویس، گزارش و حادثه مالِ همان مجتمع‌اند

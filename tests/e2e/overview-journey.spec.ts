@@ -47,8 +47,8 @@ test('مدیرِ مسکونی چینشِ پیش‌فرض را می‌بیند و
   await page.goto('/dashboard')
 
   const overview = page.getByRole('region', { name: 'نمای کلی' })
-  // ۱۶/۵: از سیزده کارتِ مسکونی هشت‌تا پیش‌فرض دیده می‌شوند؛ بقیه در «تنظیمات داشبورد» (`DashboardWidgets`)
-  await expect(overview.locator('article[data-state]')).toHaveCount(8)
+  // ۱۶/۵: و ۱۶/۱۰ (شکایات و مشاعات): از پانزده کارتِ مسکونی ده‌تا پیش‌فرض دیده می‌شوند؛ بقیه در «تنظیمات داشبورد» (`DashboardWidgets`)
+  await expect(overview.locator('article[data-state]')).toHaveCount(10)
   await expect(overview.getByRole('heading', { name: 'بررسی پرداخت‌ها' })).toBeVisible()
   await expect(overview.getByText('سهمیه‌ی پیامک')).toHaveCount(0)
 

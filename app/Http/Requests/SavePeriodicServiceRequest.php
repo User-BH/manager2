@@ -18,6 +18,7 @@ class SavePeriodicServiceRequest extends BaseFormRequest
         return [
             'title' => ['required', 'string', 'min:2', 'max:120'],
             'category' => ['required', Rule::enum(ServiceCategory::class)],
+            'category_other' => ['nullable', 'string', 'max:60', 'required_if:category,'.ServiceCategory::Other->value],
             'description' => ['nullable', 'string', 'max:1000'],
             'provider_company' => ['nullable', 'string', 'max:120'],
             'contact_name' => ['nullable', 'string', 'max:120'],
@@ -41,7 +42,13 @@ class SavePeriodicServiceRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['title' => 'عنوان', 'category' => 'نوع', 'description' => 'توضیحات', 'provider_company' => 'شرکت', 'contact_name' => 'نامِ مسئول', 'contact_phone' => 'شماره‌ی تماس', 'location' => 'مکان', 'repeat' => 'تکرار', 'weekdays' => 'روزهای هفته', 'every_days' => 'فاصله‌ی روزها', 'start_date' => 'تاریخِ شروع', 'end_date' => 'تاریخِ پایان', 'start_time' => 'ساعت', 'duration_minutes' => 'مدت', 'admin_note' => 'یادداشتِ مدیر', 'estimated_cost' => 'هزینه‌ی برآوردی', 'contract_ends_on' => 'پایانِ قرارداد', 'attachment' => 'پیوست'];
+        return ['title' => 'عنوان', 'category' => 'نوع', 'category_other' => 'نوعِ سرویس', 'description' => 'توضیحات', 'provider_company' => 'شرکت', 'contact_name' => 'نامِ مسئول', 'contact_phone' => 'شماره‌ی تماس', 'location' => 'مکان', 'repeat' => 'تکرار', 'weekdays' => 'روزهای هفته', 'every_days' => 'فاصله‌ی روزها', 'start_date' => 'تاریخِ شروع', 'end_date' => 'تاریخِ پایان', 'start_time' => 'ساعت', 'duration_minutes' => 'مدت', 'admin_note' => 'یادداشتِ مدیر', 'estimated_cost' => 'هزینه‌ی برآوردی', 'contract_ends_on' => 'پایانِ قرارداد', 'attachment' => 'پیوست'];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['category_other.required_if' => 'نوعِ سرویس را بنویسید.'];
     }
 
     protected function prepareForValidation(): void
@@ -69,6 +76,7 @@ class SavePeriodicServiceRequest extends BaseFormRequest
 
         return [
             ...$data,
+            'category_other' => $data['category'] === ServiceCategory::Other->value ? $data['category_other'] : null,
             'weekdays' => $data['repeat'] === PeriodicService::WEEKLY ? array_values(array_map('intval', $data['weekdays'] ?? [])) : null,
             'every_days' => $data['repeat'] === PeriodicService::EVERY_DAYS ? $data['every_days'] : null,
         ];

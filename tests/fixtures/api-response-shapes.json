@@ -143,7 +143,6 @@
         "weightUnit": "string"
       }
     ],
-    "openRequests": "int",
     "period": "string",
     "periodLabel": "string",
     "statusCounts": {
@@ -600,8 +599,10 @@
         "isPinned": "bool",
         "isRead": "bool",
         "publishedAt": "string",
+        "recipients": "string",
         "title": "string",
-        "unitIds": "array:empty"
+        "unitIds": "array:empty",
+        "userIds": "array:empty"
       }
     ],
     "meta": {
@@ -835,7 +836,7 @@
           "tagline": "string",
           "tier": "string",
           "tierLabel": "string",
-          "upcoming": ["string"]
+          "upcoming": "array:empty"
         }
       ]
     },

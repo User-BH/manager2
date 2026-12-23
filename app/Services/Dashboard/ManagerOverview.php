@@ -3,6 +3,7 @@
 namespace App\Services\Dashboard;
 
 use App\Enums\BillStatus;
+use App\Enums\CaseKind;
 use App\Enums\Feature;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Completion\CompletionPolicy;
+use App\Services\Operations\CaseDesk;
 use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
 use App\Services\Payment\GatewayManager;
@@ -38,6 +40,7 @@ class ManagerOverview extends OverviewBuilder
     public function __construct(
         OperationsDesk $desk,
         ServiceSchedule $schedule,
+        CaseDesk $cases,
         private readonly ManagerAuthority $authority,
         private readonly Entitlements $entitlements,
         private readonly PlanGate $plans,
@@ -45,7 +48,7 @@ class ManagerOverview extends OverviewBuilder
         private readonly ChargeReminderCampaign $campaign,
         private readonly CompletionPolicy $completion,
     ) {
-        parent::__construct($desk, $schedule);
+        parent::__construct($desk, $schedule, $cases);
     }
 
     /** @return list<array<string, mixed>> */
@@ -76,7 +79,9 @@ class ManagerOverview extends OverviewBuilder
             $this->section('payments', 'بررسی پرداخت‌ها', $primary, fn () => $this->payments($complex)),
             $this->section('services', 'سرویس‌های دوره‌ای', true, fn () => $this->servicesCard($complex)),
             $this->section('guards', 'نگهبانی روزِ جاری', true, fn () => ['title' => 'نگهبانی روزِ جاری'] + $this->guardCard($complex, true)),
-            $this->section('incidents', 'خسارات و حوادث', true, fn () => $this->incidentsCard($complex, $user, true)),
+            $this->section('incidents', 'خسارات و حوادث', true, fn () => $this->casesCard(CaseKind::Incident, $complex, $user, true), Feature::Incidents, $complex, $primary),
+            $this->section('complaints', 'شکایات', true, fn () => $this->casesCard(CaseKind::Complaint, $complex, $user, true), Feature::Complaints, $complex, $primary),
+            $this->section('amenities', 'رزرو مشاعات', true, fn () => $this->amenitiesCard($complex, $user, true), Feature::Amenities, $complex, $primary),
             $this->section('join-requests', 'درخواست‌های عضویت', $primary, fn () => $this->joinRequests($complex)),
             $this->section('information', 'اطلاعات مجتمع', true, fn () => $this->information($complex)),
             $this->section('bank', 'اطلاعات بانکی', $primary, fn () => $this->bank($complex)),

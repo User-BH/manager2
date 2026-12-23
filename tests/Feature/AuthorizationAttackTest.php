@@ -7,27 +7,30 @@ use App\Enums\MessageAudience;
 use App\Enums\OccupancyStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
-use App\Enums\ServiceRequestCategory;
-use App\Enums\ServiceRequestPriority;
-use App\Enums\ServiceRequestStatus;
+use App\Enums\PlanTier;
 use App\Enums\UserRole;
+use App\Models\Amenity;
+use App\Models\AmenityBooking;
 use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\ComplexInvitation;
 use App\Models\GeneratedDocument;
+use App\Models\Incident;
+use App\Models\IncidentMessage;
 use App\Models\Message;
 use App\Models\MessagePoll;
 use App\Models\Payment;
 use App\Models\PollOption;
-use App\Models\ServiceRequest;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -104,6 +107,8 @@ class AuthorizationAttackTest extends TestCase
         $this->unit('102', $this->attacker);
 
         $this->owned = $this->recordsOf($victimUnit);
+        // پلنِ پیشرفته، تا «رد» از مرزِ مالکیت باشد نه از پلن
+        DB::table('subscriptions')->where('id', $this->owned['subscription']->id)->update(['plan_id' => TestPlans::plan(PlanTier::Advanced)->id]);
     }
 
     private function user(UserRole $role, string $phone, ?int $complexId = -1): User
@@ -198,18 +203,13 @@ class AuthorizationAttackTest extends TestCase
                 'status' => PaymentStatus::Pending,
                 'receipt_path' => 'receipts/victim.jpg',
             ]),
-            'request' => ServiceRequest::withoutGlobalScopes()->create([
-                'complex_id' => $this->complex->id,
-                'unit_id' => $unit->id,
-                'user_id' => $this->victim->id,
-                'category' => ServiceRequestCategory::Facilities,
-                'priority' => ServiceRequestPriority::Normal,
-                'status' => ServiceRequestStatus::New,
-                'title' => 'شوفاژ کار نمی‌کند',
-                'description' => 'اتاقِ خواب سرد است.',
-                'attachment_path' => 'requests/victim.jpg',
-                'attachment_name' => 'victim.jpg',
-            ]),
+            // شکایتِ خصوصیِ همسایه و رزروِ او (۱۶/۱۰)
+            'complaint' => tap(new Incident, fn (Incident $i) => $i->forceFill([
+                'complex_id' => $this->complex->id, 'kind' => 'complaint', 'unit_id' => $unit->id, 'reporter_id' => $this->victim->id,
+                'title' => 'سروصدای شبانه', 'description' => 'هر شب تا دیروقت.', 'category' => 'noise', 'occurred_on' => '2031-01-01',
+                'severity' => 'normal', 'status' => 'registered', 'visibility' => 'managers',
+            ])->save()),
+            'booking' => $this->bookingOf($this->victim),
             'invitation' => ComplexInvitation::withoutGlobalScopes()->create([
                 'complex_id' => $this->complex->id,
                 'user_id' => $this->victim->id,
@@ -300,12 +300,11 @@ class AuthorizationAttackTest extends TestCase
             'دانلودِ رسیدِ پرداختِ همسایه' => ['GET', '/payments/%d/receipt.pdf', 'payment', []],
             'صورت‌حسابِ PDFِ واحدِ همسایه' => ['GET', '/units/%d/statement.pdf', 'unit', []],
             'پرونده‌ی PDFِ واحدِ همسایه' => ['GET', '/units/%d/dossier.pdf', 'unit', []],
-            'دیدنِ درخواستِ خدماتِ همسایه' => ['GET', '/api/service-requests/%d', 'request', []],
-            'پیوستِ درخواستِ همسایه' => ['GET', '/api/service-requests/%d/attachment', 'request', []],
-            'کامنت روی درخواستِ همسایه' => ['POST', '/api/service-requests/%d/comments', 'request', ['body' => 'نفوذ']],
-            'تغییرِ وضعیتِ درخواستِ همسایه' => ['PATCH', '/api/service-requests/%d/status', 'request', ['status' => 'closed']],
-            'تغییرِ اولویتِ درخواستِ همسایه' => ['PATCH', '/api/service-requests/%d/priority', 'request', ['priority' => 'urgent']],
-            'ارجاعِ درخواستِ همسایه' => ['PATCH', '/api/service-requests/%d/assign', 'request', ['assigned_to' => null]],
+            'دیدنِ شکایتِ همسایه' => ['GET', '/api/complaints/%d', 'complaint', []],
+            'نوشتن در شکایتِ همسایه' => ['POST', '/api/complaints/%d/messages', 'complaint', ['body' => 'نفوذ']],
+            'تغییرِ وضعیتِ شکایتِ همسایه' => ['PATCH', '/api/complaints/%d', 'complaint', ['status' => 'resolved']],
+            'شکایتِ همسایه از مسیرِ خسارات' => ['GET', '/api/incidents/%d', 'complaint', []],
+            'لغوِ رزروِ همسایه' => ['POST', '/api/amenities/bookings/%d/cancel', 'booking', []],
             'مخفی‌کردنِ پیامِ همسایه' => ['PATCH', '/api/messenger/%d/toggle-hide', 'message', []],
             'بستنِ نظرسنجیِ همسایه' => ['POST', '/api/messenger/polls/%d/close', 'poll', []],
             'پذیرشِ دعوت‌نامه‌ی همسایه' => ['POST', '/api/invitations/%d/accept', 'invitation', []],
@@ -355,11 +354,9 @@ class AuthorizationAttackTest extends TestCase
             'قبضِ قربانی پس از حمله پرداخت‌شده به نظر می‌رسد.',
         );
 
-        $this->assertSame(
-            ServiceRequestStatus::New->value,
-            $this->owned['request']->fresh()->status->value,
-            'وضعیتِ درخواستِ قربانی عوض شده است.',
-        );
+        $this->assertSame('registered', $this->owned['complaint']->fresh()->status->value, 'وضعیتِ شکایتِ قربانی عوض شده است.');
+        $this->assertSame(0, IncidentMessage::query()->count());
+        $this->assertSame('booked', $this->owned['booking']->fresh()->status, 'رزروِ قربانی لغو شده است.');
 
         $this->assertFalse(
             (bool) $this->owned['message']->fresh()->is_hidden,
@@ -390,9 +387,19 @@ class AuthorizationAttackTest extends TestCase
         $this->attack($this->victim, 'GET', '/api/my-bills/'.$this->owned['bill']->id)
             ->assertOk();
 
-        // ۱۶/۱: درخواست‌ها بازنشسته‌اند — صاحبش هم ۴۰۳ می‌گیرد؛ «رد» ِ مهاجم روی آن مسیرها از کلیدِ بازنشسته است
-        $this->attack($this->victim, 'GET', '/api/service-requests/'.$this->owned['request']->id)
-            ->assertForbidden();
+        $this->attack($this->victim, 'GET', '/api/complaints/'.$this->owned['complaint']->id)->assertOk();
+        $this->attack($this->victim, 'POST', '/api/amenities/bookings/'.$this->owned['booking']->id.'/cancel')->assertOk();
+    }
+
+    private function bookingOf(User $user): AmenityBooking
+    {
+        $amenity = new Amenity(['name' => 'استخر', 'kind' => 'pool', 'schedule' => [0 => ['from' => '08:00', 'to' => '20:00']], 'slot_minutes' => 60, 'capacity' => 1, 'slots_per_day' => 1, 'advance_days' => 14, 'is_active' => true]);
+        $amenity->forceFill(['complex_id' => $this->complex->id])->save();
+
+        return tap(new AmenityBooking, fn (AmenityBooking $b) => $b->forceFill([
+            'complex_id' => $this->complex->id, 'amenity_id' => $amenity->id, 'user_id' => $user->id,
+            'starts_at' => '2031-01-02 08:00:00', 'ends_at' => '2031-01-02 09:00:00', 'status' => 'booked', 'seat_key' => 'victim:1',
+        ])->save());
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -625,7 +632,6 @@ class AuthorizationAttackTest extends TestCase
         // ۲۰۲۶-۱۰-۲۵: فرمانِ سرورِ عاملِ دومِ سوپر ادمین — سوپر ادمین مجتمع ندارد؛ پیدا کردنش با شماره در کلِ سکو (۲۰۲۶-۱۰-۲۹)
         'app/Console/Commands/AdminTwoFactorCommand.php' => [1, 'سوپر ادمین با شماره، بی مجتمع؛ فقط همان حساب و فقط اگر نقشش سوپر ادمین است'],
         'app/Console/Commands/PruneGeneratedDocuments.php' => [1, 'پاک‌سازیِ زمان‌بندی‌شده روی همه‌ی مجتمع‌ها'],
-        'app/Console/Commands/PruneOrphanUploads.php' => [5, 'فایل‌های یتیم در همه‌ی مجتمع‌ها — پنج نوع پیوست از R58'],
         'app/Console/Commands/ResetUserPassword.php' => [2, 'بازیابیِ رمز از کنسول، پیش از هر نشستی'],
         // ۲۰۲۶-۱۰-۲۹: کنار گذاشتنِ دادهٔ نمونه‌ی DemoSeeder از محصول — حساب‌ها و مجتمعِ نمونه با اثرانگشت، در کلِ سکو
         'app/Console/Commands/RetireSampleData.php' => [4, 'فرمانِ سرور: حساب و مجتمعِ نمونه را با اثرانگشتِ seeder در کلِ سکو می‌یابد و اعضای مجتمع را می‌شمارد'],
@@ -706,7 +712,8 @@ class AuthorizationAttackTest extends TestCase
         'app/Services/Messenger/MessageSender.php' => [3, 'پیامِ پیشینِ همان کاربر با همان client_id، و جلو بردنِ آخرین پیامِ گفت‌وگویی که از قبل مجاز شده — در ارسال و در هدایت (مرحلهٔ ۱۰ · فاز ۱۰)'],
         // مرحلهٔ ۱۰ · فاز ۱۳: فرمانِ کنسولیِ `finance:check --repair` — بی کاربر و بی مجتمعِ فعال، روی واحدی که خودِ سنجش در همه‌ی مجتمع‌ها یافته
         'app/Console/Commands/NotifyContractsEnding.php' => [1, 'کارِ زمان‌بندی‌شده بی کاربر و بی مجتمعِ فعال؛ قراردادهای همه‌ی مجتمع‌ها را می‌خواند و گیرنده از همان مجتمع است'],
-        'app/Console/Commands/NotifyServicesToday.php' => [1, 'کارِ زمان‌بندی‌شده بی کاربر و بی مجتمعِ فعال؛ سرویس‌های همه‌ی مجتمع‌ها را می‌پیماید و هر اعلان `complexId` ِ همان سرویس را دارد'],
+        'app/Services/Operations/AmenityDesk.php' => [1, 'آزادکردنِ نوبت‌های پیشِ روی کسی که عضویتش پایان یافته، با مجتمع و حسابِ صریح؛ دفترِ عضویت گاهی بیرون از زمینه است (۱۶/۱۰)'],
+        'app/Console/Commands/SendOperationAlerts.php' => [3, 'کارِ زمان‌بندی‌شده بی کاربر و بی مجتمعِ فعال؛ سرویس، شیفت و نامِ نگهبان با `complex_id` ِ همان مجتمعی که در حالِ پیمودن است (۱۶/۱۰)'],
         'app/Services/Support/TicketDesk.php' => [1, 'قفلِ ردیفِ حسابِ خودِ نویسنده پیش از ثبتِ تیکت — حساب مالِ همین کاربر است، نه مجتمعی (ثبتِ تکراری و هم‌زمان)'],
         'app/Services/Finance/FinancialInvariants.php' => [1, 'ترمیمِ کشِ مانده‌ی واحدِ ناهمخوانی که سنجشِ سراسریِ `finance:check` پیدا کرده (حتی واحدِ نرم‌حذف‌شده)'],
         // قبوض و شارژ (۱۶/۸): قفل و بازخوانیِ همان قبض، تکرارِ صدور زیرِ قفلِ مجتمع، و نامِ پرداخت‌کننده‌ها

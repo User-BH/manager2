@@ -75,6 +75,24 @@ test('اجاره‌بها، هزینه و درآمد، و گزارش‌ها در
   await expect(dialog.getByText(/مبلغ: .*۷۰۰[,٬]۰۰۰.*۹۰۰[,٬]۰۰۰/)).toBeVisible()
   await manager.keyboard.press('Escape')
 
+  // ── همان هزینه به یک سرویسِ دوره‌ای پیوند می‌خورد (۱۴/۶)؛ برنامه خودش هزینه نمی‌سازد ──
+  await manager.goto('/services/manage')
+  await manager.getByRole('button', { name: 'ایجاد', exact: true }).click()
+  const service = manager.getByRole('dialog')
+  await service.getByLabel('عنوان').fill('سرویس پله‌برقی')
+  await service.getByLabel('نوع', { exact: true }).selectOption('elevator')
+  await service.getByLabel('تکرار').selectOption('once')
+  await service.getByRole('button', { name: 'ذخیره' }).click()
+  await expect(service).toBeHidden()
+  await manager.getByRole('button', { name: 'جزئیات سرویس پله‌برقی' }).first().click()
+  const details = manager.getByRole('dialog')
+  await details.getByLabel('هزینه‌ی ثبت‌شده').selectOption({ index: 1 })
+  await details.getByRole('button', { name: 'پیوند به این سرویس' }).click()
+  await expect(
+    details.getByRole('list', { name: 'هزینه‌های پیوندشده' }).getByRole('listitem'),
+  ).toHaveCount(1)
+  await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('پیوند به هزینه')
+
   // ── دفترِ واحد جداست: نه هزینه‌ی مدیر را می‌بیند، نه مدیر مالِ او را ──
   await tenant.goto('/my-expenses')
   await expect(tenant.getByText('هزینه‌ای با این فیلترها نیست.')).toBeVisible()

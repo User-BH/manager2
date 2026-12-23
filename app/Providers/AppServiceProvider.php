@@ -440,6 +440,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay(200)->by('day:'.$request->user()?->id),
         ]);
 
+        // گفت‌وگوی حادثه و شکایت، و رزروِ مشاع (۱۶/۱۰)
+        RateLimiter::for('case-messages', fn (Request $request) => Limit::perMinute(15)->by((string) $request->user()?->id));
+        RateLimiter::for('bookings', fn (Request $request) => Limit::perMinute(20)->by((string) $request->user()?->id));
+
         RateLimiter::for('service-requests', fn (Request $request) => [
             Limit::perMinute(5)->by('min:'.$request->user()?->id),
             Limit::perDay(50)->by('day:'.$request->user()?->id),

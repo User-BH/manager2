@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\IncidentCategory;
+use App\Enums\CaseKind;
 use App\Enums\IncidentSeverity;
 use App\Enums\IncidentStatus;
 use App\Models\Concerns\BelongsToComplex;
@@ -14,14 +14,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * خسارت یا حادثه (۱۴/۶؛ سندِ مدیر ۲۰، سندِ واحد ۷۱–۷۷). مرزِ دیدن در `IncidentDesk::visible` است و هزینه نمی‌سازد.
+ * خسارت یا حادثه (۱۴/۶؛ سندِ مدیر ۲۰، سندِ واحد ۷۱–۷۷). شکایت همین مدل با `kind` ِ دیگر است (۱۶/۱۰). مرزِ دیدن در `CaseDesk::visible` است و هزینه نمی‌سازد.
  *
  * @property int $id
  * @property int $complex_id
  * @property int|null $reporter_id
  * @property int|null $unit_id
  * @property string $title
- * @property IncidentCategory $category
+ * @property CaseKind $kind
+ * @property bool $from_manager
+ * @property string $category
  * @property string $description
  * @property Carbon $occurred_on
  * @property string|null $location
@@ -44,14 +46,17 @@ class Incident extends Model
 
     public const MANAGERS = 'managers';
 
-    public const VISIBILITIES = [self::MANAGERS, self::UNITS, self::ALL];
+    public const PEOPLE = 'people';
+
+    public const VISIBILITIES = [self::MANAGERS, self::UNITS, self::PEOPLE, self::ALL];
 
     protected $fillable = ['reporter_id', 'unit_id', 'title', 'category', 'description', 'occurred_on', 'location', 'severity'];
 
     protected function casts(): array
     {
         return [
-            'category' => IncidentCategory::class,
+            'kind' => CaseKind::class,
+            'from_manager' => 'boolean',
             'severity' => IncidentSeverity::class,
             'status' => IncidentStatus::class,
             'occurred_on' => 'date',
@@ -61,7 +66,7 @@ class Incident extends Model
 
     public function number(): string
     {
-        return 'H-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+        return $this->kind->prefix().str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
     }
 
     public static function visibilityLabel(string $visibility): string
@@ -69,6 +74,7 @@ class Incident extends Model
         return match ($visibility) {
             self::ALL => 'همه‌ی اعضا',
             self::UNITS => 'واحدهای مشخص',
+            self::PEOPLE => 'افرادِ مشخص',
             default => 'فقط مدیران و ثبت‌کننده',
         };
     }
@@ -107,5 +113,17 @@ class Incident extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(IncidentAttachment::class);
+    }
+
+    /** @return BelongsToMany<User, $this> */
+    public function people(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'incident_people');
+    }
+
+    /** @return HasMany<IncidentMessage, $this> */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(IncidentMessage::class);
     }
 }

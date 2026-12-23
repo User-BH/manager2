@@ -16,10 +16,10 @@ import {
   CheckCheck,
 } from 'lucide-react'
 import { z } from 'zod'
-import { Card } from '@/shared/ui/Card'
+import { Card, PageHeader } from '@/shared/ui/Card'
 import { Modal } from '@/shared/ui/Modal'
 import { CheckField, SelectField, TextField } from '@/shared/ui/Field'
-import { CheckList, FilePicker } from '@/shared/ui/DocumentUi'
+import { AudienceFields, FilePicker, type Audience } from '@/shared/ui/DocumentUi'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { Pager } from '@/shared/ui/Pager'
@@ -40,6 +40,7 @@ const announcementSchema = z.object({
   is_active: z.boolean().optional(),
   expires_on: z.string().optional(),
   unit_ids: z.string().optional(),
+  user_ids: z.string().optional(),
 })
 
 type AnnouncementFormValues = z.infer<typeof announcementSchema>
@@ -60,7 +61,10 @@ interface Announcement {
   editedAt: string | null
   attachmentName: string | null
   attachmentUrl: string | null
+  /** نامِ گیرنده‌ها؛ برای «همه» همان عنوانِ مخاطب */
+  recipients: string
   unitIds: number[]
+  userIds: number[]
 }
 
 interface AnnouncementsResponse {
@@ -71,13 +75,18 @@ interface AnnouncementsResponse {
   audienceOptions: { value: string; label: string }[]
 }
 
-export function AnnouncementsPage() {
+/** کارتِ «اطلاعیه‌ها» (۱۶/۱۰): برای همه، فقط دیدن — تاریخ، ساعت و گیرنده‌ها */
+export const AnnouncementsPage = () => <Announcements manage={false} />
+/** کارتِ «ایجادِ اطلاعیه»: مدیرِ اصلی یا کسی که این مجوز را دارد */
+export const ManageAnnouncementsPage = () => <Announcements manage />
+
+function Announcements({ manage }: { manage: boolean }) {
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Announcement | null>(null)
   const [params] = useSearchParams()
   const focusId = Number(params.get('focus')) || null
 
-  useDocumentTitle('اطلاعیه‌ها')
+  useDocumentTitle(manage ? 'ایجاد اطلاعیه' : 'اطلاعیه‌ها')
 
   const queryClient = useQueryClient()
   /*
@@ -157,6 +166,7 @@ export function AnnouncementsPage() {
           is_active: announcement.isActive,
           expires_on: announcement.expiresOn,
           unit_ids: announcement.unitIds,
+          user_ids: announcement.userIds,
         },
       })
       toastSuccess(announcement.isPinned ? 'سنجاق برداشته شد.' : 'اطلاعیه سنجاق شد.')
@@ -203,43 +213,38 @@ export function AnnouncementsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-            اطلاعیه‌ها
-          </h1>
-          <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-            {data
-              ? `${formatNumber(data.meta.total)} اطلاعیه` +
-                (data.unreadCount > 0 ? ` · ${formatNumber(data.unreadCount)} خوانده‌نشده` : '')
-              : 'در حال بارگذاری…'}
-          </p>
-        </div>
+      <PageHeader
+        title={manage ? 'ایجاد اطلاعیه' : 'اطلاعیه‌ها'}
+        back="/announcements"
+        text={
+          data
+            ? `${formatNumber(data.meta.total)} اطلاعیه` +
+              (data.unreadCount > 0 ? ` · ${formatNumber(data.unreadCount)} خوانده‌نشده` : '')
+            : 'در حال بارگذاری…'
+        }
+      >
+        {data && data.unreadCount > 0 && (
+          <button
+            onClick={handleReadAll}
+            className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-[13px] font-semibold"
+            style={{ borderColor: 'var(--border-default)', color: 'var(--color-brand-600)' }}
+          >
+            <CheckCheck size={15} />
+            خواندن همه
+          </button>
+        )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          {data && data.unreadCount > 0 && (
-            <button
-              onClick={handleReadAll}
-              className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-[13px] font-semibold"
-              style={{ borderColor: 'var(--border-default)', color: 'var(--color-brand-600)' }}
-            >
-              <CheckCheck size={15} />
-              خواندن همه
-            </button>
-          )}
-
-          {data?.canManage && (
-            <button
-              onClick={() => setCreating(true)}
-              className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white transition-transform hover:scale-[1.03]"
-              style={{ backgroundColor: 'var(--color-brand-500)' }}
-            >
-              <Plus size={16} />
-              اطلاعیه جدید
-            </button>
-          )}
-        </div>
-      </header>
+        {manage && data?.canManage && (
+          <button
+            onClick={() => setCreating(true)}
+            className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white transition-transform hover:scale-[1.03]"
+            style={{ backgroundColor: 'var(--color-brand-500)' }}
+          >
+            <Plus size={16} />
+            اطلاعیه جدید
+          </button>
+        )}
+      </PageHeader>
 
       {isLoading && <CardListSkeleton items={4} />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
@@ -251,7 +256,9 @@ export function AnnouncementsPage() {
               <EmptyState
                 message="اطلاعیه‌ای منتشر نشده است."
                 hint={
-                  data.canManage ? 'با دکمه‌ی «اطلاعیه جدید» اولین اطلاعیه را بنویسید.' : undefined
+                  manage && data.canManage
+                    ? 'با دکمه‌ی «اطلاعیه جدید» اولین اطلاعیه را بنویسید.'
+                    : undefined
                 }
               />
             </Card>
@@ -358,7 +365,7 @@ export function AnnouncementsPage() {
                         </h2>
 
                         <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-                          {announcement.publishedAt} · {announcement.audienceLabel}
+                          {announcement.publishedAt} · گیرنده: {announcement.recipients}
                           {!announcement.isActive && ' · غیرفعال'}
                           {announcement.expiresOnLabel &&
                             ` · ${announcement.isExpired ? 'منقضی شد' : 'تا'} ${announcement.expiresOnLabel}`}
@@ -379,7 +386,7 @@ export function AnnouncementsPage() {
                       </div>
                     </div>
 
-                    {data.canManage && (
+                    {manage && data.canManage && (
                       <div className="flex shrink-0 items-center gap-0.5">
                         {/* سنجاق/برداشتن سنجاق سریع، بدون باز کردن فرم */}
                         <button
@@ -486,7 +493,10 @@ function AnnouncementForm({
 }) {
   const [formError, setFormError] = useState<string | null>(null)
   const isEditing = announcement !== null
-  const [units, setUnits] = useState<number[]>(announcement?.unitIds ?? [])
+  const [audienceIds, setAudienceIds] = useState<Audience>({
+    units: announcement?.unitIds ?? [],
+    people: announcement?.userIds ?? [],
+  })
   const [file, setFile] = useState<File | null>(null)
 
   const {
@@ -518,19 +528,14 @@ function AnnouncementForm({
   })
   const audience = useWatch({ control, name: 'audience' })
   const expiresOn = useWatch({ control, name: 'expires_on' })
-  const { data: unitOptions } = useQuery({
-    queryKey: queryKeys.announcements.units(),
-    queryFn: ({ signal }) =>
-      api<{ units: { value: number; label: string }[] }>('/announcements/units', { signal }),
-    enabled: audience === 'units',
-  })
 
   async function onSubmit(values: AnnouncementFormValues) {
     setFormError(null)
     const payload = {
       ...values,
       expires_on: values.expires_on || null,
-      unit_ids: values.audience === 'units' ? units : [],
+      unit_ids: values.audience === 'units' ? audienceIds.units : [],
+      user_ids: values.audience === 'people' ? audienceIds.people : [],
     }
 
     try {
@@ -607,19 +612,12 @@ function AnnouncementForm({
         {...register('audience')}
       />
 
-      {audience === 'units' && (
-        <CheckList
-          label="واحدها"
-          options={unitOptions?.units ?? []}
-          value={units}
-          onChange={setUnits}
-        />
-      )}
-      {errors.unit_ids && (
-        <p className="text-xs" style={{ color: 'var(--color-danger)' }}>
-          {errors.unit_ids.message}
-        </p>
-      )}
+      <AudienceFields
+        scope={audience}
+        value={audienceIds}
+        onChange={setAudienceIds}
+        error={errors.unit_ids?.message ?? errors.user_ids?.message}
+      />
 
       <JalaliDatePicker
         label="تاریخِ انقضا (اختیاری)"

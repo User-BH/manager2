@@ -440,6 +440,9 @@ class MassAssignmentTest extends TestCase
         // ۱۶/۹: روشن/خاموشِ «صدور خودکار» ِ اجاره‌ی مجتمعِ خودِ مدیر، نه حساب
         'SaveRentScheduleRequest.php' => ['is_active'],
 
+        // ۱۶/۱۰: وضعیتِ فعالِ خودِ مشاع، نه حساب
+        'SaveAmenityRequest.php' => ['is_active'],
+
         // ── فقط ادمینِ کل: انتخابِ مجتمعِ هدف ──
         'GrantPlanRequest.php' => ['complex_id'],
         // صفِ تیکتِ سوپر ادمین (۱۴/۴): فقط فیلترِ «تیکت‌های این کاربر»، نه نوشتن

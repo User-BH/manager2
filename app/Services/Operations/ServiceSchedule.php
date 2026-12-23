@@ -78,7 +78,7 @@ final class ServiceSchedule
             foreach ($this->datesBetween($service, $from, $to) as $date) {
                 $events[] = [
                     'id' => 's'.$service->id.':'.$date, 'kind' => 'service', 'date' => $date, 'time' => $service->start_time,
-                    'title' => $service->title, 'subtitle' => $service->category->label(), 'url' => '/services',
+                    'title' => $service->title, 'subtitle' => $service->categoryLabel(), 'url' => '/services/list',
                 ];
             }
         }
@@ -88,7 +88,7 @@ final class ServiceSchedule
         foreach ($shifts as $shift) {
             $events[] = [
                 'id' => 'g'.$shift->id, 'kind' => 'shift', 'date' => self::local($shift->starts_at)->toDateString(), 'time' => self::local($shift->starts_at)->format('H:i'),
-                'title' => 'نگهبانی: '.($shift->guardMember->name ?? '—'), 'subtitle' => $shift->post ?: 'تا '.self::local($shift->ends_at)->format('H:i'), 'url' => '/guards',
+                'title' => 'نگهبانی: '.($shift->guardMember->name ?? '—'), 'subtitle' => $shift->post ?: 'تا '.self::local($shift->ends_at)->format('H:i'), 'url' => '/guards/list',
             ];
         }
 

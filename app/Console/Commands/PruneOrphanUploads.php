@@ -2,15 +2,11 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Advertisement;
-use App\Models\Message;
-use App\Models\Payment;
-use App\Models\ServiceRequest;
-use App\Models\Subscription;
 use App\Services\Backup\BackupManifest;
 use App\Services\Blog\BlogMedia;
 use App\Support\PrivateFiles;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 /**
  * پاک‌کردنِ فایل‌هایی که هیچ ردیفی در دیتابیس به آن‌ها اشاره نمی‌کند (R19).
@@ -35,20 +31,16 @@ class PruneOrphanUploads extends Command
         $disk = PrivateFiles::disk();
 
         /*
-         * مسیرهایی که دیتابیس می‌شناسد. `withoutGlobalScopes` لازم است وگرنه
-         * دامنه‌ی مستأجر فقط فایل‌های یک مجتمع را «شناخته‌شده» می‌بیند و
-         * بقیه بی‌گناه حذف می‌شوند — دقیقاً همان اشتباهی که این دستور را
-         * خطرناک می‌کند.
+         * مسیرهایی که دیتابیس می‌شناسد: هر ستونِ `BackupManifest::PATH_COLUMNS` — همان فهرستی که نگهبانش جدولِ تازه را بی‌ثبت
+         * رد می‌کند. تا ۱۶/۱۰ این فهرست دستی بود و سندِ قبض، تصویرِ پروفایل، پیوستِ تیکت، حادثه، قرارداد و اطلاعیه را
+         * نمی‌شناخت؛ `--delete` همه‌شان را «یتیم» می‌دید. `DB::table` هم دامنه‌ی مجتمع ندارد، پس فایلِ هیچ مجتمعی جا نمی‌ماند.
          */
-        $known = collect()
-            ->merge(Payment::withoutGlobalScopes()->whereNotNull('receipt_path')->pluck('receipt_path'))
-            ->merge(Subscription::withoutGlobalScopes()->whereNotNull('receipt_path')->pluck('receipt_path'))
-            ->merge(Advertisement::withoutGlobalScopes()->whereNotNull('image_path')->pluck('image_path'))
-            ->merge(Message::withoutGlobalScopes()->whereNotNull('attachment_path')->pluck('attachment_path'))
-            ->merge(ServiceRequest::withoutGlobalScopes()->whereNotNull('attachment_path')->pluck('attachment_path'))
-            ->merge($this->blogImages())
-            ->filter()
-            ->flip();
+        $known = collect($this->blogImages());
+        foreach (array_keys(BackupManifest::PATH_COLUMNS) as $column) {
+            [$table, $name] = explode('.', $column);
+            $known = $known->merge(DB::table($table)->whereNotNull($name)->pluck($name));
+        }
+        $known = $known->filter()->flip();
 
         $orphans = [];
         $bytes = 0;

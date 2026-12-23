@@ -103,7 +103,7 @@ describe('منعِ پیش‌فرض برای مسیرهای API', () => {
     '/api/v1/payments',
     '/api/v1/payments/12/receipt',
     '/api/v1/messenger/5/attachment',
-    '/api/v1/service-requests/3/attachment',
+    '/api/v1/incidents/3/attachments/1',
     '/api/v1/ledger/expenses',
     '/api/v1/units',
     '/api/me',

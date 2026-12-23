@@ -276,9 +276,11 @@ class EntitlementTest extends TestCase
         foreach ([$basic, $pro, $adv, $commercialPro, $commercialAdv] as $card) {
             $this->assertNotContains(Feature::MeetingMinutes->label(), PlanCatalog::capabilities($card));
             $this->assertNotContains(Feature::BuildingFund->label(), PlanCatalog::capabilities($card));
-            $this->assertNotContains(Feature::Amenities->label(), PlanCatalog::capabilities($card));
         }
-        $this->assertContains(Feature::Amenities->label(), PlanCatalog::upcoming($adv));
+        $this->assertContains(Feature::Amenities->label(), PlanCatalog::capabilities($adv));
+        $this->assertNotContains(Feature::Amenities->label(), PlanCatalog::capabilities($pro));
+        $this->assertContains(Feature::Complaints->label(), PlanCatalog::capabilities($pro));
+        $this->assertNotContains(Feature::Complaints->label(), PlanCatalog::capabilities($basic));
         $this->assertContains(Feature::AdSpaces->label(), PlanCatalog::upcoming($commercialAdv));
         $this->assertNotContains(Feature::AdSpaces->label(), PlanCatalog::upcoming($adv));
 

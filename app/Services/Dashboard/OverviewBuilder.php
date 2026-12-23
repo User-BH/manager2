@@ -2,11 +2,15 @@
 
 namespace App\Services\Dashboard;
 
+use App\Enums\CaseKind;
 use App\Enums\IncidentStatus;
+use App\Models\Amenity;
+use App\Models\AmenityBooking;
 use App\Models\Complex;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\User;
+use App\Services\Operations\CaseDesk;
 use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
 use App\Support\Jalali;
@@ -33,6 +37,7 @@ abstract class OverviewBuilder
     public function __construct(
         protected readonly OperationsDesk $desk,
         protected readonly ServiceSchedule $schedule,
+        protected readonly CaseDesk $cases,
     ) {}
 
     /**
@@ -143,26 +148,44 @@ abstract class OverviewBuilder
     }
 
     /**
-     * حادثه‌ها فقط از مرزِ دیدنِ `OperationsDesk::visible`؛ حادثه‌ی خصوصیِ واحدِ دیگر این‌جا شمرده هم نمی‌شود.
+     * خسارات یا شکایات، فقط از مرزِ دیدنِ `CaseDesk::visible`؛ موردِ خصوصیِ واحدِ دیگر این‌جا شمرده هم نمی‌شود.
      *
      * @return array<string, mixed>
      */
-    protected function incidentsCard(Complex $complex, User $user, bool $manager): array
+    protected function casesCard(CaseKind $kind, Complex $complex, User $user, bool $manager): array
     {
-        $counts = $this->desk->visible($complex, $user)->reorder()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
-        $of = fn (IncidentStatus $s) => (int) ($counts[$s->value] ?? 0);
+        $visible = $this->cases->visible($kind, $complex, $user);
+        $counts = (clone $visible)->reorder()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $line = fn (string $label, IncidentStatus $s) => ['label' => $label, 'value' => $this->count((int) ($counts[$s->value] ?? 0)), 'to' => $kind->path().'/list?status='.$s->value];
 
-        $lines = [
-            ['label' => $manager ? 'جدید' : 'ثبت‌شده', 'value' => $this->count($of(IncidentStatus::Registered)), 'to' => '/incidents?status='.IncidentStatus::Registered->value],
-            ['label' => 'در حال بررسی', 'value' => $this->count($of(IncidentStatus::UnderReview)), 'to' => '/incidents?status='.IncidentStatus::UnderReview->value],
-            ['label' => 'حل‌شده', 'value' => $this->count($of(IncidentStatus::Resolved)), 'to' => '/incidents?status='.IncidentStatus::Resolved->value],
-        ];
-        $latest = $this->desk->visible($complex, $user)->latest('id')->limit(2)->get();
-
-        return $this->card('incidents', 'خسارات و حوادث', '/incidents', $lines, $latest->map(fn (Incident $i) => [
+        return $this->card($kind->value.'s', $kind->title(), $kind->path(), [
+            $line($manager ? 'جدید' : 'ثبت‌شده', IncidentStatus::Registered),
+            $line('در حال بررسی', IncidentStatus::UnderReview),
+            $line('حل‌شده', IncidentStatus::Resolved),
+        ], $visible->latest('id')->limit(2)->get()->map(fn (Incident $i) => [
             'title' => $i->title,
             'meta' => $i->status->label(),
-            'to' => '/incidents/'.$i->id,
+            'to' => $kind->path().'/'.$i->id,
+        ])->all());
+    }
+
+    /**
+     * رزروِ مشاعات (۱۶/۱۰): برای مدیر رزروهای پیشِ روی همه، برای واحد رزروهای خودش.
+     *
+     * @return array<string, mixed>
+     */
+    protected function amenitiesCard(Complex $complex, User $user, bool $manager): array
+    {
+        $upcoming = AmenityBooking::query()->where('complex_id', $complex->id)->where('status', AmenityBooking::BOOKED)->where('starts_at', '>', now())
+            ->when(! $manager, fn ($q) => $q->where('user_id', $user->id));
+
+        return $this->card('amenities', 'رزرو مشاعات', '/amenities', [
+            ['label' => 'مشاعِ قابلِ رزرو', 'value' => $this->count(Amenity::query()->where('complex_id', $complex->id)->where('is_active', true)->whereNull('removed_at')->count())],
+            ['label' => $manager ? 'رزروِ پیشِ رو' : 'رزروهای شما', 'value' => $this->count((clone $upcoming)->count())],
+        ], $upcoming->with(['amenity', 'user:id,name'])->orderBy('starts_at')->limit(2)->get()->map(fn (AmenityBooking $b) => [
+            'title' => $b->amenity->name ?? '—',
+            'meta' => implode(' · ', array_filter([$manager ? $b->user?->name : null, Jalali::dateTime($b->starts_at)])),
+            'to' => $manager ? '/amenities/manage/'.$b->amenity_id : '/amenities/mine',
         ])->all());
     }
 }

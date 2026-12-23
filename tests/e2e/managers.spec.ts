@@ -34,10 +34,10 @@ test('دادن و گرفتنِ دسترسی، و مدیرِ اصلی شدن، د
   const [primaryPhone, memberPhone] = ACCOUNTS[testInfo.project.name] ?? ACCOUNTS.chromium
   const manager = await signedIn(browser, primaryPhone)
   const member = await signedIn(browser, memberPhone)
-  const addGuard = member.getByRole('button', { name: /نگهبان/ })
+  const addGuard = member.getByRole('button', { name: 'ایجاد', exact: true })
 
-  await member.goto('/guards')
-  await expect(member.getByRole('heading', { name: 'نگهبانی' }).first()).toBeVisible()
+  await member.goto('/guards/manage')
+  await expect(member.getByText('این بخش برای شما باز نیست.')).toBeVisible()
   await expect(addGuard).toHaveCount(0)
 
   // ── مدیرِ فرعی: دو دسترسی ──
@@ -52,7 +52,7 @@ test('دادن و گرفتنِ دسترسی، و مدیرِ اصلی شدن، د
 
   // داشبوردِ باز خودش از نو بار می‌شود و همان منوی واحد می‌ماند
   await Promise.all([member.waitForEvent('load'), follow(member, 'مدیران مجتمع')])
-  await member.goto('/guards')
+  await member.goto('/guards/manage')
   await expect(addGuard.first()).toBeVisible()
 
   // ── شرحِ وظایف: مدیر می‌نویسد، واحد همان را می‌بیند ──
@@ -72,8 +72,8 @@ test('دادن و گرفتنِ دسترسی، و مدیرِ اصلی شدن، د
   const choose = manager.getByRole('button', { name: `دسترسی‌های ${MEMBER}` })
   await confirmed(manager, choose.filter({ hasText: 'انتخاب' }))
   await expect(manager.getByText(/مدیر فرعی، /)).toHaveCount(0)
-  await member.goto('/guards')
-  await expect(member.getByRole('heading', { name: 'نگهبانی' }).first()).toBeVisible()
+  await member.goto('/guards/manage')
+  await expect(member.getByText('این بخش برای شما باز نیست.')).toBeVisible()
   await expect(addGuard).toHaveCount(0)
 
   // ── مدیرِ اصلی و برگشت ──

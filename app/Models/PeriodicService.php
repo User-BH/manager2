@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $complex_id
  * @property string $title
  * @property ServiceCategory $category
+ * @property string|null $category_other
  * @property string|null $description
  * @property string|null $provider_company
  * @property string|null $contact_name
@@ -46,6 +47,9 @@ class PeriodicService extends Model
 
     public const ENDED = 'ended';
 
+    /** حذف‌شده با مدیر (۱۶/۱۰): هیچ‌جا نیست، ولی سابقه و امتیازهایش می‌ماند */
+    public const REMOVED = 'removed';
+
     public const ONCE = 'once';
 
     public const WEEKLY = 'weekly';
@@ -57,7 +61,7 @@ class PeriodicService extends Model
     public const REPEATS = [self::ONCE, self::WEEKLY, self::EVERY_DAYS, self::MONTHLY];
 
     protected $fillable = [
-        'title', 'category', 'description', 'provider_company', 'contact_name', 'contact_phone', 'location', 'repeat', 'weekdays',
+        'title', 'category', 'category_other', 'description', 'provider_company', 'contact_name', 'contact_phone', 'location', 'repeat', 'weekdays',
         'every_days', 'start_date', 'end_date', 'start_time', 'duration_minutes', 'admin_note', 'estimated_cost', 'contract_ends_on', 'created_by',
     ];
 
@@ -71,6 +75,18 @@ class PeriodicService extends Model
             'contract_ends_on' => 'date',
             'ended_at' => 'datetime',
         ];
+    }
+
+    /** ردیفِ حذف‌شده از مسیر هم «نیست» */
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        return parent::resolveRouteBindingQuery($query, $value, $field)->where('status', '!=', self::REMOVED);
+    }
+
+    /** «سایر» با نوعی که مدیر نوشته */
+    public function categoryLabel(): string
+    {
+        return $this->category === ServiceCategory::Other && $this->category_other ? $this->category_other : $this->category->label();
     }
 
     /** @return HasMany<ServiceRating, $this> */

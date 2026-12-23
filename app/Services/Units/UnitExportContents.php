@@ -2,11 +2,14 @@
 
 namespace App\Services\Units;
 
+use App\Enums\CaseKind;
+use App\Models\AmenityBooking;
 use App\Models\Announcement;
 use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\Contract;
 use App\Models\Incident;
+use App\Models\IncidentMessage;
 use App\Models\MeetingMinute;
 use App\Models\Payment;
 use App\Models\SupportTicket;
@@ -16,7 +19,7 @@ use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\Documents\DocumentDesk;
 use App\Services\Finance\LedgerBook;
-use App\Services\Operations\OperationsDesk;
+use App\Services\Operations\CaseDesk;
 use App\Support\Jalali;
 use Illuminate\Database\Eloquent\Model;
 
@@ -41,7 +44,7 @@ class UnitExportContents
         'فایل‌های پیوست (فقط فهرست و مشخصات)',
     ];
 
-    public function __construct(private readonly OperationsDesk $operations, private readonly DocumentDesk $documents) {}
+    public function __construct(private readonly CaseDesk $cases, private readonly DocumentDesk $documents) {}
 
     /** @return array<string, list<array<string, mixed>>> */
     public function collect(User $user, Complex $complex): array
@@ -55,7 +58,9 @@ class UnitExportContents
             'wallet_history' => $this->wallet($user, $complex),
             'announcements' => $this->announcements($user, $complex),
             'support_tickets' => $this->tickets($user, $complex),
-            'incidents' => $this->incidents($user, $complex),
+            'incidents' => $this->cases(CaseKind::Incident, $user, $complex),
+            'complaints' => $this->cases(CaseKind::Complaint, $user, $complex),
+            'amenity_bookings' => $this->bookings($user, $complex),
             'contracts' => $this->contracts($user, $complex),
             'meeting_minutes' => $this->minutes($user, $complex),
         ];
@@ -153,14 +158,28 @@ class UnitExportContents
             ])->values()->all();
     }
 
-    /** @return list<array<string, mixed>> */
-    private function incidents(User $user, Complex $complex): array
+    /** با گفت‌وگوی خودِ این حساب؛ پیامِ گیرنده‌های دیگر نمی‌آید @return list<array<string, mixed>> */
+    private function cases(CaseKind $kind, User $user, Complex $complex): array
     {
-        return $this->operations->visible($complex, $user)->latest('id')->limit(self::LIMIT)->get()->map(fn (Incident $i) => [
-            'title' => $i->title,
-            'status' => $i->status->label(),
-            'date' => $i->created_at ? Jalali::date($i->created_at) : null,
-        ])->values()->all();
+        return array_values($this->cases->visible($kind, $complex, $user)
+            ->with(['messages' => fn ($q) => $q->where('member_id', $user->id)->orderBy('id')])
+            ->latest('id')->limit(self::LIMIT)->get()->map(fn (Incident $i) => [
+                'title' => $i->title,
+                'status' => $i->status->label(),
+                'date' => $i->created_at ? Jalali::date($i->created_at) : null,
+                'messages' => $i->messages->map(fn (IncidentMessage $m) => ($m->by_manager ? 'مدیریت: ' : 'شما: ').implode('، ', array_filter([...($m->tags ?? []), $m->body])))->implode(' | '),
+            ])->all());
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function bookings(User $user, Complex $complex): array
+    {
+        return array_values(AmenityBooking::query()->where('complex_id', $complex->id)->where('user_id', $user->id)->with('amenity')
+            ->latest('starts_at')->limit(self::LIMIT)->get()->map(fn (AmenityBooking $b) => [
+                'amenity' => $b->amenity->name ?? '—',
+                'starts_at' => Jalali::dateTime($b->starts_at),
+                'status' => $b->status === AmenityBooking::CANCELLED ? 'لغو شد' : 'رزرو شده',
+            ])->all());
     }
 
     /** فقط مشخصات: متنِ کاملِ قرارداد به سطحِ نمایشش بند است و در این بسته نمی‌آید @return list<array<string, mixed>> */

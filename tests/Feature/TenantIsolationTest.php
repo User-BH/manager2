@@ -8,9 +8,12 @@ use App\Enums\PaymentStatus;
 use App\Enums\PlanTier;
 use App\Enums\UserRole;
 use App\Http\Middleware\SetCurrentComplex;
+use App\Models\Amenity;
+use App\Models\AmenityBooking;
 use App\Models\Announcement;
 use App\Models\BillFile;
 use App\Models\Complex;
+use App\Models\ComplexFile;
 use App\Models\ComplexGuard;
 use App\Models\Contract;
 use App\Models\ContractVersion;
@@ -30,7 +33,7 @@ use App\Models\Payment;
 use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\Refund;
-use App\Models\ServiceRequest;
+use App\Models\RuleEntry;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\PrivateFiles;
@@ -122,6 +125,10 @@ class TenantIsolationTest extends TestCase
         Storage::disk(PrivateFiles::name())->put("bills/{$slug}.jpg", 'x');
         Storage::disk(PrivateFiles::name())->put("operations/{$slug}.jpg", 'x');
 
+        $file = fn (string $owner, int $id): ComplexFile => tap(new ComplexFile, fn (ComplexFile $f) => $f->forceFill([
+            'complex_id' => $complex->id, 'owner_type' => $owner, 'owner_id' => $id, 'kind' => 'image', 'path' => "operations/{$slug}.jpg", 'name' => 'x.jpg', 'size' => 1,
+        ])->save());
+
         $records = [
             'complex' => $complex,
             'admin' => $admin,
@@ -145,7 +152,7 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'title' => 'سرویس', 'category' => 'other', 'repeat' => 'once', 'start_date' => '2031-01-01',
                 'start_time' => '09:00', 'status' => 'active', 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg',
             ])->save()),
-            'complex_guard' => $guard = tap(new ComplexGuard, fn (ComplexGuard $g) => $g->forceFill(['complex_id' => $complex->id, 'name' => 'نگهبان'])->save()),
+            'complex_guard' => $guard = tap(new ComplexGuard, fn (ComplexGuard $g) => $g->forceFill(['complex_id' => $complex->id, 'name' => 'نگهبان', 'photo_path' => "operations/{$slug}.jpg"])->save()),
             'guard_shift' => tap(new GuardShift, fn (GuardShift $s) => $s->forceFill([
                 'complex_id' => $complex->id, 'complex_guard_id' => $guard->id, 'starts_at' => '2031-01-02 08:00:00', 'ends_at' => '2031-01-02 16:00:00', 'status' => 'scheduled',
             ])->save()),
@@ -190,17 +197,19 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'title' => 'اطلاعیه '.$slug, 'body' => 'متن',
                 'audience' => 'all', 'is_active' => true, 'published_at' => now(), 'created_by' => $admin->id,
             ]), fn (Announcement $a) => $a->forceFill(['attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg'])->save()),
-            /*
-             * ⚠️ درخواستِ خدمات تا فاز ۲ اینجا نبود — و شش مسیرِ مدل‌بند
-             * داشت که هیچ‌کدام تستِ بینامجتمعی نداشتند، از جمله دانلودِ
-             * پیوست.
-             */
-            'serviceRequest' => ServiceRequest::withoutGlobalScopes()->create([
-                'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id,
-                'category' => 'facilities', 'priority' => 'normal', 'status' => 'new',
-                'title' => 'خرابیِ آسانسور', 'description' => 'شرح',
-                'attachment_path' => 'service-requests/x.jpg', 'attachment_name' => 'x.jpg',
-            ]),
+            // ۱۶/۱۰: شکایت، آیین‌نامه و مشاع
+            'complaint' => $complaint = tap(new Incident, fn (Incident $i) => $i->forceFill([
+                'complex_id' => $complex->id, 'kind' => 'complaint', 'reporter_id' => $resident->id, 'title' => 'شکایت', 'category' => 'noise', 'description' => 'شرح', 'occurred_on' => '2031-01-01',
+                'severity' => 'normal', 'status' => 'registered', 'visibility' => 'managers',
+            ])->save()),
+            'complaint_file' => IncidentAttachment::create(['incident_id' => $complaint->id, 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg']),
+            'rule' => $rule = tap(new RuleEntry, fn (RuleEntry $r) => $r->forceFill(['complex_id' => $complex->id, 'kind' => 'rule', 'title' => 'سکوت', 'body' => 'پس از ۲۲'])->save()),
+            'rule_file' => $file('rule', $rule->id),
+            'amenity' => $amenity = tap(new Amenity(['name' => 'سالن', 'kind' => 'gym', 'schedule' => [0 => ['from' => '08:00', 'to' => '20:00']], 'slot_minutes' => 60, 'capacity' => 1, 'slots_per_day' => 1, 'advance_days' => 14, 'is_active' => true]), fn (Amenity $a) => $a->forceFill(['complex_id' => $complex->id])->save()),
+            'amenity_file' => $file('amenity', $amenity->id),
+            'booking' => tap(new AmenityBooking, fn (AmenityBooking $b) => $b->forceFill([
+                'complex_id' => $complex->id, 'amenity_id' => $amenity->id, 'user_id' => $resident->id, 'starts_at' => '2031-01-02 08:00:00', 'ends_at' => '2031-01-02 09:00:00', 'status' => 'booked', 'seat_key' => $slug.':1',
+            ])->save()),
             // گفت‌وگوی خصوصیِ واحد با مدیریت (مرحلهٔ ۶ · فاز ۱۲)
             'conversation' => Conversation::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'type' => 'unit', 'key' => 'unit:'.$unit->id, 'unit_id' => $unit->id,
@@ -295,13 +304,26 @@ class TenantIsolationTest extends TestCase
             'ویرایشِ جزئیِ واحد' => ['PATCH', 'units/%d', 'unit', ['floor' => 9]],
             'انتقالِ مالکیتِ واحد' => ['POST', 'units/%d/transfer-ownership', 'unit', []],
 
-            'خواندنِ درخواستِ خدمات' => ['GET', 'service-requests/%d', 'serviceRequest', []],
-            // 🔴 دانلودِ پیوستِ درخواستِ مجتمعِ دیگر
-            'پیوستِ درخواستِ خدمات' => ['GET', 'service-requests/%d/attachment', 'serviceRequest', []],
-            'تغییرِ وضعیتِ درخواست' => ['PATCH', 'service-requests/%d/status', 'serviceRequest', ['status' => 'resolved']],
-            'تغییرِ اولویتِ درخواست' => ['PATCH', 'service-requests/%d/priority', 'serviceRequest', ['priority' => 'urgent']],
-            'ارجاعِ درخواست' => ['PATCH', 'service-requests/%d/assign', 'serviceRequest', []],
-            'یادداشت روی درخواست' => ['POST', 'service-requests/%d/comments', 'serviceRequest', ['body' => 'متن']],
+            // ۱۶/۱۰: خسارت، شکایت، آیین‌نامه و مشاعِ مجتمعِ دیگر
+            'خسارتِ مجتمعِ دیگر' => ['GET', 'incidents/%d', 'incident', []],
+            'پیوستِ خسارتِ مجتمعِ دیگر' => ['GET', 'incidents/%d/attachments/%d', 'incident+attachment', []],
+            'پیام در خسارتِ مجتمعِ دیگر' => ['POST', 'incidents/%d/messages', 'incident', ['body' => 'نفوذ']],
+            'شکایتِ مجتمعِ دیگر' => ['GET', 'complaints/%d', 'complaint', []],
+            'پیوستِ شکایتِ مجتمعِ دیگر' => ['GET', 'complaints/%d/attachments/%d', 'complaint+complaint_file', []],
+            'پیام در شکایتِ مجتمعِ دیگر' => ['POST', 'complaints/%d/messages', 'complaint', ['body' => 'نفوذ']],
+            'رسیدگی به شکایتِ مجتمعِ دیگر' => ['PATCH', 'complaints/%d', 'complaint', ['status' => 'resolved']],
+            'پنهان‌کردنِ پیوستِ شکایتِ مجتمعِ دیگر' => ['POST', 'complaints/%d/attachments/%d/hide', 'complaint+complaint_file', []],
+            'ویرایشِ قانونِ مجتمعِ دیگر' => ['PUT', 'rules/%d', 'rule', ['kind' => 'rule', 'title' => 'حمله', 'body' => 'حمله']],
+            'فایلِ آیین‌نامه‌ی مجتمعِ دیگر' => ['GET', 'rules/files/%d', 'rule_file', []],
+            'حذفِ فایلِ آیین‌نامه‌ی مجتمعِ دیگر' => ['DELETE', 'rules/files/%d', 'rule_file', []],
+            'حذفِ قانونِ مجتمعِ دیگر' => ['DELETE', 'rules/%d', 'rule', []],
+            'مشاعِ مجتمعِ دیگر' => ['GET', 'amenities/%d', 'amenity', []],
+            'رزروکننده‌های مشاعِ مجتمعِ دیگر' => ['GET', 'amenities/%d/bookings', 'amenity', []],
+            'رزروِ مشاعِ مجتمعِ دیگر' => ['POST', 'amenities/%d/bookings', 'amenity', ['date' => '2031-01-05', 'time' => '08:00']],
+            'لغوِ رزروِ مجتمعِ دیگر' => ['POST', 'amenities/bookings/%d/cancel', 'booking', ['reason' => 'حمله']],
+            'فایلِ مشاعِ مجتمعِ دیگر' => ['GET', 'amenities/files/%d', 'amenity_file', []],
+            'حذفِ فایلِ مشاعِ مجتمعِ دیگر' => ['DELETE', 'amenities/files/%d', 'amenity_file', []],
+            'حذفِ مشاعِ مجتمعِ دیگر' => ['DELETE', 'amenities/%d', 'amenity', []],
 
             /* ── چهار موردی که محافظِ پوششِ سیستمی لو داد ────────────────── */
 
@@ -346,7 +368,12 @@ class TenantIsolationTest extends TestCase
             'وضعیتِ سرویسِ مجتمعِ دیگر' => ['POST', 'services/%d/status', 'periodic_service', ['status' => 'ended']],
             'پیوندِ هزینه به سرویسِ مجتمعِ دیگر' => ['POST', 'services/%d/expense', 'periodic_service', ['expense_id' => 1]],
             'امتیاز به سرویسِ مجتمعِ دیگر' => ['POST', 'services/%d/rate', 'periodic_service', ['score' => 1]],
-            'ویرایشِ نگهبانِ مجتمعِ دیگر' => ['PUT', 'guards/%d', 'complex_guard', ['name' => 'حمله']],
+            'حذفِ سرویسِ مجتمعِ دیگر' => ['DELETE', 'services/%d', 'periodic_service', []],
+            'حذفِ نگهبانِ مجتمعِ دیگر' => ['DELETE', 'guards/%d', 'complex_guard', []],
+            'جزئیاتِ نگهبانِ مجتمعِ دیگر' => ['GET', 'guards/%d/details', 'complex_guard', []],
+            'تصویرِ نگهبانِ مجتمعِ دیگر' => ['GET', 'guards/%d/photo', 'complex_guard', []],
+            'امتیاز به نگهبانِ مجتمعِ دیگر' => ['POST', 'guards/%d/rate', 'complex_guard', ['score' => 1]],
+            'ویرایشِ نگهبانِ مجتمعِ دیگر' => ['POST', 'guards/%d', 'complex_guard', ['name' => 'حمله']],
             'غیرفعال‌کردنِ نگهبانِ مجتمعِ دیگر' => ['POST', 'guards/%d/active', 'complex_guard', ['active' => false]],
             'شیفت برای نگهبانِ مجتمعِ دیگر' => ['POST', 'guards/%d/shifts', 'complex_guard', ['from' => '2031-01-01', 'to' => '2031-01-01', 'start_time' => '08:00', 'end_time' => '16:00']],
             'تغییرِ شیفتِ مجتمعِ دیگر' => ['PUT', 'guard-shifts/%d', 'guard_shift', ['date' => '2031-01-01', 'start_time' => '08:00', 'end_time' => '16:00']],
@@ -444,7 +471,7 @@ class TenantIsolationTest extends TestCase
             $this->asAdminOfA($method, $this->uriFor($template, $this->b, $key), $payload);
         }
 
-        foreach (['unit', 'expense', 'income', 'batch', 'bill_file', 'announcement', 'message'] as $key) {
+        foreach (['unit', 'expense', 'income', 'batch', 'bill_file', 'announcement', 'message', 'complaint', 'rule', 'amenity', 'booking'] as $key) {
             $model = $this->b[$key];
             $this->assertNotNull(
                 $model::withoutGlobalScopes()->find($model->id),
@@ -457,6 +484,12 @@ class TenantIsolationTest extends TestCase
         $this->assertSame('پیام', $message->body);
         $this->assertNull($message->deleted_at);
         $this->assertFalse((bool) $message->is_hidden, 'گزارشِ مجتمعِ B از مجتمعِ A رسیدگی شد.');
+
+        // ۱۶/۱۰: حذفِ نمایشی هم نشده
+        $this->assertNull($this->b['rule']->fresh()->removed_at);
+        $this->assertNull($this->b['amenity']->fresh()->removed_at);
+        $this->assertSame('booked', $this->b['booking']->fresh()->status);
+        $this->assertSame('registered', $this->b['complaint']->fresh()->status->value);
 
         // و واحد B هنوز شماره‌ی خودش را دارد (ویرایش نشده)
         $this->assertSame('1', $this->b['unit']->fresh()->unit_number);

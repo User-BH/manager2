@@ -3,8 +3,10 @@
 use App\Http\Controllers\Api\AccountContextController;
 use App\Http\Controllers\Api\AccountRecoveryController;
 use App\Http\Controllers\Api\AdvertisementController;
+use App\Http\Controllers\Api\AmenityController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\AssistantController;
+use App\Http\Controllers\Api\AudienceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvatarController;
 use App\Http\Controllers\Api\BackupController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Api\BillReportController;
 use App\Http\Controllers\Api\BlogController as PublicBlogController;
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\CommunityCalendarController;
+use App\Http\Controllers\Api\ComplaintController;
 use App\Http\Controllers\Api\ComplexInformationController;
 use App\Http\Controllers\Api\ContractController;
 use App\Http\Controllers\Api\ConversationController;
@@ -49,10 +52,10 @@ use App\Http\Controllers\Api\ReminderController;
 use App\Http\Controllers\Api\RentController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\RetiredEndpointController;
+use App\Http\Controllers\Api\RuleController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SecurityController;
 use App\Http\Controllers\Api\SentInvitationController;
-use App\Http\Controllers\Api\ServiceRequestController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\SettlementAccountController;
 use App\Http\Controllers\Api\SiteContentController;
@@ -323,31 +326,9 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::post('messenger/polls/{poll}/close', [MessengerController::class, 'closePoll'])
         ->name('messenger.poll.close');
 
-    /*
-     * درخواست‌های ساکنین (R25) — بازنشسته از ۱۶/۱ (ت-۱: «درخواست‌ها» جایش را به «دعوت» داد). همه‌ی مسیرها با کلیدِ
-     * بازنشسته‌ی `service_requests` ۴۰۳ می‌دهند؛ داده در پایگاه می‌ماند و کد در فاز ۱۰ برداشته می‌شود.
-     */
-    Route::middleware('entitled:service_requests')->group(function () {
-        Route::get('service-requests', [ServiceRequestController::class, 'index'])
-            ->name('service-requests.index');
-        Route::post('service-requests', [ServiceRequestController::class, 'store'])
-            ->middleware('throttle:service-requests')->name('service-requests.store');
-        Route::get('service-requests/{serviceRequest}', [ServiceRequestController::class, 'show'])
-            ->name('service-requests.show');
-        Route::get('service-requests/{serviceRequest}/attachment', [ServiceRequestController::class, 'attachment'])
-            ->name('service-requests.attachment');
-        Route::patch('service-requests/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
-            ->name('service-requests.status');
-        Route::patch('service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
-            ->middleware('manager:primary')->name('service-requests.assign');
-        Route::patch('service-requests/{serviceRequest}/priority', [ServiceRequestController::class, 'setPriority'])
-            ->middleware('manager:primary')->name('service-requests.priority');
-        Route::post('service-requests/{serviceRequest}/comments', [ServiceRequestController::class, 'comment'])
-            ->middleware('throttle:service-requests')->name('service-requests.comment');
-    });
-
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
-    Route::get('announcements/units', [AnnouncementController::class, 'units'])->middleware('manager:announcements')->name('announcements.units');
+    // گیرنده‌های «یک نفر، چند نفر یا همه» برای اطلاعیه، خسارت و شکایت (۱۶/۱۰)
+    Route::get('audience', [AudienceController::class, 'index'])->middleware('manager:announcements|incidents|complaints')->name('audience.index');
     Route::get('announcements/{announcement}/attachment', [AnnouncementController::class, 'attachment'])->name('announcements.attachment');
     Route::post('announcements/{announcement}/attachment', [AnnouncementController::class, 'attach'])->middleware('manager:announcements')->name('announcements.attach');
     Route::post('announcements', [AnnouncementController::class, 'store'])->middleware('manager:announcements')->name('announcements.store');
@@ -599,17 +580,60 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::post('services/{service}/rate', [PeriodicServiceController::class, 'rate'])
         ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('services.rate');
     Route::get('guards', [GuardController::class, 'index'])->name('guards.index');
+    Route::get('guards/{guard}/photo', [GuardController::class, 'photo'])->name('guards.photo');
+    Route::post('guards/{guard}/rate', [GuardController::class, 'rate'])
+        ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('guards.rate');
     Route::get('operation-reports', [OperationReportController::class, 'index'])->name('operation-reports.index');
     Route::post('operation-reports', [OperationReportController::class, 'store'])
         ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('operation-reports.store');
     Route::get('operation-reports/{report}/attachment', [OperationReportController::class, 'attachment'])->name('operation-reports.attachment');
-    Route::get('incidents', [IncidentController::class, 'index'])->name('incidents.index');
-    Route::post('incidents', [IncidentController::class, 'store'])->middleware('throttle:service-requests')->name('incidents.store');
-    Route::get('incidents/{incident}', [IncidentController::class, 'show'])->whereNumber('incident')->name('incidents.show');
-    Route::post('incidents/{incident}/attachments', [IncidentController::class, 'addAttachment'])
-        ->whereNumber('incident')->middleware('throttle:service-requests')->name('incidents.attachments.store');
-    Route::get('incidents/{incident}/attachments/{attachment}', [IncidentController::class, 'attachment'])
-        ->whereNumber(['incident', 'attachment'])->name('incidents.attachments.show');
+    // خسارات و شکایات یک سازوکارند (۱۶/۱۰) ولی دو قابلیت، دو مجوز و دو مجموعه‌ی مسیر
+    foreach (['incidents' => IncidentController::class, 'complaints' => ComplaintController::class] as $box => $controller) {
+        Route::middleware('entitled:'.$box)->prefix($box)->name($box.'.')->group(function () use ($box, $controller) {
+            Route::get('/', [$controller, 'index'])->name('index');
+            Route::post('/', [$controller, 'store'])->middleware('throttle:service-requests')->name('store');
+            Route::get('{case}', [$controller, 'show'])->whereNumber('case')->name('show');
+            Route::post('{case}/messages', [$controller, 'message'])->whereNumber('case')->middleware('throttle:case-messages')->name('messages.store');
+            Route::post('{case}/attachments', [$controller, 'addAttachment'])->whereNumber('case')->middleware('throttle:service-requests')->name('attachments.store');
+            Route::get('{case}/attachments/{attachment}', [$controller, 'attachment'])->whereNumber(['case', 'attachment'])->name('attachments.show');
+            Route::middleware('manager:'.$box)->group(function () use ($controller) {
+                Route::post('send', [$controller, 'send'])->name('send');
+                Route::patch('{case}', [$controller, 'update'])->whereNumber('case')->name('update');
+                Route::post('{case}/attachments/{attachment}/hide', [$controller, 'hideAttachment'])->whereNumber(['case', 'attachment'])->name('attachments.hide');
+            });
+        });
+    }
+
+    // آیین‌نامه (۱۶/۱۰): هر عضو می‌بیند، مدیرِ اصلی می‌نویسد
+    Route::get('rules', [RuleController::class, 'index'])->name('rules.index');
+    Route::get('rules/files/{file}', [RuleController::class, 'file'])->whereNumber('file')->name('rules.files.show');
+    Route::middleware('manager:primary')->group(function () {
+        Route::post('rules', [RuleController::class, 'store'])->name('rules.store');
+        Route::put('rules/hours', [RuleController::class, 'hours'])->name('rules.hours');
+        Route::delete('rules/hours', [RuleController::class, 'clearHours'])->name('rules.hours.clear');
+        Route::put('rules/{entry}', [RuleController::class, 'update'])->whereNumber('entry')->name('rules.update');
+        Route::delete('rules/{entry}', [RuleController::class, 'destroy'])->whereNumber('entry')->name('rules.destroy');
+        Route::post('rules/{entry}/files', [RuleController::class, 'addFile'])->whereNumber('entry')->name('rules.files.store');
+        Route::delete('rules/files/{file}', [RuleController::class, 'removeFile'])->whereNumber('file')->name('rules.files.destroy');
+    });
+
+    // رزروِ مشاعات (۱۶/۱۰): دیدن و رزرو برای هر عضو؛ ساختن و دیدنِ رزروکننده‌ها با مجوز
+    Route::middleware('entitled:amenities')->group(function () {
+        Route::get('amenities', [AmenityController::class, 'index'])->name('amenities.index');
+        Route::get('amenities/bookings', [AmenityController::class, 'mine'])->name('amenities.bookings.mine');
+        Route::post('amenities/bookings/{booking}/cancel', [AmenityController::class, 'cancel'])->whereNumber('booking')->name('amenities.bookings.cancel');
+        Route::get('amenities/files/{file}', [AmenityController::class, 'file'])->whereNumber('file')->name('amenities.files.show');
+        Route::get('amenities/{amenity}', [AmenityController::class, 'show'])->whereNumber('amenity')->name('amenities.show');
+        Route::post('amenities/{amenity}/bookings', [AmenityController::class, 'book'])->whereNumber('amenity')->middleware('throttle:bookings')->name('amenities.bookings.store');
+        Route::middleware('manager:amenities')->group(function () {
+            Route::post('amenities', [AmenityController::class, 'store'])->name('amenities.store');
+            Route::put('amenities/{amenity}', [AmenityController::class, 'update'])->whereNumber('amenity')->name('amenities.update');
+            Route::delete('amenities/{amenity}', [AmenityController::class, 'destroy'])->whereNumber('amenity')->name('amenities.destroy');
+            Route::get('amenities/{amenity}/bookings', [AmenityController::class, 'bookings'])->whereNumber('amenity')->name('amenities.bookings.index');
+            Route::post('amenities/{amenity}/files', [AmenityController::class, 'addFile'])->whereNumber('amenity')->name('amenities.files.store');
+            Route::delete('amenities/files/{file}', [AmenityController::class, 'removeFile'])->whereNumber('file')->name('amenities.files.destroy');
+        });
+    });
     Route::get('community-calendar', [CommunityCalendarController::class, 'index'])->name('community-calendar.index');
 
     /*
@@ -663,12 +687,16 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::middleware('manager:periodic_services')->group(function () {
         Route::post('services', [PeriodicServiceController::class, 'store'])->name('services.store');
         Route::post('services/{service}', [PeriodicServiceController::class, 'update'])->name('services.update');
+        Route::delete('services/{service}', [PeriodicServiceController::class, 'destroy'])->name('services.destroy');
         Route::post('services/{service}/status', [PeriodicServiceController::class, 'status'])->name('services.status');
         Route::get('services/{service}/details', [PeriodicServiceController::class, 'details'])->name('services.details');
     });
     Route::middleware('manager:guards')->group(function () {
         Route::post('guards', [GuardController::class, 'store'])->name('guards.store');
-        Route::put('guards/{guard}', [GuardController::class, 'update'])->name('guards.update');
+        // POST و نه PUT: تصویر دارد و PHP بدنه‌ی چندبخشی را فقط در POST می‌خواند
+        Route::post('guards/{guard}', [GuardController::class, 'update'])->name('guards.update');
+        Route::delete('guards/{guard}', [GuardController::class, 'destroy'])->name('guards.destroy');
+        Route::get('guards/{guard}/details', [GuardController::class, 'details'])->name('guards.details');
         Route::post('guards/{guard}/active', [GuardController::class, 'active'])->name('guards.active');
         Route::post('guards/{guard}/shifts', [GuardController::class, 'plan'])->name('guards.shifts.plan');
         Route::put('guard-shifts/{shift}', [GuardController::class, 'updateShift'])->name('guard-shifts.update');
@@ -676,11 +704,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     });
     Route::post('operation-reports/{report}/respond', [OperationReportController::class, 'respond'])
         ->middleware('manager:periodic_services|guards')->name('operation-reports.respond');
-    Route::middleware('manager:incidents')->group(function () {
-        Route::patch('incidents/{incident}', [IncidentController::class, 'update'])->name('incidents.update');
-        Route::post('incidents/{incident}/attachments/{attachment}/hide', [IncidentController::class, 'hideAttachment'])
-            ->whereNumber('attachment')->name('incidents.attachments.hide');
-    });
     // تصویر و PDF ِ قبض برای مدیر و کسی که سهمی از همان قبض دارد (۱۶/۸؛ مجوز در کنترلر)
     Route::get('bill-files/{file}', [BillBatchController::class, 'file'])->whereNumber('file')->name('bill-files.show');
 

@@ -132,14 +132,14 @@ final class PhoneBook
     private function services(Complex $complex): Builder
     {
         return DB::table('periodic_services as s')->where('s.complex_id', $complex->id)
-            ->where('s.status', '!=', 'ended')->whereNotNull('s.contact_phone')
+            ->whereNotIn('s.status', ['ended', 'removed'])->whereNotNull('s.contact_phone')
             ->selectRaw("'service' as source, s.id as ref_id, COALESCE(s.contact_name, s.provider_company, s.title) as name, s.contact_phone as phone, 'service_provider' as category, s.title as role_text, NULL as unit_number, 0 as is_sub, 4 as rank_no");
     }
 
     /** نگهبان‌ها؛ شماره‌ای که مدیر برای ساکنان باز نگذاشته در نمای واحد نیست (۱۴/۶) */
     private function guards(Complex $complex, bool $manages): Builder
     {
-        return DB::table('complex_guards as g')->where('g.complex_id', $complex->id)->where('g.is_active', true)->whereNotNull('g.phone')
+        return DB::table('complex_guards as g')->where('g.complex_id', $complex->id)->where('g.is_active', true)->whereNull('g.removed_at')->whereNotNull('g.phone')
             ->when(! $manages, fn (Builder $q) => $q->where('g.show_phone', true))
             ->selectRaw("'guard' as source, g.id as ref_id, g.name as name, g.phone as phone, 'guard' as category, COALESCE(g.title, 'نگهبان') as role_text, NULL as unit_number, 0 as is_sub, 5 as rank_no");
     }

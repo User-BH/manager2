@@ -8,10 +8,9 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
-use App\Enums\ServiceRequestCategory;
-use App\Enums\ServiceRequestPriority;
-use App\Enums\ServiceRequestStatus;
 use App\Enums\UserRole;
+use App\Models\Amenity;
+use App\Models\AmenityBooking;
 use App\Models\Announcement;
 use App\Models\AssistantMessage;
 use App\Models\Backup;
@@ -20,6 +19,7 @@ use App\Models\BillBatch;
 use App\Models\BillFile;
 use App\Models\CheckoutIntent;
 use App\Models\Complex;
+use App\Models\ComplexFile;
 use App\Models\ComplexGuard;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
@@ -31,6 +31,7 @@ use App\Models\Expense;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
+use App\Models\IncidentMessage;
 use App\Models\Income;
 use App\Models\MeetingMinute;
 use App\Models\MeetingMinuteVersion;
@@ -43,7 +44,7 @@ use App\Models\PhoneBookContact;
 use App\Models\PollOption;
 use App\Models\Refund;
 use App\Models\Reminder;
-use App\Models\ServiceRequest;
+use App\Models\RuleEntry;
 use App\Models\Subscription;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
@@ -67,6 +68,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Concerns\LegacyWallet;
 use Tests\Concerns\TestPlans;
@@ -116,6 +118,10 @@ class BolaSweepTest extends TestCase
          * `dualInA` واقعاً عضوِ فعالِ «ب» است؛ زمینه‌ی الف این حق را از او نمی‌گیرد. مهاجمانِ دیگر همچنان باید رد شوند.
          */
         'GET api/v1/users/{user}/avatar [dualInA]' => 'تصویرِ پروفایلِ هم‌مجتمعی به زمینه بسته نیست',
+        // ۱۶/۱۰: آیین‌نامه و مشاع مالِ کلِ مجتمع‌اند، نه همسایه؛ فقط ساکنِ همان مجتمع
+        'GET api/v1/rules/files/{file} [residentA]' => 'آیین‌نامه‌ی مجتمعِ خودش',
+        'GET api/v1/amenities/files/{file} [residentA]' => 'تصویرِ مشاعِ مجتمعِ خودش',
+        'GET api/v1/amenities/{amenity} [residentA]' => 'مشاعِ مجتمعِ خودش',
     ];
 
     private Complex $a;
@@ -462,13 +468,6 @@ class BolaSweepTest extends TestCase
         $poll = MessagePoll::create(['message_id' => $channelMessage->id, 'question' => 'نظرسنجی', 'voter_scope' => 'residents', 'weight_mode' => 'per_unit', 'allow_change' => true]);
         $option = PollOption::create(['message_poll_id' => $poll->id, 'label' => 'بله', 'sort_order' => 0]);
         $report = MessageReport::create(['complex_id' => $complex->id, 'message_id' => $message->id, 'user_id' => $resident->id, 'reason' => "{$tag}-REPORT-REASON"]);
-        $request = ServiceRequest::withoutGlobalScopes()->create([
-            'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id,
-            'category' => ServiceRequestCategory::Facilities, 'priority' => ServiceRequestPriority::Normal,
-            'status' => ServiceRequestStatus::New, 'title' => "{$tag}-SERVICE-TITLE", 'description' => "{$tag}-SERVICE-BODY",
-            'attachment_path' => "requests/{$tag}.jpg", 'attachment_name' => "{$tag}.jpg",
-        ]);
-        Storage::disk('local')->put("requests/{$tag}.jpg", "{$tag}-REQUEST-FILE");
         $invitation = ComplexInvitation::create([
             'complex_id' => $complex->id, 'phone' => '0939'.random_int(1000000, 9999999), 'unit_id' => $unit->id,
             'role' => 'tenant', 'direction' => 'invite', 'invited_by' => $manager->id, 'status' => 'pending',
@@ -528,19 +527,19 @@ class BolaSweepTest extends TestCase
                 'conversation' => $thread->id, 'message' => $message->id, 'poll' => $poll->id,
                 'report' => $report->id, 'id' => $notificationId, 'bill' => $bill->id, 'payment' => $payment->id,
                 'device' => $device->id, 'session' => 'unknown-'.$tag, 'resident' => $resident->id,
-                'serviceRequest' => $request->id, 'subscription' => $subscription->id, 'unit' => $unit->id,
+                'subscription' => $subscription->id, 'unit' => $unit->id,
                 'tenure' => $tenure->id, 'member' => $resident->id, 'option' => $option->id, 'reminder' => $reminder->id,
             ],
             'markers' => [
-                "{$tag}-PRIVATE-MESSAGE", "{$tag}-SERVICE-TITLE", "{$tag}-SERVICE-BODY", "{$tag}-REPORT-REASON",
-                "{$tag}-NOTICE", "{$tag}-WALLET-NOTE", "{$tag}-RECEIPT", "{$tag}-ATTACHMENT", "{$tag}-REQUEST-FILE",
+                "{$tag}-PRIVATE-MESSAGE", "{$tag}-REPORT-REASON",
+                "{$tag}-NOTICE", "{$tag}-WALLET-NOTE", "{$tag}-RECEIPT", "{$tag}-ATTACHMENT",
                 "{$tag}-BACKUP", "{$tag}-APPLICANT", "{$tag}-REMINDER", "{$tag}-ASSISTANT-QUESTION", "{$tag}-ASSISTANT-ANSWER",
                 ...$stage14['markers'],
                 ...($tag === 'ZQB' ? ["{$tag}-ANNOUNCEMENT", "{$tag}-EXPENSE", "{$tag}-INCOME", "{$tag}-INTENT"] : []),
             ],
             'children' => [
                 'bill_id' => [$bill->id], 'payment_id' => [$payment->id], 'message_id' => [$message->id, $channelMessage->id],
-                'conversation_id' => [$thread->id], 'message_poll_id' => [$poll->id], 'service_request_id' => [$request->id],
+                'conversation_id' => [$thread->id], 'message_poll_id' => [$poll->id],
                 'invitation_id' => [$invitation->id, $join->id],
             ] + $stage14['children'],
         ];
@@ -579,6 +578,24 @@ class BolaSweepTest extends TestCase
             'category' => 'water', 'description' => "{$tag}-INCIDENT-BODY", 'occurred_on' => $today, 'visibility' => Incident::MANAGERS,
         ]);
         $incidentFile = $this->forged(new IncidentAttachment, ['incident_id' => $incident->getKey(), 'attachment_path' => $file('incident.jpg', 'INCIDENT-FILE'), 'attachment_name' => 'incident.jpg']);
+        // ۱۶/۱۰: شکایت با گفت‌وگو، آیین‌نامه، مشاع و رزروِ خصوصی
+        $complaint = $this->forged(new Incident, [
+            'complex_id' => $complex->id, 'kind' => 'complaint', 'reporter_id' => $resident->id, 'unit_id' => $unit->id, 'title' => "{$tag}-COMPLAINT",
+            'category' => 'noise', 'description' => "{$tag}-COMPLAINT-BODY", 'occurred_on' => $today, 'visibility' => Incident::MANAGERS,
+        ]);
+        $complaintFile = $this->forged(new IncidentAttachment, ['incident_id' => $complaint->getKey(), 'attachment_path' => $file('complaint.jpg', 'COMPLAINT-FILE'), 'attachment_name' => 'complaint.jpg']);
+        $this->forged(new IncidentMessage, ['incident_id' => $complaint->getKey(), 'member_id' => $resident->id, 'author_id' => $resident->id, 'by_manager' => false, 'body' => "{$tag}-COMPLAINT-MESSAGE"]);
+        $rule = $this->forged(new RuleEntry, ['complex_id' => $complex->id, 'kind' => 'rule', 'title' => "{$tag}-RULE", 'body' => 'متن']);
+        $amenity = $this->forged(new Amenity(['name' => "{$tag}-AMENITY", 'kind' => 'gym', 'schedule' => [0 => ['from' => '08:00', 'to' => '20:00']], 'slot_minutes' => 60, 'capacity' => 1, 'slots_per_day' => 1, 'advance_days' => 14, 'is_active' => true]), ['complex_id' => $complex->id]);
+        $booking = $this->forged(new AmenityBooking, [
+            'complex_id' => $complex->id, 'amenity_id' => $amenity->getKey(), 'user_id' => $resident->id, 'unit_id' => $unit->id,
+            'starts_at' => now()->addDays(2), 'ends_at' => now()->addDays(2)->addHour(), 'status' => 'booked', 'seat_key' => "{$tag}:1", 'cancel_reason' => "{$tag}-BOOKING",
+        ]);
+        $ownedFile = fn (string $owner, int $id, string $name) => $this->forged(new ComplexFile, [
+            'complex_id' => $complex->id, 'owner_type' => $owner, 'owner_id' => $id, 'kind' => 'image', 'path' => $file($name.'.jpg', strtoupper($name).'-FILE'), 'name' => $name.'.jpg', 'size' => 1,
+        ]);
+        $ruleFile = $ownedFile('rule', (int) $rule->getKey(), 'rule');
+        $amenityFile = $ownedFile('amenity', (int) $amenity->getKey(), 'amenity');
         $minute = $this->forged(new MeetingMinute, [
             'complex_id' => $complex->id, 'title' => "{$tag}-MINUTE", 'held_on' => $today, 'status' => MeetingMinute::DRAFT, 'visibility' => MeetingMinute::MANAGERS,
         ]);
@@ -628,6 +645,8 @@ class BolaSweepTest extends TestCase
             'targets' => [
                 'service' => (int) $service->getKey(), 'guard' => (int) $guard->getKey(), 'shift' => (int) $shift->getKey(),
                 'incident' => (int) $incident->getKey(), 'incidentFile' => (int) $incidentFile->getKey(),
+                'complaint' => (int) $complaint->getKey(), 'complaintFile' => (int) $complaintFile->getKey(), 'ruleEntry' => (int) $rule->getKey(), 'ruleFile' => (int) $ruleFile->getKey(),
+                'amenity' => (int) $amenity->getKey(), 'amenityFile' => (int) $amenityFile->getKey(), 'booking' => (int) $booking->getKey(),
                 'minute' => (int) $minute->getKey(), 'minuteFile' => (int) $minuteFile->getKey(),
                 'contract' => (int) $contract->getKey(), 'contractFile' => (int) $contractFile->getKey(), 'number' => 1,
                 'ticket' => (int) $ticket->getKey(), 'ticketMessage' => (int) $ticketMessage->getKey(),
@@ -635,11 +654,11 @@ class BolaSweepTest extends TestCase
                 'export' => (int) $export->getKey(), 'user' => $resident->id,
             ],
             'markers' => [
-                "{$tag}-INCIDENT", "{$tag}-MINUTE", "{$tag}-CONTRACT", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",
-                ...($tag === 'ZQB' ? ["{$tag}-SERVICE-PLAN", "{$tag}-SERVICE-NOTE", "{$tag}-SERVICE-FILE", "{$tag}-GUARD", "{$tag}-FUND-REASON", "{$tag}-CONTACT"] : []),
+                "{$tag}-INCIDENT", "{$tag}-COMPLAINT", "{$tag}-BOOKING", "{$tag}-MINUTE", "{$tag}-CONTRACT", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",
+                ...($tag === 'ZQB' ? ["{$tag}-SERVICE-PLAN", "{$tag}-SERVICE-NOTE", "{$tag}-SERVICE-FILE", "{$tag}-GUARD", "{$tag}-FUND-REASON", "{$tag}-CONTACT", "{$tag}-RULE", "{$tag}-AMENITY"] : []),
             ],
             'children' => [
-                'reporter_id' => [$resident->id], 'incident_id' => [(int) $incident->getKey()], 'meeting_minute_id' => [(int) $minute->getKey()],
+                'reporter_id' => [$resident->id], 'incident_id' => [(int) $incident->getKey(), (int) $complaint->getKey()], 'amenity_id' => [(int) $amenity->getKey()], 'owner_id' => [(int) $rule->getKey(), (int) $amenity->getKey()], 'meeting_minute_id' => [(int) $minute->getKey()],
                 'contract_id' => [(int) $contract->getKey()], 'support_ticket_id' => [(int) $ticket->getKey()],
                 'subject_id' => [(int) $minute->getKey(), (int) $contract->getKey()],
             ],
@@ -709,6 +728,12 @@ class BolaSweepTest extends TestCase
             // ۱۴/۱۲: منابعِ مرحلهٔ ۱۴ هم واقعی‌اند، نه شناسه‌ی ساختگی که همیشه ۴۰۴ بدهد
             [$resident, "/api/v1/incidents/{$targets['incident']}"],
             [$resident, "/api/v1/incidents/{$targets['incident']}/attachments/{$targets['incidentFile']}"],
+            [$resident, "/api/v1/complaints/{$targets['complaint']}"],
+            [$resident, "/api/v1/complaints/{$targets['complaint']}/attachments/{$targets['complaintFile']}"],
+            [$resident, "/api/v1/rules/files/{$targets['ruleFile']}"],
+            [$resident, "/api/v1/amenities/{$targets['amenity']}"],
+            [$resident, "/api/v1/amenities/files/{$targets['amenityFile']}"],
+            [$manager, "/api/v1/amenities/{$targets['amenity']}/bookings"],
             [$resident, "/api/v1/support/tickets/{$targets['ticket']}"],
             [$resident, "/api/v1/support/tickets/{$targets['ticket']}/messages/{$targets['ticketMessage']}/attachment"],
             [$resident, "/api/v1/contracts/{$targets['contract']}"],
@@ -720,11 +745,10 @@ class BolaSweepTest extends TestCase
         }
 
         /*
-         * ۱۶/۱: درخواست‌ها و صورت‌جلسات بازنشسته‌اند (ت-۱) — صاحبِ خودِ رکورد هم ۴۰۳ می‌گیرد. جارو همچنان این مسیرها را
+         * ۱۶/۱: صورت‌جلسات بازنشسته است (ت-۱) — صاحبِ خودِ رکورد هم ۴۰۳ می‌گیرد. جارو همچنان این مسیرها را
          * برای مهاجم می‌سنجد؛ «رد» این‌جا از کلیدِ بازنشسته است، نه از مرزِ مستأجر، و آن مرز در مسیرهای بالا سنجیده شده.
          */
         foreach ([
-            [$resident, "/api/v1/service-requests/{$targets['serviceRequest']}"],
             [$manager, "/api/v1/meeting-minutes/{$targets['minute']}"],
         ] as [$owner, $uri]) {
             $this->as($owner)->getJson($uri)->assertForbidden();
@@ -802,6 +826,11 @@ class BolaSweepTest extends TestCase
             $name === 'attachment' && str_starts_with($uri, 'contracts') => 'contractFile',
             $name === 'attachment' && str_starts_with($uri, 'meeting-minutes') => 'minuteFile',
             $name === 'attachment' && str_starts_with($uri, 'incidents') => 'incidentFile',
+            $name === 'case' => str_starts_with($uri, 'complaints') ? 'complaint' : 'incident',
+            $name === 'attachment' && str_starts_with($uri, 'complaints') => 'complaintFile',
+            $name === 'entry' && str_starts_with($uri, 'rules') => 'ruleEntry',
+            $name === 'file' && str_starts_with($uri, 'rules') => 'ruleFile',
+            $name === 'file' && str_starts_with($uri, 'amenities') => 'amenityFile',
             $name === 'message' && str_starts_with($uri, 'support/tickets') => 'ticketMessage',
             default => $name,
         };
@@ -887,12 +916,16 @@ class BolaSweepTest extends TestCase
             return $response->streamedContent();
         }
 
+        if ($response->baseResponse instanceof BinaryFileResponse) {
+            return (string) file_get_contents($response->baseResponse->getFile()->getPathname());
+        }
+
         return (string) json_encode($response->json() ?? [], JSON_UNESCAPED_UNICODE).$response->getContent();
     }
 
     private function codeOf(TestResponse $response): mixed
     {
-        return $response->baseResponse instanceof StreamedResponse ? null : $response->json('code');
+        return $response->baseResponse instanceof StreamedResponse || $response->baseResponse instanceof BinaryFileResponse ? null : $response->json('code');
     }
 
     private function as(User $user): static

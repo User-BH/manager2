@@ -90,7 +90,7 @@ class CompletionLockTest extends TestCase
     {
         $this->unit->forceFill(['rooms_count' => null, 'bathrooms_count' => null])->save();
 
-        foreach (['/api/v1/my-bills', '/api/v1/messenger', '/api/v1/service-requests', '/api/v1/announcements', '/api/v1/search?q=x'] as $path) {
+        foreach (['/api/v1/my-bills', '/api/v1/messenger', '/api/v1/rules', '/api/v1/announcements', '/api/v1/search?q=x'] as $path) {
             $this->as($this->owner)->getJson($path)->assertStatus(423)
                 ->assertJsonPath('code', 'unit.incomplete')->assertJsonPath('unitId', $this->unit->id);
         }

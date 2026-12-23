@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ComplexType;
 use App\Enums\ManagerPermission;
 use App\Enums\ServiceCategory;
 use App\Http\Controllers\Controller;
@@ -38,7 +39,7 @@ class PeriodicServiceController extends Controller
         $today = ServiceSchedule::today();
         $period = Jalali::currentPeriod();
 
-        $services = PeriodicService::query()->where('complex_id', $complex->id)
+        $services = PeriodicService::query()->where('complex_id', $complex->id)->where('status', '!=', PeriodicService::REMOVED)
             ->when(! $manage, fn ($q) => $q->where('status', '!=', PeriodicService::ENDED))
             ->withAvg('ratings', 'score')->withCount('ratings')
             ->withSum('expenses as expenses_total', 'amount')
@@ -52,7 +53,8 @@ class PeriodicServiceController extends Controller
                 'id' => $s->id,
                 'title' => $s->title,
                 'category' => $s->category->value,
-                'categoryLabel' => $s->category->label(),
+                'categoryOther' => $s->category_other,
+                'categoryLabel' => $s->categoryLabel(),
                 'description' => $s->description,
                 'providerCompany' => $s->provider_company,
                 'contactName' => $s->contact_name,
@@ -71,9 +73,11 @@ class PeriodicServiceController extends Controller
                 'statusLabel' => self::statusLabel($s->status),
                 'next' => $this->next($s, $today),
                 'ratingAverage' => $s->getAttribute('ratings_avg_score') !== null ? round((float) $s->getAttribute('ratings_avg_score'), 1) : null,
+                'ratingPercent' => $s->getAttribute('ratings_avg_score') !== null ? (int) round((float) $s->getAttribute('ratings_avg_score') * 20) : null,
                 'ratingCount' => (int) $s->ratings_count,
                 'myScore' => $mine[$s->id] ?? null,
                 'hasAttachment' => $s->attachment_path !== null,
+                'hasImage' => $s->attachment_path !== null && ! str_ends_with($s->attachment_path, '.pdf'),
                 // فقط مدیر
                 ...($manage ? [
                     'adminNote' => $s->admin_note,
@@ -85,6 +89,8 @@ class PeriodicServiceController extends Controller
             'can' => ['manage' => $manage, 'rate' => in_array($user->role->value, ['owner', 'tenant'], true)],
             'categories' => ServiceCategory::options(),
             'currency' => $complex->currencyLabel(),
+            // دفترِ هزینه فقط در تجاری هست و فقط با مدیرِ اصلی (۱۶/۹)؛ در مسکونی (`ComplexType::Residential`) پیوندی نیست
+            'canLinkExpense' => $complex->type === ComplexType::Commercial && $user->isAdmin(),
         ]);
     }
 
@@ -107,6 +113,11 @@ class PeriodicServiceController extends Controller
     {
         $complex = $this->requireComplex();
         $before = $this->schedule->repeatLabel($service).' از '.Jalali::date($service->start_date->toDateString()).' ساعت '.$service->start_time;
+        $file = $request->file('attachment');
+        if ($file) {
+            // تصویرِ پیشین روی دیسک می‌ماند؛ فقط نشانیِ تازه جایش می‌نشیند
+            Uploads::keepIf($file, 'operations/'.$complex->id, fn (string $path) => $service->forceFill(['attachment_path' => $path, 'attachment_name' => Uploads::safeOriginalName($file)])->save());
+        }
         $service->update($request->fields());
         $after = $this->schedule->repeatLabel($service).' از '.Jalali::date($service->start_date->toDateString()).' ساعت '.$service->start_time;
 
@@ -127,13 +138,23 @@ class PeriodicServiceController extends Controller
         return response()->json(['message' => 'وضعیتِ سرویس «'.self::statusLabel($data['status']).'» شد.']);
     }
 
+    /** حذف (۱۶/۱۰): از فهرست، تقویم و دفترچه‌ی تلفن می‌رود؛ سابقه و امتیازها می‌مانند */
+    public function destroy(Request $request, PeriodicService $service): JsonResponse
+    {
+        $service->forceFill(['status' => PeriodicService::REMOVED, 'ended_at' => $service->ended_at ?? now()])->save();
+        $this->desk->log($this->requireComplex(), 'service', $service->id, $request->user(), 'حذفِ سرویس');
+        Audit::log('service.removed', 'حذفِ سرویسِ دوره‌ای', $service);
+
+        return response()->json(['message' => 'سرویس حذف شد.']);
+    }
+
     /** مدیر: امتیازها با نام، گزارش‌ها جدا؛ تاریخچه و هزینه‌های پیوندشده */
-    public function details(PeriodicService $service): JsonResponse
+    public function details(Request $request, PeriodicService $service): JsonResponse
     {
         return response()->json([
             'ratings' => ServiceRating::query()->where('periodic_service_id', $service->id)->with('user:id,name')->latest('id')->limit(50)->get()
                 ->map(fn (ServiceRating $r) => ['id' => $r->id, 'name' => $r->user?->name, 'score' => $r->score, 'comment' => $r->comment, 'period' => Jalali::periodLabel($r->period)])->values(),
-            'expenses' => Expense::query()->where('periodic_service_id', $service->id)->latest('id')->get()
+            'expenses' => $this->requireComplex()->type !== ComplexType::Commercial || ! $request->user()->isAdmin() ? [] : Expense::query()->where('periodic_service_id', $service->id)->latest('id')->get()
                 ->map(fn (Expense $e) => ['id' => $e->id, 'title' => $e->title, 'amount' => (float) $e->amount, 'date' => $e->spend_date ? Jalali::date($e->spend_date) : null])->values(),
             'history' => $this->desk->history('service', $service->id, true),
         ]);

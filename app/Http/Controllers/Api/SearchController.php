@@ -310,7 +310,7 @@ class SearchController extends Controller
                 'title' => $a->title,
                 'subtitle' => Str::limit(preg_replace('/\s+/u', ' ', $a->body), 80),
                 'badge' => $a->published_at ? Jalali::date($a->published_at) : null,
-                'path' => '/announcements?focus='.$a->id,
+                'path' => '/announcements/list?focus='.$a->id,
             ])->all());
     }
 

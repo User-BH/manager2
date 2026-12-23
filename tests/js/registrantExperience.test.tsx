@@ -128,14 +128,14 @@ describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeo
     ])
     expect(within(container).getAllByText('نمای کلی')).toHaveLength(1)
     // هیچ مقصدِ ساکن یا مدیر در صفحه نیست؛ کیفِ پول از ۲۰۲۶-۱۰-۳۱ برای همه برداشته شد
-    for (const path of ['/my-bills', '/requests', '/messenger', '/units', '/wallet']) {
+    for (const path of ['/my-bills', '/incidents', '/messenger', '/units', '/wallet']) {
       expect(container.querySelector(`a[href="${path}"]`), path).toBeNull()
     }
   })
 
   it.each([
     '/my-bills',
-    '/requests',
+    '/incidents',
     '/messenger',
     '/units',
     '/wallet',

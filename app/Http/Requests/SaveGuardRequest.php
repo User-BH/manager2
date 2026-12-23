@@ -17,13 +17,14 @@ class SaveGuardRequest extends BaseFormRequest
             'company' => ['nullable', 'string', 'max:120'],
             'title' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:255'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['name' => 'نام', 'phone' => 'شماره‌ی کاری', 'show_phone' => 'نمایشِ شماره', 'company' => 'شرکت', 'title' => 'سمت', 'note' => 'توضیح'];
+        return ['name' => 'نام', 'phone' => 'شماره‌ی کاری', 'show_phone' => 'نمایشِ شماره', 'company' => 'شرکت', 'title' => 'سمت', 'note' => 'توضیح', 'photo' => 'تصویر'];
     }
 
     protected function prepareForValidation(): void

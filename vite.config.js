@@ -85,6 +85,15 @@ export default defineConfig({
            * یک چانکِ ‎۲۲KB (‎~۸KB فشرده) که بین همه‌ی صفحه‌ها **مشترک** است و
            * یک بار کش می‌شود، از هفتاد درخواست بهتر است.
            */
+          // آیکون‌هایی که فقط یک بخشِ تنبل دارد (امورِ عمومی، پرونده‌ی واحد) با همان صفحه می‌آید
+          // وگرنه صفحه‌ی فرود هم دانلودش می‌کرد
+          if (
+            /lucide-react.+\/icons\/(award|baby|bath|bed-double|book-open|boxes|calendar-plus|calendar-range|car|car-front|clapperboard|dumbbell|flame|gavel|party-popper|presentation|ruler|scale|sunset|trees|volleyball|washing-machine|waves|wrench)\.\w+$/.test(
+              id,
+            )
+          ) {
+            return undefined
+          }
           if (id.includes('lucide-react')) return 'vendor-icons'
 
           /*

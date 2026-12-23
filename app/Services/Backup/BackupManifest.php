@@ -85,14 +85,23 @@ final class BackupManifest
         'phone_book_contacts',
         // عملیاتِ مجتمع (۱۴/۶) — پدر پیش از فرزند؛ `periodic_services` پیش از `expenses` است
         'service_ratings',
-        'service_notices',
+        // بی این، بازگردانی هشدارِ امروز را دوباره می‌فرستد
+        'operation_notices',
         'complex_guards',
+        'guard_ratings',
         'guard_shifts',
         'operation_reports',
         'incidents',
         'incident_units',
+        'incident_people',
+        'incident_messages',
         'incident_attachments',
         'operation_events',
+        // آیین‌نامه، مشاعات و فایل‌هایشان (۱۶/۱۰)
+        'rule_entries',
+        'amenities',
+        'amenity_bookings',
+        'complex_files',
         // اسنادِ مجتمع (۱۴/۷)
         'meeting_minutes',
         'meeting_minute_units',
@@ -109,6 +118,7 @@ final class BackupManifest
         'announcement_reads',
         // اطلاع‌رسانی (۱۴/۸)
         'announcement_units',
+        'announcement_people',
         'platform_announcements',
         'platform_announcement_reads',
         'platform_sms_texts',
@@ -224,7 +234,7 @@ final class BackupManifest
         // مرحلهٔ ۱۰ · فاز ۷: تصویرِ پروفایلِ حساب‌ها (بی‌آن، هرسِ فایل‌های بی‌صاحب پاکشان می‌کرد)
         'avatars' => 'تصویرِ پروفایلِ حساب‌ها',
         'tickets' => 'تصویرِ پیوستِ تیکت‌های پشتیبانی (۱۴/۴)',
-        'operations' => 'پیوستِ سرویس‌ها، گزارش‌های مشکل و حوادث (۱۴/۶)',
+        'operations' => 'پیوستِ سرویس‌ها، نگهبان‌ها، گزارش‌ها، حوادث و شکایات، آیین‌نامه و مشاعات (۱۴/۶، ۱۶/۱۰)',
         'records' => 'فایل و پیوستِ صورت‌جلسات و قراردادها (۱۴/۷)',
         'announcements' => 'پیوستِ اطلاعیه‌ها (۱۴/۸)',
     ];
@@ -263,6 +273,8 @@ final class BackupManifest
         'users.avatar_path' => 'avatars',
         'support_ticket_messages.attachment_path' => 'tickets',
         'periodic_services.attachment_path' => 'operations',
+        'complex_guards.photo_path' => 'operations',
+        'complex_files.path' => 'operations',
         'operation_reports.attachment_path' => 'operations',
         'incident_attachments.attachment_path' => 'operations',
         'meeting_minute_versions.file_path' => 'records',

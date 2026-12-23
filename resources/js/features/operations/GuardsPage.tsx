@@ -1,393 +1,69 @@
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { z } from 'zod'
-import { Loader2, MessageSquareWarning, Pencil, Plus, Save, X } from 'lucide-react'
-import { Card } from '@/shared/ui/Card'
+import { motion } from 'framer-motion'
+import {
+  Clock,
+  Info,
+  MessageSquareWarning,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { Card, PageHeader } from '@/shared/ui/Card'
+import { HistoryCard, type HistoryRow } from '@/shared/ui/DocumentUi'
 import { Modal } from '@/shared/ui/Modal'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
-import { TableSkeleton } from '@/shared/ui/Skeleton'
-import { TextField } from '@/shared/ui/Field'
-import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
-import { api, ApiError } from '@/shared/lib/api'
-import { alertError, promptText, toastError, toastSuccess } from '@/shared/lib/alert'
-import { queryKeys } from '@/shared/lib/queryKeys'
+import { CardListSkeleton, TableSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
-import { Badge, PhoneLink, ReportModal, ReportsCard, today } from './operationsParts'
+import { useApiAction } from '@/shared/hooks/useAction'
+import { api } from '@/shared/lib/api'
+import { promptText, toastError } from '@/shared/lib/alert'
+import { formatNumber } from '@/shared/lib/format'
+import { queryKeys } from '@/shared/lib/queryKeys'
+import { ActionButton, ManageGate, RatingRow } from './communityParts'
+import {
+  GuardForm,
+  PlanForm,
+  ShiftForm,
+  type Guard,
+  type GuardsResponse,
+  type Shift,
+} from './GuardForms'
+import { Badge, PhoneLink, ReportModal, ReportsCard } from './operationsParts'
 
-interface Guard {
-  id: number
-  name: string
-  phone: string | null
-  company: string | null
-  title: string | null
-  note: string | null
-  isActive: boolean
-  showPhone?: boolean
-}
+export const GuardsPage = () => <Guards manage={false} />
 
-interface Shift {
-  id: number
-  guardId: number
-  guardName: string
-  date: string
-  dateLabel: string
-  startTime: string
-  endTime: string
-  post: string | null
-  note: string | null
-  status: 'scheduled' | 'cancelled'
-  cancelReason: string | null
-}
-
-interface GuardsResponse {
-  guards: Guard[]
-  shifts: Shift[]
-  can: { manage: boolean; report: boolean }
-}
-
-const guardSchema = z.object({
-  name: z.string().trim().min(2, 'نام را بنویسید').max(120),
-  phone: z.string().max(30).optional(),
-  show_phone: z.boolean(),
-  company: z.string().max(120).optional(),
-  title: z.string().max(120).optional(),
-  note: z.string().max(255).optional(),
-})
-
-type GuardValues = z.infer<typeof guardSchema>
-
-function GuardForm({
-  guard,
-  onClose,
-  onSaved,
-}: {
-  guard: Guard | null
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const {
-    register,
-    setError,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<GuardValues>({
-    resolver: zodResolver(guardSchema),
-    defaultValues: {
-      name: guard?.name ?? '',
-      phone: guard?.phone ?? '',
-      show_phone: guard?.showPhone ?? true,
-      company: guard?.company ?? '',
-      title: guard?.title ?? '',
-      note: guard?.note ?? '',
-    },
-  })
-
-  async function onSubmit(values: GuardValues) {
-    try {
-      const res = await api<{ message: string }>(guard ? `/guards/${guard.id}` : '/guards', {
-        method: guard ? 'PUT' : 'POST',
-        body: values,
-      })
-      toastSuccess(res.message)
-      onSaved()
-    } catch (error) {
-      if (error instanceof ApiError && Object.keys(error.errors).length > 0) {
-        for (const [field, messages] of Object.entries(error.errors)) {
-          setError(field as keyof GuardValues, { message: messages[0] })
-        }
-        return
-      }
-      alertError(error, 'ذخیره‌ی نگهبان ممکن نشد.')
-    }
-  }
-
-  return (
-    <Modal open title={guard ? 'ویرایشِ نگهبان' : 'نگهبانِ تازه'} onClose={onClose}>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-        <TextField label="نام" error={errors.name?.message} {...register('name')} />
-        <TextField
-          label="شماره‌ی کاری (اختیاری)"
-          dir="ltr"
-          inputMode="tel"
-          error={errors.phone?.message}
-          {...register('phone')}
-        />
-        <label
-          className="flex items-center gap-2 text-small"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          <input type="checkbox" {...register('show_phone')} />
-          ساکنان این شماره را ببینند
-        </label>
-        <TextField label="شرکت یا مسئولِ استخدام (اختیاری)" {...register('company')} />
-        <TextField label="سمت (اختیاری)" {...register('title')} />
-        <TextField label="توضیح (اختیاری)" {...register('note')} />
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="mt-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-body font-bold text-white disabled:opacity-60"
-          style={{ backgroundColor: 'var(--color-brand-500)' }}
-        >
-          {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-          ذخیره
-        </button>
-      </form>
-    </Modal>
-  )
-}
-
-const planSchema = z.object({
-  from: z.string().min(1, 'تاریخ را انتخاب کنید'),
-  to: z.string().min(1, 'تاریخ را انتخاب کنید'),
-  start_time: z.string().min(1, 'ساعت را انتخاب کنید'),
-  end_time: z.string().min(1, 'ساعت را انتخاب کنید'),
-  post: z.string().max(120).optional(),
-  note: z.string().max(255).optional(),
-})
-
-type PlanValues = z.infer<typeof planSchema>
+export const GuardsManagePage = () => (
+  <ManageGate permission="guards">
+    <Guards manage />
+  </ManageGate>
+)
 
 /**
- * برنامه‌ی شیفتِ یک بازه (سندِ مدیر ۱۹.۲): نتیجه‌ی هر روز جدا می‌آید. تداخل یا تکرار همان روز را رد می‌کند، نه کلِ بازه را.
- * پایانِ پیش از شروع یعنی شیفتِ شب و تا صبحِ روزِ بعد.
+ * نگهبانی (۱۴/۶، ۱۶/۱۰): کارتِ «نگهبانی» برای همه — تصویر، شماره، ساعتِ شیفت و امتیاز — و کارتِ «ایجاد» با ثبت، ویرایش، حذف و
+ * برنامه‌ی شیفت. شیفتِ لغوشده برای ساکن نمی‌آید؛ گزارش حقِ تغییرِ شیفت نمی‌دهد.
  */
-function PlanForm({
-  guard,
-  onClose,
-  onSaved,
-}: {
-  guard: Guard
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const [outcome, setOutcome] = useState<{ date: string; ok: boolean; message: string }[] | null>(
-    null,
-  )
-  const {
-    register,
-    control,
-    setValue,
-    setError,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<PlanValues>({
-    resolver: zodResolver(planSchema),
-    defaultValues: {
-      from: today(),
-      to: today(),
-      start_time: '08:00',
-      end_time: '20:00',
-      post: '',
-      note: '',
-    },
-  })
-  const from = useWatch({ control, name: 'from' })
-  const to = useWatch({ control, name: 'to' })
-
-  async function onSubmit(values: PlanValues) {
-    try {
-      const res = await api<{
-        message: string
-        results: { date: string; ok: boolean; message: string }[]
-      }>(`/guards/${guard.id}/shifts`, { method: 'POST', body: values })
-      onSaved()
-      if (res.results.every((r) => r.ok)) {
-        toastSuccess(res.message)
-        onClose()
-      } else {
-        setOutcome(res.results.filter((r) => !r.ok))
-      }
-    } catch (error) {
-      if (error instanceof ApiError && Object.keys(error.errors).length > 0) {
-        for (const [field, messages] of Object.entries(error.errors)) {
-          setError(field as keyof PlanValues, { message: messages[0] })
-        }
-        return
-      }
-      alertError(error, 'ثبتِ شیفت ممکن نشد.')
-    }
-  }
-
-  return (
-    <Modal open title={`شیفتِ ${guard.name}`} onClose={onClose}>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-        <JalaliDatePicker
-          label="از تاریخ"
-          value={from}
-          onChange={(iso) => setValue('from', iso, { shouldValidate: true })}
-          error={errors.from?.message}
-        />
-        <JalaliDatePicker
-          label="تا تاریخ"
-          value={to}
-          onChange={(iso) => setValue('to', iso, { shouldValidate: true })}
-          error={errors.to?.message}
-        />
-        <TextField
-          label="ساعتِ شروع"
-          type="time"
-          dir="ltr"
-          error={errors.start_time?.message}
-          {...register('start_time')}
-        />
-        <TextField
-          label="ساعتِ پایان"
-          type="time"
-          dir="ltr"
-          error={errors.end_time?.message}
-          {...register('end_time')}
-        />
-        <TextField label="پست (اختیاری)" {...register('post')} />
-        <TextField label="توضیح (اختیاری)" {...register('note')} />
-        {outcome && (
-          <ul className="text-small" role="alert" style={{ color: 'var(--color-danger)' }}>
-            {outcome.map((row) => (
-              <li key={row.date}>
-                {row.date}: {row.message}
-              </li>
-            ))}
-          </ul>
-        )}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="mt-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-body font-bold text-white disabled:opacity-60"
-          style={{ backgroundColor: 'var(--color-brand-500)' }}
-        >
-          {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-          ثبتِ شیفت‌ها
-        </button>
-      </form>
-    </Modal>
-  )
-}
-
-const shiftSchema = z.object({
-  date: z.string().min(1, 'تاریخ را انتخاب کنید'),
-  start_time: z.string().min(1, 'ساعت را انتخاب کنید'),
-  end_time: z.string().min(1, 'ساعت را انتخاب کنید'),
-  post: z.string().max(120).optional(),
-  note: z.string().max(255).optional(),
-})
-
-type ShiftValues = z.infer<typeof shiftSchema>
-
-/** تغییرِ یک شیفت: تداخل را سرور رد می‌کند و مقدارِ پیشین در تاریخچه می‌ماند. پایانِ پیش از شروع یعنی شیفتِ شب. */
-function ShiftForm({
-  shift,
-  onClose,
-  onSaved,
-}: {
-  shift: Shift
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const {
-    register,
-    control,
-    setValue,
-    setError,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<ShiftValues>({
-    resolver: zodResolver(shiftSchema),
-    defaultValues: {
-      date: shift.date,
-      start_time: shift.startTime,
-      end_time: shift.endTime,
-      post: shift.post ?? '',
-      note: shift.note ?? '',
-    },
-  })
-  const date = useWatch({ control, name: 'date' })
-
-  async function onSubmit(values: ShiftValues) {
-    try {
-      const res = await api<{ message: string }>(`/guard-shifts/${shift.id}`, {
-        method: 'PUT',
-        body: { ...values, post: values.post || null, note: values.note || null },
-      })
-      toastSuccess(res.message)
-      onSaved()
-    } catch (error) {
-      if (error instanceof ApiError && Object.keys(error.errors).length > 0) {
-        for (const [field, messages] of Object.entries(error.errors)) {
-          setError(field as keyof ShiftValues, { message: messages[0] })
-        }
-        return
-      }
-      alertError(error, 'تغییرِ شیفت ممکن نشد.')
-    }
-  }
-
-  return (
-    <Modal open title={`تغییرِ شیفتِ ${shift.guardName}`} onClose={onClose}>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-        <JalaliDatePicker
-          label="تاریخ"
-          value={date}
-          onChange={(iso) => setValue('date', iso, { shouldValidate: true })}
-          error={errors.date?.message}
-        />
-        <TextField
-          label="ساعتِ شروع"
-          type="time"
-          dir="ltr"
-          error={errors.start_time?.message}
-          {...register('start_time')}
-        />
-        <TextField
-          label="ساعتِ پایان"
-          type="time"
-          dir="ltr"
-          error={errors.end_time?.message}
-          {...register('end_time')}
-        />
-        <TextField label="پست (اختیاری)" error={errors.post?.message} {...register('post')} />
-        <TextField label="توضیح (اختیاری)" error={errors.note?.message} {...register('note')} />
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="mt-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-body font-bold text-white disabled:opacity-60"
-          style={{ backgroundColor: 'var(--color-brand-500)' }}
-        >
-          {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-          ذخیره‌ی تغییر
-        </button>
-      </form>
-    </Modal>
-  )
-}
-
-/** نگهبانی (۱۴/۶؛ سندِ مدیر ۱۹، سندِ واحد ۶۶–۷۰). شیفتِ لغوشده برای ساکن نمی‌آید؛ ثبتِ گزارش حقِ تغییرِ شیفت نمی‌دهد. */
-export function GuardsPage() {
-  useDocumentTitle('نگهبانی')
+function Guards({ manage }: { manage: boolean }) {
+  const title = manage ? 'ایجاد نگهبانی' : 'نگهبانی'
+  useDocumentTitle(title)
   const client = useQueryClient()
   const [form, setForm] = useState<{ guard: Guard | null } | null>(null)
   const [planning, setPlanning] = useState<Guard | null>(null)
+  const [details, setDetails] = useState<Guard | null>(null)
   const [editingShift, setEditingShift] = useState<Shift | null>(null)
   const [reporting, setReporting] = useState(false)
+  const { call, isPending } = useApiAction()
+  const invalidate = [queryKeys.operations.all()]
+  const refresh = () => void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.operations.guards(),
     queryFn: ({ signal }) => api<GuardsResponse>('/guards', { signal }),
   })
-  const refresh = () => void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
-
-  async function setActive(guard: Guard, active: boolean) {
-    try {
-      const res = await api<{ message: string }>(`/guards/${guard.id}/active`, {
-        method: 'POST',
-        body: { active },
-      })
-      toastSuccess(res.message)
-      refresh()
-    } catch (err) {
-      alertError(err, 'تغییرِ وضعیت ممکن نشد.')
-    }
-  }
+  const guards = (data?.guards ?? []).filter((g) => manage || g.isActive)
+  const shifts = (data?.shifts ?? []).filter((s) => manage || s.status === 'scheduled')
 
   async function cancel(shift: Shift) {
     const reason = await promptText({
@@ -402,181 +78,202 @@ export function GuardsPage() {
       toastError('دلیل را کامل‌تر بنویسید.')
       return
     }
-    try {
-      const res = await api<{ message: string }>(`/guard-shifts/${shift.id}/cancel`, {
-        method: 'POST',
-        body: { reason },
-      })
-      toastSuccess(res.message)
-      refresh()
-    } catch (err) {
-      alertError(err, 'لغوِ شیفت ممکن نشد.')
-    }
+    await call(
+      `/guard-shifts/${shift.id}/cancel`,
+      { method: 'POST', body: { reason } },
+      {
+        key: `shift-${shift.id}`,
+        success: 'شیفت لغو شد.',
+        errorFallback: 'لغوِ شیفت ممکن نشد.',
+        invalidate,
+      },
+    )
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-          نگهبانی
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          {data?.can.report && (
-            <button
-              onClick={() => setReporting(true)}
-              className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-body font-semibold"
-              style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-            >
-              <MessageSquareWarning size={15} />
-              گزارشِ مشکل
-            </button>
-          )}
-          {data?.can.manage && (
-            <button
-              onClick={() => setForm({ guard: null })}
-              className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-body font-bold text-white"
-              style={{ backgroundColor: 'var(--color-brand-500)' }}
-            >
-              <Plus size={16} />
-              نگهبانِ تازه
-            </button>
-          )}
-        </div>
-      </header>
+      <PageHeader title={title} back="/guards">
+        {!manage && data?.can.report && (
+          <ActionButton
+            label="گزارشِ مشکل"
+            icon={<MessageSquareWarning size={15} />}
+            onClick={() => setReporting(true)}
+          />
+        )}
+        {manage && data?.can.manage && (
+          <button
+            type="button"
+            onClick={() => setForm({ guard: null })}
+            className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white"
+            style={{ backgroundColor: 'var(--color-brand-500)' }}
+          >
+            <Plus size={16} />
+            ایجاد
+          </button>
+        )}
+      </PageHeader>
 
-      {isLoading && <TableSkeleton />}
+      {isLoading && <CardListSkeleton items={4} />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
 
-      {data && (
-        <>
-          <Card title="نگهبانان">
-            {data.guards.length === 0 ? (
-              <EmptyState message="نگهبانی ثبت نشده است." />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {data.guards.map((guard) => (
-                  <li
-                    key={guard.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-3"
-                    style={{ backgroundColor: 'var(--surface-sunken)' }}
-                  >
-                    <div className="min-w-0">
-                      <p
-                        className="text-body font-semibold"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        {guard.name}
-                      </p>
-                      <p className="mt-0.5 text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-                        {[guard.title, guard.company, guard.note].filter(Boolean).join(' · ')}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 text-small">
-                      {guard.phone && <PhoneLink phone={guard.phone} />}
-                      {!guard.isActive && <Badge label="غیرفعال" />}
-                      {data.can.manage && (
-                        <>
-                          {guard.isActive && (
-                            <button
-                              type="button"
-                              aria-label={`شیفت برای ${guard.name}`}
-                              onClick={() => setPlanning(guard)}
-                              className="flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold"
-                              style={{
-                                borderColor: 'var(--border-default)',
-                                color: 'var(--text-primary)',
-                              }}
-                            >
-                              <Plus size={12} />
-                              شیفت
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            aria-label={`ویرایش ${guard.name}`}
-                            onClick={() => setForm({ guard })}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg"
-                            style={{ color: 'var(--text-secondary)' }}
-                          >
-                            <Pencil size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void setActive(guard, !guard.isActive)}
-                            className="rounded-lg border px-2.5 py-1 font-semibold"
-                            style={{
-                              borderColor: 'var(--border-default)',
-                              color: 'var(--text-secondary)',
-                            }}
-                          >
-                            {guard.isActive ? 'غیرفعال کن' : 'فعال کن'}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+      {data && guards.length === 0 && (
+        <Card>
+          <EmptyState
+            message="نگهبانی ثبت نشده است."
+            hint={manage ? 'با دکمه‌ی «ایجاد» اولین نگهبان را ثبت کنید.' : undefined}
+          />
+        </Card>
+      )}
+      <ul className="grid gap-4 md:grid-cols-2">
+        {guards.map((guard, index) => (
+          <motion.li
+            key={guard.id}
+            aria-label={guard.name}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: Math.min(index * 0.05, 0.4) }}
+            className="flex flex-col gap-3 rounded-3xl border p-5 text-small"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-base)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <GuardFace
+              guard={guard}
+              next={shifts.find((s) => s.guardId === guard.id && s.status === 'scheduled')}
+            />
+            <RatingRow
+              value={guard}
+              name={guard.name}
+              canRate={!manage && data?.can.rate === true}
+              onRate={(score, comment) =>
+                void call(
+                  `/guards/${guard.id}/rate`,
+                  { method: 'POST', body: { score, comment } },
+                  {
+                    key: guard.id,
+                    success: 'امتیاز شما ثبت شد.',
+                    errorFallback: 'ثبتِ امتیاز ممکن نشد.',
+                    invalidate,
+                  },
+                )
+              }
+            />
+            {manage && (
+              <div
+                className="mt-auto flex flex-wrap gap-2 border-t pt-3"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                {guard.isActive && (
+                  <ActionButton
+                    label="شیفت"
+                    ariaLabel={`شیفت برای ${guard.name}`}
+                    icon={<Plus size={13} />}
+                    onClick={() => setPlanning(guard)}
+                  />
+                )}
+                <ActionButton
+                  label="ویرایش"
+                  ariaLabel={`ویرایش ${guard.name}`}
+                  icon={<Pencil size={13} />}
+                  onClick={() => setForm({ guard })}
+                />
+                <ActionButton
+                  label="جزئیات"
+                  ariaLabel={`جزئیات ${guard.name}`}
+                  icon={<Info size={13} />}
+                  onClick={() => setDetails(guard)}
+                />
+                <ActionButton
+                  label={guard.isActive ? 'غیرفعال کن' : 'فعال کن'}
+                  busy={isPending(`active-${guard.id}`)}
+                  onClick={() =>
+                    void call(
+                      `/guards/${guard.id}/active`,
+                      { method: 'POST', body: { active: !guard.isActive } },
+                      {
+                        key: `active-${guard.id}`,
+                        success: guard.isActive ? 'نگهبان غیرفعال شد.' : 'نگهبان فعال شد.',
+                        invalidate,
+                      },
+                    )
+                  }
+                />
+                <ActionButton
+                  label="حذف"
+                  ariaLabel={`حذف ${guard.name}`}
+                  danger
+                  icon={<Trash2 size={13} />}
+                  busy={isPending(`remove-${guard.id}`)}
+                  onClick={() =>
+                    void call(
+                      `/guards/${guard.id}`,
+                      { method: 'DELETE' },
+                      {
+                        key: `remove-${guard.id}`,
+                        confirm: {
+                          title: `«${guard.name}» حذف شود؟`,
+                          text: 'شیفت‌های پیشِ رویش هم لغو می‌شود.',
+                          confirmLabel: 'حذف کن',
+                          danger: true,
+                        },
+                        success: 'نگهبان حذف شد.',
+                        invalidate,
+                      },
+                    )
+                  }
+                />
+              </div>
             )}
-          </Card>
+          </motion.li>
+        ))}
+      </ul>
 
-          <Card title="شیفت‌های امروز و آینده">
-            {data.shifts.length === 0 ? (
-              <EmptyState message="شیفتی برنامه‌ریزی نشده است." />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {data.shifts.map((shift) => (
-                  <li
-                    key={shift.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-small"
-                    style={{
-                      backgroundColor: 'var(--surface-sunken)',
-                      color: 'var(--text-secondary)',
-                    }}
-                  >
-                    <span>
-                      <strong style={{ color: 'var(--text-primary)' }}>{shift.guardName}</strong>
-                      {' · '}
-                      {shift.dateLabel} از {shift.startTime} تا {shift.endTime}
-                      {shift.post && ` · ${shift.post}`}
-                      {shift.note && ` · ${shift.note}`}
-                      {shift.cancelReason && ` · لغو: ${shift.cancelReason}`}
-                    </span>
-                    {shift.status === 'cancelled' ? (
-                      <Badge label="لغوشده" color="rose" />
-                    ) : (
-                      data.can.manage && (
-                        <span className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            aria-label={`تغییر شیفت ${shift.guardName} ${shift.dateLabel}`}
-                            onClick={() => setEditingShift(shift)}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg"
-                            style={{ color: 'var(--text-secondary)' }}
-                          >
-                            <Pencil size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`لغو شیفت ${shift.guardName} ${shift.dateLabel}`}
-                            onClick={() => void cancel(shift)}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg"
-                            style={{ color: 'var(--color-danger)' }}
-                          >
-                            <X size={14} />
-                          </button>
-                        </span>
-                      )
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </>
+      {data && (
+        <Card title="شیفت‌های امروز و آینده">
+          {shifts.length === 0 && <EmptyState message="شیفتی برنامه‌ریزی نشده است." />}
+          <ul aria-label="شیفت‌ها" className="flex flex-col gap-2">
+            {shifts.map((shift) => (
+              <li
+                key={shift.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-small"
+                style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
+              >
+                <span>
+                  <strong style={{ color: 'var(--text-primary)' }}>{shift.guardName}</strong>
+                  {' · '}
+                  {shift.dateLabel} از {shift.startTime} تا {shift.endTime}
+                  {shift.post && ` · ${shift.post}`}
+                  {shift.note && ` · ${shift.note}`}
+                  {shift.cancelReason && ` · لغو: ${shift.cancelReason}`}
+                </span>
+                {shift.status === 'cancelled' && <Badge label="لغوشده" color="rose" />}
+                {manage && shift.status === 'scheduled' && (
+                  <span className="flex items-center gap-1.5">
+                    <ActionButton
+                      label="تغییر"
+                      ariaLabel={`تغییر شیفت ${shift.guardName} ${shift.dateLabel}`}
+                      icon={<Pencil size={13} />}
+                      onClick={() => setEditingShift(shift)}
+                    />
+                    <ActionButton
+                      label="لغو"
+                      ariaLabel={`لغو شیفت ${shift.guardName} ${shift.dateLabel}`}
+                      danger
+                      icon={<X size={13} />}
+                      busy={isPending(`shift-${shift.id}`)}
+                      onClick={() => void cancel(shift)}
+                    />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
-      <ReportsCard type="guard" />
+      {data && (manage || !data.can.manage) && <ReportsCard type="guard" />}
 
       {form && (
         <GuardForm
@@ -591,6 +288,7 @@ export function GuardsPage() {
       {planning && (
         <PlanForm guard={planning} onClose={() => setPlanning(null)} onSaved={refresh} />
       )}
+      {details && <GuardDetails guard={details} onClose={() => setDetails(null)} />}
       {editingShift && (
         <ShiftForm
           key={editingShift.id}
@@ -611,5 +309,94 @@ export function GuardsPage() {
         />
       )}
     </div>
+  )
+}
+
+function GuardFace({ guard, next }: { guard: Guard; next: Shift | undefined }) {
+  return (
+    <>
+      <div className="flex items-start gap-3.5">
+        {guard.photoUrl ? (
+          <img
+            src={guard.photoUrl}
+            alt={guard.name}
+            width={72}
+            height={72}
+            loading="lazy"
+            className="h-18 w-18 shrink-0 rounded-2xl object-cover"
+          />
+        ) : (
+          <span
+            className="flex h-18 w-18 shrink-0 items-center justify-center rounded-2xl text-white"
+            style={{
+              background: 'linear-gradient(145deg, var(--color-brand-500), var(--color-brand-800))',
+            }}
+          >
+            <ShieldCheck size={30} />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-body font-bold" style={{ color: 'var(--text-primary)' }}>
+              {guard.name}
+            </h2>
+            {!guard.isActive && <Badge label="غیرفعال" />}
+          </div>
+          <p className="mt-0.5 leading-6">
+            {[guard.title, guard.company, guard.note].filter(Boolean).join(' · ')}
+          </p>
+          {guard.phone && <PhoneLink phone={guard.phone} />}
+        </div>
+      </div>
+      {next && (
+        <p className="flex items-center gap-1.5">
+          <Clock size={13} />
+          شیفتِ بعد: {next.dateLabel}، {next.startTime} تا {next.endTime}
+        </p>
+      )}
+    </>
+  )
+}
+
+interface GuardDetailsData {
+  ratings: {
+    id: number
+    name: string | null
+    score: number
+    comment: string | null
+    period: string
+  }[]
+  history: HistoryRow[]
+}
+
+/** امتیازها با نام و نظر، و تاریخچه — فقط مدیر */
+function GuardDetails({ guard, onClose }: { guard: Guard; onClose: () => void }) {
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: queryKeys.operations.guardDetails(guard.id),
+    queryFn: ({ signal }) => api<GuardDetailsData>(`/guards/${guard.id}/details`, { signal }),
+  })
+  return (
+    <Modal open title={`جزئیاتِ ${guard.name}`} onClose={onClose}>
+      {isLoading && <TableSkeleton />}
+      {error && <ErrorState error={error} onRetry={() => void refetch()} />}
+      {data && (
+        <div className="flex flex-col gap-4 text-small" style={{ color: 'var(--text-secondary)' }}>
+          {data.ratings.length === 0 && <EmptyState message="هنوز امتیازی ثبت نشده است." />}
+          <ul aria-label="امتیازها" className="flex flex-col gap-1.5">
+            {data.ratings.map((row) => (
+              <li key={row.id}>
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  {formatNumber(row.score)} از {formatNumber(5)}
+                </strong>
+                {' · '}
+                {[row.name, row.period].filter(Boolean).join(' · ')}
+                {row.comment && <p className="mt-0.5">{row.comment}</p>}
+              </li>
+            ))}
+          </ul>
+          <HistoryCard rows={data.history} />
+        </div>
+      )}
+    </Modal>
   )
 }

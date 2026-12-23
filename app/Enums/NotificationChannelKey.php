@@ -14,7 +14,8 @@ enum NotificationChannelKey: string
 {
     case BillDue = 'bill.due';
     case PaymentReviewed = 'payment.reviewed';
-    case ServiceRequest = 'service_request';
+    /** تا ۱۶/۱۰ «درخواست‌ها» بود؛ مقدار ثابت مانده تا انتخابِ ذخیره‌شده‌ی کاربران خوانده شود */
+    case Operations = 'service_request';
     case Announcement = 'announcement';
 
     /**
@@ -31,7 +32,7 @@ enum NotificationChannelKey: string
         return match ($this) {
             self::BillDue => 'یادآوری سررسید قبض',
             self::PaymentReviewed => 'نتیجه‌ی بررسی رسید پرداخت',
-            self::ServiceRequest => 'به‌روزرسانی درخواست‌ها',
+            self::Operations => 'خسارات، شکایات، سرویس‌ها و رزروها',
             self::Announcement => 'اطلاعیه‌های مجتمع',
             self::SmsReminder => 'پیامک یادآوری شارژ',
         };
@@ -42,7 +43,7 @@ enum NotificationChannelKey: string
         return match ($this) {
             self::BillDue => 'وقتی مهلت پرداخت قبض نزدیک می‌شود.',
             self::PaymentReviewed => 'وقتی مدیر رسید شما را تایید یا رد می‌کند.',
-            self::ServiceRequest => 'وقتی وضعیت درخواست شما عوض می‌شود یا پیامی می‌آید.',
+            self::Operations => 'وقتی مورد تازه‌ای می‌رسد، پاسخی می‌آید، روز سرویس است یا رزروی لغو می‌شود.',
             self::Announcement => 'اطلاعیه‌های عمومی و شمارنده‌ی زنگوله.',
             self::SmsReminder => 'حداکثر ماهی یک پیامک از مدیر مجتمع، فقط اگر بدهی داشته باشید.',
         };

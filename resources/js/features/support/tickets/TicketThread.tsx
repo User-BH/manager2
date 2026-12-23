@@ -19,7 +19,7 @@ const TONES: Record<string, string> = {
 }
 
 /**
- * نشانِ وضعیتِ تیکت — درونِ همین ماژولِ مشترکِ صفحه‌های تیکت: نه وام از `features/requests` (مرزِ ویژگی‌ها) و نه
+ * نشانِ وضعیتِ تیکت — درونِ همین ماژولِ مشترکِ صفحه‌های تیکت: نه وام از ویژگیِ دیگر (مرزِ ویژگی‌ها) و نه
  * فایلِ ریزِ جدا در `shared` (`bundleBudget.test.ts`).
  */
 export function TicketStatusBadge({ label, color }: { label: string; color: string }) {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, FileText, Loader2, Printer, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, FileText, Loader2, Lock, Printer, type LucideIcon } from 'lucide-react'
 import { cn } from '@/shared/lib/cn'
 
 interface CardProps {
@@ -98,6 +98,8 @@ export interface SectionCard {
   text: string
   /** نشانِ گوشه، مثلاً شمارِ درخواست‌های در انتظار */
   badge?: string
+  /** دلیلِ بسته‌بودن: کارت دیده می‌شود ولی باز نمی‌شود (واحدی که مدیر این کار را به او نسپرده) */
+  disabled?: string
 }
 
 /** کارت‌هایی که یک آیتمِ منو را به چند صفحه باز می‌کنند (سندها: «این آیتم شامل دو کارت می‌باشد») */
@@ -111,43 +113,70 @@ export function SectionCards({ cards }: { cards: SectionCard[] }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
         >
-          <Link
-            to={card.to}
-            className="group flex h-full items-start gap-4 rounded-3xl border p-5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-brand-500)]"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
-          >
-            <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white"
-              style={{ backgroundColor: 'var(--color-brand-500)' }}
+          {card.disabled ? (
+            <div
+              aria-disabled="true"
+              className="flex h-full items-start gap-4 rounded-3xl border border-dashed p-5"
+              style={{
+                borderColor: 'var(--border-default)',
+                backgroundColor: 'var(--surface-sunken)',
+              }}
             >
-              <card.icon size={22} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span
-                className="flex items-center justify-between gap-2 text-body font-bold"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {card.title}
-                {card.badge && (
-                  <span
-                    className="rounded-full px-2 py-0.5 text-tiny text-white"
-                    style={{ backgroundColor: 'var(--color-danger)' }}
-                  >
-                    {card.badge}
-                  </span>
-                )}
-              </span>
-              <span
-                className="mt-1.5 block text-small leading-6"
-                style={{ color: 'var(--text-tertiary)' }}
-              >
-                {card.text}
-              </span>
-            </span>
-          </Link>
+              <CardFace card={card} />
+            </div>
+          ) : (
+            <Link
+              to={card.to}
+              className="group flex h-full items-start gap-4 rounded-3xl border p-5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-brand-500)]"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--surface-base)',
+              }}
+            >
+              <CardFace card={card} />
+            </Link>
+          )}
         </motion.li>
       ))}
     </ul>
+  )
+}
+
+function CardFace({ card }: { card: SectionCard }) {
+  const Icon = card.disabled ? Lock : card.icon
+  return (
+    <>
+      <span
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white"
+        style={{
+          backgroundColor: card.disabled ? 'var(--text-tertiary)' : 'var(--color-brand-500)',
+        }}
+      >
+        <Icon size={22} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span
+          className="flex items-center justify-between gap-2 text-body font-bold"
+          style={{ color: card.disabled ? 'var(--text-secondary)' : 'var(--text-primary)' }}
+        >
+          {card.title}
+          {card.badge && (
+            <span
+              className="rounded-full px-2 py-0.5 text-tiny text-white"
+              style={{ backgroundColor: 'var(--color-danger)' }}
+            >
+              {card.badge}
+            </span>
+          )}
+        </span>
+        <span
+          className="mt-1.5 block text-small leading-6"
+          style={{ color: 'var(--text-tertiary)' }}
+        >
+          {card.disabled ?? card.text}
+        </span>
+      </span>
+    </>
   )
 }
 

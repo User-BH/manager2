@@ -137,11 +137,14 @@ export function ServiceDetailsModal({
   serviceId,
   title,
   currency,
+  canLinkExpense,
   onClose,
 }: {
   serviceId: number
   title: string
   currency: string
+  /** دفترِ هزینه فقط در مجتمعِ تجاری هست و با مدیرِ اصلی؛ در مسکونی این بخش نیست */
+  canLinkExpense: boolean
   onClose: () => void
 }) {
   const { data, error, isLoading, refetch } = useQuery({
@@ -175,25 +178,27 @@ export function ServiceDetailsModal({
             )}
           </Section>
 
-          <Section title="هزینه‌های پیوندشده">
-            {data.expenses.length > 0 && (
-              <ul aria-label="هزینه‌های پیوندشده" className="flex flex-col gap-1.5">
-                {data.expenses.map((row) => (
-                  <li key={row.id}>
-                    <strong style={{ color: 'var(--text-primary)' }}>{row.title}</strong>
-                    {' · '}
-                    {formatMoney(row.amount)} {currency}
-                    {row.date && ` · ${row.date}`}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <LinkExpenseForm
-              serviceId={serviceId}
-              linked={data.expenses.map((row) => row.id)}
-              currency={currency}
-            />
-          </Section>
+          {canLinkExpense && (
+            <Section title="هزینه‌های پیوندشده">
+              {data.expenses.length > 0 && (
+                <ul aria-label="هزینه‌های پیوندشده" className="flex flex-col gap-1.5">
+                  {data.expenses.map((row) => (
+                    <li key={row.id}>
+                      <strong style={{ color: 'var(--text-primary)' }}>{row.title}</strong>
+                      {' · '}
+                      {formatMoney(row.amount)} {currency}
+                      {row.date && ` · ${row.date}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <LinkExpenseForm
+                serviceId={serviceId}
+                linked={data.expenses.map((row) => row.id)}
+                currency={currency}
+              />
+            </Section>
+          )}
 
           <Section title="تاریخچه">
             <ol aria-label="تاریخچه" className="flex flex-col gap-1.5">

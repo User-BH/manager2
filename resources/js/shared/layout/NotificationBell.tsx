@@ -78,7 +78,7 @@ export function NotificationBell() {
      * دراپ‌داون بسته می‌شود — بردنِ کاربر به صفحه‌ی بی‌ربط بدتر از نبردنش است.
      */
     if (item.kind === 'announcement') {
-      void navigate(`/announcements?focus=${item.announcementId}`)
+      void navigate(`/announcements/list?focus=${item.announcementId}`)
     } else if (item.link) {
       // دعوت (۱۳/۵) در داشبوردِ اولیه است؛ از داشبوردِ مجتمع با زمینه‌ی اولیه، نه نشانیِ بی‌صاحب
       openTarget(item.link, user, (path) => void navigate(path))
@@ -246,7 +246,7 @@ export function NotificationBell() {
             <button
               onClick={() => {
                 setOpen(false)
-                void navigate('/announcements')
+                void navigate('/announcements/list')
               }}
               className="flex w-full items-center justify-center gap-1 py-2.5 text-[12px] font-bold transition-colors hover:bg-(--surface-sunken)"
               style={{

@@ -53,9 +53,9 @@ class AnnouncementResource extends JsonResource
             'isPinned' => (bool) $this->resource->is_pinned,
             'isActive' => (bool) $this->resource->is_active,
             'isRead' => $this->isRead,
-            // تاریخ همیشه شمسی و آماده‌ی نمایش بیرون می‌رود؛ فرانت تقویم ندارد
+            // تاریخ و ساعت (۱۶/۱۰) همیشه شمسی و آماده‌ی نمایش بیرون می‌رود؛ فرانت تقویم ندارد
             'publishedAt' => $this->resource->published_at
-                ? Jalali::date($this->resource->published_at)
+                ? Jalali::dateTime($this->resource->published_at)
                 : null,
             'expiresOn' => $this->resource->expires_on?->toDateString(),
             'expiresOnLabel' => $this->resource->expires_on ? Jalali::date($this->resource->expires_on->toDateString()) : null,
@@ -63,7 +63,19 @@ class AnnouncementResource extends JsonResource
             'editedAt' => $this->resource->edited_at ? Jalali::dateTime($this->resource->edited_at) : null,
             'attachmentName' => $this->resource->attachment_name,
             'attachmentUrl' => $this->resource->attachment_path ? '/api/v1/announcements/'.$this->resource->id.'/attachment' : null,
+            'recipients' => $this->recipients(),
+            'userIds' => $this->resource->audience === AnnouncementAudience::People ? $this->resource->people->pluck('id')->values() : [],
             'unitIds' => $this->resource->audience === AnnouncementAudience::Units ? $this->resource->visibleUnits->pluck('id')->values() : [],
         ];
+    }
+
+    /** «تاریخ، ساعت و دریافت‌کنندگانِ این اطلاعیه» (سندِ مدیر و واحد) — نام و شماره‌ی واحد، نه تلفن */
+    private function recipients(): string
+    {
+        return match ($this->resource->audience) {
+            AnnouncementAudience::Units => 'واحد '.$this->resource->visibleUnits->pluck('unit_number')->implode('، '),
+            AnnouncementAudience::People => $this->resource->people->pluck('name')->implode('، '),
+            default => $this->resource->audience->label(),
+        };
     }
 }

@@ -87,7 +87,8 @@ class Announcement extends Model
                 $user->role === UserRole::Owner
                     ? AnnouncementAudience::Owners->value
                     : AnnouncementAudience::Tenants->value,
-            ])->orWhere(fn (Builder $w) => $w->where('audience', AnnouncementAudience::Units->value)->whereHas('visibleUnits', fn (Builder $u) => $u->whereIn('units.id', $units))));
+            ])->orWhere(fn (Builder $w) => $w->where('audience', AnnouncementAudience::Units->value)->whereHas('visibleUnits', fn (Builder $u) => $u->whereIn('units.id', $units)))
+                ->orWhere(fn (Builder $w) => $w->where('audience', AnnouncementAudience::People->value)->whereHas('people', fn (Builder $p) => $p->where('users.id', $user->id))));
     }
 
     /** حذفِ نمایشی از زنگوله و تاریخچه‌ی اعلانِ همین حساب؛ خودِ اطلاعیه می‌ماند (۱۴/۸) */
@@ -100,5 +101,11 @@ class Announcement extends Model
     public function visibleUnits(): BelongsToMany
     {
         return $this->belongsToMany(Unit::class, 'announcement_units');
+    }
+
+    /** @return BelongsToMany<User, $this> */
+    public function people(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'announcement_people');
     }
 }

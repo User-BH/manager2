@@ -58,17 +58,6 @@ export const queryKeys = {
     unitMembers: (search: string) => ['managers', 'unit-members', search] as const,
   },
 
-  /*
-   * درخواست‌های ساکنین (R25). فیلترها در یک شیء‌اند تا افزودنِ فیلترِ بعدی
-   * کلیدهای قبلی را نشکند.
-   */
-  serviceRequests: {
-    all: () => ['service-requests'] as const,
-    list: (params: { status?: string; category?: string; mine?: boolean; page?: number } = {}) =>
-      ['service-requests', 'list', params] as const,
-    detail: (id: number) => ['service-requests', 'detail', id] as const,
-  },
-
   // اعلان‌ها و سهمیه‌ی پیامک (R27)
   notifications: {
     all: () => ['notifications'] as const,
@@ -133,11 +122,26 @@ export const queryKeys = {
     serviceDetails: (id: number) => ['operations', 'service', id] as const,
     guards: () => ['operations', 'guards'] as const,
     reports: (params: { type: string; page: number }) => ['operations', 'reports', params] as const,
-    incidents: (params: { status: string; page: number }) =>
-      ['operations', 'incidents', params] as const,
-    incident: (id: string) => ['operations', 'incident', id] as const,
+    guardDetails: (id: number) => ['operations', 'guard', id] as const,
+    // خسارت و شکایت (۱۶/۱۰): `box` نامِ مسیر است
+    cases: (box: string, params: { from: string; status: string }) =>
+      ['operations', 'cases', box, params] as const,
+    case: (box: string, id: string) => ['operations', 'case', box, id] as const,
     expenseOptions: () => ['operations', 'expenses'] as const,
     calendar: (from: string, to: string) => ['operations', 'calendar', from, to] as const,
+  },
+
+  // ۱۶/۱۰: آیین‌نامه و رزروِ مشاعات
+  rules: {
+    all: () => ['rules'] as const,
+    board: () => ['rules', 'board'] as const,
+  },
+  amenities: {
+    all: () => ['amenities'] as const,
+    list: () => ['amenities', 'list'] as const,
+    week: (id: string, from: string) => ['amenities', 'week', id, from] as const,
+    mine: () => ['amenities', 'mine'] as const,
+    bookings: (id: string, past: boolean) => ['amenities', 'bookings', id, past] as const,
   },
 
   // ۱۴/۵: دفترچه‌ی تلفن و مدیران برای ساکن
@@ -170,7 +174,7 @@ export const queryKeys = {
   // ── ارتباطات ─────────────────────────────────────────────────────────────
   announcements: {
     list: (page: number) => ['announcements', 'list', page] as const,
-    units: () => ['announcements', 'units'] as const,
+    audience: () => ['announcements', 'audience'] as const,
   },
 
   // ── حسابِ کاربر ──────────────────────────────────────────────────────────

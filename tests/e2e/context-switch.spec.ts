@@ -111,6 +111,8 @@ test.describe.configure({ mode: 'serial' })
 
 test.describe('تعویضِ مجتمع', () => {
   test('نقش، داده و مسیرها با مجتمعِ فعال عوض می‌شوند؛ تبِ دوم هم', async ({ page }, testInfo) => {
+    // هفت ناوبریِ کامل در دو تب؛ WebKit ِ CI گاهی به ۳۰ ثانیه نمی‌رسد
+    test.slow()
     const phone = MULTI[testInfo.project.name] ?? MULTI.chromium
     await signIn(page, phone)
     await chooseOnSelection(page, 'مجتمع مسکونی آفتاب')

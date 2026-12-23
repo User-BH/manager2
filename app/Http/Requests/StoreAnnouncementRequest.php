@@ -19,10 +19,12 @@ class StoreAnnouncementRequest extends BaseFormRequest
         return [
             'title' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:5000'],
-            // مخاطب چهار حالتِ ثابت دارد و با enum سمتِ مدل جور است؛ واحدها را کنترلر با همین مجتمع می‌سنجد
-            'audience' => ['required', 'in:all,owners,tenants,units'],
+            // مخاطب پنج حالتِ ثابت دارد و با enum سمتِ مدل جور است؛ واحدها و افراد را کنترلر با همین مجتمع می‌سنجد
+            'audience' => ['required', 'in:all,owners,tenants,units,people'],
             'unit_ids' => ['nullable', 'array', 'max:500'],
             'unit_ids.*' => ['integer'],
+            'user_ids' => ['nullable', 'array', 'max:500'],
+            'user_ids.*' => ['integer'],
             'expires_on' => ['nullable', 'date_format:Y-m-d'],
             'is_pinned' => ['nullable', 'boolean'],
         ];
@@ -35,6 +37,7 @@ class StoreAnnouncementRequest extends BaseFormRequest
             'body' => 'متن',
             'audience' => 'مخاطب',
             'unit_ids' => 'واحدها',
+            'user_ids' => 'افراد',
             'expires_on' => 'تاریخِ انقضا',
             'is_pinned' => 'سنجاق‌شده',
         ];

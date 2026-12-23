@@ -114,7 +114,7 @@ class DashboardOverviewTest extends TestCase
 
         $this->assertSame(
             // صندوق بازنشسته است (ت-۱) و هزینه و درآمد فقط مالِ تجاری‌اند (ماتریسِ ۱۶)
-            ['notices', 'plan', 'managers', 'bills', 'payments', 'services', 'guards', 'incidents', 'join-requests', 'information', 'bank', 'sms', 'messenger'],
+            ['notices', 'plan', 'managers', 'bills', 'payments', 'services', 'guards', 'incidents', 'complaints', 'amenities', 'join-requests', 'information', 'bank', 'sms', 'messenger'],
             array_keys($cards),
         );
         $this->assertSame('/payments', $cards['payments']['to']);
@@ -202,6 +202,7 @@ class DashboardOverviewTest extends TestCase
     public function test_unit_cards_follow_the_visibility_policy_and_hide_others_private_incidents(): void
     {
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
+        TestPlans::subscribe($this->complex, PlanTier::Advanced);
         $neighborUnit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '8', 'unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1]);
         $neighbor = $this->resident($neighborUnit, 'همسایه');
         $this->incident(['complex_id' => $this->complex->id, 'reporter_id' => $neighbor->id, 'unit_id' => $neighborUnit->id, 'title' => 'حادثه‌ی خصوصی همسایه', 'visibility' => Incident::MANAGERS]);
@@ -210,7 +211,7 @@ class DashboardOverviewTest extends TestCase
         $this->complex->update(['finance_visibility' => null]);
         $cards = $this->cards($this->owner);
 
-        $this->assertSame(['announcements', 'messenger', 'bills', 'managers', 'services', 'guards', 'incidents'], array_keys($cards));
+        $this->assertSame(['announcements', 'messenger', 'bills', 'managers', 'services', 'guards', 'incidents', 'complaints', 'amenities'], array_keys($cards));
         $this->assertArrayNotHasKey('wallet', $cards);
         $response = json_encode($cards, JSON_UNESCAPED_UNICODE);
         $this->assertStringContainsString('حادثه‌ی خودم', (string) $response);
@@ -221,6 +222,7 @@ class DashboardOverviewTest extends TestCase
     /** سندِ واحد ۹.۱، ۹.۴، ۹.۷ و ۹.۹: محتوایی که هر کارت باید نشان بدهد */
     public function test_unit_cards_carry_the_details_the_spec_lists_for_them(): void
     {
+        TestPlans::subscribe($this->complex, PlanTier::Advanced);
         $announcement = Announcement::withoutGlobalScopes()->create([
             'complex_id' => $this->complex->id, 'title' => 'قطعی آب', 'body' => 'متنِ خلاصه‌ی اطلاعیه',
             'audience' => 'all', 'is_active' => true, 'published_at' => now(), 'created_by' => $this->primary->id,
@@ -238,13 +240,13 @@ class DashboardOverviewTest extends TestCase
         $cards = $this->cards($this->owner);
         $lines = fn (string $key) => collect($cards[$key]['lines'])->pluck('value', 'label');
 
-        $this->assertSame('/announcements?focus='.$announcement->id, $cards['announcements']['items'][0]['to']);
+        $this->assertSame('/announcements/list?focus='.$announcement->id, $cards['announcements']['items'][0]['to']);
         $this->assertStringContainsString('متنِ خلاصه‌ی اطلاعیه', (string) $cards['announcements']['items'][0]['meta']);
         $this->assertSame('09127776655', $lines('managers')['تماس']);
         $this->assertSame('۷', $lines('services')['موعدِ هفت روزِ گذشته'], 'فقط سرویسِ فعال، روزی یک بار');
         $this->assertSame('۱', $lines('services')['متوقف‌شده']);
         $this->assertSame('۱', $lines('incidents')['مربوط به واحدِ شما']);
-        $this->assertSame('۱', $lines('incidents')['منتشرشده برای شما'], 'حادثه‌ی خصوصی شمرده نمی‌شود');
+        $this->assertSame('۱', $lines('incidents')['فرستاده‌شده برای شما'], 'حادثه‌ی خصوصی شمرده نمی‌شود');
     }
 
     /** زمانی که به «۷» ختم می‌شود: `trim` ِ بایتی با «·» همین رقم را می‌برید و کلِ پاسخ خطا می‌شد */

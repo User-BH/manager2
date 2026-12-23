@@ -135,7 +135,7 @@ class NotificationController extends Controller
                 'publishedAt' => $a->published_at ? Jalali::dateTime($a->published_at) : null,
                 // اطلاعیه‌ی منتشرنشده ته فهرست می‌نشیند، نه بالای آن
                 'sortAt' => $a->published_at === null ? 0 : $a->published_at->timestamp,
-                'link' => '/announcements',
+                'link' => '/announcements/list',
             ]),
             ...Notifications::personalHistory($user, self::HISTORY_CAP),
             ...Notifications::platform($user, self::HISTORY_CAP, 2000),

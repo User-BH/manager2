@@ -1,7 +1,11 @@
 /* نشانِ وضعیت و انتخابِ پیوست برای عملیات و اسناد (۱۴/۶، ۱۴/۷): یک فایل تا باندلر چانکِ ریزِ تازه نسازد (`bundleBudget`). */
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Paperclip, X } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
+import { api } from '@/shared/lib/api'
+import { formatNumber } from '@/shared/lib/format'
+import { queryKeys } from '@/shared/lib/queryKeys'
 import { ATTACHMENT_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
 
 const TONES: Record<string, string> = {
@@ -119,17 +123,30 @@ export function CheckList({
   onChange: (next: number[]) => void
   error?: string
 }) {
+  const [search, setSearch] = useState('')
+  const shown = search ? options.filter((o) => o.label.includes(search.trim())) : options
   return (
     <fieldset className="flex flex-col gap-1.5 text-small">
       <legend className="mb-1 font-semibold" style={{ color: 'var(--text-secondary)' }}>
         {label}
+        {value.length > 0 && ` (${formatNumber(value.length)} انتخاب)`}
       </legend>
+      {options.length > 8 && (
+        <input
+          type="search"
+          aria-label={`جستجو در ${label}`}
+          placeholder="جستجو…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="field w-full rounded-xl px-3 py-2 text-small"
+        />
+      )}
       <div
         className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-xl border p-2.5"
         style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
       >
-        {options.length === 0 && <span>گزینه‌ای نیست.</span>}
-        {options.map((option) => {
+        {shown.length === 0 && <span>گزینه‌ای نیست.</span>}
+        {shown.map((option) => {
           const id = Number(option.value)
           return (
             <label key={id} className="flex items-center gap-2">
@@ -147,5 +164,47 @@ export function CheckList({
       </div>
       {error && <span style={{ color: 'var(--color-danger)' }}>{error}</span>}
     </fieldset>
+  )
+}
+
+export interface Audience {
+  units: number[]
+  people: number[]
+}
+
+/**
+ * گیرنده‌های «چند واحد» یا «چند نفر» (۱۶/۱۰) — اطلاعیه، خسارت و شکایت. فهرست را سرور فقط به فرستنده‌ی مجاز می‌دهد و هر
+ * شناسه را دوباره می‌سنجد.
+ */
+export function AudienceFields({
+  scope,
+  value,
+  onChange,
+  error,
+}: {
+  /** `units` یا `people`؛ هر چیزِ دیگر یعنی انتخابی لازم نیست */
+  scope: string
+  value: Audience
+  onChange: (next: Audience) => void
+  error?: string
+}) {
+  const chosen = scope === 'units' || scope === 'people'
+  const { data } = useQuery({
+    queryKey: queryKeys.announcements.audience(),
+    queryFn: ({ signal }) =>
+      api<Record<'units' | 'people', { value: number; label: string }[]>>('/audience', { signal }),
+    enabled: chosen,
+  })
+  if (!chosen) return null
+
+  return (
+    <CheckList
+      key={scope}
+      label={scope === 'units' ? 'واحدها' : 'افراد'}
+      options={data?.[scope] ?? []}
+      value={value[scope]}
+      onChange={(ids) => onChange({ ...value, [scope]: ids })}
+      error={error}
+    />
   )
 }
