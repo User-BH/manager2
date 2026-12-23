@@ -62,7 +62,7 @@ export function SecurityCard() {
   return (
     <Card
       title="نشست‌ها و دستگاه‌ها"
-      subtitle="اگر دستگاهی را نمی‌شناسید، از همه‌جا خارج شوید و رمز عبور را عوض کنید."
+      subtitle="اگر دستگاهی را نمی‌شناسید، از همه‌جا خارج شوید؛ اگر «ورود با ایمیل» دارید، رمزش را هم عوض کنید."
       delay={0.15}
     >
       {sessions.isLoading ? (
@@ -178,8 +178,8 @@ const EVENT_LABELS: Record<string, string> = {
   trusted_device: 'ورودِ خودکار (دستگاهِ مورداعتماد)',
   password_reset: 'ورود پس از بازیابیِ رمز',
   failed_password: 'رمزِ نادرست',
-  failed_otp: 'کدِ پیامکیِ نادرست',
-  failed_reauth: 'رمزِ نادرست در تأییدِ دوباره',
+  failed_otp: 'کدِ نادرست',
+  failed_reauth: 'تأییدِ دوباره‌ی نادرست',
 }
 
 function LoginHistory({

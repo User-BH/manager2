@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { completePersonalInfo } from './personal-info'
 
 /**
  * سفرِ «ثبت‌نام‌کننده‌ی اولیه» (مرحلهٔ ۸ · فاز ۱).
@@ -91,7 +92,7 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
    * نام و نام خانوادگیِ جدا (مرحلهٔ ۹ · فاز ۳): حسابِ قبلی نامش با حدس شکسته نمی‌شود؛ خودش در پروفایل جدا می‌کند.
    * از ۱۶/۱ تا آن موقع هیچ امکانی از داشبورد باز نیست (قفلِ «اطلاعاتِ شخصی»، فایلِ اجرایی ۵۳) — پس این سفر اول است.
    */
-  test('حسابِ قبلی تا تکمیلِ نام قفل است و از همان پیام به پروفایل می‌رود', async ({
+  test('حسابِ ناقص قفل است، از همان پیام به «اطلاعات کاربری» می‌رود و با تکمیل باز می‌شود', async ({
     page,
   }, testInfo) => {
     await signIn(page, phoneFor(testInfo.project.name))
@@ -103,17 +104,12 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await lock.getByRole('link', { name: 'تکمیلِ اطلاعاتِ شخصی' }).click()
     await expect(page).toHaveURL(/\/profile$/)
 
-    await page.getByRole('button', { name: 'ویرایش پروفایل' }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'ثبت‌نام‌کننده‌ی سرتاسری' }),
     ).toBeVisible()
     await page.getByLabel('نام', { exact: true }).fill('ثبت‌نام‌کننده')
     await page.getByLabel('نام خانوادگی').fill('سرتاسری')
-    const saved = page.waitForResponse(
-      (r) => new URL(r.url()).pathname.endsWith('/profile') && r.request().method() === 'PUT',
-    )
-    await page.getByRole('button', { name: /ذخیره تغییرات/ }).click()
-    expect((await saved).status()).toBe(200)
+    await completePersonalInfo(page)
 
     await page.goto('/dashboard')
     await expect(

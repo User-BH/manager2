@@ -259,7 +259,7 @@ commit می‌کند و بعد پلن را می‌سنجد؛ شکستِ سنجش
   بار نشد و روی «در حال بارگذاری…» ماند؛ چهار تستِ پیاپیِ همان describe اجرا نشدند.
   سه اجرای جدا سبز، و CI سبز. با همان ردیفِ «ناپایدار» ِ پیشین ثبت شد.
 
-**تست:** `PersonNameTest` (۸)، `profileName.test.tsx` (۳)، `personName.test.ts`،
+**تست:** `PersonNameTest` (۸)، `personalInfo.test.tsx` (۳)، `personName.test.ts`،
 `registrantExperience.test.tsx` (+۳)، `RegisterForm.test.tsx` (+۱)، `authSchemas`؛
 E2E ِ `registrant-journey` (حسابِ قبلی نامش را جدا می‌کند) و `management-journey`
 (ثبت‌نامِ دوبخشی تا داشبوردِ اولیه با راهنما). **خرابکاری ۱۲ از ۱۲.**

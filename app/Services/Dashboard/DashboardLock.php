@@ -75,10 +75,11 @@ final class DashboardLock
 
         $manager = $user->role === UserRole::ComplexAdmin;
 
-        if ($user->needsNameCompletion()) {
+        $personal = $this->completion->personalMissing($user);
+        if ($personal !== []) {
             return $this->lock(self::PERSONAL, 'ابتدا اطلاعاتِ شخصی را تکمیل کنید',
-                'تا تکمیلِ اطلاعاتِ شخصی، امکاناتِ داشبورد در دسترس نیست. از آیکونِ آدمک ← «اطلاعات کاربری» تکمیلش کنید.',
-                ['label' => 'تکمیلِ اطلاعاتِ شخصی', 'path' => '/profile'], [], []);
+                'تا تکمیلِ اطلاعاتِ شخصی، امکاناتِ داشبورد در دسترس نیست. از آیکونِ آدمک در نوارِ بالا ← «اطلاعات کاربری» تکمیلش کنید. مانده: '.implode('، ', $personal).'.',
+                ['label' => 'تکمیلِ اطلاعاتِ شخصی', 'path' => '/profile'], [], [], ['missing' => $personal]);
         }
 
         if ($complex === null) {

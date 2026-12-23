@@ -176,30 +176,23 @@ describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeo
 })
 
 /*
- * داشبوردِ اولیه: راهنما و تکمیلِ نام (مرحلهٔ ۹ · فاز ۳ · بندهای ۵ و ۳۰ ِ «بررسی جدید ۲»).
+ * داشبوردِ اولیه: راهنما (مرحلهٔ ۹ · فاز ۳). اعلانِ «نامتان را جدا ثبت کنید» از ۱۶/۴ نیست: حسابِ بی نام اصلاً به این صفحه
+ * نمی‌رسد — قفلِ «اطلاعاتِ شخصی» (`DashboardLockTest`، `personalInfo.test.tsx`).
  */
-describe('داشبوردِ اولیه: راهنما و تکمیلِ نام', { timeout: 20_000 }, () => {
-  async function renderDashboard(needsName: boolean) {
-    useAuthStore.setState({ user: { ...user('initial'), needsName }, isLoading: false })
+describe('داشبوردِ اولیه: راهنما', { timeout: 20_000 }, () => {
+  it('راهنما را نشان می‌دهد و درخواستِ جدای تکمیلِ نام ندارد', async () => {
+    useAuthStore.setState({ user: { ...user('initial'), needsName: true }, isLoading: false })
     const { RegistrantDashboardPage } =
       await import('@/features/registrant/RegistrantDashboardPage')
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    return render(
-      <QueryClientProvider client={client}>
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <MemoryRouter>
           <RegistrantDashboardPage />
         </MemoryRouter>
       </QueryClientProvider>,
     )
-  }
-
-  it('حسابِ پیش از مرحلهٔ ۹ فقط درخواستِ تکمیلِ نام می‌بیند، نه شکستنِ حدسی', async () => {
-    const { unmount } = await renderDashboard(true)
-    const link = await screen.findByText('نام و نام خانوادگی‌تان را جدا ثبت کنید.')
-    expect(link.closest('a')?.getAttribute('href')).toBe('/profile')
-    unmount()
-
-    await renderDashboard(false)
     await screen.findByRole('region', { name: 'راهنما' })
     expect(screen.queryByText('نام و نام خانوادگی‌تان را جدا ثبت کنید.')).toBeNull()
   })

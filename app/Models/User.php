@@ -25,6 +25,10 @@ use LogicException;
  * @property UserRole $role
  * @property int|null $complex_id
  * @property bool $is_active
+ * @property string|null $email راهِ دومِ ورود — فقط اگر `email_verified_at` دارد (`hasEmailLogin`)
+ * @property Carbon|null $email_verified_at
+ * @property string|null $national_id
+ * @property Carbon|null $birth_date
  * @property Carbon|null $last_seen_at آخرین درخواستِ داشبورد — فقط `Presence` می‌نویسد و می‌خواند
  * @property string|null $username شناسه‌ی ورودِ سوپر ادمین و حسابِ آزمایشی (۱۳/۱)؛ نه در `fillable`
  * @property bool $is_demo نشانگرِ سمتِ سرورِ حسابِ آزمایشی (۱۳/۱)؛ فقط seeder ِ Preview می‌نویسد، نه در `fillable`
@@ -86,6 +90,15 @@ class User extends Authenticatable
     public function usesPassword(): bool
     {
         return $this->isSuperAdmin() || (bool) $this->is_demo;
+    }
+
+    /**
+     * «ورود با ایمیل» ثبت شده (مرحلهٔ ۱۶ · فاز ۴): ایمیلِ **تأییدشده** و رمزی که خودِ کاربر همراهش گذاشت (`EmailLogin`).
+     * ایمیلِ تأییدنشده راهِ ورود نیست، و حسابِ رمزدار درِ خودش را دارد (ع-۱۳).
+     */
+    public function hasEmailLogin(): bool
+    {
+        return $this->email !== null && $this->email_verified_at !== null && ! $this->usesPassword();
     }
 
     public function signsInByUsername(): bool

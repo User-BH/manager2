@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import DatePickerModule, { type DateObject } from 'react-multi-date-picker'
 import persian from 'react-date-object/calendars/persian'
 import persian_fa from 'react-date-object/locales/persian_fa'
@@ -38,6 +39,7 @@ export function JalaliDatePicker({
   value,
   onChange,
   error,
+  opens = 'top',
   placeholder = 'انتخاب تاریخ',
   maxToday = false,
 }: {
@@ -46,17 +48,26 @@ export function JalaliDatePicker({
   value: string
   onChange: (isoDate: string) => void
   error?: string
+  /** فیلدِ بالای صفحه `bottom` می‌خواهد؛ وگرنه سرآیندِ ماه و سال از بالای صفحه بیرون می‌زند (۱۶/۴) */
+  opens?: 'top' | 'bottom'
   placeholder?: string
   /** جلوی انتخاب تاریخِ آینده را می‌گیرد (مثلاً برای تاریخ تولد). */
   maxToday?: boolean
 }) {
+  const id = useId()
+
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+      <label
+        htmlFor={id}
+        className="text-[13px] font-medium"
+        style={{ color: 'var(--text-secondary)' }}
+      >
         {label}
       </label>
 
       <DatePicker
+        id={id}
         calendar={persian}
         locale={persian_fa}
         // مقدارِ میلادی به‌صورت Date داده می‌شود تا کتابخانه خودش معادل شمسی
@@ -71,10 +82,10 @@ export function JalaliDatePicker({
         // ورودی نمی‌دهد، پس حالتِ خطا اینجا کلاس است نه `aria-invalid`.
         inputClass={error ? 'field jalali-input jalali-input-error' : 'field jalali-input'}
         containerClassName="jalali-container"
-        // همیشه بالای اینپوت باز شود و با عوض شدن ماه (که ارتفاع تقویم کمی
+        // همیشه یک سمت (پیش‌فرض بالا) باز شود و با عوض شدن ماه (که ارتفاع تقویم کمی
         // فرق می‌کند) بالا-پایین نپرد. fixMainPosition جلوی چرخشِ خودکارِ
         // popper را می‌گیرد.
-        calendarPosition="top-right"
+        calendarPosition={`${opens}-right`}
         fixMainPosition
         placeholder={placeholder}
         arrow={false}

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { solvePuzzle } from './puzzle'
 
 /**
  * جریان‌های بحرانی (DoD-60) روی سرورِ واقعی.
@@ -313,34 +314,7 @@ test.describe('تم و تاریخچه', () => {
 
     await page.locator('input[autocomplete="username"]:visible').fill('09120000000')
 
-    /*
-     * پازل با رویدادِ نشانگر حل می‌شود، نه با کشیدنِ ماوسِ Playwright.
-     *
-     * ⚠️ کشیدن در سه موتور شکننده است (`financial-journey`) و ادعای این
-     * آزمون درباره‌ی پازل نیست؛ جای حفره را از خودِ صفحه می‌خوانیم و دسته
-     * را همان‌جا رها می‌کنیم — همان رویدادهایی که دستِ کاربر می‌سازد.
-     */
-    const solved = await page.evaluate(async () => {
-      const handle = [
-        ...document.querySelectorAll<HTMLElement>('button[aria-label="کشیدن برای حل پازل"]'),
-      ].find((b) => b.offsetParent !== null)!
-      const track = handle.parentElement!
-      const gap = [...track.previousElementSibling!.querySelectorAll<HTMLElement>('*')].find(
-        (e) => e.style.left,
-      )!
-      const x = track.getBoundingClientRect().left + parseFloat(gap.style.left) + 20
-      const y = handle.getBoundingClientRect().top + 5
-      const init = { bubbles: true, pointerId: 1, pointerType: 'mouse', isPrimary: true }
-
-      handle.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: x, clientY: y }))
-      window.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: x, clientY: y }))
-      await new Promise((r) => setTimeout(r, 50))
-      window.dispatchEvent(new PointerEvent('pointerup', { ...init, clientX: x, clientY: y }))
-      await new Promise((r) => setTimeout(r, 200))
-
-      return document.body.innerText.includes('ربات نیستید')
-    })
-    expect(solved).toBe(true)
+    await solvePuzzle(page)
 
     await page.locator('button[type="submit"]:visible').click()
     // گامِ کد: با درایورِ log کد روی همان صفحه است («کد تست»)؛ کادرها با رسیدن به شش رقم خودشان می‌فرستند

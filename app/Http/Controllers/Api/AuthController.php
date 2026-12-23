@@ -10,6 +10,7 @@ use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminLoginRequest;
+use App\Http\Requests\EmailLoginAttemptRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\LoginTwoFactorRequest;
 use App\Http\Requests\LoginVerifyRequest;
@@ -26,6 +27,7 @@ use App\Services\Account\Membership;
 use App\Services\Account\ProfilePhoto;
 use App\Services\Assistant\AssistantAccess;
 use App\Services\Auth\AdminTwoFactor;
+use App\Services\Auth\EmailCodes;
 use App\Services\Auth\LoginRecorder;
 use App\Services\Auth\OtpService;
 use App\Services\Auth\PasswordConfirmation;
@@ -38,6 +40,7 @@ use App\Services\Subscription\Entitlements;
 use App\Support\Audit;
 use App\Support\Dashboard\DashboardMenu;
 use App\Support\DemoData;
+use App\Support\Digits;
 use App\Support\Jalali;
 use App\Support\Notifications;
 use App\Support\PersianName;
@@ -57,7 +60,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * احراز هویت برای اپلیکیشن React.
  *
- * ورود دومرحله‌ای است: رمز عبور، سپس کد پیامکیِ شش‌رقمی. تنها استثنا دستگاهِ
+ * ورود دومرحله‌ای است: شماره و کدِ پیامکی، یا ایمیل و رمز و سپس کدِ ایمیلی (۱۶/۴). تنها استثنا دستگاهِ
  * مورداعتماد است (پس از «مرا به خاطر بسپار») که تا ۱۰ روز هر دو مرحله را رد
  * می‌کند. نشست و کوکی همان نشست لاراول است، نه توکن bearer.
  */
@@ -75,6 +78,14 @@ class AuthController extends Controller
     private const FACTOR_SMS = 'sms';
 
     private const FACTOR_TOTP = 'totp';
+
+    private const FACTOR_EMAIL = 'email';
+
+    /** از گامِ رمزِ ایمیل تا واردکردنِ کد، با هر چند ارسالِ دوباره؛ پس از آن رمز دوباره لازم است */
+    private const EMAIL_PENDING_SECONDS = 900;
+
+    /** «نیست»، «رمز غلط»، «ایمیل تأیید نشده» و «این حساب با ایمیل وارد نمی‌شود» همه همین */
+    public const WRONG_EMAIL = 'ایمیل یا رمز عبور نادرست است.';
 
     /** چالشِ TOTP: مهلت و شمارِ تلاشِ نادرست پیش از بازگشت به گامِ رمز */
     private const TOTP_PENDING_SECONDS = 300;
@@ -199,6 +210,105 @@ class AuthController extends Controller
     }
 
     /**
+     * گامِ ۱ ِ «ورود با ایمیل» (سندِ «فرم های ورود و ثبت نام»؛ مرحلهٔ ۱۶ · فاز ۴): ایمیل و رمزی که کاربر در «اطلاعات کاربری»
+     * ثبت و با کد تأیید کرده؛ اگر درست باشد کد به همان ایمیل می‌رود و گامِ دوم همان `loginVerify` است.
+     *
+     * پیام و زمانِ پاسخ برای «ایمیل نیست» و «رمز غلط» یکی است (همان قاعده‌ی درهای دیگر). کد فقط **پس از** رمزِ درست
+     * فرستاده می‌شود، پس این مسیر ابزارِ ایمیل‌باران نیست.
+     */
+    public function loginWithEmail(EmailLoginAttemptRequest $request, EmailCodes $codes): JsonResponse
+    {
+        $data = $request->validated();
+
+        if (! $codes->available()) {
+            throw ValidationException::withMessages(['email' => EmailCodes::NOT_CONFIGURED]);
+        }
+
+        $user = User::where('email', $data['email'])->first();
+        $eligible = $this->mayUseEmail($user);
+        // حسابِ بی «ورود با ایمیل» هم bcrypt می‌پردازد، ولی با هشِ ساختگی: رمزِ آن حساب اصلاً سنجیده نمی‌شود
+        $passwordOk = Hash::check($data['password'], $eligible ? $user->password : OtpService::dummyHash());
+
+        if (! $eligible || ! $passwordOk) {
+            if ($eligible) {
+                $this->recorder->failure($user, $request, LoginEvent::FAILED_PASSWORD);
+            }
+
+            throw ValidationException::withMessages(['email' => self::WRONG_EMAIL]);
+        }
+
+        $result = $codes->send($user->email, EmailCodes::LOGIN);
+        if (! $result['ok']) {
+            throw ValidationException::withMessages(['email' => (string) $result['error']]);
+        }
+
+        $request->session()->put('login.pending', [
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'remember' => false,
+            'at' => now()->timestamp,
+            'factor' => self::FACTOR_EMAIL,
+        ]);
+
+        return response()->json([
+            'otpRequired' => true,
+            'email' => $user->email,
+            'message' => 'کد ورود به ایمیلِ شما فرستاده شد.',
+            'expiresInSeconds' => EmailCodes::TTL_SECONDS,
+            'resendInSeconds' => EmailCodes::RESEND_COOLDOWN,
+            'dev_code' => $result['dev_code'],
+        ]);
+    }
+
+    /** @phpstan-assert-if-true User $user */
+    private function mayUseEmail(?User $user): bool
+    {
+        return $user !== null && $user->hasEmailLogin() && $user->is_active && ! DemoData::refuses($user);
+    }
+
+    /**
+     * حسابِ گامِ دومِ ایمیلی — اگر مهلت مانده، حساب هنوز واجدِ شرایط است و ایمیلش از گامِ اول عوض نشده.
+     *
+     * @param  array<string, mixed>  $pending
+     */
+    private function pendingEmailUser(array $pending): ?User
+    {
+        if (now()->timestamp - (int) $pending['at'] > self::EMAIL_PENDING_SECONDS) {
+            return null;
+        }
+        $user = User::find($pending['user_id']);
+
+        return $this->mayUseEmail($user) && $user->email === $pending['email'] ? $user : null;
+    }
+
+    private function emailLoginExpired(Request $request): ValidationException
+    {
+        $request->session()->forget('login.pending');
+
+        return ValidationException::withMessages(['code' => 'مهلت ورود تمام شده است. ایمیل و رمز را دوباره وارد کنید.']);
+    }
+
+    /** گامِ ۲ ِ «ورود با ایمیل»: کدِ ایمیلی */
+    private function verifyEmailCode(Request $request, EmailCodes $codes, OtpService $otp): JsonResponse
+    {
+        $user = $this->pendingEmailUser((array) $request->session()->get('login.pending'));
+        if ($user === null) {
+            throw $this->emailLoginExpired($request);
+        }
+
+        if (! $codes->verify((string) $user->email, EmailCodes::LOGIN, (string) Digits::toLatin($request->input('code')))) {
+            $this->recorder->failure($user, $request, LoginEvent::FAILED_OTP);
+
+            throw ValidationException::withMessages(['code' => 'کد واردشده نادرست یا منقضی شده است.']);
+        }
+
+        $request->session()->forget('login.pending');
+        $codes->clear((string) $user->email);
+
+        return $this->completeLogin($request, $user, remember: false, otp: $otp);
+    }
+
+    /**
      * ورودِ دو مدیرِ سامانه — فقط از `/auth/admin` (۲۰۲۶-۱۰-۳۰، بندِ ۴): نام کاربری + رمز، سپس کدِ برنامه‌ی Authenticator.
      *
      * - همان پیام و زمانِ «نادرست» برای نام کاربریِ ناموجود، رمزِ غلط و هر حسابی که سوپر ادمینِ واقعی نیست؛
@@ -240,13 +350,18 @@ class AuthController extends Controller
     }
 
     /**
-     * گام ۲ ورود: تایید کد پیامکی و ورود نهایی.
+     * گام ۲ ورود: تایید کد پیامکی (یا ایمیلی) و ورود نهایی.
      */
-    public function loginVerify(LoginVerifyRequest $request, OtpService $otp): JsonResponse
+    public function loginVerify(LoginVerifyRequest $request, OtpService $otp, EmailCodes $codes): JsonResponse
     {
         $request->validated();
 
         $pending = $request->session()->get('login.pending');
+
+        // کدِ ایمیلی فقط برای ورودی که با ایمیل شروع شد (۱۶/۴)
+        if (($pending['factor'] ?? null) === self::FACTOR_EMAIL) {
+            return $this->verifyEmailCode($request, $codes, $otp);
+        }
 
         // مرحله‌ی دومِ پیامکی فقط برای ورودی که با پیامک شروع شد — نه برای چالشِ TOTP
         if (! $pending || ($pending['factor'] ?? self::FACTOR_SMS) !== self::FACTOR_SMS) {
@@ -373,9 +488,19 @@ class AuthController extends Controller
     /**
      * ارسال دوباره‌ی کد در مرحله‌ی دوم ورود.
      */
-    public function loginResend(Request $request, OtpService $otp): JsonResponse
+    public function loginResend(Request $request, OtpService $otp, EmailCodes $codes): JsonResponse
     {
         $pending = $request->session()->get('login.pending');
+
+        if (($pending['factor'] ?? null) === self::FACTOR_EMAIL) {
+            $user = $this->pendingEmailUser($pending) ?? throw $this->emailLoginExpired($request);
+            $result = $codes->send((string) $user->email, EmailCodes::LOGIN);
+            if (! $result['ok']) {
+                throw ValidationException::withMessages(['code' => (string) $result['error']]);
+            }
+
+            return response()->json(['message' => 'کد جدید ارسال شد.', 'dev_code' => $result['dev_code']]);
+        }
         // چالشِ TOTP پیامکی نمی‌فرستد
         if (! $pending || ($pending['factor'] ?? self::FACTOR_SMS) !== self::FACTOR_SMS) {
             throw ValidationException::withMessages([
@@ -735,6 +860,8 @@ class AuthController extends Controller
             'isSuperAdmin' => $user->isSuperAdmin(),
             // تغییرِ رمز و تأییدِ دوباره با رمز فقط برای حسابِ رمزدار (۲۰۲۶-۱۰-۳۰)
             'usesPassword' => $user->usesPassword(),
+            // «ورود با ایمیل» دارد (۱۶/۴): تأییدِ دوباره با رمز هم برایش ممکن است
+            'emailLogin' => $user->hasEmailLogin(),
             // کلیدِ «شاملِ دادهٔ آزمایشی» فقط جایی که سرور هم آن را می‌پذیرد (`DemoData::included`)؛ روی Production نه
             'demoData' => $user->isSuperAdmin() && DemoData::allowedHere(),
             // نشستِ سوپر ادمینِ Production بی TOTP: رابط فقط راه‌اندازیِ عاملِ دوم را پیش می‌گذارد (`EnsureAdminTwoFactor`)

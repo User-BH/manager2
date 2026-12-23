@@ -134,7 +134,7 @@ class SecurityController extends Controller
      * تأییدِ دوباره پیش از عملیاتِ حساس؛ پس از آن مسیرهای حساس تا `auth.password_timeout` ثانیه باز می‌مانند.
      *
      * مدیرِ سامانه با رمز؛ بقیه‌ی کاربران — که از ۲۰۲۶-۱۰-۳۰ رمز ندارند — با کدِ پیامکیِ شماره‌ی خودشان. شکلِ تأیید را
-     * نقشِ حساب تعیین می‌کند، نه درخواست: کاربرِ عادی با فرستادنِ «رمز» و مدیر با فرستادنِ «کد» تأیید نمی‌گیرند.
+     * خودِ حساب تعیین می‌کند، نه درخواست: مدیر با فرستادنِ «کد» و کاربرِ بی «ورود با ایمیل» با فرستادنِ «رمز» تأیید نمی‌گیرند.
      */
     public function confirmPassword(ConfirmPasswordRequest $request, OtpService $otp): JsonResponse
     {
@@ -142,7 +142,11 @@ class SecurityController extends Controller
 
         $user = $request->user();
 
-        if ($user->usesPassword()) {
+        /*
+         * از ۱۶/۴ کاربری که «ورود با ایمیل» دارد با رمزش هم تأیید می‌گیرد: دلیلِ وجودِ آن راه همین است که شماره‌ی قبلی در
+         * دسترس نیست — و با کدِ پیامکیِ تنها، همان کاربر هرگز به «تغییرِ شماره» نمی‌رسید. رمزِ خالی یعنی کد آمده است.
+         */
+        if ($user->usesPassword() || ($user->hasEmailLogin() && $request->filled('password'))) {
             if (! Hash::check((string) $request->input('password'), $user->password)) {
                 $this->recorder->failure($user, $request, LoginEvent::FAILED_REAUTH);
 

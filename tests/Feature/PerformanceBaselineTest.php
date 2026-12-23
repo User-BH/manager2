@@ -320,9 +320,12 @@ class PerformanceBaselineTest extends TestCase
          * ⚠️ «چند نکته»، بندِ ۳: ضربانِ حضور. همین پرسش هر ۶۰ ثانیه است و `Presence::THROTTLE` ۳۰ ثانیه، پس هر بار
          * **واقعاً** یک UPDATE ِ کلیدِ اصلیِ `users` دارد — نه فقط در آزمون. ثابت است و با شمارِ ردیف رشد نمی‌کند؛
          * سقف دقیقاً یکی بالا رفت (بارش: `FINAL_PERFORMANCE_REPORT.md`، «حضورِ آنلاین»).
+         *
+         * ⚠️ ۱۶/۴: پرسشِ تازه‌ای به محصول اضافه نشد؛ حسابِ آزمون تا این‌جا **شماره نداشت** و شمارشِ دعوت‌های دریافتی (۱۳/۵)
+         * برایش رد می‌شد. هر کاربرِ واقعی شماره دارد، پس عددِ درست همین ۱۲ است.
          */
         $this->assertLessThanOrEqual(
-            11,
+            12,
             $profile['count'],
             "GET /notifications: {$profile['count']} کوئری.\n  ".implode("\n  ", $profile['queries']),
         );

@@ -75,9 +75,41 @@ class DashboardLockTest extends TestCase
         $this->as($owner)->getJson('/api/v1/notifications')->assertOk();
 
         $lock = $this->me($owner)->json('user.lock');
+        $this->assertSame(['نام خانوادگی'], $lock['details']['missing']);
+        $this->assertStringContainsString('آدمک', $lock['message']);
         $this->assertSame('/profile', $lock['action']['path']);
         $this->assertContains('/profile', $lock['openPaths']);
         $this->assertNotContains('/dashboard', $lock['openPaths']);
+    }
+
+    /**
+     * سندِ «اطلاعات کاربری» (۱۶/۴): هر پنج فیلد لازم‌اند، در هر داشبوردی — مدیر، واحد و اولیه — و اگر بعداً پاک شوند قفل
+     * همان لحظه برمی‌گردد. کدِ ملیِ نامعتبرِ قدیمی «پر» شمرده نمی‌شود.
+     */
+    public function test_every_required_personal_field_locks_every_dashboard_and_clearing_one_locks_again(): void
+    {
+        $owner = $this->owner();
+        $initial = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true]);
+
+        foreach (['first_name' => 'نام', 'last_name' => 'نام خانوادگی', 'phone' => 'شماره موبایل', 'birth_date' => 'تاریخ تولد', 'national_id' => 'کد ملی'] as $column => $label) {
+            foreach ([$this->manager, $owner, $initial] as $account) {
+                $value = $account->fresh()->getRawOriginal($column);
+                $account->forceFill([$column => null])->save();
+                $this->assertSame([$label], $this->me($account)->json('user.lock.details.missing'), $column);
+                $account->forceFill([$column => $value])->save();
+                $this->assertNotSame('personal', $this->me($account)->json('user.lock.code'), $column);
+            }
+        }
+
+        $this->manager->forceFill(['national_id' => '1234567890'])->save();
+        $this->assertSame(['کد ملی'], $this->me($this->manager)->json('user.lock.details.missing'));
+
+        // از راهِ واقعی: تکمیل قفل را باز می‌کند و پاک‌کردن در همان فرم برمی‌گرداند
+        $body = ['first_name' => 'مدیر', 'last_name' => 'نمونه', 'birth_date' => '1980-01-02'];
+        $this->as($this->manager)->putJson('/api/v1/profile', [...$body, 'national_id' => '0012345679'])->assertOk()->assertJsonPath('profile.personalMissing', []);
+        $this->as($this->manager)->getJson('/api/v1/units')->assertOk();
+        $this->as($this->manager)->putJson('/api/v1/profile', [...$body, 'national_id' => null])->assertOk()->assertJsonPath('profile.personalMissing', ['کد ملی']);
+        $this->as($this->manager)->getJson('/api/v1/units')->assertStatus(423)->assertJsonPath('code', 'account.incomplete');
     }
 
     public function test_an_expired_plan_keeps_the_data_reachable_only_through_overview_renewal_and_backup(): void

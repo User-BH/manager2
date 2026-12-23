@@ -289,7 +289,7 @@ class DashboardToolsTest extends TestCase
             ->assertJsonCount(1, 'complexes');
     }
 
-    public function test_profile_update_saves_fields_but_never_the_phone(): void
+    public function test_profile_update_saves_fields_but_never_the_phone_or_email(): void
     {
         // مرحلهٔ ۹: شماره در این فرم `prohibited` است — رد با پیامِ روشن، نه نادیده‌گرفتنِ بی‌صدا
         $this->actingAs($this->resident)->putJson('/api/profile', [
@@ -300,22 +300,27 @@ class DashboardToolsTest extends TestCase
             'first_name' => 'ساکن',
             'last_name' => 'ویرایش‌شده',
             'email' => 'resident@example.com',
-            'address' => 'خیابان اول',
+        ])->assertStatus(422)->assertJsonValidationErrors('email');
+
+        $this->actingAs($this->resident)->putJson('/api/profile', [
+            'first_name' => 'ساکن',
+            'last_name' => 'ویرایش‌شده',
+            'birth_date' => '1985-02-03',
         ])->assertOk()->assertJsonPath('profile.name', 'ساکن ویرایش‌شده');
 
         $this->resident->refresh();
-        $this->assertSame('resident@example.com', $this->resident->email);
+        $this->assertSame('1985-02-03', $this->resident->birth_date->toDateString());
+        $this->assertNotSame('resident@example.com', $this->resident->email);
         $this->assertSame('09120000002', $this->resident->phone);
     }
 
-    public function test_profile_update_rejects_an_invalid_national_id_and_phone(): void
+    public function test_profile_update_rejects_an_invalid_national_id(): void
     {
         $this->actingAs($this->resident)->putJson('/api/profile', [
             'first_name' => 'ساکن',
             'last_name' => 'نمونه',
-            'national_id' => '1234567890', // رقم کنترلی غلط برای سرور فقط ۱۰ رقمی بودن مهم است
-            'emergency_phone' => '12345',   // نه ۱۱ رقم و نه با شروع ۰
-        ])->assertStatus(422)->assertJsonValidationErrors(['emergency_phone']);
+            'national_id' => '1234567890', // رقمِ کنترلیِ غلط — از ۱۶/۴ در سرور هم سنجیده می‌شود
+        ])->assertStatus(422)->assertJsonValidationErrors(['national_id']);
 
         // نام با رقم هم رد می‌شود
         $this->actingAs($this->resident)->putJson('/api/profile', [
@@ -330,11 +335,10 @@ class DashboardToolsTest extends TestCase
         $this->actingAs($this->resident)->putJson('/api/profile', [
             'first_name' => 'ساکن',
             'last_name' => 'نمونه',
-            'national_id' => '۰۰۱۲۳۴۵۶۷۸',
-            'emergency_phone' => '۰۹۱۲۳۴۵۶۷۸۹',
+            'national_id' => '۰۰۱۲۳۴۵۶۷۹',
         ])->assertOk();
 
-        $this->assertSame('0012345678', $this->resident->fresh()->national_id);
+        $this->assertSame('0012345679', $this->resident->fresh()->national_id);
     }
 
     public function test_profile_update_rejects_a_future_birth_date(): void

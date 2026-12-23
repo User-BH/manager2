@@ -1,4 +1,4 @@
-import { ArrowLeft, Building2, ShieldAlert, UserRound, UserPlus } from 'lucide-react'
+import { ArrowLeft, Building2, ShieldAlert, UserPlus } from 'lucide-react'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useCheckoutReturn } from '@/shared/hooks/useCheckoutReturn'
 import { toPersianDigits } from '@/shared/lib/format'
@@ -31,7 +31,6 @@ export function RegistrantDashboardPage() {
         {user?.name ? `${user.name}، خوش آمدید` : 'خوش آمدید'}
       </h1>
       <StatusBanner />
-      {user?.needsName ? <CompleteName /> : null}
       {(user?.pendingInvitations ?? 0) > 0 ? (
         <InvitationsNotice count={user?.pendingInvitations ?? 0} />
       ) : null}
@@ -135,31 +134,6 @@ function StatusBanner() {
         </p>
       </div>
     </div>
-  )
-}
-
-/* ── تکمیلِ نام ─────────────────────────────────────────────────────────── */
-
-/**
- * حسابِ پیش از مرحلهٔ ۹ نامش یک رشته است و عمداً با حدس شکسته نشد؛ فقط از
- * خودِ کاربر خواسته می‌شود نام و نام خانوادگی را جدا ثبت کند (تصمیمِ ۱۲).
- */
-function CompleteName() {
-  return (
-    <a
-      href="/profile"
-      className="flex items-center gap-3 rounded-2xl border p-4 text-[13px] leading-6"
-      style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--surface-base)' }}
-    >
-      <UserRound size={18} className="shrink-0" style={{ color: 'var(--color-brand-500)' }} />
-      <span className="flex-1" style={{ color: 'var(--text-secondary)' }}>
-        <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
-          نام و نام خانوادگی‌تان را جدا ثبت کنید.
-        </span>{' '}
-        تا آن موقع نامِ فعلیِ حسابتان همان‌طور که هست می‌ماند.
-      </span>
-      <ArrowLeft size={14} style={{ color: 'var(--color-brand-500)' }} />
-    </a>
   )
 }
 

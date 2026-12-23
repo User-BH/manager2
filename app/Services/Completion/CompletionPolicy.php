@@ -5,6 +5,7 @@ namespace App\Services\Completion;
 use App\Models\Complex;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\NationalId;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\DB;
  * دقیقاً بگوید چه چیزی مانده.
  *
  * فیلدهای لازم:
+ *   - شخص (۱۶/۴؛ سندِ «اطلاعات کاربری»): نام، نام خانوادگی، موبایل، تاریخِ تولد و کدِ ملیِ معتبر — شرطِ هر داشبوردی.
  *   - مجتمع: نام، نوع، استان، شهر، نشانی — بی این‌ها قبض، دعوت و پیامک نشانیِ معتبری ندارند.
  *   - واحد: نوع، تعدادِ اتاق و سرویس، و برای واحدِ مسکونی تعدادِ خواب. «۰» پاسخِ معتبر است («ندارد»)؛ فقط «پر نشده» کمبود
  *     است (سندِ واحد ۱۳.۲: کاربر به واردکردنِ اطلاعاتِ جعلی مجبور نشود).
@@ -40,6 +42,35 @@ final class CompletionPolicy
 
     /** فقط برای واحدِ مسکونی */
     public const UNIT_RESIDENTIAL_REQUIRED = ['bedrooms_count' => 'تعدادِ اتاقِ خواب'];
+
+    /** @var array<string, string> */
+    public const PERSONAL_REQUIRED = [
+        'first_name' => 'نام',
+        'last_name' => 'نام خانوادگی',
+        'phone' => 'شماره موبایل',
+        'birth_date' => 'تاریخ تولد',
+        'national_id' => 'کد ملی',
+    ];
+
+    /**
+     * نامِ فیلدهای لازمِ مانده‌ی خودِ شخص. کدِ ملیِ نامعتبر (ثبتِ پیش از ۱۶/۴ که رقمِ کنترلی سنجیده نمی‌شد) هم «مانده» است.
+     * حسابِ نمونه‌ی Preview ذاتاً شماره ندارد (۱۳/۱) و برای شماره قفل نمی‌شود.
+     *
+     * @return list<string>
+     */
+    public function personalMissing(User $user): array
+    {
+        $missing = [];
+        foreach (self::PERSONAL_REQUIRED as $column => $label) {
+            $value = $user->getAttribute($column);
+            if (($column === 'phone' && $user->is_demo) || (! $this->blank($value) && ($column !== 'national_id' || NationalId::isValid($value)))) {
+                continue;
+            }
+            $missing[] = $label;
+        }
+
+        return $missing;
+    }
 
     /** @return list<string> نامِ فیلدهای لازمِ خالیِ مجتمع؛ خالی یعنی کامل */
     public function complexMissing(Complex $complex): array

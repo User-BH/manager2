@@ -260,28 +260,27 @@ class AuthHardeningTest extends TestCase
         $this->assertDatabaseMissing('complexes', ['name' => 'مجتمع نو']);
     }
 
-    /* ── ایمیل: چرا «تایید ایمیل» ساخته نشد ─────────────────────────────── */
+    /* ── ایمیل: فقط ایمیلِ تأییدشده، و فقط از درِ خودش ─────────────────────────────── */
 
     /**
-     * ایمیل در این سامانه **عاملِ احراز هویت نیست**.
-     *
-     * ورود با شماره‌ی موبایل و کدِ پیامکی است، بازیابیِ رمز هم همین‌طور، و
-     * هیچ ایمیلی هرگز فرستاده نمی‌شود. پس «تایید ایمیل» هیچ سطحِ حمله‌ای را
-     * نمی‌بندد و فقط یک وابستگیِ SMTP اضافه می‌کرد.
-     *
-     * این تست همان فرض را قفل می‌کند: اگر روزی کسی ایمیل را به مسیرِ ورود یا
-     * بازیابی وصل کند، اینجا می‌شکند و آن تصمیم دوباره سنجیده می‌شود — که
-     * دقیقاً همان لحظه‌ای است که تایید ایمیل لازم می‌شود.
+     * تا ۱۶/۳ ایمیل اصلاً عاملِ ورود نبود و این آزمون همین را قفل می‌کرد، با این قرار که «اگر کسی ایمیل را به ورود وصل کند،
+     * همین‌جا می‌شکند و آن‌وقت تأییدِ ایمیل لازم می‌شود». کارفرما در مرحلهٔ ۱۶ «ورود با ایمیل» را خواست؛ پس قاعده‌ی تازه:
+     * ایمیل فقط وقتی راهِ ورود است که با کد **تأیید** شده باشد، و فقط از `login/email` (سناریوها: `EmailLoginTest`).
      */
-    public function test_email_is_not_an_authentication_factor(): void
+    public function test_only_a_verified_email_is_an_authentication_factor(): void
     {
         $authSource = File::get(app_path('Http/Controllers/Api/AuthController.php'));
 
-        $this->assertStringNotContainsString("where('email'", $authSource);
+        $this->assertSame(1, substr_count($authSource, "where('email'"), 'جست‌وجوی حساب با ایمیل فقط در یک درِ ورود');
         $this->assertStringNotContainsString('Auth::attempt', $authSource);
+
+        // همان ایمیل و رمزِ درست، بی تأیید: نه
+        $this->user->forceFill(['email' => 'someone@example.com', 'email_verified_at' => null, 'password' => Hash::make('Sakena#2026')])->save();
+        $this->assertFalse($this->user->hasEmailLogin());
+        $this->postJson('/api/login/email', ['email' => 'someone@example.com', 'password' => 'Sakena#2026'])->assertStatus(422);
     }
 
-    public function test_signing_in_with_an_email_is_not_possible(): void
+    public function test_the_phone_door_does_not_accept_an_email(): void
     {
         $this->user->update(['email' => 'someone@example.com']);
 

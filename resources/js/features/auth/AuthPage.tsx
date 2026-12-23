@@ -1,7 +1,7 @@
 import { Suspense, lazy, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Mail, ShieldCheck, Smartphone } from 'lucide-react'
 import { LoginForm } from './components/LoginForm'
 import { RegisterForm } from './components/RegisterForm'
 import { AuthTabs } from './components/AuthTabs'
@@ -18,6 +18,9 @@ import { afterSignIn } from './joinCode'
 type AuthTab = 'login' | 'register'
 
 const TermsDialog = lazy(() => import('./components/TermsDialog'))
+const EmailLoginForm = lazy(() =>
+  import('./rarePages').then((m) => ({ default: m.EmailLoginForm })),
+)
 
 const SLIDE = { type: 'spring', stiffness: 260, damping: 30 } as const
 
@@ -52,6 +55,24 @@ export function AuthPage() {
     setSearchParams(
       (params) => {
         params.set('tab', next)
+        params.delete('method')
+        return params
+      },
+      { replace: true },
+    )
+  }
+
+  /*
+   * «ورود با ایمیل» زیرِ همان فرم (مرحلهٔ ۱۶ · فاز ۴) — مثلِ زبانه، در آدرس: بارگذاریِ دوباره همان فرم را نشان می‌دهد و
+   * گامِ تازه‌ای در تاریخچه نمی‌سازد.
+   */
+  const byEmail = tab === 'login' && searchParams.get('method') === 'email'
+
+  function setByEmail(next: boolean) {
+    setSearchParams(
+      (params) => {
+        if (next) params.set('method', 'email')
+        else params.delete('method')
         return params
       },
       { replace: true },
@@ -119,7 +140,9 @@ export function AuthPage() {
       </h1>
       <p className="mt-1.5 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
         {isLogin
-          ? 'با شماره موبایل و کدِ پیامکی وارد شوید؛ رمز لازم نیست'
+          ? byEmail
+            ? 'ایمیل و رمزی را که در «اطلاعات کاربری» ثبت کرده‌اید وارد کنید'
+            : 'با شماره موبایل و کدِ پیامکی وارد شوید؛ رمز لازم نیست'
           : 'در کمتر از ۵ دقیقه پنل مجتمع خود را راه‌اندازی کنید'}
       </p>
     </div>
@@ -173,10 +196,25 @@ export function AuthPage() {
         requestAnimationFrame در آن معلق است) فرمِ تازه هرگز سوار نمی‌شود.
         هر فرم خودش انیمیشن ورود دارد؛ تعویض مستقیم امن‌تر است.
       */}
-      {isLogin ? (
-        <LoginForm key="login" />
-      ) : (
+      {!isLogin ? (
         <RegisterForm key="register" onOpenTerms={openTerms} />
+      ) : byEmail ? (
+        <Suspense fallback={<div className="h-72" aria-busy="true" />}>
+          <EmailLoginForm key="email" />
+        </Suspense>
+      ) : (
+        <LoginForm key="login" />
+      )}
+      {isLogin && (
+        <button
+          type="button"
+          onClick={() => setByEmail(!byEmail)}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-[13px] font-semibold"
+          style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+        >
+          {byEmail ? <Smartphone size={16} /> : <Mail size={16} />}
+          {byEmail ? 'ورود با شماره موبایل' : 'ورود با ایمیل'}
+        </button>
       )}
       {switcher}
     </div>

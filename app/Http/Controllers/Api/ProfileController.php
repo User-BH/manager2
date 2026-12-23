@@ -18,7 +18,6 @@ use App\Services\Auth\TrustedDeviceService;
 use App\Services\Finance\ResidentDebt;
 use App\Support\Audit;
 use App\Support\Jalali;
-use App\Support\Phone;
 use App\Support\SessionContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -60,16 +59,12 @@ class ProfileController extends Controller
         $data = $request->validated();
 
         // شماره‌ی تلفن عمداً اینجا قابل تغییر نیست: کلید ورود به سامانه است و
-        // عوض کردنش باید با تایید پیامکی انجام شود، نه با یک فرم ساده.
-        if ($data['emergency_phone'] ?? null) {
-            $data['emergency_phone'] = Phone::normalize($data['emergency_phone']);
-        }
-
+        // عوض کردنش باید با تایید پیامکی انجام شود، نه با یک فرم ساده. ایمیل هم (`EmailLoginController`).
         $user->update($data);
 
         return response()->json([
             'profile' => $this->present(SessionContext::fresh($user)),
-            'message' => 'اطلاعات پروفایل ذخیره شد.',
+            'message' => 'اطلاعات شخصی ذخیره شد.',
         ]);
     }
 

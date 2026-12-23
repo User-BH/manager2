@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { completePersonalInfo } from './personal-info'
 
 /**
  * سفرِ مدیریت در مرورگرِ واقعی — از ثبت‌نام تا خروج (مرحلهٔ ۵ · فاز ۸ · بندِ ۶۴).
@@ -188,8 +189,14 @@ test.describe('سفرِ مدیریت', () => {
     await page.waitForURL(/\/dashboard/)
     expect(await signedInPhone(page)).toBe(phone)
 
+    // نام و شماره از ثبت‌نام آمده‌اند؛ تا تاریخِ تولد و کدِ ملی هم پر نشوند داشبورد بسته است (۱۶/۴)
+    const lock = page.getByRole('alert').filter({ hasText: 'ابتدا اطلاعاتِ شخصی را تکمیل کنید' })
+    await expect(lock).toContainText('تاریخ تولد، کد ملی')
+    await completePersonalInfo(page)
+
     // و به داشبوردِ اولیه با نامِ ساخته‌شده از دو بخش و راهنما می‌رسد — بی درخواستِ تکمیلِ نام
     await page.goto('/dashboard')
+    await expect(lock).toHaveCount(0)
     await expect(
       page.getByRole('heading', { level: 1, name: 'ساکن سرتاسری، خوش آمدید' }),
     ).toBeVisible()
@@ -384,6 +391,13 @@ test.describe('سفرِ مدیریت', () => {
     await expect(page.locator('aside').first()).toBeAttached({ timeout: 15_000 })
     await expect(page.locator('[data-experience="registrant"]')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'پیوستن' })).toHaveCount(0)
+
+    // ── عضوِ تازه نخست اطلاعاتِ شخصی را کامل می‌کند (۱۶/۴)؛ تا آن موقع داشبوردِ واحد بسته است ──
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'ابتدا اطلاعاتِ شخصی را تکمیل کنید' }),
+    ).toBeVisible({ timeout: 15_000 })
+    await completePersonalInfo(page)
+    await page.goto('/dashboard')
 
     // ── عضوِ تازه: یادآوریِ «اطلاعات واحد» تا نخستین تکمیل (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۹) ──
     const unitPrompt = page.getByRole('status', { name: 'اطلاعات واحد خود را تکمیل کنید' })

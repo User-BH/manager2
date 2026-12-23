@@ -8,8 +8,8 @@ import type { CurrentUser } from '@/shared/types'
 /**
  * دعوت‌های دریافتیِ عضو — مرحلهٔ ۱۰ · فاز ۴.
  *
- * عضوی که به مجتمعِ دیگری دعوت شده آن را در «پروفایلِ من» می‌بیند — فقط وقتی دعوتی هست،
- * پس پروفایلِ بقیه همان قبلی است. پذیرفتن عضویتِ دوم است و به زمینه‌ی مجتمعِ تازه می‌برد:
+ * عضوی که به مجتمعِ دیگری دعوت شده آن را از «دعوت‌ها» ِ منوی آدمک می‌بیند (۱۳/۵). تا ۱۶/۳ در صفحه‌ی «اطلاعات کاربری» هم
+ * بود؛ سند آن صفحه را به سه بخش محدود کرد (`personalInfo.test.tsx`). پذیرفتن عضویتِ دوم است و به زمینه‌ی مجتمعِ تازه می‌برد:
  * همان `enterNewContext` (کشِ API، خبر به تب‌ها، ناوبریِ کامل)، نه فقط تازه‌کردنِ صفحه.
  */
 
@@ -28,35 +28,6 @@ vi.mock('@/shared/lib/accountContext', () => ({
   },
   switchContext: vi.fn(),
 }))
-
-const PROFILE = {
-  profile: {
-    id: 7,
-    name: 'علی دوعضوی',
-    firstName: 'علی',
-    lastName: 'دوعضوی',
-    needsName: false,
-    phone: '09120000000',
-    email: null,
-    nationalId: null,
-    birthDate: null,
-    birthDateLabel: null,
-    emergencyPhone: null,
-    address: null,
-    bio: null,
-    role: 'owner',
-    roleLabel: 'مالک',
-    isAdmin: false,
-    isActive: true,
-    canMessage: true,
-    joinedAt: '۱۴۰۵/۰۷/۱۵',
-    complex: null,
-  },
-  units: [],
-  people: [],
-  complexes: [],
-  stats: { unitsCount: 0, billsCount: 0, paidCount: 0, totalDebt: 0 },
-}
 
 const INVITATION = {
   id: 31,
@@ -97,16 +68,16 @@ function member(pendingInvitations: number): CurrentUser {
   }
 }
 
-let ProfilePage: (typeof import('@/features/profile/ProfilePage'))['ProfilePage']
+let ReceivedInvitations: (typeof import('@/shared/ui/invitations/ReceivedInvitations'))['ReceivedInvitations']
 
-function renderProfile(user: CurrentUser) {
+function renderInvitations(user: CurrentUser) {
   useAuthStore.setState({ user, isLoading: false })
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <MemoryRouter>
-        <ProfilePage />
+        <ReceivedInvitations />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -119,13 +90,12 @@ describe('دعوت‌های دریافتیِ عضو', () => {
    * ربطی نداشت و آزمونِ بعدی را هم با رندرِ نیمه‌کاره آلوده می‌کرد.
    */
   beforeAll(async () => {
-    ;({ ProfilePage } = await import('@/features/profile/ProfilePage'))
+    ;({ ReceivedInvitations } = await import('@/shared/ui/invitations/ReceivedInvitations'))
   }, 30_000)
 
   beforeEach(() => {
     entered.mockReset()
     apiMock.mockReset().mockImplementation((path: string) => {
-      if (path === '/profile') return Promise.resolve(PROFILE)
       if (path === '/invitations') return Promise.resolve({ data: [INVITATION] })
       if (path === `/invitations/${INVITATION.id}/code`)
         return Promise.resolve({ otpRequired: true, message: 'کد فرستاده شد.', devCode: '123456' })
@@ -133,18 +103,8 @@ describe('دعوت‌های دریافتیِ عضو', () => {
     })
   })
 
-  it('عضوِ بی‌دعوت همان پروفایلِ قبلی را می‌بیند و دعوت‌ها خوانده نمی‌شوند', async () => {
-    renderProfile(member(0))
-
-    expect(
-      await screen.findByText('علی دوعضوی', { selector: 'h1, h2, p, span' }),
-    ).toBeInTheDocument()
-    expect(screen.queryByText('دعوت‌های شما')).toBeNull()
-    expect(apiMock.mock.calls.map(([path]) => path)).not.toContain('/invitations')
-  })
-
   it('عضوِ دعوت‌شده دعوت را می‌بیند و پذیرفتن به زمینه‌ی تازه می‌برد', async () => {
-    renderProfile(member(1))
+    renderInvitations(member(1))
 
     expect(await screen.findByText('دعوت‌های شما')).toBeInTheDocument()
     expect(screen.getByText('مجتمع سوم')).toBeInTheDocument()

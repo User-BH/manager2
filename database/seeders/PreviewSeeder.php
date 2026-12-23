@@ -346,11 +346,29 @@ class PreviewSeeder extends Seeder
         }
     }
 
+    /** @return array{first_name: string, last_name: string, birth_date: string, national_id: string} */
+    private function personal(string $name): array
+    {
+        $parts = explode(' ', $name, 2);
+
+        return ['first_name' => $parts[0], 'last_name' => $parts[1] ?? 'نمونه', 'birth_date' => '1990-05-04', 'national_id' => '0012345679'];
+    }
+
     /** حسابِ آزمایشی؛ اگر هست دست نمی‌خورد (نه رمز، نه نام) */
     private function persona(string $username, string $name, UserRole $role, ?Complex $complex): User
     {
         $existing = User::withoutGlobalScopes()->where('username', $username)->first();
         if ($existing) {
+            // فقط جای خالی پر می‌شود: بی اطلاعاتِ شخصی هر داشبوردِ نمونه قفل است (۱۶/۴)
+            $existing->forceFill(array_filter(
+                $this->personal($name),
+                fn (string $column): bool => blank($existing->getAttribute($column)),
+                ARRAY_FILTER_USE_KEY,
+            ));
+            if ($existing->isDirty()) {
+                $existing->save();
+            }
+
             return $existing;
         }
 
@@ -358,6 +376,7 @@ class PreviewSeeder extends Seeder
         $user = (new User)->forceFill([
             'complex_id' => $complex?->id,
             'name' => $name,
+            ...$this->personal($name),
             'username' => $username,
             'phone' => null,
             'password' => Hash::make($password),

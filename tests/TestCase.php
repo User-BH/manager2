@@ -39,6 +39,16 @@ abstract class TestCase extends BaseTestCase
                     $parts = preg_split('/\s+/u', trim((string) $user->name), 2) ?: [];
                     $user->forceFill(['first_name' => ($parts[0] ?? '') ?: 'کاربر', 'last_name' => $parts[1] ?? 'آزمایشی']);
                 }
+                // ۱۶/۴: تاریخِ تولد و کدِ ملی هم لازم‌اند؛ موبایلِ نیامده یکتا ساخته می‌شود
+                if (! array_key_exists('birth_date', $attributes)) {
+                    $user->forceFill(['birth_date' => '1990-05-04']);
+                }
+                if (! array_key_exists('national_id', $attributes)) {
+                    $user->forceFill(['national_id' => '0012345679']);
+                }
+                if (! array_key_exists('phone', $attributes) && ! $user->is_demo) {
+                    $user->forceFill(['phone' => sprintf('0998%07d', ++self::$phoneSequence)]);
+                }
             });
         }
 
@@ -66,6 +76,9 @@ abstract class TestCase extends BaseTestCase
 
     /** واحد و مجتمعِ آزمون به‌طورِ پیش‌فرض کامل‌اند (۱۴/۱)؛ آزمونِ قفلِ تکمیل خاموشش می‌کند */
     protected bool $completeByDefault = true;
+
+    /** شماره‌ی یکتای حسابی که آزمونش شماره نداده؛ پیش‌شماره‌ی ۰۹۹۸ در هیچ آزمونی دستی نوشته نشده */
+    private static int $phoneSequence = 0;
 
     /** حسابِ آزمون به‌طورِ پیش‌فرض اطلاعاتِ شخصیِ کامل دارد (۱۶/۱) */
     protected bool $personalInfoByDefault = true;

@@ -3,8 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Support\Digits;
+use App\Support\NationalId;
 use App\Support\PersianName;
-use Illuminate\Validation\Rule;
 
 /**
  * ویرایشِ پروفایلِ خودِ کاربر.
@@ -24,16 +24,15 @@ class UpdateProfileRequest extends BaseFormRequest
             // و دیگر از درخواست پذیرفته نمی‌شود — وگرنه دو منبعِ ناسازگار
             'first_name' => PersianName::rules(),
             'last_name' => PersianName::rules(),
-            'email' => ['nullable', 'email', 'max:255', Rule::unique('users')->ignore($this->user()?->id)],
-            // کد ملی: دقیقاً ۱۰ رقم (رقم کنترلی سمت کلاینت بررسی می‌شود)
-            'national_id' => ['nullable', 'regex:/^\d{10}$/'],
-            'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
-            // موبایل یا ثابت: ۱۱ رقم با شروع ۰
-            'emergency_phone' => ['nullable', 'regex:/^0\d{10}$/'],
-            'address' => ['nullable', 'string', 'max:255'],
-            'bio' => ['nullable', 'string', 'max:500'],
-            // شماره و رمز مسیرهای امنِ خودشان را دارند (کدِ پیامکی / رمزِ فعلی) — مرحلهٔ ۹
+            /*
+             * لازم‌اند ولی **خالی‌شدنی** (۱۶/۴؛ سندِ «اطلاعات کاربری»): کاربر می‌تواند پاکشان کند و همان لحظه قفلِ «اطلاعاتِ
+             * شخصی» برمی‌گردد (`CompletionPolicy::personalMissing`). آن‌چه پر می‌شود باید معتبر باشد — با رقمِ کنترلی.
+             */
+            'national_id' => ['nullable', NationalId::rule()],
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before:today', 'after:1900-01-01'],
+            // شماره، ایمیل و رمز مسیرهای امنِ خودشان را دارند (کدِ پیامکی / کدِ ایمیلی / رمزِ فعلی)
             'phone' => ['prohibited'],
+            'email' => ['prohibited'],
             'password' => ['prohibited'],
         ];
     }
@@ -46,9 +45,9 @@ class UpdateProfileRequest extends BaseFormRequest
         return [
             'first_name.regex' => 'نام فقط با حروف فارسی نوشته شود.',
             'last_name.regex' => 'نام خانوادگی فقط با حروف فارسی نوشته شود.',
-            'national_id.regex' => 'کد ملی باید ۱۰ رقم باشد.',
-            'emergency_phone.regex' => 'شماره تماس معتبر نیست.',
-            'birth_date.before_or_equal' => 'تاریخ تولد نمی‌تواند در آینده باشد.',
+            'birth_date.before' => 'تاریخ تولد نمی‌تواند در آینده باشد.',
+            'birth_date.after' => 'تاریخ تولد معتبر نیست.',
+            'email.prohibited' => 'ایمیل را از «ورود با ایمیل» و با کدِ ایمیلی ثبت کنید.',
             'phone.prohibited' => 'شماره را از «تغییرِ شماره» و با کدِ پیامکی عوض کنید.',
             'password.prohibited' => 'رمز را از «تغییر رمز عبور» و با رمزِ فعلی عوض کنید.',
         ];
@@ -65,9 +64,6 @@ class UpdateProfileRequest extends BaseFormRequest
             'email' => 'ایمیل',
             'national_id' => 'کد ملی',
             'birth_date' => 'تاریخ تولد',
-            'emergency_phone' => 'شماره اضطراری',
-            'address' => 'نشانی',
-            'bio' => 'درباره من',
         ];
     }
 
@@ -90,7 +86,6 @@ class UpdateProfileRequest extends BaseFormRequest
             'first_name' => PersianName::normalize($this->input('first_name')),
             'last_name' => PersianName::normalize($this->input('last_name')),
             'national_id' => Digits::toLatin($this->input('national_id')),
-            'emergency_phone' => Digits::toLatin($this->input('emergency_phone')),
         ]);
     }
 }

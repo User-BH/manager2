@@ -556,11 +556,11 @@ class SecureInvitationTest extends TestCase
     public function test_a_refused_admin_phone_leaves_no_half_built_complex(): void
     {
         $superAdmin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
-        $taken = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Owner, 'is_active' => true]);
 
+        // شماره‌ی معتبری که **خودِ دعوت** رد می‌کند (ادمینِ سامانه) — تا ۱۶/۴ این‌جا شماره‌ی خالی می‌رفت و فقط قالب سنجیده می‌شد
         $this->as($superAdmin)->postJson('/api/v1/system/complexes', [
-            'name' => 'مجتمعِ نیمه‌کاره', 'type' => 'residential', 'admin_phone' => $taken->phone,
-        ])->assertStatus(422);
+            'name' => 'مجتمعِ نیمه‌کاره', 'type' => 'residential', 'admin_phone' => $superAdmin->phone,
+        ])->assertStatus(422)->assertJsonPath('code', 'invitation.platform_account');
 
         $this->assertDatabaseMissing('complexes', ['name' => 'مجتمعِ نیمه‌کاره']);
         $this->assertSame(0, ComplexInvitation::count());

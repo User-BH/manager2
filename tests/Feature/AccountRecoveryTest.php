@@ -47,7 +47,7 @@ class AccountRecoveryTest extends TestCase
         $complex = Complex::factory()->create(['name' => 'مجتمع بازیابی']);
         $this->owner = User::factory()->create([
             'complex_id' => $complex->id, 'role' => UserRole::Owner, 'is_active' => true,
-            'phone' => self::OLD, 'password' => Hash::make('secret123'), 'national_id' => '0012345678',
+            'phone' => self::OLD, 'password' => Hash::make('secret123'), 'national_id' => '0012345679',
         ]);
         $unit = Unit::factory()->create(['complex_id' => $complex->id]);
         $this->legacyWalletCredit($this->owner, $unit, 80000);
@@ -234,7 +234,7 @@ class AccountRecoveryTest extends TestCase
     private function payload(string $old = self::OLD, string $new = self::NEW, string $code = '000000'): array
     {
         return [
-            'old_phone' => $old, 'new_phone' => $new, 'code' => $code, 'national_id' => '0012345678',
+            'old_phone' => $old, 'new_phone' => $new, 'code' => $code, 'national_id' => '0012345679',
             'explanation' => 'سیم‌کارتِ قبلی گم شد و به نامِ من نیست؛ مدیرِ مجتمع می‌شناسدم.',
         ];
     }

@@ -20,6 +20,7 @@ use App\Models\SupportTicket;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\BillDueReminderNotification;
+use App\Notifications\EmailLoginChangedNotification;
 use App\Notifications\FeedbackReplyNotification;
 use App\Notifications\InvitationReceivedNotification;
 use App\Notifications\JoinRequestNotification;
@@ -141,6 +142,8 @@ class CommunityIsolationTest extends TestCase
         $account = [
             NewDeviceLoginNotification::class => new NewDeviceLoginNotification('Firefox', null),
             PhoneChangedNotification::class => new PhoneChangedNotification('09127770299'),
+            // راهِ ورود مالِ حساب است (۱۶/۴)
+            EmailLoginChangedNotification::class => new EmailLoginChangedNotification('al***@example.com'),
             SystemHealthNotification::class => new SystemHealthNotification('ok', []),
             // پاسخِ بازخورد: سکو به حساب پاسخ می‌دهد، نه مجتمع — بی نمونه‌سازی چون مدلِ بازخورد لازم دارد
             FeedbackReplyNotification::class => null,

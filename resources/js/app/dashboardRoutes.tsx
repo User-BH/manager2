@@ -142,7 +142,11 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/calculator',
     page: page(() => import('@/features/tools/calculator/CalculatorPage'), 'CalculatorPage'),
   },
-  { path: '/profile', page: page(() => import('@/features/profile/ProfilePage'), 'ProfilePage') },
+  { path: '/profile', page: page(() => import('@/features/profile/pages'), 'ProfilePage') },
+  {
+    path: '/profile/security',
+    page: page(() => import('@/features/profile/pages'), 'SecurityPage'),
+  },
   /*
    * تقویم و یادآورها (۱۳/۷؛ ایرادات ۱۰، بندهای ۶۸ و ۶۹): واحد، مدیر و سوپر ادمین — نه داشبوردِ اولیه (روترِ خودش آن را
    * ندارد و سرور هم رد می‌کند). تاریخچه همان صفحه با محتوای دیگر.

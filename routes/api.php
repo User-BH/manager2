@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DashboardOverviewController;
 use App\Http\Controllers\Api\DiscountController;
 use App\Http\Controllers\Api\DocumentController;
+use App\Http\Controllers\Api\EmailLoginController;
 use App\Http\Controllers\Api\FeatureFlagController;
 use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\FinanceController;
@@ -111,7 +112,10 @@ use Illuminate\Support\Facades\Route;
 // (دستگاهِ مورداعتماد گامِ کد را رد می‌کند).
 Route::post('login', [AuthController::class, 'login'])
     ->middleware('throttle:login')->name('login');
-// گام ۲ ورود: تایید کد پیامکی
+// گام ۱ ِ «ورود با ایمیل» (۱۶/۴): ایمیل + رمز ← کدِ ایمیلی. گامِ دوم و ارسالِ دوباره همان دو مسیرِ پایین؛ نشست می‌داند کدام است
+Route::post('login/email', [AuthController::class, 'loginWithEmail'])
+    ->middleware('throttle:email-login')->name('login.email');
+// گام ۲ ورود: تایید کد پیامکی یا ایمیلی
 Route::post('login/verify', [AuthController::class, 'loginVerify'])
     ->middleware('throttle:otp-verify')->name('login.verify');
 Route::post('login/resend', [AuthController::class, 'loginResend'])
@@ -471,6 +475,11 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         ->middleware(['reauth', 'throttle:phone-change', 'throttle:otp-request'])->name('profile.phone.start');
     Route::post('profile/phone/verify', [PhoneChangeController::class, 'confirm'])
         ->middleware('throttle:otp-verify')->name('profile.phone.verify');
+    // ایمیل و رمزِ «ورود با ایمیل» (۱۶/۴): تأییدِ دوباره + کدِ همان ایمیل؛ تا تأیید چیزی عوض نمی‌شود
+    Route::post('profile/email-login', [EmailLoginController::class, 'start'])
+        ->middleware(['reauth', 'throttle:email-register'])->name('profile.email-login.start');
+    Route::post('profile/email-login/verify', [EmailLoginController::class, 'confirm'])
+        ->middleware('throttle:otp-verify')->name('profile.email-login.verify');
     // عضویت‌های خودِ حساب و تعویضِ مجتمعِ فعال (مرحلهٔ ۱۰ · فاز ۳)
     Route::get('account/memberships', [AccountContextController::class, 'index'])->name('account.memberships');
     Route::post('account/context', [AccountContextController::class, 'switch'])->name('account.context');

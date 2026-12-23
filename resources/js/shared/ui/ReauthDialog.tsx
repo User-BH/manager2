@@ -16,7 +16,7 @@ import { Modal } from './Modal'
  * می‌خواهد، و پس از تأیید همان درخواست را دوباره می‌فرستد.
  *
  * از ۲۰۲۶-۱۰-۳۰ دو شکل دارد: دو مدیرِ سامانه رمزشان را می‌زنند؛ بقیه — که رمز ندارند — کدِ پیامکیِ شماره‌ی خودشان را
- * (`profile/confirm-code`). شکل را سرور هم از نقش می‌سنجد، نه از این پنجره.
+ * (`profile/confirm-code`). شکل را سرور هم از خودِ حساب می‌سنجد، نه از این پنجره.
  */
 export function ReauthDialog() {
   const { open, settle } = useReauthStore()
@@ -24,13 +24,51 @@ export function ReauthDialog() {
 
   if (!open) return null
 
-  return user?.usesPassword ? <PasswordForm settle={settle} /> : <CodeForm settle={settle} />
+  if (user?.usesPassword) return <PasswordForm settle={settle} />
+
+  return <MemberForm settle={settle} hasPassword={user?.emailLogin === true} />
+}
+
+/**
+ * کاربرِ سایت: کدِ پیامکی، و اگر «ورود با ایمیل» دارد (۱۶/۴) رمزِ همان هم — کسی که شماره‌ی قبلی‌اش را از دست داده با ایمیل
+ * وارد می‌شود و بی این راه هرگز به «تغییرِ شماره» نمی‌رسید.
+ */
+function MemberForm({
+  settle,
+  hasPassword,
+}: {
+  settle: (confirmed: boolean) => void
+  hasPassword: boolean
+}) {
+  const [byPassword, setByPassword] = useState(false)
+  const alternative = hasPassword ? (
+    <button
+      type="button"
+      onClick={() => setByPassword((v) => !v)}
+      className="w-fit py-1 text-small font-semibold"
+      style={{ color: 'var(--color-brand-600)' }}
+    >
+      {byPassword ? 'تأیید با کدِ پیامکی' : 'به شماره‌ام دسترسی ندارم؛ تأیید با رمزِ ورود با ایمیل'}
+    </button>
+  ) : null
+
+  return byPassword ? (
+    <PasswordForm settle={settle} alternative={alternative} />
+  ) : (
+    <CodeForm settle={settle} alternative={alternative} />
+  )
 }
 
 const passwordSchema = z.object({ password: z.string().min(1, 'رمز عبور را وارد کنید.') })
 type PasswordValues = z.infer<typeof passwordSchema>
 
-function PasswordForm({ settle }: { settle: (confirmed: boolean) => void }) {
+interface FormProps {
+  settle: (confirmed: boolean) => void
+  /** راهِ دیگرِ تأیید، زیرِ همین فرم */
+  alternative?: React.ReactNode
+}
+
+function PasswordForm({ settle, alternative }: FormProps) {
   const {
     register,
     handleSubmit,
@@ -67,11 +105,12 @@ function PasswordForm({ settle }: { settle: (confirmed: boolean) => void }) {
         {...register('password')}
         error={errors.password?.message}
       />
+      {alternative}
     </Shell>
   )
 }
 
-function CodeForm({ settle }: { settle: (confirmed: boolean) => void }) {
+function CodeForm({ settle, alternative }: FormProps) {
   const [sent, setSent] = useState(false)
   const [sending, setSending] = useState(false)
   const [devCode, setDevCode] = useState<string | null>(null)
@@ -161,6 +200,7 @@ function CodeForm({ settle }: { settle: (confirmed: boolean) => void }) {
           </p>
         )
       )}
+      {alternative}
     </Shell>
   )
 }

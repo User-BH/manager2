@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\User;
 use App\Services\Account\ProfilePhoto;
+use App\Services\Completion\CompletionPolicy;
 use App\Services\Messenger\MessagingAccess;
 use App\Support\Jalali;
 use Illuminate\Http\Request;
@@ -39,7 +40,10 @@ class ProfileResource extends JsonResource
             'lastName' => $user->last_name,
             'needsName' => $user->needsNameCompletion(),
             'phone' => $user->phone,
+            // مانده‌های قفلِ «اطلاعاتِ شخصی» — همان فهرستِ `DashboardLock` (۱۶/۴)
+            'personalMissing' => app(CompletionPolicy::class)->personalMissing($user),
             'email' => $user->email,
+            'emailLogin' => $user->hasEmailLogin(),
             'nationalId' => $user->national_id,
             'birthDate' => $user->birth_date?->toDateString(),
             'birthDateLabel' => $user->birth_date ? Jalali::date($user->birth_date) : null,

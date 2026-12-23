@@ -90,7 +90,7 @@ test.describe('امنیتِ نشست', () => {
     // پنجره‌ی تأییدِ ورود بسته شود
     await laptop.waitForTimeout(6_000)
 
-    await laptop.goto('/profile')
+    await laptop.goto('/profile/security')
     await laptop.getByRole('button', { name: 'خروج از همه‌ی دستگاه‌های دیگر' }).click()
     await laptop.getByRole('button', { name: 'خارج کن' }).click()
 

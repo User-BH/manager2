@@ -57,6 +57,7 @@ class DemoSeeder extends Seeder
             'name' => 'مدیر سیستم',
             // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
             'first_name' => 'مدیر', 'last_name' => 'سیستم',
+            'birth_date' => '1990-05-04', 'national_id' => '0012345679',
             'email' => 'admin@system.test',
             'phone' => '09120000001',
             'password' => Hash::make('password'),
@@ -70,6 +71,7 @@ class DemoSeeder extends Seeder
             'name' => 'کاربر تازه‌ثبت‌نام',
             // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
             'first_name' => 'کاربر', 'last_name' => 'تازه‌ثبت‌نام',
+            'birth_date' => '1990-05-04', 'national_id' => '0012345679',
             'phone' => self::FRESH_SIGNUP_PHONE,
             'password' => Hash::make('password'),
             'role' => UserRole::Owner,
@@ -101,6 +103,7 @@ class DemoSeeder extends Seeder
             'name' => 'مدیر ساختمان آفتاب',
             // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
             'first_name' => 'مدیر', 'last_name' => 'ساختمان آفتاب',
+            'birth_date' => '1990-05-04', 'national_id' => '0012345679',
             'email' => 'manager@aftab.test',
             'phone' => '09120000000',
             'password' => Hash::make('password'),
@@ -146,6 +149,7 @@ class DemoSeeder extends Seeder
                 'name' => "مالک واحد {$spec['no']}",
                 // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
                 'first_name' => 'مالک', 'last_name' => "واحد {$spec['no']}",
+                'birth_date' => '1990-05-04', 'national_id' => '0012345679',
                 'email' => "owner{$n}@aftab.test",
                 'phone' => '0912111110'.$n,
                 'password' => Hash::make('password'),
@@ -165,6 +169,7 @@ class DemoSeeder extends Seeder
                     'name' => "مستاجر واحد {$spec['no']}",
                     // ۱۶/۱: اطلاعاتِ شخصیِ کامل، وگرنه داشبورد قفل است (`DashboardLock::PERSONAL`)
                     'first_name' => 'مستاجر', 'last_name' => "واحد {$spec['no']}",
+                    'birth_date' => '1990-05-04', 'national_id' => '0012345679',
                     'email' => "tenant{$n}@aftab.test",
                     'phone' => '0912222220'.$n,
                     'password' => Hash::make('password'),

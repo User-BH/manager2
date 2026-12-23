@@ -34,6 +34,9 @@ use RuntimeException;
  */
 class E2eSeeder extends Seeder
 {
+    /** تاریخِ تولد و کدِ ملیِ نمونه (۱۶/۴): بی این‌ها هر داشبورد قفل است؛ فقط ثبت‌نام‌کننده‌ی اولیه خودش پرشان می‌کند */
+    private const PERSONAL = ['birth_date' => '1990-05-04', 'national_id' => '0012345679'];
+
     /**
      * ثبت‌نام‌کننده‌ی اولیه‌ی هر موتور در `tests/e2e/registrant-journey.spec.ts`
      * (مرحلهٔ ۸ · فاز ۱).
@@ -142,6 +145,7 @@ class E2eSeeder extends Seeder
             User::withoutGlobalScopes()->where('phone', $phone)->first()?->forceFill([
                 'first_name' => 'خریدار',
                 'last_name' => 'سرتاسری',
+                ...self::PERSONAL,
             ])->save();
         }
 
@@ -233,7 +237,7 @@ class E2eSeeder extends Seeder
         ] as $key => [$first, $last, $role, $home, $relation]) {
             $user = User::withoutGlobalScopes()->firstOrNew(['phone' => self::DOCUMENTS[$key]]);
             $known = $user->exists;
-            $user->fill(['first_name' => $first, 'last_name' => $last, 'password' => Hash::make('password'), 'role' => $role, 'is_active' => true, 'terms_accepted_at' => now()])->save();
+            $user->fill(['first_name' => $first, 'last_name' => $last, ...self::PERSONAL, 'password' => Hash::make('password'), 'role' => $role, 'is_active' => true, 'terms_accepted_at' => now()])->save();
             if ($known) {
                 continue;
             }
@@ -308,6 +312,7 @@ class E2eSeeder extends Seeder
             'complex_id' => null,
             'first_name' => $firstName,
             'last_name' => $lastName,
+            ...self::PERSONAL,
             'password' => Hash::make('password'),
             'role' => UserRole::Owner,
             'is_active' => true,
@@ -349,6 +354,7 @@ class E2eSeeder extends Seeder
                 'complex_id' => null,
                 'first_name' => 'مدیرِ QR',
                 'last_name' => 'سرتاسری '.($i + 1),
+                ...self::PERSONAL,
                 'password' => Hash::make('password'),
                 'role' => UserRole::Owner,
                 'is_active' => true,
@@ -381,6 +387,7 @@ class E2eSeeder extends Seeder
                 'complex_id' => null,
                 'first_name' => $names[intdiv($i, 3)],
                 'last_name' => 'سرتاسری '.($i % 3 + 1),
+                ...self::PERSONAL,
                 'password' => Hash::make('password'),
                 'role' => UserRole::Owner,
                 'is_active' => true,
@@ -422,6 +429,8 @@ class E2eSeeder extends Seeder
             // حسابِ پیش از مرحلهٔ ۹: نامِ تک‌رشته‌ای، تا مسیرِ «تکمیلِ نام» هم سنجیده شود
             'first_name' => null,
             'last_name' => null,
+            'birth_date' => null,
+            'national_id' => null,
             'password' => Hash::make('password'),
             'role' => UserRole::Owner,
             'is_active' => true,

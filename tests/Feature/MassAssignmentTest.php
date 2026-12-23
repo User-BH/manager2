@@ -409,6 +409,10 @@ class MassAssignmentTest extends TestCase
         'ConfirmPhoneChangeRequest.php' => ['user_id'],
         // پروفایل: شماره و رمز `prohibited`؛ مسیرهای امنِ خودشان را دارند
         'UpdateProfileRequest.php' => ['password'],
+        // ── ۱۶/۴: رمزِ «ورود با ایمیل» ِ خودِ درخواست‌کننده، پس از کدِ همان ایمیل؛ در گامِ کد و برای شناسه‌ها `prohibited` ──
+        'StartEmailLoginRequest.php' => ['password', 'user_id'],
+        'ConfirmEmailLoginRequest.php' => ['password'],
+        'EmailLoginAttemptRequest.php' => ['password'],
 
         // ── مرحلهٔ ۹ · فاز ۶: `prohibited` — نامِ ستون در قواعد هست تا **رد** شود ──
         // مدیر دیگر برای کسی رمز نمی‌گذارد؛ دعوت می‌فرستد (F5)
