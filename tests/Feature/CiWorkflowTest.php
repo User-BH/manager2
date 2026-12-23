@@ -127,10 +127,53 @@ class CiWorkflowTest extends TestCase
     public function test_backend_waits_for_the_frontend_build(): void
     {
         $this->assertMatchesRegularExpression(
-            '/^    needs: frontend$/m',
+            '/^    needs: build$/m',
             $this->jobBlock('ci', 'backend'),
             'jobِ بک‌اند منتظرِ بیلدِ فرانت نمی‌ماند.',
         );
+        $this->assertStringContainsString('npm run build', $this->jobBlock('ci', 'build'));
+    }
+
+    /**
+     * هر کاری که `public/build` را بازیابی می‌کند باید منتظرِ سازنده‌اش بماند؛ وگرنه بودجه‌ی باندل بی‌صدا رد می‌شود
+     * (`describe.skipIf`) یا سرتاسری روی صفحه‌ی بی‌دارایی می‌دود.
+     */
+    public function test_every_consumer_of_the_build_waits_for_it(): void
+    {
+        foreach (['frontend', 'backend', 'e2e'] as $job) {
+            $block = $this->jobBlock('ci', $job);
+            $this->assertStringContainsString('download-artifact', $block, "کارِ «{$job}» بیلد را برنمی‌دارد.");
+            $this->assertMatchesRegularExpression('/^    needs: build$/m', $block, "کارِ «{$job}» منتظرِ بیلد نمی‌ماند.");
+        }
+    }
+
+    /**
+     * 🔴 سرتاسری میانِ موتورها پخش شده (۲۰۲۶-۱۲-۲۳) و هر کار فقط پروژه‌های نام‌برده را می‌دواند. پروژه‌ای که به
+     * `playwright.config.ts` اضافه شود و در ماتریس نیاید، هرگز اجرا نمی‌شد و CI سبز می‌ماند.
+     */
+    public function test_every_playwright_project_runs_in_the_matrix_exactly_once(): void
+    {
+        preg_match_all("/^\s*(?:\{ )?name: '([^']+)'/mu", (string) file_get_contents(base_path('playwright.config.ts')), $declared);
+        preg_match_all('/--project="?([^"\n]+?)"?(?=\s+--project|\s*$)/mu', $this->jobBlock('ci', 'e2e'), $run);
+
+        $this->assertGreaterThanOrEqual(7, count($declared[1]));
+        $this->assertEqualsCanonicalizing($declared[1], $run[1], 'پروژه‌های Playwright و ماتریسِ سرتاسری یکی نیستند.');
+    }
+
+    /**
+     * 🔴 رد کردنِ سرتاسری فقط برای تغییرِ سند، و نسبت به آخرین اجرای **سبز** — نه کامیتِ قبلی، که می‌توانست قرمز باشد.
+     * هر حالتِ نامعلوم باید اجرای کامل بدهد (`!= 'false'`، نه `== 'true'`).
+     */
+    public function test_end_to_end_is_skipped_only_for_documents_since_the_last_green_run(): void
+    {
+        $scope = $this->jobBlock('ci', 'build');
+
+        $this->assertStringContainsString('status=success', $scope);
+        $this->assertStringNotContainsString('github.event.before', $scope);
+        $this->assertStringContainsString("grep -qvE '^(docs/.*|README\.md)$'", $scope);
+        $this->assertStringContainsString("if: \${{ needs.build.outputs.e2e != 'false' }}", $this->jobBlock('ci', 'e2e'));
+        // آزمون‌های PHP خودِ سندها را می‌سنجند؛ هرگز رد نمی‌شوند
+        $this->assertStringNotContainsString('outputs.e2e', $this->jobBlock('ci', 'backend'));
     }
 
     /**

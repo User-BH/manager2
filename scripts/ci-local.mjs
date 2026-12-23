@@ -23,12 +23,14 @@ import {
   createWriteStream,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
+import { cpus, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const args = process.argv.slice(2)
@@ -160,16 +162,49 @@ const frontend = () =>
     { slug: 'frontend' },
   )
 
+/**
+ * PHPUnit در چند پردازه‌ی هم‌زمان (۲۰۲۶-۱۲-۲۳). همه‌ی فایل‌های `*Test.php` بی استثنا، به ترتیبِ اندازه میانِ بخش‌ها پخش
+ * می‌شوند. پایگاه‌داده `:memory:` است و `TEST_TOKEN` به هر بخش دیسکِ ساختگیِ خودش را می‌دهد (`Storage::fake`).
+ */
+const SHARDS = Math.max(1, Math.min(4, Math.floor(cpus().length / 2)))
+
+function phpShards() {
+  const files = ['tests/Unit', 'tests/Feature']
+    .flatMap((dir) =>
+      readdirSync(dir, { recursive: true }).map((f) => `${dir}/${String(f).replaceAll('\\', '/')}`),
+    )
+    .filter((f) => f.endsWith('Test.php'))
+    .sort((a, b) => statSync(b).size - statSync(a).size)
+  return Array.from({ length: SHARDS }, (_, i) => files.filter((_, n) => n % SHARDS === i))
+}
+
 const backend = () =>
-  job(
-    'بک‌اند',
-    [
-      ['Pint', 'composer lint'],
-      ['PHPStan', 'composer analyse'],
-      ['PHPUnit', `php artisan test --exclude-filter "${DEFENDER_SKIP}"`],
-    ],
-    { slug: 'backend', note: 'دو آزمونِ فایلِ ساختگیِ PHP (Defender) فقط در CI' },
-  )
+  Promise.all([
+    job(
+      'بک‌اند: Pint و PHPStan',
+      [
+        ['Pint', 'composer lint'],
+        ['PHPStan', 'composer analyse'],
+      ],
+      { slug: 'backend-static' },
+    ),
+    ...phpShards().map((files, i) =>
+      job(
+        `بک‌اند: PHPUnit ${i + 1} از ${SHARDS}`,
+        [
+          [
+            'PHPUnit',
+            `php -d memory_limit=1G vendor/bin/phpunit --do-not-cache-result --exclude-filter "${DEFENDER_SKIP}" ${files.join(' ')}`,
+          ],
+        ],
+        {
+          slug: `backend-${i + 1}`,
+          env: { TEST_TOKEN: `local${i + 1}` },
+          note: i === 0 ? 'دو آزمونِ فایلِ ساختگیِ PHP (Defender) فقط در CI' : undefined,
+        },
+      ),
+    ),
+  ])
 
 const security = () =>
   job(
@@ -236,43 +271,56 @@ async function mysqlConstraints() {
   }
 }
 
+// همان گروه‌بندیِ ماتریسِ ci.yml؛ هر موتور درگاه و پایگاه‌داده‌ی خودش را دارد
+const ENGINES = [
+  { engine: 'chromium', port: 8001, projects: ['chromium', 'موبایل', 'لپ‌تاپ'] },
+  { engine: 'webkit', port: 8002, projects: ['webkit', 'موبایلِ iOS', 'تبلت'] },
+  { engine: 'firefox', port: 8003, projects: ['firefox'] },
+]
+
 async function e2e() {
-  if (!(await portFree(8001))) {
+  const firefox = await firefoxRuns()
+  if (!firefox) {
+    skip('سرتاسری: firefox', 'Firefox روی این سیستم بالا نمی‌آید (side-by-side) — CI اجرا می‌کند')
+  }
+  await Promise.all(ENGINES.filter((e) => firefox || e.engine !== 'firefox').map(e2eEngine))
+}
+
+async function e2eEngine({ engine, port, projects }) {
+  const name = `سرتاسری: ${engine}`
+  if (!(await portFree(port))) {
     results.push({
-      name: 'سرتاسری',
+      name,
       status: 'fail',
       seconds: 0,
-      note: 'درگاهِ ۸۰۰۱ اشغال است — Playwright سرورِ موجود (شاید روی پایگاه‌داده‌ی دیگر) را به کار می‌گرفت',
+      note: `درگاهِ ${port} اشغال است — Playwright سرورِ موجود (شاید روی پایگاه‌داده‌ی دیگر) را به کار می‌گرفت`,
     })
     return
   }
 
-  const projects = ['chromium', 'webkit', 'موبایل', 'موبایلِ iOS', 'تبلت', 'لپ‌تاپ']
-  const firefox = await firefoxRuns()
-  if (firefox) projects.push('firefox')
-  const engines = firefox
-    ? 'سه موتور'
-    : 'Chromium و WebKit — Firefox روی این سیستم بالا نمی‌آید (side-by-side)؛ فقط CI'
-
   // پایگاه‌داده‌ی تازه، هرگز `database/database.sqlite` ِ توسعه (یادداشتِ پروژه)
   const dir = join(tmpdir(), 'sakena-ci-local')
   mkdirSync(dir, { recursive: true })
-  const db = join(dir, `e2e-${stamp}.sqlite`)
+  const db = join(dir, `e2e-${stamp}-${engine}.sqlite`)
   writeFileSync(db, '')
-  const env = { DB_CONNECTION: 'sqlite', DB_DATABASE: db, ...E2E_ENV }
+  const env = { DB_CONNECTION: 'sqlite', DB_DATABASE: db, E2E_PORT: String(port), ...E2E_ENV }
 
   const only = SPECS.length > 0 ? ` ${SPECS.map((s) => `"${s}"`).join(' ')}` : ''
   const list = projects.map((p) => `--project="${p}"`).join(' ')
   try {
     await job(
-      'سرتاسری',
+      name,
       [
         ['مهاجرت', 'php artisan migrate --force --no-interaction'],
         ['DemoSeeder', 'php artisan db:seed --class=DemoSeeder --force --no-interaction'],
         ['E2eSeeder', 'php artisan db:seed --class=E2eSeeder --force --no-interaction'],
-        ['Playwright', `npx playwright test${only} ${list} --reporter=line`],
+        // پوشه‌ی خروجیِ جدا: Playwright پوشه‌اش را در آغازِ اجرا پاک می‌کند و ردِ شکستِ موتورِ دیگر را می‌برد
+        [
+          'Playwright',
+          `npx playwright test${only} ${list} --reporter=line --output="test-results/${engine}"`,
+        ],
       ],
-      { slug: 'e2e', env, note: engines },
+      { slug: `e2e-${engine}`, env },
     )
   } finally {
     rmSync(db, { force: true })

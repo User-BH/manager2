@@ -28,10 +28,10 @@
 | ۴   | Component Test        | `tests/js` در `npm run test`                                                                     |
 | ۵   | Integration Test      | `tests/Feature` در `php artisan test`                                                            |
 | ۶   | API Test              | همان‌جا — ۴۶ از ۴۶ کنترلر پوشش دارند (R68)                                                       |
-| ۷   | **E2E Test**          | کارِ **سرتاسری (سه موتور)** — کرومیوم، فایرفاکس، وب‌کیت (R70)                                    |
+| ۷   | **E2E Test**          | سه کارِ هم‌زمانِ **سرتاسری** — کرومیوم، فایرفاکس، وب‌کیت (R70)؛ برای تغییرِ فقط‌سند رد می‌شود    |
 | ۸   | **Security Scan**     | `CommittedSecretsTest` + تست‌های سطحِ حمله (پایین)                                               |
 | ۹   | Dependency Audit      | `composer audit` · `npm audit` در کارِ **امنیت**                                                 |
-| ۱۰  | Build                 | `npm run build` در کارِ **فرانت**                                                                |
+| ۱۰  | Build                 | `npm run build` در کارِ **بیلد**                                                                 |
 | ۱۱  | **Performance Check** | `PerformanceBaselineTest` · `AssetPerformanceTest` · `QueryProfileTest` · `bundleBudget.test.ts` |
 
 ### ⚠️ گامِ ۸ چرا این شکلی است

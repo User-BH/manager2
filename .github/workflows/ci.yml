@@ -46,12 +46,90 @@ permissions:
 
 jobs:
   # ────────────────────────────────────────────────────────────────────────
-  #  فرانت: قالب، تایپ، لینت، تست، بیلد
+  #  بیلد — تنها چیزی که بقیه منتظرش می‌مانند
+  # ────────────────────────────────────────────────────────────────────────
+  #
+  #  پیش از این بیلد تهِ کارِ «فرانت» بود و بک‌اند و سرتاسری چهار دقیقه منتظرِ لینت و Vitest می‌ماندند، در حالی که
+  #  فقط `public/build` را می‌خواستند.
+  build:
+    name: بیلد
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # فقط برای پیدا کردنِ آخرین اجرای سبز در گامِ «دامنه»
+      actions: read
+    outputs:
+      e2e: ${{ steps.scope.outputs.e2e }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # سرتاسری فقط وقتی رد می‌شود که از **آخرین اجرای سبزِ همین شاخه** تا این‌جا جز سند چیزی عوض نشده باشد.
+      #
+      # 🔴 نه نسبت به کامیتِ قبلی: سندی که پشتِ کدِ قرمز (یا اجرای لغوشده در صف) push شود، آن کد را بی سرتاسری سبز
+      # نشان می‌داد. هر تردید — اجرای دستی یا هفتگی، نبودِ اجرای سبز، تاریخچه‌ی بازنویسی‌شده — یعنی اجرای کامل.
+      # بقیه‌ی کارها همیشه اجرا می‌شوند: ده‌ها آزمونِ PHP خودِ سندها را می‌سنجند.
+      - name: دامنه
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          full() {
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::سرتاسری اجرا می‌شود — $1"
+            exit 0
+          }
+
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$GITHUB_REF_NAME&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || base=''
+              ;;
+            pull_request) base="$PR_BASE" ;;
+            *) full "اجرای $GITHUB_EVENT_NAME" ;;
+          esac
+
+          [ -n "$base" ] || full 'اجرای سبزِ پیشینی پیدا نشد'
+          git merge-base --is-ancestor "$base" HEAD || full 'آخرین اجرای سبز در این تاریخچه نیست'
+
+          # `--no-renames`: فایلی که از کد به docs رفته هم «کد» شمرده می‌شود
+          files=$(git diff --name-only --no-renames "$base" HEAD) || full 'مقایسه ممکن نشد'
+          [ -n "$files" ] || full 'تغییری نسبت به آخرین اجرای سبز نیست'
+          if grep -qvE '^(docs/.*|README\.md)$' <<<"$files"; then full 'کد عوض شده'; fi
+
+          echo "e2e=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::فقط سند عوض شده؛ سرتاسری رد شد (مبنا: $base)"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      # `npm ci` و نه `npm install`: دقیقاً همان نسخه‌های قفل‌شده
+      - name: نصب وابستگی‌ها
+        run: npm ci
+
+      - name: بیلد
+        run: npm run build
+
+      - name: نگه‌داشتنِ خروجیِ بیلد برای مرحله‌ی بعد
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: public/build
+          retention-days: 1
+
+  # ────────────────────────────────────────────────────────────────────────
+  #  فرانت: قالب، تایپ، لینت، تست
   # ────────────────────────────────────────────────────────────────────────
   frontend:
     name: فرانت
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    needs: build
 
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +139,6 @@ jobs:
           node-version: '24'
           cache: npm
 
-      # `npm ci` و نه `npm install`: دقیقاً همان نسخه‌های قفل‌شده
       - name: نصب وابستگی‌ها
         run: npm ci
 
@@ -76,21 +153,17 @@ jobs:
       - name: لینت
         run: npm run lint
 
-      - name: بیلد
-        run: npm run build
-
       # ⚠️ تستِ بودجه‌ی باندل (R36) به `public/build` نیاز دارد، پس **پس
-      # از** بیلد اجرا می‌شود. اگر پیش از آن بیاید، `describe.skipIf`
-      # کلِ سقف‌ها را بی‌صدا رد می‌کند و دروازه پوچ می‌شود.
-      - name: تست
-        run: npm run test
-
-      - name: نگه‌داشتنِ خروجیِ بیلد برای مرحله‌ی بعد
-        uses: actions/upload-artifact@v4
+      # از** بازیابیِ بیلد اجرا می‌شود. بی آن، `describe.skipIf` کلِ سقف‌ها
+      # را بی‌صدا رد می‌کند و دروازه پوچ می‌شود.
+      - name: بازیابیِ خروجیِ بیلد
+        uses: actions/download-artifact@v4
         with:
           name: frontend-build
           path: public/build
-          retention-days: 1
+
+      - name: تست
+        run: npm run test
 
   # ────────────────────────────────────────────────────────────────────────
   #  بک‌اند: Pint، PHPStan، PHPUnit
@@ -99,7 +172,7 @@ jobs:
     name: بک‌اند
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: frontend
+    needs: build
 
     steps:
       - uses: actions/checkout@v4
@@ -167,16 +240,31 @@ jobs:
   #  ماشینِ توسعه با خطای side-by-side بالا نمی‌آید (اسمبلیِ خصوصیِ
   #  `mozglue` پیدا نمی‌شود). روی رانرِ لینوکسی چنین مفهومی وجود ندارد و
   #  هر سه موتور اجرا می‌شوند.
+  #
+  #  ─── هر موتور کارِ خودش (۲۰۲۶-۱۲-۲۳) ──────────────────────────────────
+  #  سه موتور پشتِ هم روی یک worker ۳۰ تا ۳۹ دقیقه از ۳۷ تا ۴۵ دقیقه‌ی CI بود. حالا هم‌زمان‌اند و هر کدام پایگاه‌داده و
+  #  سرورِ خودش را دارد؛ درونِ هر موتور ترتیب همان است (`workers: 1`). پروفایل‌های رزولوشن کنارِ موتوری‌اند که رویش
+  #  اجرا می‌شوند. `CiWorkflowTest` می‌سنجد که هیچ پروژه‌ی `playwright.config.ts` از این فهرست جا نماند.
   e2e:
-    name: سرتاسری (سه موتور)
+    name: سرتاسری (${{ matrix.engine }})
+    if: ${{ needs.build.outputs.e2e != 'false' }}
+    strategy:
+      # شکستِ یک موتور نتیجه‌ی بقیه را پنهان نکند
+      fail-fast: false
+      matrix:
+        include:
+          - engine: chromium
+            projects: --project=chromium --project="موبایل" --project="لپ‌تاپ"
+          - engine: firefox
+            projects: --project=firefox
+          - engine: webkit
+            projects: --project=webkit --project="موبایلِ iOS" --project="تبلت"
     # ⚠️ ایمیجِ ثابت (۲۰۲۶-۱۱-۰۱): `ubuntu-latest` به ۲۶.۰۴ رفت و WebKit ِ Playwright کتابخانه‌ی ICU ِ ۲۴.۰۴
     # (`libicudata.so.74`) را می‌خواهد؛ ارتقای ایمیج با ارتقای Playwright، نه بی‌صدا.
     runs-on: ubuntu-24.04
-    # ۲۵ → ۴۰ (مرحلهٔ ۱۳ · فاز ۸، با تأییدِ صریحِ کارفرما): ۴۳۲ آزمون روی سه موتور با یک worker به ۲۳٫۶ دقیقه رسید و
-    # با آماده‌سازی از ۲۵ گذشت — همه قبول، کار لغو. هیچ بررسی‌ای ضعیف نشده؛ فقط سقفِ زمان با اندازه‌ی مجموعه هماهنگ شد.
-    # ۴۰ → ۶۰ (۱۴/۶، با تأییدِ صریحِ کارفرما): اجراهای سبز به ۳۶ تا ۳۷ دقیقه رسیدند و یک retry از سقف می‌گذشت. هیچ بررسی‌ای ضعیف نشده.
-    timeout-minutes: 60
-    needs: frontend
+    # ۶۰ → ۳۰ (۲۰۲۶-۱۲-۲۳): سقفِ ۶۰ مالِ سه موتورِ پشتِ هم بود؛ هر موتور حدودِ ۱۰ دقیقه است.
+    timeout-minutes: 30
+    needs: build
 
     steps:
       - uses: actions/checkout@v4
@@ -240,15 +328,15 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           # ایمیج هم در کلید: مرورگرِ کش‌شده روی یک توزیع، روی توزیعِ دیگر کتابخانه‌ی سیستمیِ دیگری می‌خواهد
-          key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ matrix.engine }}-${{ runner.os }}-${{ env.ImageOS }}-${{ hashFiles('package-lock.json') }}
 
       # نصب معمولاً زیرِ یک دقیقه است؛ دانلودِ گیرکرده زود شکست بخورد و بودجه‌ی تست‌ها را نخورد
       - name: نصب مرورگرها
         timeout-minutes: 10
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps ${{ matrix.engine }}
 
       - name: تستِ سرتاسری
-        run: npx playwright test
+        run: npx playwright test ${{ matrix.projects }}
         env:
           DB_CONNECTION: sqlite
           DB_DATABASE: database/database.sqlite
@@ -266,7 +354,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           if-no-files-found: ignore
-          name: playwright-report
+          name: playwright-report-${{ matrix.engine }}
           path: |
             playwright-report
             test-results

@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// موتورهای هم‌زمانِ `ci:local` هر کدام سرورِ خودشان را دارند؛ CI و اجرای دستی همان ۸۰۰۱
+const ORIGIN = `http://127.0.0.1:${process.env.E2E_PORT ?? '8001'}`
+
 /**
  * تستِ End-to-End روی سرورِ واقعیِ لاراول.
  *
@@ -26,7 +29,7 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : [['list']],
 
   use: {
-    baseURL: 'http://127.0.0.1:8001',
+    baseURL: ORIGIN,
     /*
      * 🔴 ردِ **همان تلاشِ شکست‌خورده**، نه تلاشِ دوباره (مرحلهٔ ۹ · فاز ۶).
      *
@@ -74,8 +77,8 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'php artisan serve --host=127.0.0.1 --port=8001',
-    url: 'http://127.0.0.1:8001',
+    command: `php artisan serve --host=127.0.0.1 --port=${process.env.E2E_PORT ?? '8001'}`,
+    url: ORIGIN,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
