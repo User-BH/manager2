@@ -201,6 +201,12 @@ class Complex extends Model
         return $this->hasMany(Message::class);
     }
 
+    /** مبلغِ ریالی به واحدِ پولِ این مجتمع — اجاره‌بها و قرارداد همیشه به ریال نوشته می‌شوند (۱۶/۹) */
+    public function fromRial(int $rial): int
+    {
+        return $this->currency === 'rial' ? $rial : intdiv($rial, 10);
+    }
+
     public function currencyLabel(): string
     {
         return $this->currency === 'rial' ? 'ریال' : 'تومان';

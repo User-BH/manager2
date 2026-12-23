@@ -17,6 +17,8 @@ use App\Models\OperationEvent;
 use App\Models\OperationReport;
 use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
+use App\Models\RentSchedule;
+use App\Models\UnitRent;
 use App\Support\PrivateFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -133,6 +135,9 @@ class BackupBuilder
             'document_attachments' => DocumentAttachment::query()->where('complex_id', $complex->id)
                 ->whereNot(fn ($q) => $q->where('subject_type', DocumentAttachment::CONTRACT)->whereIn('subject_id', $private))->get()->toArray(),
             // قبض‌های صادرشده‌ی مدیر و فایل‌هایشان (۱۶/۸)؛ هر ردیفِ `bills` سهمِ یک واحد از یکی از این‌هاست
+            // دفترِ هزینه و درآمدِ خودِ واحدها این‌جا نیست: مالِ خودشان است و مدیر این فایل را دانلود می‌کند
+            'unit_rents' => UnitRent::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'rent_schedules' => RentSchedule::query()->where('complex_id', $complex->id)->get()->toArray(),
             'bill_batches' => BillBatch::query()->where('complex_id', $complex->id)->with('files')->get()->toArray(),
             'bills' => $complex->bills()->get()->toArray(),
             'payments' => $complex->payments()->get()->toArray(),

@@ -86,6 +86,12 @@ class BillBatch extends Model
         return $payer === self::OWNER ? 'مالک' : 'مستأجر';
     }
 
+    /** @return list<array{value: string, label: string}> گزینه‌های فرم */
+    public static function penaltyOptions(): array
+    {
+        return array_map(fn (string $value, string $label) => compact('value', 'label'), array_keys(self::PENALTIES), array_values(self::PENALTIES));
+    }
+
     public function penaltyLabel(string $currency): ?string
     {
         $value = rtrim(rtrim(number_format((float) $this->penalty_value, 2), '0'), '.');

@@ -2,25 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Feature;
 use App\Enums\PaymentStatus;
-use App\Exports\ReportExport;
-use App\Http\Requests\ReportRequest;
 use App\Models\Bill;
-use App\Models\Expense;
 use App\Models\GeneratedDocument;
 use App\Models\Payment;
 use App\Models\Unit;
-use App\Services\Finance\ReportCenter;
-use App\Services\ReportService;
-use App\Services\Subscription\Entitlements;
 use App\Services\Units\TenureService;
-use App\Support\Audit;
-use App\Support\Jalali;
 use App\Support\Pdf;
 use App\Support\PrivateFiles;
-use Carbon\CarbonImmutable;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -90,39 +79,6 @@ class DownloadController extends Controller
         );
     }
 
-    /** گزارشِ مالیِ یک دوره (R28). */
-    public function financialReport(Request $request)
-    {
-        $complex = $this->requireComplex();
-        $this->authorize('export', Unit::class);
-
-        // گزارش‌گیریِ مالی قابلیتِ پلنِ حرفه‌ای است (ماتریسِ ۱۶)؛ فاکتور و تسویه‌حساب برای همه می‌مانند
-        app(Entitlements::class)->assert($complex, Feature::Reports);
-
-        $period = $request->query('period', Jalali::currentPeriod());
-
-        // `ReportService` مجتمع را در سازنده می‌گیرد، پس تزریقِ خودکار ندارد
-        $reports = new ReportService($complex);
-
-        return $this->pdf(
-            Pdf::fromView('pdf.financial-report', [
-                'complex' => $complex,
-                'period' => $period,
-                /*
-                 * اعداد از همان سرویسی می‌آیند که داشبورد می‌خواند. اگر
-                 * گزارشِ چاپی محاسبه‌ی دوم داشت، دو عددِ متفاوت روی یک
-                 * دوره پیدا می‌شد و هیچ‌کدام قابلِ استناد نبود.
-                 */
-                'income' => $reports->monthlyIncome($period),
-                'expense' => $reports->monthlyExpense($period),
-                'totalDebt' => $reports->totalDebt(),
-                'debtors' => $reports->debtors(100),
-                'expenses' => Expense::where('period', $period)->orderBy('spend_date')->get(),
-            ]),
-            'financial-report-'.$period.'.pdf',
-        );
-    }
-
     /** پرونده‌ی واحد با تاریخچه‌ی مالکیت و سکونت (R28 روی R26). */
     public function unitDossier(Unit $unit, TenureService $tenures)
     {
@@ -152,32 +108,6 @@ class DownloadController extends Controller
             PrivateFiles::disk()->get($document->path),
             'bills-'.($document->params['period'] ?? 'bundle').'.pdf',
         );
-    }
-
-    /**
-     * خروجیِ مرکزِ گزارش (۱۴/۳؛ سندِ مدیر ۱۷.۴): PDF و Excel با «گزارش‌گیری» ِ پلنِ حرفه‌ای (`reports`، ماتریسِ ۱۶) —
-     * سمتِ سرور و پس از مجوزِ «گزارش» ِ مدیرِ فرعی؛ همان فیلترها و ردیف‌های صفحه؛ نامِ فایل فقط از نوعِ معتبر و تاریخ.
-     * هر دانلود در حسابرسی ثبت می‌شود (۱۷.۴: «ثبتِ رخدادِ دانلودِ حساس»).
-     */
-    public function report(ReportRequest $request, ReportCenter $reports, Entitlements $entitlements, string $format)
-    {
-        $complex = $this->requireComplex();
-        $this->authorize('export', Unit::class);
-        $entitlements->assert($complex, Feature::Reports);
-
-        $data = $request->validated();
-        $from = CarbonImmutable::parse($data['from']);
-        $to = CarbonImmutable::parse($data['to']);
-        $report = $reports->build($complex, ['type' => $data['type'], 'from' => $from, 'to' => $to, 'kind' => $data['kind'] ?? null]);
-        $name = 'report-'.$data['type'].'-'.$from->format('Ymd').'-'.$to->format('Ymd');
-
-        Audit::log('report.exported', 'دانلودِ گزارش', null, ['type' => $data['type'], 'format' => $format, 'rows' => count($report['rows'])]);
-
-        if ($format === 'xlsx') {
-            return Excel::download(new ReportExport($report['title'], $report['columns'], $report['rows']), $name.'.xlsx');
-        }
-
-        return $this->pdf(Pdf::fromView('pdf.report', ['complex' => $complex, 'report' => $report, 'from' => $from, 'to' => $to]), $name.'.pdf');
     }
 
     private function pdf(string $content, string $filename)

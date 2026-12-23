@@ -62,6 +62,8 @@ test('ثبتِ ایمیل با کد، و ورودِ بعدی با ایمیل + �
   await expect(card.getByText(email)).toBeVisible()
 
   // ── ورود ──
+  // داشبوردِ باز بی کوکی خودش به /auth می‌رود و با `goto` مسابقه می‌داد (net::ERR_ABORTED در CI)؛ اول بسته می‌شود
+  await page.goto('about:blank')
   await page.context().clearCookies()
   await page.goto('/auth')
   await page.getByRole('button', { name: 'ورود با ایمیل' }).filter({ visible: true }).click()

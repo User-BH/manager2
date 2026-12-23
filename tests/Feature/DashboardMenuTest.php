@@ -121,9 +121,9 @@ class DashboardMenuTest extends TestCase
         $this->assertSame('locked', $items['contracts']['state']);
         $this->assertSame('پیشرفته', $items['contracts']['requiredTier']);
         // صفحه هنوز ساخته نشده: «به‌زودی»، بی پیوندِ بی‌مقصد
-        $this->assertSame('soon', $items['rent']['state']);
-        $this->assertNull($items['rent']['path']);
         $this->assertSame('soon', $items['bank-information']['state']);
+        $this->assertNull($items['bank-information']['path']);
+        $this->assertSame('/rent', $items['rent']['path']);
     }
 
     /** ۱۶/۷: مدیرِ فرعی همان منوی داشبوردِ واحد را دارد؛ مجوز آیتمی نمی‌افزاید، کارتِ درونِ همان بخش را باز می‌کند */

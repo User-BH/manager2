@@ -577,7 +577,8 @@ class AuthorizationAttackTest extends TestCase
             }
 
             // شناسه‌ی بی‌معنا: اگر مجوز درست کار کند، هرگز به بایند نمی‌رسیم
-            $out[] = [$method, '/'.preg_replace('/\{[^}]+\}/', '999999', $uri)];
+            // `{kind}` فهرستِ بسته دارد و با مقدارِ دیگر خودِ مسیر پیدا نمی‌شود (۱۶/۹)
+            $out[] = [$method, '/'.preg_replace('/\{[^}]+\}/', '999999', str_replace('{kind}', 'expenses', $uri))];
         }
 
         return $out;
@@ -709,7 +710,8 @@ class AuthorizationAttackTest extends TestCase
         'app/Services/Support/TicketDesk.php' => [1, 'قفلِ ردیفِ حسابِ خودِ نویسنده پیش از ثبتِ تیکت — حساب مالِ همین کاربر است، نه مجتمعی (ثبتِ تکراری و هم‌زمان)'],
         'app/Services/Finance/FinancialInvariants.php' => [1, 'ترمیمِ کشِ مانده‌ی واحدِ ناهمخوانی که سنجشِ سراسریِ `finance:check` پیدا کرده (حتی واحدِ نرم‌حذف‌شده)'],
         // قبوض و شارژ (۱۶/۸): قفل و بازخوانیِ همان قبض، تکرارِ صدور زیرِ قفلِ مجتمع، و نامِ پرداخت‌کننده‌ها
-        'app/Services/Charge/BillIssuer.php' => [7, 'مجتمع صریح در پارامتر یا از ردیفِ همان قبض؛ زمان‌بند و seeder هم صدایش می‌کنند'],
+        'app/Services/Charge/BillIssuer.php' => [9, 'مجتمع صریح در پارامتر یا از ردیفِ همان قبض؛ زمان‌بند و seeder هم صدایش می‌کنند؛ + «این ماه اجاره دارد؟» با `complex_id` ِ صریح (۱۶/۹)'],
+        'app/Services/Charge/RentScheduler.php' => [2, 'فرمانِ زمان‌بندی‌شده‌ی صدورِ اجاره، بی کاربر؛ زمان‌بندیِ همه‌ی مجتمع‌ها و سپس همان یک ردیف (۱۶/۹)'],
         'app/Services/Charge/LatePenalty.php' => [5, 'جریمه‌ی روزانه‌ی همه‌ی مجتمع‌ها در زمان‌بند، بی کاربر؛ هر قبض زیرِ قفلِ خودش'],
         'app/Services/Finance/BillReport.php' => [1, 'فقط نامِ پرداخت‌کننده‌های قبض‌های همین گزارش — شاید دیگر عضو نباشند'],
         'app/Http/Controllers/Api/BillBatchController.php' => [1, 'فقط نام و شماره‌ی پرداخت‌کننده‌های همین قبض — شاید دیگر عضو نباشند'],

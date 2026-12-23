@@ -3,13 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\BillStatus;
-use App\Enums\ExpenseCategory;
 use App\Enums\NotificationChannelKey;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\Bill;
 use App\Models\Complex;
-use App\Models\Expense;
 use App\Models\SmsCampaign;
 use App\Models\Unit;
 use App\Models\User;
@@ -98,18 +96,6 @@ class SmsCampaignTest extends TestCase
         return $resident;
     }
 
-    private function recordExpense(): void
-    {
-        Expense::create([
-            'complex_id' => $this->complex->id,
-            'title' => 'قبض آب',
-            'amount' => 1200000,
-            'category' => ExpenseCategory::cases()[0]->value,
-            'period' => $this->period,
-            'spend_date' => now(),
-        ]);
-    }
-
     private function campaignStatus(): TestResponse
     {
         return $this->actingAs($this->manager)->getJson('/api/v1/sms-campaign');
@@ -120,31 +106,28 @@ class SmsCampaignTest extends TestCase
         return $this->actingAs($this->manager)->postJson('/api/v1/sms-campaign');
     }
 
-    // ── قید ۱: پس از ثبتِ هزینه‌ها ─────────────────────────────────────────
+    // ── قید ۱: پس از صدورِ قبض‌ها ──────────────────────────────────────────
 
-    public function test_without_expenses_the_manager_cannot_send(): void
+    /** هزینه در مسکونی اصلاً ثبت نمی‌شود (۱۶/۱)؛ شرطِ پیشینِ «هزینه‌های دوره» پیامک را برای همیشه می‌بست */
+    public function test_a_complex_without_expenses_can_still_send(): void
     {
         $this->debtor();
 
-        $this->campaignStatus()->assertOk()->assertJson(['canSend' => false]);
-        $this->assertStringContainsString('هزینه‌های', $this->campaignStatus()->json('blockReason'));
-
-        $this->send()->assertStatus(422);
-        $this->assertSame(0, SmsCampaign::count());
+        $this->campaignStatus()->assertOk()->assertJson(['canSend' => true, 'blockReason' => null]);
+        $this->send()->assertOk();
+        $this->assertSame(1, SmsCampaign::count());
     }
 
-    public function test_with_expenses_but_no_bills_the_manager_cannot_send(): void
+    public function test_without_bills_the_manager_cannot_send(): void
     {
-        $this->recordExpense();
 
         $this->assertStringContainsString('قبض‌های', $this->campaignStatus()->json('blockReason'));
         $this->send()->assertStatus(422);
     }
 
-    public function test_once_expenses_and_bills_exist_the_manager_can_send(): void
+    public function test_once_bills_exist_the_manager_can_send(): void
     {
         $this->debtor();
-        $this->recordExpense();
 
         $this->campaignStatus()->assertJson(['canSend' => true, 'recipientCount' => 1]);
         $this->send()->assertOk();
@@ -159,7 +142,6 @@ class SmsCampaignTest extends TestCase
     public function test_the_quota_is_one_per_month(): void
     {
         $this->debtor();
-        $this->recordExpense();
 
         $this->send()->assertOk();
         $this->send()->assertStatus(422);
@@ -180,7 +162,6 @@ class SmsCampaignTest extends TestCase
     public function test_after_sending_the_status_reports_the_quota_as_the_blocker(): void
     {
         $this->debtor();
-        $this->recordExpense();
         $this->send()->assertOk();
 
         $status = $this->campaignStatus();
@@ -192,7 +173,6 @@ class SmsCampaignTest extends TestCase
     public function test_a_new_month_gives_a_fresh_quota(): void
     {
         $this->debtor();
-        $this->recordExpense();
         $this->send()->assertOk();
 
         // کارزارِ ماهِ گذشته سهمیه‌ی این ماه را نمی‌سوزاند
@@ -204,7 +184,6 @@ class SmsCampaignTest extends TestCase
     public function test_the_database_refuses_a_second_campaign_for_the_same_period(): void
     {
         $this->debtor();
-        $this->recordExpense();
         $this->send()->assertOk();
 
         // قیدِ یکتا در دیتابیس است، نه فقط در کد
@@ -224,7 +203,6 @@ class SmsCampaignTest extends TestCase
     {
         $this->debtor(500000, 500000, '1');   // تسویه‌شده
         $this->debtor(500000, 0, '2');        // بدهکار
-        $this->recordExpense();
 
         $this->assertSame(1, $this->campaignStatus()->json('recipientCount'));
     }
@@ -232,7 +210,6 @@ class SmsCampaignTest extends TestCase
     public function test_a_partially_paid_unit_is_still_reminded(): void
     {
         $this->debtor(500000, 200000);
-        $this->recordExpense();
 
         $this->assertSame(1, $this->campaignStatus()->json('recipientCount'));
         $this->assertEqualsWithDelta(300000.0, $this->campaignStatus()->json('totalDebt'), 0.01);
@@ -250,7 +227,6 @@ class SmsCampaignTest extends TestCase
     {
         $this->debtor(500000, 500000, '1');
         Bill::query()->update(['status' => BillStatus::Unpaid->value]);
-        $this->recordExpense();
 
         $this->assertSame(0, $this->campaignStatus()->json('recipientCount'));
     }
@@ -258,7 +234,6 @@ class SmsCampaignTest extends TestCase
     public function test_a_resident_who_turned_the_sms_off_is_skipped(): void
     {
         $resident = $this->debtor();
-        $this->recordExpense();
 
         app(NotificationPreferences::class)
             ->set($resident, NotificationChannelKey::SmsReminder, false);
@@ -270,7 +245,6 @@ class SmsCampaignTest extends TestCase
     public function test_an_inactive_resident_is_skipped(): void
     {
         $resident = $this->debtor();
-        $this->recordExpense();
         $resident->update(['is_active' => false]);
 
         $this->assertSame(0, $this->campaignStatus()->json('recipientCount'));
@@ -279,7 +253,6 @@ class SmsCampaignTest extends TestCase
     public function test_a_bill_from_another_period_does_not_create_recipients(): void
     {
         $this->debtor();
-        $this->recordExpense();
         Bill::query()->update(['period' => '1400-01']);
 
         // قبضِ دوره‌ی دیگر نه گیرنده می‌سازد و نه شرطِ صدور را برآورده می‌کند
@@ -300,7 +273,6 @@ class SmsCampaignTest extends TestCase
     public function test_a_manager_only_reminds_their_own_complex(): void
     {
         $this->debtor();
-        $this->recordExpense();
 
         // مجتمعِ دیگری با بدهکارِ خودش
         $other = Complex::factory()->create();
@@ -332,7 +304,6 @@ class SmsCampaignTest extends TestCase
     public function test_the_message_carries_the_complex_unit_and_amount(): void
     {
         $this->debtor(750000, 0, '۱۲');
-        $this->recordExpense();
 
         $preview = $this->campaignStatus()->json('preview');
 
@@ -344,7 +315,6 @@ class SmsCampaignTest extends TestCase
     public function test_the_sent_template_is_kept_for_the_record(): void
     {
         $this->debtor();
-        $this->recordExpense();
         $this->send()->assertOk();
 
         $history = $this->campaignStatus()->json('history');
@@ -373,8 +343,6 @@ class SmsCampaignTest extends TestCase
             'total_amount' => 400000,
             'due_date' => now()->addDays(10),
         ]);
-
-        $this->recordExpense();
 
         $this->assertSame(1, $this->campaignStatus()->json('recipientCount'));
     }

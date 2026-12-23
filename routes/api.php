@@ -14,7 +14,6 @@ use App\Http\Controllers\Api\BillReportController;
 use App\Http\Controllers\Api\BlogController as PublicBlogController;
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\CommunityCalendarController;
-use App\Http\Controllers\Api\CommunityFinanceController;
 use App\Http\Controllers\Api\ComplexInformationController;
 use App\Http\Controllers\Api\ContractController;
 use App\Http\Controllers\Api\ConversationController;
@@ -25,12 +24,12 @@ use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EmailLoginController;
 use App\Http\Controllers\Api\FeatureFlagController;
 use App\Http\Controllers\Api\FeedbackController;
-use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\GuardController;
 use App\Http\Controllers\Api\IncidentController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\JoinLinkController;
 use App\Http\Controllers\Api\JoinRequestController;
+use App\Http\Controllers\Api\LedgerController;
 use App\Http\Controllers\Api\ManagerController;
 use App\Http\Controllers\Api\MeetingMinuteController;
 use App\Http\Controllers\Api\MessageActionController;
@@ -47,7 +46,7 @@ use App\Http\Controllers\Api\PhoneChangeController;
 use App\Http\Controllers\Api\PresenceController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReminderController;
-use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\RentController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\RetiredEndpointController;
 use App\Http\Controllers\Api\SearchController;
@@ -558,6 +557,14 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::get('my-payments', [MyBillController::class, 'payments'])->name('my-payments.index');
     Route::get('my-payments/{payment}/receipt', [MyBillController::class, 'receipt'])->name('my-payments.receipt');
     Route::get('my-reports/bills', [BillReportController::class, 'mine'])->middleware('role:owner,tenant')->name('my-reports.bills');
+    // هزینه و درآمدِ خودِ واحدِ تجاری (۱۶/۹): همیشه دفترِ خودِ حساب؛ هیچ شناسه‌ای برای «مالِ چه کسی» نمی‌گیرد
+    Route::middleware('role:owner,tenant')->whereIn('kind', ['expenses', 'incomes'])->group(function () {
+        Route::get('my-ledger/{kind}', [LedgerController::class, 'index'])->name('my-ledger.index');
+        Route::get('my-ledger/{kind}/report', [LedgerController::class, 'report'])->name('my-ledger.report');
+        Route::post('my-ledger/{kind}', [LedgerController::class, 'store'])->middleware('throttle:ledger')->name('my-ledger.store');
+        Route::put('my-ledger/{kind}/{entry}', [LedgerController::class, 'update'])->whereNumber('entry')->middleware('throttle:ledger')->name('my-ledger.update');
+        Route::delete('my-ledger/{kind}/{entry}', [LedgerController::class, 'destroy'])->whereNumber('entry')->middleware('throttle:ledger')->name('my-ledger.destroy');
+    });
 
     /*
      * «اطلاعاتِ واحد» (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۹): مدیر یا مالک/مستأجرِ فعلیِ همان واحد — مجوز در کنترلر، و اتصالِ
@@ -674,10 +681,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::post('incidents/{incident}/attachments/{attachment}/hide', [IncidentController::class, 'hideAttachment'])
             ->whereNumber('attachment')->name('incidents.attachments.hide');
     });
-
-    // ۱۴/۳: هزینه، درآمد و صندوقِ مجتمع برای ساکن — فقط آنچه سیاستِ نمایشِ مدیر به نقشِ او داده (سمتِ سرور)
-    Route::get('community-finance', [CommunityFinanceController::class, 'show'])
-        ->middleware('role:owner,tenant')->name('community-finance.show');
     // تصویر و PDF ِ قبض برای مدیر و کسی که سهمی از همان قبض دارد (۱۶/۸؛ مجوز در کنترلر)
     Route::get('bill-files/{file}', [BillBatchController::class, 'file'])->whereNumber('file')->name('bill-files.show');
 
@@ -794,6 +797,30 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         });
 
         /*
+         * اجاره‌بها (۱۶/۹؛ «تجاری - مدیر»، مالی ۱): فقط تجاری. دیدن و حذفِ اجاره‌ی صادرشده با همان `bill-batches`.
+         */
+        Route::middleware(['manager:primary', 'entitled:rent'])->group(function () {
+            Route::get('rents', [RentController::class, 'index'])->name('rents.index');
+            Route::get('rents/candidates', [RentController::class, 'candidates'])->name('rents.candidates');
+            Route::get('rents/schedule', [RentController::class, 'schedule'])->name('rents.schedule');
+            Route::put('rents/schedule', [RentController::class, 'saveSchedule'])->middleware('complex-complete')->name('rents.schedule.save');
+            Route::post('rents/issue', [RentController::class, 'issue'])->middleware(['throttle:bills-generate', 'complex-complete'])->name('rents.issue');
+            Route::put('rents/units/{unit}', [RentController::class, 'set'])->whereNumber('unit')->name('rents.set');
+            Route::put('rents/batches/{batch}', [RentController::class, 'update'])->whereNumber('batch')->middleware('throttle:bills-generate')->name('rents.update');
+        });
+
+        /*
+         * هزینه‌ها و درآمدهای مجتمع (۱۶/۹؛ «تجاری - مدیر»، مالی ۴ و ۵). دروازه‌ی قابلیت در کنترلر است، چون نوع در مسیر است.
+         */
+        Route::middleware('manager:primary')->whereIn('kind', ['expenses', 'incomes'])->group(function () {
+            Route::get('ledger/{kind}', [LedgerController::class, 'index'])->name('ledger.index');
+            Route::get('ledger/{kind}/report', [LedgerController::class, 'report'])->name('ledger.report');
+            Route::post('ledger/{kind}', [LedgerController::class, 'store'])->middleware('throttle:ledger')->name('ledger.store');
+            Route::put('ledger/{kind}/{entry}', [LedgerController::class, 'update'])->whereNumber('entry')->middleware('throttle:ledger')->name('ledger.update');
+            Route::delete('ledger/{kind}/{entry}', [LedgerController::class, 'destroy'])->whereNumber('entry')->middleware('throttle:ledger')->name('ledger.destroy');
+        });
+
+        /*
          * «تعیین مدیران مجتمع» (۱۶/۷): از میانِ اعضای همین مجتمع. 🔴 دادن و گرفتنِ اختیار با تأییدِ دوباره (مرحلهٔ ۵ · فاز ۱۰).
          * دادنِ نقش قابلیتِ پلن است؛ گرفتنش هیچ‌گاه بسته نیست.
          */
@@ -831,30 +858,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
 
         // ۱۴/۵: نوشتنِ مخاطبانِ غیرِ عضو با «مدیریتِ ساکنان»؛ تاریخی با «مشاهده‌ی ساکنان»؛ نمایشِ شماره‌ی ساکنان با مدیرِ اصلی
         Route::get('phone-book/history', [PhoneBookController::class, 'history'])->middleware('manager:primary')->name('phone-book.history');
-
-        Route::get('finance', [FinanceController::class, 'index'])->middleware('manager:primary')->name('finance.index');
-        Route::post('finance/expenses', [FinanceController::class, 'storeExpense'])->middleware('manager:primary')->name('finance.expenses.store');
-        // صفِ تأییدِ هزینه‌ی مدیرِ فرعی (۱۴/۱، د-۳): دیدن با مجوزِ هزینه؛ تصمیم فقط با مدیرِ اصلی
-        Route::get('finance/expenses/pending', [FinanceController::class, 'pendingExpenses'])
-            ->middleware('manager:primary')->name('finance.expenses.pending');
-        Route::post('finance/expenses/{expense}/approve', [FinanceController::class, 'approveExpense'])
-            ->whereNumber('expense')->middleware('manager:primary')->name('finance.expenses.approve');
-        Route::post('finance/expenses/{expense}/reject', [FinanceController::class, 'rejectExpense'])
-            ->whereNumber('expense')->middleware('manager:primary')->name('finance.expenses.reject');
-        // ۱۴/۳: هزینه و درآمدِ ثبت‌شده حذف نمی‌شود، ابطال می‌شود — با دلیل و فقط با مدیرِ اصلی (اثرِ مالیِ تأییدشده را
-        // مدیرِ فرعی برنمی‌گرداند)
-        Route::post('finance/expenses/{expense}/void', [FinanceController::class, 'voidExpense'])
-            ->whereNumber('expense')->middleware('manager:primary')->name('finance.expenses.void');
-        Route::put('finance/visibility', [FinanceController::class, 'updateVisibility'])
-            ->middleware('manager:primary')->name('finance.visibility.update');
-        // ۱۴/۱: ثبت و مدیریتِ درآمد قابلیتِ پلنِ حرفه‌ای؛ درآمدهای ثبت‌شده در `finance` و گزارش‌ها می‌مانند (۷.۹)
-        Route::post('finance/incomes', [FinanceController::class, 'storeIncome'])
-            ->middleware('entitled:incomes')->middleware('manager:primary')->name('finance.incomes.store');
-        Route::post('finance/incomes/{income}/void', [FinanceController::class, 'voidIncome'])
-            ->whereNumber('income')->middleware('manager:primary')->name('finance.incomes.void');
-
-        // ۱۴/۳: مرکزِ گزارش (پیش‌نمایشِ همه‌ی پلن‌ها؛ خروجیِ PDF/Excel با پلن، در `web.php`)
-        Route::get('reports', [ReportController::class, 'index'])->middleware('manager:primary')->name('reports.index');
 
         Route::get('payments', [PaymentReviewController::class, 'index'])->middleware('manager:primary')->name('payments.index');
         Route::get('payments/{payment}/receipt', [PaymentReviewController::class, 'receipt'])

@@ -1,24 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Cannot access property \$value on string\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Expense\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\ExpenseCategory\:\:Owner will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Unit\:\:\$pivot\.$#'
 			identifier: property.notFound
 			count: 8

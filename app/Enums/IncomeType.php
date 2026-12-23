@@ -27,10 +27,4 @@ enum IncomeType: string
             self::Other => 'سایر',
         };
     }
-
-    /** @return list<array{value: string, label: string}> */
-    public static function options(): array
-    {
-        return array_map(fn (self $t) => ['value' => $t->value, 'label' => $t->label()], self::cases());
-    }
 }

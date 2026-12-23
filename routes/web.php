@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdvertisementImageController;
 use App\Http\Controllers\Api\BillReportController;
+use App\Http\Controllers\Api\LedgerController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\GatewayController;
@@ -173,8 +174,6 @@ Route::middleware('auth')->group(function () {
      */
     Route::get('payments/{payment}/receipt.pdf', [DownloadController::class, 'paymentReceipt'])
         ->name('payments.receipt');
-    Route::get('reports/financial.pdf', [DownloadController::class, 'financialReport'])
-        ->name('reports.financial');
     Route::get('units/{unit}/dossier.pdf', [DownloadController::class, 'unitDossier'])
         ->name('units.dossier');
     Route::get('reports/bills-bundle/{document}.pdf', [DownloadController::class, 'billsBundle'])
@@ -185,8 +184,13 @@ Route::middleware('auth')->group(function () {
     Route::get('my-reports/bills.{format}', [BillReportController::class, 'myFile'])
         ->whereIn('format', ['pdf', 'xlsx'])->middleware(['role:owner,tenant', 'dashboard-lock'])->name('my-reports.bills');
     // ۱۴/۳: خروجیِ مرکزِ گزارش — PDF با پلنِ حرفه‌ای، Excel با پیشرفته (دروازه در کنترلر، پس از مجوزِ گزارش)
-    Route::get('reports/export.{format}', [DownloadController::class, 'report'])
-        ->whereIn('format', ['pdf', 'xlsx'])->middleware('manager:primary')->name('reports.export');
+    // هزینه‌ها و درآمدها (۱۶/۹) — پس از `bills` که همین الگو را دارد
+    Route::get('reports/{kind}.{format}', [LedgerController::class, 'file'])
+        ->whereIn('kind', ['expenses', 'incomes'])->whereIn('format', ['pdf', 'xlsx'])
+        ->middleware(['role:super_admin,complex_admin', 'manager:primary'])->name('ledger.file');
+    Route::get('my-reports/{kind}.{format}', [LedgerController::class, 'file'])
+        ->whereIn('kind', ['expenses', 'incomes'])->whereIn('format', ['pdf', 'xlsx'])
+        ->middleware(['role:owner,tenant', 'dashboard-lock'])->name('my-ledger.file');
 
     // شروع پرداخت آنلاین: مرورگر باید واقعاً به سایت بانک برود
     // یک یا چند یا همه‌ی صورت‌حساب‌ها در یک پرداخت (۱۶/۸)

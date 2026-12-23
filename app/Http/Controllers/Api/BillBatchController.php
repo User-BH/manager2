@@ -19,6 +19,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\Charge\BillIssuer;
 use App\Services\Charge\BillSplit;
+use App\Services\Charge\RentDesk;
 use App\Support\Audit;
 use App\Support\Jalali;
 use App\Support\PrivateFiles;
@@ -45,7 +46,10 @@ class BillBatchController extends Controller
     {
         $complex = $this->requireComplex();
         $period = $this->period($request);
+        $kind = $request->query('kind');
         $page = $this->withCounts(BillBatch::query())->whereNull('voided_at')
+            // «قبوض و شارژ» و «اجاره‌بها» هرکدام مالِ خودش؛ «بررسی پرداخت‌ها» هر دو (۱۶/۹)
+            ->when(in_array($kind, [BillBatch::BILL, BillBatch::RENT], true), fn (Builder $q) => $q->where('kind', $kind))
             ->where('period', $period)
             ->orderByDesc('issued_at')->orderByDesc('id')
             ->paginate(self::PER_PAGE);
@@ -71,7 +75,7 @@ class BillBatchController extends Controller
             'types' => BillType::options($type),
             'splitMethods' => SplitMethod::options($type),
             'coefficients' => (object) array_column(array_map(fn (SplitMethod $m) => [$m->value, BillSplit::coefficientOptions($m)], $methods), 1, 0),
-            'penalties' => array_map(fn (string $value, string $label) => compact('value', 'label'), array_keys(BillBatch::PENALTIES), BillBatch::PENALTIES),
+            'penalties' => BillBatch::penaltyOptions(),
             'units' => Unit::query()->where('complex_id', $complex->id)->where('is_active', true)
                 ->orderByRaw('length(unit_number), unit_number')->get(['id', 'unit_number'])
                 ->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number])->values(),
@@ -103,6 +107,7 @@ class BillBatchController extends Controller
 
         return response()->json([
             'currency' => $complex->currencyLabel(),
+            'penalties' => BillBatch::penaltyOptions(),
             'batch' => [
                 ...$this->card($row),
                 'type' => $row->type->value,
@@ -111,6 +116,8 @@ class BillBatchController extends Controller
                 'splitMethod' => $row->split_method->value,
                 'splitLabel' => $row->split_method->label(),
                 'coefficients' => (object) ($row->split_config['coefficients'] ?? []),
+                // فرمِ اصلاحِ اجاره: واحد و مبلغِ فعلی
+                'units' => $row->activeBills()->with('unit:id,unit_number')->get()->map(fn (Bill $b) => ['unitId' => $b->unit_id, 'label' => 'واحد '.$b->unit?->unit_number, 'amount' => (int) $b->base_amount, 'paid' => (float) $b->paid_amount])->values(),
                 'allUnits' => $row->all_units,
                 'unitIds' => $row->activeBills()->pluck('unit_id'),
                 // سهم‌های فعلی، برای بازکردنِ فرمِ «دلخواه»
@@ -135,6 +142,7 @@ class BillBatchController extends Controller
 
     public function update(SaveBillBatchRequest $request, BillBatch $batch): JsonResponse
     {
+        RentDesk::assertRent($batch, false);
         $data = $request->validated();
         $this->withFiles($request, $this->requireComplex(), fn (array $files) => $this->issuer->update($batch, $data, $request->user(), $files));
 
@@ -236,6 +244,7 @@ class BillBatchController extends Controller
 
         return [
             'id' => $batch->id,
+            'kind' => $batch->kind,
             'name' => $batch->name(),
             'typeLabel' => $batch->type->label(),
             'periodLabel' => Jalali::periodLabel($batch->period),

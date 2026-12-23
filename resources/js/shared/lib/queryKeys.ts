@@ -93,7 +93,12 @@ export const queryKeys = {
     mineOpen: (page: number) => ['bills', 'mine-open', page] as const,
     myDetail: (id: number) => ['bills', 'my-detail', id] as const,
     // قبض‌های صادرشده‌ی مدیر، فرمشان و جدولِ افرادِ هر قبض
-    batches: (period: string) => ['bills', 'batches', period] as const,
+    batches: (period: string, kind = '') => ['bills', 'batches', period, kind] as const,
+    // اجاره‌بها (۱۶/۹): زیرِ همان ریشه، چون صدورش قبض می‌سازد
+    rents: (q: string) => ['bills', 'rents', q] as const,
+    rentCandidates: (period: string, payer: string) =>
+      ['bills', 'rent-candidates', period, payer] as const,
+    rentSchedule: () => ['bills', 'rent-schedule'] as const,
     options: () => ['bills', 'options'] as const,
     bundles: () => ['bills', 'bundles'] as const,
     batch: (id: string | number) => ['bills', 'batch', String(id)] as const,
@@ -101,20 +106,17 @@ export const queryKeys = {
     detail: (id: string) => ['bills', 'detail', id] as const,
   },
 
-  finance: {
-    all: () => ['finance'] as const,
-    summary: (params: { period?: string } = {}) => ['finance', 'summary', params] as const,
-    // صفِ تأییدِ هزینه‌ی مدیرانِ فرعی (۱۴/۱، د-۳)
-    pendingExpenses: () => ['finance', 'pending'] as const,
+  // هزینه‌ها و درآمدها (۱۶/۹): دفترِ مدیر و دفترِ خودِ واحد جدا می‌مانند
+  ledger: {
+    all: () => ['ledger'] as const,
+    list: (kind: string, mine: boolean, params: string) =>
+      ['ledger', kind, mine, 'list', params] as const,
+    report: (kind: string, mine: boolean, params: string) =>
+      ['ledger', kind, mine, 'report', params] as const,
   },
 
-  // ۱۴/۳: مرکزِ گزارش و مالیِ مجتمع برای ساکن
   reports: {
-    view: (params: Record<string, string>) => ['reports', 'view', params] as const,
     bills: (mine: boolean, params: string) => ['bills', 'report', mine, params] as const,
-  },
-  communityFinance: {
-    show: () => ['community-finance'] as const,
   },
 
   // ۱۴/۶: عملیاتِ مجتمع

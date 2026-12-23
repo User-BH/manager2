@@ -47,6 +47,7 @@ const PlatformHome = lazy(() =>
   }),
 )
 const billing = () => import('@/features/billing/pages')
+const ledger = () => import('@/features/billing/ledger/pages')
 const managers = () => import('@/features/managers/pages')
 const operations = () => import('@/features/operations/pages')
 // چهار فرمِ اطلاعات، خروجیِ واحد و «تنظیمات داشبورد» یک چانک‌اند (۱۶/۵)
@@ -87,7 +88,12 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/my-bills',
     page: page(() => import('@/features/billing/my-bills/pages'), 'MyBillsPage'),
   },
-  { path: '/my-reports', page: page(billing, 'MyReportPage') },
+  { path: '/my-reports', page: page(billing, 'MyReportsPage') },
+  { path: '/my-reports/bills', page: page(billing, 'MyBillReportPage') },
+  { path: '/my-reports/expenses', page: page(ledger, 'MyExpensesReportPage') },
+  { path: '/my-reports/incomes', page: page(ledger, 'MyIncomesReportPage') },
+  { path: '/my-expenses', page: page(ledger, 'MyExpensesPage') },
+  { path: '/my-incomes', page: page(ledger, 'MyIncomesPage') },
   // ۱۴/۶: عملیاتِ مجتمع برای هر عضو
   { path: '/services', page: page(operations, 'ServicesPage') },
   { path: '/guards', page: page(operations, 'GuardsPage') },
@@ -115,13 +121,6 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   // منوی واحد (۱۴/۱۱): «اطلاعات واحد» و بسته‌ی خروجی، یک چانک
   { path: '/my-unit', page: page(information, 'MyUnitPage') },
   { path: '/unit-export', page: page(information, 'UnitExportPage') },
-  {
-    path: '/community-finance',
-    page: page(
-      () => import('@/features/finance/community/CommunityFinancePage'),
-      'CommunityFinancePage',
-    ),
-  },
   {
     path: '/pay/:billId',
     page: page(() => import('@/features/billing/my-bills/pages'), 'PayBillPage'),
@@ -211,16 +210,19 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   { path: '/managers/assign', page: page(managers, 'AssignManagersPage') },
   { path: '/managers/assign/primary', page: page(managers, 'PrimaryManagersPage') },
   { path: '/managers/assign/sub', page: page(managers, 'SubManagersPage') },
-  { path: '/finance', page: page(() => import('@/features/finance/FinancePage'), 'FinancePage') },
-  // ۱۶/۱: آیتمِ «درآمدها» ِ منو — تا فاز ۹ همان صفحه
-  { path: '/incomes', page: page(() => import('@/features/finance/FinancePage'), 'FinancePage') },
+  { path: '/rent', page: page(billing, 'RentPage') },
+  { path: '/rent/amounts', page: page(billing, 'RentAmountsPage') },
+  { path: '/rent/issue', page: page(billing, 'RentIssuedPage') },
+  { path: '/rent/issue/new', page: page(billing, 'RentIssueFormPage') },
+  { path: '/rent/issue/schedule', page: page(billing, 'RentSchedulePage') },
+  { path: '/rent/issue/:batchId/edit', page: page(billing, 'RentEditPage') },
+  { path: '/expenses', page: page(ledger, 'ExpensesPage') },
+  { path: '/incomes', page: page(ledger, 'IncomesPage') },
   { path: '/reports', page: page(billing, 'ManagerReportsPage') },
   { path: '/reports/bills', page: page(billing, 'BillReportPage') },
-  // هزینه و درآمدِ تجاری — تا فاز ۹ همان مرکزِ گزارش
-  {
-    path: '/reports/ledger',
-    page: page(() => import('@/features/finance/reports/ReportsPage'), 'ReportsPage'),
-  },
+  { path: '/reports/rent', page: page(billing, 'RentReportPage') },
+  { path: '/reports/expenses', page: page(ledger, 'ExpensesReportPage') },
+  { path: '/reports/incomes', page: page(ledger, 'IncomesReportPage') },
   { path: '/payments', page: page(billing, 'PaymentsPage') },
   { path: '/payments/history', page: page(billing, 'PaymentHistoryPage') },
   { path: '/payments/:batchId', page: page(billing, 'BatchPage') },

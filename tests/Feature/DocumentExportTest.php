@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ExpenseCategory;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PlanTier;
@@ -12,7 +11,6 @@ use App\Enums\UserRole;
 use App\Jobs\BuildBillsBundleJob;
 use App\Models\Bill;
 use App\Models\Complex;
-use App\Models\Expense;
 use App\Models\GeneratedDocument;
 use App\Models\Payment;
 use App\Models\Subscription;
@@ -167,44 +165,6 @@ class DocumentExportTest extends TestCase
          * نمی‌شود و وجودِ شناسه در مجتمعِ دیگر هم لو نمی‌رود.
          */
         $this->actingAs($outsider)->get("/payments/{$payment->id}/receipt.pdf")->assertNotFound();
-    }
-
-    // ── گزارش مالی ─────────────────────────────────────────────────────────
-
-    public function test_the_financial_report_renders_with_data(): void
-    {
-        // ۱۴/۳: گزارش‌گیریِ PDF قابلیتِ پلنِ حرفه‌ای است
-        TestPlans::subscribe($this->complex, PlanTier::Professional);
-        $this->bill();
-        Expense::create([
-            'complex_id' => $this->complex->id,
-            'title' => 'تعمیر آسانسور',
-            'amount' => 3000000,
-            'category' => ExpenseCategory::cases()[0]->value,
-            'period' => $this->period,
-            'spend_date' => now(),
-        ]);
-
-        $response = $this->actingAs($this->manager)->get('/reports/financial.pdf');
-
-        $response->assertOk();
-        $this->assertIsPdf($response->getContent());
-    }
-
-    public function test_the_financial_report_renders_for_an_empty_period(): void
-    {
-        // ۱۴/۳: گزارش‌گیریِ PDF قابلیتِ پلنِ حرفه‌ای است
-        TestPlans::subscribe($this->complex, PlanTier::Professional);
-        // دوره‌ای بدونِ هیچ هزینه و قبض — رایج‌ترین حالتِ ماهِ تازه
-        $response = $this->actingAs($this->manager)->get('/reports/financial.pdf?period=1400-01');
-
-        $response->assertOk();
-        $this->assertIsPdf($response->getContent());
-    }
-
-    public function test_a_resident_cannot_download_the_financial_report(): void
-    {
-        $this->actingAs($this->makeUser())->get('/reports/financial.pdf')->assertForbidden();
     }
 
     // ── خروجی اکسل ─────────────────────────────────────────────────────────

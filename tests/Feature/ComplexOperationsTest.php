@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Notifications\OperationNotification;
 use App\Services\Account\MembershipLedger;
 use App\Services\Operations\ServiceSchedule;
+use App\Services\ReportService;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
 use App\Support\PrivateFiles;
@@ -146,13 +147,13 @@ class ComplexOperationsTest extends TestCase
         $id = $this->as($this->primary)->postJson('/api/v1/services', $this->serviceBody(['estimated_cost' => 9000000]))->assertCreated()->json('id');
         $this->assertSame(0, Expense::count());
         $period = Jalali::currentPeriod();
-        $this->assertSame(0.0, (float) $this->as($this->primary)->getJson("/api/v1/finance?period={$period}")->json('expenseTotal'));
+        $this->assertSame(0.0, (new ReportService($this->complex))->monthlyExpense($period));
 
         $expense = Expense::factory()->create(['complex_id' => $this->complex->id, 'amount' => 700000, 'period' => $period]);
         $this->as($this->primary)->postJson("/api/v1/services/{$id}/expense", ['expense_id' => $expense->id])->assertOk();
 
         $this->assertEquals(700000, $this->as($this->primary)->getJson('/api/v1/services')->json('data.0.expensesTotal'));
-        $this->assertSame(700000.0, (float) $this->as($this->primary)->getJson("/api/v1/finance?period={$period}")->json('expenseTotal'), 'پیوند هزینه را دوبار نشمرد.');
+        $this->assertSame(700000.0, (new ReportService($this->complex))->monthlyExpense($period), 'پیوند هزینه را دوبار نشمرد.');
 
         // فرمِ پیوند می‌داند هزینه به کدام سرویس وصل است؛ جزئیات همان را نشان می‌دهد
         $this->assertSame($id, $this->as($this->primary)->getJson('/api/v1/services/expense-options')->json('data.0.serviceId'));

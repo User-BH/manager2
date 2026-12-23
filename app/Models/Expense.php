@@ -43,7 +43,10 @@ class Expense extends Model
         'is_distributed', 'description', 'created_by',
     ];
 
-    /* ── صفِ تأیید (۱۴/۱، د-۳): هزینه‌ی مدیرِ فرعی تا تأییدِ مدیرِ اصلی ── */
+    /*
+     * صفِ تأییدِ هزینه‌ی مدیرِ فرعی (۱۴/۱، د-۳) بازنشسته است: مالی فقط با مدیرِ اصلی است (۱۶/۱) و هر هزینه تأییدشده ثبت
+     * می‌شود. ستون و دامنه می‌مانند تا ردیفِ ردشده یا در انتظارِ پیشین به هیچ جمعی نرسد.
+     */
     public const APPROVED = 'approved';
 
     public const PENDING = 'pending';
@@ -86,6 +89,7 @@ class Expense extends Model
             'target_units' => 'array',
             'is_distributed' => 'boolean',
             'spend_date' => 'date',
+            'revisions' => 'array',
         ];
     }
 }

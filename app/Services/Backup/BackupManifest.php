@@ -62,6 +62,10 @@ final class BackupManifest
         'periodic_services',
         'expenses',
         'incomes',
+        // اجاره‌بهای هر واحد، صدورِ خودکار و دفترِ خودِ واحدها (۱۶/۹)
+        'unit_rents',
+        'rent_schedules',
+        'unit_ledger_entries',
         // قبضِ صادرشده‌ی مدیر (۱۶/۸) — پیش از سهم‌هایش
         'bill_batches',
         'bill_files',

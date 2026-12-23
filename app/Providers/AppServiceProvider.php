@@ -335,6 +335,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(60)->by($request->user()?->id ?: $request->ip()),
         ]);
 
+        // ثبت و ویرایشِ هزینه و درآمد (۱۶/۹)؛ دست‌نویس است، پس سی در دقیقه برای آدم زیاد است و برای اسکریپت کم
+        RateLimiter::for('ledger', fn (Request $request) => [
+            Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()),
+        ]);
+
         // چت پشتیبانی: عمومی است، پس سقفش هم باید سخاوتمند باشد (یک گفت‌وگوی
         // واقعی چند پیام دارد) و هم جلوی اسکریپت را بگیرد.
         RateLimiter::for('support-chat', fn (Request $request) => [

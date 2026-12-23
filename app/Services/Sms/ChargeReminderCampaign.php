@@ -9,7 +9,6 @@ use App\Enums\SmsTemplate;
 use App\Exceptions\DomainException;
 use App\Models\Bill;
 use App\Models\Complex;
-use App\Models\Expense;
 use App\Models\SmsCampaign;
 use App\Models\Unit;
 use App\Models\User;
@@ -37,11 +36,9 @@ use Illuminate\Validation\ValidationException;
  *   ۲. **به ساکنین، برای بدهی.** فقط واحدهایی که واقعاً بدهی دارند. ساکنِ
  *      تسویه‌کرده پیامک نمی‌گیرد — وگرنه همان کسی که سرِ وقت پرداخت کرده،
  *      مزاحمت می‌بیند.
- *   ۳. **پس از ثبتِ هزینه‌ها.** «تمامِ هزینه‌ها» را نمی‌شود مستقیم سنجید
- *      (سامانه نمی‌داند مدیر چند فاکتور در جیبش دارد)، ولی نتیجه‌اش
- *      سنجیدنی است: قبضِ دوره باید **صادر شده** باشد و هزینه‌ای برای آن
- *      دوره ثبت شده باشد. پیش از این دو، مبلغی وجود ندارد که ساکن بپردازد
- *      و پیامک فقط هزینه و بی‌اعتمادی می‌سازد.
+ *   ۳. **پس از صدورِ قبض‌ها.** «تمامِ هزینه‌ها» را نمی‌شود مستقیم سنجید (سامانه نمی‌داند مدیر چند فاکتور در جیبش
+ *      دارد)، ولی نتیجه‌اش سنجیدنی است: قبضِ دوره باید **صادر شده** باشد؛ پیش از آن مبلغی وجود ندارد که ساکن بپردازد.
+ *      ردیفِ «هزینه» شرط نیست: از ۱۶/۱ در مسکونی اصلاً ثبت نمی‌شود و این شرط پیامک را برای همیشه می‌بست (۱۶/۹).
  */
 class ChargeReminderCampaign
 {
@@ -374,14 +371,6 @@ class ChargeReminderCampaign
     {
         if ($reason = $this->quotaBlocker($complex, $period)) {
             return $reason;
-        }
-
-        $hasExpenses = Expense::where('complex_id', $complex->id)
-            ->where('period', $period)
-            ->exists();
-
-        if (! $hasExpenses) {
-            return 'ابتدا هزینه‌های '.Jalali::periodLabel($period).' را در سامانه ثبت کنید.';
         }
 
         $hasBills = Bill::where('complex_id', $complex->id)

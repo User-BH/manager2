@@ -51,10 +51,10 @@ final class DashboardMenu
         'rules' => ['label' => 'آیین‌نامه و مقررات', 'path' => null, 'feature' => Feature::Rules],
         'residents' => ['label' => 'ساکنین', 'path' => '/residents', 'feature' => Feature::Residents],
         'phone-book' => ['label' => 'دفترچه تلفن', 'path' => '/phone-book', 'feature' => Feature::PhoneBook],
-        'rent' => ['label' => 'اجاره‌بها', 'path' => null, 'feature' => Feature::Rent],
+        'rent' => ['label' => 'اجاره‌بها', 'path' => '/rent', 'feature' => Feature::Rent],
         'bills' => ['label' => 'قبوض و شارژ', 'path' => '/bills', 'feature' => Feature::Bills],
         'payments' => ['label' => 'بررسی پرداخت‌ها', 'path' => '/payments', 'feature' => Feature::PaymentReview],
-        'expenses' => ['label' => 'هزینه‌ها', 'path' => '/finance', 'feature' => Feature::Expenses],
+        'expenses' => ['label' => 'هزینه‌ها', 'path' => '/expenses', 'feature' => Feature::Expenses],
         'incomes' => ['label' => 'درآمدها', 'path' => '/incomes', 'feature' => Feature::Incomes],
         'reports' => ['label' => 'گزارشات', 'path' => '/reports', 'feature' => Feature::Reports],
         'managers' => ['label' => 'مدیران مجتمع', 'path' => '/managers', 'feature' => Feature::Managers],
@@ -76,9 +76,9 @@ final class DashboardMenu
         // ── واحد ──────────────────────────────────────────────────────────────────────────
         'unit-information' => ['label' => 'اطلاعات واحد', 'path' => '/my-unit'],
         'my-bills' => ['label' => 'صورت‌حساب‌های من', 'path' => '/my-bills', 'feature' => Feature::Bills],
-        // هزینه و درآمدِ خودِ واحدِ تجاری، جدا از مالِ مدیر (سندِ «تجاری - واحد»)؛ صفحه در فاز ۹
-        'unit-expenses' => ['label' => 'هزینه‌ها', 'path' => null, 'feature' => Feature::Expenses],
-        'unit-incomes' => ['label' => 'درآمدها', 'path' => null, 'feature' => Feature::Incomes],
+        // هزینه و درآمدِ خودِ واحدِ تجاری، جدا از مالِ مدیر (سندِ «تجاری - واحد»)
+        'unit-expenses' => ['label' => 'هزینه‌ها', 'path' => '/my-expenses', 'feature' => Feature::Expenses],
+        'unit-incomes' => ['label' => 'درآمدها', 'path' => '/my-incomes', 'feature' => Feature::Incomes],
         'unit-reports' => ['label' => 'گزارشات', 'path' => '/my-reports', 'feature' => Feature::Reports],
         'community-managers' => ['label' => 'مدیران مجتمع', 'path' => '/community-managers', 'feature' => Feature::Managers],
         // ع-۱۱: پیامکِ داشبوردِ واحد «قبلاً گفته شده» ولی در اسنادِ پیشین جزئیاتی نیست — OPEN

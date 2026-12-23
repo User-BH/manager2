@@ -2,7 +2,7 @@
 
 namespace App\Services\Assistant\Tools;
 
-use App\Enums\ExpenseCategory;
+use App\Enums\ExpenseType;
 use App\Models\Expense;
 use App\Services\Assistant\AssistantContext;
 use App\Services\Assistant\Question;
@@ -22,13 +22,13 @@ final class ExpensesTool extends Tool
             id: 'finance.expenses',
             title: 'هزینه‌ها',
             dashboards: ['manager'],
-            source: 'expenses — FinanceController::index / ReportService::monthlyExpense',
-            fields: ['title' => 'string', 'amount' => 'decimal', 'period' => 'jalali YYYY-MM', 'spend_date' => 'date', 'category' => 'enum'],
+            source: 'expenses — Ledger::page / ReportService::monthlyExpense',
+            fields: ['title' => 'string', 'amount' => 'decimal', 'period' => 'jalali YYYY-MM', 'spend_date' => 'date', 'expense_type' => 'enum'],
             relations: ['complex'],
             filters: ['period'],
             operations: ['read', 'aggregate'],
             derivation: 'جمع = Σ مبلغِ هزینه‌های دوره (همان عددِ داشبورد)',
-            access: 'فقط مدیرِ همین مجتمع (صفحه‌ی «مالی» مالِ مدیر است)',
+            access: 'فقط مدیرِ همین مجتمع (دفترِ «هزینه‌ها» مالِ مدیر است)',
             privacy: 'سازنده‌ی ردیف و پیوست برنمی‌گردد',
             time: 'ماه/سال: دوره‌ی مالیِ ثبت‌شده؛ روز/هفته: تاریخِ هزینه؛ بی بازه = ماهِ جاری',
             limit: 10,
@@ -58,7 +58,7 @@ final class ExpensesTool extends Tool
                 $e->title,
                 $e->spend_date ? Jalali::date($e->spend_date) : Jalali::periodLabel((string) $e->period),
                 $this->money($context, $e->amount),
-                $e->getAttribute('category') === ExpenseCategory::Owner ? 'مالکانه' : 'مستاجرانه',
+                ExpenseType::tryFrom((string) $e->expense_type)?->label() ?? 'سایر',
             ])->all();
 
         return ToolResult::found(

@@ -108,6 +108,11 @@ class E2eSeeder extends Seeder
 
     public const BILLING_TENANTS = ['09120000174', '09120000175', '09120000176'];
 
+    /** مالیِ تجاری (۱۶/۹): اجاره‌بها، هزینه، درآمد و گزارش — برای هر موتور یک مجتمعِ تجاری با مدیر و مستأجر */
+    public const FINANCE_MANAGERS = ['09120000181', '09120000182', '09120000183'];
+
+    public const FINANCE_TENANTS = ['09120000184', '09120000185', '09120000186'];
+
     /**
      * QR ِ ورودِ عمومی (مرحلهٔ ۱۰ · فاز ۵) — برای هر موتور یک مجتمعِ جدا با مدیرِ خودش، و یک حسابِ اولیه که
      * با QR درخواست می‌دهد. مجتمعِ جدا چون «QR ِ تازه» ِ یک موتور QR ِ موتورِ دیگر را باطل می‌کرد.
@@ -310,21 +315,23 @@ class E2eSeeder extends Seeder
     /** مجتمع‌های سفرِ «قبوض و پرداخت» (۱۶/۸): دو واحد، یکی با مستأجر، درگاهِ آزمایشی */
     private function billingComplexes(): void
     {
-        foreach (self::BILLING_MANAGERS as $i => $phone) {
-            $complex = Complex::firstOrCreate(['slug' => 'e2e-billing-'.($i + 1)], [
-                'name' => 'مجتمع قبوض سرتاسری '.($i + 1), 'type' => ComplexType::Residential,
-                'address' => 'نشانیِ آزمونِ سرتاسری', 'payment_gateway' => 'fake',
-            ]);
-            foreach ([['1', 100], ['2', 50]] as [$number, $area]) {
-                Unit::withoutGlobalScopes()->firstOrCreate(['complex_id' => $complex->id, 'unit_number' => $number],
-                    ['floor' => 1, 'area' => $area, 'residents_count' => 2, 'coefficient' => 1, 'occupancy_status' => OccupancyStatus::Rented, 'uses_elevator' => true]);
-            }
-            $this->ready($complex, PlanTier::Advanced);
+        foreach ([[ComplexType::Residential, 'billing', 'قبوض', self::BILLING_MANAGERS, self::BILLING_TENANTS], [ComplexType::Commercial, 'finance', 'مالی', self::FINANCE_MANAGERS, self::FINANCE_TENANTS]] as [$type, $slug, $name, $managers, $tenants]) {
+            foreach ($managers as $i => $phone) {
+                $complex = Complex::firstOrCreate(['slug' => "e2e-{$slug}-".($i + 1)], [
+                    'name' => "مجتمع {$name} سرتاسری ".($i + 1), 'type' => $type,
+                    'address' => 'نشانیِ آزمونِ سرتاسری', 'payment_gateway' => 'fake',
+                ]);
+                foreach ([['1', 100], ['2', 50]] as [$number, $area]) {
+                    Unit::withoutGlobalScopes()->firstOrCreate(['complex_id' => $complex->id, 'unit_number' => $number],
+                        ['floor' => 1, 'area' => $area, 'residents_count' => 2, 'coefficient' => 1, 'occupancy_status' => OccupancyStatus::Rented, 'uses_elevator' => true]);
+                }
+                $this->ready($complex, PlanTier::Advanced);
 
-            $this->freshMember($complex, $phone, 'نادر', UserRole::ComplexAdmin);
-            $tenant = $this->freshMember($complex, self::BILLING_TENANTS[$i], 'پروانه', UserRole::Tenant);
-            $unit = Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->where('unit_number', '1')->firstOrFail();
-            app(TenureService::class)->open($unit, $tenant, ResidentRelation::Tenant, 100, now()->subYear());
+                $this->freshMember($complex, $phone, 'نادر', UserRole::ComplexAdmin);
+                $tenant = $this->freshMember($complex, $tenants[$i], 'پروانه', UserRole::Tenant);
+                $unit = Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->where('unit_number', '1')->firstOrFail();
+                app(TenureService::class)->open($unit, $tenant, ResidentRelation::Tenant, 100, now()->subYear());
+            }
         }
     }
 

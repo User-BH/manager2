@@ -9,6 +9,7 @@ use App\Enums\MessageAudience;
 use App\Enums\OccupancyStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\PlanTier;
 use App\Enums\ServiceRequestCategory;
 use App\Enums\ServiceRequestPriority;
 use App\Enums\ServiceRequestStatus;
@@ -32,6 +33,7 @@ use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\IssuesBills;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -154,7 +156,7 @@ class ResponseShapeTest extends TestCase
          * ─── و ردیف‌هایی که محافظِ پوچی‌سنج لو داد ─────────────────────────
          *
          * 🔴 این‌ها به مسیرهای **قدیمیِ** سیاهه مربوط‌اند، نه مسیرهای تازه.
-         * یعنی `residents.data`، `finance.expenses` و `payments.recent` از
+         * یعنی `residents.data`، `ledger.items` و `payments.recent` از
          * فاز ۶ تا امروز **خالی ثبت می‌شدند** و شکلِ ردیفشان هیچ‌وقت
          * محافظت نشده بود.
          *
@@ -203,7 +205,7 @@ class ResponseShapeTest extends TestCase
 
         Subscription::withoutGlobalScopes()->create([
             'complex_id' => $complex->id, 'user_id' => $this->admin->id,
-            'plan' => SubscriptionPlan::Pro, 'status' => 'active', 'method' => 'receipt',
+            'plan' => SubscriptionPlan::Pro, 'plan_id' => TestPlans::plan(PlanTier::Professional)->id, 'status' => 'active', 'method' => 'receipt',
             'amount' => SubscriptionPlan::Pro->price(), 'months' => 1,
             'starts_at' => now(), 'ends_at' => now()->addMonth(),
         ]);
@@ -274,7 +276,9 @@ class ResponseShapeTest extends TestCase
             // 🔴 قبض‌های خودِ ساکن — از BillResource می‌آید و مستقیم رندر می‌شود
             '/api/v1/my-bills',
             '/api/v1/payments',
-            '/api/v1/finance',
+            '/api/v1/ledger/expenses',
+            '/api/v1/ledger/incomes/report',
+            '/api/v1/rents',
             '/api/v1/notifications',
             '/api/v1/residents',
 
@@ -409,7 +413,8 @@ class ResponseShapeTest extends TestCase
     /** داشبورد در مجتمعِ تجاری خوانده می‌شود: روندِ درآمد و هزینه فقط آن‌جا عرضه می‌شود (۱۶/۵، ماتریسِ «اولیه») */
     private function fetch(string $endpoint): TestResponse
     {
-        $type = $endpoint === '/api/v1/dashboard' ? 'commercial' : 'residential';
+        $commercial = ['/api/v1/dashboard', '/api/v1/ledger/expenses', '/api/v1/ledger/incomes/report', '/api/v1/rents'];
+        $type = in_array($endpoint, $commercial, true) ? 'commercial' : 'residential';
         Complex::withoutGlobalScopes()->whereKey($this->admin->complex_id)->update(['type' => $type]);
 
         return $this->actingAs($this->admin->fresh())->getJson($endpoint);

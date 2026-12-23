@@ -22,7 +22,6 @@ resources/
       residents/
       managers/
       billing/                manage/ my-bills/ reports/
-      finance/
       messaging/              messenger/ announcements/
       account/
       profile/
@@ -86,7 +85,7 @@ resources/
 | `pages/auth`                                       | `features/auth`                                                |
 | `pages/home` \| `demo` \| `support`                | `features/landing/{home,demo,support}`                         |
 | `pages/bills` \| `my-bills` \| `pay` \| `payments` | `features/billing/{manage,my-bills,reports}`                   |
-| `pages/finance`                                    | `features/finance`                                             |
+| `pages/finance`                                    | `features/billing/ledger`                                      |
 | `pages/messenger` \| `announcements`               | `features/messaging/*`                                         |
 | `pages/calculator` \| `search`                     | `features/tools/*`                                             |
 | بقیه‌ی `pages/x`                                   | `features/x`                                                   |

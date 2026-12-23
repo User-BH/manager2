@@ -7,10 +7,12 @@ use App\Enums\Feature;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Models\Bill;
+use App\Models\BillBatch;
 use App\Models\Complex;
 use App\Models\ComplexInvitation;
 use App\Models\Payment;
 use App\Models\Unit;
+use App\Models\UnitRent;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
@@ -64,10 +66,11 @@ class ManagerOverview extends OverviewBuilder
             $this->section('plan', 'پلن و اشتراک', $primary, fn () => $this->plan($complex)),
             $this->section('managers', 'مدیران مجتمع', true, fn () => $this->managers($complex)),
             $this->section('bills', 'قبوض و شارژهای باز', $primary, fn () => $this->bills($complex, $report)),
-            $this->section('expenses', 'هزینه‌ها', $finance, fn () => $this->card('expenses', 'هزینه‌ها', '/finance', [
+            $this->section('rent', 'اجاره‌بها', $finance, fn () => $this->rent($complex, $period), Feature::Rent, $complex, $primary),
+            $this->section('expenses', 'هزینه‌ها', $finance, fn () => $this->card('expenses', 'هزینه‌ها', '/expenses', [
                 ['label' => Jalali::periodLabel($period), 'value' => $this->money($complex, $report->monthlyExpense($period))],
             ]), Feature::Expenses, $complex, $primary),
-            $this->section('incomes', 'درآمدها', $finance, fn () => $this->card('incomes', 'درآمدها', '/finance', [
+            $this->section('incomes', 'درآمدها', $finance, fn () => $this->card('incomes', 'درآمدها', '/incomes', [
                 ['label' => Jalali::periodLabel($period), 'value' => $this->money($complex, $report->monthlyIncome($period))],
             ]), Feature::Incomes, $complex, $primary),
             $this->section('payments', 'بررسی پرداخت‌ها', $primary, fn () => $this->payments($complex)),
@@ -154,6 +157,22 @@ class ManagerOverview extends OverviewBuilder
             ['label' => 'مبلغِ کل', 'value' => $this->money($complex, $report->totalDebt()), 'tone' => 'danger'],
             ['label' => 'واحدِ بدهکار', 'value' => $this->count(Unit::query()->where('complex_id', $complex->id)->where('balance', '>', 0)->count())],
             ['label' => 'سررسیدگذشته', 'value' => $this->count($overdue)],
+        ]);
+    }
+
+    /** اجاره‌ی همین ماه: صادرشده، دریافت‌شده و واحدِ بی مبلغ @return array<string, mixed> */
+    private function rent(Complex $complex, string $period): array
+    {
+        $row = Bill::query()->where('bills.complex_id', $complex->id)->where('bills.period', $period)->where('bills.status', '!=', BillStatus::Void->value)
+            ->whereHas('batch', fn ($q) => $q->where('kind', BillBatch::RENT))->toBase()
+            ->selectRaw('COALESCE(SUM(total_amount), 0) as billed, COALESCE(SUM(paid_amount), 0) as paid')->first();
+        $units = Unit::query()->where('complex_id', $complex->id)->where('is_active', true)->count();
+        $priced = UnitRent::query()->where('complex_id', $complex->id)->where('amount_rial', '>', 0)->count();
+
+        return $this->card('rent', 'اجاره‌بها', '/rent', [
+            ['label' => 'صادرشده‌ی '.Jalali::periodLabel($period), 'value' => $this->money($complex, (float) ($row->billed ?? 0))],
+            ['label' => 'دریافت‌شده', 'value' => $this->money($complex, (float) ($row->paid ?? 0))],
+            ['label' => 'واحدِ بی مبلغِ اجاره', 'value' => $this->count(max(0, $units - $priced))],
         ]);
     }
 

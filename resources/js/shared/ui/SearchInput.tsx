@@ -6,6 +6,8 @@ interface SearchInputProps {
   onSearch: (query: string) => void
   placeholder?: string
   delay?: number
+  /** جستجویی که با نشانی آمده */
+  initial?: string
 }
 
 /**
@@ -13,8 +15,13 @@ interface SearchInputProps {
  * debounce از lodash گرفته شده و با useMemo پایدار نگه داشته می‌شود تا هر
  * رندر یک نسخه‌ی تازه (و بی‌اثر) نسازد.
  */
-export function SearchInput({ onSearch, placeholder = 'جستجو…', delay = 400 }: SearchInputProps) {
-  const [value, setValue] = useState('')
+export function SearchInput({
+  onSearch,
+  placeholder = 'جستجو…',
+  delay = 400,
+  initial = '',
+}: SearchInputProps) {
+  const [value, setValue] = useState(initial)
 
   const debounced = useMemo(() => debounce(onSearch, delay), [onSearch, delay])
 

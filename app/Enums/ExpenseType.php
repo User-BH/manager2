@@ -18,6 +18,8 @@ enum ExpenseType: string
     case Security = 'security';
     case GreenSpace = 'green_space';
     case Insurance = 'insurance';
+    case Tax = 'tax';
+    case Marketing = 'marketing';
     case Other = 'other';
 
     public function label(): string
@@ -33,13 +35,9 @@ enum ExpenseType: string
             self::Security => 'نگهبانی',
             self::GreenSpace => 'فضای سبز',
             self::Insurance => 'بیمه',
+            self::Tax => 'مالیات',
+            self::Marketing => 'تبلیغات',
             self::Other => 'سایر',
         };
-    }
-
-    /** @return list<array{value: string, label: string}> */
-    public static function options(): array
-    {
-        return array_map(fn (self $t) => ['value' => $t->value, 'label' => $t->label()], self::cases());
     }
 }

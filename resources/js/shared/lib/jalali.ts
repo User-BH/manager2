@@ -170,13 +170,17 @@ export function jalaliWeekday(jy: number, jm: number, jd: number): number {
 
 /** امروز به وقتِ تهران — تقویمِ کاربر هر جای دنیا که باشد همان روزِ مجتمع را نشان می‌دهد */
 export function todayInTehran(now: Date = new Date()): JalaliDate {
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  return fromIso(isoTodayInTehran(now))
+}
+
+/** همان امروز به شکلِ میلادیِ «YYYY-MM-DD» ِ سرور — مقدارِ آغازینِ فیلدهای تاریخ */
+export function isoTodayInTehran(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Tehran',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(now)
-  return fromIso(parts)
 }
 
 /** «YYYY-MM-DD HH:MM» ِ اکنون به وقتِ تهران — هم‌قالبِ لحظه‌ی یادآور تا مقایسه‌ی رشته‌ای درست باشد */

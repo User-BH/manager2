@@ -523,7 +523,7 @@ class BolaSweepTest extends TestCase
         return [
             'targets' => $stage14['targets'] + [
                 'announcement' => $announcement->id, 'backup' => $backup->id,
-                'expense' => $expense->id, 'income' => $income->id,
+                'expense' => $expense->id, 'income' => $income->id, 'kind' => 'expenses', 'entry' => $expense->id,
                 'invitation' => $invitation->id, 'join' => $join->id, 'manager' => $manager->id,
                 'conversation' => $thread->id, 'message' => $message->id, 'poll' => $poll->id,
                 'report' => $report->id, 'id' => $notificationId, 'bill' => $bill->id, 'payment' => $payment->id,

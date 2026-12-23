@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Enums\ManagerPermission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PlanShiftsRequest;
+use App\Http\Requests\RemoveReasonRequest;
 use App\Http\Requests\SaveGuardRequest;
 use App\Http\Requests\UpdateShiftRequest;
-use App\Http\Requests\VoidFinanceRequest;
 use App\Models\ComplexGuard;
 use App\Models\GuardShift;
 use App\Services\Operations\OperationsDesk;
@@ -107,7 +107,7 @@ class GuardController extends Controller
         return response()->json(['message' => 'شیفت تغییر کرد.']);
     }
 
-    public function cancelShift(VoidFinanceRequest $request, GuardShift $shift): JsonResponse
+    public function cancelShift(RemoveReasonRequest $request, GuardShift $shift): JsonResponse
     {
         $this->desk->cancelShift($this->requireComplex(), $shift, $request->user(), (string) $request->validated('reason'));
 

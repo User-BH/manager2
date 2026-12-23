@@ -15,8 +15,10 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\Documents\DocumentDesk;
+use App\Services\Finance\LedgerBook;
 use App\Services\Operations\OperationsDesk;
 use App\Support\Jalali;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * آنچه در بسته‌ی خروجیِ واحد می‌آید (۱۴/۱۱؛ سندِ واحد ۱۱۵).
@@ -48,6 +50,8 @@ class UnitExportContents
             'units' => $this->units($user, $complex),
             'bills' => $this->bills($user, $complex),
             'payments' => $this->payments($user, $complex),
+            'expenses' => $this->ledger($user, $complex, LedgerBook::EXPENSES),
+            'incomes' => $this->ledger($user, $complex, LedgerBook::INCOMES),
             'wallet_history' => $this->wallet($user, $complex),
             'announcements' => $this->announcements($user, $complex),
             'support_tickets' => $this->tickets($user, $complex),
@@ -96,6 +100,18 @@ class UnitExportContents
                 'tracking_code' => $p->tracking_code,
                 'date' => Jalali::date($p->paid_at ?? $p->created_at),
             ])->values()->all();
+    }
+
+    /** هزینه و درآمدِ خودِ واحدِ تجاری (۱۶/۹)؛ در مسکونی خالی است @return list<array<string, mixed>> */
+    private function ledger(User $user, Complex $complex, string $kind): array
+    {
+        $book = LedgerBook::ofMember($complex, $kind, $user);
+
+        return array_values($book->query()->orderByDesc('entry_date')->limit(self::LIMIT)->get()->map(function (Model $row) use ($book): array {
+            $shown = $book->present($row);
+
+            return ['date' => $shown['date'], 'title' => $shown['title'], 'type' => $shown['typeLabel'], 'amount' => $shown['amount'], 'description' => $shown['description']];
+        })->all());
     }
 
     /** تاریخچه‌ی کیفِ پیشین؛ خودِ کیف برای همه برداشته شده و این فقط سابقه است @return list<array<string, mixed>> */

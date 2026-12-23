@@ -89,7 +89,7 @@ class TenantIsolationTest extends TestCase
      */
     private function buildComplex(string $slug, string $phonePrefix): array
     {
-        $complex = Complex::create(['type' => 'residential',
+        $complex = Complex::create(['type' => 'commercial',
             'name' => 'مجتمع '.$slug, 'slug' => $slug.'-'.uniqid(), 'currency' => 'toman',
             'charge_due_day' => 10, 'payment_gateway' => 'fake', 'messenger_enabled' => true,
         ]);
@@ -266,9 +266,14 @@ class TenantIsolationTest extends TestCase
             // «اطلاعاتِ واحد» (مرحلهٔ ۱۰ · فاز ۷)
             'خواندن اطلاعات واحد' => ['GET', 'units/%d/information', 'unit', []],
             'نوشتن اطلاعات واحد' => ['PUT', 'units/%d/information', 'unit', ['unit_type' => 'residential']],
-            // ۱۴/۳: حذف جایش را به ابطال داد
-            'ابطالِ هزینه' => ['POST', 'finance/expenses/%d/void', 'expense', ['reason' => 'حمله']],
-            'ابطالِ درآمد' => ['POST', 'finance/incomes/%d/void', 'income', ['reason' => 'حمله']],
+            // هزینه و درآمد (۱۶/۹)
+            'ویرایشِ هزینه' => ['PUT', 'ledger/expenses/%d', 'expense', ['title' => 'حمله', 'amount' => 1, 'type' => 'tax', 'date' => now()->toDateString()]],
+            'حذفِ هزینه' => ['DELETE', 'ledger/expenses/%d', 'expense', ['reason' => 'حمله']],
+            'ویرایشِ درآمد' => ['PUT', 'ledger/incomes/%d', 'income', ['title' => 'حمله', 'amount' => 1, 'type' => 'other', 'date' => now()->toDateString()]],
+            'حذفِ درآمد' => ['DELETE', 'ledger/incomes/%d', 'income', ['reason' => 'حمله']],
+            // اجاره‌بها (۱۶/۹)
+            'تعیینِ اجاره‌ی واحدِ مجتمعِ دیگر' => ['PUT', 'rents/units/%d', 'unit', ['amount_rial' => 100000]],
+            'اصلاحِ اجاره‌ی مجتمعِ دیگر' => ['PUT', 'rents/batches/%d', 'batch', ['payer' => 'tenant', 'due_date' => '2099-01-01', 'amounts' => [1 => 5000]]],
             'حذف اطلاعیه' => ['DELETE', 'announcements/%d', 'announcement', []],
             // ۱۴/۸: پیوست و حذفِ نمایشیِ اطلاعیه‌ی مجتمعِ دیگر
             'پیوستِ اطلاعیه‌ی مجتمعِ دیگر' => ['GET', 'announcements/%d/attachment', 'announcement', []],

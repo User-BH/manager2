@@ -56,7 +56,7 @@ final class BillIssuer
     public function preview(Complex $complex, array $data): array
     {
         $units = $this->units($complex, $data);
-        $shares = $this->split->shares((int) $data['total_amount'], SplitMethod::from($data['split_method']), $units, $this->config($data));
+        $shares = $this->shares($data, SplitMethod::from($data['split_method']), $units);
         $payers = $this->payersOf(array_keys($shares), (string) $data['payer']);
         $names = User::withoutGlobalScopes()->whereIn('id', array_filter(array_map(fn (array $p) => $p[0] ?? $p[1], $payers)))->pluck('name', 'id');
 
@@ -85,10 +85,14 @@ final class BillIssuer
     public function issue(Complex $complex, array $data, ?User $by, array $files = [], string $kind = BillBatch::BILL): BillBatch
     {
         $batch = DB::transaction(function () use ($complex, $data, $by, $files, $kind): BillBatch {
-            $this->assertNotRepeated($complex, $data, $by);
+            // اجاره سدِ خودش را دارد (هر واحد در ماه یک بار)؛ چند ماهِ عقب‌افتاده پشتِ سرِ هم صادر می‌شود
+            $this->assertNotRepeated($complex, $data, $kind === BillBatch::RENT ? null : $by);
             $units = $this->units($complex, $data);
+            if ($kind === BillBatch::RENT) {
+                $this->assertRentNotIssued($complex, $units, $data['period']);
+            }
             $method = SplitMethod::from($data['split_method']);
-            $shares = $this->split->shares((int) $data['total_amount'], $method, $units, $this->config($data));
+            $shares = $this->shares($data, $method, $units);
 
             $batch = new BillBatch;
             $batch->forceFill([
@@ -137,7 +141,7 @@ final class BillIssuer
             $row->save();
 
             $shares = $resplit
-                ? $this->split->shares((int) $data['total_amount'], $row->split_method, $units, $this->config($data))
+                ? $this->shares($data, $row->split_method, $units)
                 : $bills->map(fn (Bill $b) => ['amount' => (int) $this->principal($b), 'basis' => (string) ($b->breakdown[0]['label'] ?? '')])->all();
 
             $this->assertPaymentsAcknowledged($bills, $shares, (bool) ($data['acknowledge_payments'] ?? false));
@@ -245,11 +249,11 @@ final class BillIssuer
      */
     private function assertNotRepeated(Complex $complex, array $data, ?User $by): void
     {
+        Complex::query()->whereKey($complex->id)->lockForUpdate()->first();
         if ($by === null) {
             return;
         }
 
-        Complex::query()->whereKey($complex->id)->lockForUpdate()->first();
         $repeated = BillBatch::withoutGlobalScopes()->where('complex_id', $complex->id)->where('created_by', $by->id)
             ->where('type', $data['type'])->where('title', $data['title'] ?? null)->where('total_amount', (int) $data['total_amount'])
             ->where('due_date', CarbonImmutable::parse($data['due_date'])->startOfDay())->whereNull('voided_at')
@@ -258,6 +262,37 @@ final class BillIssuer
         if ($repeated) {
             throw DomainException::conflict('همین قبض چند لحظه پیش صادر شد.', 'bill.repeated');
         }
+    }
+
+    /**
+     * هر واحد در هر ماه یک اجاره (۱۶/۹) — زیرِ همان قفلِ مجتمع، تا صدورِ دستی و خودکارِ هم‌زمان دو اجاره نسازند.
+     *
+     * @param  Collection<int, Unit>  $units
+     */
+    private function assertRentNotIssued(Complex $complex, Collection $units, string $period): void
+    {
+        $issued = Bill::withoutGlobalScopes()->where('complex_id', $complex->id)->where('period', $period)->whereIn('unit_id', $units->pluck('id'))
+            ->where('status', '!=', BillStatus::Void->value)
+            ->whereIn('batch_id', BillBatch::withoutGlobalScopes()->select('id')->where('complex_id', $complex->id)->where('kind', BillBatch::RENT))->exists();
+
+        if ($issued) {
+            throw DomainException::conflict('اجاره‌ی '.Jalali::periodLabel($period).' ِ بعضی از این واحدها همین حالا صادر شد؛ فهرست را تازه کنید.', 'rent.already_issued');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  Collection<int, Unit>  $units
+     * @return array<int, array{amount: int, basis: string}>
+     */
+    private function shares(array $data, SplitMethod $method, Collection $units): array
+    {
+        $shares = $this->split->shares((int) $data['total_amount'], $method, $units, $this->config($data));
+
+        // مبنای اجاره جدولِ «تعیین اجاره‌بها» است، نه تقسیم
+        return $data['type'] === BillType::Rent->value
+            ? array_map(fn (array $share) => ['amount' => $share['amount'], 'basis' => BillType::Rent->label()], $shares)
+            : $shares;
     }
 
     /**

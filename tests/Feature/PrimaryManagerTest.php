@@ -21,7 +21,6 @@ use App\Services\Account\ManagerAuthority;
 use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Units\TenureService;
-use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -207,10 +206,10 @@ class PrimaryManagerTest extends TestCase
         );
         $this->grant(ManagerPermission::values());
 
-        foreach (['bill-batches', 'payments/history', 'reports/bills', 'units', 'payments', 'finance', 'finance/expenses/pending', 'sent-invitations', 'settlement-account', 'backups', 'managers/members', 'managers/unit-members'] as $path) {
+        foreach (['bill-batches', 'payments/history', 'reports/bills', 'units', 'payments', 'ledger/expenses', 'ledger/incomes', 'ledger/expenses/report', 'rents', 'rents/schedule', 'sent-invitations', 'settlement-account', 'backups', 'managers/members', 'managers/unit-members'] as $path) {
             $this->as($this->owner)->getJson('/api/v1/'.$path)->assertForbidden();
         }
-        $this->as($this->owner)->postJson('/api/v1/finance/expenses', $this->expense(300000))->assertForbidden();
+        $this->as($this->owner)->postJson('/api/v1/ledger/expenses', ['title' => 'تعمیر پمپ', 'amount' => 300000, 'type' => 'other', 'date' => now()->toDateString()])->assertForbidden();
         $this->as($this->owner)->putJson('/api/v1/settings', [])->assertForbidden();
         $this->as($this->owner)->post('/subscription/checkout', ['plan' => 'test-advanced', 'months' => 12])->assertForbidden();
         $this->promote($this->owner, $this->owner)->assertForbidden();
@@ -299,16 +298,6 @@ class PrimaryManagerTest extends TestCase
         $this->assertSame(['announcements'], app(ManagerAuthority::class)->permissionsOf($this->owner->fresh(), $this->complex->id));
     }
 
-    /* ── صفِ تأییدِ هزینه (د-۳) ───────────────────────────────────────── */
-
-    public function test_the_primarys_own_expense_is_recorded_directly(): void
-    {
-        $this->as($this->primary)->postJson('/api/v1/finance/expenses', $this->expense(70000))
-            ->assertCreated()->assertJsonPath('approvalStatus', Expense::APPROVED);
-
-        $this->assertSame(1, Expense::count());
-    }
-
     /* ── کمکی ───────────────────────────────────────────────────────────── */
 
     private function resident(string $phone, string $name, string $unit, ResidentRelation $relation): User
@@ -375,8 +364,4 @@ class PrimaryManagerTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function expense(int $amount): array
-    {
-        return ['title' => 'تعمیر پمپ', 'amount' => $amount, 'category' => 'owner', 'period' => Jalali::currentPeriod()];
-    }
 }

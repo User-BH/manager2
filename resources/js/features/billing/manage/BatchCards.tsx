@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { Pencil, Trash2 } from 'lucide-react'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
 import { ListEnd } from '@/shared/ui/Card'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
+import { useApiAction } from '@/shared/hooks/useAction'
 import { useInfiniteList } from '@/shared/hooks/useInfiniteList'
+import { promptText } from '@/shared/lib/alert'
 import { api } from '@/shared/lib/api'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
@@ -17,14 +20,18 @@ import { PaidMeter, type BatchCard, type BatchList } from '../billParts'
  */
 export function BatchCards({
   period,
+  kind = '',
   actions,
 }: {
   period: string
+  /** `bill` یا `rent`؛ خالی یعنی هر دو («بررسی پرداخت‌ها») */
+  kind?: 'bill' | 'rent' | ''
   actions?: (batch: BatchCard) => ReactNode
 }) {
   const list = useInfiniteList<BatchCard, BatchList>(
-    queryKeys.bills.batches(period),
-    (page, signal) => api<BatchList>(`/bill-batches?period=${period}&page=${page}`, { signal }),
+    queryKeys.bills.batches(period, kind),
+    (page, signal) =>
+      api<BatchList>(`/bill-batches?period=${period}&kind=${kind}&page=${page}`, { signal }),
     (batch) => batch.id,
   )
 
@@ -33,8 +40,12 @@ export function BatchCards({
   if (list.rows.length === 0)
     return (
       <EmptyState
-        message={`برای ${list.first?.periodLabel ?? 'این ماه'} قبضی صادر نشده است.`}
-        hint="قبض‌ها را از «قبوض و شارژ» صادر کنید."
+        message={`برای ${list.first?.periodLabel ?? 'این ماه'} ${kind === 'rent' ? 'اجاره‌بهایی' : 'قبضی'} صادر نشده است.`}
+        hint={
+          kind === 'rent'
+            ? 'با «صدور اجاره‌ی ماه» یا «صدور خودکار» شروع کنید.'
+            : 'قبض‌ها را از «قبوض و شارژ» صادر کنید.'
+        }
       />
     )
 
@@ -102,6 +113,68 @@ export function BatchCards({
         ))}
       </ul>
       <ListEnd sentinel={list.sentinel} loading={list.isLoadingMore} />
+    </>
+  )
+}
+
+/** ویرایش و حذفِ قبض یا اجاره‌ی صادرشده */
+export function BatchActions({
+  batch,
+  edit,
+  noun,
+}: {
+  batch: BatchCard
+  edit: string
+  noun: 'قبض' | 'اجاره‌بها'
+}) {
+  const { call, isBusy } = useApiAction()
+
+  async function remove() {
+    const reason = await promptText({
+      title: `حذفِ ${noun} «${batch.name}»`,
+      text:
+        batch.collected > 0
+          ? `این ${noun} از صورت‌حسابِ همه‌ی واحدها حذف می‌شود و مبلغ‌های پرداخت‌شده در «بازپرداخت‌های معوق» می‌آید. دلیل را بنویسید.`
+          : `این ${noun} از صورت‌حسابِ همه‌ی واحدها حذف می‌شود. دلیل را بنویسید.`,
+      placeholder: 'دلیل حذف',
+      confirmLabel: `حذف ${noun}`,
+      required: true,
+    })
+    if (reason === null) return
+
+    await call(
+      `/bill-batches/${batch.id}`,
+      { method: 'DELETE', body: { reason } },
+      {
+        success: `${noun} حذف شد.`,
+        errorFallback: `حذف ${noun} ممکن نشد.`,
+        invalidate: [queryKeys.bills.all(), queryKeys.payments.all(), queryKeys.dashboard.all()],
+      },
+    )
+  }
+
+  return (
+    <>
+      <Link
+        to={edit}
+        aria-label={`ویرایش ${batch.name}`}
+        className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small font-semibold"
+        style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+      >
+        <Pencil size={13} />
+        ویرایش
+      </Link>
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={() => void remove()}
+        aria-label={`حذف ${batch.name}`}
+        className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-small font-semibold disabled:opacity-60"
+        style={{ color: 'var(--color-danger)' }}
+      >
+        <Trash2 size={13} />
+        حذف
+      </button>
     </>
   )
 }

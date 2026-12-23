@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\BillStatus;
+use App\Enums\ComplexType;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
@@ -106,7 +107,8 @@ class SearchController extends Controller
             $user->isAdmin() ? $this->units($parsed) : null,
             $user->isAdmin() ? $this->residents($parsed) : null,
             $user->isAdmin() ? $this->bills($parsed) : null,
-            $user->isAdmin() ? $this->expenses($text) : null,
+            // هزینه‌ها فقط در تجاری صفحه دارند (۱۶/۹)
+            $user->isAdmin() && $this->currentComplex()?->type === ComplexType::Commercial ? $this->expenses($text) : null,
             $user->isAdmin() ? null : $this->myBills($user, $parsed->digits),
             $this->announcements($user, $text),
             $this->messages($user, $text),
@@ -254,12 +256,12 @@ class SearchController extends Controller
             ->limit($this->limit() + 1)
             ->get();
 
-        return $this->group('expenses', 'هزینه‌ها', 'Wallet', '/finance', $expenses->map(fn (Expense $e) => [
+        return $this->group('expenses', 'هزینه‌ها', 'Wallet', '/expenses', $expenses->map(fn (Expense $e) => [
             'id' => $e->id,
             'title' => $e->title,
             'subtitle' => Jalali::money($e->amount).' · '.Jalali::date($e->spend_date),
             'badge' => null,
-            'path' => '/finance',
+            'path' => '/expenses?q='.rawurlencode((string) $e->title),
         ])->all());
     }
 

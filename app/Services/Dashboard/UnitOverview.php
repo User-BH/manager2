@@ -3,21 +3,18 @@
 namespace App\Services\Dashboard;
 
 use App\Enums\BillStatus;
-use App\Enums\Feature;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Models\Announcement;
 use App\Models\Bill;
 use App\Models\Complex;
-use App\Models\Expense;
 use App\Models\Incident;
-use App\Models\Income;
 use App\Models\Payment;
 use App\Models\PeriodicService;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
-use App\Services\Finance\FinanceVisibility;
+use App\Services\Finance\LedgerBook;
 use App\Services\Finance\ResidentDebt;
 use App\Services\Messenger\ConversationDirectory;
 use App\Services\Operations\OperationsDesk;
@@ -30,7 +27,7 @@ use Illuminate\Support\Str;
 /**
  * کارت‌های نمای کلیِ واحد (۱۴/۱۱؛ سندِ واحد ۹–۱۰).
  *
- * هر کارت به مرزِ همان صفحه‌ی مقصد بند است؛ بخشی که مدیر برای این نقش نبسته یا پلن ندارد اصلاً در پاسخ نمی‌آید،
+ * هر کارت به مرزِ همان صفحه‌ی مقصد بند است؛ بخشی که به این نوعِ مجتمع عرضه نمی‌شود یا پلن ندارد اصلاً در پاسخ نمی‌آید،
  * نه خالی و نه صفر (سندِ واحد ۹.۶). کیفِ پول برای همه برداشته شده و کارتی ندارد.
  */
 class UnitOverview extends OverviewBuilder
@@ -40,7 +37,6 @@ class UnitOverview extends OverviewBuilder
         ServiceSchedule $schedule,
         private readonly ManagerAuthority $authority,
         private readonly Entitlements $entitlements,
-        private readonly FinanceVisibility $visibility,
         private readonly ResidentDebt $debt,
         private readonly ConversationDirectory $conversations,
     ) {
@@ -55,7 +51,8 @@ class UnitOverview extends OverviewBuilder
             $this->guarded('messenger', 'پیام‌رسان', fn () => $this->messenger($complex, $user)),
             $this->guarded('bills', 'صورت‌حساب‌ها', fn () => $this->bills($complex, $user)),
             $this->guarded('managers', 'مدیران مجتمع', fn () => $this->managers($complex)),
-            $this->finance($complex, $user),
+            $this->ledger($complex, $user, LedgerBook::EXPENSES),
+            $this->ledger($complex, $user, LedgerBook::INCOMES),
             $this->guarded('services', 'سرویس‌های دوره‌ای', fn () => $this->services($complex)),
             $this->guarded('guards', 'نگهبانی', fn () => $this->guardCard($complex, false)),
             $this->guarded('incidents', 'خسارات و حوادث', fn () => $this->incidents($complex, $user)),
@@ -181,34 +178,19 @@ class UnitOverview extends OverviewBuilder
     }
 
     /**
-     * هزینه و درآمدِ دوره، جدا جدا طبقِ سیاستِ نمایشِ مدیر (سندِ مدیر ۱۴.۴؛ سندِ واحد ۹.۶).
+     * هزینه یا درآمدِ این ماهِ خودِ واحدِ تجاری، از دفترِ شخصی‌اش (۱۶/۹) — نه مالِ مجتمع.
      *
      * @return array<string, mixed>|null
      */
-    private function finance(Complex $complex, User $user): ?array
+    private function ledger(Complex $complex, User $user, string $kind): ?array
     {
-        $expenses = $this->visibility->allows($complex, 'expenses', $user->role);
-        $incomes = $this->visibility->allows($complex, 'incomes', $user->role) && $this->entitlements->allows($complex, Feature::Incomes);
-        if (! $expenses && ! $incomes) {
+        $book = LedgerBook::ofMember($complex, $kind, $user);
+        if (! $this->entitlements->allows($complex, $book->feature())) {
             return null;
         }
 
-        return $this->guarded('finance', 'هزینه‌ها و درآمدها', function () use ($complex, $expenses, $incomes): array {
-            $period = Jalali::currentPeriod();
-            $lines = [];
-            $bars = [];
-            if ($expenses) {
-                $total = (float) Expense::query()->where('period', $period)->sum('amount');
-                $lines[] = ['label' => 'هزینه‌های دوره', 'value' => $this->money($complex, $total)];
-                $bars[] = ['label' => 'هزینه', 'value' => $total, 'tone' => 'warning'];
-            }
-            if ($incomes) {
-                $total = (float) Income::query()->where('period', $period)->sum('amount');
-                $lines[] = ['label' => 'درآمدهای دوره', 'value' => $this->money($complex, $total)];
-                $bars[] = ['label' => 'درآمد', 'value' => $total, 'tone' => 'success'];
-            }
-
-            return $this->card('finance', 'هزینه‌ها و درآمدها', '/community-finance', $lines, [], ['bars' => $bars]);
-        });
+        return $this->guarded($kind, $book->title(), fn () => $this->card($kind, $book->title(), '/my-'.$kind, [
+            ['label' => Jalali::periodLabel(Jalali::currentPeriod()), 'value' => $this->money($complex, (float) $book->query()->where('period', Jalali::currentPeriod())->sum('amount'))],
+        ]));
     }
 }

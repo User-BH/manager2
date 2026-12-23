@@ -210,6 +210,7 @@
         "isOverdue": "bool",
         "isVoid": "bool",
         "issuedAt": "string",
+        "kind": "string",
         "name": "string",
         "paidCount": "int",
         "payerLabel": "string",
@@ -411,68 +412,118 @@
       }
     ]
   },
-  "/api/v1/finance": {
-    "categories": [
-      {
-        "label": "string",
-        "value": "string"
-      }
-    ],
+  "/api/v1/ledger/expenses": {
     "currency": "string",
-    "expenseTotal": "int",
-    "expenseTypes": [
-      {
-        "label": "string",
-        "value": "string"
-      }
-    ],
-    "expenses": [
+    "items": [
       {
         "amount": "int",
-        "category": "string",
-        "categoryLabel": "string",
+        "date": "string",
+        "dateIso": "string",
         "description": "null",
         "id": "int",
-        "spendDate": "string",
+        "periodLabel": "string",
+        "removeReason": "null",
+        "revisions": "array:empty",
         "title": "string",
+        "type": "string",
         "typeLabel": "string"
       }
     ],
-    "incomeTotal": "int",
-    "incomeTypes": [
-      {
-        "label": "string",
-        "value": "string"
-      }
-    ],
-    "incomes": [
-      {
-        "amount": "int",
-        "id": "int",
-        "receivedDate": "string",
-        "source": "string",
-        "title": "string",
-        "typeLabel": "string"
-      }
-    ],
-    "period": "string",
-    "periodLabel": "string",
-    "periods": [
-      {
-        "label": "string",
-        "value": "string"
-      }
-    ],
-    "visibility": {
-      "expenses": "string",
-      "incomes": "string"
+    "meta": {
+      "currentPage": "int",
+      "lastPage": "int",
+      "total": "int"
     },
-    "visibilityLevels": [
+    "summary": {
+      "collected": "null",
+      "count": "int",
+      "months": [
+        {
+          "label": "string",
+          "period": "string",
+          "total": "int"
+        }
+      ],
+      "previous": "null",
+      "total": "int",
+      "types": [
+        {
+          "count": "int",
+          "key": "string",
+          "label": "string",
+          "total": "int"
+        }
+      ]
+    },
+    "types": [
       {
         "label": "string",
         "value": "string"
       }
     ]
+  },
+  "/api/v1/ledger/incomes/report": {
+    "average": "int",
+    "count": "int",
+    "currency": "string",
+    "months": [
+      {
+        "label": "string",
+        "period": "string",
+        "total": "int"
+      }
+    ],
+    "rangeLabel": "string",
+    "rows": [
+      {
+        "amount": "int",
+        "date": "string",
+        "dateIso": "string",
+        "description": "null",
+        "id": "int",
+        "periodLabel": "string",
+        "removeReason": "null",
+        "revisions": "array:empty",
+        "title": "string",
+        "type": "string",
+        "typeLabel": "string"
+      }
+    ],
+    "title": "string",
+    "total": "int",
+    "truncated": "bool",
+    "types": [
+      {
+        "count": "int",
+        "key": "string",
+        "label": "string",
+        "total": "int"
+      }
+    ]
+  },
+  "/api/v1/rents": {
+    "items": [
+      {
+        "amountRial": "null",
+        "endLabel": "null",
+        "ended": "bool",
+        "endsOn": "null",
+        "note": "null",
+        "owner": "string",
+        "revisions": "array:empty",
+        "specs": "string",
+        "startLabel": "null",
+        "startsOn": "null",
+        "tenant": "null",
+        "unitId": "int",
+        "unitNumber": "string"
+      }
+    ],
+    "meta": {
+      "currentPage": "int",
+      "lastPage": "int",
+      "total": "int"
+    }
   },
   "/api/v1/notifications": {
     "items": [
@@ -813,7 +864,7 @@
       "startsAt": "string",
       "status": "string",
       "statusLabel": "string",
-      "tierLabel": "null",
+      "tierLabel": "string",
       "trackingCode": "null"
     },
     "currentPlan": "string",
@@ -842,7 +893,17 @@
       }
     ],
     "newComplexPlans": {
-      "commercial": "array:empty",
+      "commercial": [
+        {
+          "features": "array:empty",
+          "label": "string",
+          "months": "int",
+          "price": "int",
+          "priceLabel": "string",
+          "savingPercent": "int",
+          "value": "string"
+        }
+      ],
       "residential": [
         {
           "features": ["string"],

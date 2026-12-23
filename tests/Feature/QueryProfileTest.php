@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
+use App\Enums\PlanTier;
 use App\Enums\UserRole;
 use App\Models\Announcement;
 use App\Models\Bill;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -173,11 +175,13 @@ class QueryProfileTest extends TestCase
 
     public function test_finance_summary_does_not_scale_queries_with_rows(): void
     {
+        $this->complex->forceFill(['type' => 'commercial'])->save();
+        TestPlans::subscribe($this->complex, PlanTier::Professional);
         $profile = $this->profile(
-            fn () => $this->actingAs($this->admin)->getJson('/api/v1/finance')->assertOk(),
+            fn () => $this->actingAs($this->admin)->getJson('/api/v1/ledger/expenses?period='.Jalali::currentPeriod())->assertOk(),
         );
 
-        $this->assertQueryBudget($profile, 7, 'GET /finance');
+        $this->assertQueryBudget($profile, 12, 'GET /ledger/expenses');
     }
 
     /* ── صفحه‌های عمومی: پرترافیک‌ترین مسیرها ──────────────────────────── */

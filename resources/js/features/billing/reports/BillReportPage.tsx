@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Banknote, CircleCheck, Clock3, Receipt } from 'lucide-react'
-import { Card, ExportBar, PageHeader, SectionCards } from '@/shared/ui/Card'
+import { CircleCheck, Clock3, KeyRound, Receipt, TrendingDown, TrendingUp } from 'lucide-react'
+import { Card, ExportBar, PageHeader, SectionCards, type SectionCard } from '@/shared/ui/Card'
 import { SelectField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
@@ -50,57 +50,101 @@ interface Report {
   truncated: boolean
 }
 
-/** گزارشاتِ مدیر: مسکونی فقط قبوض دارد؛ تجاری دفترِ هزینه و درآمد را هم. */
-export function ManagerReportsPage() {
-  const type = useAuth().user?.complex?.type ?? 'residential'
-  return type === 'commercial' ? <CommercialReports /> : <BillReport />
+type Kind = 'bill' | 'rent'
+
+/** مسکونی فقط قبوض دارد و همان را باز می‌کند؛ تجاری برای هر دفتر یک کارت (سندهای مدیر و واحد، «گزارشات») */
+function useCommercial(): boolean {
+  return (useAuth().user?.complex?.type ?? 'residential') === 'commercial'
 }
 
-function CommercialReports() {
+export function ManagerReportsPage() {
+  const commercial = useCommercial()
+  return commercial ? (
+    <ReportCards
+      cards={[
+        {
+          to: '/reports/rent',
+          icon: KeyRound,
+          title: 'اجاره‌بها',
+          text: 'اجاره‌ی هر واحد و پرداخت آن',
+        },
+        {
+          to: '/reports/bills',
+          icon: Receipt,
+          title: 'قبوض و شارژ',
+          text: 'سهم هر واحد، وضعیت و زمان پرداخت',
+        },
+        {
+          to: '/reports/expenses',
+          icon: TrendingDown,
+          title: 'هزینه‌ها',
+          text: 'به تفکیک دسته و ماه',
+        },
+        { to: '/reports/incomes', icon: TrendingUp, title: 'درآمدها', text: 'به تفکیک دسته و ماه' },
+      ]}
+    />
+  ) : (
+    <BillReport />
+  )
+}
+
+export function MyReportsPage() {
+  const commercial = useCommercial()
+  return commercial ? (
+    <ReportCards
+      cards={[
+        {
+          to: '/my-reports/bills',
+          icon: Receipt,
+          title: 'صورت‌حساب',
+          text: 'قبوض و اجاره‌بهای واحد شما',
+        },
+        {
+          to: '/my-reports/expenses',
+          icon: TrendingDown,
+          title: 'هزینه‌ها',
+          text: 'هزینه‌هایی که خودتان ثبت کرده‌اید',
+        },
+        {
+          to: '/my-reports/incomes',
+          icon: TrendingUp,
+          title: 'درآمدها',
+          text: 'درآمدهایی که خودتان ثبت کرده‌اید',
+        },
+      ]}
+    />
+  ) : (
+    <BillReport mine />
+  )
+}
+
+function ReportCards({ cards }: { cards: SectionCard[] }) {
   useDocumentTitle('گزارشات')
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="گزارشات" />
-      <SectionCards
-        cards={[
-          {
-            to: '/reports/bills',
-            icon: Receipt,
-            title: 'قبوض',
-            text: 'سهم هر واحد، وضعیت و زمان پرداخت',
-          },
-          {
-            to: '/reports/ledger',
-            icon: Banknote,
-            title: 'هزینه‌ها و درآمدها',
-            text: 'ردیف‌های هر بازه با جمع',
-          },
-        ]}
-      />
+      <SectionCards cards={cards} />
     </div>
   )
 }
 
-export function BillReportPage() {
-  return <BillReport back="/reports" />
-}
-
-/** گزارشِ صورت‌حساب‌های خودِ واحد (سندِ «واحد»، مالی ۲) */
-export function MyReportPage() {
-  return <BillReport mine />
-}
+export const BillReportPage = () => <BillReport kind="bill" back="/reports" />
+export const RentReportPage = () => <BillReport kind="rent" back="/reports" />
+/** گزارشِ صورت‌حساب‌های خودِ واحد (سندِ «واحد»، مالی ۲)؛ قبض و اجاره با هم */
+export const MyBillReportPage = () => <BillReport mine back="/my-reports" />
 
 /**
  * گزارشِ قبوض (۱۶/۸؛ سندِ «مدیر»، مالی ۳): جزئیاتِ هر ماه با نمودار، PDF، Excel و چاپ. هر سه همین فیلتر و همین اعدادند
  * (`BillReport` ِ سرور).
  */
-function BillReport({ mine = false, back }: { mine?: boolean; back?: string }) {
-  useDocumentTitle(mine ? 'گزارشات' : 'گزارش قبوض')
+function BillReport({ mine = false, kind, back }: { mine?: boolean; kind?: Kind; back?: string }) {
+  const title = kind === 'rent' ? 'گزارش اجاره‌بها' : mine ? 'گزارش صورت‌حساب' : 'گزارش قبوض و شارژ'
+  useDocumentTitle(title)
   const files = useEntitlement('reports')
   const [from, setFrom] = useState(currentPeriod)
   const [to, setTo] = useState(currentPeriod)
   const [state, setState] = useState('')
-  const params = `from=${from}&to=${to}${state && `&state=${state}`}`
+  const params = `from=${from}&to=${to}${state && `&state=${state}`}${kind ? `&kind=${kind}` : ''}`
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.reports.bills(mine, params),
     queryFn: ({ signal }) =>
@@ -112,7 +156,7 @@ function BillReport({ mine = false, back }: { mine?: boolean; back?: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={mine ? 'گزارشات' : 'گزارش قبوض'} text={data?.rangeLabel} back={back}>
+      <PageHeader title={title} text={data?.rangeLabel} back={back}>
         <ExportBar
           links={
             files
@@ -164,7 +208,9 @@ function BillReport({ mine = false, back }: { mine?: boolean; back?: string }) {
       {data &&
         (data.rows.length === 0 ? (
           <Card>
-            <EmptyState message={`در ${data.rangeLabel} قبضی نیست.`} />
+            <EmptyState
+              message={`در ${data.rangeLabel} ${kind === 'rent' ? 'اجاره‌بهایی' : 'قبضی'} نیست.`}
+            />
           </Card>
         ) : (
           <div className="print-area flex flex-col gap-5">
@@ -195,13 +241,17 @@ function BillReport({ mine = false, back }: { mine?: boolean; back?: string }) {
             <StatusChart rows={data.statuses} total={data.totals.count} />
             <div className="grid gap-5 lg:grid-cols-2">
               {!mine && <BarChart title="سهم هر واحد" bars={data.units} currency={data.currency} />}
-              <BarChart title="قبض‌ها" bars={data.bills} currency={data.currency} />
+              <BarChart
+                title={kind === 'rent' ? 'اجاره‌ها' : 'قبض‌ها'}
+                bars={data.bills}
+                currency={data.currency}
+              />
               {data.months.length > 1 && (
                 <BarChart title="ماه به ماه" bars={data.months} currency={data.currency} />
               )}
             </div>
             <DetailTable rows={data.rows} mine={mine} truncated={data.truncated} />
-            {!mine && <InvoiceBundles period={to} />}
+            {!mine && kind !== 'rent' && <InvoiceBundles period={to} />}
           </div>
         ))}
     </div>

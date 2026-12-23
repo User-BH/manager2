@@ -233,11 +233,14 @@ class MassAssignmentTest extends TestCase
      */
     public function test_a_manager_cannot_plant_records_in_another_complex(): void
     {
-        $this->as($this->manager, 'POST', '/api/finance/expenses', [
+        // هزینه‌ها فقط در تجاریِ حرفه‌ای‌اند (۱۶/۹)
+        $this->complex->forceFill(['type' => 'commercial'])->save();
+        TestPlans::subscribe($this->complex, PlanTier::Professional);
+        $this->as($this->manager, 'POST', '/api/ledger/expenses', [
             'title' => 'هزینه‌ی کاشته‌شده',
             'amount' => 50000,
-            'category' => 'owner',
-            'period' => '1405-04',
+            'type' => 'tax',
+            'date' => now()->toDateString(),
             'complex_id' => $this->other->id,
         ])->assertSuccessful();
 
@@ -433,6 +436,9 @@ class MassAssignmentTest extends TestCase
 
         // ۱۶/۸: مبلغِ کلِ قبضی که خودِ مدیر صادر می‌کند؛ سهمِ هر واحد را سرور می‌سازد
         'SaveBillBatchRequest.php' => ['total_amount'],
+
+        // ۱۶/۹: روشن/خاموشِ «صدور خودکار» ِ اجاره‌ی مجتمعِ خودِ مدیر، نه حساب
+        'SaveRentScheduleRequest.php' => ['is_active'],
 
         // ── فقط ادمینِ کل: انتخابِ مجتمعِ هدف ──
         'GrantPlanRequest.php' => ['complex_id'],

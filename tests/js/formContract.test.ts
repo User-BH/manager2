@@ -53,7 +53,7 @@ function forms(): { path: string; source: string }[] {
     .map((path) => ({ path, source: readFileSync(path, 'utf8') }))
     .filter(
       ({ path, source }) =>
-        source.includes('useForm') && !LOCAL_ONLY.some((name) => path.endsWith(name)),
+        /useForm[<(]/.test(source) && !LOCAL_ONLY.some((name) => path.endsWith(name)),
     )
 }
 

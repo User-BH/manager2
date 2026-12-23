@@ -36,6 +36,7 @@ class Income extends Model
         return [
             'amount' => 'decimal:2',
             'received_date' => 'date',
+            'revisions' => 'array',
             'voided_at' => 'datetime',
         ];
     }

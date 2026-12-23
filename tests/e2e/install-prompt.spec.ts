@@ -66,7 +66,12 @@ test.describe('پیشنهادِ نصب', () => {
     await expect(card(page)).toBeHidden()
   })
 
-  test('مرورگر پیشنهاد داد: دکمه‌ی «نصب» همان رویداد را صدا می‌زند', async ({ page }) => {
+  test('مرورگر پیشنهاد داد: دکمه‌ی «نصب» همان رویداد را صدا می‌زند', async ({
+    page,
+    browserName,
+  }) => {
+    // سافاری این رویداد را ندارد و کارتِ راهنمای خودش («Add to Dock»، آزمونِ پایین) گاهی زودتر می‌آید
+    test.skip(browserName === 'webkit', 'beforeinstallprompt در سافاری نیست')
     await home(page)
     await offerUntilShown(page)
 

@@ -130,7 +130,7 @@ class EntitlementTest extends TestCase
 
         // درآمد در تجاریِ پایه: پلنِ حرفه‌ای بازش می‌کند
         $this->commercial();
-        $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())
+        $this->asManager()->postJson('/api/v1/ledger/incomes', $this->income())
             ->assertStatus(402)->assertJsonPath('requiredTier', 'professional');
 
         $this->assertSame(0, Reminder::withoutGlobalScopes()->count());
@@ -142,7 +142,7 @@ class EntitlementTest extends TestCase
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
 
         // ۴۰۳ و بی پیشنهادِ ارتقا: هیچ پلنی در مسکونی درآمد و قرارداد ندارد
-        $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())
+        $this->asManager()->postJson('/api/v1/ledger/incomes', $this->income())
             ->assertForbidden()->assertJsonPath('code', 'plan.feature_unavailable')->assertJsonPath('upgradeRequired', false);
         $this->asManager()->getJson('/api/v1/contracts/options')->assertForbidden();
         $this->assertSame(0, Income::withoutGlobalScopes()->count());
@@ -168,7 +168,7 @@ class EntitlementTest extends TestCase
         $this->commercial();
         TestPlans::subscribe($this->complex, PlanTier::Professional);
 
-        $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())->assertSuccessful();
+        $this->asManager()->postJson('/api/v1/ledger/incomes', $this->income())->assertSuccessful();
         // خروجیِ فایلِ گزارش بخشی از «گزارش‌گیریِ کاملِ مالی» ِ حرفه‌ای است
         $this->asManager()->get('/reports/bills.xlsx?from='.Jalali::currentPeriod())->assertOk();
 
@@ -234,15 +234,15 @@ class EntitlementTest extends TestCase
         $this->commercial();
         $this->travelTo(CarbonImmutable::parse('2026-10-27 10:00:00', 'UTC'));
         $subscription = TestPlans::subscribe($this->complex, PlanTier::Advanced);
-        $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())->assertSuccessful();
+        $this->asManager()->postJson('/api/v1/ledger/incomes', $this->income())->assertSuccessful();
         $this->asManager()->postJson('/api/v1/reminders', $this->reminder(['target_date' => '2026-11-10']))->assertCreated();
 
         $subscription->forceFill(['ends_at' => now()->subMinute()])->save();
 
         // ۱۶/۱: امکانات بسته (قفلِ انقضا، پیش از قابلیتِ پلن)؛ درآمدِ ثبت‌شده و تاریخچه می‌ماند
         $this->assertSame(1, Income::withoutGlobalScopes()->count());
-        $this->asManager()->getJson('/api/v1/finance')->assertStatus(423)->assertJsonPath('code', 'subscription.expired');
-        $this->asManager()->postJson('/api/v1/finance/incomes', $this->income())->assertStatus(423);
+        $this->asManager()->getJson('/api/v1/ledger/incomes')->assertStatus(423)->assertJsonPath('code', 'subscription.expired');
+        $this->asManager()->postJson('/api/v1/ledger/incomes', $this->income())->assertStatus(423);
 
         // لحظه‌ی یادآور می‌رسد؛ پلن دیگر تقویم ندارد — فرستاده نمی‌شود ولی ردیف هم پاک نمی‌شود
         $this->travelTo(CarbonImmutable::parse('2026-11-09 06:00:00', 'UTC'));
@@ -368,6 +368,6 @@ class EntitlementTest extends TestCase
     /** @return array<string, mixed> */
     private function income(): array
     {
-        return ['title' => 'اجاره‌ی پشت‌بام', 'amount' => 500000, 'period' => Jalali::currentPeriod()];
+        return ['title' => 'اجاره‌ی پشت‌بام', 'amount' => 500000, 'type' => 'rent', 'date' => now()->toDateString()];
     }
 }

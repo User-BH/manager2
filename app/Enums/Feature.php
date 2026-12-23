@@ -134,7 +134,7 @@ enum Feature: string
     public function built(): bool
     {
         return ! in_array($this, [
-            self::Rules, self::Rent, self::Complaints, self::AdSpaces, self::Amenities, self::AutomaticAlerts,
+            self::Rules, self::Complaints, self::AdSpaces, self::Amenities, self::AutomaticAlerts,
         ], true);
     }
 
