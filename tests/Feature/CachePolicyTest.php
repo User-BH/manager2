@@ -145,6 +145,30 @@ class CachePolicyTest extends TestCase
         );
     }
 
+    /**
+     * 🔴 فایل‌های خصوصیِ بیرون از `/api` (۱۶/۱۳): PDF و Excel با پیوند باز می‌شوند، `no-cache` می‌گرفتند و روی دیسک می‌نشستند.
+     * همه‌ی مسیرهای پشتِ ورود سنجیده می‌شوند، نه یک نمونه؛ مسیرِ تازه خودبه‌خود زیرِ همین قاعده است.
+     */
+    public function test_private_files_outside_the_api_are_never_stored(): void
+    {
+        $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r): bool => in_array('GET', $r->methods(), true)
+            && ! str_starts_with($r->uri(), 'api/') && in_array('auth', $r->gatherMiddleware(), true));
+        $this->assertGreaterThanOrEqual(9, $routes->count());
+
+        foreach ($routes as $route) {
+            $path = '/'.str_replace(['{format}', '{kind}'], ['pdf', 'expenses'], preg_replace('/\{(bill|unit|payment|document)\}/', '999', $route->uri()));
+            $this->assertStringContainsString('no-store', (string) $this->actingAs($this->resident)->get($path)->headers->get('Cache-Control'), $path);
+        }
+
+        $unit = $this->resident->units()->firstOrFail();
+
+        $manager = User::factory()->create(['complex_id' => $this->resident->complex_id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
+        $unit = Unit::withoutGlobalScopes()->where('complex_id', $manager->complex_id)->firstOrFail();
+        $file = $this->actingAs($manager)->get("/units/{$unit->id}/statement.pdf")->assertOk();
+        $this->assertSame('application/pdf', $file->headers->get('Content-Type'));
+        $this->assertStringContainsString('no-store', (string) $file->headers->get('Cache-Control'));
+    }
+
     /** ⚠️ صفحه‌های عادی نباید قربانیِ این سیاست شوند. */
     public function test_ordinary_pages_are_left_alone(): void
     {

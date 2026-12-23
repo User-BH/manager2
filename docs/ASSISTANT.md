@@ -59,9 +59,7 @@
 | `finance.payments`    | د — پرداخت‌ها                                    | واحد (خودش)، مدیر | `payments` ِ موفق                                     |
 | `finance.expenses`    | د — هزینه‌ها                                     | مدیر              | `ReportService::monthlyExpense`                       |
 | `finance.incomes`     | د — درآمدها                                      | مدیر              | `ReportService::monthlyIncome`                        |
-| `finance.fund`        | د — صندوق                                        | مدیر              | `ReportService::fundBalance`                          |
 | `finance.debt`        | د — بدهی و قبض                                   | واحد، مدیر        | `ResidentDebt` / `ReportService::totalDebt`           |
-| `finance.wallet`      | د — کیفِ پول                                     | واحد، مدیر        | `WalletService::balance`                              |
 | `notifications`       | ز — اعلان‌ها                                     | واحد، مدیر، سکو   | `Notifications::inContext`                            |
 | `requests.membership` | ح — درخواستِ عضویت و دعوت                        | واحد، مدیر        | `complex_invitations`                                 |
 | `cases`               | ح — خسارات، حوادث و شکایات (۱۶/۱۰)               | واحد، مدیر        | `CaseDesk::visible`                                   |

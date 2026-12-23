@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test'
+import { signedIn } from './accounts'
 
 /**
  * پیشنهادِ نصب در مرورگرِ واقعی (مرحلهٔ ۸ · فاز ۲ · بندِ ۱).
@@ -80,6 +81,32 @@ test.describe('پیشنهادِ نصب', () => {
     expect(
       await page.evaluate(() => (window as unknown as { __prompted?: boolean }).__prompted),
     ).toBe(true)
+  })
+
+  /** ۱۶/۱۳: دکمه‌ی «حذف پوشه» ته‌ی صفحه تا بستنِ کارت زیرش می‌ماند و هیچ اسکرولی بیرونش نمی‌آورد (WebKit ِ CI) */
+  test('در داشبورد ته‌ی صفحه از زیرِ کارت بیرون می‌آید', async ({ browser, browserName }) => {
+    test.skip(browserName !== 'chromium', 'چیدمان است؛ یک موتور بس است')
+    const page = await signedIn(browser, '09120000151')
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('/settings/dashboard')
+    await page.waitForLoadState('networkidle')
+    await offerUntilShown(page)
+    // پایانِ پویانماییِ ورودِ کارت
+    await page.waitForTimeout(600)
+
+    const gap = await page.evaluate(() => {
+      const main = document.querySelector('main')!
+      main.scrollTo({ top: main.scrollHeight })
+      const last = Math.max(
+        ...[...main.querySelectorAll('button, a, input, p, h2')].map(
+          (e) => e.getBoundingClientRect().bottom,
+        ),
+      )
+      const prompt = document.querySelector('[data-testid="install-prompt"]')!
+      return prompt.getBoundingClientRect().top - last
+    })
+    expect(gap, 'آخرین عنصرِ صفحه زیرِ کارتِ نصب مانده است').toBeGreaterThanOrEqual(0)
+    await page.context().close()
   })
 
   test('بی‌بستن هم با بارگذاریِ دوباره برنمی‌گردد', async ({ page }) => {

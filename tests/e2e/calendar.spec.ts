@@ -86,7 +86,9 @@ test.describe('تقویم و یادآور', () => {
   test('یادآور از تقویمِ شمسی ساخته می‌شود و فقط در همان مجتمع دیده می‌شود', async ({
     page,
   }, testInfo) => {
-    const title = `یادآور سرتاسری ${testInfo.project.name}`
+    // چند صفحه و سه تعویضِ مجتمع؛ در WebKit ِ CI از ۳۰ ثانیه می‌گذشت. تلاشِ دوباره عنوانِ خودش را دارد
+    test.slow()
+    const title = `یادآور سرتاسری ${testInfo.project.name} ${testInfo.retry}`
     await signIn(page, ACCOUNTS[testInfo.project.name] ?? ACCOUNTS.chromium)
     await enterAftab(page)
     await switchTo(page, SECOND)
@@ -109,7 +111,7 @@ test.describe('تقویم و یادآور', () => {
     await page.getByRole('button', { name: 'ثبت یادآور' }).click()
 
     // نشانگرِ روز و فهرستِ همان روز
-    await expect(grid.getByRole('gridcell', { name: /^۱۰ .*، ۱ یادآور/ })).toBeVisible()
+    await expect(grid.getByRole('gridcell', { name: /^۱۰ .*، [۰-۹]+ یادآور/ })).toBeVisible()
     await expect(page.getByRole('button', { name: new RegExp(title) })).toBeVisible()
 
     await page.getByRole('link', { name: 'تاریخچه یادآورها' }).click()

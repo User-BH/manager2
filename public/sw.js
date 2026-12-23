@@ -26,7 +26,12 @@
  * پاک می‌شود؛ بدون این، کاربری که یک‌بار سایت را باز کرده تا ابد نسخه‌ی
  * قدیمِ دارایی‌ها را می‌گیرد.
  */
-const VERSION = 'v5'
+const VERSION = 'v6'
+
+/*
+ * v6 (۱۶/۱۳): PDF و Excel ِ خصوصی (قبض، رسید، پرونده، گزارش) که با پیوند باز می‌شدند در سطلِ صفحه‌ها می‌نشستند. حالا نه؛
+ * و بالا رفتنِ نسخه همان فایل‌ها را از دستگاه‌هایی که پیش‌تر گرفته‌اند پاک می‌کند.
+ */
 
 /*
  * v5 («چند نکته»، بندهای ۲ و ۷): آیکون‌های نصب و `manifest` با **همان نشانی** عوض شدند (بی صفحه‌ی سفید، نامِ
@@ -281,6 +286,8 @@ async function networkFirst(request, cacheName, max, normalize) {
 const ASSET_EXT = /\.(?:js|mjs|css)$/i
 const IMAGE_EXT = /\.(?:png|jpe?g|webp|avif|gif|svg|ico)$/i
 const FONT_EXT = /\.(?:woff2?|ttf|otf|eot)$/i
+/** خروجی‌های سرور؛ هیچ‌کدام عمومی نیستند */
+const DOCUMENT_EXT = /\.(?:pdf|xlsx?|csv|zip|docx?)$/i
 
 /**
  * مسیرهای APIی که پاسخشان **برای همه یکسان** است.
@@ -347,6 +354,12 @@ const POLICY = [
     strategy: 'networkOnly',
   },
   {
+    // 🔴 فایلِ ساخته‌شده برای یک نفر (۱۶/۱۳)؛ مثلِ پاسخِ شخصیِ API هرگز روی دیسک نمی‌نشیند
+    name: 'private-document',
+    test: (url) => DOCUMENT_EXT.test(url.pathname),
+    strategy: 'networkOnly',
+  },
+  {
     // تصویرِ آگهی: عمومی، و با `?v=` نسخه‌بندی می‌شود
     name: 'ad-image',
     test: (url) => /^\/ads\/\d+\/image$/.test(url.pathname),
@@ -378,6 +391,15 @@ const POLICY = [
   },
 ]
 
+/**
+ * آیا پاسخِ یک پیمایش در سطلِ صفحه‌ها جا دارد؟ فقط HTML ِ نشانیِ صفحه: دانلودِ فایل هم «پیمایش» است و نوعِ محتوا لایه‌ی دوم
+ * است، برای روزی که فایلی بی پسوند سرو شود.
+ */
+function storablePage(url, response) {
+  const type = (response && response.headers.get('content-type')) || ''
+  return policyFor(url).name === 'page' && type.includes('text/html') && cacheable(response)
+}
+
 /** اولین قاعده‌ی جوردرآمده. همیشه چیزی برمی‌گرداند، چون قاعده‌ی آخر همه را می‌گیرد. */
 function policyFor(url) {
   return POLICY.find((rule) => rule.test(url))
@@ -394,6 +416,7 @@ function policyFor(url) {
 self.__policyFor = policyFor
 self.__cacheable = cacheable
 self.__cacheKeyFor = cacheKeyFor
+self.__storablePage = storablePage
 
 /* ─────────────────────────── مسیریابی ─────────────────────────── */
 
@@ -443,7 +466,7 @@ self.addEventListener('fetch', (event) => {
           const preloaded = await event.preloadResponse
 
           if (preloaded) {
-            if (cacheable(preloaded)) cache.put(key, preloaded.clone())
+            if (storablePage(url, preloaded)) cache.put(key, preloaded.clone())
 
             return preloaded
           }
@@ -454,7 +477,7 @@ self.addEventListener('fetch', (event) => {
         try {
           const fresh = await fetch(request)
 
-          if (cacheable(fresh)) {
+          if (storablePage(url, fresh)) {
             cache.put(key, fresh.clone())
             trim(CACHE.pages, LIMIT.pages)
           }

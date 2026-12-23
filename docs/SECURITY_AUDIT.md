@@ -189,6 +189,19 @@ No security vulnerability advisories found.
 
 ---
 
+## 🟠 M-02 — فایلِ خصوصی در کشِ دستگاهِ مشترک (۱۶/۱۳، بسته)
+
+**یافته.** پاسخ‌های `/api` از R60 `no-store` بودند، ولی چند فایلِ خصوصی از مسیرِ وب می‌آید (`/units/{id}/statement.pdf` و پرونده و
+خروجی‌ها). این‌ها در کشِ مرورگر می‌ماندند و service worker هم با سیاستِ «صفحه» نگهشان می‌داشت؛ پس از خروج، نفرِ بعدیِ همان دستگاه
+می‌توانست آفلاین بازشان کند.
+
+**رفع.** `ApiCacheHeaders` برای هر مسیرِ بیرون از `/api` که میان‌افزارِ `auth` دارد `no-store, private` می‌گذارد؛ `sw.js` سندها را فقط از
+شبکه می‌گیرد و در کشِ صفحه‌ها جز HTML نمی‌پذیرد؛ نسخه‌ی تازه‌ی service worker کش‌های پیشین را پاک می‌کند.
+
+**شاهد.** `CachePolicyTest::test_private_files_outside_the_api_are_never_stored`، `serviceWorkerPolicy.test.ts` و `offline.spec.ts`.
+
+---
+
 ## آنچه آزموده شد و **پاک** بود
 
 این‌ها حدس نیستند؛ هرکدام با اجرای واقعی سنجیده شدند.

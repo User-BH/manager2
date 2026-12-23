@@ -92,65 +92,61 @@ export function AuditLogPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Card
-        title="لاگ فعالیت"
-        subtitle="تازه‌ترین رویدادها اول — این فهرست فقط خواندنی است"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="tablist"
-              aria-label="دامنه‌ی لاگ"
-              className="flex rounded-xl border p-0.5"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
-              {(
-                [
-                  ['admins', 'فعالیت مدیران'],
-                  ['all', 'همه‌ی رویدادها'],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={scope === value}
-                  onClick={() => setScope(value)}
-                  className="rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors"
-                  style={{
-                    backgroundColor: scope === value ? 'var(--color-brand-500)' : 'transparent',
-                    color: scope === value ? '#fff' : 'var(--text-secondary)',
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {scope === 'admins' && admins.length > 1 && (
-              <div className="w-44">
-                <SelectField
-                  label=""
-                  aria-label="کدام مدیر"
-                  options={admins.map((a) => ({ value: String(a.id), label: a.name }))}
-                  placeholder="هر دو مدیر"
-                  value={adminId}
-                  onChange={(e) => setAdminId(e.target.value)}
-                />
-              </div>
-            )}
-            <div className="w-56">
+      <Card title="لاگ فعالیت" subtitle="تازه‌ترین رویدادها اول — این فهرست فقط خواندنی است">
+        {/* در بدنه، نه کنارِ عنوان: سه فیلتر در گوشی از لبه بیرون می‌زد (۱۶/۱۳) */}
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="دامنه‌ی لاگ"
+            className="flex rounded-xl border p-0.5"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            {(
+              [
+                ['admins', 'فعالیت مدیران'],
+                ['all', 'همه‌ی رویدادها'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={scope === value}
+                onClick={() => setScope(value)}
+                className="rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors"
+                style={{
+                  backgroundColor: scope === value ? 'var(--color-brand-500)' : 'transparent',
+                  color: scope === value ? '#fff' : 'var(--text-secondary)',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {scope === 'admins' && admins.length > 1 && (
+            <div className="w-full sm:w-44">
               <SelectField
                 label=""
-                aria-label="نوعِ رویداد"
-                options={meta?.actions ?? []}
-                placeholder="همه‌ی رویدادها"
-                value={action}
-                // با تغییرِ فیلتر، قلابِ نشانگری خودش از ابتدا می‌خواند
-                onChange={(e) => setAction(e.target.value)}
+                aria-label="کدام مدیر"
+                options={admins.map((a) => ({ value: String(a.id), label: a.name }))}
+                placeholder="هر دو مدیر"
+                value={adminId}
+                onChange={(e) => setAdminId(e.target.value)}
               />
             </div>
+          )}
+          <div className="w-full sm:w-56">
+            <SelectField
+              label=""
+              aria-label="نوعِ رویداد"
+              options={meta?.actions ?? []}
+              placeholder="همه‌ی رویدادها"
+              value={action}
+              // با تغییرِ فیلتر، قلابِ نشانگری خودش از ابتدا می‌خواند
+              onChange={(e) => setAction(e.target.value)}
+            />
           </div>
-        }
-      >
+        </div>
         {entries.length === 0 ? (
           <EmptyState
             message={

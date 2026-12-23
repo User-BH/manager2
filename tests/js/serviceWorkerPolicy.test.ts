@@ -38,6 +38,7 @@ interface SwSandbox {
     request: { url: string; headers: unknown },
     normalize?: boolean,
   ) => { url: string }
+  __storablePage: (url: URL, response: unknown) => boolean
 }
 
 function loadServiceWorker(): SwSandbox {
@@ -287,5 +288,42 @@ describe('نرمال‌سازیِ کلیدِ کش', () => {
     expect(rule('/build/app.js').normalize).toBeUndefined()
     expect(rule('/ads/7/image').normalize).toBeUndefined()
     expect(rule('/logo.png').normalize).toBeUndefined()
+  })
+})
+
+/**
+ * 🔴 فایل‌های خصوصیِ بیرون از `/api` (۱۶/۱۳).
+ *
+ * دانلود با پیوند یک «پیمایش» است و شاخه‌ی پیمایش هر پاسخِ ۲۰۰ را در سطلِ صفحه‌ها می‌گذاشت؛ قبضِ یک نفر پس از خروجش هم
+ * روی همان دستگاه، آفلاین، باز می‌شد.
+ */
+describe('فایل‌های خصوصی در سطلِ صفحه‌ها نمی‌نشینند', () => {
+  const at = (path: string) => new URL(path, 'https://sakena.test')
+  const html = { 'content-type': 'text/html; charset=UTF-8', 'cache-control': 'no-cache, private' }
+
+  it.each([
+    '/bills/12/invoice.pdf',
+    '/payments/3/receipt.pdf',
+    '/units/4/dossier.pdf',
+    '/units/4/statement.pdf',
+    '/reports/bills.xlsx?period=1405-10',
+    '/my-reports/expenses.pdf',
+  ])('«%s»', (path) => {
+    expect(strategyFor(path)).toBe('networkOnly')
+    const file = { 'content-type': 'application/pdf', 'cache-control': 'no-cache, private' }
+    expect(sw.__storablePage(at(path), response(200, file))).toBe(false)
+    // حتی اگر نوعِ محتوا اشتباه گفته شود
+    expect(sw.__storablePage(at(path), response(200, html))).toBe(false)
+  })
+
+  it('فایلِ بی‌پسوند را نوعِ محتوا رد می‌کند و پوسته‌ی صفحه همچنان می‌ماند', () => {
+    const file = response(200, { 'content-type': 'application/octet-stream' })
+    expect(sw.__storablePage(at('/bills'), file)).toBe(false)
+    expect(sw.__storablePage(at('/bills'), response(200, html))).toBe(true)
+  })
+
+  it('نسخه از v5 جلوتر رفته تا فایل‌های نشسته پاک شوند', () => {
+    const source = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8')
+    expect(Number(/const VERSION = 'v(\d+)'/.exec(source)?.[1])).toBeGreaterThanOrEqual(6)
   })
 })

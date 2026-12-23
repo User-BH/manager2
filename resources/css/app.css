@@ -1108,6 +1108,14 @@ body:has(main form, [role='dialog'] form) [data-placement='dashboard'] {
     display: none;
 }
 
+/*
+ * و وقتی هست، ته‌ی صفحه جای خودش را دارد: بدونِ این فاصله دکمه‌های آخرِ فهرست (مثلِ «حذف پوشه») تا بستنِ کارت زیرش می‌ماندند و
+ * هیچ اسکرولی بیرونشان نمی‌آورد (WebKit ِ CI، ۱۶/۱۳). بلندیِ کارت در ۳۲۰ پیکسل با متنِ سافاری حدودِ ۱۳rem است.
+ */
+body:has([data-placement='dashboard']) .dashboard-surface {
+    padding-bottom: 15rem;
+}
+
 /* پوسترِ QR (۱۴/۵) در هر تمی سیاه روی سفید است، مثلِ خودِ `QrCode` */
 .print-poster {
     background: #fff;

@@ -51,6 +51,16 @@ class ApiCacheHeaders
     public static function apply(Request $request, Response $response): void
     {
         if (! $request->is('api/*')) {
+            /*
+             * 🔴 فایل‌های خصوصیِ بیرون از `/api` (۱۶/۱۳): PDF و Excel ِ قبض، رسید، پرونده‌ی واحد و گزارش با پیوند باز می‌شوند و
+             * فقط `no-cache, private` می‌گرفتند — یعنی کشِ مرورگر و سطلِ صفحه‌های `sw.js` هر دو نگهش می‌داشتند و روی
+             * دستگاهِ مشترک پس از خروج هم آفلاین باز می‌شد. هر مسیری که ورود می‌خواهد `no-store` می‌گیرد؛ پوسته‌ی SPA و
+             * صفحه‌های عمومی ورود نمی‌خواهند و دست نمی‌خورند.
+             */
+            if (in_array('auth', $request->route()?->gatherMiddleware() ?? [], true)) {
+                $response->headers->set('Cache-Control', 'no-store, private');
+            }
+
             return;
         }
 

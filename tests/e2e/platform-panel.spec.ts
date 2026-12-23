@@ -52,6 +52,8 @@ test('نمای کلی، جزئیاتِ مجتمع و حساب، گزارش و ر
     )
     await page.getByRole('button', { name: 'ذخیره تنظیمات' }).click()
     expect((await stored).status()).toBe(200)
+    // ذخیره `/me` و تنظیمات را تازه می‌کند؛ رفتن وسطِ آن در WebKit خطای «access control» می‌نویسد
+    await page.waitForLoadState('networkidle')
     await page.goto('/dashboard')
     await expect(page.locator('[data-card="users_total"]')).toBeVisible()
     await expect(page.locator('[data-card="units_total"]')).toHaveCount(visible ? 1 : 0)

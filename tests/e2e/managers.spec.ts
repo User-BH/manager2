@@ -52,8 +52,11 @@ test('دادن و گرفتنِ دسترسی، و مدیرِ اصلی شدن، د
 
   // داشبوردِ باز خودش از نو بار می‌شود و همان منوی واحد می‌ماند
   await Promise.all([member.waitForEvent('load'), follow(member, 'مدیران مجتمع')])
-  await member.goto('/guards/manage')
-  await expect(addGuard.first()).toBeVisible()
+  // بارِ دومِ همان داشبورد (زمینه‌ی تازه) گاهی در WebKit با این رفتن هم‌زمان می‌شود و آن را می‌بُرد
+  await expect(async () => {
+    await member.goto('/guards/manage')
+    await expect(addGuard.first()).toBeVisible()
+  }).toPass({ timeout: 45_000 })
 
   // ── شرحِ وظایف: مدیر می‌نویسد، واحد همان را می‌بیند ──
   await manager.goto('/community-managers')
