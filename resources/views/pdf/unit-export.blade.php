@@ -39,7 +39,6 @@
             <tr><td>تیکت‌ها</td><td>{{ Jalali::digits(count($data['support_tickets'])) }}</td></tr>
             <tr><td>خسارات و حوادث</td><td>{{ Jalali::digits(count($data['incidents'])) }}</td></tr>
             <tr><td>قراردادها</td><td>{{ Jalali::digits(count($data['contracts'])) }}</td></tr>
-            <tr><td>صورت‌جلسات</td><td>{{ Jalali::digits(count($data['meeting_minutes'])) }}</td></tr>
         </tbody>
     </table>
 @endsection

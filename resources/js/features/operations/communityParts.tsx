@@ -275,16 +275,16 @@ export interface OwnedFile {
 const IMAGES = ['jpg', 'jpeg', 'png', 'webp', 'gif']
 const VIDEOS = ['mp4', 'webm', 'mov']
 const DOCUMENTS = ['pdf', 'docx', 'xlsx', 'pptx', 'doc', 'xls', 'txt', 'csv']
-const ACCEPTED = [...IMAGES, ...VIDEOS, ...DOCUMENTS]
+export const ACCEPTED_FILES = [...IMAGES, ...VIDEOS, ...DOCUMENTS]
 
 /** همان سقف‌های `ComplexFiles::LIMITS` ِ سرور */
-function problemOf(file: File): string | null {
+export function fileProblem(file: File): string | null {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
   const limit = IMAGES.includes(extension) ? 10 : VIDEOS.includes(extension) ? 100 : 25
-  return uploadProblem(file, ACCEPTED, limit)
+  return uploadProblem(file, ACCEPTED_FILES, limit)
 }
 
-function megabytes(size: number): string {
+export function megabytes(size: number): string {
   return size < 1024 * 1024
     ? `${formatNumber(Math.max(1, Math.round(size / 1024)))} کیلوبایت`
     : `${formatNumber(Math.round(size / 1024 / 1024))} مگابایت`
@@ -294,17 +294,19 @@ function megabytes(size: number): string {
 export function StagedFiles({
   files,
   onChange,
+  label = 'افزودنِ تصویر، ویدیو یا PDF',
 }: {
   files: File[]
   onChange: (next: File[]) => void
+  label?: string
 }) {
   const [problem, setProblem] = useState<string | null>(null)
 
   function pick(list: FileList | null) {
     const chosen = Array.from(list ?? [])
-    const bad = chosen.map(problemOf).find(Boolean) ?? null
+    const bad = chosen.map(fileProblem).find(Boolean) ?? null
     setProblem(bad)
-    onChange([...files, ...chosen.filter((file) => problemOf(file) === null)])
+    onChange([...files, ...chosen.filter((file) => fileProblem(file) === null)])
   }
 
   return (
@@ -314,11 +316,11 @@ export function StagedFiles({
         style={{ borderColor: 'var(--color-brand-500)', color: 'var(--color-brand-600)' }}
       >
         <Upload size={15} />
-        افزودنِ تصویر، ویدیو یا PDF
+        {label}
         <input
           type="file"
           multiple
-          accept={acceptFor(ACCEPTED)}
+          accept={acceptFor(ACCEPTED_FILES)}
           className="sr-only"
           onChange={(e) => {
             pick(e.target.files)
@@ -361,14 +363,14 @@ export function useFileSender() {
   const upload = useUpload()
 
   async function send(
-    post: (body: FormData, options: UploadOptions) => Promise<unknown>,
+    post: (body: FormData, options: UploadOptions, file: File) => Promise<unknown>,
     files: File[],
   ) {
     for (const file of files) {
       const body = new FormData()
       body.append('file', file)
       try {
-        await upload.send((options) => post(body, options))
+        await upload.send((options) => post(body, options, file))
       } catch (error) {
         if (!isUploadCancelled(error)) alertError(error, `«${file.name}» فرستاده نشد؛ بقیه ثبت شد.`)
       }

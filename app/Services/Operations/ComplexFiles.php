@@ -24,14 +24,14 @@ final class ComplexFiles
 
     public const PER_RECORD = 20;
 
-    public static function add(Complex $complex, string $ownerType, int $ownerId, UploadedFile $upload, ?string $description, User $by): ComplexFile
+    public static function add(Complex $complex, string $ownerType, int $ownerId, UploadedFile $upload, ?string $description, User $by, ?int $folderId = null): ComplexFile
     {
         $kind = (string) AttachmentPolicy::kindOf($upload);
 
-        return Uploads::keepIf($upload, 'operations/'.$complex->id, function (string $path) use ($complex, $ownerType, $ownerId, $upload, $description, $by, $kind): ComplexFile {
+        return Uploads::keepIf($upload, 'operations/'.$complex->id, function (string $path) use ($complex, $ownerType, $ownerId, $upload, $description, $by, $kind, $folderId): ComplexFile {
             $file = new ComplexFile;
             $file->forceFill([
-                'complex_id' => $complex->id, 'owner_type' => $ownerType, 'owner_id' => $ownerId, 'kind' => $kind, 'path' => $path,
+                'complex_id' => $complex->id, 'owner_type' => $ownerType, 'owner_id' => $ownerId, 'folder_id' => $folderId, 'kind' => $kind, 'path' => $path,
                 'name' => Uploads::safeOriginalName($upload), 'size' => $upload->getSize() ?: 0, 'description' => $description, 'uploaded_by' => $by->id,
             ])->save();
 

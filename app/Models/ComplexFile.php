@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property int $size
  * @property string|null $description
+ * @property int|null $folder_id
  * @property int|null $uploaded_by
  * @property Carbon|null $removed_at
  * @property Carbon|null $created_at
@@ -30,6 +31,11 @@ class ComplexFile extends Model
     public const RULE = 'rule';
 
     public const AMENITY = 'amenity';
+
+    // قفسه‌های قرارداد (۱۶/۱۱) نوعِ خودشان را دارند: `ContractShelves::PERSON`، `GENERAL` و `MINE`
+    public const AD_SPACE = 'ad_space';
+
+    public const AD_BOOKING = 'ad_booking';
 
     protected $guarded = ['*'];
 

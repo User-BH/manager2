@@ -144,7 +144,7 @@ class EntitlementTest extends TestCase
         // ۴۰۳ و بی پیشنهادِ ارتقا: هیچ پلنی در مسکونی درآمد و قرارداد ندارد
         $this->asManager()->postJson('/api/v1/ledger/incomes', $this->income())
             ->assertForbidden()->assertJsonPath('code', 'plan.feature_unavailable')->assertJsonPath('upgradeRequired', false);
-        $this->asManager()->getJson('/api/v1/contracts/options')->assertForbidden();
+        $this->asManager()->getJson('/api/v1/contracts/people')->assertForbidden();
         $this->assertSame(0, Income::withoutGlobalScopes()->count());
 
         $keys = $this->asManager()->getJson('/api/v1/me')->json('user.entitlements');
@@ -158,9 +158,11 @@ class EntitlementTest extends TestCase
         $this->commercial();
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
 
-        $this->asManager()->getJson('/api/v1/meeting-minutes/options')->assertForbidden()->assertJsonPath('feature', 'meeting_minutes');
-        // قرارداد در تجاریِ پیشرفته باز است
-        $this->asManager()->getJson('/api/v1/contracts/options')->assertOk();
+        // صورت‌جلسات با ۱۶/۱۱ از کد هم رفت؛ مسیری نمانده که بسته باشد
+        $this->asManager()->getJson('/api/v1/meeting-minutes/options')->assertNotFound();
+        // قرارداد و فضای تبلیغاتی در تجاریِ پیشرفته بازند
+        $this->asManager()->getJson('/api/v1/ad-spaces')->assertOk();
+        $this->asManager()->getJson('/api/v1/contracts/people')->assertOk();
     }
 
     public function test_professional_opens_its_routes_but_not_the_advanced_ones(): void
@@ -174,7 +176,7 @@ class EntitlementTest extends TestCase
 
         // تقویم، قرارداد و دستیار مالِ پیشرفته‌اند — مسیرِ مستقیم هم بسته
         $this->asManager()->postJson('/api/v1/reminders', $this->reminder())->assertStatus(402);
-        $this->asManager()->getJson('/api/v1/contracts/options')->assertStatus(402)->assertJsonPath('requiredTier', 'advanced');
+        $this->asManager()->getJson('/api/v1/contracts/people')->assertStatus(402)->assertJsonPath('requiredTier', 'advanced');
         $this->asManager()->postJson('/api/v1/assistant/ask', ['question' => 'موجودی']);
         $this->assertFalse($this->asManager()->getJson('/api/v1/me')->json('user.assistant'));
     }
@@ -272,7 +274,7 @@ class EntitlementTest extends TestCase
         $this->assertContains(Feature::Contracts->label(), PlanCatalog::capabilities($commercialAdv));
         $this->assertNotContains(Feature::Contracts->label(), PlanCatalog::capabilities($adv));
 
-        // بازنشسته روی هیچ کارتی نیست؛ ساخته‌نشده «به‌زودی» است، نه «فعال»
+        // بازنشسته روی هیچ کارتی نیست؛ «به‌زودی» هم دیگر چیزی ندارد (۱۶/۱۱)
         foreach ([$basic, $pro, $adv, $commercialPro, $commercialAdv] as $card) {
             $this->assertNotContains(Feature::MeetingMinutes->label(), PlanCatalog::capabilities($card));
             $this->assertNotContains(Feature::BuildingFund->label(), PlanCatalog::capabilities($card));
@@ -281,8 +283,9 @@ class EntitlementTest extends TestCase
         $this->assertNotContains(Feature::Amenities->label(), PlanCatalog::capabilities($pro));
         $this->assertContains(Feature::Complaints->label(), PlanCatalog::capabilities($pro));
         $this->assertNotContains(Feature::Complaints->label(), PlanCatalog::capabilities($basic));
-        $this->assertContains(Feature::AdSpaces->label(), PlanCatalog::upcoming($commercialAdv));
-        $this->assertNotContains(Feature::AdSpaces->label(), PlanCatalog::upcoming($adv));
+        $this->assertContains(Feature::AdSpaces->label(), PlanCatalog::capabilities($commercialAdv));
+        $this->assertNotContains(Feature::AdSpaces->label(), PlanCatalog::capabilities($adv));
+        $this->assertSame([], PlanCatalog::upcoming($commercialAdv));
 
         // سهمیه‌ی پیامک با معنای دقیقِ «بی‌محدودیت»
         $this->assertContains('پیامکِ یادآوریِ شارژ: ۱ بار در ماه', PlanCatalog::capabilities($basic));

@@ -60,7 +60,7 @@ final class DashboardMenu
         'managers' => ['label' => 'مدیران مجتمع', 'path' => '/managers', 'feature' => Feature::Managers],
         'contracts' => ['label' => 'قراردادها', 'path' => '/contracts', 'feature' => Feature::Contracts],
         'services' => ['label' => 'سرویس‌های دوره‌ای', 'path' => '/services', 'feature' => Feature::PeriodicServices],
-        'ad-spaces' => ['label' => 'فضاهای تبلیغاتی', 'path' => null, 'feature' => Feature::AdSpaces],
+        'ad-spaces' => ['label' => 'فضاهای تبلیغاتی', 'path' => '/ad-spaces', 'feature' => Feature::AdSpaces],
         'guards' => ['label' => 'نگهبانی', 'path' => '/guards', 'feature' => Feature::Guard],
         'announcements' => ['label' => 'اطلاعیه‌ها', 'path' => '/announcements', 'feature' => Feature::Announcements],
         'notifications' => ['label' => 'اعلان‌ها', 'path' => '/notifications'],

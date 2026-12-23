@@ -1,0 +1,113 @@
+import { expect, test } from '@playwright/test'
+import { signedIn } from './accounts'
+
+/**
+ * قراردادها و فضاهای تبلیغاتیِ مجتمعِ تجاری — ۱۶/۱۱ (سندهای «تجاری - مدیر»، مدیریت ۲ و ۴، و «تجاری - واحد»).
+ *
+ * مرزِ دسترسی، تداخل و هشدارها در `ContractsTest` و `AdSpacesTest`؛ این‌جا همان راهی که آدم‌ها می‌روند: اجاره‌ی قرارداد خودش در
+ * «تعیین اجاره‌بها» می‌نشیند، پوشه‌ی واحد را مدیر نمی‌بیند، و برندِ رزروشده در دفترچه تلفن می‌آید.
+ *
+ * پیش‌نیاز: `E2eSeeder::DOCUMENTS`. یک مجتمع برای همه‌ی موتورها؛ پس نام‌ها یکتا و مبلغ‌ها برای هر موتور جداست.
+ */
+const MANAGER = '09120000151'
+const TENANT = '09120000153'
+
+const PDF = {
+  name: 'contract.pdf',
+  mimeType: 'application/pdf',
+  buffer: Buffer.from('%PDF-1.4\n%sakena\n1 0 obj\n<<>>\nendobj\n%%EOF\n'),
+}
+
+test('قراردادِ یک نفر، پوشه‌های خصوصیِ واحد، و فضای تبلیغاتی', async ({ browser }, testInfo) => {
+  test.setTimeout(180_000)
+  const engine = `${testInfo.project.name} ${testInfo.retry + testInfo.repeatEachIndex * 10}`
+  const rent = 60_000_000 + (Date.now() % 9_000) * 1_000
+  const manager = await signedIn(browser, MANAGER)
+  const tenant = await signedIn(browser, TENANT)
+
+  // ── جدولِ افراد ← قراردادِ مستأجر ──
+  await manager.goto('/contracts')
+  await manager.getByPlaceholder('نام، موبایل یا شماره واحد…').fill('مستأجر')
+  await expect(manager.getByRole('row')).toHaveCount(2)
+  await manager.getByRole('link', { name: 'اسناد مستأجر' }).click()
+  await manager.getByLabel('اجاره‌بهای ماهانه (ریال)').fill(String(rent))
+  await manager.getByRole('button', { name: 'ذخیره‌ی مبالغ' }).click()
+  await expect(manager.getByText(/جدولِ اجاره‌بهای واحد ۷۱ هم به‌روز شد/)).toBeVisible()
+
+  // ── پوشه در پوشه، با فایل و توضیح ──
+  const folder = `اجاره‌نامه ${engine}`
+  await manager.getByRole('button', { name: 'پوشه‌ی جدید' }).click()
+  await manager.getByPlaceholder('نام پوشه').fill(folder)
+  await manager.getByRole('button', { name: 'ساختن' }).click()
+  await manager.getByRole('button', { name: `بازکردن پوشه‌ی ${folder}` }).click()
+  await expect(manager.getByText('این پوشه خالی است.')).toBeVisible()
+  await manager.getByRole('main').locator('input[type=file]').setInputFiles(PDF)
+  await manager.getByLabel('توضیح contract.pdf').fill('نسخه‌ی امضاشده')
+  await manager.getByRole('button', { name: 'بارگذاری ۱ فایل' }).click()
+  const files = manager.getByRole('list', { name: 'فایل‌ها' })
+  await expect(files.getByText('نسخه‌ی امضاشده')).toBeVisible()
+  const url = await files.getByRole('link', { name: 'دانلود contract.pdf' }).getAttribute('href')
+  expect((await manager.request.get(url ?? '')).status()).toBe(200)
+  expect((await tenant.request.get(url ?? '')).status()).toBe(403)
+  // بازگشتِ مرورگر یک پوشه بالا می‌رود
+  await manager.goBack()
+  await expect(manager.getByRole('button', { name: `بازکردن پوشه‌ی ${folder}` })).toBeVisible()
+
+  // ── همان مبلغ در «تعیین اجاره‌بها» ──
+  await manager.goto('/rent/amounts')
+  await manager.getByRole('button', { name: 'ویرایش اجاره‌ی واحد 71' }).click()
+  await expect(manager.getByLabel('اجاره‌ی ماهانه (ریال)')).toHaveValue(String(rent))
+  await manager.getByLabel('اجاره‌ی ماهانه (ریال)').fill('10000')
+  await manager.getByRole('button', { name: /برداشتن از قراردادها/ }).click()
+  await expect(manager.getByLabel('اجاره‌ی ماهانه (ریال)')).toHaveValue(String(rent))
+
+  // ── واحد: پوشه‌ی خودش، نادیدنی برای مدیر ──
+  const own = `مدارک من ${engine}`
+  await tenant.goto('/contracts')
+  await expect(tenant.getByText(folder)).toHaveCount(0)
+  await tenant.getByRole('button', { name: 'پوشه‌ی جدید' }).click()
+  await tenant.getByPlaceholder('نام پوشه').fill(own)
+  await tenant.getByRole('button', { name: 'ساختن' }).click()
+  await expect(tenant.getByRole('button', { name: `بازکردن پوشه‌ی ${own}` })).toBeVisible()
+  await manager.goto('/contracts/general')
+  await expect(manager.getByRole('button', { name: 'پوشه‌ی جدید' })).toBeVisible()
+  await expect(manager.getByText(own)).toHaveCount(0)
+  await tenant.getByRole('button', { name: `حذف پوشه‌ی ${own}` }).click()
+  await tenant.getByRole('button', { name: 'حذف کن' }).click()
+  await expect(tenant.getByRole('button', { name: `بازکردن پوشه‌ی ${own}` })).toHaveCount(0)
+
+  // ── فضای تبلیغاتی: ایجاد، رزروِ سه‌ماهه و دفترچه تلفن ──
+  const board = `بیلبورد ${engine}`
+  const brand = `برند ${engine}`
+  await manager.goto('/ad-spaces')
+  await manager.getByRole('link', { name: /ایجاد فضای تبلیغاتی/ }).click()
+  await manager.getByLabel('نام فضا').fill(board)
+  await manager.getByLabel('تعرفه‌ی ماهانه به ریال (اختیاری)').fill('20000000')
+  await manager.getByRole('button', { name: 'ایجاد فضا' }).click()
+  const booking = manager.getByRole('dialog')
+  await booking.getByLabel('نام برند').fill(brand)
+  await booking.getByLabel('شماره تماس').fill('02155667788')
+  await booking.getByRole('button', { name: 'سه ماه' }).click()
+  await expect(booking.getByLabel('مبلغ کل به ریال (اختیاری)')).toHaveValue('60000000')
+  await booking.getByRole('button', { name: 'ثبت رزرو' }).click()
+  await expect(booking).toBeHidden()
+  await expect(
+    manager.getByRole('list', { name: 'رزروها' }).getByText('در حال نمایش'),
+  ).toBeVisible()
+  await manager.goto('/phone-book')
+  await manager
+    .getByPlaceholder(/جستجو|نام/)
+    .first()
+    .fill(brand)
+  await expect(manager.getByText(new RegExp(`تبلیغات ${brand}`)).first()).toBeVisible()
+
+  // ── حذفِ فضا رزروش را هم می‌بندد ──
+  await manager.goto('/ad-spaces/list')
+  await manager.getByRole('link', { name: new RegExp(board) }).click()
+  await manager.getByRole('button', { name: 'حذف فضا' }).click()
+  await manager.getByRole('button', { name: 'حذف کن' }).click()
+  await expect(manager).toHaveURL(/\/ad-spaces\/list$/)
+  await expect(manager.getByRole('link', { name: new RegExp(board) })).toHaveCount(0)
+
+  await Promise.all([manager, tenant].map((page) => page.context().close()))
+})

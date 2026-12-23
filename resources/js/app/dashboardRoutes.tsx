@@ -30,7 +30,6 @@ export interface DashboardRoute {
 }
 
 const CalendarPage = page(() => import('@/features/calendar/CalendarPage'), 'CalendarPage')
-const documents = () => import('@/features/documents/pages')
 const panel = () => import('@/features/system/panel/pages')
 const systemPages = () => import('@/features/system/pages')
 const DashboardHome = page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage')
@@ -111,9 +110,8 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   { path: '/amenities/manage/:id/edit', page: page(operations, 'AmenityFormPage') },
   { path: '/amenities/:id', page: page(operations, 'AmenityBookingPage') },
   { path: '/rules', page: page(operations, 'RulesPage') },
-  // ۱۴/۷: اسنادِ مجتمع برای هر عضو
-  { path: '/contracts', page: page(documents, 'ContractsPage') },
-  { path: '/contracts/:id', page: page(documents, 'ContractDetailPage') },
+  // قراردادها (۱۶/۱۱): برای مدیر جدولِ افراد، برای واحد پوشه‌های خودش
+  { path: '/contracts', page: page(operations, 'ContractsPage') },
   // ۱۴/۵: دفترچه‌ی تلفن برای هر عضو و مدیرانِ مجتمع برای ساکن
   {
     path: '/phone-book',
@@ -172,6 +170,14 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   // آیین‌نامه (۱۶/۱۰): تابلو در `/rules` برای همه است؛ نوشتنش فقط با مدیرِ اصلی
   { path: '/rules/board', page: page(operations, 'RulesBoardPage') },
   { path: '/rules/manage', page: page(operations, 'RulesManagePage') },
+  // قراردادِ هر نفر، «قراردادهای دیگر» و فضاهای تبلیغاتی (۱۶/۱۱؛ فقط تجاری)
+  { path: '/contracts/general', page: page(operations, 'GeneralContractsPage') },
+  { path: '/contracts/people/:id', page: page(operations, 'ContractPersonPage') },
+  { path: '/ad-spaces', page: page(operations, 'AdSpacesHome') },
+  { path: '/ad-spaces/list', page: page(operations, 'AdSpacesPage') },
+  { path: '/ad-spaces/new', page: page(operations, 'AdSpaceFormPage') },
+  { path: '/ad-spaces/:id', page: page(operations, 'AdSpaceDetailPage') },
+  { path: '/ad-spaces/:id/edit', page: page(operations, 'AdSpaceFormPage') },
   /*
    * «تنظیماتِ حساب» (۱۳/۶؛ ایرادات ۱۰، بندِ ۲): فقط داشبوردِ مدیر — نه واحد (پیش از این در مسیرهای مشترک بود). سوپر
    * ادمین «تنظیماتِ حساب» اش مدیریتِ پلن‌هاست (`/system/plans`) و سرور خرید را از او هم رد می‌کند. `/new-complex`

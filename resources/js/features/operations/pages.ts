@@ -22,3 +22,8 @@ export { AmenitiesManagePage, AmenitiesPage, MyBookingsPage } from './amenities/
 export { AmenityBookingPage } from './amenities/AmenityBookingPage'
 export { AmenityBookingsPage } from './amenities/AmenityBookingsPage'
 export { AmenityFormPage } from './amenities/AmenityFormPage'
+// قراردادها و فضاهای تبلیغاتی (۱۶/۱۱)
+export { ContractPersonPage, ContractsPage, GeneralContractsPage } from './contracts/ContractsPages'
+export { AdSpacesHome, AdSpacesPage } from './ads/AdSpacesPages'
+export { AdSpaceFormPage } from './ads/AdSpaceFormPage'
+export { AdSpaceDetailPage } from './ads/AdSpaceDetailPage'

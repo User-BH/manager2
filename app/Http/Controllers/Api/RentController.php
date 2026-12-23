@@ -15,6 +15,7 @@ use App\Models\Unit;
 use App\Models\UnitRent;
 use App\Services\Charge\BillSplit;
 use App\Services\Charge\RentDesk;
+use App\Services\Documents\ContractDesk;
 use App\Support\Audit;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
@@ -31,11 +32,12 @@ class RentController extends Controller
     public function __construct(private readonly RentDesk $rents) {}
 
     /** جدولِ «تعیین اجاره‌بها» */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, ContractDesk $contracts): JsonResponse
     {
         $complex = $this->requireComplex();
         $page = $this->rents->units($complex, (string) $request->query('q', ''));
         $rents = UnitRent::query()->whereIn('unit_id', array_map(fn (Unit $u) => $u->id, $page->items()))->get()->keyBy('unit_id');
+        $fromContract = $contracts->rentOf($complex, array_map(fn (Unit $u) => $u->id, $page->items()));
         $positions = array_column(BillSplit::coefficientOptions(SplitMethod::Position), 'label', 'value');
         $corners = array_column(BillSplit::coefficientOptions(SplitMethod::Corners), 'label', 'value');
 
@@ -52,6 +54,8 @@ class RentController extends Controller
                 ])),
                 'tenant' => RentDesk::person($unit, BillBatch::TENANT),
                 'owner' => RentDesk::person($unit, BillBatch::OWNER),
+                // «مبلغ اجاره را می‌توان از آیتمِ قراردادها برداشت» (۱۶/۱۱)
+                'contract' => $fromContract[$unit->id] ?? null,
             ], $page->items()),
             'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
         ]);

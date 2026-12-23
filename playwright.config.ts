@@ -26,6 +26,11 @@ export default defineConfig({
    */
   failOnFlakyTests: !!process.env.CI,
   workers: 1,
+  /*
+   * سرورِ آزمون تک‌نخی است و سفرهای دوداشبوردی هم‌زمان از آن فایل و داده می‌گیرند. در CI ِ 37c6299 رد نشان داد که در پایانِ پنج
+   * ثانیه هنوز چانک‌های صفحه می‌رسیدند. مهلتِ بیشتر فقط صبرِ هر سنجش است؛ چیزی که نیاید همچنان قرمز می‌شود.
+   */
+  expect: { timeout: process.env.CI ? 12_000 : 5_000 },
   reporter: process.env.CI ? 'github' : [['list']],
 
   use: {

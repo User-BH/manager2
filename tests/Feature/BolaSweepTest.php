@@ -9,6 +9,8 @@ use App\Enums\PaymentStatus;
 use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
+use App\Models\AdBooking;
+use App\Models\AdSpace;
 use App\Models\Amenity;
 use App\Models\AmenityBooking;
 use App\Models\Announcement;
@@ -23,18 +25,14 @@ use App\Models\ComplexFile;
 use App\Models\ComplexGuard;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
-use App\Models\Contract;
-use App\Models\ContractParty;
-use App\Models\ContractVersion;
-use App\Models\DocumentAttachment;
+use App\Models\ContractTerm;
+use App\Models\DocumentFolder;
 use App\Models\Expense;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
 use App\Models\IncidentMessage;
 use App\Models\Income;
-use App\Models\MeetingMinute;
-use App\Models\MeetingMinuteVersion;
 use App\Models\Message;
 use App\Models\MessagePoll;
 use App\Models\MessageReport;
@@ -122,6 +120,11 @@ class BolaSweepTest extends TestCase
         'GET api/v1/rules/files/{file} [residentA]' => 'آیین‌نامه‌ی مجتمعِ خودش',
         'GET api/v1/amenities/files/{file} [residentA]' => 'تصویرِ مشاعِ مجتمعِ خودش',
         'GET api/v1/amenities/{amenity} [residentA]' => 'مشاعِ مجتمعِ خودش',
+        // ۱۶/۱۱: `kind` نوعِ دفتر است (هزینه یا درآمد)، نه شناسه؛ پاسخ دفترِ شخصیِ خودِ همان حساب است
+        'GET api/v1/ledger/{kind}' => 'هزینه و درآمدِ مجتمعِ خودِ مدیر',
+        'GET api/v1/ledger/{kind}/report' => 'گزارشِ مجتمعِ خودِ مدیر',
+        'GET api/v1/my-ledger/{kind}' => 'دفترِ شخصیِ خودِ حساب',
+        'GET api/v1/my-ledger/{kind}/report' => 'گزارشِ دفترِ شخصیِ خودِ حساب',
     ];
 
     private Complex $a;
@@ -208,7 +211,7 @@ class BolaSweepTest extends TestCase
         unset($a2['children']['message_poll_id']);
 
         /*
-         * ۱۴/۱۲: هر دو مجتمع بالاترین پلن را دارند. بی این، قرارداد و صورت‌جلسه پیش از مرزِ مجوز با ۴۰۲ ِ پلن رد می‌شدند و
+         * ۱۴/۱۲: هر دو مجتمع بالاترین پلن را دارند. بی این، قرارداد و فضای تبلیغاتی پیش از مرزِ مجوز با ۴۰۲ ِ پلن رد می‌شدند و
          * جارو برایشان فقط «در پلن نیست» را می‌سنجید، نه «مالِ دیگری است».
          */
         foreach ([$this->a, $this->b] as $complex) {
@@ -596,27 +599,13 @@ class BolaSweepTest extends TestCase
         ]);
         $ruleFile = $ownedFile('rule', (int) $rule->getKey(), 'rule');
         $amenityFile = $ownedFile('amenity', (int) $amenity->getKey(), 'amenity');
-        $minute = $this->forged(new MeetingMinute, [
-            'complex_id' => $complex->id, 'title' => "{$tag}-MINUTE", 'held_on' => $today, 'status' => MeetingMinute::DRAFT, 'visibility' => MeetingMinute::MANAGERS,
-        ]);
-        $this->forged(new MeetingMinuteVersion, [
-            'meeting_minute_id' => $minute->getKey(), 'number' => 1, 'title' => "{$tag}-MINUTE", 'held_on' => $today, 'body' => "{$tag}-MINUTE-BODY",
-            'file_path' => $file('minute.pdf', 'MINUTE-FILE'), 'file_name' => 'minute.pdf',
-        ]);
-        $minuteFile = $this->forged(new DocumentAttachment, [
-            'complex_id' => $complex->id, 'subject_type' => DocumentAttachment::MINUTE, 'subject_id' => $minute->getKey(),
-            'attachment_path' => $file('minute-extra.pdf', 'MINUTE-ATTACHMENT'), 'attachment_name' => 'extra.pdf',
-        ]);
-        $contract = $this->forged(new Contract, [
-            'complex_id' => $complex->id, 'title' => "{$tag}-CONTRACT", 'category' => 'provider', 'starts_on' => $today,
-            'is_private' => true, 'status' => Contract::ACTIVE, 'visibility' => Contract::RESTRICTED,
-        ]);
-        $this->forged(new ContractParty, ['contract_id' => $contract->getKey(), 'user_id' => $resident->id, 'name' => $resident->name]);
-        $this->forged(new ContractVersion, ['contract_id' => $contract->getKey(), 'number' => 1, 'file_path' => $file('contract.pdf', 'CONTRACT-FILE'), 'file_name' => 'contract.pdf']);
-        $contractFile = $this->forged(new DocumentAttachment, [
-            'complex_id' => $complex->id, 'subject_type' => DocumentAttachment::CONTRACT, 'subject_id' => $contract->getKey(),
-            'attachment_path' => $file('contract-extra.pdf', 'CONTRACT-ATTACHMENT'), 'attachment_name' => 'extra.pdf',
-        ]);
+        // ۱۶/۱۱: قراردادِ یک نفر نزدِ مدیر، و فضای تبلیغاتی با رزروش
+        $folder = $this->forged(new DocumentFolder, ['complex_id' => $complex->id, 'shelf' => 'contract', 'owner_id' => $resident->id, 'name' => "{$tag}-CONTRACT-FOLDER"]);
+        $contractFile = $ownedFile('contract', $resident->id, 'contract');
+        $this->forged(new ContractTerm, ['complex_id' => $complex->id, 'user_id' => $resident->id, 'unit_id' => $unit->id, 'note' => "{$tag}-CONTRACT-NOTE"]);
+        $space = $this->forged(new AdSpace(['name' => "{$tag}-AD-SPACE", 'is_active' => true]), ['complex_id' => $complex->id]);
+        $adBooking = $this->forged(new AdBooking(['brand' => "{$tag}-AD-BRAND", 'contact_phone' => '02100000009', 'starts_on' => $today, 'ends_on' => $today]), ['complex_id' => $complex->id, 'ad_space_id' => $space->getKey()]);
+        $adFile = $ownedFile('ad_space', (int) $space->getKey(), 'ad');
         $ticket = $this->forged(new SupportTicket, [
             'user_id' => $resident->id, 'complex_id' => $complex->id, 'title' => "{$tag}-TICKET", 'topic' => 'account', 'status' => 'new', 'priority' => 'normal', 'last_activity_at' => now(),
         ]);
@@ -647,20 +636,19 @@ class BolaSweepTest extends TestCase
                 'incident' => (int) $incident->getKey(), 'incidentFile' => (int) $incidentFile->getKey(),
                 'complaint' => (int) $complaint->getKey(), 'complaintFile' => (int) $complaintFile->getKey(), 'ruleEntry' => (int) $rule->getKey(), 'ruleFile' => (int) $ruleFile->getKey(),
                 'amenity' => (int) $amenity->getKey(), 'amenityFile' => (int) $amenityFile->getKey(), 'booking' => (int) $booking->getKey(),
-                'minute' => (int) $minute->getKey(), 'minuteFile' => (int) $minuteFile->getKey(),
-                'contract' => (int) $contract->getKey(), 'contractFile' => (int) $contractFile->getKey(), 'number' => 1,
+                'person' => $resident->id, 'shelf' => 'person-'.$resident->id, 'folder' => (int) $folder->getKey(), 'contractFile' => (int) $contractFile->getKey(),
+                'space' => (int) $space->getKey(), 'adBooking' => (int) $adBooking->getKey(), 'adFile' => (int) $adFile->getKey(),
                 'ticket' => (int) $ticket->getKey(), 'ticketMessage' => (int) $ticketMessage->getKey(),
                 'contact' => (int) $contact->getKey(), 'batch' => (int) $batch->getKey(), 'file' => (int) $billFile->getKey(), 'refund' => (int) $refund->getKey(),
                 'export' => (int) $export->getKey(), 'user' => $resident->id,
             ],
             'markers' => [
-                "{$tag}-INCIDENT", "{$tag}-COMPLAINT", "{$tag}-BOOKING", "{$tag}-MINUTE", "{$tag}-CONTRACT", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",
+                "{$tag}-INCIDENT", "{$tag}-COMPLAINT", "{$tag}-BOOKING", "{$tag}-CONTRACT", "{$tag}-AD-SPACE", "{$tag}-AD-BRAND", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",
                 ...($tag === 'ZQB' ? ["{$tag}-SERVICE-PLAN", "{$tag}-SERVICE-NOTE", "{$tag}-SERVICE-FILE", "{$tag}-GUARD", "{$tag}-FUND-REASON", "{$tag}-CONTACT", "{$tag}-RULE", "{$tag}-AMENITY"] : []),
             ],
             'children' => [
-                'reporter_id' => [$resident->id], 'incident_id' => [(int) $incident->getKey(), (int) $complaint->getKey()], 'amenity_id' => [(int) $amenity->getKey()], 'owner_id' => [(int) $rule->getKey(), (int) $amenity->getKey()], 'meeting_minute_id' => [(int) $minute->getKey()],
-                'contract_id' => [(int) $contract->getKey()], 'support_ticket_id' => [(int) $ticket->getKey()],
-                'subject_id' => [(int) $minute->getKey(), (int) $contract->getKey()],
+                'reporter_id' => [$resident->id], 'incident_id' => [(int) $incident->getKey(), (int) $complaint->getKey()], 'amenity_id' => [(int) $amenity->getKey()], 'owner_id' => [(int) $rule->getKey(), (int) $amenity->getKey(), $resident->id],
+                'ad_space_id' => [(int) $space->getKey()], 'support_ticket_id' => [(int) $ticket->getKey()],
             ],
         ];
     }
@@ -694,7 +682,8 @@ class BolaSweepTest extends TestCase
     private function complex(string $name): Complex
     {
         return Complex::create([
-            'type' => 'residential', 'name' => $name, 'slug' => 'bola-'.Str::random(8), 'currency' => 'toman',
+            // تجاری: قرارداد، اجاره و تبلیغات فقط آن‌جاست و بقیه در هر دو نوع هست (۱۶/۱۱)
+            'type' => 'commercial', 'name' => $name, 'slug' => 'bola-'.Str::random(8), 'currency' => 'toman',
             'charge_due_day' => 10, 'payment_gateway' => 'fake', 'messenger_enabled' => true,
         ]);
     }
@@ -736,22 +725,15 @@ class BolaSweepTest extends TestCase
             [$manager, "/api/v1/amenities/{$targets['amenity']}/bookings"],
             [$resident, "/api/v1/support/tickets/{$targets['ticket']}"],
             [$resident, "/api/v1/support/tickets/{$targets['ticket']}/messages/{$targets['ticketMessage']}/attachment"],
-            [$resident, "/api/v1/contracts/{$targets['contract']}"],
-            [$resident, "/api/v1/contracts/{$targets['contract']}/versions/{$targets['number']}/file"],
+            [$manager, "/api/v1/contracts/people/{$targets['person']}"],
+            [$manager, "/api/v1/contracts/shelves/{$targets['shelf']}?folder={$targets['folder']}"],
+            [$manager, "/api/v1/contracts/shelves/{$targets['shelf']}/files/{$targets['contractFile']}"],
+            [$manager, "/api/v1/ad-spaces/{$targets['space']}"],
+            [$manager, "/api/v1/ad-spaces/files/{$targets['adFile']}"],
             [$resident, "/api/v1/unit-exports/{$targets['export']}/download"],
             [$manager, "/api/v1/services/{$targets['service']}/details"],
         ] as [$owner, $uri]) {
             $this->as($owner)->getJson($uri)->assertOk();
-        }
-
-        /*
-         * ۱۶/۱: صورت‌جلسات بازنشسته است (ت-۱) — صاحبِ خودِ رکورد هم ۴۰۳ می‌گیرد. جارو همچنان این مسیرها را
-         * برای مهاجم می‌سنجد؛ «رد» این‌جا از کلیدِ بازنشسته است، نه از مرزِ مستأجر، و آن مرز در مسیرهای بالا سنجیده شده.
-         */
-        foreach ([
-            [$manager, "/api/v1/meeting-minutes/{$targets['minute']}"],
-        ] as [$owner, $uri]) {
-            $this->as($owner)->getJson($uri)->assertForbidden();
         }
     }
 
@@ -823,8 +805,9 @@ class BolaSweepTest extends TestCase
         return match (true) {
             $name === 'invitation' && str_starts_with($uri, 'join-requests') => 'join',
             $name === 'recovery' => null,
-            $name === 'attachment' && str_starts_with($uri, 'contracts') => 'contractFile',
-            $name === 'attachment' && str_starts_with($uri, 'meeting-minutes') => 'minuteFile',
+            $name === 'file' && str_starts_with($uri, 'contracts') => 'contractFile',
+            $name === 'file' && str_starts_with($uri, 'ad-spaces') => 'adFile',
+            $name === 'booking' && str_starts_with($uri, 'ad-spaces') => 'adBooking',
             $name === 'attachment' && str_starts_with($uri, 'incidents') => 'incidentFile',
             $name === 'case' => str_starts_with($uri, 'complaints') ? 'complaint' : 'incident',
             $name === 'attachment' && str_starts_with($uri, 'complaints') => 'complaintFile',

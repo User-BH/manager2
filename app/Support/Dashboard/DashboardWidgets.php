@@ -31,6 +31,8 @@ final class DashboardWidgets
         'incidents' => ['خسارات و حوادث', true, Feature::Incidents],
         'complaints' => ['شکایات', true, Feature::Complaints],
         'amenities' => ['رزرو مشاعات', true, Feature::Amenities],
+        'contracts' => ['قراردادها', true, Feature::Contracts],
+        'ad-spaces' => ['فضاهای تبلیغاتی', true, Feature::AdSpaces],
         'payment-status' => ['نمودار وضعیت پرداخت', true],
         'trend' => ['نمودار روند مالی', true],
         'debtors' => ['بدهکاران', true],

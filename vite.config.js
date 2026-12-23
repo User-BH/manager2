@@ -85,10 +85,10 @@ export default defineConfig({
            * یک چانکِ ‎۲۲KB (‎~۸KB فشرده) که بین همه‌ی صفحه‌ها **مشترک** است و
            * یک بار کش می‌شود، از هفتاد درخواست بهتر است.
            */
-          // آیکون‌هایی که فقط یک بخشِ تنبل دارد (امورِ عمومی، پرونده‌ی واحد) با همان صفحه می‌آید
+          // آیکون‌هایی که فقط یک بخشِ تنبل دارد (امورِ عمومی، پرونده‌ی واحد، پنلِ سوپر ادمین…) با همان صفحه می‌آید
           // وگرنه صفحه‌ی فرود هم دانلودش می‌کرد
           if (
-            /lucide-react.+\/icons\/(award|baby|bath|bed-double|book-open|boxes|calendar-plus|calendar-range|car|car-front|clapperboard|dumbbell|flame|gavel|party-popper|presentation|ruler|scale|sunset|trees|volleyball|washing-machine|waves|wrench)\.\w+$/.test(
+            /lucide-react.+\/icons\/(archive|arrow-down|arrow-left-right|award|baby|ban|bath|bed-double|book-open|boxes|calendar-check|calendar-plus|calendar-range|car|car-front|chevrons-left|clapperboard|delete|dumbbell|file-down|file-plus-2|file-search|file-spreadsheet|flame|gavel|gift|globe|image-down|image-plus|image-up|laptop|list-checks|list-filter|mail-open|message-square-off|party-popper|presentation|qr-code|ruler|scale|search-x|server-crash|smile|store|sunset|toggle-right|trees|user-check|user-minus|user-x|volleyball|washing-machine|waves|wrench)\.\w+$/.test(
               id,
             )
           ) {

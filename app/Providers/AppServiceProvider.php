@@ -444,6 +444,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('case-messages', fn (Request $request) => Limit::perMinute(15)->by((string) $request->user()?->id));
         RateLimiter::for('bookings', fn (Request $request) => Limit::perMinute(20)->by((string) $request->user()?->id));
 
+        // بارگذاریِ پشتِ سرِ همِ فایل در پوشه‌های قرارداد (۱۶/۱۱)
+        RateLimiter::for('documents', fn (Request $request) => [
+            Limit::perMinute(30)->by('min:'.$request->user()?->id),
+            Limit::perDay(500)->by('day:'.$request->user()?->id),
+        ]);
+
         RateLimiter::for('service-requests', fn (Request $request) => [
             Limit::perMinute(5)->by('min:'.$request->user()?->id),
             Limit::perDay(50)->by('day:'.$request->user()?->id),

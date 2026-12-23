@@ -7,10 +7,13 @@ use App\Enums\CaseKind;
 use App\Enums\Feature;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
+use App\Models\AdBooking;
+use App\Models\AdSpace;
 use App\Models\Bill;
 use App\Models\BillBatch;
 use App\Models\Complex;
 use App\Models\ComplexInvitation;
+use App\Models\ContractTerm;
 use App\Models\Payment;
 use App\Models\Unit;
 use App\Models\UnitRent;
@@ -18,6 +21,7 @@ use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Completion\CompletionPolicy;
+use App\Services\Operations\AdSpaceDesk;
 use App\Services\Operations\CaseDesk;
 use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
@@ -82,6 +86,8 @@ class ManagerOverview extends OverviewBuilder
             $this->section('incidents', 'خسارات و حوادث', true, fn () => $this->casesCard(CaseKind::Incident, $complex, $user, true), Feature::Incidents, $complex, $primary),
             $this->section('complaints', 'شکایات', true, fn () => $this->casesCard(CaseKind::Complaint, $complex, $user, true), Feature::Complaints, $complex, $primary),
             $this->section('amenities', 'رزرو مشاعات', true, fn () => $this->amenitiesCard($complex, $user, true), Feature::Amenities, $complex, $primary),
+            $this->section('contracts', 'قراردادها', $primary, fn () => $this->contracts($complex), Feature::Contracts, $complex, $primary),
+            $this->section('ad-spaces', 'فضاهای تبلیغاتی', $primary, fn () => $this->adSpaces($complex), Feature::AdSpaces, $complex, $primary),
             $this->section('join-requests', 'درخواست‌های عضویت', $primary, fn () => $this->joinRequests($complex)),
             $this->section('information', 'اطلاعات مجتمع', true, fn () => $this->information($complex)),
             $this->section('bank', 'اطلاعات بانکی', $primary, fn () => $this->bank($complex)),
@@ -121,6 +127,40 @@ class ManagerOverview extends OverviewBuilder
             'meta' => (string) $n['publishedAt'],
             'to' => $n['link'] ?? null,
         ], Notifications::personal($user, 2)));
+    }
+
+    /** قراردادهای رو به پایان (۱۶/۱۱) @return array<string, mixed> */
+    private function contracts(Complex $complex): array
+    {
+        $today = ServiceSchedule::today();
+        $ending = ContractTerm::query()->where('complex_id', $complex->id)
+            ->whereDate('ends_on', '>=', $today->toDateString())->whereDate('ends_on', '<=', $today->addDays(30)->toDateString());
+
+        return $this->card('contracts', 'قراردادها', '/contracts', [
+            ['label' => 'قراردادِ ثبت‌شده', 'value' => $this->count(ContractTerm::query()->where('complex_id', $complex->id)->count())],
+            ['label' => 'پایان تا ۳۰ روزِ دیگر', 'value' => $this->count((clone $ending)->count())],
+        ], $ending->with('user:id,name')->orderBy('ends_on')->limit(2)->get()->map(fn (ContractTerm $t) => [
+            'title' => $t->user->name ?? '—',
+            'meta' => 'پایان: '.($t->ends_on ? Jalali::date($t->ends_on->toDateString()) : '—'),
+            'to' => '/contracts/people/'.$t->user_id,
+        ])->all());
+    }
+
+    /** @return array<string, mixed> */
+    private function adSpaces(Complex $complex): array
+    {
+        $total = AdSpace::query()->where('complex_id', $complex->id)->whereNull('removed_at')->where('is_active', true)->count();
+        $today = ServiceSchedule::today()->toDateString();
+        $running = AdSpaceDesk::live($complex)->whereDate('starts_on', '<=', $today)->whereHas('space', fn ($q) => $q->whereNull('removed_at'));
+
+        return $this->card('ad-spaces', 'فضاهای تبلیغاتی', '/ad-spaces', [
+            ['label' => 'فضای فعال', 'value' => $this->count($total)],
+            ['label' => 'در حال نمایش', 'value' => $this->count((clone $running)->count())],
+        ], $running->reorder('ends_on')->with('space:id,name')->limit(2)->get()->map(fn (AdBooking $b) => [
+            'title' => $b->brand.' · '.($b->space->name ?? '—'),
+            'meta' => 'تا '.Jalali::date($b->ends_on->toDateString()),
+            'to' => '/ad-spaces/'.$b->ad_space_id,
+        ])->all());
     }
 
     /** @return array<string, mixed> */

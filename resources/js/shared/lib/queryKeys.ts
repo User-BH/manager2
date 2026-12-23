@@ -108,14 +108,20 @@ export const queryKeys = {
     bills: (mine: boolean, params: string) => ['bills', 'report', mine, params] as const,
   },
 
-  // ۱۴/۶: عملیاتِ مجتمع
-  documents: {
-    all: () => ['documents'] as const,
-    list: (kind: string, page: number) => ['documents', kind, page] as const,
-    one: (kind: string, id: string) => ['documents', kind, id] as const,
-    options: (kind: string) => ['documents', 'options', kind] as const,
+  // ۱۶/۱۱: قراردادها و فضاهای تبلیغاتی
+  contracts: {
+    all: () => ['contracts'] as const,
+    people: (q: string) => ['contracts', 'people', q] as const,
+    person: (id: string) => ['contracts', 'person', id] as const,
+    shelf: (shelf: string, folder: string) => ['contracts', 'shelf', shelf, folder] as const,
+  },
+  adSpaces: {
+    all: () => ['ad-spaces'] as const,
+    list: () => ['ad-spaces', 'list'] as const,
+    one: (id: string) => ['ad-spaces', 'one', id] as const,
   },
 
+  // ۱۴/۶: عملیاتِ مجتمع
   operations: {
     all: () => ['operations'] as const,
     services: () => ['operations', 'services'] as const,

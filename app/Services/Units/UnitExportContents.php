@@ -7,17 +7,17 @@ use App\Models\AmenityBooking;
 use App\Models\Announcement;
 use App\Models\Bill;
 use App\Models\Complex;
-use App\Models\Contract;
+use App\Models\ComplexFile;
+use App\Models\DocumentFolder;
 use App\Models\Incident;
 use App\Models\IncidentMessage;
-use App\Models\MeetingMinute;
 use App\Models\Payment;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\WalletTransaction;
-use App\Services\Documents\DocumentDesk;
+use App\Services\Documents\ContractShelves;
 use App\Services\Finance\LedgerBook;
 use App\Services\Operations\CaseDesk;
 use App\Support\Jalali;
@@ -40,11 +40,11 @@ class UnitExportContents
         'نام و شماره‌ی ساکنانِ دیگر',
         'یادداشتِ داخلیِ مدیر و گفت‌وگوی داخلیِ پشتیبانی',
         'پرداخت‌های ساکنانِ دیگرِ واحد',
-        'حادثه و قراردادی که برای شما باز نیست',
+        'حادثه‌ای که برای شما باز نیست و قراردادهایی که مدیر نگه می‌دارد',
         'فایل‌های پیوست (فقط فهرست و مشخصات)',
     ];
 
-    public function __construct(private readonly CaseDesk $cases, private readonly DocumentDesk $documents) {}
+    public function __construct(private readonly CaseDesk $cases) {}
 
     /** @return array<string, list<array<string, mixed>>> */
     public function collect(User $user, Complex $complex): array
@@ -62,7 +62,6 @@ class UnitExportContents
             'complaints' => $this->cases(CaseKind::Complaint, $user, $complex),
             'amenity_bookings' => $this->bookings($user, $complex),
             'contracts' => $this->contracts($user, $complex),
-            'meeting_minutes' => $this->minutes($user, $complex),
         ];
     }
 
@@ -182,23 +181,17 @@ class UnitExportContents
             ])->all());
     }
 
-    /** فقط مشخصات: متنِ کاملِ قرارداد به سطحِ نمایشش بند است و در این بسته نمی‌آید @return list<array<string, mixed>> */
+    /** فهرستِ پوشه‌ها و فایل‌های خودِ واحد در «قراردادها» (۱۶/۱۱)؛ فقط تجاری @return list<array<string, mixed>> */
     private function contracts(User $user, Complex $complex): array
     {
-        return $this->documents->visibleContracts($complex, $user)->latest('id')->limit(self::LIMIT)->get()->map(fn (Contract $c) => [
-            'title' => $c->title,
-            'category' => $c->category->label(),
-            'starts_on' => Jalali::date($c->starts_on),
-            'ends_on' => $c->ends_on ? Jalali::date($c->ends_on) : null,
-        ])->values()->all();
-    }
+        $folders = DocumentFolder::query()->where('complex_id', $complex->id)->where('shelf', ContractShelves::MINE)->where('owner_id', $user->id)->pluck('name', 'id');
 
-    /** @return list<array<string, mixed>> */
-    private function minutes(User $user, Complex $complex): array
-    {
-        return $this->documents->visibleMinutes($complex, $user)->latest('id')->limit(self::LIMIT)->get()->map(fn (MeetingMinute $m) => [
-            'title' => $m->title,
-            'held_on' => Jalali::date($m->held_on),
-        ])->values()->all();
+        return array_values(ComplexFile::query()->where('complex_id', $complex->id)->where('owner_type', ContractShelves::MINE)->where('owner_id', $user->id)->whereNull('removed_at')
+            ->latest('id')->limit(self::LIMIT)->get()->map(fn (ComplexFile $f) => [
+                'folder' => $folders[$f->folder_id ?? 0] ?? null,
+                'name' => $f->name,
+                'description' => $f->description,
+                'date' => $f->created_at ? Jalali::date($f->created_at) : null,
+            ])->all());
     }
 }

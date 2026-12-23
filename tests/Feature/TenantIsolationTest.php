@@ -8,6 +8,8 @@ use App\Enums\PaymentStatus;
 use App\Enums\PlanTier;
 use App\Enums\UserRole;
 use App\Http\Middleware\SetCurrentComplex;
+use App\Models\AdBooking;
+use App\Models\AdSpace;
 use App\Models\Amenity;
 use App\Models\AmenityBooking;
 use App\Models\Announcement;
@@ -15,17 +17,13 @@ use App\Models\BillFile;
 use App\Models\Complex;
 use App\Models\ComplexFile;
 use App\Models\ComplexGuard;
-use App\Models\Contract;
-use App\Models\ContractVersion;
 use App\Models\Conversation;
-use App\Models\DocumentAttachment;
+use App\Models\DocumentFolder;
 use App\Models\Expense;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
 use App\Models\Income;
-use App\Models\MeetingMinute;
-use App\Models\MeetingMinuteVersion;
 use App\Models\Message;
 use App\Models\MessageReport;
 use App\Models\OperationReport;
@@ -164,21 +162,12 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'reporter_id' => $resident->id, 'title' => 'حادثه', 'category' => 'other', 'description' => 'شرح', 'occurred_on' => '2031-01-01',
                 'severity' => 'normal', 'status' => 'registered', 'visibility' => 'managers',
             ])->save()),
-            // اسنادِ مجتمع (۱۴/۷) — با فایلِ واقعی و همه برای اعضا باز، تا مسیرِ خودی پاسخ بدهد
-            'minute' => $minute = tap(new MeetingMinute, fn (MeetingMinute $m) => $m->forceFill([
-                'complex_id' => $complex->id, 'title' => 'جلسه', 'held_on' => '2031-01-01', 'status' => 'published', 'visibility' => 'all',
-            ])->save()),
-            'minute_version' => MeetingMinuteVersion::create(['meeting_minute_id' => $minute->id, 'number' => 1, 'title' => 'جلسه', 'held_on' => '2031-01-01', 'body' => 'متن', 'file_path' => "operations/{$slug}.jpg", 'file_name' => 'x.jpg']),
-            'minute_attachment' => tap(new DocumentAttachment, fn (DocumentAttachment $a) => $a->forceFill([
-                'complex_id' => $complex->id, 'subject_type' => 'minute', 'subject_id' => $minute->id, 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg',
-            ])->save()),
-            'contract' => $contract = tap(new Contract, fn (Contract $c) => $c->forceFill([
-                'complex_id' => $complex->id, 'title' => 'قرارداد', 'category' => 'other', 'starts_on' => '2031-01-01', 'status' => 'active', 'visibility' => 'full',
-            ])->save()),
-            'contract_version' => ContractVersion::create(['contract_id' => $contract->id, 'number' => 1, 'file_path' => "operations/{$slug}.jpg", 'file_name' => 'x.jpg']),
-            'contract_attachment' => tap(new DocumentAttachment, fn (DocumentAttachment $a) => $a->forceFill([
-                'complex_id' => $complex->id, 'subject_type' => 'contract', 'subject_id' => $contract->id, 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg',
-            ])->save()),
+            // قراردادها و فضاهای تبلیغاتی (۱۶/۱۱)
+            'folder' => $folder = tap(new DocumentFolder, fn (DocumentFolder $d) => $d->forceFill(['complex_id' => $complex->id, 'shelf' => 'contract', 'owner_id' => $resident->id, 'name' => 'پوشه'])->save()),
+            'contract_file' => tap($file('contract', $resident->id), fn (ComplexFile $f) => $f->forceFill(['folder_id' => $folder->id])->save()),
+            'ad_space' => $space = tap(new AdSpace(['name' => 'بیلبورد', 'is_active' => true]), fn (AdSpace $a) => $a->forceFill(['complex_id' => $complex->id])->save()),
+            'ad_booking' => tap(new AdBooking(['brand' => 'برند', 'contact_phone' => '02100000009', 'starts_on' => '2031-01-01', 'ends_on' => '2031-02-01']), fn (AdBooking $b) => $b->forceFill(['complex_id' => $complex->id, 'ad_space_id' => $space->id])->save()),
+            'ad_file' => $file('ad_space', $space->id),
             'attachment' => IncidentAttachment::create(['incident_id' => $incident->id, 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg']),
             // مخاطبِ غیرِ عضوِ دفترچه‌ی تلفن (۱۴/۵)
             'phone_book_contact' => tap(new PhoneBookContact, fn (PhoneBookContact $c) => $c->forceFill([
@@ -381,21 +370,24 @@ class TenantIsolationTest extends TestCase
             'پیوستِ گزارشِ مجتمعِ دیگر' => ['GET', 'operation-reports/%d/attachment', 'operation_report', []],
             'پاسخ به گزارشِ مجتمعِ دیگر' => ['POST', 'operation-reports/%d/respond', 'operation_report', ['status' => 'resolved']],
             'رسیدگی به حادثه‌ی مجتمعِ دیگر' => ['PATCH', 'incidents/%d', 'incident', ['status' => 'resolved']],
-            // ۱۴/۷: اسنادِ مجتمعِ دیگر
-            'صورت‌جلسه‌ی مجتمعِ دیگر' => ['GET', 'meeting-minutes/%d', 'minute', []],
-            'فایلِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['GET', 'meeting-minutes/%d/versions/1/file', 'minute', []],
-            'پیوستِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['GET', 'meeting-minutes/%d/attachments/%d', 'minute+minute_attachment', []],
-            'ویرایشِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d', 'minute', ['title' => 'حمله', 'held_on' => '2031-01-01', 'body' => 'متنِ حمله', 'visibility' => 'all', 'change_note' => 'حمله']],
-            'انتشارِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d/publish', 'minute', []],
-            'بایگانیِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d/archive', 'minute', []],
-            'افزودنِ پیوست به صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d/attachments', 'minute', []],
-            'پنهان‌کردنِ پیوستِ صورت‌جلسه‌ی مجتمعِ دیگر' => ['POST', 'meeting-minutes/%d/attachments/%d/hide', 'minute+minute_attachment', []],
-            'قراردادِ مجتمعِ دیگر' => ['GET', 'contracts/%d', 'contract', []],
-            'فایلِ قراردادِ مجتمعِ دیگر' => ['GET', 'contracts/%d/versions/1/file', 'contract', []],
-            'پیوستِ قراردادِ مجتمعِ دیگر' => ['GET', 'contracts/%d/attachments/%d', 'contract+contract_attachment', []],
-            'ویرایشِ قراردادِ مجتمعِ دیگر' => ['POST', 'contracts/%d', 'contract', ['title' => 'حمله', 'category' => 'other', 'starts_on' => '2031-01-01', 'visibility' => 'full']],
-            'وضعیتِ قراردادِ مجتمعِ دیگر' => ['POST', 'contracts/%d/status', 'contract', ['status' => 'ended']],
-            'پنهان‌کردنِ پیوستِ قراردادِ مجتمعِ دیگر' => ['POST', 'contracts/%d/attachments/%d/hide', 'contract+contract_attachment', []],
+            // ۱۶/۱۱: قرارداد و فضای تبلیغاتیِ مجتمعِ دیگر
+            'قراردادِ شخصِ مجتمعِ دیگر' => ['GET', 'v1/contracts/people/%d', 'resident', []],
+            'مبالغِ قراردادِ مجتمعِ دیگر' => ['PUT', 'v1/contracts/people/%d/terms', 'resident', ['rent_rial' => 100000]],
+            'پوشه‌های شخصِ مجتمعِ دیگر' => ['GET', 'v1/contracts/shelves/person-%d', 'resident', []],
+            'ساختِ پوشه در مجتمعِ دیگر' => ['POST', 'v1/contracts/shelves/person-%d/folders', 'resident', ['name' => 'حمله']],
+            'تغییرِ نامِ پوشه‌ی مجتمعِ دیگر' => ['PUT', 'v1/contracts/shelves/person-%d/folders/%d', 'resident+folder', ['name' => 'حمله']],
+            'فایلِ قراردادِ مجتمعِ دیگر' => ['GET', 'v1/contracts/shelves/person-%d/files/%d', 'resident+contract_file', []],
+            'توضیحِ فایلِ مجتمعِ دیگر' => ['PUT', 'v1/contracts/shelves/person-%d/files/%d', 'resident+contract_file', ['description' => 'حمله']],
+            'حذفِ فایلِ قراردادِ مجتمعِ دیگر' => ['DELETE', 'v1/contracts/shelves/person-%d/files/%d', 'resident+contract_file', []],
+            'حذفِ پوشه‌ی مجتمعِ دیگر' => ['DELETE', 'v1/contracts/shelves/person-%d/folders/%d', 'resident+folder', []],
+            'فضای تبلیغاتیِ مجتمعِ دیگر' => ['GET', 'v1/ad-spaces/%d', 'ad_space', []],
+            'ویرایشِ فضای تبلیغاتیِ مجتمعِ دیگر' => ['PUT', 'v1/ad-spaces/%d', 'ad_space', ['name' => 'حمله', 'is_active' => false]],
+            'رزروِ فضای تبلیغاتیِ مجتمعِ دیگر' => ['POST', 'v1/ad-spaces/%d/bookings', 'ad_space', ['brand' => 'حمله', 'contact_phone' => '02100000001', 'starts_on' => '2032-01-01', 'ends_on' => '2032-01-02']],
+            'ویرایشِ رزروِ تبلیغِ مجتمعِ دیگر' => ['PUT', 'v1/ad-spaces/bookings/%d', 'ad_booking', ['brand' => 'حمله', 'contact_phone' => '02100000001', 'starts_on' => '2031-01-01', 'ends_on' => '2031-01-02']],
+            'لغوِ رزروِ تبلیغِ مجتمعِ دیگر' => ['POST', 'v1/ad-spaces/bookings/%d/cancel', 'ad_booking', ['reason' => 'حمله']],
+            'فایلِ تبلیغِ مجتمعِ دیگر' => ['GET', 'v1/ad-spaces/files/%d', 'ad_file', []],
+            'حذفِ فایلِ تبلیغِ مجتمعِ دیگر' => ['DELETE', 'v1/ad-spaces/files/%d', 'ad_file', []],
+            'حذفِ فضای تبلیغاتیِ مجتمعِ دیگر' => ['DELETE', 'v1/ad-spaces/%d', 'ad_space', []],
             'پنهان‌کردنِ پیوستِ حادثه‌ی مجتمعِ دیگر' => ['POST', 'incidents/%d/attachments/%d/hide', 'incident+attachment', []],
             // ۱۴/۵: مخاطبِ دفترچه‌ی تلفنِ مجتمعِ دیگر
             'ویرایشِ مخاطبِ مجتمعِ دیگر' => ['PUT', 'phone-book/contacts/%d', 'phone_book_contact', ['category' => 'other', 'title' => 'حمله', 'name' => 'حمله', 'phone' => '02100000000']],
@@ -489,6 +481,11 @@ class TenantIsolationTest extends TestCase
         $this->assertNull($this->b['rule']->fresh()->removed_at);
         $this->assertNull($this->b['amenity']->fresh()->removed_at);
         $this->assertSame('booked', $this->b['booking']->fresh()->status);
+        // ۱۶/۱۱
+        foreach (['folder', 'contract_file', 'ad_space', 'ad_file'] as $key) {
+            $this->assertNull($this->b[$key]->fresh()->removed_at);
+        }
+        $this->assertSame(['برند', null], [$this->b['ad_booking']->fresh()->brand, $this->b['ad_booking']->fresh()->cancelled_at]);
         $this->assertSame('registered', $this->b['complaint']->fresh()->status->value);
 
         // و واحد B هنوز شماره‌ی خودش را دارد (ویرایش نشده)

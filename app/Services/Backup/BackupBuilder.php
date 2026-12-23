@@ -2,6 +2,7 @@
 
 namespace App\Services\Backup;
 
+use App\Models\AdSpace;
 use App\Models\Amenity;
 use App\Models\Backup;
 use App\Models\BillBatch;
@@ -9,7 +10,9 @@ use App\Models\Complex;
 use App\Models\ComplexFile;
 use App\Models\ComplexGuard;
 use App\Models\Contract;
+use App\Models\ContractTerm;
 use App\Models\DocumentAttachment;
+use App\Models\DocumentFolder;
 use App\Models\Expense;
 use App\Models\GuardRating;
 use App\Models\GuardShift;
@@ -24,6 +27,7 @@ use App\Models\RentSchedule;
 use App\Models\RuleEntry;
 use App\Models\ServiceRating;
 use App\Models\UnitRent;
+use App\Services\Documents\ContractShelves;
 use App\Support\PrivateFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -136,7 +140,11 @@ class BackupBuilder
             // آیین‌نامه و مشاعات (۱۶/۱۰)
             'rule_entries' => RuleEntry::query()->where('complex_id', $complex->id)->get()->toArray(),
             'amenities' => Amenity::query()->where('complex_id', $complex->id)->with('bookings')->get()->toArray(),
-            'complex_files' => ComplexFile::query()->where('complex_id', $complex->id)->get()->toArray(),
+            // قراردادها و تبلیغات (۱۶/۱۱)؛ پوشه و فایلِ خصوصیِ واحدها مالِ مدیر نیست و در پشتیبانِ او نمی‌آید
+            'contract_terms' => ContractTerm::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'document_folders' => DocumentFolder::query()->where('complex_id', $complex->id)->where('shelf', '!=', ContractShelves::MINE)->get()->toArray(),
+            'ad_spaces' => AdSpace::query()->where('complex_id', $complex->id)->with('bookings')->get()->toArray(),
+            'complex_files' => ComplexFile::query()->where('complex_id', $complex->id)->where('owner_type', '!=', ContractShelves::MINE)->get()->toArray(),
             'operation_reports' => OperationReport::query()->where('complex_id', $complex->id)->get()->toArray(),
             // ⚠️ قراردادِ خصوصیِ مالک و مستأجر (واحد ۸۶) در پشتیبانِ مدیر نمی‌رود: نه ردیف، نه طرف‌ها، نه پیوست و نه تاریخچه
             'operation_events' => OperationEvent::query()->where('complex_id', $complex->id)

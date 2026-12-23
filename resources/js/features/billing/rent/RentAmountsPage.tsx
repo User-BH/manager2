@@ -33,6 +33,13 @@ interface RentRow {
   endLabel: string | null
   ended: boolean
   note: string | null
+  /** اجاره‌ی قراردادِ مستأجر (یا مالکِ بی مستأجر) در «قراردادها» (۱۶/۱۱) */
+  contract?: {
+    amountRial: number
+    startsOn: string | null
+    endsOn: string | null
+    person: string
+  } | null
   revisions: { at: string; by: string | null; text: string }[]
 }
 
@@ -184,6 +191,14 @@ function RentForm({ row, onDone }: { row: RentRow; onDone: () => void }) {
   })
   const watched = useWatch({ control })
 
+  function takeContract(contract: RentRow['contract']) {
+    if (!contract) return
+    setValue('amount_rial', String(contract.amountRial), { shouldValidate: true })
+    // قراردادِ بی تاریخ مدتِ ثبت‌شده را پاک نمی‌کند
+    if (contract.startsOn) setValue('starts_on', contract.startsOn)
+    if (contract.endsOn) setValue('ends_on', contract.endsOn, { shouldValidate: true })
+  }
+
   async function save(values: FormValues) {
     try {
       const result = await api<{ message: string }>(`/rents/units/${row.unitId}`, {
@@ -216,6 +231,19 @@ function RentForm({ row, onDone }: { row: RentRow; onDone: () => void }) {
         className="flex flex-col gap-4"
         noValidate
       >
+        {row.contract && (
+          <button
+            type="button"
+            onClick={() => takeContract(row.contract)}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed px-4 py-3 text-small font-semibold"
+            style={{ borderColor: 'var(--color-brand-500)', color: 'var(--color-brand-600)' }}
+          >
+            برداشتن از قراردادها
+            <span style={{ color: 'var(--text-secondary)' }}>
+              {row.contract.person} · {formatMoney(row.contract.amountRial)} ریال
+            </span>
+          </button>
+        )}
         <TextField
           label="اجاره‌ی ماهانه (ریال)"
           inputMode="numeric"

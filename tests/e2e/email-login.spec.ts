@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { solvePuzzle } from './puzzle'
 
 /**
@@ -38,9 +38,27 @@ async function signInByPhone(page: Page, phone: string) {
   expect(status).toBe(200)
 }
 
+/**
+ * تأییدِ دوباره‌ی هویت با کدِ پیامکی: پیش از ثبتِ ایمیل لازم است و اگر بارشدنِ صفحه از عمرِ تأییدِ ورود (۵ ثانیه در CI) بگذرد
+ * پنجره‌اش باز می‌شود؛ در موتورِ تند نمی‌آید.
+ */
+async function confirmedByCode(page: Page, done: Locator) {
+  const send = page.getByRole('button', { name: 'ارسال کد', exact: true })
+  await expect(send.or(done).first()).toBeVisible()
+  if (await send.isVisible()) {
+    await send.click()
+    const hint = await page.getByText(/کدِ محیطِ آزمایشی: \d+/).textContent()
+    await page.getByLabel('کدِ پیامک‌شده').fill(/\d+/.exec(hint ?? '')?.[0] ?? '')
+    await page.getByRole('button', { name: 'تأیید', exact: true }).click()
+  }
+  await expect(done).toBeVisible()
+}
+
 test('ثبتِ ایمیل با کد، و ورودِ بعدی با ایمیل + رمز + کد در همان فرم', async ({
   page,
 }, testInfo) => {
+  // دو ورودِ کامل؛ WebKit ِ CI گاهی به ۳۰ ثانیه نمی‌رسد
+  test.slow()
   const engine = testInfo.project.name
   const email = `e2e-${engine}-${Date.now()}@example.com`
   await signInByPhone(page, OWNERS[engine] ?? OWNERS.chromium)
@@ -53,9 +71,10 @@ test('ثبتِ ایمیل با کد، و ورودِ بعدی با ایمیل + �
   await card.getByLabel('ایمیل').fill(email)
   await card.getByLabel('رمز عبور', { exact: true }).fill(PASSWORD)
   const started = page.waitForResponse(
-    (r) => r.url().endsWith('/profile/email-login') && r.request().method() === 'POST',
+    (r) => r.url().endsWith('/profile/email-login') && r.request().method() === 'POST' && r.ok(),
   )
   await card.getByRole('button', { name: /دریافتِ کدِ ایمیلی/ }).click()
+  await confirmedByCode(page, card.getByLabel(/کدِ فرستاده‌شده به/))
   const { devCode } = (await (await started).json()) as { devCode: string }
   await card.getByLabel(/کدِ فرستاده‌شده به/).fill(devCode)
   await card.getByRole('button', { name: /تأییدِ کد/ }).click()

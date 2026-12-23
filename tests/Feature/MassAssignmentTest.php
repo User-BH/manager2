@@ -442,6 +442,8 @@ class MassAssignmentTest extends TestCase
 
         // ۱۶/۱۰: وضعیتِ فعالِ خودِ مشاع، نه حساب
         'SaveAmenityRequest.php' => ['is_active'],
+        // ۱۶/۱۱: همین برای فضای تبلیغاتی
+        'SaveAdSpaceRequest.php' => ['is_active'],
 
         // ── فقط ادمینِ کل: انتخابِ مجتمعِ هدف ──
         'GrantPlanRequest.php' => ['complex_id'],

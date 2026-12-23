@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Enums\AnnouncementAudience;
 use App\Enums\ComplexType;
 use App\Enums\ContactCategory;
-use App\Enums\ContractCategory;
 use App\Enums\ExpenseCategory;
 use App\Enums\IncidentCategory;
 use App\Enums\IncidentSeverity;
@@ -21,12 +20,10 @@ use App\Models\Complex;
 use App\Models\ComplexGuard;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
-use App\Models\Contract;
 use App\Models\Expense;
 use App\Models\GuardShift;
 use App\Models\Incident;
 use App\Models\Income;
-use App\Models\MeetingMinute;
 use App\Models\Message;
 use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
@@ -475,14 +472,6 @@ class PreviewSeeder extends Seeder
             'complex_id' => $complex->id, 'title' => 'نشتیِ لوله در پارکینگ', 'category' => IncidentCategory::Water, 'description' => 'نمونه: آب از سقفِ پارکینگ می‌چکد.', 'occurred_on' => now()->toDateString(),
             'severity' => IncidentSeverity::Normal, 'status' => IncidentStatus::UnderReview, 'visibility' => Incident::ALL,
         ])->save();
-
-        // اسنادِ نمونه (۱۴/۷): پلنِ پیش‌نمایش تعیین می‌کند ساختن باز باشد، دیدن همیشه باز است
-        $minute = (new MeetingMinute)->forceFill(['complex_id' => $complex->id, 'title' => 'جلسه‌ی نمونه‌ی هیئت مدیره', 'held_on' => now()->subDays(3)->toDateString(), 'status' => MeetingMinute::PUBLISHED, 'visibility' => MeetingMinute::ALL, 'published_at' => now()->subDays(3)]);
-        $minute->save();
-        $minute->versions()->create(['number' => 1, 'title' => $minute->title, 'held_on' => $minute->held_on->toDateString(), 'attendees' => 'مدیر و نمایندگانِ واحدها', 'body' => 'متنِ نمونه‌ی صورت‌جلسه؛ داده‌ی پیش‌نمایش است.', 'decisions' => 'سرویسِ آسانسور تمدید شد.']);
-        $contract = (new Contract)->forceFill(['complex_id' => $complex->id, 'title' => 'بیمه‌ی نمونه‌ی ساختمان', 'category' => ContractCategory::Insurance, 'counterparty' => 'شرکتِ بیمه‌ی نمونه', 'starts_on' => now()->subMonth()->toDateString(), 'ends_on' => now()->addMonths(11)->toDateString(), 'amount' => 25_000_000, 'alert_days' => 30, 'status' => Contract::ACTIVE, 'visibility' => Contract::SUMMARY]);
-        $contract->save();
-        $contract->versions()->create(['number' => 1]);
 
         // مخاطبانِ نمونه‌ی دفترچه‌ی تلفن (۱۴/۵)
         foreach ([

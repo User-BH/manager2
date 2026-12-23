@@ -34,11 +34,8 @@ Schedule::command('rents:issue')->dailyAt('00:40')->withoutOverlapping();
 Schedule::command('reminders:dispatch')->everyMinute()->withoutOverlapping();
 
 // تاریخچه‌ی دستیار (مرحلهٔ ۱۳ · فاز ۸): سیاستِ نگه‌داریِ ۳۰ روزه (ایرادات ۱۱، بندِ ۴.۱۴)
-// هشدارِ سرویس‌های امروز و سه روزِ دیگر، و شیفت‌های امروز (۱۶/۱۰) — یکتا برای هر موضوع و روز؛ اجرای دوباره تکرار نمی‌سازد
+// هشدارِ سرویس‌های امروز و سه روزِ دیگر، شیفت‌های امروز (۱۶/۱۰)، و قرارداد و تبلیغِ رو به پایان (۱۶/۱۱) — یکتا برای هر موضوع و روز؛ اجرای دوباره تکرار نمی‌سازد
 Schedule::command('operations:alerts')->dailyAt('07:00');
-
-// هشدارِ پایانِ قرارداد (۱۴/۷) — یکتا برای هر قرارداد، تاریخِ پایان و آستانه
-Schedule::command('contracts:notify-ending')->dailyAt('07:15');
 
 // کمپین‌های زمان‌بندی‌شده‌ی پیامکِ پلتفرم (۱۴/۸)
 Schedule::command('platform-sms:dispatch')->everyMinute();

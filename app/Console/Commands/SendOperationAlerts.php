@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Enums\Feature;
 use App\Enums\ManagerPermission;
+use App\Models\AdBooking;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
+use App\Models\ContractTerm;
 use App\Models\GuardShift;
 use App\Models\PeriodicService;
 use App\Notifications\OperationNotification;
@@ -15,6 +17,7 @@ use App\Services\Operations\ServiceSchedule;
 use App\Services\Subscription\Entitlements;
 use App\Support\Jalali;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +29,8 @@ use Illuminate\Support\Facades\DB;
  *   • سرویسِ سه روزِ دیگر ← مدیران («۳ روز مانده به زمانِ سرویس»). سرویسی که زودتر از آن هم نوبت دارد (مثلاً هرروزه) این
  *     هشدار را نمی‌سازد؛ وگرنه هر روز یکی می‌آمد.
  *   • شیفت‌های امروز ← مدیران، یک خبر برای هر مجتمع.
+ *   • پایانِ قراردادِ افراد (۳۰ و ۷ روز مانده) و پایانِ رزروِ فضای تبلیغاتی (۷ روز مانده) ← مدیرِ اصلی (۱۶/۱۱). تمدید تاریخِ تازه
+ *     است و آستانه‌ها را از نو می‌سازد.
  *
  * ردیفِ یکتای `operation_notices` پیش از فرستادن: اجرای دوباره یا هم‌زمان اعلانِ تکراری نمی‌سازد.
  */
@@ -33,7 +38,7 @@ class SendOperationAlerts extends Command
 {
     protected $signature = 'operations:alerts';
 
-    protected $description = 'هشدارِ سرویس‌های امروز و سه روزِ دیگر، و شیفت‌های نگهبانیِ امروز';
+    protected $description = 'هشدارِ سرویس‌های امروز و سه روزِ دیگر، شیفت‌های نگهبانیِ امروز، و قرارداد و تبلیغِ رو به پایان';
 
     private int $sent = 0;
 
@@ -46,6 +51,7 @@ class SendOperationAlerts extends Command
                 if ($entitlements->allows($complex, Feature::AutomaticAlerts)) {
                     $this->services($complex, $schedule, $desk, $today);
                     $this->guards($complex, $desk, $today);
+                    $this->endings($complex, $desk, $entitlements, $today);
                 }
             }
         });
@@ -96,6 +102,32 @@ class SendOperationAlerts extends Command
             $desk->managers($complex, ManagerPermission::Guards),
             new OperationNotification($complex->id, 'guard_today', 'نگهبانیِ امروز: '.$names, '/guards/list'),
         );
+    }
+
+    private function endings(Complex $complex, OperationsDesk $desk, Entitlements $entitlements, CarbonImmutable $today): void
+    {
+        $left = fn (CarbonInterface $ends): int => (int) $today->diffInDays(CarbonImmutable::parse($ends->toDateString(), $today->getTimezone()));
+
+        if ($entitlements->allows($complex, Feature::Contracts)) {
+            $terms = ContractTerm::withoutGlobalScopes()->where('complex_id', $complex->id)->with('user:id,name')
+                ->whereDate('ends_on', '>=', $today->toDateString())->whereDate('ends_on', '<=', $today->addDays(30)->toDateString())->get();
+            foreach ($terms as $term) {
+                $ends = $term->ends_on;
+                if ($ends !== null && $this->claim($left($ends) <= 7 ? 'contract_end_7' : 'contract_end_30', $term->id, CarbonImmutable::parse($ends->toDateString()))) {
+                    $desk->notify($desk->managers($complex), new OperationNotification($complex->id, 'contract_ending', 'پایانِ قراردادِ '.($term->user->name ?? '—').': '.Jalali::date($ends->toDateString()), '/contracts/people/'.$term->user_id));
+                }
+            }
+        }
+
+        if ($entitlements->allows($complex, Feature::AdSpaces)) {
+            $bookings = AdBooking::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('cancelled_at')->with(['space' => fn ($q) => $q->withoutGlobalScopes()])
+                ->whereDate('ends_on', '>=', $today->toDateString())->whereDate('ends_on', '<=', $today->addDays(7)->toDateString())->get();
+            foreach ($bookings as $booking) {
+                if ($this->claim('ad_end', $booking->id, CarbonImmutable::parse($booking->ends_on->toDateString()))) {
+                    $desk->notify($desk->managers($complex), new OperationNotification($complex->id, 'ad_ending', 'پایانِ تبلیغِ «'.$booking->brand.'» در '.($booking->space->name ?? '—').': '.Jalali::date($booking->ends_on->toDateString()), '/ad-spaces/'.$booking->ad_space_id));
+                }
+            }
+        }
     }
 
     private function claim(string $kind, int $subject, CarbonImmutable $day): bool

@@ -26,7 +26,8 @@ use stdClass;
  * «دفترچه تلفن» (۱۴/۵؛ از ۱۶/۶ طبقِ سندهای «مدیر» و «واحد»): یک جدولِ خودکار، نه نسخه‌ی دومِ داده. اعضا از عضویت‌های فعال،
  * سرویس و نگهبان از بخشِ خودشان؛ پس با هر تغییر همان لحظه درست است.
  *
- *   مدیرِ اصلی   مدیران، همه‌ی مالک‌ها و مستأجرها به ترتیبِ واحد، سرویس‌ها، نگهبان‌ها، و شماره‌هایی که مدیر اضافه کرده.
+ *   مدیرِ اصلی   مدیران، همه‌ی مالک‌ها و مستأجرها به ترتیبِ واحد، سرویس‌ها، نگهبان‌ها، رابطِ فضاهای تبلیغاتی، و شماره‌هایی که
+ *                مدیر اضافه کرده.
  *   واحد         مدیرانِ اصلی و فرعی، طرفِ دیگرِ همان واحد (مالک ↔ مستأجر)، سرویس‌ها، نگهبان‌ها، و شماره‌هایی که خودش
  *                اضافه کرده. مدیرِ فرعی هم در همین نما است: ساکنین فقط با مدیرِ اصلی است (۱۶/۱).
  *
@@ -74,7 +75,8 @@ final class PhoneBook
             $this->members($complex, $viewer, $manages)
                 ->unionAll($this->services($complex))
                 ->unionAll($this->guards($complex, $manages))
-                ->unionAll($this->contacts($complex, $viewer, $manages)),
+                ->unionAll($this->contacts($complex, $viewer, $manages))
+                ->when($manages, fn (Builder $q) => $q->unionAll($this->advertisers($complex))),
             'book',
         ), $search)
             // «به ترتیب از واحد اول تا آخر»: طول و بعد خودِ شماره، تا ۲ پیش از ۱۰ بیاید
@@ -142,6 +144,16 @@ final class PhoneBook
         return DB::table('complex_guards as g')->where('g.complex_id', $complex->id)->where('g.is_active', true)->whereNull('g.removed_at')->whereNotNull('g.phone')
             ->when(! $manages, fn (Builder $q) => $q->where('g.show_phone', true))
             ->selectRaw("'guard' as source, g.id as ref_id, g.name as name, g.phone as phone, 'guard' as category, COALESCE(g.title, 'نگهبان') as role_text, NULL as unit_number, 0 as is_sub, 5 as rank_no");
+    }
+
+    /** رابط‌های فضاهای تبلیغاتیِ جاری و رزروشده (۱۶/۱۱) — فقط در دفترچه‌ی مدیر؛ با پایان یا لغوِ رزرو خودش می‌رود */
+    private function advertisers(Complex $complex): Builder
+    {
+        return DB::table('ad_bookings as b')->join('ad_spaces as sp', 'sp.id', '=', 'b.ad_space_id')->where('b.complex_id', $complex->id)
+            ->whereNull('sp.removed_at')->whereNull('b.cancelled_at')->whereDate('b.ends_on', '>=', now(Jalali::zone())->toDateString())
+            ->selectRaw("'ad' as source, b.id as ref_id, COALESCE(b.contact_name, b.brand) as name, b.contact_phone as phone, 'advertiser' as category")
+            ->selectRaw(DB::connection()->getDriverName() === 'sqlite' ? "'تبلیغات ' || b.brand || '، ' || sp.name as role_text" : "CONCAT('تبلیغات ', b.brand, '، ', sp.name) as role_text")
+            ->selectRaw('NULL as unit_number, 0 as is_sub, 5 as rank_no');
     }
 
     private function contacts(Complex $complex, User $viewer, bool $manages): Builder
