@@ -411,6 +411,32 @@ test.describe('سفرِ مدیریت', () => {
     )
   })
 
+  /*
+   * 🔴 ۲۰۲۶-۱۲-۲۴: آزمونِ اشتراک در WebKit ِ CI یک بار لغزید و ردِ مرورگر نقصِ خودِ سایت را نشان داد. `/me` ِ نیمه‌کاره
+   * (ترکِ صفحه یا پلک‌زدنِ شبکه) «خارج شده» خوانده می‌شد و کاربرِ واردشده از راهِ `/auth` سر از داشبورد درمی‌آورد.
+   */
+  test('قطعیِ کوتاهِ شبکه هنگامِ بازشدنِ صفحه کاربر را به ورود نمی‌فرستد', async ({
+    page,
+  }, testInfo) => {
+    expect(await signIn(page, phoneFor('0935', testInfo.project.name))).toBe(200)
+
+    // بیش از سه تلاشِ پیاپیِ لایه‌ی `api`، تا شکست واقعاً به وضعیتِ ورود برسد
+    let failures = 4
+    await page.route('**/api/v1/me', (route) =>
+      failures-- > 0 ? route.abort('connectionreset') : route.continue(),
+    )
+    const documents: string[] = []
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) documents.push(new URL(request.url()).pathname)
+    })
+
+    await page.goto('/account')
+    await expect(page.getByRole('button', { name: 'خریدِ پلنِ جدید' })).toBeVisible({
+      timeout: 15_000,
+    })
+    expect(documents).toEqual(['/account'])
+  })
+
   test('مدیر اشتراک را با درگاهِ آزمایشی می‌خرد', async ({ page }, testInfo) => {
     expect(await signIn(page, phoneFor('0935', testInfo.project.name))).toBe(200)
 

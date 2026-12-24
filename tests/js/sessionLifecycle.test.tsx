@@ -22,6 +22,9 @@ vi.mock('@/shared/lib/http', () => ({
   UPLOAD_TIMEOUT_MS: 120_000,
 }))
 
+// پاسخِ `/me` ِ راه‌اندازیِ `authStore`: «نشستی نیست». بی پاسخ یعنی قطعیِ شبکه، که در بارِ اول چند ثانیه منتظرش می‌ماند
+request.mockResolvedValueOnce({ status: 200, data: { user: null } })
+
 const { api, onReauthRequired, onSessionEnded } = await import('@/shared/lib/api')
 const { requestReauth, useReauthStore } = await import('@/shared/stores/reauthStore')
 const { isAuthMessage } = await import('@/shared/lib/authChannel')
@@ -29,8 +32,7 @@ const { ReauthDialog } = await import('@/shared/ui/ReauthDialog')
 const { useAuthStore } = await import('@/shared/stores/authStore')
 
 /*
- * ⚠️ خودِ `authStore` با import شدن `/me` را می‌خواند (راه‌اندازیِ اولیه). پاسخِ آن (این‌جا خطا، چون ماکِ http چیزی
- * برنمی‌گرداند) زیرِ بارِ کلِ مجموعه دیر می‌رسید و `user` ِ آزمونِ پنجره را وسطِ کار تهی می‌کرد — پنجره از فرمِ رمز به فرمِ کد
+ * ⚠️ خودِ `authStore` با import شدن `/me` را می‌خواند (راه‌اندازیِ اولیه). پاسخِ آن زیرِ بارِ کلِ مجموعه دیر می‌رسید و `user` ِ آزمونِ پنجره را وسطِ کار تهی می‌کرد — پنجره از فرمِ رمز به فرمِ کد
  * می‌پرید. پیش از هر آزمون همان خواندنِ اول باید تمام شده باشد.
  */
 await vi.waitFor(() => expect(useAuthStore.getState().isLoading).toBe(false), { timeout: 10_000 })

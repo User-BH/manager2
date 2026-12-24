@@ -5,6 +5,8 @@ import { api } from '@/shared/lib/api'
 import { ApiError } from '@/shared/lib/apiError'
 import { announceAuth } from '@/shared/lib/authChannel'
 import { leaveToAuth, type AuthLeaveReason } from '@/shared/lib/leaveToAuth'
+import { sleep } from '@/shared/lib/retry'
+import { definitelyOffline } from '@/shared/pwa/connection'
 import { clearApiCache } from '@/shared/pwa/registerServiceWorker'
 import type { CurrentUser } from '@/shared/types'
 
@@ -28,37 +30,61 @@ interface AuthState {
   expire: (reason?: AuthLeaveReason) => Promise<void>
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+/** تا این مدت، نرسیدنِ **اولین** `/me` قطعیِ گذرا حساب می‌شود، نه خروج */
+const FIRST_LOAD_PATIENCE_MS = 10_000
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isLoading: true,
   setUser: (user) => set({ user }),
   refresh: async () => {
-    try {
-      const { user } = await api<{ user: CurrentUser | null }>('/me')
-      set({ user, isLoading: false })
+    const startedAt = Date.now()
 
-      // تبِ دیگری که هنوز حسابِ قبلی را نشان می‌دهد باید بفهمد (فاز ۱۰)
-      if (user) announceAuth({ type: 'login', userId: user.id })
-    } catch (error) {
-      /*
-       * ⚠️ «نرسیدم» با «بیرونت کردند» یکی نیست (R60).
-       *
-       * نسخه‌ی قبلی هر خطایی را «خارج شده» می‌خواند. تا R60 این کمتر دیده
-       * می‌شد چون پاسخِ `/me` کش می‌شد و آفلاین از کش می‌آمد — ولی آن کش
-       * خودش نشت بود: می‌گفت کاربر وارد است، حتی وقتی نشستِ سرور بسته
-       * شده بود.
-       *
-       * حالا که `/me` هرگز کش نمی‌شود، این تفکیک لازم است: قطعیِ شبکه
-       * (`status === 0`) نباید کاربرِ واردشده را از برنامه بیندازد بیرون.
-       * پاسخِ ۴۰۱ی سرور باید.
-       */
-      const offline = error instanceof ApiError && error.status === 0
+    const attempt = async (): Promise<void> => {
+      try {
+        const { user } = await api<{ user: CurrentUser | null }>('/me')
+        set({ user, isLoading: false })
 
-      set((state) => ({
-        user: offline ? state.user : null,
-        isLoading: false,
-      }))
+        // تبِ دیگری که هنوز حسابِ قبلی را نشان می‌دهد باید بفهمد (فاز ۱۰)
+        if (user) announceAuth({ type: 'login', userId: user.id })
+      } catch (error) {
+        /*
+         * ⚠️ «نرسیدم» با «بیرونت کردند» یکی نیست (R60).
+         *
+         * نسخه‌ی قبلی هر خطایی را «خارج شده» می‌خواند. تا R60 این کمتر دیده
+         * می‌شد چون پاسخِ `/me` کش می‌شد و آفلاین از کش می‌آمد — ولی آن کش
+         * خودش نشت بود: می‌گفت کاربر وارد است، حتی وقتی نشستِ سرور بسته
+         * شده بود.
+         *
+         * حالا که `/me` هرگز کش نمی‌شود، این تفکیک لازم است: قطعیِ شبکه
+         * (`status === 0`) نباید کاربرِ واردشده را از برنامه بیندازد بیرون.
+         * پاسخِ ۴۰۱ی سرور باید.
+         */
+        const offline = error instanceof ApiError && error.status === 0
+
+        /*
+         * 🔴 بارِ اول هنوز کاربری نیست که نگه داشته شود، پس همان قطعی کاربرِ واردشده را به `/auth` می‌فرستاد
+         * (۲۰۲۶-۱۲-۲۴، WebKit ِ CI): با رفتن به صفحه‌ی بعد `/me` لغو می‌شد و این ناوبری مقصدِ کاربر را عوض می‌کرد؛
+         * پلک‌زدنِ شبکه هم همین بود. در حالتِ انتظار می‌مانیم و دوباره می‌پرسیم؛ آفلاینِ قطعی مثلِ قبل است.
+         */
+        if (
+          offline &&
+          !get().user &&
+          !definitelyOffline() &&
+          Date.now() - startedAt < FIRST_LOAD_PATIENCE_MS
+        ) {
+          await sleep(1_000)
+          return attempt()
+        }
+
+        set((state) => ({
+          user: offline ? state.user : null,
+          isLoading: false,
+        }))
+      }
     }
+
+    await attempt()
   },
   logout: async () => {
     try {

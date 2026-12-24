@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared/lib/apiError'
 
 /**
@@ -80,5 +80,57 @@ describe('تازه‌کردنِ وضعیتِ ورود', () => {
     await useAuthStore.getState().refresh()
 
     expect(useAuthStore.getState().user).toBeNull()
+  })
+
+  /**
+   * 🔴 بارِ اول (۲۰۲۶-۱۲-۲۴): هنوز کاربری نیست که «نگه داشته شود»، پس همان قطعی کاربرِ واردشده را به
+   * صفحه‌ی ورود می‌فرستاد. «نمی‌دانم» باید «نمی‌دانم» بماند، نه «خارج شده».
+   */
+  describe('در بارِ اول', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    })
+
+    it('قطعیِ گذرا در حالتِ انتظار می‌ماند و پس از وصل‌شدن کاربر می‌نشیند', async () => {
+      apiMock.mockRejectedValueOnce(new ApiError('ارتباط با سرور برقرار نشد.', 0))
+      apiMock.mockResolvedValue({ user: someone })
+
+      const done = useAuthStore.getState().refresh()
+      await vi.advanceTimersByTimeAsync(500)
+      expect(useAuthStore.getState().isLoading).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(1_000)
+      await done
+      expect(useAuthStore.getState().user).toBe(someone)
+      expect(useAuthStore.getState().isLoading).toBe(false)
+    })
+
+    it('انتظار بی‌پایان نیست', async () => {
+      apiMock.mockRejectedValue(new ApiError('ارتباط با سرور برقرار نشد.', 0))
+
+      const done = useAuthStore.getState().refresh()
+      await vi.advanceTimersByTimeAsync(12_000)
+      await done
+
+      expect(useAuthStore.getState().user).toBeNull()
+      expect(useAuthStore.getState().isLoading).toBe(false)
+    })
+
+    it('آفلاینِ قطعی و ۴۰۱ معطل نمی‌مانند', async () => {
+      apiMock.mockRejectedValue(new ApiError('احراز هویت لازم است.', 401))
+      await useAuthStore.getState().refresh()
+      expect(useAuthStore.getState().isLoading).toBe(false)
+
+      useAuthStore.setState({ user: null, isLoading: true })
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      apiMock.mockRejectedValue(new ApiError('ارتباط با سرور برقرار نشد.', 0))
+      await useAuthStore.getState().refresh()
+      expect(useAuthStore.getState().isLoading).toBe(false)
+    })
   })
 })
