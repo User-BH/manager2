@@ -134,7 +134,8 @@ elif [ "${pending:-0}" -gt 0 ]; then
     if is_production; then
         # 🔴 بندِ ۲۴: پیش از تغییرِ ساختار، بکاپِ معتبر و قابلِ بازیابی — وگرنه توقف
         step "بکاپ پیش از migration ($pending مورد)"
-        "$PHP" artisan backups:run --note="پیش از migration در استقرار" --no-interaction \
+        # `--now`: بیرون از صف. در حالتِ تعمیرات کارگر کار برنمی‌دارد و سنجش سراغِ بکاپِ شبِ قبل می‌رفت
+        "$PHP" artisan backups:run --now --note="پیش از migration در استقرار" --no-interaction \
             || die "بکاپ ساخته نشد؛ migration اجرا نمی‌شود. مشکل را رفع کنید و دوباره استقرار دهید."
         "$PHP" artisan backups:verify --no-interaction \
             || die "بکاپِ تازه سنجش را رد کرد (قابلِ بازیابی نیست)؛ migration اجرا نمی‌شود."
@@ -158,6 +159,8 @@ fi
 # ---------------------------------------------------------------- ۵) پایانی
 fix_permissions
 rebuild_caches
+# کارگرِ صف کدِ قدیم را در حافظه دارد؛ پس از کارِ جاری‌اش بیرون می‌رود و سرویسش تازه‌اش را بالا می‌آورد
+"$PHP" artisan queue:restart >/dev/null 2>&1 || warn "queue:restart ناموفق بود؛ کارگرِ صف را دستی ریستارت کنید."
 warn_if_debug_public
 
 bring_up

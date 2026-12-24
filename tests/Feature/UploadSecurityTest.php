@@ -81,7 +81,8 @@ class UploadSecurityTest extends TestCase
     public static function disguisedFiles(): array
     {
         return [
-            'php as jpg' => ['evil.jpg', '<?php system($_GET["c"]); ?>'],
+            // کدِ بی‌خطر، عمداً: وب‌شلِ واقعی را آنتی‌ویروس می‌بندد و آزمون می‌افتد؛ برای `finfo` هر دو PHP‌اند
+            'php as jpg' => ['evil.jpg', '<?php echo 1; ?>'],
             'html as png' => ['evil.png', '<html><script>alert(1)</script></html>'],
             // SVG کلاسیک‌ترین راهِ XSS از مسیر آپلود است
             'svg as jpg' => ['evil.jpg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],

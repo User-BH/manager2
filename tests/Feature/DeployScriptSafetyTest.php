@@ -30,7 +30,12 @@ class DeployScriptSafetyTest extends TestCase
         // شکستِ هر کدام یعنی توقف، نه ادامه
         $this->assertMatchesRegularExpression('/backups:run[^\n]*\\\\\n[^\n]*\|\| die /', $script);
         $this->assertMatchesRegularExpression('/backups:verify[^\n]*\\\\\n[^\n]*\|\| die /', $script);
-        $this->assertStringContainsString('if is_production; then', substr($script, $backup - 400, 400));
+        $this->assertStringContainsString('if is_production; then', substr($script, $backup - 600, 600));
+
+        // بیرون از صف: در حالتِ تعمیرات کارگر کار برنمی‌دارد و سنجش سراغِ بکاپِ شبِ قبل می‌رفت
+        $this->assertStringContainsString('artisan backups:run --now ', $script);
+        // کارگرِ صف کدِ قدیم را در حافظه دارد؛ پس از مهاجرت باید تازه شود
+        $this->assertGreaterThan($migrate, (int) strpos($script, 'artisan queue:restart'));
     }
 
     /** دادهٔ نمونه فقط روی Preview؛ پاک‌سازی روی محصول از خودِ اسکریپت رد می‌شود. */

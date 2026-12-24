@@ -202,7 +202,8 @@ class InjectionSurfaceTest extends TestCase
     public static function forbiddenUploads(): array
     {
         return [
-            'PHPِ خام با پسوندِ jpg' => ['evil.jpg', '<?php system($_GET["c"]); ?>'],
+            // کدِ بی‌خطر، عمداً: وب‌شلِ واقعی را آنتی‌ویروس می‌بندد و آزمون می‌افتد؛ برای `finfo` هر دو PHP‌اند
+            'PHPِ خام با پسوندِ jpg' => ['evil.jpg', '<?php echo 1; ?>'],
             'HTML با پسوندِ png' => ['x.png', '<html><script>alert(1)</script></html>'],
             'SVG با اسکریپت' => ['x.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
             'اسکریپتِ شل با پسوندِ pdf' => ['x.pdf', "#!/bin/sh\nrm -rf /\n"],
@@ -244,7 +245,7 @@ class InjectionSurfaceTest extends TestCase
     {
         $polyglot = $this->realFile(
             'polyglot.jpg',
-            "\xFF\xD8\xFF\xE0".'JFIF'.'<?php system($_GET["c"]); ?>',
+            "\xFF\xD8\xFF\xE0".'JFIF'.'<?php echo 1; ?>',
         );
 
         $this->assertSame('image/jpeg', $polyglot->getMimeType());

@@ -54,6 +54,10 @@ class VerifyBackups extends Command
 
     public function handle(HealthAlerter $alerter): int
     {
+        // همین شیء در یک پردازه دوباره به کار می‌رود؛ نتیجه‌ی اجرای پیشین نباید بماند
+        $this->problems = [];
+        $this->warnings = [];
+
         $this->checkDatabaseBackup();
         $this->checkFileArchive();
         $this->checkOffsite();

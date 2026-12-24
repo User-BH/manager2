@@ -7,8 +7,11 @@ use App\Jobs\BuildBackupJob;
 use App\Models\Backup;
 use App\Models\User;
 use App\Notifications\SystemHealthNotification;
+use App\Services\Backup\BackupBuilder;
+use App\Services\Backup\BackupCipher;
 use App\Services\Health\HealthAlerter;
 use App\Services\Health\HealthReport;
+use App\Support\PrivateFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\HoldsDiskHealthy;
 use Tests\TestCase;
 
@@ -495,6 +499,48 @@ class HealthCheckTest extends TestCase
         $this->assertNull($backup->created_by);
 
         Queue::assertPushed(BuildBackupJob::class);
+    }
+
+    /**
+     * 🔴 استقرار بکاپ را همان لحظه می‌خواهد، نه در صف (۲۰۲۶-۱۲-۲۴، رخدادِ محصول).
+     *
+     * در حالتِ تعمیرات کارگرِ صف کار برنمی‌دارد، پس `backups:verify` بکاپِ شبِ قبل را می‌سنجید: جدولی که
+     * کدِ تازه برداشته بود «ناشناخته» می‌شد و استقرار می‌ایستاد. با `--now` تازه‌ترین نسخه همانی است که
+     * همین کد ساخته و سنجش هم همان را می‌بیند.
+     */
+    public function test_the_deploy_backup_is_built_at_once_and_is_the_one_that_gets_verified(): void
+    {
+        Queue::fake();
+        Storage::fake(PrivateFiles::name());
+        $this->artisan('backups:files')->assertSuccessful();
+
+        // بکاپِ شبِ قبل، ساخته‌ی کدِ قدیم با جدولی که دیگر وجود ندارد
+        $old = 'backups/last-night.json';
+        PrivateFiles::disk()->put($old, BackupCipher::seal([
+            'meta' => ['generated_at' => now()->subHours(5)->toIso8601String(), 'type' => 'full'],
+            'tables' => ['manager_transfers' => []],
+        ]));
+        Backup::create(['type' => 'full', 'status' => 'completed', 'disk' => PrivateFiles::name(), 'path' => $old]);
+
+        $this->artisan('backups:verify')->expectsOutputToContain('manager_transfers')->assertFailed();
+
+        $this->artisan('backups:run', ['--now' => true])->assertSuccessful();
+
+        Queue::assertNotPushed(BuildBackupJob::class);
+        $backup = Backup::query()->where('type', 'full')->latest('id')->firstOrFail();
+        $this->assertSame('completed', $backup->status);
+        PrivateFiles::disk()->assertExists((string) $backup->path);
+        $this->artisan('backups:verify')->assertSuccessful();
+    }
+
+    /** شکستِ ساخت باید کدِ خروجِ ناموفق بدهد؛ `deploy.sh` با همان پیش از مهاجرت می‌ایستد. */
+    public function test_a_deploy_backup_that_cannot_be_built_fails_the_command(): void
+    {
+        $this->mock(BackupBuilder::class)->shouldReceive('fill')->andThrow(new \RuntimeException('دیسک پر است'));
+
+        $this->artisan('backups:run', ['--now' => true])->expectsOutputToContain('دیسک پر است')->assertFailed();
+
+        $this->assertSame('failed', Backup::query()->latest('id')->value('status'));
     }
 
     /**

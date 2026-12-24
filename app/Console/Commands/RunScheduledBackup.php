@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Jobs\BuildBackupJob;
 use App\Models\Backup;
+use App\Services\Backup\BackupBuilder;
 use App\Support\PrivateFiles;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * گرفتنِ بکاپِ کاملِ سیستم بدونِ دخالتِ آدم (R43).
@@ -28,7 +30,9 @@ use Illuminate\Console\Command;
  */
 class RunScheduledBackup extends Command
 {
-    protected $signature = 'backups:run {--note= : یادداشتی که روی رکورد می‌نشیند}';
+    protected $signature = 'backups:run
+                            {--note= : یادداشتی که روی رکورد می‌نشیند}
+                            {--now : همین حالا و بیرون از صف ساخته شود؛ شکستِ ساخت یعنی شکستِ دستور (استقرار)}';
 
     protected $description = 'ساختِ بکاپِ کاملِ سیستم (برای زمان‌بند)';
 
@@ -46,6 +50,10 @@ class RunScheduledBackup extends Command
             'created_by' => null,
         ]);
 
+        if ($this->option('now')) {
+            return $this->buildNow($backup);
+        }
+
         /*
          * ⚠️ ساخت در صف انجام می‌شود، نه همین‌جا.
          *
@@ -56,6 +64,31 @@ class RunScheduledBackup extends Command
         BuildBackupJob::dispatch($backup->id);
 
         $this->info("بکاپِ خودکار در صف قرار گرفت (شناسه: {$backup->id}).");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * ساختِ هم‌زمان، برای `deploy.sh` (۲۰۲۶-۱۲-۲۴).
+     *
+     * 🔴 پیش از این، استقرار بکاپ را فقط در صف می‌گذاشت: در حالتِ تعمیرات کارگر کار برنمی‌دارد، پس
+     * `backups:verify` بکاپِ **شبِ قبل** را می‌سنجید. اگر کدِ تازه جدولی را برداشته بود استقرار بی‌دلیل
+     * می‌ایستاد، و اگر نه، مهاجرت بی بکاپِ تازه اجرا می‌شد. اینجا کدِ همین پردازه می‌سازد، نه کارگری که
+     * شاید هنوز کدِ قدیم را در حافظه دارد.
+     */
+    private function buildNow(Backup $backup): int
+    {
+        try {
+            app(BackupBuilder::class)->fill($backup);
+        } catch (Throwable $e) {
+            $backup->update(['status' => 'failed']);
+            report($e);
+            $this->error("ساختِ بکاپ ناموفق بود (شناسه: {$backup->id}): ".$e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        $this->info("بکاپ ساخته شد (شناسه: {$backup->id}).");
 
         return self::SUCCESS;
     }
