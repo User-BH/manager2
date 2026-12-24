@@ -80,7 +80,7 @@ class PresenceTest extends TestCase
     {
         $writes = 0;
         DB::listen(function (QueryExecuted $query) use (&$writes): void {
-            if (preg_match('/^update\s+"?users"?\s+set\s+"?last_seen_at"?/i', $query->sql)) {
+            if (preg_match('/^update\s+[`"]?users[`"]?\s+set\s+[`"]?last_seen_at[`"]?/i', $query->sql)) {
                 $writes++;
             }
         });

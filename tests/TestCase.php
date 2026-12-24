@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Auth\PasswordConfirmation;
 use App\Support\SystemSettings;
 use Database\Factories\UnitFactory;
+use Illuminate\Database\Connection;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Testing\TestResponse;
 
@@ -18,6 +19,9 @@ abstract class TestCase extends BaseTestCase
 {
     protected function setUp(): void
     {
+        // پیش از ساختِ برنامه: ستونِ ناموجود روی SQLite ِ آزمون هم باید خطا بدهد، نه صفرِ بی‌صدا
+        Connection::resolverFor('sqlite', fn (...$arguments) => new StrictSqliteConnection(...$arguments));
+
         parent::setUp();
 
         /*

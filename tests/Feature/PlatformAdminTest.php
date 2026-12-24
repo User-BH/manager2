@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Models\Complex;
+use App\Models\ErrorEvent;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Unit;
@@ -212,6 +213,25 @@ class PlatformAdminTest extends TestCase
         $stats->assertOk();
         $this->assertSame(2, $stats->json('complexes.total'));
         $this->assertSame(2, $stats->json('complexes.units'));
+    }
+
+    /**
+     * 🔴 رخدادِ محصول (۲۰۲۶-۱۲-۲۴): هر دو صفحه ستونِ ناموجودِ `resolved_at` را می‌خواندند؛ روی MySQL خطای ۵۰۰ و روی SQLite
+     * عددِ همیشه صفر. خطای رفع‌شده نباید شمرده شود و بقیه باید.
+     */
+    public function test_unresolved_errors_are_really_counted_on_both_admin_pages(): void
+    {
+        foreach ([false, false, true] as $i => $resolved) {
+            ErrorEvent::create([
+                'source' => 'server', 'type' => 'RuntimeException', 'message' => "خطا {$i}", 'fingerprint' => "fp-{$i}",
+                'occurrences' => 1, 'first_seen_at' => now(), 'last_seen_at' => now(), 'is_resolved' => $resolved,
+            ]);
+        }
+
+        $this->actingAs($this->superAdmin)->getJson('/api/v1/system/stats')->assertOk()->assertJsonPath('health.unresolvedErrors', 2);
+
+        $cards = $this->actingAs($this->superAdmin)->getJson('/api/v1/system/overview')->assertOk()->json('cards');
+        $this->assertSame('۲ / ۰', collect($cards)->firstWhere('key', 'monitoring')['value']);
     }
 
     public function test_the_stats_separate_active_from_suspended(): void

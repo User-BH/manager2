@@ -149,7 +149,7 @@ class PlatformStats
     private function health(): array
     {
         return [
-            'unresolvedErrors' => ErrorEvent::withoutGlobalScopes()->whereNull('resolved_at')->count(),
+            'unresolvedErrors' => ErrorEvent::withoutGlobalScopes()->where('is_resolved', false)->count(),
             'errorsToday' => ErrorEvent::withoutGlobalScopes()
                 ->where('created_at', '>=', now()->startOfDay())
                 ->count(),

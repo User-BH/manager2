@@ -264,7 +264,7 @@ class BlogCorrectnessTest extends TestCase
         $ordered = array_filter($queries, fn (string $sql) => str_contains($sql, 'order by') && str_contains($sql, 'blog_posts'));
         $this->assertNotEmpty($ordered);
         foreach ($ordered as $sql) {
-            $this->assertMatchesRegularExpression('/order by "?published_at"? desc, "?(blog_posts"?\.)?"?id"? desc/', $sql, $sql);
+            $this->assertMatchesRegularExpression('/order by [`"]?published_at[`"]? desc, [`"]?(blog_posts[`"]?\.)?[`"]?id[`"]? desc/', $sql, $sql);
         }
     }
 

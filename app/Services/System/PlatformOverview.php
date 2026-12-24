@@ -86,7 +86,7 @@ final class PlatformOverview
             $card('feedback_new', Feedback::query()->where('status', 'new')->count(), 'بازخوردی که هنوز خوانده نشده.', '/system/feedback'),
             $card('events_important', $this->unreadImportant($viewer), 'رویدادِ هشدار یا بحرانیِ نخوانده برای شما.', '/system/events'),
             $card('backup_last', $backup ? ($backup->status === 'completed' ? 'موفق · ' : 'وضعیت '.$backup->status.' · ').Jalali::dateTime($backup->created_at) : null, 'آخرین بکاپِ کاملِ سامانه. موفق‌بودن یعنی فایل ساخته شده، نه آزمونِ بازیابی.', '/system/backup'),
-            $card('monitoring', Jalali::digits((string) ErrorEvent::withoutGlobalScopes()->whereNull('resolved_at')->count()).' / '.Jalali::digits((string) DB::table('failed_jobs')->count()), 'از ثبتِ خطای خودِ سامانه؛ دسترس‌پذیریِ بیرونی این‌جا سنجیده نمی‌شود.', '/system/observability'),
+            $card('monitoring', Jalali::digits((string) ErrorEvent::withoutGlobalScopes()->where('is_resolved', false)->count()).' / '.Jalali::digits((string) DB::table('failed_jobs')->count()), 'از ثبتِ خطای خودِ سامانه؛ دسترس‌پذیریِ بیرونی این‌جا سنجیده نمی‌شود.', '/system/observability'),
             $card('errors', ErrorEvent::withoutGlobalScopes()->whereBetween('created_at', [$from, $to])->count(), 'خطاهای ثبت‌شده‌ی سامانه در این بازه.', '/system/observability'),
         ];
     }

@@ -56,6 +56,7 @@ async function confirmedByCode(page: Page, done: Locator) {
 
 test('ثبتِ ایمیل با کد، و ورودِ بعدی با ایمیل + رمز + کد در همان فرم', async ({
   page,
+  browser,
 }, testInfo) => {
   // دو ورودِ کامل؛ WebKit ِ CI گاهی به ۳۰ ثانیه نمی‌رسد
   test.slow()
@@ -84,22 +85,26 @@ test('ثبتِ ایمیل با کد، و ورودِ بعدی با ایمیل + �
   await expect(card.getByText(/^ورود با .* فعال است/)).toContainText(email)
 
   // ── ورود ──
-  // داشبوردِ باز بی کوکی خودش به /auth می‌رود و با `goto` مسابقه می‌داد (net::ERR_ABORTED در CI)؛ اول بسته می‌شود
-  await page.goto('about:blank')
-  await page.context().clearCookies()
-  await page.goto('/auth')
-  await page.getByRole('button', { name: 'ورود با ایمیل' }).filter({ visible: true }).click()
-  await page.getByLabel('ایمیل').filter({ visible: true }).fill(email)
-  await page.getByLabel('رمز عبور', { exact: true }).filter({ visible: true }).fill(PASSWORD)
-  await solvePuzzle(page)
+  // دستگاهِ تازه، نه پاک‌کردنِ کوکی: پاسخِ دیررسِ `web-vitals` ِ داشبوردی که بسته می‌شد کوکیِ نشست را پس از پاک‌کردن
+  // دوباره می‌گذاشت و `/auth` به داشبورد می‌رفت (WebKit ِ CI، 1bcc12a)
+  const device = await browser.newContext()
+  const visitor = await device.newPage()
+  await visitor.goto('/auth')
+  await visitor.getByRole('button', { name: 'ورود با ایمیل' }).filter({ visible: true }).click()
+  await visitor.getByLabel('ایمیل').filter({ visible: true }).fill(email)
+  await visitor.getByLabel('رمز عبور', { exact: true }).filter({ visible: true }).fill(PASSWORD)
+  await solvePuzzle(visitor)
 
-  const first = page.waitForResponse((r) => r.url().endsWith('/login/email'))
-  await page.getByRole('button', { name: 'دریافت کد ایمیلی' }).filter({ visible: true }).click()
+  const first = visitor.waitForResponse((r) => r.url().endsWith('/login/email'))
+  await visitor.getByRole('button', { name: 'دریافت کد ایمیلی' }).filter({ visible: true }).click()
   const { dev_code: code } = (await (await first).json()) as { dev_code: string }
 
-  await expect(page.getByTestId('email-code-step').filter({ visible: true })).toContainText(email)
-  await expect(page).toHaveURL(/\/auth\?method=email$/)
-  await page.getByLabel('رقم 1 کد').filter({ visible: true }).click()
-  await page.keyboard.type(code)
-  await page.waitForURL(/\/dashboard/)
+  await expect(visitor.getByTestId('email-code-step').filter({ visible: true })).toContainText(
+    email,
+  )
+  await expect(visitor).toHaveURL(/\/auth\?method=email$/)
+  await visitor.getByLabel('رقم 1 کد').filter({ visible: true }).click()
+  await visitor.keyboard.type(code)
+  await visitor.waitForURL(/\/dashboard/)
+  await device.close()
 })
