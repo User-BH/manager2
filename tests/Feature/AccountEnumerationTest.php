@@ -113,8 +113,8 @@ class AccountEnumerationTest extends TestCase
         $inactive = $this->comparable($this->login(self::INACTIVE), self::INACTIVE);
 
         $this->assertSame(200, $known['status']);
-        $this->assertSame($known, $unknown, 'شماره‌ی بی‌حساب پاسخِ متفاوتی گرفت.');
-        $this->assertSame($known, $inactive, 'حسابِ غیرفعال پاسخِ متفاوتی گرفت.');
+        $this->assertSame($known, $unknown, 'شماره‌ی بی‌حساب پاسخ متفاوتی گرفت.');
+        $this->assertSame($known, $inactive, 'حساب غیرفعال پاسخ متفاوتی گرفت.');
 
         // پیامک فقط به صاحبِ حسابِ فعال رفت
         $this->assertSame([self::KNOWN], array_column($this->delivered, 'phone'));
@@ -154,9 +154,9 @@ class AccountEnumerationTest extends TestCase
 
         $register = fn (string $phone) => $this->comparable($this->register($phone, 'مهاجم'), $phone);
         $this->flushSession();
-        $this->assertSame($register(self::KNOWN), $register(self::UNKNOWN), 'فاصله‌ی ارسالِ مجدد از راهِ ثبت‌نام نشانه شد.');
+        $this->assertSame($register(self::KNOWN), $register(self::UNKNOWN), 'فاصله‌ی ارسال مجدد از راه ثبت‌نام نشانه شد.');
 
-        $this->assertSame(1, OtpCode::where('phone', self::UNKNOWN)->count(), 'برای شماره‌ی بی‌حساب هم باید ردیفِ کد (بی‌پیامک) ساخته شود.');
+        $this->assertSame(1, OtpCode::where('phone', self::UNKNOWN)->count(), 'برای شماره‌ی بی‌حساب هم باید ردیف کد (بی‌پیامک) ساخته شود.');
     }
 
     /** گامِ دوم همان پیامِ «کد نادرست» را می‌دهد — نه «حساب پیدا نشد». */
@@ -208,7 +208,7 @@ class AccountEnumerationTest extends TestCase
         $response = $kernel->handle($request);
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame([], $this->delivered, 'پیامک پیش از آماده‌شدنِ پاسخ رفت.');
+        $this->assertSame([], $this->delivered, 'پیامک قبل از آماده‌شدن پاسخ رفت.');
 
         $kernel->terminate($request, $response);
         $this->assertSame([self::KNOWN], array_column($this->delivered, 'phone'));
@@ -289,7 +289,7 @@ class AccountEnumerationTest extends TestCase
         $this->login('09129999501')->assertOk();
         OtpCode::query()->delete();
         $verify = $count(fn () => $this->postJson('/api/login/verify', ['code' => '000000'])->assertStatus(422));
-        $this->assertSame(1, $verify['check'], 'نبودِ ردیفِ کد زودتر از سنجیدنِ هش جواب داد.');
+        $this->assertSame(1, $verify['check'], 'نبود ردیف کد زودتر از سنجیدن هش جواب داد.');
     }
 
     /**
@@ -341,7 +341,7 @@ class AccountEnumerationTest extends TestCase
         $time(self::KNOWN); // گرم‌کردن
         $difference = abs($median(self::KNOWN) - $median(self::UNKNOWN));
 
-        $this->assertLessThan(60, $difference, "اختلافِ میانه‌ی زمانِ پاسخ {$difference}ms است.");
+        $this->assertLessThan(60, $difference, "اختلاف میانه‌ی زمان پاسخ {$difference}ms است.");
     }
 
     /* ─────────────────────────── ثبت‌نام ─────────────────────────── */
@@ -360,7 +360,7 @@ class AccountEnumerationTest extends TestCase
 
         $known = $step(self::KNOWN);
         $this->assertSame(200, $known['status']);
-        $this->assertSame($known, $step(self::UNKNOWN), 'ثبت‌نام وجودِ حساب را پیش از کد لو داد.');
+        $this->assertSame($known, $step(self::UNKNOWN), 'ثبت‌نام وجود حساب را قبل از کد لو داد.');
 
         // صاحبِ شماره کد را وارد می‌کند — حالا، و فقط حالا، می‌شنود که حساب دارد
         $this->flushSession();

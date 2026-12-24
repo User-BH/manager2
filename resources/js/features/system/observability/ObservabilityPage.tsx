@@ -124,7 +124,7 @@ export function ObservabilityPage() {
           پایش و تحلیل
         </h1>
         <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          شناسه‌ها را اینجا وارد کنید یا در فایل <code>.env</code> بگذارید. مقدارِ این صفحه همیشه
+          شناسه‌ها را اینجا وارد کنید یا در فایل <code>.env</code> بگذارید. مقدار این صفحه همیشه
           مقدم است و تغییرش نیاز به بیلد دوباره ندارد.
         </p>
       </header>
@@ -172,7 +172,7 @@ function SettingsForm({ fields }: { fields: Record<string, FieldState> }) {
   }
 
   return (
-    <Card title="شناسه‌ها" subtitle="خالی گذاشتنِ هر فیلد یعنی «از .env استفاده کن»" delay={0.1}>
+    <Card title="شناسه‌ها" subtitle="خالی گذاشتن هر فیلد یعنی «از .env استفاده کن»" delay={0.1}>
       <div className="flex flex-col gap-6">
         {GROUPS.map((group) => (
           <section key={group.title} className="flex flex-col gap-3">
@@ -276,8 +276,8 @@ function QueueHealth({ queue }: { queue: Summary['queue'] }) {
           style={{ color: 'var(--color-danger)' }}
         >
           <AlertTriangle size={13} />
-          قدیمی‌ترین کار {formatNumber(queue.oldestPendingMinutes)} دقیقه منتظر است — احتمالاً
-          کارگرِ صف (queue:work) روی سرور اجرا نمی‌شود.
+          قدیمی‌ترین کار {formatNumber(queue.oldestPendingMinutes)} دقیقه منتظر است — احتمالاً کارگر
+          صف (queue:work) روی سرور اجرا نمی‌شود.
         </span>
       )}
     </div>

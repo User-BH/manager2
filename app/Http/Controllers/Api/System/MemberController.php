@@ -83,7 +83,7 @@ class MemberController extends Controller
         // ادمینِ کل نباید نقشِ خودش را از ادمین‌کل پایین بیاورد و خود را قفل کند.
         if ($target->id === Auth::id() && $role !== UserRole::SuperAdmin) {
             throw ValidationException::withMessages([
-                'role' => 'نمی‌توانید نقشِ حسابِ خودتان را از «ادمین کل» تغییر دهید.',
+                'role' => 'نمی‌توانید نقش حساب خودتان را از «ادمین کل» تغییر دهید.',
             ]);
         }
 
@@ -116,14 +116,14 @@ class MemberController extends Controller
          */
         $after = ['role' => $target->role->value, 'is_active' => (bool) $target->is_active];
         if ($after !== $before) {
-            Audit::log('member.updated', 'تغییرِ نقش یا وضعیتِ «'.$target->name.'»', $target, [
+            Audit::log('member.updated', 'تغییر نقش یا وضعیت «'.$target->name.'»', $target, [
                 'before' => $before,
                 'after' => $after,
             ], $target->complex_id);
         }
 
         return response()->json([
-            'message' => 'نقشِ کاربر به‌روزرسانی شد.',
+            'message' => 'نقش کاربر به‌روزرسانی شد.',
             'user' => $this->present($target->fresh('complex')),
         ]);
     }
@@ -146,11 +146,11 @@ class MemberController extends Controller
 
         if ($target->id === Auth::id()) {
             throw ValidationException::withMessages([
-                'user' => 'نمی‌توانید حسابِ خودتان را حذف کنید.',
+                'user' => 'نمی‌توانید حساب خودتان را حذف کنید.',
             ]);
         }
 
-        Audit::log('member.deactivated', 'حذف (غیرفعال‌سازیِ) کاربرِ «'.$target->name.'»', $target, [
+        Audit::log('member.deactivated', 'حذف (غیرفعال‌سازی) کاربر «'.$target->name.'»', $target, [
             'name' => $target->name,
             'phone' => $target->phone,
             'role' => $target->role->value,
@@ -162,7 +162,7 @@ class MemberController extends Controller
         $target->trustedDevices()->delete();
 
         return response()->json([
-            'message' => 'حسابِ کاربر غیرفعال شد؛ داده‌ها و سابقه‌اش حفظ شد.',
+            'message' => 'حساب کاربر غیرفعال شد؛ داده‌ها و سابقه‌اش حفظ شد.',
         ]);
     }
 

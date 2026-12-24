@@ -43,7 +43,7 @@ class PlatformPanelController extends Controller
         $data = $this->overview->report($range);
         $rows = $this->rows($data);
         $format = $request->validated('format') ?? 'xlsx';
-        Audit::log('platform.report_exported', 'خروجیِ گزارشِ پلتفرم', null, ['range' => $range->key, 'format' => $format]);
+        Audit::log('platform.report_exported', 'خروجی گزارش پلتفرم', null, ['range' => $range->key, 'format' => $format]);
 
         if ($format === 'pdf') {
             return response(Pdf::fromView('pdf.platform-report', ['data' => $data, 'rows' => $rows]), 200, [
@@ -103,7 +103,7 @@ class PlatformPanelController extends Controller
     {
         $this->mark($event->id, $request->user()->id, ['read_at' => now(), 'hidden_at' => now()]);
 
-        return response()->json(['message' => 'از فهرستِ شما برداشته شد.']);
+        return response()->json(['message' => 'از فهرست شما برداشته شد.']);
     }
 
     public function readAllEvents(Request $request): JsonResponse
@@ -140,19 +140,19 @@ class PlatformPanelController extends Controller
     {
         $none = 'اندازه‌گیری نشده';
         $rows = [
-            ['کل کاربران', $d['users']['total'], 'حساب‌های ثبت‌شده، بی آزمایشی'],
+            ['کل کاربران', $d['users']['total'], 'حساب‌های ثبت‌شده، بدون آزمایشی'],
             ['ثبت‌نام در بازه', $d['users']['registered'], 'حساب‌های ساخته‌شده در بازه'],
             ['کاربران فعال', $d['users']['active'], 'حساب باز با درخواست در ۳۰ روز اخیر'],
             ['حساب غیرفعال', $d['users']['inactive'], 'حساب مسدودشده'],
             ['کل مجتمع‌ها', $d['complexes']['total'], ''],
-            ['مجتمع تازه در بازه', $d['complexes']['created'], ''],
+            ['مجتمع جدید در بازه', $d['complexes']['created'], ''],
             ['مسکونی', $d['complexes']['residential'], ''],
             ['تجاری', $d['complexes']['commercial'], ''],
             ['تعلیق‌شده', $d['complexes']['suspended'], ''],
             ['سفارش پلن', $d['sales']['orders'], 'سفارش‌های ساخته‌شده در بازه'],
             ['خرید موفق', $d['sales']['success'], 'پرداخت موفق در بازه'],
             ['پرداخت ناموفق', $d['sales']['failed'], ''],
-            ['مبلغ خرید پلن', $d['sales']['revenue'], 'بی شارژ ساختمان و کیف پول'],
+            ['مبلغ خرید پلن', $d['sales']['revenue'], 'بدون شارژ ساختمان و کیف پول'],
             ['متوسط مبلغ', $d['sales']['average'] ?? $none, 'مبلغ تقسیم بر خرید موفق'],
         ];
         foreach ($d['sales']['byPlan'] as $row) {
@@ -161,7 +161,7 @@ class PlatformPanelController extends Controller
 
         return [
             ...$rows,
-            ['بازدید مقاله', $d['views']['blogViews'], 'بی ربات و بی تکرار تا ۳۰ دقیقه'],
+            ['بازدید مقاله', $d['views']['blogViews'], 'بدون ربات و بدون تکرار تا ۳۰ دقیقه'],
             ['بازدید صفحه', $none, 'ابزار معتبری در سامانه نیست'],
             ['نشست', $none, 'ابزار معتبری در سامانه نیست'],
             ['بازدیدکننده یکتا', $none, 'روش معتبری در سامانه نیست'],

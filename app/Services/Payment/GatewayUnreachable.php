@@ -58,8 +58,8 @@ class GatewayUnreachable extends RuntimeException
     public static function settleUnconfirmed(string $gateway, string $detail): self
     {
         return new self(
-            'تراکنش نزدِ بانک تأیید شد ولی تسویه‌اش قطعی نشد ('.$detail.'). '
-            .'وضعیتِ این پرداخت باید در پنلِ بانک بررسی شود.',
+            'تراکنش نزد بانک تأیید شد ولی تسویه‌اش قطعی نشد ('.$detail.'). '
+            .'وضعیت این پرداخت باید در پنل بانک بررسی شود.',
             $gateway,
             'settle',
         );
@@ -77,7 +77,7 @@ class GatewayUnreachable extends RuntimeException
     {
         return new self(
             'بانک تراکنشی را تأیید کرد که با این سفارش نمی‌خواند ('.$detail.'). '
-            .'این پرداخت تسویه نشد و باید در پنلِ بانک بررسی شود.',
+            .'این پرداخت تسویه نشد و باید در پنل بانک بررسی شود.',
             $gateway,
             'match',
         );
@@ -86,7 +86,7 @@ class GatewayUnreachable extends RuntimeException
     public static function transport(string $gateway, string $stage, string $detail): self
     {
         return new self(
-            'ارتباط با درگاه در گامِ «'.$stage.'» برقرار نشد ('.$detail.').',
+            'ارتباط با درگاه در گام «'.$stage.'» برقرار نشد ('.$detail.').',
             $gateway,
             $stage,
         );

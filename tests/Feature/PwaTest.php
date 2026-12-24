@@ -34,7 +34,7 @@ class PwaTest extends TestCase
 
         $decoded = json_decode((string) file_get_contents($path), true);
 
-        $this->assertIsArray($decoded, 'manifest باید JSONِ معتبر باشد.');
+        $this->assertIsArray($decoded, 'manifest باید JSON معتبر باشد.');
 
         return $decoded;
     }
@@ -44,7 +44,7 @@ class PwaTest extends TestCase
         $manifest = $this->manifest();
 
         foreach (['id', 'name', 'short_name', 'start_url', 'scope', 'display', 'icons'] as $key) {
-            $this->assertArrayHasKey($key, $manifest, "کلیدِ «{$key}» در manifest نیست.");
+            $this->assertArrayHasKey($key, $manifest, "کلید «{$key}» در manifest نیست.");
         }
 
         $this->assertSame('fa', $manifest['lang']);
@@ -65,7 +65,7 @@ class PwaTest extends TestCase
         foreach ($this->manifest()['icons'] as $icon) {
             $this->assertFileExists(
                 public_path(ltrim((string) $icon['src'], '/')),
-                "آیکونِ «{$icon['src']}» در manifest هست ولی فایلش نیست.",
+                "آیکون «{$icon['src']}» در manifest هست ولی فایلش نیست.",
             );
         }
     }
@@ -87,7 +87,7 @@ class PwaTest extends TestCase
             $real = getimagesize(public_path(ltrim((string) $icon['src'], '/')));
 
             $this->assertNotFalse($real);
-            $this->assertSame([$width, $height], [$real[0], $real[1]], "ابعادِ «{$icon['src']}» با اعلامش نمی‌خواند.");
+            $this->assertSame([$width, $height], [$real[0], $real[1]], "ابعاد «{$icon['src']}» با اعلامش نمی‌خواند.");
         }
     }
 
@@ -106,7 +106,7 @@ class PwaTest extends TestCase
         $maskable = array_values(array_filter($icons, fn ($i) => str_contains((string) $i['purpose'], 'maskable')));
         $any = array_values(array_filter($icons, fn ($i) => $i['purpose'] === 'any'));
 
-        $this->assertNotEmpty($maskable, 'دستِ‌کم یک آیکونِ maskable لازم است.');
+        $this->assertNotEmpty($maskable, 'حداقل یک آیکون maskable لازم است.');
 
         $maskableSrc = array_column($maskable, 'src');
         $anySrc = array_column($any, 'src');
@@ -114,7 +114,7 @@ class PwaTest extends TestCase
         $this->assertSame(
             [],
             array_intersect($maskableSrc, $anySrc),
-            'یک فایل نمی‌تواند هم‌زمان آیکونِ any و maskable باشد؛ حاشیه‌ی امنشان فرق دارد.',
+            'یک فایل نمی‌تواند هم‌زمان آیکون any و maskable باشد؛ حاشیه‌ی امنشان فرق دارد.',
         );
 
         // اندروید برای صفحه‌ی خانه ۵۱۲ را می‌خواهد
@@ -204,13 +204,13 @@ class PwaTest extends TestCase
 
         preg_match_all('/^\s*(\w+):\s*(.+?),\s*$/m', $block[1], $entries, PREG_SET_ORDER);
 
-        $this->assertGreaterThanOrEqual(3, count($entries), 'بلوکِ CACHE خوانده نشد؛ ساختارش عوض شده؟');
+        $this->assertGreaterThanOrEqual(3, count($entries), 'بلوک CACHE خوانده نشد؛ ساختارش عوض شده؟');
 
         foreach ($entries as [, $key, $value]) {
             $this->assertStringContainsString(
                 '${VERSION}',
                 $value,
-                "نامِ کشِ «{$key}» نسخه ندارد، پس در activate پاک نمی‌شود و تا ابد کهنه می‌ماند.",
+                "نام کش «{$key}» نسخه ندارد، پس در activate پاک نمی‌شود و تا ابد کهنه می‌ماند.",
             );
         }
     }
@@ -229,7 +229,7 @@ class PwaTest extends TestCase
         foreach ($splashes as $splash) {
             $path = public_path(ltrim((string) $splash['href'], '/'));
 
-            $this->assertFileExists($path, "splashِ «{$splash['href']}» در config هست ولی ساخته نشده. `php artisan pwa:splash` را اجرا کنید.");
+            $this->assertFileExists($path, "splash «{$splash['href']}» در config هست ولی ساخته نشده. `php artisan pwa:splash` را اجرا کنید.");
 
             $size = getimagesize($path);
 
@@ -237,7 +237,7 @@ class PwaTest extends TestCase
             $this->assertSame(
                 [$splash['width'] * $splash['ratio'], $splash['height'] * $splash['ratio']],
                 [$size[0], $size[1]],
-                "ابعادِ «{$splash['href']}» با media queryاش نمی‌خواند، پس iOS هرگز انتخابش نمی‌کند.",
+                "ابعاد «{$splash['href']}» با media queryاش نمی‌خواند، پس iOS هرگز انتخابش نمی‌کند.",
             );
         }
     }
@@ -307,7 +307,7 @@ class PwaTest extends TestCase
         $brand = [15, 110, 86];
         $icons = collect($this->manifest()['icons']);
 
-        $this->assertSame([], $icons->filter(fn ($i) => str_ends_with($i['src'], '.svg') && $i['purpose'] === 'any')->all(), 'آیکونِ SVG ِ any (سپرِ favicon) جای نشانِ برنامه را می‌گرفت.');
+        $this->assertSame([], $icons->filter(fn ($i) => str_ends_with($i['src'], '.svg') && $i['purpose'] === 'any')->all(), 'آیکون SVG any (سپر favicon) جای نشان برنامه را می‌گرفت.');
 
         foreach ($icons->where('purpose', 'any') as $icon) {
             foreach ($this->corners(public_path(ltrim($icon['src'], '/'))) as [$r, $g, $b, $alpha]) {
@@ -319,7 +319,7 @@ class PwaTest extends TestCase
         foreach ($opaque as $src) {
             foreach ($this->corners(public_path(ltrim($src, '/'))) as [$r, $g, $b, $alpha]) {
                 $this->assertSame(0, $alpha, "{$src} باید مات باشد (iOS شفافیت را سیاه می‌کند).");
-                $this->assertEqualsWithDelta($brand, [$r, $g, $b], 3, "زمینه‌ی {$src} رنگِ برند نیست.");
+                $this->assertEqualsWithDelta($brand, [$r, $g, $b], 3, "زمینه‌ی {$src} رنگ برند نیست.");
             }
         }
 
@@ -337,7 +337,7 @@ class PwaTest extends TestCase
                     }
                 }
             }
-            $this->assertSame(0, $outside, "نشانِ {$icon['src']} از ناحیه‌ی امنِ maskable بیرون می‌زند.");
+            $this->assertSame(0, $outside, "نشان {$icon['src']} از ناحیه‌ی امن maskable بیرون می‌زند.");
         }
 
         // تک‌رنگ: فقط شکل — زمینه شفاف، هر پیکسلِ دیده‌شده سفید

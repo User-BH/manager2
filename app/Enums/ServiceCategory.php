@@ -39,7 +39,7 @@ enum ServiceCategory: string
             self::Heating => 'سرمایش و گرمایش',
             self::Pest => 'سم‌پاشی',
             self::Pool => 'استخر و سونا',
-            self::Door => 'درِ برقی و پارکینگ',
+            self::Door => 'در برقی و پارکینگ',
             self::Camera => 'دوربین و امنیت',
             self::Generator => 'ژنراتور',
             self::Facade => 'نما و شیشه‌شویی',

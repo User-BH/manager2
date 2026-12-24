@@ -158,7 +158,7 @@ class MessageResource extends JsonResource
 
         $unavailable = $target->isDeleted() || ($target->is_hidden && ! $this->viewer->isAdmin());
         $summary = $target->body ?: match ($target->attachment_kind) {
-            'audio' => 'پیامِ صوتی',
+            'audio' => 'پیام صوتی',
             null => 'نظرسنجی',
             default => (string) $target->attachment_name,
         };

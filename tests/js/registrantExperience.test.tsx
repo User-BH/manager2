@@ -105,7 +105,7 @@ describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeo
     currentPath = ''
   })
 
-  it('داشبوردِ خودش را در پوسته‌ی خودش می‌گیرد — نه سایدبارِ ساکن', async () => {
+  it('داشبورد خودش را در پوسته‌ی خودش می‌گیرد — نه سایدبار ساکن', async () => {
     useAuthStore.setState({ user: user('initial'), isLoading: false })
     const { container } = renderAt('/dashboard')
 
@@ -141,7 +141,7 @@ describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeo
     '/wallet',
     '/system/feedback',
     '/چیزی',
-  ])('%s مالِ این حالت نیست و به داشبوردِ خودش برمی‌گردد', async (path) => {
+  ])('%s مال این حالت نیست و به داشبورد خودش برمی‌گردد', async (path) => {
     useAuthStore.setState({ user: user('initial'), isLoading: false })
     renderAt(path)
 
@@ -151,7 +151,7 @@ describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeo
     ).toBeInTheDocument()
   })
 
-  it('هر چهار مقصدِ منو در همین تجربه باز می‌شوند', async () => {
+  it('هر چهار مقصد منو در همین تجربه باز می‌شوند', async () => {
     useAuthStore.setState({ user: user('initial'), isLoading: false })
 
     for (const { to } of REGISTRANT_NAV) {
@@ -165,7 +165,7 @@ describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeo
     }
   })
 
-  it('عضوِ مجتمع همان پوسته‌ی قبلی را می‌گیرد، نه این یکی', async () => {
+  it('عضو مجتمع همان پوسته‌ی قبلی را می‌گیرد، نه این یکی', async () => {
     useAuthStore.setState({ user: user('member'), isLoading: false })
     const { container } = renderAt('/my-bills')
 
@@ -179,8 +179,8 @@ describe('تجربه‌ی ثبت‌نام‌کننده‌ی اولیه', { timeo
  * داشبوردِ اولیه: راهنما (مرحلهٔ ۹ · فاز ۳). اعلانِ «نامتان را جدا ثبت کنید» از ۱۶/۴ نیست: حسابِ بی نام اصلاً به این صفحه
  * نمی‌رسد — قفلِ «اطلاعاتِ شخصی» (`DashboardLockTest`، `personalInfo.test.tsx`).
  */
-describe('داشبوردِ اولیه: راهنما', { timeout: 20_000 }, () => {
-  it('راهنما را نشان می‌دهد و درخواستِ جدای تکمیلِ نام ندارد', async () => {
+describe('داشبورد اولیه: راهنما', { timeout: 20_000 }, () => {
+  it('راهنما را نشان می‌دهد و درخواست جدای تکمیل نام ندارد', async () => {
     useAuthStore.setState({ user: { ...user('initial'), needsName: true }, isLoading: false })
     const { RegistrantDashboardPage } =
       await import('@/features/registrant/RegistrantDashboardPage')

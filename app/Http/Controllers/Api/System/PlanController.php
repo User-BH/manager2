@@ -52,7 +52,7 @@ class PlanController extends Controller
     {
         $plan->update(['is_active' => ! $plan->is_active]);
 
-        Audit::log('plan.toggled', $plan->is_active ? 'فعال‌کردنِ پکیجِ اشتراک' : 'غیرفعال‌کردنِ پکیجِ اشتراک', $plan, [
+        Audit::log('plan.toggled', $plan->is_active ? 'فعال‌کردن پکیج اشتراک' : 'غیرفعال‌کردن پکیج اشتراک', $plan, [
             'is_active' => $plan->is_active,
         ]);
 
@@ -96,7 +96,7 @@ class PlanController extends Controller
          * هیچ اشتراکِ آنلاینِ `pending` را فعال نمی‌کند — نگهبانِ `Subscription` فقط ساختِ ردیفِ تازه‌ی `manual` را
          * بی پرداخت می‌پذیرد.
          */
-        Audit::log('subscription.granted', 'اهدای پلن توسطِ ادمینِ کل', $subscription, [
+        Audit::log('subscription.granted', 'اهدای پلن توسط ادمین کل', $subscription, [
             'plan_id' => $plan->id,
             'months' => $months,
         ], $complex->id);
@@ -117,11 +117,11 @@ class PlanController extends Controller
             ->update(['status' => 'canceled']);
 
         if ($count > 0) {
-            Audit::log('subscription.revoked', 'غیرفعال‌سازیِ دستیِ اشتراک توسطِ ادمینِ کل', null, ['count' => $count], (int) $data['complex_id']);
+            Audit::log('subscription.revoked', 'غیرفعال‌سازی دستی اشتراک توسط ادمین کل', null, ['count' => $count], (int) $data['complex_id']);
         }
 
         return response()->json([
-            'message' => $count > 0 ? 'اشتراکِ مجتمع غیرفعال شد.' : 'این مجتمع اشتراکِ فعالی نداشت.',
+            'message' => $count > 0 ? 'اشتراک مجتمع غیرفعال شد.' : 'این مجتمع اشتراک فعالی نداشت.',
         ]);
     }
 

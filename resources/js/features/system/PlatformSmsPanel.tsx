@@ -97,7 +97,7 @@ export function SmsPanel() {
       })
       setCount(res.count)
     } catch (err) {
-      alertError(err, 'شمارشِ گیرندگان ممکن نشد.')
+      alertError(err, 'شمارش گیرندگان ممکن نشد.')
     }
   }
 
@@ -107,8 +107,8 @@ export function SmsPanel() {
       return
     }
     const ok = await confirmAction({
-      title: 'ارسالِ انبوه',
-      text: `این متن برای ${formatNumber(count)} نفر از خطِ جدا فرستاده می‌شود.`,
+      title: 'ارسال انبوه',
+      text: `این متن برای ${formatNumber(count)} نفر از خط جدا فرستاده می‌شود.`,
       confirmLabel: 'ارسال',
       danger: true,
     })
@@ -141,7 +141,7 @@ export function SmsPanel() {
         }
         return
       }
-      alertError(err, 'ثبتِ کمپین ممکن نشد.')
+      alertError(err, 'ثبت کمپین ممکن نشد.')
     }
   }
 
@@ -152,7 +152,7 @@ export function SmsPanel() {
       return
     }
     const title = await promptText({
-      title: 'نامِ متنِ آماده',
+      title: 'نام متن آماده',
       placeholder: 'نام',
       confirmLabel: 'ذخیره',
       required: true,
@@ -178,12 +178,12 @@ export function SmsPanel() {
       toastSuccess(res.message)
       refresh()
     } catch (err) {
-      alertError(err, 'حذفِ متن ممکن نشد.')
+      alertError(err, 'حذف متن ممکن نشد.')
     }
   }
 
   async function cancel(row: CampaignRow) {
-    const reason = await askReason('لغوِ کمپین')
+    const reason = await askReason('لغو کمپین')
     if (!reason) return
     try {
       const res = await api<{ message: string }>(`/system/platform-sms/${row.id}/cancel`, {
@@ -202,7 +202,7 @@ export function SmsPanel() {
       {isLoading && <TableSkeleton />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {data && (
-        <Card title="کمپینِ تازه">
+        <Card title="کمپین جدید">
           <form
             onChange={() => setCount(null)}
             onSubmit={handleSubmit(onSubmit)}
@@ -217,8 +217,8 @@ export function SmsPanel() {
                   color: 'var(--tone-warning-fg)',
                 }}
               >
-                خطِ جدای پیامکِ عمومی تنظیم نشده است. آن را در «پنل پیامک» وارد کنید؛ خطِ خدماتی
-                برای این کار نیست.
+                خط جدای پیامک عمومی تنظیم نشده است. آن را در «پنل پیامک» وارد کنید؛ خط خدماتی برای
+                این کار نیست.
               </p>
             )}
             {data.texts.length > 0 && (
@@ -258,7 +258,7 @@ export function SmsPanel() {
               className="self-start font-semibold"
               style={{ color: 'var(--color-brand-600)' }}
             >
-              ذخیره به‌عنوانِ متنِ آماده
+              ذخیره به‌عنوان متن آماده
             </button>
             <SelectField label="گیرندگان" options={AUDIENCES} {...register('audience')} />
             {audience === 'complex' && (
@@ -271,7 +271,7 @@ export function SmsPanel() {
               />
             )}
             <TextField
-              label="زمانِ ارسال (اختیاری)"
+              label="زمان ارسال (اختیاری)"
               type="datetime-local"
               dir="ltr"
               error={errors.scheduled_at?.message}
@@ -279,7 +279,7 @@ export function SmsPanel() {
             />
             <label className="flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
               <input type="checkbox" {...register('not_promotional')} />
-              این پیام اطلاع‌رسانیِ خدمت است، نه تبلیغات
+              این پیام اطلاع‌رسانی خدمت است، نه تبلیغات
             </label>
             {errors.not_promotional && (
               <span style={{ color: 'var(--color-danger)' }}>{errors.not_promotional.message}</span>
@@ -291,7 +291,7 @@ export function SmsPanel() {
               style={{ backgroundColor: 'var(--color-brand-500)' }}
             >
               {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-              {count === null ? 'شمارشِ گیرندگان' : `ارسال به ${formatNumber(count)} نفر`}
+              {count === null ? 'شمارش گیرندگان' : `ارسال به ${formatNumber(count)} نفر`}
             </button>
           </form>
         </Card>
@@ -335,7 +335,7 @@ export function SmsPanel() {
                       className="self-start font-semibold"
                       style={{ color: 'var(--color-danger)' }}
                     >
-                      لغوِ کمپین
+                      لغو کمپین
                     </button>
                   )}
                 </li>

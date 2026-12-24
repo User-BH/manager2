@@ -64,7 +64,7 @@ class SaveBillBatchRequest extends BaseFormRequest
     {
         return [
             'title.required' => 'برای «سایر» نام قبض را بنویسید.',
-            'due_date.after_or_equal' => 'مهلت پرداخت نمی‌تواند پیش از امروز باشد.',
+            'due_date.after_or_equal' => 'مهلت پرداخت نمی‌تواند قبل از امروز باشد.',
             'files.max' => 'حداکثر ۵ فایل برای هر قبض.',
         ];
     }

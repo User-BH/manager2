@@ -63,7 +63,7 @@ class InvitationNotificationTest extends TestCase
         $notification = $this->sara->notifications()->sole();
         $this->assertSame('invitation.received', $notification->data['type']);
         $this->assertSame($invitation->id, $notification->data['invitationId']);
-        $this->assertArrayNotHasKey('complexId', $notification->data, 'اعلانِ دعوت حسابی است، نه مجتمعی.');
+        $this->assertArrayNotHasKey('complexId', $notification->data, 'اعلان دعوت حسابی است، نه مجتمعی.');
         $this->assertSame('دعوت به «مجتمع تجاری نفیس»', $notification->data['title']);
         $this->assertStringContainsString('کاوه مدیری', $notification->data['body']);
         $this->assertStringContainsString('مدیر مجتمع', $notification->data['body']);
@@ -127,7 +127,7 @@ class InvitationNotificationTest extends TestCase
         $this->accept($invitation)->assertOk();
         $this->assertSame(1, ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $this->sara->id)->where('complex_id', $this->nafis->id)->count());
         $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.unreadInvitations', 0)->assertJsonPath('user.pendingInvitations', 0);
-        $this->assertNull($this->sara->notifications()->sole()->read_at, 'وضعیتِ اعلان مستقل از وضعیتِ دعوت است.');
+        $this->assertNull($this->sara->notifications()->sole()->read_at, 'وضعیت اعلان مستقل از وضعیت دعوت است.');
 
         // پذیرشِ دوباره / بازپخش
         $this->accept($invitation)->assertNotFound();
@@ -177,7 +177,7 @@ class InvitationNotificationTest extends TestCase
         $this->sara->notify(new JoinRequestNotification(ComplexInvitation::create([
             'complex_id' => $this->aftab->id, 'phone' => '09127775506', 'role' => UserRole::Owner,
             'direction' => ComplexInvitation::REQUEST, 'status' => ComplexInvitation::PENDING,
-        ]), 'متقاضیِ آفتاب'));
+        ]), 'متقاضی آفتاب'));
         $this->invite();
         // سارا عضوِ دومِ «باغ» هم هست تا زمینه‌ی دومِ عضویتی داشته باشد
         $bagh = Complex::factory()->create(['name' => 'مجتمع باغ']);
@@ -185,9 +185,9 @@ class InvitationNotificationTest extends TestCase
 
         $titles = fn (?string $pin) => array_column($this->as($this->sara, $pin)->getJson('/api/v1/notifications/history')->json('items'), 'title');
 
-        $this->assertContains('درخواستِ تازه‌ی عضویت', $titles($this->sara->id.':'.$this->aftab->id));
-        $this->assertNotContains('درخواستِ تازه‌ی عضویت', $titles($this->sara->id.':'.$bagh->id));
-        $this->assertNotContains('درخواستِ تازه‌ی عضویت', $titles($this->sara->id.':initial'));
+        $this->assertContains('درخواست جدید عضویت', $titles($this->sara->id.':'.$this->aftab->id));
+        $this->assertNotContains('درخواست جدید عضویت', $titles($this->sara->id.':'.$bagh->id));
+        $this->assertNotContains('درخواست جدید عضویت', $titles($this->sara->id.':initial'));
         foreach ([$this->sara->id.':'.$this->aftab->id, $this->sara->id.':'.$bagh->id, $this->sara->id.':initial'] as $pin) {
             $this->assertContains('دعوت به «مجتمع تجاری نفیس»', $titles($pin), $pin);
         }
@@ -204,7 +204,7 @@ class InvitationNotificationTest extends TestCase
 
         foreach (range(1, 2) as $refresh) {
             $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.unreadInvitations', 0);
-            $this->assertSame(0, $this->as($this->sara)->getJson('/api/v1/notifications')->json('unreadCount'), "بارِ {$refresh}");
+            $this->assertSame(0, $this->as($this->sara)->getJson('/api/v1/notifications')->json('unreadCount'), "بار {$refresh}");
         }
         // دعوت هنوز زنده است: خواندن ≠ پاسخ
         $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 1);
@@ -219,7 +219,7 @@ class InvitationNotificationTest extends TestCase
     {
         $super = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true, 'phone' => '09127775507']);
 
-        $this->expectExceptionMessage('ادمینِ سامانه');
+        $this->expectExceptionMessage('ادمین سامانه');
         try {
             app(Membership::class)->invite($this->nafis, $super->phone, UserRole::ComplexAdmin, null, $this->managerNafis);
         } finally {

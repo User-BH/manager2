@@ -28,7 +28,7 @@ async function signIn(page: Page) {
   expect(status).toBe(200)
 }
 
-test('نمای کلی، جزئیاتِ مجتمع و حساب، گزارش و رویدادها', async ({ page }) => {
+test('نمای کلی، جزئیات مجتمع و حساب، گزارش و رویدادها', async ({ page }) => {
   test.setTimeout(120_000)
   const errors = pageErrors(page)
   await signIn(page)
@@ -40,12 +40,12 @@ test('نمای کلی، جزئیاتِ مجتمع و حساب، گزارش و ر
   const refreshed = page.waitForResponse((r) => r.url().includes('/system/overview?range=7d'))
   await page.getByRole('button', { name: '۷ روز' }).click()
   expect((await refreshed).status()).toBe(200)
-  await expect(page.locator('[data-card="users_active"]')).toContainText('۳۰ روزِ اخیر')
+  await expect(page.locator('[data-card="users_active"]')).toContainText('۳۰ روز اخیر')
 
   // ── «تنظیمات داشبورد»: پنهان‌کردنِ یک کارت در نمای کلی دیده می‌شود، و برگرداندنش هم ──
   for (const visible of [false, true]) {
     await page.goto('/settings/dashboard')
-    await page.getByRole('checkbox', { name: 'کلِ واحدها' }).setChecked(visible)
+    await page.getByRole('checkbox', { name: 'کل واحدها' }).setChecked(visible)
     const stored = page.waitForResponse(
       (r) => r.url().endsWith('/dashboard/preferences') && r.request().method() === 'PUT',
     )
@@ -91,7 +91,7 @@ test('نمای کلی، جزئیاتِ مجتمع و حساب، گزارش و ر
   expect(errors, 'خطای JavaScript').toEqual([])
 })
 
-test('قیمتِ تازه به خریدار می‌رسد و خریدش در «خریدها» جمع می‌شود', async ({ page, browser }) => {
+test('قیمت جدید به خریدار می‌رسد و خریدش در «خریدها» جمع می‌شود', async ({ page, browser }) => {
   test.slow()
   const errors = pageErrors(page)
   await signIn(page)
@@ -122,8 +122,8 @@ test('قیمتِ تازه به خریدار می‌رسد و خریدش در «�
   // ── مدیرِ مجتمعِ تجاری همان قیمت را می‌بیند و با همان می‌خرد ──
   const manager = await signedIn(browser, '09120000151')
   await manager.goto('/account')
-  await manager.getByRole('button', { name: 'تمدیدِ پلنِ فعلی' }).click()
-  await manager.getByRole('button', { name: /^اشتراکِ ۱ ماهه/ }).click()
+  await manager.getByRole('button', { name: 'تمدید پلن فعلی' }).click()
+  await manager.getByRole('button', { name: /^اشتراک ۱ ماهه/ }).click()
   await manager.getByRole('button', { name: 'پرداخت', exact: true }).click()
   await manager.waitForURL(/\/account\?checkout=/, { timeout: 20_000 })
   expect(new URL(manager.url()).searchParams.get('checkout')).toBe('success')

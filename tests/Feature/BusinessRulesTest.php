@@ -70,23 +70,23 @@ class BusinessRulesTest extends TestCase
     {
         return [
             // ── شارژ ────────────────────────────────────────────────────
-            'تقسیمِ مساوی هیچ تومانی نمی‌سازد و گم نمی‌کند' => [
+            'تقسیم مساوی هیچ تومانی نمی‌سازد و گم نمی‌کند' => [
                 'شارژ', BillSplit::class,
                 BillSplitTest::class, 'test_an_equal_split_never_makes_or_loses_a_toman',
             ],
-            'سهمِ متراژی و نفری از اطلاعاتِ واحد می‌آید' => [
+            'سهم متراژی و نفری از اطلاعات واحد می‌آید' => [
                 'شارژ', BillSplit::class,
                 BillSplitTest::class, 'test_area_and_persons_follow_the_unit_information',
             ],
-            'جمعِ سهم‌ها همیشه خودِ مبلغِ کل است' => [
+            'جمع سهم‌ها همیشه خود مبلغ کل است' => [
                 'شارژ', BillSplit::class,
                 BillSplitTest::class, 'test_the_shares_always_add_up_to_the_total',
             ],
-            'قبض فقط بدهیِ پرداخت‌کننده‌ی انتخاب‌شده است' => [
+            'قبض فقط بدهی پرداخت‌کننده‌ی انتخاب‌شده است' => [
                 'شارژ', BillIssuer::class,
                 BillIssueTest::class, 'test_a_bill_belongs_only_to_the_chosen_payer',
             ],
-            'کاهشِ سهمِ پرداخت‌شده تأییدِ صریح می‌خواهد و مابه‌التفاوت طلبِ پرداخت‌کننده می‌شود' => [
+            'کاهش سهم پرداخت‌شده تأیید صریح می‌خواهد و مابه‌التفاوت طلب پرداخت‌کننده می‌شود' => [
                 'شارژ', BillIssuer::class,
                 BillIssueTest::class, 'test_lowering_a_paid_share_needs_a_clear_yes_and_owes_the_difference_back',
             ],
@@ -96,21 +96,21 @@ class BusinessRulesTest extends TestCase
                 'جریمه', LatePenalty::class,
                 BillIssueTest::class, 'test_a_daily_penalty_grows_once_per_day_and_missed_days_are_caught_up',
             ],
-            'جریمه‌ی ثابت یک‌بار است و در زمانِ بررسیِ رسید گرفته نمی‌شود' => [
+            'جریمه‌ی ثابت یک‌بار است و در زمان بررسی رسید گرفته نمی‌شود' => [
                 'جریمه', LatePenalty::class,
                 BillIssueTest::class, 'test_a_fixed_penalty_is_charged_once_and_not_while_a_receipt_waits_for_the_manager',
             ],
-            'بدونِ بدهی یا دیرکرد جریمه‌ای نیست' => [
+            'بدون بدهی یا دیرکرد جریمه‌ای نیست' => [
                 'جریمه', LatePenalty::class,
                 BillSplitTest::class, 'test_no_penalty_without_a_debt_a_value_or_a_late_day',
             ],
 
             // ── بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱، جایگزینِ کیف پول) ─────────────
-            'مازادِ پرداخت گم نمی‌شود؛ طلبِ خودِ پرداخت‌کننده ثبت می‌شود' => [
+            'مازاد پرداخت گم نمی‌شود؛ طلب خود پرداخت‌کننده ثبت می‌شود' => [
                 'بازپرداخت', RefundLedger::class,
                 RefundLedgerTest::class, 'test_a_payment_surplus_is_owed_back_to_the_payer',
             ],
-            'کاهشِ قبضِ پرداخت‌شده به پرداخت‌کنندگان برمی‌گردد، نه بیش از سهمِ هرکس' => [
+            'کاهش قبض پرداخت‌شده به پرداخت‌کنندگان برمی‌گردد، نه بیش از سهم هرکس' => [
                 'بازپرداخت', RefundLedger::class,
                 RefundLedgerTest::class, 'test_a_bill_reduction_is_owed_to_the_people_who_paid_it',
             ],
@@ -118,7 +118,7 @@ class BusinessRulesTest extends TestCase
                 'بازپرداخت', RefundLedger::class,
                 RefundLedgerTest::class, 'test_a_refund_is_marked_paid_once_with_a_reference',
             ],
-            'ردیفِ دفترِ کل (کیفِ قبلی) پس از ثبت ویرایش نمی‌شود' => [
+            'ردیف دفتر کل (کیف قبلی) بعد از ثبت ویرایش نمی‌شود' => [
                 'بازپرداخت', RefundLedger::class,
                 FinancialIntegrityTest::class, 'test_a_ledger_row_can_never_be_edited',
             ],
@@ -128,25 +128,25 @@ class BusinessRulesTest extends TestCase
                 'پرداخت', PaymentService::class,
                 FinancialIntegrityTest::class, 'test_no_money_ever_disappears_from_the_system',
             ],
-            'شروعِ دوباره‌ی پرداختِ آنلاین، تراکنشِ در انتظار را بازاستفاده می‌کند' => [
+            'شروع دوباره‌ی پرداخت آنلاین، تراکنش در انتظار را بازاستفاده می‌کند' => [
                 'پرداخت', GatewayController::class,
                 FinancialIntegrityTest::class, 'test_starting_an_online_payment_twice_reuses_the_pending_one',
             ],
-            'بازگشتِ تکراری از بانک مبلغ را دوبار ثبت نمی‌کند' => [
+            'بازگشت تکراری از بانک مبلغ را دوبار ثبت نمی‌کند' => [
                 'پرداخت', GatewayController::class,
                 GatewayCallbackTest::class, 'test_a_repeated_callback_does_not_credit_the_amount_twice',
             ],
-            'کاربرِ دیگری نمی‌تواند بازگشتِ پرداختِ کسِ دیگر را از آنِ خود کند' => [
+            'کاربر دیگری نمی‌تواند بازگشت پرداخت کس دیگر را از آن خود کند' => [
                 'پرداخت', GatewayController::class,
                 GatewayCallbackTest::class, 'test_another_logged_in_user_cannot_claim_someone_elses_callback',
             ],
 
             // ── دسترسی ──────────────────────────────────────────────────
-            'ساکن به رکوردِ ساکنِ دیگر نمی‌رسد' => [
+            'ساکن به رکورد ساکن دیگر نمی‌رسد' => [
                 'دسترسی', ComplexScope::class,
                 AuthorizationAttackTest::class, 'test_a_resident_cannot_reach_another_residents_record',
             ],
-            'مدیرِ یک مجتمع به دادهٔ مجتمعِ دیگر نمی‌رسد' => [
+            'مدیر یک مجتمع به دادهٔ مجتمع دیگر نمی‌رسد' => [
                 'دسترسی', ComplexScope::class,
                 TenantIsolationTest::class, 'test_an_admin_cannot_touch_another_complexes_records',
             ],
@@ -156,32 +156,32 @@ class BusinessRulesTest extends TestCase
             ],
 
             // ── اشتراک ──────────────────────────────────────────────────
-            'پلنِ رایگان از سقفِ واحد عبور نمی‌کند' => [
+            'پلن رایگان از سقف واحد عبور نمی‌کند' => [
                 'اشتراک', PlanGate::class,
                 SubscriptionFlowTest::class, 'test_free_plan_blocks_creating_more_than_twenty_units',
             ],
             // ۱۶/۱ (فایلِ اجرایی ۲۴۹): انقضا امکانات را می‌بندد، داده را نه — دیگر «بازگشت به سقفِ رایگان» نیست
-            'اشتراکِ منقضی امکانات را می‌بندد و داده را نگه می‌دارد' => [
+            'اشتراک منقضی امکانات را می‌بندد و داده را نگه می‌دارد' => [
                 'اشتراک', DashboardLock::class,
                 SubscriptionFlowTest::class, 'test_an_expired_subscription_closes_unit_creation',
             ],
             // ۲۰۲۶-۱۰-۳۱: تسهیمِ سامان از ترمینالِ سکو، فقط پلنِ حرفه‌ای و پیشرفته
-            'پرداختِ اینترنتیِ قبض فقط با پلنِ حرفه‌ای یا پیشرفته' => [
+            'پرداخت اینترنتی قبض فقط با پلن حرفه‌ای یا پیشرفته' => [
                 'اشتراک', PlanGate::class,
                 SamanSplitGatewayTest::class, 'test_online_bill_payment_needs_a_professional_or_advanced_plan',
             ],
             // ۱۲/۲: رسید بازنشسته است؛ دو مسیرِ خرید (تمدیدِ آنلاین و مجتمعِ تازه) ماندند
-            'تعرفهٔ پکیج به نوعِ مجتمع گره خورده و در هر مسیرِ خرید اعمال می‌شود' => [
+            'تعرفهٔ پکیج به نوع مجتمع گره خورده و در هر مسیر خرید اعمال می‌شود' => [
                 'اشتراک', Plan::class,
                 ComplexTypeTest::class, 'test_a_commercial_complex_cannot_buy_a_residential_tariff_online',
             ],
-            '🔴 خرید و تمدید فقط آنلاین؛ ادمینِ کل اشتراکِ پرداخت‌نشده را فعال نمی‌کند (۱۲/۲)' => [
+            '🔴 خرید و تمدید فقط آنلاین؛ ادمین کل اشتراک پرداخت‌نشده را فعال نمی‌کند (۱۲/۲)' => [
                 'اشتراک', Subscription::class,
                 SubscriptionActivationTest::class, 'test_the_model_refuses_every_activation_outside_the_verified_path',
             ],
 
             // ── اعلان ───────────────────────────────────────────────────
-            'حذفِ رکورد بدونِ دخالتِ کنترلر در سیاههٔ ممیزی ثبت می‌شود' => [
+            'حذف رکورد بدون دخالت کنترلر در سیاههٔ ممیزی ثبت می‌شود' => [
                 'اعلان', AuditObserver::class,
                 EventsAndNotificationsTest::class, 'test_deleting_a_record_is_logged_without_the_controller_asking',
             ],
@@ -189,35 +189,35 @@ class BusinessRulesTest extends TestCase
                 'اعلان', AuditObserver::class,
                 EventsAndNotificationsTest::class, 'test_high_churn_models_are_not_logged',
             ],
-            'تسویهٔ پرداخت رویدادِ اعلان را می‌فرستد' => [
+            'تسویهٔ پرداخت رویداد اعلان را می‌فرستد' => [
                 'اعلان', Notifications::class,
                 EventsAndNotificationsTest::class, 'test_settling_a_payment_dispatches_the_event',
             ],
 
             // ── نظرسنجی ─────────────────────────────────────────────────
-            'مستأجر در نظرسنجیِ ویژهٔ مالکان رأی نمی‌دهد' => [
+            'مستأجر در نظرسنجی ویژهٔ مالکان رأی نمی‌دهد' => [
                 'نظرسنجی', PollService::class,
                 PollTest::class, 'test_a_tenant_cannot_vote_in_an_owners_only_poll',
             ],
-            'نظرسنجیِ واحدمحور از هر واحد فقط یک رأی می‌گیرد' => [
+            'نظرسنجی واحدمحور از هر واحد فقط یک رأی می‌گیرد' => [
                 'نظرسنجی', PollService::class,
                 PollTest::class, 'test_a_unit_bound_poll_takes_only_one_vote_per_unit',
             ],
-            'ساکنِ بی‌واحد رأی نمی‌دهد' => [
+            'ساکن بی‌واحد رأی نمی‌دهد' => [
                 'نظرسنجی', PollService::class,
                 PollTest::class, 'test_a_resident_with_no_unit_cannot_vote',
             ],
 
             // ── مدیریت واحد ─────────────────────────────────────────────
-            'قبض‌های واحد با تغییرِ ساکن از بین نمی‌روند' => [
+            'قبض‌های واحد با تغییر ساکن از بین نمی‌روند' => [
                 'مدیریت واحد', TenureService::class,
                 UnitTenureTest::class, 'test_a_units_bills_survive_a_change_of_resident',
             ],
-            'جابه‌جایی به واحدِ دیگر دورهٔ قبلی را با تاریخِ پایان می‌بندد' => [
+            'جابه‌جایی به واحد دیگر دورهٔ قبلی را با تاریخ پایان می‌بندد' => [
                 'مدیریت واحد', TenureService::class,
                 UnitTenureTest::class, 'test_moving_to_another_unit_closes_the_old_period_with_an_end_date',
             ],
-            'مجموعِ سهمِ مالکیت از صد درصد بیشتر نمی‌شود' => [
+            'مجموع سهم مالکیت از صد درصد بیشتر نمی‌شود' => [
                 'مدیریت واحد', TenureService::class,
                 UnitTenureTest::class, 'test_shares_beyond_one_hundred_percent_are_refused',
             ],
@@ -240,14 +240,14 @@ class BusinessRulesTest extends TestCase
     ): void {
         $this->assertTrue(
             class_exists($implementation),
-            "کلاسِ اجراکننده‌ی این قاعده وجود ندارد: {$implementation}",
+            "کلاس اجراکننده‌ی این قاعده وجود ندارد: {$implementation}",
         );
 
-        $this->assertTrue(class_exists($testClass), "کلاسِ تست وجود ندارد: {$testClass}");
+        $this->assertTrue(class_exists($testClass), "کلاس تست وجود ندارد: {$testClass}");
 
         $this->assertTrue(
             (new ReflectionClass($testClass))->hasMethod($testMethod),
-            "تستِ ضامنِ این قاعده پیدا نشد: {$testClass}::{$testMethod}",
+            "تست ضامن این قاعده پیدا نشد: {$testClass}::{$testMethod}",
         );
 
         $this->assertContains($domain, self::DOMAINS, "دامنه‌ی ناشناخته: {$domain}");
@@ -332,7 +332,7 @@ class BusinessRulesTest extends TestCase
         $this->assertSame(
             BillStatus::Unpaid->value,
             $overdue->status instanceof BillStatus ? $overdue->status->value : $overdue->status,
-            'قبضِ سررسیدگذشته نمی‌تواند پرداخت‌شده باشد، وگرنه تستِ جریمه بی‌معنی است.',
+            'قبض سررسیدگذشته نمی‌تواند پرداخت‌شده باشد، وگرنه تست جریمه بی‌معنی است.',
         );
 
         $paid = Bill::factory()->paid()->make($ids);
@@ -340,13 +340,13 @@ class BusinessRulesTest extends TestCase
         $this->assertSame(
             (float) $paid->total_amount,
             (float) $paid->paid_amount,
-            'قبضِ پرداخت‌شده باید مبلغِ پرداختی برابرِ کل داشته باشد.',
+            'قبض پرداخت‌شده باید مبلغ پرداختی برابر کل داشته باشد.',
         );
 
         $active = Subscription::factory()->active()->make(['complex_id' => 1, 'user_id' => 1]);
 
         $this->assertSame('active', $active->status);
-        $this->assertTrue($active->ends_at->isFuture(), 'اشتراکِ فعال نمی‌تواند تاریخِ پایانش گذشته باشد.');
+        $this->assertTrue($active->ends_at->isFuture(), 'اشتراک فعال نمی‌تواند تاریخ پایانش گذشته باشد.');
     }
 
     /**

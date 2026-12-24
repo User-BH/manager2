@@ -37,8 +37,8 @@ class StartPhoneChangeRequest extends BaseFormRequest
     {
         return [
             'phone.regex' => 'شماره تلفن همراه باید به شکل ۰۹xxxxxxxxx باشد.',
-            'user_id.prohibited' => 'این مسیر فقط شماره‌ی حسابِ خودِ شما را عوض می‌کند.',
-            'account_id.prohibited' => 'این مسیر فقط شماره‌ی حسابِ خودِ شما را عوض می‌کند.',
+            'user_id.prohibited' => 'این مسیر فقط شماره‌ی حساب خود شما را عوض می‌کند.',
+            'account_id.prohibited' => 'این مسیر فقط شماره‌ی حساب خود شما را عوض می‌کند.',
         ];
     }
 
@@ -47,6 +47,6 @@ class StartPhoneChangeRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['phone' => 'شماره‌ی تازه'];
+        return ['phone' => 'شماره‌ی جدید'];
     }
 }

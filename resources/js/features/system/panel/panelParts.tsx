@@ -11,8 +11,8 @@ const RANGES = [
   { value: 'today', label: 'امروز' },
   { value: '7d', label: '۷ روز' },
   { value: '30d', label: '۳۰ روز' },
-  { value: 'month', label: 'ماهِ جاری' },
-  { value: 'year', label: 'سالِ جاری' },
+  { value: 'month', label: 'ماه جاری' },
+  { value: 'year', label: 'سال جاری' },
   { value: 'custom', label: 'بازه‌ی دلخواه' },
 ]
 

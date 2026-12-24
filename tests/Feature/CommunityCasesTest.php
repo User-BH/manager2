@@ -53,8 +53,8 @@ class CommunityCasesTest extends TestCase
 
         $seen = $this->as($this->owner)->getJson("/api/v1/{$box}/{$id}")->assertOk()->json('messages');
         $this->assertSame(['هنوز ادامه دارد', null], array_column($seen, 'body'));
-        $this->assertSame([[], ['دریافت شد', 'در حال بررسی است']], array_column($seen, 'tags'), 'پاسخِ آماده فقط مالِ مدیر است');
-        $this->assertSame('مدیریت', $seen[1]['author'], 'عضو نامِ پاسخ‌دهنده را نمی‌گیرد');
+        $this->assertSame([[], ['دریافت شد', 'در حال بررسی است']], array_column($seen, 'tags'), 'پاسخ آماده فقط مال مدیر است');
+        $this->assertSame('مدیریت', $seen[1]['author'], 'عضو نام پاسخ‌دهنده را نمی‌گیرد');
 
         $manager = $this->as($this->primary)->getJson("/api/v1/{$box}")->assertOk();
         $this->assertSame(['ساکن یک', 'واحد 21'], [$manager->json('data.0.reporter'), $manager->json('data.0.unitLabel')]);
@@ -95,7 +95,7 @@ class CommunityCasesTest extends TestCase
         $this->assertSame([], $ids($this->primary, '?box=received'));
 
         // گیرنده پاسخ می‌دهد؛ مدیر به همان کس جواب می‌دهد و گیرنده‌ی دیگر هیچ‌کدام را نمی‌بیند
-        $this->as($this->owner)->postJson("/api/v1/{$box}/{$all}/messages", ['body' => 'پاسخِ من'])->assertCreated();
+        $this->as($this->owner)->postJson("/api/v1/{$box}/{$all}/messages", ['body' => 'پاسخ من'])->assertCreated();
         $this->as($this->primary)->postJson("/api/v1/{$box}/{$all}/messages", ['body' => 'به چه کسی؟'])->assertStatus(422)->assertJsonValidationErrors('member_id');
         $this->as($this->primary)->postJson("/api/v1/{$box}/{$all}/messages", ['body' => 'ممنون', 'member_id' => $this->neighbor->id])->assertStatus(422);
         $this->as($this->primary)->postJson("/api/v1/{$box}/{$all}/messages", ['body' => 'ممنون', 'member_id' => $this->owner->id])->assertCreated();
@@ -149,19 +149,19 @@ class CommunityCasesTest extends TestCase
     public function test_the_units_export_carries_only_its_own_conversation(): void
     {
         $all = $this->as($this->primary)->postJson('/api/v1/complaints/send', [...$this->body('noise'), 'visibility' => 'all'])->json('id');
-        $this->as($this->owner)->postJson("/api/v1/complaints/{$all}/messages", ['body' => 'حرفِ من'])->assertCreated();
-        $this->as($this->neighbor)->postJson("/api/v1/complaints/{$all}/messages", ['body' => 'حرفِ همسایه'])->assertCreated();
+        $this->as($this->owner)->postJson("/api/v1/complaints/{$all}/messages", ['body' => 'حرف من'])->assertCreated();
+        $this->as($this->neighbor)->postJson("/api/v1/complaints/{$all}/messages", ['body' => 'حرف همسایه'])->assertCreated();
         $this->as($this->owner);
 
         $rows = app(UnitExportContents::class)->collect($this->owner->fresh(), $this->complex)[CaseKind::Complaint->value.'s'];
-        $this->assertStringContainsString('حرفِ من', $rows[0]['messages']);
+        $this->assertStringContainsString('حرف من', $rows[0]['messages']);
         $this->assertStringNotContainsString('همسایه', $rows[0]['messages']);
     }
 
     /** @return array<string, mixed> */
     private function body(string $category): array
     {
-        return ['title' => 'موردِ آزمون', 'category' => $category, 'description' => 'شرحِ کامل', 'occurred_on' => now()->toDateString()];
+        return ['title' => 'مورد آزمون', 'category' => $category, 'description' => 'شرح کامل', 'occurred_on' => now()->toDateString()];
     }
 
     private function fileCase(string $box, string $category): int

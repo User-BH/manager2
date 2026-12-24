@@ -203,11 +203,11 @@ class DocumentExportTest extends TestCase
     public static function crookedPeriods(): array
     {
         return [
-            'پیمایشِ مسیر' => ['../../../../etc/passwd'],
-            'پیمایشِ ویندوزی' => ['..\\..\\windows\\win.ini'],
+            'پیمایش مسیر' => ['../../../../etc/passwd'],
+            'پیمایش ویندوزی' => ['..\\..\\windows\\win.ini'],
             'جداکنندهٔ مسیر' => ['1405/04'],
-            'بایتِ تهی' => ["1405-04\0.php"],
-            'پسوندِ دیگر' => ['1405-04.phtml'],
+            'بایت تهی' => ["1405-04\0.php"],
+            'پسوند دیگر' => ['1405-04.phtml'],
         ];
     }
 
@@ -409,7 +409,7 @@ class DocumentExportTest extends TestCase
         $fresh = GeneratedDocument::create([
             'complex_id' => $this->complex->id,
             'type' => 'bills_bundle',
-            'title' => 'تازه',
+            'title' => 'جدید',
             'status' => GeneratedDocument::PENDING,
         ]);
 

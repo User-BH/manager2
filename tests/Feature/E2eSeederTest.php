@@ -85,7 +85,7 @@ class E2eSeederTest extends TestCase
     {
         $spec = (string) file_get_contents(base_path('tests/e2e/registrant-journey.spec.ts'));
 
-        $this->assertSame(1, preg_match('/const REGISTRANTS[^{]*\{([^}]*)\}/', $spec, $block), 'نگاشتِ REGISTRANTS در آزمونِ مرورگر پیدا نشد.');
+        $this->assertSame(1, preg_match('/const REGISTRANTS[^{]*\{([^}]*)\}/', $spec, $block), 'نگاشت REGISTRANTS در آزمون مرورگر پیدا نشد.');
         preg_match_all("/(chromium|firefox|webkit):\\s*'(\\d+)'/", $block[1], $pairs);
 
         $this->assertSame(['chromium', 'firefox', 'webkit'], $pairs[1]);

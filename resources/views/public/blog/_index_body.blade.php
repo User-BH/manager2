@@ -21,13 +21,13 @@
         <header class="blog-header">
             {{-- روی صفحه‌ی اصلیِ بلاگ عنوان خودش «بلاگ ساکنا» است؛ تکرارش لازم نیست --}}
             @if ($heading !== 'بلاگ '.config('brand.name'))
-                <p class="blog-eyebrow">بلاگِ {{ config('brand.name') }}</p>
+                <p class="blog-eyebrow">بلاگ {{ config('brand.name') }}</p>
             @endif
             <h1 tabindex="-1" data-blog-focus>{{ $heading }}</h1>
             @if ($description)
                 <p>{{ $description }}</p>
             @else
-                <p>راهنمای کاربردیِ مدیریتِ مجتمع: از محاسبه‌ی شارژ و پیگیریِ بدهی تا ارتباط با ساکنین.</p>
+                <p>راهنمای کاربردی مدیریت مجتمع: از محاسبه‌ی شارژ و پیگیری بدهی تا ارتباط با ساکنین.</p>
             @endif
 
             <form action="/blog" method="get" role="search" class="blog-search" data-blog-search>
@@ -42,7 +42,7 @@
         @if ($search !== null)
             <p class="blog-result-count" role="status">
                 @if (! empty($result['tooShort']))
-                    عبارتِ جست‌وجو دست‌کم {{ $digits(\App\Services\Blog\PublicBlog::MIN_SEARCH) }} حرف باشد.
+                    عبارت جست‌وجو حداقل {{ $digits(\App\Services\Blog\PublicBlog::MIN_SEARCH) }} حرف باشد.
                 @elseif (! empty($result['partial']))
                     {{-- مرحلهٔ ۸ · فاز ۴: هیچ مقاله‌ای همه‌ی واژه‌ها را نداشت --}}
                     مقاله‌ای با همه‌ی واژه‌های «{{ $search }}» نبود؛ {{ $digits($result['total']) }} مقاله‌ی نزدیک:
@@ -60,11 +60,11 @@
                 </svg>
                 @if ($search !== null)
                     <p class="blog-empty-title">مقاله‌ای برای جست‌وجوی شما پیدا نشد.</p>
-                    <p>عبارتِ کوتاه‌تر یا واژه‌ی دیگری امتحان کنید؛ مثلاً «قبض»، «پرداخت» یا «ساکنین».</p>
+                    <p>عبارت کوتاه‌تر یا واژه‌ی دیگری امتحان کنید؛ مثلاً «قبض»، «پرداخت» یا «ساکنین».</p>
                     <a href="/blog">همه‌ی مقاله‌ها</a>
                 @else
                     <p class="blog-empty-title">هنوز مقاله‌ای اینجا منتشر نشده است.</p>
-                    <p>به‌زودی راهنماهای تازه‌ای درباره‌ی مدیریتِ مجتمع می‌خوانید.</p>
+                    <p>به‌زودی راهنماهای جدیدی درباره‌ی مدیریت مجتمع می‌خوانید.</p>
                     @if ($heading !== 'بلاگ '.config('brand.name'))
                         <a href="/blog">همه‌ی مقاله‌ها</a>
                     @endif
@@ -129,7 +129,7 @@
 
         <div class="blog-side-card blog-side-cta">
             <p class="blog-side-title">{{ config('brand.name') }} را از نزدیک ببینید</p>
-            <p>صفحه‌ی دمو بخش‌های اصلیِ پنل را یکی‌یکی نشان می‌دهد — بدونِ ساختنِ حساب.</p>
+            <p>صفحه‌ی دمو بخش‌های اصلی پنل را یکی‌یکی نشان می‌دهد — بدون ساختن حساب.</p>
             <a href="/demo">مشاهده‌ی دمو</a>
         </div>
     </aside>

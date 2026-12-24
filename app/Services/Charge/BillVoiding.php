@@ -41,7 +41,7 @@ final class BillVoiding
             $paid = (float) $row->paid_amount;
 
             if ($paid > 0) {
-                $this->refunds->oweBillReduction($row, $paid, 'حذفِ قبضِ «'.$row->name().'»: '.$reason);
+                $this->refunds->oweBillReduction($row, $paid, 'حذف قبض «'.$row->name().'»: '.$reason);
             }
 
             Payment::withoutGlobalScopes()->where('bill_id', $row->id)
@@ -59,7 +59,7 @@ final class BillVoiding
             ])->save();
 
             BillEvent::record($row, BillEvent::VOIDED, $total, 0, $reason);
-            Audit::log('bill.voided', 'ابطالِ قبض', $row, [
+            Audit::log('bill.voided', 'ابطال قبض', $row, [
                 'period' => $row->period, 'unit_id' => $row->unit_id, 'total' => $total, 'paid_owed_back' => $paid, 'reason' => $reason,
             ]);
 

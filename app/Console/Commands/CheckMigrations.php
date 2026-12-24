@@ -31,7 +31,7 @@ class CheckMigrations extends Command
 {
     protected $signature = 'migrate:check {--database= : اتصالی که سنجیده شود}';
 
-    protected $description = 'نمایشِ مهاجرت‌های در انتظار و ایستادن روی مهاجرتِ مخربِ نپذیرفته';
+    protected $description = 'نمایش مهاجرت‌های در انتظار و ایستادن روی مهاجرت مخرب نپذیرفته';
 
     public function handle(Migrator $migrator): int
     {
@@ -42,7 +42,7 @@ class CheckMigrations extends Command
         $pending = $this->pending($migrator);
 
         if ($pending === []) {
-            $this->info('هیچ مهاجرتِ در انتظاری نیست.');
+            $this->info('هیچ مهاجرت در انتظاری نیست.');
 
             return self::SUCCESS;
         }
@@ -76,7 +76,7 @@ class CheckMigrations extends Command
         }
 
         $this->newLine();
-        $this->error('این مهاجرت‌ها داده را از بین می‌برند و پذیرشِ صریح ندارند:');
+        $this->error('این مهاجرت‌ها داده را از بین می‌برند و پذیرش صریح ندارند:');
 
         foreach ($unacknowledged as $name) {
             $this->error('  - '.$name);
@@ -84,7 +84,7 @@ class CheckMigrations extends Command
 
         $this->newLine();
         $this->line(
-            'اگر عمدی است، در docblockِ همان فایل خطِ «@destructive <دلیل>» را '
+            'اگر عمدی است، در docblock همان فایل خط «@destructive <دلیل>» را '
             .'بگذارید. اگر نه، الگوی Expand → Migrate → Contract را در '
             .'docs/MIGRATIONS.md ببینید.'
         );

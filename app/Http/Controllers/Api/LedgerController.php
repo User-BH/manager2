@@ -82,7 +82,7 @@ class LedgerController extends Controller
 
         // دفترِ واحد به لاگِ مجتمع نمی‌رود
         if ($book->member === null) {
-            Audit::log('report.exported', 'دانلودِ گزارشِ '.$report['title'], null, ['format' => $format, 'rows' => count($report['rows'])]);
+            Audit::log('report.exported', 'دانلود گزارش '.$report['title'], null, ['format' => $format, 'rows' => count($report['rows'])]);
         }
 
         if ($format === 'xlsx') {

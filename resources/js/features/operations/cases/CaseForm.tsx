@@ -111,7 +111,7 @@ export function CaseForm({
     try {
       await api(`/${box}/${id}/attachments`, { method: 'POST', body: form })
     } catch (error) {
-      alertError(error, 'خودِ مورد ثبت شد ولی پیوست نرسید؛ از صفحه‌ی همان مورد دوباره بفرستید.')
+      alertError(error, 'ثبت شد، ولی فایل پیوست ارسال نشد؛ از صفحه‌ی همان مورد دوباره بفرستیدش.')
     }
   }
 
@@ -149,14 +149,14 @@ export function CaseForm({
           </>
         )}
         <JalaliDatePicker
-          label="تاریخِ وقوع"
+          label="تاریخ وقوع"
           value={occurredOn}
           onChange={(iso) => setValue('occurred_on', iso, { shouldValidate: true })}
           error={errors.occurred_on?.message}
           maxToday
         />
         <SelectField
-          label="واحدِ مرتبط"
+          label="واحد مرتبط"
           placeholder="فضای مشترک"
           options={options.units}
           error={errors.unit_id?.message}
@@ -173,7 +173,7 @@ export function CaseForm({
           error={errors.severity?.message}
           {...register('severity')}
         />
-        <FilePicker file={file} onChange={setFile} label="افزودنِ تصویر یا فایل (اختیاری)" />
+        <FilePicker file={file} onChange={setFile} label="افزودن تصویر یا فایل (اختیاری)" />
         {!sending && (
           <p className="text-small leading-6" style={{ color: 'var(--text-tertiary)' }}>
             فقط شما و مدیران این مورد و گفت‌وگویش را می‌بینید.

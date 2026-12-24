@@ -65,7 +65,7 @@ describe('جست‌وجوی سراسری', () => {
   })
 
   /** ⚠️ تایپِ سریع نباید به‌ازای هر حرف یک درخواست بفرستد. */
-  it('تایپِ پیاپی فقط یک درخواست می‌فرستد', async () => {
+  it('تایپ پیاپی فقط یک درخواست می‌فرستد', async () => {
     apiMock.mockResolvedValue(response('نهایی'))
 
     const { setQuery } = useSearchStore.getState()
@@ -81,7 +81,7 @@ describe('جست‌وجوی سراسری', () => {
   })
 
   /** ⚠️ عبارتِ کوتاه اصلاً درخواست نمی‌سازد. */
-  it('عبارتِ کوتاه‌تر از حدِ مجاز درخواستی نمی‌فرستد', async () => {
+  it('عبارت کوتاه‌تر از حد مجاز درخواستی نمی‌فرستد', async () => {
     useSearchStore.getState().setQuery('م')
 
     await vi.advanceTimersByTimeAsync(DEBOUNCE_MS + 20)
@@ -100,7 +100,7 @@ describe('جست‌وجوی سراسری', () => {
    * ⚠️ بدونِ محافظ، کاربر عبارتِ «واحد» را در جعبه می‌بیند و نتایجِ «مالک»
    * را زیرش — و هیچ خطایی هم رخ نداده که کسی متوجه شود.
    */
-  it('پاسخِ کهنه روی پاسخِ تازه نمی‌نشیند', async () => {
+  it('پاسخ کهنه روی پاسخ جدید نمی‌نشیند', async () => {
     const slow = deferred<SearchResponse>()
     const fast = deferred<SearchResponse>()
 
@@ -126,10 +126,9 @@ describe('جست‌وجوی سراسری', () => {
     slow.resolve(response('مالک'))
     await vi.advanceTimersByTimeAsync(0)
 
-    expect(
-      useSearchStore.getState().results?.query,
-      'پاسخِ کهنه نتیجهٔ تازه را بازنویسی کرد.',
-    ).toBe('واحد')
+    expect(useSearchStore.getState().results?.query, 'پاسخ کهنه نتیجهٔ جدید را بازنویسی کرد.').toBe(
+      'واحد',
+    )
   })
 
   /**
@@ -137,7 +136,7 @@ describe('جست‌وجوی سراسری', () => {
    *
    * 🔴 تفاوتش مهم است: نادیده‌گرفتن یعنی پهنای باند و کارِ سرور هدر رفته.
    */
-  it('جست‌وجوی تازه، درخواستِ پیشین را لغو می‌کند', async () => {
+  it('جست‌وجوی جدید، درخواست قبلی را لغو می‌کند', async () => {
     apiMock.mockImplementation(() => new Promise(() => {}))
 
     const { setQuery } = useSearchStore.getState()
@@ -152,7 +151,7 @@ describe('جست‌وجوی سراسری', () => {
     setQuery('واحد')
     await vi.advanceTimersByTimeAsync(DEBOUNCE_MS + 20)
 
-    expect(firstSignal?.aborted, 'درخواستِ پیشین لغو نشد.').toBe(true)
+    expect(firstSignal?.aborted, 'درخواست قبلی لغو نشد.').toBe(true)
   })
 
   /**
@@ -162,7 +161,7 @@ describe('جست‌وجوی سراسری', () => {
    * نشان‌دادنش به کاربر یعنی خطای کاذب — و خطای کاذب همان چیزی است که
    * آدم‌ها یاد می‌گیرند نادیده بگیرند.
    */
-  it('شکستِ درخواستِ کهنه خطا نشان نمی‌دهد', async () => {
+  it('شکست درخواست کهنه خطا نشان نمی‌دهد', async () => {
     const stale = deferred<SearchResponse>()
     const fresh = deferred<SearchResponse>()
 

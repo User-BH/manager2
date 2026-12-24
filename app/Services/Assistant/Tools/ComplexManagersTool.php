@@ -27,7 +27,7 @@ final class ComplexManagersTool extends Tool
     {
         return new ToolDescriptor(
             id: 'complex.managers',
-            title: 'مدیرانِ مجتمع',
+            title: 'مدیران مجتمع',
             dashboards: ['unit', 'manager', 'platform'],
             source: 'complex_memberships (role = complex_admin, status = active) — ComplexMembers',
             fields: ['name' => 'string', 'phone' => 'string (حساس)', 'since' => 'date'],
@@ -35,9 +35,9 @@ final class ComplexManagersTool extends Tool
             filters: ['complex (سوپر ادمین با نام)'],
             operations: ['read'],
             derivation: '—',
-            access: 'نام برای اعضای همان مجتمع؛ تلفن برای مدیرِ همان مجتمع و سوپر ادمین',
-            privacy: 'تلفن به ساکن داده نمی‌شود؛ نقشِ پایان‌یافته یا معلق شمرده نمی‌شود',
-            time: 'عضویتِ فعالِ فعلی',
+            access: 'نام برای اعضای همان مجتمع؛ تلفن برای مدیر همان مجتمع و سوپر ادمین',
+            privacy: 'تلفن به ساکن داده نمی‌شود؛ نقش پایان‌یافته یا معلق شمرده نمی‌شود',
+            time: 'عضویت فعال فعلی',
             limit: 10,
             presentation: 'نام، و برای مجاز تلفن',
             // «مدیر» ِ تنها کم‌وزن است: «من مدیر هستم؛ مالکِ واحدِ ۵…» پرسشِ واحد است، نه پرسشِ مدیر
@@ -55,7 +55,7 @@ final class ComplexManagersTool extends Tool
             }
             $complex = $found->first();
             if ($complex === null) {
-                return ToolResult::notFound('مجتمعی با این نام پیدا نشد؛ نامِ مجتمع را در پرسش بنویسید.');
+                return ToolResult::notFound('مجتمعی با این نام پیدا نشد؛ نام مجتمع را در پرسش بنویسید.');
             }
         } else {
             $complex = Complex::findOrFail($context->complex?->id);
@@ -63,16 +63,16 @@ final class ComplexManagersTool extends Tool
 
         $managers = ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->orderBy('users.name')->limit(10)->get(['users.id', 'users.name', 'users.phone']);
         if ($managers->isEmpty()) {
-            return ToolResult::notFound("برای «{$complex->name}» مدیرِ فعالی ثبت نشده است.");
+            return ToolResult::notFound("برای «{$complex->name}» مدیر فعالی ثبت نشده است.");
         }
 
         $withPhone = $context->isManager() || $context->isSuperAdmin();
 
         return ToolResult::found(
-            "مدیرِ «{$complex->name}»:",
+            "مدیر «{$complex->name}»:",
             columns: $withPhone ? ['نام', 'تلفن'] : ['نام'],
             rows: $managers->map(fn (User $u) => $withPhone ? [$u->name, $u->phone ? Jalali::digits($u->phone) : 'ثبت نشده'] : [$u->name])->all(),
-            basis: 'عضویت‌های فعالِ نقشِ مدیر در همان مجتمع',
+            basis: 'عضویت‌های فعال نقش مدیر در همان مجتمع',
         );
     }
 }

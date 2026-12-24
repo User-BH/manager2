@@ -45,7 +45,7 @@ function RulesBoard({ back }: { back?: string }) {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="آیین‌نامه و مقررات"
-        text="قرارهای مشترک ما برای زندگیِ آرام‌تر کنار هم."
+        text="قرارهای مشترک ما برای زندگی آرام‌تر کنار هم."
         back={back}
       />
 

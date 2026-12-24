@@ -66,13 +66,13 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-describe('پذیرشِ دعوت با کدِ تازه', () => {
-  it('کدِ نادرست زیرِ همان فیلد می‌نشیند و رقمِ فارسی لاتین می‌رود', async () => {
+describe('پذیرش دعوت با کد جدید', () => {
+  it('کد نادرست زیر همان فیلد می‌نشیند و رقم فارسی لاتین می‌رود', async () => {
     const { ApiError } = await import('@/shared/lib/api')
     reply.error = new (
       ApiError as unknown as new (m: string, e: Record<string, string[]>) => Error
     )('x', {
-      code: ['کدِ تأیید نادرست یا منقضی است.'],
+      code: ['کد تأیید نادرست یا منقضی است.'],
     })
     wrap(
       <AcceptInvitationForm
@@ -83,17 +83,17 @@ describe('پذیرشِ دعوت با کدِ تازه', () => {
       />,
     )
 
-    await userEvent.type(screen.getByLabelText('کدِ تأیید'), '۱۲۳۴۵۶')
+    await userEvent.type(screen.getByLabelText('کد تأیید'), '۱۲۳۴۵۶')
     await userEvent.click(screen.getByRole('button', { name: /تأیید و پیوستن/ }))
 
-    expect(await screen.findByText('کدِ تأیید نادرست یا منقضی است.')).toBeTruthy()
+    expect(await screen.findByText('کد تأیید نادرست یا منقضی است.')).toBeTruthy()
     expect(calls.list[0]).toMatchObject({
       path: '/invitations/4/accept',
       options: { body: { code: '123456' } },
     })
   })
 
-  it('کدِ ناقص اصلاً فرستاده نمی‌شود', async () => {
+  it('کد ناقص اصلاً فرستاده نمی‌شود', async () => {
     wrap(
       <AcceptInvitationForm
         invitationId={4}
@@ -103,16 +103,16 @@ describe('پذیرشِ دعوت با کدِ تازه', () => {
       />,
     )
 
-    await userEvent.type(screen.getByLabelText('کدِ تأیید'), '123')
+    await userEvent.type(screen.getByLabelText('کد تأیید'), '123')
     await userEvent.click(screen.getByRole('button', { name: /تأیید و پیوستن/ }))
 
-    expect(await screen.findByText('کدِ شش‌رقمیِ پیامک را وارد کنید.')).toBeTruthy()
+    expect(await screen.findByText('کد شش‌رقمی پیامک را وارد کنید.')).toBeTruthy()
     expect(calls.list).toEqual([])
   })
 })
 
-describe('پیوندِ دعوت', () => {
-  it('توکن از # خوانده و در بدنه‌ی POST فرستاده می‌شود، و از نشانی پاک می‌شود', async () => {
+describe('لینک دعوت', () => {
+  it('توکن از # خوانده و در بدنه‌ی POST فرستاده می‌شود، و از آدرس پاک می‌شود', async () => {
     window.history.replaceState(null, '', '/invite#secret-token-123')
     reply.value = {
       invitation: {
@@ -136,7 +136,7 @@ describe('پیوندِ دعوت', () => {
     expect(window.location.hash).toBe('')
   })
 
-  it('توکن پیش از راه‌افتادنِ پایش و تحلیل از نشانی برداشته می‌شود', async () => {
+  it('توکن قبل از راه‌افتادن پایش و تحلیل از آدرس برداشته می‌شود', async () => {
     const { takeInviteTokenFromUrl, inviteToken } = await import('@/features/auth/inviteToken')
     window.history.replaceState(null, '', '/invite#early-token-456')
 
@@ -155,12 +155,12 @@ describe('پیوندِ دعوت', () => {
     expect(take).toBeLessThan(entry.indexOf('initObservability()'))
   })
 
-  it('پیوندِ نامعتبر پیامِ روشن می‌دهد', async () => {
+  it('لینک نامعتبر پیام روشن می‌دهد', async () => {
     window.history.replaceState(null, '', '/invite#nope')
     reply.error = new Error('404')
 
     wrap(<InvitePage />, '/invite')
 
-    expect(await screen.findByText('این پیوند معتبر نیست')).toBeTruthy()
+    expect(await screen.findByText('این لینک معتبر نیست')).toBeTruthy()
   })
 })

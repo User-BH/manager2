@@ -71,7 +71,7 @@ class BillIssueTest extends TestCase
 
     public function test_the_manager_writes_only_the_total_and_the_shares_reach_the_units(): void
     {
-        $form = ['type' => 'water', 'split_method' => 'area', 'description' => 'قبضِ تیر'] + $this->billForm();
+        $form = ['type' => 'water', 'split_method' => 'area', 'description' => 'قبض تیر'] + $this->billForm();
 
         $preview = $this->as($this->manager)->postJson('/api/v1/bill-batches/preview', $form)->assertOk();
         $this->assertSame([['2', 200000], ['10', 100000]], array_map(fn ($r) => [$r['unitNumber'], $r['amount']], $preview->json('rows')));
@@ -86,7 +86,7 @@ class BillIssueTest extends TestCase
 
         $mine = $this->as($this->tenant)->getJson('/api/v1/my-bills?state=open')->assertOk();
         $this->assertSame('آب', $mine->json('data.0.name'));
-        $this->assertSame('قبضِ تیر', $mine->json('data.0.description'));
+        $this->assertSame('قبض تیر', $mine->json('data.0.description'));
         $this->assertEquals(200000, $mine->json('totalDebt'));
         $this->assertSame('bill.issued', $this->tenant->notifications()->sole()->data['type']);
         $this->assertSame(1, AuditLog::where('action', 'bill.issued')->count());
@@ -197,7 +197,7 @@ class BillIssueTest extends TestCase
         $penalty = app(LatePenalty::class);
 
         $this->travelTo($bill->due_date->copy()->setTime(20, 0));
-        $this->assertSame(0, $penalty->run(), 'روزِ آخرِ مهلت دیرکرد نیست.');
+        $this->assertSame(0, $penalty->run(), 'روز آخر مهلت دیرکرد نیست.');
 
         $this->travel(3)->days();
         $penalty->run();
@@ -219,7 +219,7 @@ class BillIssueTest extends TestCase
         $this->travelTo($bill->due_date->copy()->addDays(4));
 
         app(LatePenalty::class)->run();
-        $this->assertEquals(0, $bill->fresh()->penalty_amount, 'تأخیرِ بررسیِ مدیر گردنِ ساکن افتاد.');
+        $this->assertEquals(0, $bill->fresh()->penalty_amount, 'تأخیر بررسی مدیر گردن ساکن افتاد.');
 
         $this->as($this->manager)->postJson("/api/v1/payments/{$receipt->id}/reject")->assertOk();
         app(LatePenalty::class)->run();
@@ -254,7 +254,7 @@ class BillIssueTest extends TestCase
         $this->unit->update(['area' => 900]);
         Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '11', 'area' => 10]);
 
-        $this->as($this->manager)->postJson("/api/v1/bill-batches/{$batch->id}", ['split_method' => 'area', 'description' => 'اصلاحِ شرح'] + $this->billForm())->assertOk();
+        $this->as($this->manager)->postJson("/api/v1/bill-batches/{$batch->id}", ['split_method' => 'area', 'description' => 'اصلاح شرح'] + $this->billForm())->assertOk();
 
         $this->assertEquals([200000, 100000], $batch->bills()->orderBy('id')->pluck('total_amount')->map(fn ($v) => (int) $v)->all());
     }
@@ -281,7 +281,7 @@ class BillIssueTest extends TestCase
         $lower = ['total_amount' => 200000] + $this->billForm();
 
         $this->as($this->manager)->postJson("/api/v1/bill-batches/{$batch->id}", $lower)->assertStatus(409)->assertJsonPath('code', 'bill.payments_affected');
-        $this->assertEquals(300000, $batch->fresh()->total_amount, 'ویرایشِ ردشده نیمه‌کاره ذخیره شد.');
+        $this->assertEquals(300000, $batch->fresh()->total_amount, 'ویرایش ردشده نیمه‌کاره ذخیره شد.');
 
         $this->as($this->manager)->postJson("/api/v1/bill-batches/{$batch->id}", $lower + ['acknowledge_payments' => true])->assertOk();
         $this->assertSame(BillStatus::Paid, $bill->fresh()->status);
@@ -358,7 +358,7 @@ class BillIssueTest extends TestCase
 
         $last = $batch->activeBills()->sole();
         $this->as($this->manager)->withConfirmedPassword()->postJson("/api/v1/bills/{$last->id}/void", ['reason' => 'آخرین سهم'])->assertOk();
-        $this->assertTrue($batch->fresh()->isVoid(), 'قبضِ بی سهم باز ماند.');
+        $this->assertTrue($batch->fresh()->isVoid(), 'قبض بدون سهم باز ماند.');
     }
 
     public function test_deleting_needs_a_fresh_confirmation(): void

@@ -107,7 +107,7 @@ class Payment extends Model implements GatewayOrder
             }
 
             throw DomainException::invalid(
-                "پرداختِ «{$from->label()}» نمی‌تواند به «{$to->label()}» برود.",
+                "پرداخت «{$from->label()}» نمی‌تواند به «{$to->label()}» برود.",
                 'payment.invalid_transition',
             );
         });

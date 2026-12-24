@@ -60,7 +60,7 @@ export function VerifyOtpPage() {
       subtitle={
         state.phone
           ? `کد شش‌رقمی به شماره ${state.phone} پیامک شد.`
-          : 'کد شش‌رقمیِ پیامک‌شده را وارد کنید.'
+          : 'کد شش‌رقمی پیامک‌شده را وارد کنید.'
       }
     >
       <div className="flex flex-col gap-5">

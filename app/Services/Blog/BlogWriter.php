@@ -69,7 +69,7 @@ class BlogWriter
             BlogSearchIndex::refresh($post->unsetRelation('tags')->unsetRelation('category'));
 
             if (! $wasVisible && $post->status === BlogPost::PUBLISHED) {
-                Audit::log('blog.published', 'انتشارِ مقاله‌ی بلاگ', null, ['post' => $post->id, 'slug' => $post->slug]);
+                Audit::log('blog.published', 'انتشار مقاله‌ی بلاگ', null, ['post' => $post->id, 'slug' => $post->slug]);
             }
 
             return $post;

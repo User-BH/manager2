@@ -87,7 +87,7 @@ class SupportTicketController extends Controller
     {
         $this->desk->note($ticket, $request->user(), (string) $request->validated('body'));
 
-        return response()->json(['message' => 'یادداشتِ داخلی ثبت شد؛ کاربر آن را نمی‌بیند.'], 201);
+        return response()->json(['message' => 'یادداشت داخلی ثبت شد؛ کاربر آن را نمی‌بیند.'], 201);
     }
 
     public function update(UpdateTicketRequest $request, SupportTicket $ticket): JsonResponse

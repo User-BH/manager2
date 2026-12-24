@@ -45,7 +45,7 @@ function info(page: number, extra: Partial<GroupInfo> = {}): GroupInfo {
     conversation: {
       id: 5,
       type: 'channel',
-      title: 'گروهِ مجتمع آفتاب',
+      title: 'گروه مجتمع آفتاب',
       membersCanPost: true,
       canManage: false,
     },
@@ -69,7 +69,7 @@ function conversation(extra: Partial<ConversationSummary> = {}): ConversationSum
   return {
     id: 5,
     type: 'channel',
-    title: 'گروهِ مجتمع آفتاب',
+    title: 'گروه مجتمع آفتاب',
     canPost: true,
     readOnlyReason: null,
     membersCanPost: true,
@@ -96,8 +96,8 @@ beforeEach(() => {
   apiMock.mockReset()
 })
 
-describe('اطلاعاتِ گروه', () => {
-  it('شمار و فهرست را از سرور نشان می‌دهد و «اعضای بیشتر» صفحه‌ی بعد را می‌آورد', async () => {
+describe('اطلاعات گروه', () => {
+  it('تعداد و فهرست را از سرور نشان می‌دهد و «اعضای بیشتر» صفحه‌ی بعد را می‌آورد', async () => {
     apiMock.mockImplementation((url: string) =>
       Promise.resolve(info(Number(new URL(url, 'http://x').searchParams.get('page')))),
     )
@@ -144,7 +144,7 @@ describe('اطلاعاتِ گروه', () => {
 })
 
 describe('گفت‌وگو', () => {
-  it('کلیک روی نامِ گروه اطلاعاتِ گروه را باز می‌کند', async () => {
+  it('کلیک روی نام گروه اطلاعات گروه را باز می‌کند', async () => {
     apiMock.mockImplementation((url: string) =>
       url.includes('/info')
         ? Promise.resolve(info(1, { hasMore: false }))
@@ -153,12 +153,12 @@ describe('گفت‌وگو', () => {
 
     wrap(<ConversationThread conversationId={5} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'اطلاعاتِ گروهِ مجتمع آفتاب' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'اطلاعات گروه مجتمع آفتاب' }))
     expect(await screen.findByRole('list', { name: 'اعضای گروه' })).toBeInTheDocument()
   })
 
-  it('گفت‌وگوی فقط‌خواندنی دلیلِ خودش را می‌گوید', async () => {
-    const reason = 'طرفِ دیگرِ این گفت‌وگو دیگر ساکنِ این واحد نیست؛ تاریخچه فقط خواندنی است.'
+  it('گفت‌وگوی فقط‌خواندنی دلیل خودش را می‌گوید', async () => {
+    const reason = 'طرف دیگر این گفت‌وگو دیگر ساکن این واحد نیست؛ تاریخچه فقط خواندنی است.'
     apiMock.mockImplementation(() =>
       Promise.resolve(
         thread(
@@ -177,11 +177,11 @@ describe('گفت‌وگو', () => {
     expect(await screen.findByText(reason)).toBeInTheDocument()
     expect(screen.getByText('خصوصی')).toBeInTheDocument()
     // گفت‌وگوی دونفره «اطلاعاتِ گروه» ندارد
-    expect(screen.queryByRole('button', { name: /اطلاعاتِ/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /اطلاعات/ })).toBeNull()
   })
 })
 
-describe('گفت‌وگوی تازه', () => {
+describe('گفت‌وگوی جدید', () => {
   it('خصوصی با یک عضو است، نه با واحد', async () => {
     apiMock.mockResolvedValue({
       conversation: conversation({ id: 12, type: 'user', title: 'سارا' }),

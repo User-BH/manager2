@@ -31,14 +31,14 @@ class PlatformEvent extends Model
 
     /** @var array<string, string> */
     public const TYPES = [
-        'complex.created' => 'مجتمعِ تازه',
-        'user.registered' => 'ثبت‌نامِ کاربر',
+        'complex.created' => 'مجتمع جدید',
+        'user.registered' => 'ثبت‌نام کاربر',
         'feedback.received' => 'بازخورد',
-        'recovery.requested' => 'درخواستِ بازیابیِ حساب',
-        'ticket.created' => 'تیکتِ تازه',
-        'subscription.changed' => 'وضعیتِ اشتراک',
-        'backup.failed' => 'شکستِ بکاپ',
-        'export.failed' => 'شکستِ خروجی',
+        'recovery.requested' => 'درخواست بازیابی حساب',
+        'ticket.created' => 'تیکت جدید',
+        'subscription.changed' => 'وضعیت اشتراک',
+        'backup.failed' => 'شکست بکاپ',
+        'export.failed' => 'شکست خروجی',
     ];
 
     public $timestamps = false;

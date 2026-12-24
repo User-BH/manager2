@@ -295,7 +295,7 @@ function traceLine(error: ApiError): string {
 
   if (!safe) return ''
 
-  return `<p class="swal-app-trace">کدِ پیگیری: <code dir="ltr">${safe}</code></p>`
+  return `<p class="swal-app-trace">کد پیگیری: <code dir="ltr">${safe}</code></p>`
 }
 
 /**

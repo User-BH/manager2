@@ -142,36 +142,36 @@ export function SubscriptionSettings({ initialView = 'home' }: Props) {
                 color: 'var(--text-primary)',
               }}
             >
-              یک پرداختِ اشتراک برای این مجتمع در جریان است. اگر از درگاه برگشته‌اید و نتیجه را
-              ندیده‌اید، تا روشن شدنِ وضعیت دوباره پرداخت نکنید.
+              یک پرداخت اشتراک برای این مجتمع در جریان است. اگر از درگاه برگشته‌اید و نتیجه را
+              ندیده‌اید، تا مشخص شدن وضعیت دوباره پرداخت نکنید.
             </p>
           )}
           {data.canManage ? (
             <div className="grid gap-4 lg:grid-cols-3">
               <ActionCard
                 icon={RefreshCw}
-                title="تمدیدِ پلنِ فعلی"
+                title="تمدید پلن فعلی"
                 text={
                   data.renewal
-                    ? `پلنِ ${data.renewal.name} را برای ${formatNumber(data.renewal.units)} واحد تمدید کنید. مدتِ تازه به پایانِ اشتراکِ فعلی اضافه می‌شود و از روزهای پرداخت‌شده چیزی کم نمی‌شود.`
-                    : 'پلنِ فعلیِ این مجتمع دیگر عرضه نمی‌شود؛ از «خریدِ پلنِ جدید» یکی از پلن‌های امروز را انتخاب کنید.'
+                    ? `پلن ${data.renewal.name} را برای ${formatNumber(data.renewal.units)} واحد تمدید کنید. مدت جدید به پایان اشتراک فعلی اضافه می‌شود و از روزهای پرداخت‌شده چیزی کم نمی‌شود.`
+                    : 'پلن فعلی این مجتمع دیگر عرضه نمی‌شود؛ از «خرید پلن جدید» یکی از پلن‌های امروز را انتخاب کنید.'
                 }
-                action="تمدیدِ پلنِ فعلی"
+                action="تمدید پلن فعلی"
                 disabled={data.renewal === null}
                 onClick={() => setView('renew')}
               />
               <ActionCard
                 icon={Layers}
-                title="ویرایشِ تعدادِ واحدها"
+                title="ویرایش تعداد واحدها"
                 text={`اشتراک امروز برای ${formatNumber(data.units.current)} واحد است. با افزایش فقط واحدهای افزوده برای روزهای باقی‌مانده پرداخت می‌شود؛ کاهش هزینه‌ای ندارد.`}
-                action="ویرایشِ تعدادِ واحدها"
+                action="ویرایش تعداد واحدها"
                 onClick={() => setView('units')}
               />
               <ActionCard
                 icon={Sparkles}
-                title="خریدِ پلنِ جدید"
-                text="پلنِ دیگری با امکاناتِ متفاوت بخرید. با خریدِ پلنِ جدید، پلنِ فعلی و مدتِ باقی‌مانده‌اش جایگزین می‌شوند؛ داده‌های مجتمع هرگز پاک نمی‌شوند."
-                action="خریدِ پلنِ جدید"
+                title="خرید پلن جدید"
+                text="پلن دیگری با امکانات متفاوت بخرید. با خرید پلن جدید، پلن فعلی و مدت باقی‌مانده‌اش جایگزین می‌شوند؛ داده‌های مجتمع هرگز پاک نمی‌شوند."
+                action="خرید پلن جدید"
                 onClick={() => setView('upgrade')}
               />
             </div>
@@ -181,7 +181,7 @@ export function SubscriptionSettings({ initialView = 'home' }: Props) {
               className="text-body leading-7"
               style={{ color: 'var(--text-secondary)' }}
             >
-              تمدید، ویرایشِ تعدادِ واحد و خریدِ پلن فقط با مدیرِ اصلیِ مجتمع است.
+              فقط مدیر اصلی مجتمع می‌تواند اشتراک را تمدید کند، تعداد واحد را تغییر دهد یا پلن بخرد.
             </p>
           )}
         </>
@@ -189,23 +189,23 @@ export function SubscriptionSettings({ initialView = 'home' }: Props) {
 
       {active === 'renew' && data.renewal && (
         <Panel
-          title="تمدیدِ پلنِ فعلی"
-          text={`پلنِ ${data.renewal.name} برای ${formatNumber(data.renewal.units)} واحد. مدتِ دلخواه را انتخاب کنید: هر چه بلندتر، تخفیف بیشتر. ${data.current?.active ? `پس از پرداخت، این مدت به پایانِ اشتراکِ فعلی (${data.current.paidUntil}) اضافه می‌شود.` : 'اشتراکِ قبلی تمام شده است؛ مدتِ تازه از لحظه‌ی پرداخت شروع می‌شود.'}`}
+          title="تمدید پلن فعلی"
+          text={`پلن ${data.renewal.name} برای ${formatNumber(data.renewal.units)} واحد. مدت دلخواه را انتخاب کنید: هر چه بلندتر، تخفیف بیشتر. ${data.current?.active ? `بعد از پرداخت، این مدت به پایان اشتراک فعلی (${data.current.paidUntil}) اضافه می‌شود.` : 'اشتراک قبلی تمام شده است؛ مدت جدید از لحظه‌ی پرداخت شروع می‌شود.'}`}
           onBack={home}
         >
           <DurationCheckout
             data={data}
             plan={data.renewal}
             units={data.renewal.units}
-            summary="تمدیدِ پلنِ فعلی"
+            summary="تمدید پلن فعلی"
           />
         </Panel>
       )}
 
       {active === 'units' && (
         <Panel
-          title="ویرایشِ تعدادِ واحدها"
-          text="تعدادِ تازه‌ی واحدهای مجتمع را بنویسید. اگر بیشتر از تعدادِ فعلی باشد، فقط مبلغِ واحدهای افزوده و فقط برای روزهایی که از اشتراکِ فعلی مانده حساب می‌شود؛ مدتِ اشتراک عوض نمی‌شود و تمدیدِ بعدی با تعدادِ تازه است. کاهش هزینه‌ای ندارد و مبلغی هم بازگردانده نمی‌شود."
+          title="ویرایش تعداد واحدها"
+          text="تعداد جدید واحدهای مجتمع را بنویسید. اگر بیشتر از تعداد فعلی باشد، فقط مبلغ واحدهای افزوده و فقط برای روزهایی که از اشتراک فعلی مانده حساب می‌شود؛ مدت اشتراک عوض نمی‌شود و تمدید بعدی با تعداد تازه است. کاهش هزینه‌ای ندارد و مبلغی هم بازگردانده نمی‌شود."
           onBack={home}
         >
           <UnitsEditor data={data} onDone={home} />
@@ -214,8 +214,8 @@ export function SubscriptionSettings({ initialView = 'home' }: Props) {
 
       {active === 'upgrade' && (
         <Panel
-          title="خریدِ پلنِ جدید"
-          text="با خریدِ پلنِ جدید، پلنِ فعلی و مدتِ باقی‌مانده‌اش از بین می‌رود و پلنِ جدید از همان لحظه جایگزینش می‌شود. هیچ داده‌ای پاک نمی‌شود: امکاناتی که در پلنِ تازه نیستند فقط بسته می‌شوند و با پلنِ مناسب دوباره باز می‌شوند."
+          title="خرید پلن جدید"
+          text="با خرید پلن جدید، پلن فعلی و مدت باقی‌مانده‌اش از بین می‌رود و پلن جدید از همان لحظه جایگزینش می‌شود. هیچ داده‌ای پاک نمی‌شود: امکاناتی که در پلن تازه نیستند فقط بسته می‌شوند و با پلن مناسب دوباره باز می‌شوند."
           onBack={home}
         >
           <UpgradeFlow data={data} />
@@ -231,7 +231,7 @@ function CurrentPlan({ data }: { data: ManageResponse }) {
 
   return (
     <article
-      aria-label="پلنِ فعلی"
+      aria-label="پلن فعلی"
       className="relative overflow-hidden rounded-2xl p-6 text-white shadow-lg"
       style={{
         background:
@@ -241,10 +241,10 @@ function CurrentPlan({ data }: { data: ManageResponse }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="flex items-center gap-1.5 text-small opacity-85">
-            <Crown size={15} /> پلنِ فعلیِ {data.complexName} ({data.complexTypeLabel})
+            <Crown size={15} /> پلن فعلی {data.complexName} ({data.complexTypeLabel})
           </p>
           <h2 className="mt-1 text-2xl font-extrabold">
-            {current ? `پلنِ ${current.tierLabel}` : 'پلنی فعال نیست'}
+            {current ? `پلن ${current.tierLabel}` : 'پلنی فعال نیست'}
           </h2>
           {current && (
             <p className="mt-1 text-body opacity-85">
@@ -267,7 +267,7 @@ function CurrentPlan({ data }: { data: ManageResponse }) {
                 <span className="text-3xl font-extrabold tabular-nums">
                   {formatNumber(current.daysLeft)}
                 </span>
-                <span className="text-small opacity-85">روزِ باقی‌مانده</span>
+                <span className="text-small opacity-85">روز باقی‌مانده</span>
                 <span className="flex items-center gap-1.5 text-small opacity-85">
                   <CalendarClock size={14} /> تا {current.paidUntil}
                 </span>
@@ -278,8 +278,8 @@ function CurrentPlan({ data }: { data: ManageResponse }) {
       </div>
       {expired && (
         <p className="mt-4 rounded-xl bg-white/15 px-4 py-2.5 text-body leading-7">
-          با پایانِ پلن، امکاناتِ داشبورد بسته است؛ داده‌ها سرِ جایشان‌اند و با تمدید یا خریدِ پلنِ
-          جدید دوباره در دسترس‌اند.
+          پلن شما تمام شده و امکانات داشبورد بسته است. اطلاعاتتان محفوظ است و با تمدید یا خرید پلن
+          جدید دوباره در دسترستان قرار می‌گیرد.
         </p>
       )}
     </article>
@@ -404,7 +404,7 @@ function DurationCheckout({
           rows={[
             ['خرید', summary],
             ['پلن', plan.name],
-            ['تعدادِ واحد', formatNumber(units)],
+            ['تعداد واحد', formatNumber(units)],
             ['مدت', monthsLabel(quote.months)],
           ]}
           fields={{
@@ -431,13 +431,13 @@ function UpgradeFlow({ data }: { data: ManageResponse }) {
           className="self-start text-body font-semibold underline underline-offset-4"
           style={{ color: 'var(--color-brand-700)' }}
         >
-          انتخابِ پلنِ دیگر
+          انتخاب پلن دیگر
         </button>
         <DurationCheckout
           data={data}
           plan={plan}
           units={data.upgrade.units}
-          summary="خریدِ پلنِ جدید (جایگزینِ پلنِ فعلی)"
+          summary="خرید پلن جدید (جایگزین پلن فعلی)"
           change={data.current?.active === true}
         />
       </div>
@@ -494,7 +494,7 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
       ])
       onDone()
     } catch (err) {
-      alertError(err, 'ثبتِ تعدادِ تازه ممکن نشد.')
+      alertError(err, 'ثبت تعداد جدید ممکن نشد.')
     } finally {
       setSaving(false)
     }
@@ -509,12 +509,12 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
             data={data}
             amount={quote.amount}
             rows={[
-              ['خرید', 'افزایشِ تعدادِ واحد'],
-              ['تعدادِ فعلی', formatNumber(quote.current)],
-              ['تعدادِ تازه', formatNumber(quote.target)],
+              ['خرید', 'افزایش تعداد واحد'],
+              ['تعداد فعلی', formatNumber(quote.current)],
+              ['تعداد جدید', formatNumber(quote.target)],
               [
-                'مدتِ اشتراک',
-                `بدونِ تغییر${quote.coverageEnds ? ` (تا ${quote.coverageEnds})` : ''}`,
+                'مدت اشتراک',
+                `بدون تغییر${quote.coverageEnds ? ` (تا ${quote.coverageEnds})` : ''}`,
               ],
             ]}
             fields={{ purpose: 'units', units: String(quote.target) }}
@@ -528,7 +528,7 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
             {saving && <Loader2 size={15} className="animate-spin" />}
-            ثبتِ {formatNumber(quote.target)} واحد
+            ثبت {formatNumber(quote.target)} واحد
           </button>
         )}
         <button
@@ -537,7 +537,7 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
           className="self-start text-body font-semibold underline underline-offset-4"
           style={{ color: 'var(--color-brand-700)' }}
         >
-          تغییرِ عدد
+          تغییر عدد
         </button>
       </div>
     )
@@ -553,7 +553,7 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
         className="flex flex-col gap-1.5 text-body font-semibold"
         style={{ color: 'var(--text-primary)' }}
       >
-        تعدادِ تازه‌ی واحدها
+        تعداد جدید واحدها
         <input
           {...form.register('units')}
           inputMode="numeric"
@@ -562,7 +562,7 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
           className="field rounded-xl px-3.5 py-2.5 text-sm font-normal tabular-nums"
         />
         <span className="text-small font-normal" style={{ color: 'var(--text-tertiary)' }}>
-          تعدادِ فعلی: {formatNumber(data.units.current)} واحد · ثبت‌شده در داشبورد:{' '}
+          تعداد فعلی: {formatNumber(data.units.current)} واحد · ثبت‌شده در داشبورد:{' '}
           {formatNumber(data.units.registered)} واحد
         </span>
         {form.formState.errors.units && (
@@ -605,17 +605,17 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
         style={box}
       >
         <p>
-          تعدادِ واحدها از {formatNumber(quote.current)} به {formatNumber(quote.target)} کم می‌شود.
-          کاهش هزینه‌ای ندارد و مبلغی هم بازگردانده نمی‌شود؛ مدتِ اشتراک همان است.
+          تعداد واحدها از {formatNumber(quote.current)} به {formatNumber(quote.target)} کم می‌شود.
+          کاهش هزینه‌ای ندارد و مبلغی هم بازگردانده نمی‌شود؛ مدت اشتراک همان است.
         </p>
         <p>
-          ظرفیتِ داشبورد از همین حالا {formatNumber(quote.target)} واحد (و تا{' '}
-          {formatNumber(quote.target * 2)} عضو) است و تمدیدِ بعدی هم با همین تعداد حساب می‌شود.
+          ظرفیت داشبورد از همین حالا {formatNumber(quote.target)} واحد (و تا{' '}
+          {formatNumber(quote.target * 2)} عضو) است و تمدید بعدی هم با همین تعداد حساب می‌شود.
         </p>
         {over && (
           <p style={{ color: 'var(--color-danger-600)' }}>
             {formatNumber(quote.registered)} واحد در داشبورد ثبت شده است؛ تا وقتی واحدهای اضافه
-            ویرایش یا حذف نشوند، داشبورد با پیامِ ظرفیت قفل می‌ماند.
+            ویرایش یا حذف نشوند، داشبورد با پیام ظرفیت قفل می‌ماند.
           </p>
         )}
       </div>
@@ -625,9 +625,9 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
   if (!quote.needsPayment) {
     return (
       <div role="note" className="rounded-2xl border p-5 text-body leading-7" style={box}>
-        تعدادِ واحدها از {formatNumber(quote.current)} به {formatNumber(quote.target)} می‌رسد. این
-        واحدها در اشتراکِ جاری پیش‌تر پرداخت شده‌اند (یا اشتراکِ فعالی نیست)، پس پرداختی لازم نیست؛
-        تمدیدِ بعدی با {formatNumber(quote.target)} واحد حساب می‌شود.
+        تعداد واحدها از {formatNumber(quote.current)} به {formatNumber(quote.target)} می‌رسد. این
+        واحدها در اشتراک جاری پیش‌تر پرداخت شده‌اند (یا اشتراک فعالی نیست)، پس پرداختی لازم نیست؛
+        تمدید بعدی با {formatNumber(quote.target)} واحد حساب می‌شود.
       </div>
     )
   }
@@ -641,7 +641,7 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
       <p>
         تا امروز برای {formatNumber(quote.current)} واحد پرداخت کرده‌اید. با{' '}
         {formatNumber(quote.target)} واحد، فقط واحدهای افزوده و فقط برای روزهای باقی‌مانده‌ی اشتراک
-        حساب می‌شوند — مبلغِ واحدهای قبلی دوباره گرفته نمی‌شود.
+        حساب می‌شوند — مبلغ واحدهای قبلی دوباره گرفته نمی‌شود.
       </p>
       <ul className="flex flex-col gap-1.5">
         {quote.periods.map((period) => (
@@ -650,17 +650,17 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
             className="rounded-xl px-3.5 py-2.5 tabular-nums"
             style={{ backgroundColor: 'var(--surface-sunken)' }}
           >
-            {formatNumber(period.addedUnits)} واحدِ افزوده × {formatMoney(period.unitPrice)} تومان
-            در ماه × {formatNumber(period.days)} روزِ مانده تا {period.endsAt} ÷ ۳۰
+            {formatNumber(period.addedUnits)} واحد افزوده × {formatMoney(period.unitPrice)} تومان در
+            ماه × {formatNumber(period.days)} روز مانده تا {period.endsAt} ÷ ۳۰
             {period.discountPercent > 0 &&
-              ` − ${formatNumber(period.discountPercent)}٪ تخفیفِ همین دوره`}{' '}
+              ` − ${formatNumber(period.discountPercent)}٪ تخفیف همین دوره`}{' '}
             = <strong>{formatMoney(period.amount)} تومان</strong>
           </li>
         ))}
       </ul>
       <p style={{ color: 'var(--text-secondary)' }}>
-        مدتِ اشتراک عوض نمی‌شود. پس از پرداخت، داشبورد بلافاصله با {formatNumber(quote.target)} واحد
-        به‌روز می‌شود و تمدیدِ بعدی با همین تعداد است.
+        مدت اشتراک عوض نمی‌شود. بعد از پرداخت، داشبورد بلافاصله با {formatNumber(quote.target)} واحد
+        به‌روز می‌شود و تمدید بعدی با همین تعداد است.
       </p>
     </div>
   )
@@ -699,7 +699,7 @@ function GatewayBox({
         style={{ borderColor: 'var(--border-subtle)' }}
       >
         <p className="text-body" style={{ color: 'var(--text-secondary)' }}>
-          مبلغِ پرداختی:{' '}
+          مبلغ پرداختی:{' '}
           <strong className="text-lg tabular-nums" style={{ color: 'var(--text-primary)' }}>
             {formatMoney(amount)} تومان
           </strong>
@@ -720,7 +720,7 @@ function GatewayBox({
       </div>
       {!data.checkoutEnabled && (
         <p role="note" className="text-small" style={{ color: 'var(--color-danger-600)' }}>
-          پرداختِ آنلاین فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.
+          پرداخت آنلاین فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.
         </p>
       )}
       <form ref={gatewayForm} method="POST" action={data.checkoutAction} className="hidden">

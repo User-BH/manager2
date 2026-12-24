@@ -63,7 +63,7 @@ export function InvitePage() {
           style={{ color: 'var(--text-secondary)' }}
         >
           <Loader2 size={16} className="animate-spin" />
-          در حال بررسیِ پیوند…
+          در حال بررسی لینک…
         </p>
       </AuthScreen>
     )
@@ -72,8 +72,8 @@ export function InvitePage() {
   if (state.kind === 'invalid') {
     return (
       <AuthScreen
-        title="این پیوند معتبر نیست"
-        subtitle="پیوندِ دعوت فقط یک بار و تا هفت روز کار می‌کند. اگر منقضی یا باطل شده، از مدیرِ مجتمع بخواهید دوباره بفرستد."
+        title="این لینک معتبر نیست"
+        subtitle="لینک دعوت فقط یک بار و تا هفت روز کار می‌کند. اگر منقضی یا باطل شده، از مدیر مجتمع بخواهید دوباره بفرستد."
       >
         <Link
           to="/auth"
@@ -92,7 +92,7 @@ export function InvitePage() {
   return (
     <AuthScreen
       title="شما به یک مجتمع دعوت شده‌اید"
-      subtitle={`حساب ندارید؟ با شماره‌ی ${invitation.phoneHint} از همین‌جا ثبت‌نام کنید و مستقیم عضو شوید. حساب دارید؟ وارد شوید و دعوت را با کدِ پیامکی بپذیرید.`}
+      subtitle={`حساب ندارید؟ با شماره‌ی ${invitation.phoneHint} از همین‌جا ثبت‌نام کنید و مستقیم عضو شوید. حساب دارید؟ وارد شوید و دعوت را با کد پیامکی بپذیرید.`}
     >
       <div
         className="mb-5 flex items-start gap-3 rounded-2xl border p-4"

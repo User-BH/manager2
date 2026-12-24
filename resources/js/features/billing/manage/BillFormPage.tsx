@@ -69,13 +69,13 @@ interface PreviewRow {
 }
 
 const MAX_FILES = 5
-const money = (message: string) => z.coerce.number({ message }).int('عددِ صحیح بنویسید')
+const money = (message: string) => z.coerce.number({ message }).int('عدد صحیح بنویسید')
 
 const schema = z.object({
   type: z.string().min(1, 'نوع قبض را انتخاب کنید'),
-  title: z.string().max(100, 'حداکثر ۱۰۰ نویسه').optional(),
-  description: z.string().max(2000, 'حداکثر ۲۰۰۰ نویسه').optional(),
-  total_amount: money('مبلغ کل را وارد کنید').min(1000, 'مبلغ باید دستِ کم ۱۰۰۰ باشد'),
+  title: z.string().max(100, 'حداکثر ۱۰۰ کاراکتر').optional(),
+  description: z.string().max(2000, 'حداکثر ۲۰۰۰ کاراکتر').optional(),
+  total_amount: money('مبلغ کل را وارد کنید').min(1000, 'مبلغ باید حداقل ۱۰۰۰ باشد'),
   split_method: z.string().min(1, 'روش تقسیم را انتخاب کنید'),
   payer: z.string(),
   due_date: z.string().min(1, 'مهلت پرداخت را انتخاب کنید'),
@@ -113,8 +113,8 @@ export function BillFormPage() {
         title={editing ? `ویرایش قبض ${batch.data?.batch.name ?? ''}` : 'صدور قبض'}
         text={
           editing
-            ? 'تغییرها همان لحظه در صورت‌حساب واحدها دیده می‌شود.'
-            : 'پس از صدور، سهم هر واحد در داشبورد همان واحد می‌آید.'
+            ? 'تغییرات بلافاصله در صورت‌حساب واحدها نمایش داده می‌شود.'
+            : 'بعد از صدور، هر واحد سهمش را در داشبورد خودش می‌بیند.'
         }
         back="/bills"
       />
@@ -273,7 +273,7 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
       if (err instanceof ApiError && err.code === 'bill.payments_affected') {
         // سهمِ کسی که پرداخت کرده عوض می‌شود؛ تصمیمش با مدیر است
         const ok = await confirmAction({
-          title: 'سهمِ پرداخت‌شده تغییر می‌کند',
+          title: 'سهم پرداخت‌شده تغییر می‌کند',
           text: err.message,
           confirmLabel: 'می‌دانم، ذخیره شود',
           danger: true,
@@ -332,7 +332,7 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
           <SelectField
             label="پرداخت‌کننده"
             options={[
-              { value: 'tenant', label: 'مستأجر (واحدِ بی‌مستأجر: مالک)' },
+              { value: 'tenant', label: 'مستأجر (واحد بی‌مستأجر: مالک)' },
               { value: 'owner', label: 'مالک' },
             ]}
             error={errors.payer?.message}
@@ -467,7 +467,7 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
           {coefficients.length > 0 && (
             <fieldset className="grid gap-3 sm:grid-cols-3">
               <legend className="mb-2 text-small" style={{ color: 'var(--text-tertiary)' }}>
-                ضریب هر گروه؛ مثلاً ۲ یعنی دو برابرِ گروهی که ضریبش ۱ است.
+                ضریب هر گروه؛ مثلاً ۲ یعنی دو برابر گروهی که ضریبش ۱ است.
               </legend>
               {coefficients.map((option) => (
                 <TextField
@@ -486,7 +486,7 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
           {method === 'custom' && (
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-2 text-small" style={{ color: 'var(--text-tertiary)' }}>
-                سهم هر واحد را خودتان بنویسید؛ جمع باید برابرِ مبلغ کل باشد.
+                سهم هر واحد را خودتان بنویسید؛ جمع باید برابر مبلغ کل باشد.
               </legend>
               <div className="grid gap-3 sm:grid-cols-3">
                 {selected.map((unit) => (

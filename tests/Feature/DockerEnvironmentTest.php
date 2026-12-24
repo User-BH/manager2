@@ -82,13 +82,13 @@ class DockerEnvironmentTest extends TestCase
         $ports = $this->publishedPorts();
 
         // سه سرویس پورت منتشر می‌کنند: web، database، cache
-        $this->assertCount(3, $ports, 'تعدادِ پورت‌های منتشرشده عوض شده؛ ساختار را ببینید.');
+        $this->assertCount(3, $ports, 'تعداد پورت‌های منتشرشده عوض شده؛ ساختار را ببینید.');
 
         foreach ($ports as $port) {
             $this->assertNotContains(
                 (int) $port['published'],
                 [80, 443, 3306, 3307, 6379, 8000],
-                "پورتِ «{$port['published']}» با سرویسِ موجودِ سرور تصادم می‌کند: {$port['raw']}",
+                "پورت «{$port['published']}» با سرویس موجود سرور تصادم می‌کند: {$port['raw']}",
             );
         }
     }
@@ -114,7 +114,7 @@ class DockerEnvironmentTest extends TestCase
             $this->assertSame(
                 '127.0.0.1',
                 $port['host'],
-                "پورتِ «{$port['raw']}» روی همه‌ی رابط‌ها باز است و فایروالِ میزبان را دور می‌زند.",
+                "پورت «{$port['raw']}» روی همه‌ی رابط‌ها باز است و فایروال میزبان را دور می‌زند.",
             );
         }
     }
@@ -149,7 +149,7 @@ class DockerEnvironmentTest extends TestCase
             $this->assertContains(
                 $needle,
                 $entries,
-                "«{$needle}» از contextِ بیلد کنار گذاشته نشده.",
+                "«{$needle}» از context بیلد کنار گذاشته نشده.",
             );
         }
     }
@@ -169,7 +169,7 @@ class DockerEnvironmentTest extends TestCase
             $this->assertMatchesRegularExpression(
                 '/^'.$key.'=\s*$/m',
                 $template,
-                "«{$key}» در فایلِ نمونه مقدار دارد؛ باید خالی باشد.",
+                "«{$key}» در فایل نمونه مقدار دارد؛ باید خالی باشد.",
             );
         }
     }
@@ -190,7 +190,7 @@ class DockerEnvironmentTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/^(\.env\.\*|\.env\.docker)\r?$/m',
             $gitignore,
-            '`.env.docker` در .gitignore نیست و رمزِ دیتابیس کامیت می‌شود.',
+            '`.env.docker` در .gitignore نیست و رمز دیتابیس کامیت می‌شود.',
         );
 
         /*
@@ -202,7 +202,7 @@ class DockerEnvironmentTest extends TestCase
          */
         exec('git check-ignore -q .env.docker', $output, $status);
 
-        $this->assertSame(0, $status, 'خودِ git فایلِ `.env.docker` را نادیده نمی‌گیرد.');
+        $this->assertSame(0, $status, 'خود git فایل `.env.docker` را نادیده نمی‌گیرد.');
     }
 
     /**
@@ -274,7 +274,7 @@ class DockerEnvironmentTest extends TestCase
             1,
             preg_match('/docker-php-ext-install[^
 ]*/', $joined, $install),
-            'فرمانِ نصبِ افزونه‌ها در Dockerfile پیدا نشد؛ ساختار عوض شده؟',
+            'فرمان نصب افزونه‌ها در Dockerfile پیدا نشد؛ ساختار عوض شده؟',
         );
 
         $installed = $install[0];

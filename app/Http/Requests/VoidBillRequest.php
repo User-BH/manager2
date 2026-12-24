@@ -20,6 +20,6 @@ class VoidBillRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['reason' => 'دلیلِ ابطال'];
+        return ['reason' => 'دلیل ابطال'];
     }
 }

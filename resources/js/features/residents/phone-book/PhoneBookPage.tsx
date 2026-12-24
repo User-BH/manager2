@@ -81,7 +81,7 @@ export function PhoneBookPage() {
       key: entry.key,
       confirm: {
         title: `شماره‌ی «${entry.name}» حذف شود؟`,
-        text: manages ? 'از جدول می‌رود و در «شماره‌های پیشین» می‌ماند.' : undefined,
+        text: manages ? 'از جدول می‌رود و در «شماره‌های قبلی» می‌ماند.' : undefined,
         confirmLabel: 'حذف',
         danger: true,
       },
@@ -112,7 +112,7 @@ export function PhoneBookPage() {
         title="دفترچه تلفن"
         text={
           manages
-            ? 'واحدها، سرویس‌ها و نگهبان‌ها خودکار این‌جا هستند.'
+            ? 'واحدها، سرویس‌ها و نگهبان‌ها خودکار اینجا هستند.'
             : 'مدیران، طرف دیگر واحد شما، سرویس‌ها و نگهبان‌ها. شماره‌ای که اضافه می‌کنید را فقط خودتان می‌بینید.'
         }
       >
@@ -125,7 +125,7 @@ export function PhoneBookPage() {
             style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
           >
             <History size={15} />
-            شماره‌های پیشین
+            شماره‌های قبلی
           </button>
         )}
       </PageHeader>
@@ -228,7 +228,7 @@ export function PhoneBookPage() {
         </Card>
       )}
 
-      <Modal open={showingHistory} title="شماره‌های پیشین" onClose={() => setShowingHistory(false)}>
+      <Modal open={showingHistory} title="شماره‌های قبلی" onClose={() => setShowingHistory(false)}>
         <PastNumbers />
       </Modal>
       {form && (

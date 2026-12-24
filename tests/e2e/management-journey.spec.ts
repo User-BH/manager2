@@ -118,8 +118,8 @@ async function acceptWithCode(page: Page) {
   await page.getByRole('button', { name: 'پیوستن' }).click()
   const step = (await (await sent).json()) as { otpRequired?: boolean; devCode?: string | null }
   expect(step.otpRequired).toBe(true)
-  expect(step.devCode, 'کدِ آزمایشی در این محیط برنگشت').toMatch(/^\d{6}$/)
-  await page.getByLabel('کدِ تأیید').fill(step.devCode!)
+  expect(step.devCode, 'کد آزمایشی در این محیط برنگشت').toMatch(/^\d{6}$/)
+  await page.getByLabel('کد تأیید').fill(step.devCode!)
   await page.getByRole('button', { name: 'تأیید و پیوستن' }).click()
 }
 
@@ -134,8 +134,8 @@ test.describe.configure({ mode: 'serial' })
  */
 let directInviteLink = ''
 
-test.describe('سفرِ مدیریت', () => {
-  test('ثبت‌نام با کدِ تأیید، و ورود با حسابِ تازه', async ({ page }, testInfo) => {
+test.describe('سفر مدیریت', () => {
+  test('ثبت‌نام با کد تأیید، و ورود با حساب جدید', async ({ page }, testInfo) => {
     const phone = phoneFor('0935', testInfo.project.name)
 
     await page.goto('/auth?tab=register')
@@ -155,7 +155,7 @@ test.describe('سفرِ مدیریت', () => {
     expect(response.status(), await response.text()).toBe(200)
     const { dev_code: code } = (await response.json()) as { dev_code: string | null }
 
-    expect(code, 'کدِ آزمایشی نیامد؛ APP_ENV=local و SMS_DRIVER=log لازم است.').toBeTruthy()
+    expect(code, 'کد آزمایشی نیامد؛ APP_ENV=local و SMS_DRIVER=log لازم است.').toBeTruthy()
 
     // 🔴 کد با تایپِ واقعی در خانه‌ها وارد می‌شود، نه با فراخوانیِ مستقیمِ API
     const verified = page.waitForResponse((r) =>
@@ -171,7 +171,7 @@ test.describe('سفرِ مدیریت', () => {
     expect(await signedInPhone(page)).toBe(phone)
 
     // نام و شماره از ثبت‌نام آمده‌اند؛ تا تاریخِ تولد و کدِ ملی هم پر نشوند داشبورد بسته است (۱۶/۴)
-    const lock = page.getByRole('alert').filter({ hasText: 'ابتدا اطلاعاتِ شخصی را تکمیل کنید' })
+    const lock = page.getByRole('alert').filter({ hasText: 'ابتدا اطلاعات شخصی را تکمیل کنید' })
     await expect(lock).toContainText('تاریخ تولد، کد ملی')
     await completePersonalInfo(page)
 
@@ -196,7 +196,7 @@ test.describe('سفرِ مدیریت', () => {
    * ثبت‌نامِ دوم در هر موتور یعنی ۶ و شکستِ موتورِ سوم. مسیرِ مهمانِ پیوند
    * (پیش‌نمایش ← فرمِ ثبت‌نام) همین‌جا سنجیده می‌شود؛ خودِ ثبت‌نام در گامِ اول.
    */
-  test('سوپرادمین مجتمعِ تازه می‌سازد و مدیرش با پیوندِ دعوت می‌پیوندد', async ({
+  test('سوپرادمین مجتمع جدید می‌سازد و مدیرش با لینک دعوت می‌پیوندد', async ({
     page,
   }, testInfo) => {
     expect(await signIn(page, '09120000001')).toBe(200)
@@ -205,7 +205,7 @@ test.describe('سفرِ مدیریت', () => {
     await page.goto('/system/complexes')
     await page.getByRole('button', { name: 'مجتمع جدید' }).click()
 
-    const name = `مجتمعِ سرتاسری ${RUN}-${ENGINE[testInfo.project.name] ?? '9'}`
+    const name = `مجتمع سرتاسری ${RUN}-${ENGINE[testInfo.project.name] ?? '9'}`
     await page.getByLabel('نام مجتمع').fill(name)
     await page.getByLabel('نوع مجتمع').selectOption('residential')
     // نه نام و نه رمزِ مدیر
@@ -213,7 +213,7 @@ test.describe('سفرِ مدیریت', () => {
     await page.getByLabel('شماره موبایل مدیر').fill(managerPhone)
     await page.getByRole('button', { name: 'ساخت مجتمع' }).click()
 
-    const link = await page.getByRole('textbox', { name: 'پیوندِ دعوت', exact: true }).inputValue()
+    const link = await page.getByRole('textbox', { name: 'لینک دعوت', exact: true }).inputValue()
     expect(link).toMatch(/\/invite#[A-Za-z0-9_-]{43}$/)
     await page.getByRole('button', { name: 'تمام شد' }).click()
     await expect(page.getByText(name).first()).toBeVisible()
@@ -244,7 +244,7 @@ test.describe('سفرِ مدیریت', () => {
     await expect(page.locator('[data-experience="registrant"]')).toHaveCount(0)
   })
 
-  test('مدیرِ تازه واحد می‌سازد و شارژِ دوره را صادر می‌کند', async ({ page }, testInfo) => {
+  test('مدیر جدید واحد می‌سازد و شارژ دوره را صادر می‌کند', async ({ page }, testInfo) => {
     expect(await signIn(page, phoneFor('0935', testInfo.project.name))).toBe(200)
 
     // ── مدیرِ مجتمعِ تازه: یادآوریِ «اطلاعات مجتمع» تا نخستین تکمیل (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۷) ──
@@ -258,11 +258,11 @@ test.describe('سفرِ مدیریت', () => {
     await required.getByLabel('نوع ساختمان').selectOption({ index: 1 })
     await required.getByLabel('استان').selectOption('تهران')
     await required.getByLabel('شهر').fill('تهران')
-    await required.getByLabel('نشانی کامل').fill('خیابانِ آزمونِ سرتاسری')
+    await required.getByLabel('آدرس کامل').fill('خیابان آزمون سرتاسری')
     await required.getByLabel('تعداد طبقات').fill('۵')
     await page.getByLabel('آسانسور').check()
     await page.getByRole('button', { name: /ذخیره اطلاعات مجتمع/ }).click()
-    await expect(page.getByText('اطلاعاتِ مجتمع ذخیره شد.')).toBeVisible()
+    await expect(page.getByText('اطلاعات مجتمع ذخیره شد.')).toBeVisible()
     await page.goto('/dashboard')
     await expect(page.locator('aside').first()).toBeAttached({ timeout: 15_000 })
     await expect(page.getByRole('status', { name: 'اطلاعات مجتمع خود را تکمیل کنید' })).toHaveCount(
@@ -291,7 +291,7 @@ test.describe('سفرِ مدیریت', () => {
     await expect(page).toHaveURL(/\/bills$/)
     await expect(
       page.getByText(/۲۵۰[,٬]۰۰۰/).first(),
-      'قبضِ واحدِ تازه با همان مبلغ دیده نشد.',
+      'قبض واحد جدید با همان مبلغ دیده نشد.',
     ).toBeVisible()
 
     // ── دعوتِ مستقیم برای همین واحد، برای گامِ بعد (فقط Chromium؛ آن‌جا توضیح داده شده) ──
@@ -332,13 +332,10 @@ test.describe('سفرِ مدیریت', () => {
    * اول سه ثبت‌نام می‌خورد، این یکی چهارمی است. قاعده‌ی سرور در `DirectInvitationRoutingTest` و فرستادنِ
    * توکن در `tests/js/publicJoin.test.tsx` برای همه سنجیده شده است.
    */
-  test('دعوت‌شده از پیوند ثبت‌نام می‌کند و مستقیم به داشبوردِ واحد می‌رسد', async ({
+  test('دعوت‌شده از لینک ثبت‌نام می‌کند و مستقیم به داشبورد واحد می‌رسد', async ({
     page,
   }, testInfo) => {
-    test.skip(
-      testInfo.project.name !== 'chromium',
-      'سقفِ ثبت‌نامِ هر IP؛ قاعده در PHPUnit و Vitest',
-    )
+    test.skip(testInfo.project.name !== 'chromium', 'سقف ثبت‌نام هر IP؛ قاعده در PHPUnit و Vitest')
     const invitee = phoneFor('0936', testInfo.project.name)
 
     // پیوند را مدیر در گامِ واحد ساخت (همان نشست؛ بی ورودِ تازه)
@@ -384,7 +381,7 @@ test.describe('سفرِ مدیریت', () => {
 
     // ── عضوِ تازه نخست اطلاعاتِ شخصی را کامل می‌کند (۱۶/۴)؛ تا آن موقع داشبوردِ واحد بسته است ──
     await expect(
-      page.getByRole('alert').filter({ hasText: 'ابتدا اطلاعاتِ شخصی را تکمیل کنید' }),
+      page.getByRole('alert').filter({ hasText: 'ابتدا اطلاعات شخصی را تکمیل کنید' }),
     ).toBeVisible({ timeout: 15_000 })
     await completePersonalInfo(page)
     await page.goto('/dashboard')
@@ -403,7 +400,7 @@ test.describe('سفرِ مدیریت', () => {
     await required.getByLabel('تعداد اتاق').fill('3')
     await required.getByLabel('تعداد سرویس بهداشتی').fill('1')
     await page.getByRole('button', { name: /ذخیره اطلاعات واحد/ }).click()
-    await expect(page.getByText('اطلاعاتِ واحد ذخیره شد.')).toBeVisible()
+    await expect(page.getByText('اطلاعات واحد ذخیره شد.')).toBeVisible()
     await page.goto('/dashboard')
     await expect(page.locator('aside').first()).toBeAttached({ timeout: 15_000 })
     await expect(page.getByRole('status', { name: 'اطلاعات واحد خود را تکمیل کنید' })).toHaveCount(
@@ -415,7 +412,7 @@ test.describe('سفرِ مدیریت', () => {
    * 🔴 ۲۰۲۶-۱۲-۲۴: آزمونِ اشتراک در WebKit ِ CI یک بار لغزید و ردِ مرورگر نقصِ خودِ سایت را نشان داد. `/me` ِ نیمه‌کاره
    * (ترکِ صفحه یا پلک‌زدنِ شبکه) «خارج شده» خوانده می‌شد و کاربرِ واردشده از راهِ `/auth` سر از داشبورد درمی‌آورد.
    */
-  test('قطعیِ کوتاهِ شبکه هنگامِ بازشدنِ صفحه کاربر را به ورود نمی‌فرستد', async ({
+  test('قطعی کوتاه شبکه هنگام بازشدن صفحه کاربر را به ورود نمی‌فرستد', async ({
     page,
   }, testInfo) => {
     expect(await signIn(page, phoneFor('0935', testInfo.project.name))).toBe(200)
@@ -431,28 +428,28 @@ test.describe('سفرِ مدیریت', () => {
     })
 
     await page.goto('/account')
-    await expect(page.getByRole('button', { name: 'خریدِ پلنِ جدید' })).toBeVisible({
+    await expect(page.getByRole('button', { name: 'خرید پلن جدید' })).toBeVisible({
       timeout: 15_000,
     })
     expect(documents).toEqual(['/account'])
   })
 
-  test('مدیر اشتراک را با درگاهِ آزمایشی می‌خرد', async ({ page }, testInfo) => {
+  test('مدیر اشتراک را با درگاه آزمایشی می‌خرد', async ({ page }, testInfo) => {
     expect(await signIn(page, phoneFor('0935', testInfo.project.name))).toBe(200)
 
     await page.goto('/account')
 
     // ۱۶/۳: «تنظیماتِ اشتراک» — «خریدِ پلنِ جدید» ← کارتِ پلن ← مدت ← پرداخت (تأییدِ تغییر را صفحه خودش می‌فرستد)
-    await page.getByRole('button', { name: 'خریدِ پلنِ جدید' }).click()
+    await page.getByRole('button', { name: 'خرید پلن جدید' }).click()
     await page
-      .getByRole('button', { name: /^انتخابِ پلنِ/ })
+      .getByRole('button', { name: /^انتخاب پلن/ })
       .first()
       .click()
-    await page.getByRole('button', { name: /^اشتراکِ ۱ ماهه/ }).click()
+    await page.getByRole('button', { name: /^اشتراک ۱ ماهه/ }).click()
     const pay = page.getByRole('button', { name: 'پرداخت', exact: true })
     await expect(
       pay,
-      'دکمه‌ی پرداختِ آنلاین نیست؛ SUBSCRIPTION_GATEWAY=sandbox و PAYMENT_SANDBOX_ENABLED=true لازم است.',
+      'دکمه‌ی پرداخت آنلاین نیست؛ SUBSCRIPTION_GATEWAY=sandbox و PAYMENT_SANDBOX_ENABLED=true لازم است.',
     ).toBeEnabled()
     await pay.click()
 
@@ -462,8 +459,8 @@ test.describe('سفرِ مدیریت', () => {
 
     // ویرایشِ تعدادِ واحد: یک واحد بیشتر ← توضیحِ دقیق ← پرداخت ← داشبورد با تعدادِ تازه
     await page.goto('/account')
-    await page.getByRole('button', { name: 'ویرایشِ تعدادِ واحدها' }).click()
-    const units = page.getByRole('textbox', { name: /تعدادِ تازه‌ی واحدها/ })
+    await page.getByRole('button', { name: 'ویرایش تعداد واحدها' }).click()
+    const units = page.getByRole('textbox', { name: /تعداد جدید واحدها/ })
     const before = Number(await units.inputValue())
     await units.fill(String(before + 1))
     await page.getByRole('button', { name: 'محاسبه‌ی مبلغ' }).click()
@@ -474,15 +471,15 @@ test.describe('سفرِ مدیریت', () => {
     await page.waitForURL(/\/account\?checkout=/, { timeout: 20_000 })
     expect(new URL(page.url()).searchParams.get('kind')).toBe('units')
     // پیامِ موفقیت تا بسته نشود بقیه‌ی صفحه را از درختِ دسترسی پنهان می‌کند
-    const done = page.getByRole('dialog', { name: 'تعدادِ واحدهای اشتراک به‌روز شد.' })
+    const done = page.getByRole('dialog', { name: 'تعداد واحدهای اشتراک به‌روز شد.' })
     await expect(done).toBeVisible()
     await done.getByRole('button', { name: 'باشه' }).click()
-    await expect(page.getByRole('article', { name: 'پلنِ فعلی', exact: true })).toContainText(
+    await expect(page.getByRole('article', { name: 'پلن فعلی', exact: true })).toContainText(
       `برای ${(before + 1).toLocaleString('fa-IR', { useGrouping: false })} واحد`,
     )
   })
 
-  test('خروج از منوی کاربر، و بسته‌شدنِ نشستِ سرور', async ({ page }, testInfo) => {
+  test('خروج از منوی کاربر، و بسته‌شدن نشست سرور', async ({ page }, testInfo) => {
     expect(await signIn(page, phoneFor('0935', testInfo.project.name))).toBe(200)
 
     /*

@@ -54,18 +54,18 @@ export function PlatformExportCard() {
       toastSuccess(res.message)
       void client.invalidateQueries({ queryKey: queryKeys.platform.list('exports', 1) })
     } catch (err) {
-      alertError(err, 'شروعِ خروجی ممکن نشد.')
+      alertError(err, 'شروع خروجی ممکن نشد.')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Card title="خروجیِ کاملِ اطلاعاتِ پلتفرم">
+    <Card title="خروجی کامل اطلاعات پلتفرم">
       <div className="flex flex-col gap-3 text-small" style={{ color: 'var(--text-secondary)' }}>
         <p className="leading-6">
-          فایل ZIP با CSV ِ هر بخش، فهرستِ ردیف‌ها و checksum. این خروجی برای گزارش و انتقال است و
-          Backup ِ قابلِ بازیابی نیست. رمز، توکن، شبا و پیام خصوصی در آن نمی‌آید و فایل هفت روز
+          فایل ZIP با CSV هر بخش، فهرست ردیف‌ها و checksum. این خروجی برای گزارش و انتقال است و
+          Backup قابل بازیابی نیست. رمز، توکن، شبا و پیام خصوصی در آن نمی‌آید و فایل هفت روز
           می‌ماند.
         </p>
         <button
@@ -76,7 +76,7 @@ export function PlatformExportCard() {
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
           {busy ? <Loader2 size={14} className="animate-spin" /> : <DatabaseBackup size={14} />}
-          ساختِ خروجی
+          ساخت خروجی
         </button>
         {data && data.data.length > 0 && (
           <ul aria-label="خروجی‌ها" className="flex flex-col gap-2">

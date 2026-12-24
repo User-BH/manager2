@@ -134,7 +134,7 @@ class DashboardLockTest extends TestCase
         $this->complex->forceFill(['address' => null])->save();
 
         $this->as($this->manager)->getJson('/api/v1/units')->assertStatus(423)
-            ->assertJsonPath('code', 'complex.incomplete')->assertJsonPath('missing', ['نشانی کامل']);
+            ->assertJsonPath('code', 'complex.incomplete')->assertJsonPath('missing', ['آدرس کامل']);
         $this->as($this->manager)->getJson('/api/v1/dashboard')->assertOk();
         $this->as($this->manager)->getJson('/api/v1/sent-invitations')->assertOk();
         $this->as($this->manager)->getJson('/api/v1/complex/information')->assertOk();

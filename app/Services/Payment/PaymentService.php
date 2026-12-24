@@ -201,7 +201,7 @@ class PaymentService
         $payer = $payment->user_id !== null ? User::withoutGlobalScopes()->find($payment->user_id) : null;
 
         if (! $unit || ! $payer) {
-            report(new \RuntimeException("مازادِ پرداختِ #{$payment->id} صاحبِ قطعی نداشت."));
+            report(new \RuntimeException("مازاد پرداخت #{$payment->id} صاحب قطعی نداشت."));
 
             return;
         }

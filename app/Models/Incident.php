@@ -74,7 +74,7 @@ class Incident extends Model
         return match ($visibility) {
             self::ALL => 'همه‌ی اعضا',
             self::UNITS => 'واحدهای مشخص',
-            self::PEOPLE => 'افرادِ مشخص',
+            self::PEOPLE => 'افراد مشخص',
             default => 'فقط مدیران و ثبت‌کننده',
         };
     }

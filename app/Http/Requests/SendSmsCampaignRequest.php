@@ -32,6 +32,6 @@ class SendSmsCampaignRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['template' => 'الگو', 'audience' => 'مخاطب', 'unit_ids' => 'واحدها', 'user_ids' => 'افراد', 'values' => 'مقادیر', 'values.*' => 'مقدار', 'client_key' => 'کلیدِ درخواست'];
+        return ['template' => 'الگو', 'audience' => 'مخاطب', 'unit_ids' => 'واحدها', 'user_ids' => 'افراد', 'values' => 'مقادیر', 'values.*' => 'مقدار', 'client_key' => 'کلید درخواست'];
     }
 }

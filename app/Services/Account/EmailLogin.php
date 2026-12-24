@@ -46,7 +46,7 @@ class EmailLogin
             'expires_at' => now()->addMinutes(EmailLoginRequest::TTL_MINUTES),
         ]);
 
-        Audit::log('account.email_login_requested', 'درخواستِ ثبتِ ایمیل و رمزِ ورود', $user, [
+        Audit::log('account.email_login_requested', 'درخواست ثبت ایمیل و رمز ورود', $user, [
             'email' => EmailAddress::mask($email),
         ], $user->complex_id);
 
@@ -99,7 +99,7 @@ class EmailLogin
         $fresh = User::withoutGlobalScopes()->findOrFail($user->id);
         $fresh->trustedDevices()->delete();
 
-        Audit::log('account.email_login_changed', 'ثبت یا تغییرِ ایمیل و رمزِ ورود توسطِ خودِ کاربر', $fresh, [
+        Audit::log('account.email_login_changed', 'ثبت یا تغییر ایمیل و رمز ورود توسط خود کاربر', $fresh, [
             'email' => EmailAddress::mask($pending->email),
         ], $fresh->complex_id);
 
@@ -117,11 +117,11 @@ class EmailLogin
 
     private function expired(): DomainException
     {
-        return DomainException::invalid('درخواستِ ثبتِ ایمیل منقضی شده است؛ ایمیل و رمز را دوباره بفرستید.', 'email_login.expired');
+        return DomainException::invalid('درخواست ثبت ایمیل منقضی شده است؛ ایمیل و رمز را دوباره بفرستید.', 'email_login.expired');
     }
 
     private function unavailable(): DomainException
     {
-        return DomainException::invalid('این ایمیل برای حسابِ شما قابلِ استفاده نیست.', 'email_login.unavailable');
+        return DomainException::invalid('این ایمیل برای حساب شما قابل استفاده نیست.', 'email_login.unavailable');
     }
 }

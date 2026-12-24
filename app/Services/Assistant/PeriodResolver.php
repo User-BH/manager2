@@ -50,7 +50,7 @@ final class PeriodResolver
                 }
                 // ماهی که هنوز آغاز نشده مالِ سالِ پیش است
                 $year = $number > $today->getMonth() ? $today->getYear() - 1 : $today->getYear();
-                $note = $year !== $today->getYear() ? 'سال گفته نشده بود؛ نزدیک‌ترین '.$name.' ِ گذشته در نظر گرفته شد.' : null;
+                $note = $year !== $today->getYear() ? 'سال گفته نشده بود؛ نزدیک‌ترین '.$name.' گذشته در نظر گرفته شد.' : null;
 
                 return $this->month($year, $number, $note);
             }
@@ -59,7 +59,7 @@ final class PeriodResolver
         if (preg_match('/ماه\s*(?:ی\s*)?(قبل|گذشته|پیش|قبلی)/u', $text) === 1) {
             [$y, $mo] = $this->shift($today->getYear(), $today->getMonth(), -1);
 
-            return $this->month($y, $mo, '«ماهِ قبل» یعنی ماهِ شمسیِ پیش از ماهِ جاری.');
+            return $this->month($y, $mo, '«ماه قبل» یعنی ماه شمسی قبل از ماه جاری.');
         }
         if (preg_match('/(این|همین)\s*(ماه|دوره)|(ماه|دوره)\s*(?:ی\s*)?جاری/u', $text) === 1) {
             return $this->month($today->getYear(), $today->getMonth());
@@ -83,7 +83,7 @@ final class PeriodResolver
     {
         $today = Jalalian::fromDateTime(($now ?? CarbonImmutable::now())->setTimezone(Jalali::zone()));
 
-        return $this->month($today->getYear(), $today->getMonth(), 'بازه گفته نشده بود؛ ماهِ جاری در نظر گرفته شد.');
+        return $this->month($today->getYear(), $today->getMonth(), 'بازه گفته نشده بود؛ ماه جاری در نظر گرفته شد.');
     }
 
     public function month(int $year, int $month, ?string $note = null): Period

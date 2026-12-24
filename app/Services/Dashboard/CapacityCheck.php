@@ -48,7 +48,7 @@ final class CapacityCheck
 
         $members = self::members($complex->id)->where('status', ComplexMembership::ACTIVE)->count();
         if ($members > 2 * $purchased) {
-            $issues[] = $this->issue('members', "اعضای مجتمع {$members} نفرند؛ سقفِ {$purchased} واحدِ خریداری‌شده ".(2 * $purchased).' نفر است.');
+            $issues[] = $this->issue('members', "اعضای مجتمع {$members} نفرند؛ سقف {$purchased} واحد خریداری‌شده ".(2 * $purchased).' نفر است.');
         }
 
         /*

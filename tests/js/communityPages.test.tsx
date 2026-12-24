@@ -91,8 +91,8 @@ beforeEach(() => {
   vi.mocked(api).mockReset()
 })
 
-describe('کارتِ «ایجاد…»', () => {
-  it('برای واحدِ بی مجوز پیوند نیست و دلیل دارد؛ با مجوز باز می‌شود', () => {
+describe('کارت «ایجاد…»', () => {
+  it('برای واحد بدون مجوز لینک نیست و دلیل دارد؛ با مجوز باز می‌شود', () => {
     const view = show(<ServicesHome />)
     expect(screen.queryByRole('link', { name: /ایجاد سرویس دوره‌ای/ })).toBeNull()
     expect(screen.getByText(/این کار با مدیر مجتمع است/)).toBeInTheDocument()
@@ -105,7 +105,7 @@ describe('کارتِ «ایجاد…»', () => {
     )
   })
 
-  it('نشانیِ مستقیم هم بی مجوز چیزی نمی‌خواند', () => {
+  it('آدرس مستقیم هم بدون مجوز چیزی نمی‌خواند', () => {
     show(<ServicesManagePage />, '/x', '/x', { managerPermissions: ['guards'] })
     expect(screen.getByText('این بخش برای شما باز نیست.')).toBeInTheDocument()
     expect(api).not.toHaveBeenCalled()
@@ -113,7 +113,7 @@ describe('کارتِ «ایجاد…»', () => {
 })
 
 describe('پلن', () => {
-  it('شکایت بی پلنِ حرفه‌ای راهِ ارتقا نشان می‌دهد و چیزی نمی‌خواند', () => {
+  it('شکایت بدون پلن حرفه‌ای راه ارتقا نشان می‌دهد و چیزی نمی‌خواند', () => {
     show(<ComplaintsPage />, '/x', '/x', { role: 'complex_admin', entitlements: [] })
     expect(screen.getByText(/حرفه‌ای/)).toBeInTheDocument()
     expect(api).not.toHaveBeenCalled()
@@ -121,7 +121,7 @@ describe('پلن', () => {
 })
 
 describe('تابلوی آیین‌نامه', () => {
-  it('واحد خودِ تابلو را می‌بیند: قانون، ساعت و PDF ِ دانلودشدنی', async () => {
+  it('واحد خود تابلو را می‌بیند: قانون، ساعت و PDF دانلودشدنی', async () => {
     serve({
       '/rules': {
         hours: {
@@ -166,7 +166,7 @@ describe('تابلوی آیین‌نامه', () => {
     expect(link).toHaveAttribute('download', 'rules.pdf')
   })
 
-  it('مدیر دو کارت می‌بیند، نه خودِ تابلو', () => {
+  it('مدیر دو کارت می‌بیند، نه خود تابلو', () => {
     show(<RulesPage />, '/x', '/x', { role: 'complex_admin' })
     expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
       '/rules/board',
@@ -209,10 +209,10 @@ describe('شکایات', () => {
     expect(await screen.findByText('ثبت‌کننده: پروانه از واحد ۴')).toBeInTheDocument()
     expect(vi.mocked(api).mock.calls[0][0]).toContain('box=received')
     // مدیرِ اصلی برای خودش شکایت ثبت نمی‌کند
-    expect(screen.queryByRole('button', { name: 'ثبتِ شکایت' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'ثبت شکایت' })).toBeNull()
   })
 
-  it('پاسخِ آماده بی متن هم فرستاده می‌شود', async () => {
+  it('پاسخ آماده بدون متن هم فرستاده می‌شود', async () => {
     serve({
       '/complaints/3/messages': { message: 'ok' },
       '/complaints/3': {
@@ -249,7 +249,7 @@ describe('شکایات', () => {
 })
 
 describe('مشاعات', () => {
-  it('بی تصویر، منظره‌ی همان نوع گذاشته می‌شود و مشاعِ غیرفعال در رزرو نیست', async () => {
+  it('بدون تصویر، منظره‌ی همان نوع گذاشته می‌شود و مشاع غیرفعال در رزرو نیست', async () => {
     serve({
       '/amenities': {
         data: [amenity, { ...amenity, id: 8, name: 'سونا', isActive: false }],
@@ -267,7 +267,7 @@ describe('مشاعات', () => {
     expect(screen.queryByText('سونا')).toBeNull()
   })
 
-  it('پر، گذشته و نوبتِ خودم بسته‌اند؛ نوبتِ خالی همان روز و ساعت را می‌فرستد', async () => {
+  it('پر، گذشته و نوبت خودم بسته‌اند؛ نوبت خالی همان روز و ساعت را می‌فرستد', async () => {
     const slot = { left: 1, mine: false, past: false }
     serve({
       '/amenities/7/bookings': { message: 'ok' },
@@ -307,13 +307,13 @@ describe('مشاعات', () => {
     ])
   })
 
-  it('فرم بی روزِ کاری فرستاده نمی‌شود و ساعت‌ها با کلیدِ روزِ سرور می‌روند', async () => {
+  it('فرم بدون روز کاری فرستاده نمی‌شود و ساعت‌ها با کلید روز سرور می‌روند', async () => {
     serve({ '/amenities': { data: [], can: { manage: true }, kinds: [], message: 'ok', id: 9 } })
     show(<AmenityFormPage />, '/x', '/x', { role: 'complex_admin' })
 
     await userEvent.type(await screen.findByLabelText('نام مشاع'), 'سالن ورزشی')
     await userEvent.click(screen.getByRole('button', { name: 'ایجاد مشاع' }))
-    expect(await screen.findByText('دستِ کم یک روز را انتخاب کنید.')).toBeInTheDocument()
+    expect(await screen.findByText('حداقل یک روز را انتخاب کنید.')).toBeInTheDocument()
     expect(sent('POST')).toHaveLength(0)
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'یکشنبه' }))

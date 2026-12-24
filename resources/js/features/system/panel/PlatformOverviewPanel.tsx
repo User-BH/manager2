@@ -48,7 +48,7 @@ export function PlatformOverviewPanel() {
   const cards = new Map(data?.cards.map((card) => [card.key, card]))
 
   return (
-    <Card title="نمای کلیِ پلتفرم">
+    <Card title="نمای کلی پلتفرم">
       <div className="flex flex-col gap-4">
         <RangePicker value={range} onChange={setRange} />
         {isLoading && <TableSkeleton />}
@@ -100,7 +100,7 @@ function RecentComplexes({ rows }: { rows: OverviewResponse['complexes'] }) {
   return (
     <li className="col-span-full flex flex-col gap-2 py-1">
       <h3 className="text-body font-bold" style={{ color: 'var(--text-primary)' }}>
-        تازه‌ترین مجتمع‌ها
+        جدیدترین مجتمع‌ها
       </h3>
       {rows.length === 0 ? (
         <EmptyState message="هنوز مجتمعی ثبت نشده است." />

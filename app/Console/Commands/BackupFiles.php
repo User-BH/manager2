@@ -20,7 +20,7 @@ class BackupFiles extends Command
 {
     protected $signature = 'backups:files {--note= : یادداشتی که روی رکورد می‌نشیند}';
 
-    protected $description = 'ساختِ آرشیوِ رمزدار از فایل‌های آپلودیِ کاربران';
+    protected $description = 'ساخت آرشیو رمزدار از فایل‌های آپلودی کاربران';
 
     public function handle(FileArchive $archive): int
     {
@@ -29,7 +29,7 @@ class BackupFiles extends Command
             'type' => 'files',
             'status' => 'pending',
             'disk' => PrivateFiles::name(),
-            'note' => $this->option('note') ?: 'آرشیوِ خودکارِ فایل‌ها',
+            'note' => $this->option('note') ?: 'آرشیو خودکار فایل‌ها',
             'created_by' => null,
         ]);
 
@@ -42,13 +42,13 @@ class BackupFiles extends Command
              */
             $backup->update(['status' => 'failed', 'note' => 'شکست: '.$e->getMessage()]);
 
-            $this->error('ساختِ آرشیو شکست خورد: '.$e->getMessage());
+            $this->error('ساخت آرشیو شکست خورد: '.$e->getMessage());
 
             return self::FAILURE;
         }
 
         $this->info(sprintf(
-            'آرشیوِ فایل‌ها ساخته شد: %s (%s مگابایت)',
+            'آرشیو فایل‌ها ساخته شد: %s (%s مگابایت)',
             $backup->path,
             number_format(((int) $backup->size) / 1048576, 2),
         ));

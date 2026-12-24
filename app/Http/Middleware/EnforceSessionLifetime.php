@@ -52,7 +52,7 @@ class EnforceSessionLifetime
         $session->invalidate();
         $session->regenerateToken();
 
-        $message = 'زمانِ نشستِ شما به پایان رسید. برای امنیتِ حساب دوباره وارد شوید.';
+        $message = 'زمان نشست شما به پایان رسید. برای امنیت حساب دوباره وارد شوید.';
 
         if ($request->expectsJson()) {
             return response()->json([

@@ -167,10 +167,10 @@ class SandboxGatewayTest extends TestCase
 
         // فرم نباید قفل شود؛ درگاه به‌هرحال در GatewayManager مسدود است
         $this->actingAs($this->admin)
-            ->putJson('/api/settings', array_merge($this->settingsPayload('fake'), ['name' => 'نام تازه']))
+            ->putJson('/api/settings', array_merge($this->settingsPayload('fake'), ['name' => 'نام جدید']))
             ->assertOk();
 
-        $this->assertSame('نام تازه', $this->complex->fresh()->name);
+        $this->assertSame('نام جدید', $this->complex->fresh()->name);
     }
 
     public function test_switching_to_the_sandbox_is_allowed_outside_production(): void

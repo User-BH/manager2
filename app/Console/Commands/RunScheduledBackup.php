@@ -32,9 +32,9 @@ class RunScheduledBackup extends Command
 {
     protected $signature = 'backups:run
                             {--note= : یادداشتی که روی رکورد می‌نشیند}
-                            {--now : همین حالا و بیرون از صف ساخته شود؛ شکستِ ساخت یعنی شکستِ دستور (استقرار)}';
+                            {--now : همین حالا و بیرون از صف ساخته شود؛ شکست ساخت یعنی شکست دستور (استقرار)}';
 
-    protected $description = 'ساختِ بکاپِ کاملِ سیستم (برای زمان‌بند)';
+    protected $description = 'ساخت بکاپ کامل سیستم (برای زمان‌بند)';
 
     public function handle(): int
     {
@@ -63,7 +63,7 @@ class RunScheduledBackup extends Command
          */
         BuildBackupJob::dispatch($backup->id);
 
-        $this->info("بکاپِ خودکار در صف قرار گرفت (شناسه: {$backup->id}).");
+        $this->info("بکاپ خودکار در صف قرار گرفت (شناسه: {$backup->id}).");
 
         return self::SUCCESS;
     }
@@ -83,7 +83,7 @@ class RunScheduledBackup extends Command
         } catch (Throwable $e) {
             $backup->update(['status' => 'failed']);
             report($e);
-            $this->error("ساختِ بکاپ ناموفق بود (شناسه: {$backup->id}): ".$e->getMessage());
+            $this->error("ساخت بکاپ ناموفق بود (شناسه: {$backup->id}): ".$e->getMessage());
 
             return self::FAILURE;
         }

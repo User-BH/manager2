@@ -33,8 +33,8 @@ export function InviteLinkPanel({
         <span className="font-bold tabular-nums" dir="ltr" style={{ color: 'var(--text-primary)' }}>
           {phone}
         </span>{' '}
-        ساخته شد. این پیوند را خودتان برایش بفرستید. اگر با همین پیوند ثبت‌نام کند، مستقیم عضو
-        می‌شود — بی تأییدِ دوباره؛ اگر از قبل حساب دارد، وارد می‌شود و با کدِ پیامکی می‌پذیرد.
+        ساخته شد. این لینک را خودتان برایش بفرستید. اگر با همین لینک ثبت‌نام کند، مستقیم عضو می‌شود
+        — بدون تأیید دوباره؛ اگر از قبل حساب دارد، وارد می‌شود و با کد پیامکی می‌پذیرد.
       </p>
 
       <div className="flex items-stretch gap-2">
@@ -42,7 +42,7 @@ export function InviteLinkPanel({
           readOnly
           value={link}
           dir="ltr"
-          aria-label="پیوندِ دعوت"
+          aria-label="لینک دعوت"
           onFocus={(event) => event.currentTarget.select()}
           className="field min-w-0 flex-1 rounded-xl px-3 py-2.5 text-xs"
         />
@@ -66,9 +66,9 @@ export function InviteLinkPanel({
       >
         <KeyRound size={14} className="mt-1 shrink-0" style={{ color: 'var(--color-brand-500)' }} />
         <span>
-          پیوند فقط همین حالا نشان داده می‌شود و یک بار کار می‌کند
-          {expiresAt ? `؛ تا ${expiresAt} معتبر است` : ''}. به‌تنهایی دسترسی نمی‌دهد: فقط حسابِ همین
-          شماره، با کدِ پیامکیِ ثبت‌نام یا پذیرش، عضو می‌شود.
+          لینک فقط همین حالا نشان داده می‌شود و یک بار کار می‌کند
+          {expiresAt ? `؛ تا ${expiresAt} معتبر است` : ''}. به‌تنهایی دسترسی نمی‌دهد: فقط حساب همین
+          شماره، با کد پیامکی ثبت‌نام یا پذیرش، عضو می‌شود.
         </span>
       </p>
 

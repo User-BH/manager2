@@ -21,7 +21,7 @@ enum TicketStatus: string
         return match ($this) {
             self::New => 'ثبت‌شده',
             self::InProgress => 'در حال بررسی',
-            self::WaitingUser => 'منتظرِ پاسخِ شما',
+            self::WaitingUser => 'منتظر پاسخ شما',
             self::Answered => 'پاسخ داده‌شده',
             self::Closed => 'بسته‌شده',
         };
@@ -30,7 +30,7 @@ enum TicketStatus: string
     /** برچسبِ صفِ سوپر ادمین — «منتظرِ پاسخِ شما» از دیدِ کاربر است */
     public function staffLabel(): string
     {
-        return $this === self::WaitingUser ? 'منتظرِ پاسخِ کاربر' : $this->label();
+        return $this === self::WaitingUser ? 'منتظر پاسخ کاربر' : $this->label();
     }
 
     /** رنگِ نشان — واژگانِ `StatusBadge` ِ رابط، مثلِ `ServiceRequestStatus::color` */

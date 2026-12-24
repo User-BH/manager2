@@ -100,7 +100,7 @@ class MembershipPathsTest extends TestCase
     {
         $home = Complex::factory()->create(['name' => 'مجتمع خانه']);
         app(MembershipLedger::class)->start($this->manager, $home, UserRole::Owner, ComplexMembership::SOURCE_DIRECT);
-        $this->assertSame($home->id, $this->manager->fresh()->complex_id, 'پیش‌فرضِ حساب حالا مجتمعِ دیگر است.');
+        $this->assertSame($home->id, $this->manager->fresh()->complex_id, 'پیش‌فرض حساب حالا مجتمع دیگر است.');
 
         $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/lookup?phone=09120001111')
             ->assertOk()

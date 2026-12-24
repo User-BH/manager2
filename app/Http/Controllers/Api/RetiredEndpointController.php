@@ -21,7 +21,7 @@ class RetiredEndpointController extends Controller
     {
         return response()->json([
             'success' => false,
-            'message' => 'خرید و تمدیدِ اشتراک فقط با پرداختِ آنلاین انجام می‌شود و پس از تأییدِ درگاه خودکار فعال می‌شود.',
+            'message' => 'خرید و تمدید اشتراک فقط با پرداخت آنلاین انجام می‌شود و بعد از تأیید درگاه خودکار فعال می‌شود.',
             'code' => 'subscription.online_only',
         ], 410);
     }

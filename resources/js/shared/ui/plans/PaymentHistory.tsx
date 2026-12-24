@@ -45,7 +45,7 @@ export function PaymentHistory() {
     return (
       <EmptyState
         message="هنوز خریدی ثبت نشده"
-        hint="پس از اولین خرید، سابقه‌اش همین‌جا دیده می‌شود."
+        hint="بعد از اولین خرید، سابقه‌ی خریدها را همین‌جا می‌بینید."
       />
     )
   }

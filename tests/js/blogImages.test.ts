@@ -34,10 +34,10 @@ afterEach(() => {
 })
 
 describe('تصویری که بار نشد', () => {
-  it('جلد: عنوانِ مقاله به‌جایش — به‌صورتِ متن، نه HTML', () => {
+  it('جلد: عنوان مقاله به‌جایش — به‌صورت متن، نه HTML', () => {
     const report = vi.fn()
     const img = image(
-      { src: '/blog/media/x.webp', alt: 'جلد', 'data-fallback': '<b>عنوانِ مقاله</b>' },
+      { src: '/blog/media/x.webp', alt: 'جلد', 'data-fallback': '<b>عنوان مقاله</b>' },
       pending,
     )
     stop = watchBlogImages(main, report)
@@ -45,23 +45,23 @@ describe('تصویری که بار نشد', () => {
     img.dispatchEvent(new Event('error'))
 
     const fallback = main.querySelector('.blog-img-fallback')!
-    expect(fallback.textContent).toBe('<b>عنوانِ مقاله</b>')
+    expect(fallback.textContent).toBe('<b>عنوان مقاله</b>')
     expect(fallback.querySelector('b')).toBeNull()
     expect(fallback.getAttribute('role')).toBe('img')
     expect(fallback.getAttribute('aria-label')).toBe('جلد')
     expect(img.classList.contains('is-broken')).toBe(true)
   })
 
-  it('تصویرِ متن: توضیحِ خودش (alt) به‌جایش', () => {
-    const img = image({ src: '/blog/media/y.webp', alt: 'نمودارِ روندِ درآمد' }, pending)
+  it('تصویر متن: توضیح خودش (alt) به‌جایش', () => {
+    const img = image({ src: '/blog/media/y.webp', alt: 'نمودار روند درآمد' }, pending)
     stop = watchBlogImages(main, vi.fn())
 
     img.dispatchEvent(new Event('error'))
 
-    expect(main.querySelector('.blog-img-fallback')?.textContent).toBe('نمودارِ روندِ درآمد')
+    expect(main.querySelector('.blog-img-fallback')?.textContent).toBe('نمودار روند درآمد')
   })
 
-  it('گزارش می‌شود — یک بار برای هر نشانی، تا ریشه پنهان نماند', () => {
+  it('گزارش می‌شود — یک بار برای هر آدرس، تا ریشه پنهان نماند', () => {
     const report = vi.fn()
     const a = image({ src: '/blog/media/a.webp', alt: 'الف' }, pending)
     const b = image({ src: '/blog/media/a.webp', alt: 'الف دوباره' }, pending)
@@ -76,7 +76,7 @@ describe('تصویری که بار نشد', () => {
     expect(main.querySelectorAll('.blog-img-fallback')).toHaveLength(2)
   })
 
-  it('تصویری که پیش از رسیدنِ اسکریپت شکسته بود هم گرفته می‌شود؛ سالم و درحالِ‌بارگذاری نه', () => {
+  it('تصویری که قبل از رسیدن اسکریپت شکسته بود هم گرفته می‌شود؛ سالم و درحال‌بارگذاری نه', () => {
     image({ src: '/blog/media/broken.webp', alt: 'شکسته' }, { complete: true, naturalWidth: 0 })
     image({ src: '/blog/media/ok.webp', alt: 'سالم' }, loaded)
     image({ src: '/blog/media/lazy.webp', alt: 'تنبل' }, pending)
@@ -90,7 +90,7 @@ describe('تصویری که بار نشد', () => {
     expect(report).toHaveBeenCalledOnce()
   })
 
-  it('پس از جابه‌جاییِ بی‌بارگذاری هم (blog:navigated) دوباره نگاه می‌کند', () => {
+  it('بعد از جابه‌جایی بی‌بارگذاری هم (blog:navigated) دوباره نگاه می‌کند', () => {
     stop = watchBlogImages(main, vi.fn())
     image({ src: '/blog/media/late.webp', alt: 'دیررس' }, { complete: true, naturalWidth: 0 })
 

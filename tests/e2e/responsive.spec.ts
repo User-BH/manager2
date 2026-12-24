@@ -85,7 +85,7 @@ test.describe('هدر در ‎۶۰۰ تا ‎۷۶۸', () => {
    * تا بارگذاریِ بخش هیچ کاری نمی‌کرد؛ جای‌گیرها هم ‎۲۴ تا ‎۱۸۰ پیکسل با محتوا
    * فرق داشتند و حرکت از عنوان دور می‌ایستاد.
    */
-  test('پیوندِ «تور پنل» پیش از بارگذاریِ بخش، دقیقاً روی عنوانش می‌ایستد', async ({ page }) => {
+  test('لینک «تور پنل» قبل از بارگذاری بخش، دقیقاً روی عنوانش می‌ایستد', async ({ page }) => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
@@ -131,7 +131,7 @@ test.describe('هدر در ‎۶۰۰ تا ‎۷۶۸', () => {
  * زمانِ رسیدنِ تبلیغ وابسته است و خرابکاری نشان داد همیشه نمی‌گیردش.
  * ارفاقِ ‎۸px برای شکستنِ متفاوتِ خط در موتورها؛ خطای واقعی ‎۲۴+ است.
  */
-test('جای‌گیرِ بخش‌های تنبلِ صفحه‌ی اصلی هم‌قدِ محتوای واقعی است', async ({ page }) => {
+test('جای‌گیر بخش‌های تنبل صفحه‌ی اصلی هم‌قد محتوای واقعی است', async ({ page }) => {
   /*
    * ⚠️ چانکِ سه بخش نگه داشته می‌شود تا «پیش» واقعاً جای‌گیر باشد. روی
    * موبایل تبلیغ نزدیکِ بالای صفحه است و همان لحظه بار می‌شد؛ اندازه‌ی «پیش»
@@ -166,7 +166,7 @@ test('جای‌گیرِ بخش‌های تنبلِ صفحه‌ی اصلی هم�
   after.forEach((real, i) => {
     expect(
       Math.abs(real - before[i]),
-      `بخشِ ${i + 1}: جای‌گیر ${before[i]} ≠ واقعی ${real}`,
+      `بخش ${i + 1}: جای‌گیر ${before[i]} ≠ واقعی ${real}`,
     ).toBeLessThanOrEqual(8)
   })
 })
@@ -180,7 +180,7 @@ test('جای‌گیرِ بخش‌های تنبلِ صفحه‌ی اصلی هم�
  * با همان فاصله‌ی بلندِ قبلی هم سبز بود. مستطیلِ **متن** (Range) سنجیده
  * می‌شود، نه بلوکِ `p` که تمامِ عرض را می‌گیرد.
  */
-test('ردیفِ آخرِ فوتر کوتاه است و هیچ‌جا زیرِ دکمه‌های ثابت نمی‌رود', async ({ page }) => {
+test('ردیف آخر فوتر کوتاه است و هیچ‌جا زیر دکمه‌های ثابت نمی‌رود', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
 
@@ -221,8 +221,8 @@ test('ردیفِ آخرِ فوتر کوتاه است و هیچ‌جا زیرِ �
     })
 
     expect(report.buttons, `${width}px: دکمه‌ی ثابتی دیده نشد`).toBeGreaterThan(0)
-    expect(report.hits, `${width}px: متنِ فوتر زیرِ ${report.hits.join('، ')}`).toEqual([])
-    expect(report.gap, `${width}px: فضای خالیِ زیرِ ردیفِ آخر`).toBeLessThanOrEqual(40)
+    expect(report.hits, `${width}px: متن فوتر زیر ${report.hits.join('، ')}`).toEqual([])
+    expect(report.gap, `${width}px: فضای خالی زیر ردیف آخر`).toBeLessThanOrEqual(40)
   }
 })
 
@@ -231,7 +231,7 @@ test('ردیفِ آخرِ فوتر کوتاه است و هیچ‌جا زیرِ �
  * کارت آن‌قدر باریک باشد که فاصله‌ی کلمه‌ها کش بیاید (‎۶۴۰–۷۶۸، دو ستون).
  * مرزها از شبکه‌ی کارت‌ها حساب شده‌اند (app.css)؛ هر دو سوی مرزِ ‎۷۱۲ سنجیده می‌شود.
  */
-test('توضیحِ ویژگی‌ها دوطرفه‌چین است، جز در کارتِ باریک', async ({ page }) => {
+test('توضیح ویژگی‌ها دوطرفه‌چین است، جز در کارت باریک', async ({ page }) => {
   await page.goto('/')
   for (const [width, expected] of [
     [375, 'justify'],
@@ -285,7 +285,7 @@ test.describe('اندازه‌ها', () => {
 
       expect(
         overflow.scroll,
-        `سرریزِ افقی در ${path}: ${overflow.scroll} > ${overflow.client}\n` +
+        `سرریز افقی در ${path}: ${overflow.scroll} > ${overflow.client}\n` +
           `مقصرهای محتمل:\n  ${overflow.culprits.join('\n  ')}`,
       ).toBeLessThanOrEqual(overflow.client + 1)
     })
@@ -297,7 +297,7 @@ test.describe('اندازه‌ها', () => {
    * صفحه‌ای که سرریز ندارد ولی عنوانش زیرِ هدرِ چسبیده پنهان شده، همان‌قدر
    * خراب است.
    */
-  test('عنوانِ صفحه‌ی اصلی در همان نگاهِ اول دیده می‌شود', async ({ page }) => {
+  test('عنوان صفحه‌ی اصلی در همان نگاه اول دیده می‌شود', async ({ page }) => {
     await page.goto('/')
 
     const heading = page.locator('h1').first()
@@ -380,14 +380,14 @@ test.describe('اندازه‌ها', () => {
      */
     const width = page.viewportSize()?.width ?? 0
 
-    test.skip(width >= BURGER_BREAKPOINT, 'در این عرض ناوبریِ کامل نشان داده می‌شود')
+    test.skip(width >= BURGER_BREAKPOINT, 'در این عرض ناوبری کامل نشان داده می‌شود')
 
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
     const menu = page.getByRole('button', { name: 'منو' })
 
-    await expect(menu, 'دکمه‌ی منو با برچسبِ دسترسی پیدا نشد').toBeVisible()
+    await expect(menu, 'دکمه‌ی منو با برچسب دسترسی پیدا نشد').toBeVisible()
     await menu.click()
 
     /*
@@ -399,7 +399,7 @@ test.describe('اندازه‌ها', () => {
         .getByRole('button', { name: 'ویژگی‌ها' })
         .or(page.getByRole('link', { name: 'ویژگی‌ها' }))
         .first(),
-      'پس از باز شدنِ منو، هیچ گزینه‌ی ناوبری‌ای دیده نشد',
+      'بعد از باز شدن منو، هیچ گزینه‌ی ناوبری‌ای دیده نشد',
     ).toBeVisible({ timeout: 5_000 })
   })
 
@@ -445,12 +445,12 @@ test.describe('اندازه‌ها', () => {
  * این دو رفتار را فقط مرورگرِ واقعی با نمای لمسی نشان می‌دهد؛ jsdom نه
  * `pointer: coarse` می‌فهمد نه `overscroll-behavior` را حساب می‌کند.
  */
-test.describe('موبایلِ واقعی', () => {
+test.describe('موبایل واقعی', () => {
   /**
    * 🔴 Safariِ iOS با فوکوس روی فیلدِ زیرِ ۱۶ پیکسل کلِ صفحه را بزرگ می‌کند
    * و برنمی‌گرداند. همه‌ی فیلدها ۱۳٫۵ پیکسل بودند.
    */
-  test('فیلدهای ورود و ثبت‌نام در نمای لمسی دستِ‌کم ۱۶ پیکسل‌اند و در دسکتاپ دست نخورده‌اند', async ({
+  test('فیلدهای ورود و ثبت‌نام در نمای لمسی حداقل ۱۶ پیکسل‌اند و در دسکتاپ دست نخورده‌اند', async ({
     page,
     isMobile,
   }) => {
@@ -471,7 +471,7 @@ test.describe('موبایلِ واقعی', () => {
     if (isMobile) {
       expect(
         Math.min(...sizes),
-        'فیلدی زیرِ ۱۶ پیکسل؛ iOS صفحه را بزرگ می‌کند.',
+        'فیلدی زیر ۱۶ پیکسل؛ iOS صفحه را بزرگ می‌کند.',
       ).toBeGreaterThanOrEqual(16)
     } else {
       expect(Math.max(...sizes), 'قاعده‌ی لمسی به دسکتاپ نشت کرده است.').toBeLessThan(16)
@@ -482,7 +482,7 @@ test.describe('موبایلِ واقعی', () => {
    * 🔴 کشیدن به پایین در بالای فهرستِ درونی به صفحه می‌رسید و در Chromeِ
    * اندروید کلِ صفحه را دوباره بار می‌کرد. خودِ `<main>` عمداً مستثناست.
    */
-  test('ناحیه‌ی اسکرولِ درونی زنجیره نمی‌سازد، ولی صفحه‌ی اصلی تازه‌سازی را نگه می‌دارد', async ({
+  test('ناحیه‌ی اسکرول درونی زنجیره نمی‌سازد، ولی صفحه‌ی اصلی تازه‌سازی را نگه می‌دارد', async ({
     page,
   }) => {
     await page.goto('/auth')
@@ -512,7 +512,7 @@ test.describe('موبایلِ واقعی', () => {
       return result
     })
 
-    expect(behaviour.inner, 'ناحیه‌ی اسکرولِ درونی در صفحه‌ی ورود پیدا نشد.').toBe('contain')
+    expect(behaviour.inner, 'ناحیه‌ی اسکرول درونی در صفحه‌ی ورود پیدا نشد.').toBe('contain')
     expect(behaviour.main).toBe('auto')
   })
 })

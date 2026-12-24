@@ -157,7 +157,7 @@ class HealthCheckTest extends TestCase
         $this->assertSame(
             'application/json',
             explode(';', (string) $response->headers->get('Content-Type'))[0],
-            'مسیرِ /up به‌جای گزارشِ JSON، صفحه‌ی SPA را برگرداند.',
+            'مسیر /up به‌جای گزارش JSON، صفحه‌ی SPA را برگرداند.',
         );
     }
 
@@ -324,7 +324,7 @@ class HealthCheckTest extends TestCase
         $alerter = app(HealthAlerter::class);
 
         $this->assertSame(['disk'], array_keys($alerter->dispatch($report)));
-        $this->assertSame([], $alerter->dispatch($report), 'هشدارِ تکراری دوباره فرستاده شد.');
+        $this->assertSame([], $alerter->dispatch($report), 'هشدار تکراری دوباره فرستاده شد.');
 
         Notification::assertSentTimes(SystemHealthNotification::class, 1);
     }
@@ -351,7 +351,7 @@ class HealthCheckTest extends TestCase
             'checks' => ['disk' => ['status' => HealthReport::DEGRADED, 'detail' => '۹۱٪ اشغال']],
         ]);
 
-        $this->assertSame([], $second, 'تغییرِ درصد، خفه‌کن را دور زد.');
+        $this->assertSame([], $second, 'تغییر درصد، خفه‌کن را دور زد.');
     }
 
     /** سامانه‌ی سالم نباید هیچ هشداری بسازد. */
@@ -471,8 +471,8 @@ class HealthCheckTest extends TestCase
          * `warn` نامِ سنجه‌ها را فهرست می‌کند. سرستونِ جدول تنها رشته‌ای است
          * که هیچ مسیرِ دیگری چاپش نمی‌کند.
          */
-        $this->assertStringContainsString('میلی‌ثانیه', $first, 'جدولِ تشخیص چاپ نشد.');
-        $this->assertSame('', trim($second), 'مشکلِ خفه‌شده دوباره خروجی ساخت.');
+        $this->assertStringContainsString('میلی‌ثانیه', $first, 'جدول تشخیص چاپ نشد.');
+        $this->assertSame('', trim($second), 'مشکل خفه‌شده دوباره خروجی ساخت.');
     }
 
     /**
@@ -560,7 +560,7 @@ class HealthCheckTest extends TestCase
         $this->assertLessThan(
             (int) $prune[1],
             (int) $run[1],
-            'هرسِ بکاپ پیش از ساختِ نسخه‌ی تازه اجرا می‌شود.',
+            'هرس بکاپ قبل از ساخت نسخه‌ی جدید اجرا می‌شود.',
         );
     }
 

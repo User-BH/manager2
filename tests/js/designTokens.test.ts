@@ -60,7 +60,7 @@ describe('توکن‌های طراحی', () => {
    * یکی دیگر خارج از مقیاس — و دقیقاً همان چیزی است که مقیاس را بی‌معنا
    * می‌کند. مقدارِ موجود آزاد است؛ مقدارِ تازه تصمیم می‌خواهد.
    */
-  it('اندازهٔ فونتِ دلخواهِ تازه‌ای وارد نمی‌شود', () => {
+  it('اندازهٔ فونت دلخواه جدیدی وارد نمی‌شود', () => {
     const known = new Set([
       '9.5',
       '10',
@@ -100,7 +100,7 @@ describe('توکن‌های طراحی', () => {
    * توکن‌های `--text-*`، این عدد باید دستی پایین بیاید — وگرنه فضای
    * آزادشده بی‌صدا دوباره پر می‌شود (همان درسِ بودجهٔ باندل).
    */
-  it('شمارِ اندازه‌های دلخواه بزرگ‌تر نمی‌شود', () => {
+  it('تعداد اندازه‌های دلخواه بزرگ‌تر نمی‌شود', () => {
     const total = files.reduce(
       (sum, { code }) => sum + (code.match(/\btext-\[[0-9.]+px\]/g) ?? []).length,
       0,
@@ -111,7 +111,7 @@ describe('توکن‌های طراحی', () => {
   })
 
   /** ⚠️ توکن‌های تایپ که مهاجرت باید به آن‌ها برسد، واقعاً تعریف شده‌اند. */
-  it('مقیاسِ تایپ در @theme ثبت شده', () => {
+  it('مقیاس تایپ در @theme ثبت شده', () => {
     for (const token of [
       '--text-micro',
       '--text-tiny',
@@ -137,13 +137,12 @@ describe('توکن‌های طراحی', () => {
    * ─── معافیت‌های نام‌برده ────────────────────────────────────────────────
    * چند رنگ **واقعاً** مستقل از تم‌اند و با دلیل معاف شده‌اند.
    */
-  it('هیچ رنگِ وضعیتِ ثابتی در داشبورد نیست', () => {
+  it('هیچ رنگ وضعیت ثابتی در داشبورد نیست', () => {
     const allowed: Record<string, string> = {
-      'shared/common/ContactAvatar.tsx':
-        'پالتِ حروفِ اول؛ رنگِ هویت است و در هر دو تم یکسان می‌ماند.',
-      'shared/layout/NotificationBell.tsx': 'رنگِ سایه؛ سایه در تمِ تیره هم تیره است.',
+      'shared/common/ContactAvatar.tsx': 'پالت حروف اول؛ رنگ هویت است و در هر دو تم یکسان می‌ماند.',
+      'shared/layout/NotificationBell.tsx': 'رنگ سایه؛ سایه در تم تیره هم تیره است.',
       'features/registrant/RegistrantDashboardPage.tsx':
-        'فقط fallbackِ `var(--color-amber-400, #fbbf24)`.',
+        'فقط fallback `var(--color-amber-400, #fbbf24)`.',
     }
 
     const offenders: string[] = []
@@ -169,7 +168,7 @@ describe('توکن‌های طراحی', () => {
    * 🔴 توکنی که فقط در `:root` باشد، در حالتِ تیره همان رنگِ روشن را
    * می‌گیرد — یعنی دقیقاً همان مشکلِ hex، فقط با اسمِ بهتر.
    */
-  it('هر توکنِ رنگِ وضعیت در حالتِ تیره هم تعریف شده', () => {
+  it('هر توکن رنگ وضعیت در حالت تیره هم تعریف شده', () => {
     const light = new Set(css.match(/--(?:tone|state)-[a-z-]+(?=:)/g) ?? [])
     const darkBlock = /\.dark\s*\{[\s\S]*?\n\}/.exec(css)?.[0] ?? ''
     const dark = new Set(darkBlock.match(/--(?:tone|state)-[a-z-]+(?=:)/g) ?? [])
@@ -182,7 +181,7 @@ describe('توکن‌های طراحی', () => {
   })
 
   /** ⚠️ و توکنِ تازهٔ همین فاز هم در هر دو تم هست. */
-  it('توکنِ accent در هر دو تم تعریف شده', () => {
+  it('توکن accent در هر دو تم تعریف شده', () => {
     expect(css.match(/--tone-accent-fg:/g)?.length).toBe(2)
     expect(css.match(/--tone-accent-bg:/g)?.length).toBe(2)
   })
@@ -197,7 +196,7 @@ describe('توکن‌های طراحی', () => {
    */
   it('هر دو قالب dir="rtl" روی html دارند', () => {
     for (const view of ['resources/views/spa.blade.php', 'resources/views/offline.blade.php']) {
-      expect(readFileSync(view, 'utf8'), `${view} بدونِ dir="rtl"`).toMatch(/<html[^>]*dir="rtl"/)
+      expect(readFileSync(view, 'utf8'), `${view} بدون dir="rtl"`).toMatch(/<html[^>]*dir="rtl"/)
     }
   })
 
@@ -243,7 +242,7 @@ describe('توکن‌های طراحی', () => {
    * سیستم‌عامل را می‌خواند و انیمیشنِ جابه‌جایی را حذف می‌کند. بدونِ آن،
    * هر `motion.div` باید جداگانه بررسی می‌کرد — و یکی حتماً جا می‌ماند.
    */
-  it('هر ورودی کاهشِ حرکت را رعایت می‌کند', () => {
+  it('هر ورودی کاهش حرکت را رعایت می‌کند', () => {
     for (const entry of ['app/main.tsx', 'app/entries/auth.tsx', 'app/entries/demo.tsx']) {
       const file = files.find((f) => f.path === entry)
 

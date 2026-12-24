@@ -13,7 +13,7 @@ class DispatchPlatformSms extends Command
 {
     protected $signature = 'platform-sms:dispatch';
 
-    protected $description = 'صف‌کردنِ کمپین‌های پیامکِ پلتفرم که زمانشان رسیده';
+    protected $description = 'صف‌کردن کمپین‌های پیامک پلتفرم که زمانشان رسیده';
 
     public function handle(): int
     {

@@ -23,13 +23,13 @@ class PreviewSeedCommand extends Command
     public function handle(): int
     {
         if (! Preview::active()) {
-            $this->error('این دستور فقط روی Preview (APP_ENV=preview) اجرا می‌شود. محیطِ فعلی: '.app()->environment());
+            $this->error('این دستور فقط روی Preview (APP_ENV=preview) اجرا می‌شود. محیط فعلی: '.app()->environment());
 
             return self::FAILURE;
         }
 
         if (Preview::databaseRole() !== Preview::ENVIRONMENT) {
-            $this->error('پایگاه‌داده برچسبِ Preview ندارد؛ نخست `preview:reset` را روی پایگاه‌داده‌ی خالیِ Preview اجرا کنید.');
+            $this->error('پایگاه‌داده برچسب Preview ندارد؛ نخست `preview:reset` را روی پایگاه‌داده‌ی خالی Preview اجرا کنید.');
 
             return self::FAILURE;
         }
@@ -39,12 +39,12 @@ class PreviewSeedCommand extends Command
 
         // ساختارِ پیشینِ ۱۳/۱: غیرفعال شد، نه حذف؛ پاک‌سازیِ کامل فقط با `preview:reset`
         foreach ($seeder->retired() as $username) {
-            $this->warn("حسابِ «{$username}» از ساختارِ پیشینِ حساب‌های آزمایشی است و غیرفعال شد؛ برای پاک‌سازیِ کامل `preview:reset` را اجرا کنید.");
+            $this->warn("حساب «{$username}» از ساختار قبلی حساب‌های آزمایشی است و غیرفعال شد؛ برای پاک‌سازی کامل `preview:reset` را اجرا کنید.");
         }
 
         // حسابِ ساختارِ فعلی که غیرفعال مانده — مثلاً `demo.initial` ِ ساختارِ ۲۰۲۶-۱۰-۲۵ — خودبه‌خود فعال نمی‌شود
         foreach ($seeder->dormant() as $username) {
-            $this->warn("حسابِ «{$username}» هست ولی غیرفعال است؛ برای بازگرداندنش: php artisan preview:reset-account {$username}");
+            $this->warn("حساب «{$username}» هست ولی غیرفعال است؛ برای بازگرداندنش: php artisan preview:reset-account {$username}");
         }
 
         self::printIssued($this, $seeder->issued());

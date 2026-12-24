@@ -51,7 +51,7 @@ class InjectionSurfaceTest extends TestCase
 
         $this->superAdmin = User::create([
             'complex_id' => null,
-            'name' => 'ادمینِ کل',
+            'name' => 'ادمین کل',
             'phone' => '09350000001',
             'role' => UserRole::SuperAdmin,
             'password' => Hash::make('secret123'),
@@ -94,7 +94,7 @@ class InjectionSurfaceTest extends TestCase
             'data با HTML' => ['data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=='],
             'vbscript' => ['vbscript:msgbox(1)'],
             'file محلی' => ['file:///etc/passwd'],
-            'بدونِ طرح' => ['//evil.example.com/x'],
+            'بدون طرح' => ['//evil.example.com/x'],
         ];
     }
 
@@ -203,10 +203,10 @@ class InjectionSurfaceTest extends TestCase
     {
         return [
             // کدِ بی‌خطر، عمداً: وب‌شلِ واقعی را آنتی‌ویروس می‌بندد و آزمون می‌افتد؛ برای `finfo` هر دو PHP‌اند
-            'PHPِ خام با پسوندِ jpg' => ['evil.jpg', '<?php echo 1; ?>'],
-            'HTML با پسوندِ png' => ['x.png', '<html><script>alert(1)</script></html>'],
+            'PHP خام با پسوند jpg' => ['evil.jpg', '<?php echo 1; ?>'],
+            'HTML با پسوند png' => ['x.png', '<html><script>alert(1)</script></html>'],
             'SVG با اسکریپت' => ['x.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
-            'اسکریپتِ شل با پسوندِ pdf' => ['x.pdf', "#!/bin/sh\nrm -rf /\n"],
+            'اسکریپت شل با پسوند pdf' => ['x.pdf', "#!/bin/sh\nrm -rf /\n"],
         ];
     }
 
@@ -221,7 +221,7 @@ class InjectionSurfaceTest extends TestCase
     {
         $this->assertFalse(
             $this->passesUploadRules($this->realFile($name, $content)),
-            "فایلِ «{$name}» با محتوای غیرتصویری پذیرفته شد.",
+            "فایل «{$name}» با محتوای غیرتصویری پذیرفته شد.",
         );
     }
 
@@ -252,7 +252,7 @@ class InjectionSurfaceTest extends TestCase
 
         $this->assertTrue(
             $this->passesUploadRules($polyglot),
-            'اگر این روزی رد شود، خبرِ خوبی است — ولی توضیحِ بالا و لایه‌های '
+            'اگر این روزی رد شود، خبر خوبی است — ولی توضیح بالا و لایه‌های '
             .'بعدی باید بازخوانی شوند.',
         );
     }
@@ -272,9 +272,9 @@ class InjectionSurfaceTest extends TestCase
         $stored = Uploads::keepIf($file, 'receipts', fn (string $path) => $path);
 
         $this->assertStringStartsWith('receipts/', $stored);
-        $this->assertStringNotContainsString('polyglot', $stored, 'نامِ کلاینت روی دیسک نشست.');
+        $this->assertStringNotContainsString('polyglot', $stored, 'نام کلاینت روی دیسک نشست.');
         $this->assertSame('jpg', pathinfo($stored, PATHINFO_EXTENSION));
-        $this->assertGreaterThan(20, strlen(basename($stored, '.jpg')), 'نامِ ذخیره تصادفی نیست.');
+        $this->assertGreaterThan(20, strlen(basename($stored, '.jpg')), 'نام ذخیره تصادفی نیست.');
     }
 
     /**
@@ -334,7 +334,7 @@ class InjectionSurfaceTest extends TestCase
 
         $this->assertFalse(
             PrivateFiles::disk()->exists('evil.php'),
-            'درخواستِ PUTِ بی‌امضا فایل ساخت.',
+            'درخواست PUT بی‌امضا فایل ساخت.',
         );
     }
 
@@ -426,7 +426,7 @@ class InjectionSurfaceTest extends TestCase
                 $this->assertSame(
                     0,
                     preg_match('/(?<![a-zA-Z0-9_>$])'.$function.'\s*\(/', $code),
-                    "«{$path}» تابعِ «{$function}()» را صدا می‌زند. اجرای فرمانِ "
+                    "«{$path}» تابع «{$function}()» را صدا می‌زند. اجرای فرمان "
                     .'سیستمی در این پروژه مجاز نیست؛ اگر واقعاً لازم است، '
                     .'باید اینجا با دلیلش ثبت شود.',
                 );
@@ -487,7 +487,7 @@ class InjectionSurfaceTest extends TestCase
                 $this->assertSame(
                     0,
                     preg_match('/\$request|->input\(|->query\(|request\(\)/', $target),
-                    "«{$path}» آدرسِ درخواستِ بیرونی را از ورودیِ کاربر می‌گیرد: {$target}",
+                    "«{$path}» آدرس درخواست بیرونی را از ورودی کاربر می‌گیرد: {$target}",
                 );
             }
         }
@@ -495,7 +495,7 @@ class InjectionSurfaceTest extends TestCase
         $this->assertGreaterThanOrEqual(
             5,
             $checked,
-            'تعدادِ فراخوانی‌های سنجیده‌شده مشکوک است؛ احتمالاً الگو دیگر چیزی نمی‌گیرد.',
+            'تعداد فراخوانی‌های سنجیده‌شده مشکوک است؛ احتمالاً الگو دیگر چیزی نمی‌گیرد.',
         );
     }
     // ─────────────────────────────────────────────────────────────────────
@@ -524,7 +524,7 @@ class InjectionSurfaceTest extends TestCase
 
         $areas = [
             'آپلود' => 'آپلودها',
-            'مجوزِ فایل' => 'مجوزهای فایل',
+            'مجوز فایل' => 'مجوزهای فایل',
             'دیتابیس و Redis' => 'دیتابیس و Redis',
             'SSH' => 'SSH',
             'TLS' => 'TLS',
@@ -537,7 +537,7 @@ class InjectionSurfaceTest extends TestCase
             $this->assertStringContainsString(
                 $heading,
                 $checklist,
-                "چک‌لیستِ سرور بخشِ «{$label}» را ندارد.",
+                "چک‌لیست سرور بخش «{$label}» را ندارد.",
             );
         }
 
@@ -571,7 +571,7 @@ class InjectionSurfaceTest extends TestCase
             $this->assertContains(
                 $command,
                 $available,
-                "چک‌لیستِ سرور «php artisan {$command}» را توصیه می‌کند ولی چنین دستوری وجود ندارد.",
+                "چک‌لیست سرور «php artisan {$command}» را توصیه می‌کند ولی چنین دستوری وجود ندارد.",
             );
         }
     }

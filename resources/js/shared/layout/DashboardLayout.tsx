@@ -47,7 +47,7 @@ export function DashboardLayout({
 
   return (
     <div
-      className="flex h-screen overflow-hidden"
+      className="flex h-dvh overflow-hidden"
       dir="rtl"
       style={{ backgroundColor: 'var(--surface-canvas)' }}
       data-experience={experience}

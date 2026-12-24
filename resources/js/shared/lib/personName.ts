@@ -21,7 +21,7 @@ import type { FilterResult } from './inputFilters'
  */
 export const PERSIAN_NAME_PATTERN = /^[ء-غف-يپچژکگی‌ ]+$/
 
-export const PERSIAN_NAME_HINT = 'نام فقط با حروف فارسی؛ عدد، حرفِ انگلیسی و نماد پذیرفته نیست.'
+export const PERSIAN_NAME_HINT = 'نام فقط با حروف فارسی؛ عدد، حرف انگلیسی و نماد پذیرفته نیست.'
 
 /** سقفِ نام یا نام خانوادگی — همان `PersianName::PART_MAX` */
 export const NAME_PART_MAX = 60
@@ -51,7 +51,7 @@ export function personNamePart(label: 'نام' | 'نام خانوادگی') {
     .check(
       z.trim(),
       z.minLength(1, `${label} را وارد کنید.`),
-      z.minLength(2, `${label} دست‌کم ۲ حرف است.`),
+      z.minLength(2, `${label} حداقل ۲ حرف است.`),
       z.maxLength(NAME_PART_MAX, `${label} بیش از ${NAME_PART_MAX} حرف است.`),
       z.regex(PERSIAN_NAME_PATTERN, `${label} فقط با حروف فارسی نوشته شود.`),
     )

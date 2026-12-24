@@ -186,7 +186,7 @@ class JoinRequestTest extends TestCase
         foreach (['+989120001111', '00989120001111', '۰۹۱۲۰۰۰۱۱۱۱', '0912 000 1111'] as $spelling) {
             $response = $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => $spelling])
                 ->assertStatus(409)->assertJsonPath('code', 'join_request.cooldown');
-            $this->assertStringContainsString('امکانِ ارسالِ دوباره از', (string) $response->json('message'), $spelling);
+            $this->assertStringContainsString('امکان ارسال دوباره از', (string) $response->json('message'), $spelling);
         }
 
         // شماره‌ی دیگر آزاد است؛ محدودیت کلِ حساب را نمی‌بندد
@@ -207,8 +207,8 @@ class JoinRequestTest extends TestCase
         $this->relogin();
         $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
 
-        $this->assertSame(ComplexInvitation::REVOKED, $first->fresh()->status, 'درخواستِ بازِ قدیمی جایگزین نشد.');
-        $this->assertSame(1, ComplexInvitation::requests()->pending()->count(), 'دو درخواستِ باز برای یک مجتمع.');
+        $this->assertSame(ComplexInvitation::REVOKED, $first->fresh()->status, 'درخواست باز قدیمی جایگزین نشد.');
+        $this->assertSame(1, ComplexInvitation::requests()->pending()->count(), 'دو درخواست باز برای یک مجتمع.');
         $this->assertSame(2, ComplexInvitation::requests()->count());
         Notification::assertSentToTimes($this->manager, JoinRequestNotification::class, 2);
     }
@@ -279,7 +279,7 @@ class JoinRequestTest extends TestCase
 
         // در فهرستِ اعلان‌های داشبورد، با پیوند به صندوقِ درخواست‌ها
         $this->actingAs($this->manager)->getJson('/api/v1/notifications')->assertOk()
-            ->assertJsonFragment(['title' => 'درخواستِ تازه‌ی عضویت', 'link' => '/invitations/received']);
+            ->assertJsonFragment(['title' => 'درخواست جدید عضویت', 'link' => '/invitations/received']);
     }
 
     /* ── تاییدِ مدیر ────────────────────────────────────────────────────── */
@@ -412,7 +412,7 @@ class JoinRequestTest extends TestCase
             ->assertOk();
 
         $active = ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $this->applicant->id)->pluck('complex_id')->sort()->values()->all();
-        $this->assertSame(collect([$elsewhere->id, $this->complex->id])->sort()->values()->all(), $active, 'عضویتِ دیگرِ متقاضی از دست رفت.');
+        $this->assertSame(collect([$elsewhere->id, $this->complex->id])->sort()->values()->all(), $active, 'عضویت دیگر متقاضی از دست رفت.');
     }
 
     /** ولی عضوِ **همین** مجتمع دوباره عضو نمی‌شود. */

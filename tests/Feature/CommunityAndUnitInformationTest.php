@@ -224,7 +224,7 @@ class CommunityAndUnitInformationTest extends TestCase
     private function complexPayload(): array
     {
         return [
-            'name' => 'مجتمع اطلاعات', 'address' => 'خیابانِ اول، پلاکِ ۲', 'province' => 'تهران', 'city' => 'تهران',
+            'name' => 'مجتمع اطلاعات', 'address' => 'خیابان اول، پلاک ۲', 'province' => 'تهران', 'city' => 'تهران',
             'building_type' => 'apartment', 'floors_count' => '۶',
             'postal_code' => '1234567890', 'facilities' => ['elevator', 'parking'],
             'response_hours' => 'شنبه تا چهارشنبه ۹ تا ۱۷', 'emergency_info' => 'آتش‌نشانی ۱۲۵',

@@ -56,7 +56,7 @@ async function signIn(page: Page, phone: string) {
           )
     return res.status
   }, phone)
-  expect(status, `ورودِ ${phone}`).toBe(200)
+  expect(status, `ورود ${phone}`).toBe(200)
 }
 
 async function me(page: Page) {
@@ -81,10 +81,10 @@ async function openUserMenu(page: Page) {
 
 test.describe.configure({ mode: 'serial' })
 
-test('ورود ← انتخاب ← «ایجادِ حسابِ جدید» ← بازگشتِ بی خروج', async ({ page }, testInfo) => {
+test('ورود ← انتخاب ← «ایجاد حساب جدید» ← بازگشت بدون خروج', async ({ page }, testInfo) => {
   test.setTimeout(90_000)
   const phone = CHOOSERS[testInfo.project.name]
-  test.skip(phone === undefined, 'حسابِ انتخاب فقط برای سه موتورِ دسکتاپ ساخته شده است.')
+  test.skip(phone === undefined, 'حساب انتخاب فقط برای سه موتور دسکتاپ ساخته شده است.')
   const errors = pageErrors(page)
 
   // ── ورود: صفحه‌ی انتخاب، هر نشانی‌ای؛ هیچ مجتمعی خودکار برگزیده نشده ──
@@ -103,9 +103,9 @@ test('ورود ← انتخاب ← «ایجادِ حسابِ جدید» ← ب�
   ])
   await expect(page.getByTestId('active-community')).toHaveText(AFTAB)
   expect(await me(page)).toMatchObject({ role: 'tenant', dashboard: 'unit' })
-  const banner = await page.getByRole('note', { name: 'مجتمعِ فعال' }).boundingBox()
+  const banner = await page.getByRole('note', { name: 'مجتمع فعال' }).boundingBox()
   const header = await page.getByRole('banner').boundingBox()
-  expect(banner!.y + banner!.height, 'نامِ مجتمع بالای نوارِ اصلی است').toBeLessThanOrEqual(
+  expect(banner!.y + banner!.height, 'نام مجتمع بالای نوار اصلی است').toBeLessThanOrEqual(
     header!.y + 1,
   )
 
@@ -120,7 +120,7 @@ test('ورود ← انتخاب ← «ایجادِ حسابِ جدید» ← ب�
     page.waitForURL(/\/dashboard$/, { waitUntil: 'load' }),
     page.getByRole('button', { name: 'ایجاد حساب جدید' }).click(),
   ])
-  await expect(page.getByText('مجتمعِ تازه با همین حساب')).toBeVisible()
+  await expect(page.getByText('مجتمع جدید با همین حساب')).toBeVisible()
   expect(await me(page)).toMatchObject({
     dashboard: 'initial',
     complex: null,

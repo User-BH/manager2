@@ -19,13 +19,13 @@ import { isRecent } from '@/shared/stores/searchStore'
  * افتاده بودند.
  */
 
-describe('ورودیِ خارجی', () => {
+describe('ورودی خارجی', () => {
   beforeEach(() => {
     window.localStorage.clear()
   })
 
   describe('تاریخچهٔ ماشین‌حساب', () => {
-    it('ردیفِ سالم را می‌پذیرد', () => {
+    it('ردیف سالم را می‌پذیرد', () => {
       expect(
         isHistory([{ id: 'a', expression: '۱+۱', result: '۲', angleMode: 'deg', at: 1 }]),
       ).toBe(true)
@@ -52,7 +52,7 @@ describe('ورودیِ خارجی', () => {
     })
 
     /** ⚠️ آرایه‌ای که ردیفش شکلِ درستی ندارد هم رد می‌شود. */
-    it('ردیفِ ناقص را رد می‌کند', () => {
+    it('ردیف ناقص را رد می‌کند', () => {
       expect(isHistory([{ id: 'a' }])).toBe(false)
       expect(isHistory([{ id: 1, expression: 'x', result: 'y', at: 2 }])).toBe(false)
       expect(isHistory([null])).toBe(false)
@@ -61,7 +61,7 @@ describe('ورودیِ خارجی', () => {
   })
 
   describe('حافظهٔ ماشین‌حساب', () => {
-    it('عددِ متناهی را می‌پذیرد', () => {
+    it('عدد متناهی را می‌پذیرد', () => {
       expect(isMemory(0)).toBe(true)
       expect(isMemory(-12.5)).toBe(true)
     })
@@ -72,7 +72,7 @@ describe('ورودیِ خارجی', () => {
      * ⚠️ هر دو `typeof === 'number'` هستند، پس بررسیِ ساده‌ی نوع از کنارشان
      * رد می‌شد — و بعد در محاسبه پخش می‌شدند و همه‌چیز `NaN` می‌شد.
      */
-    it('عددِ نامتناهی و NaN را رد می‌کند', () => {
+    it('عدد نامتناهی و NaN را رد می‌کند', () => {
       expect(isMemory(Number.NaN)).toBe(false)
       expect(isMemory(Number.POSITIVE_INFINITY)).toBe(false)
       expect(isMemory('12')).toBe(false)
@@ -81,13 +81,13 @@ describe('ورودیِ خارجی', () => {
   })
 
   describe('تاریخچهٔ جست‌وجو', () => {
-    it('ردیفِ سالم را می‌پذیرد', () => {
+    it('ردیف سالم را می‌پذیرد', () => {
       expect(isRecent([{ query: 'مالک', total: 3, at: 1 }])).toBe(true)
       expect(isRecent([])).toBe(true)
     })
 
     /** 🔴 دادهٔ خراب یعنی «تاریخچه‌ای نداریم»، نه «هرچه بود را رندر کن». */
-    it('شکلِ نامعتبر را رد می‌کند', () => {
+    it('شکل نامعتبر را رد می‌کند', () => {
       expect(isRecent({ not: 'an array' })).toBe(false)
       expect(isRecent([{ query: 123, total: 1, at: 1 }])).toBe(false)
       expect(isRecent([{ query: 'x' }])).toBe(false)
@@ -107,8 +107,8 @@ describe('ورودیِ خارجی', () => {
  *
  * 🔴 همان الگوی همیشگی: محافظِ درست، در جای نادرست صدا زده نشده.
  */
-describe('هوکِ ذخیره‌سازی نگهبان را صدا می‌زند', () => {
-  it('مقدارِ نامعتبر به مقدارِ اولیه برمی‌گردد', async () => {
+describe('هوک ذخیره‌سازی نگهبان را صدا می‌زند', () => {
+  it('مقدار نامعتبر به مقدار اولیه برمی‌گردد', async () => {
     const { renderHook } = await import('@testing-library/react')
     const { useLocalStorage } = await import('@/shared/hooks/useLocalStorage')
 
@@ -121,7 +121,7 @@ describe('هوکِ ذخیره‌سازی نگهبان را صدا می‌زند'
     expect(result.current[0], 'دادهٔ نامعتبر وارد رندر شد.').toEqual([7])
   })
 
-  it('مقدارِ معتبر خوانده می‌شود', async () => {
+  it('مقدار معتبر خوانده می‌شود', async () => {
     const { renderHook } = await import('@testing-library/react')
     const { useLocalStorage } = await import('@/shared/hooks/useLocalStorage')
 

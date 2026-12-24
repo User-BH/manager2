@@ -14,7 +14,7 @@ class PruneUnitExports extends Command
 {
     protected $signature = 'unit-exports:prune';
 
-    protected $description = 'پاک‌کردنِ فایلِ خروجی‌های منقضی‌شده‌ی اطلاعاتِ واحد';
+    protected $description = 'پاک‌کردن فایل خروجی‌های منقضی‌شده‌ی اطلاعات واحد';
 
     public function handle(): int
     {

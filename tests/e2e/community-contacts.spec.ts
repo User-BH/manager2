@@ -43,7 +43,7 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
   return page
 }
 
-test('دفترچه، مدیران، دعوتِ چندشماره و طرحِ چاپی', async ({ browser }, testInfo) => {
+test('دفترچه، مدیران، دعوت چندشماره و طرح چاپی', async ({ browser }, testInfo) => {
   test.setTimeout(150_000)
   const name = `نگهبان ${testInfo.project.name}`
   const manager = await signedIn(browser, MANAGER)

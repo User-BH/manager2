@@ -128,7 +128,7 @@ class PolishTest extends TestCase
         $groups = $this->actingAs($this->admin)->getJson('/api/search?q=%25%25')
             ->assertOk()->json('groups');
 
-        $this->assertSame([], $groups, 'نویسه‌ی wildcard نباید همه‌ی رکوردها را برگرداند.');
+        $this->assertSame([], $groups, 'کاراکتر wildcard نباید همه‌ی رکوردها را برگرداند.');
     }
 
     public function test_an_underscore_does_not_match_any_single_character(): void
@@ -207,9 +207,9 @@ class PolishTest extends TestCase
         $renewal = $this->renewOnline();
 
         $this->assertSame('active', $renewal->status);
-        $this->assertEquals($current->ends_at->getTimestamp(), $renewal->starts_at->getTimestamp(), 'دوره‌ی تازه روی دوره‌ی جاری نوشته شد.');
+        $this->assertEquals($current->ends_at->getTimestamp(), $renewal->starts_at->getTimestamp(), 'دوره‌ی جدید روی دوره‌ی جاری نوشته شد.');
         $this->assertSame('active', $current->fresh()->status);
-        $this->assertSame($current->id, app(PlanGate::class)->activeSubscription($this->complex)?->id, 'تا پایانِ دوره‌ی جاری همان می‌شمارد.');
+        $this->assertSame($current->id, app(PlanGate::class)->activeSubscription($this->complex)?->id, 'تا پایان دوره‌ی جاری همان می‌شمارد.');
     }
 
     public function test_a_complex_without_a_subscription_can_renew_online(): void
@@ -232,7 +232,7 @@ class PolishTest extends TestCase
         $renewal = $this->renewOnline();
 
         $this->assertSame('active', $renewal->status);
-        $this->assertEqualsWithDelta(now()->getTimestamp(), $renewal->starts_at->getTimestamp(), 5, 'دوره‌ی تمام‌شده نباید شروعِ تازه را عقب بیندازد.');
+        $this->assertEqualsWithDelta(now()->getTimestamp(), $renewal->starts_at->getTimestamp(), 5, 'دوره‌ی تمام‌شده نباید شروع جدید را عقب بیندازد.');
     }
 
     private function renewOnline(): Subscription

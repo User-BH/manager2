@@ -158,7 +158,7 @@ export function MessengerPage() {
                 <span
                   className="rounded-full px-1.5 text-tiny font-bold tabular-nums text-white"
                   style={{ backgroundColor: 'var(--color-danger)' }}
-                  aria-label={`${reports.openCount} گزارشِ باز`}
+                  aria-label={`${reports.openCount} گزارش باز`}
                 >
                   {reports.openCount}
                 </span>
@@ -172,7 +172,7 @@ export function MessengerPage() {
               className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-small font-semibold text-white"
               style={{ backgroundColor: 'var(--color-brand-500)' }}
             >
-              <Plus size={16} /> گفت‌وگوی تازه
+              <Plus size={16} /> گفت‌وگوی جدید
             </button>
           )}
         </div>
@@ -205,7 +205,7 @@ export function MessengerPage() {
                 setTerm(event.target.value)
                 setPages(1)
               }}
-              placeholder="مالک واحد ۱۰، نامِ ساکن، واحد ۲۵…"
+              placeholder="مالک واحد ۱۰، نام ساکن، واحد ۲۵…"
               aria-label="جست‌وجوی گفت‌وگوها"
               className="field mb-2 w-full rounded-xl px-3 py-2 text-small"
             />
@@ -252,7 +252,7 @@ export function MessengerPage() {
                             <span
                               className="rounded-full px-1.5 text-tiny font-bold tabular-nums text-white"
                               style={{ backgroundColor: 'var(--color-brand-500)' }}
-                              aria-label={`${conversation.unreadCount} پیامِ نخوانده`}
+                              aria-label={`${conversation.unreadCount} پیام نخوانده`}
                             >
                               {conversation.unreadCount}
                             </span>
@@ -263,7 +263,7 @@ export function MessengerPage() {
                           style={{ color: 'var(--text-tertiary)' }}
                         >
                           {conversation.lastMessage
-                            ? `${conversation.lastMessage.isMine ? 'شما' : conversation.lastMessage.authorName}: ${conversation.lastMessage.preview ?? 'پیامِ پنهان‌شده'}`
+                            ? `${conversation.lastMessage.isMine ? 'شما' : conversation.lastMessage.authorName}: ${conversation.lastMessage.preview ?? 'پیام پنهان‌شده'}`
                             : 'هنوز پیامی نیست'}
                         </span>
                       </span>

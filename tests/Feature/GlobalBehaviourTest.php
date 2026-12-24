@@ -85,7 +85,7 @@ class GlobalBehaviourTest extends TestCase
     {
         return [
             'ورود' => ['/auth'],
-            'کدِ تأیید' => ['/auth/verify'],
+            'کد تأیید' => ['/auth/verify'],
             // «فراموشیِ رمز» دیگر نیست (۲۰۲۶-۱۰-۳۰)؛ درِ مدیران جایش
             'مدیران' => ['/auth/admin'],
         ];

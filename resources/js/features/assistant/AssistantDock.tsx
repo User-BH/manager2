@@ -19,7 +19,7 @@ import type {
 const STATUS_LABEL: Partial<Record<AssistantStatus, string>> = {
   not_found: 'داده‌ای پیدا نشد',
   forbidden: 'اجازه‌ی دیدن ندارید',
-  clarify: 'سؤالِ تکمیلی',
+  clarify: 'سؤال تکمیلی',
   unsupported: 'خارج از داده‌های دستیار',
   error: 'خطا',
 }
@@ -51,10 +51,10 @@ export function AssistantDock() {
         ref={launcher}
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
-        aria-label={open ? 'بستنِ دستیار' : 'دستیارِ هوشمندِ ساکنا'}
+        aria-label={open ? 'بستن دستیار' : 'دستیار هوشمند ساکنا'}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        title="دستیارِ هوشمندِ ساکنا — پرسش درباره‌ی داده‌های همین داشبورد"
+        title="دستیار هوشمند ساکنا — پرسش درباره‌ی داده‌های همین داشبورد"
         className="support-chat-frame fixed bottom-4 left-4 z-40 flex h-14 w-14 items-center justify-center rounded-full p-[1.5px] shadow-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-2 active:scale-95"
         style={{ ['--tw-ring-color' as string]: 'var(--color-brand-300)' }}
       >
@@ -164,7 +164,7 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
       setConfirmClear(false)
       await queryClient.invalidateQueries({ queryKey: queryKeys.assistant.history() })
     } catch (error) {
-      alertError(error, 'پاک‌کردنِ گفت‌وگو ممکن نشد.')
+      alertError(error, 'پاک‌کردن گفت‌وگو ممکن نشد.')
     }
   }
 
@@ -178,7 +178,7 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
       id={id}
       {...themeAttributes(theme)}
       role="dialog"
-      aria-label="دستیارِ هوشمندِ ساکنا"
+      aria-label="دستیار هوشمند ساکنا"
       dir="rtl"
       className="dashboard-surface fixed inset-x-2 bottom-20 z-40 flex max-h-[min(78vh,36rem)] flex-col overflow-hidden rounded-3xl border shadow-2xl sm:inset-x-auto sm:left-4 sm:w-[25rem]"
       style={{ backgroundColor: 'var(--surface-base)', borderColor: 'var(--border-subtle)' }}
@@ -193,16 +193,16 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
           <Sparkles size={18} className="text-white" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-white">دستیارِ ساکنا</p>
+          <p className="text-sm font-bold text-white">دستیار ساکنا</p>
           <p className="truncate text-small text-white/85">
-            داده‌های «{history.data?.context ?? '…'}» — داخلی، بی سرویسِ بیرونی
+            داده‌های «{history.data?.context ?? '…'}» — داخلی، بدون سرویس بیرونی
           </p>
         </div>
         <button
           type="button"
           onClick={() => void clear()}
-          aria-label={confirmClear ? 'تأییدِ پاک‌کردنِ گفت‌وگو' : 'پاک‌کردنِ گفت‌وگو'}
-          title={confirmClear ? 'برای پاک‌کردن دوباره بزنید' : 'پاک‌کردنِ گفت‌وگو'}
+          aria-label={confirmClear ? 'تأیید پاک‌کردن گفت‌وگو' : 'پاک‌کردن گفت‌وگو'}
+          title={confirmClear ? 'برای پاک‌کردن دوباره بزنید' : 'پاک‌کردن گفت‌وگو'}
           className="flex h-8 items-center gap-1 rounded-lg px-2 text-small text-white/90 transition-colors hover:bg-white/15"
         >
           <Trash2 size={16} />
@@ -211,7 +211,7 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
         <button
           type="button"
           onClick={onClose}
-          aria-label="بستنِ دستیار"
+          aria-label="بستن دستیار"
           className="flex h-8 w-8 items-center justify-center rounded-lg text-white/90 transition-colors hover:bg-white/15"
         >
           <X size={17} />
@@ -226,19 +226,19 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
       >
         {history.isLoading && (
           <p className="text-center text-small" style={{ color: 'var(--text-tertiary)' }}>
-            در حالِ بارگذاریِ گفت‌وگو…
+            در حال بارگذاری گفت‌وگو…
           </p>
         )}
         {history.isError && (
           <p role="alert" className="text-small" style={{ color: 'var(--color-danger)' }}>
-            گفت‌وگوی قبلی بار نشد؛ پرسشِ تازه را می‌توانید بفرستید.
+            گفت‌وگوی قبلی بار نشد؛ پرسش جدید را می‌توانید بفرستید.
           </p>
         )}
 
         {conversation.length === 0 && history.data && (
           <div className="flex flex-col gap-1.5">
             <p className="text-small" style={{ color: 'var(--text-secondary)' }}>
-              درباره‌ی داده‌های همین داشبورد بپرسید؛ پاسخ از داده‌ی واقعیِ مجاز ساخته می‌شود. نمونه:
+              درباره‌ی داده‌های همین داشبورد بپرسید؛ پاسخ از داده‌ی واقعی مجاز ساخته می‌شود. نمونه:
             </p>
             {history.data.suggestions.map((s) => (
               <SuggestionButton key={s} text={s} onPick={suggest} />
@@ -255,7 +255,7 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
             className="flex items-center gap-2 text-small"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            <Loader2 size={14} className="animate-spin" /> در حالِ بررسیِ داده‌ها…
+            <Loader2 size={14} className="animate-spin" /> در حال بررسی داده‌ها…
           </p>
         )}
       </div>
@@ -273,7 +273,7 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
               inputRef(element)
               input.current = element
             }}
-            placeholder="مثلاً: هزینه‌های ماهِ گذشته چقدر بود؟"
+            placeholder="مثلاً: هزینه‌های ماه گذشته چقدر بود؟"
             maxLength={300}
             aria-label="پرسش از دستیار"
             aria-invalid={errors.question ? true : undefined}
@@ -282,7 +282,7 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
           <button
             type="submit"
             disabled={isSubmitting}
-            aria-label="فرستادنِ پرسش"
+            aria-label="فرستادن پرسش"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white transition-opacity disabled:opacity-50"
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
@@ -406,7 +406,7 @@ function AnswerBody({
       )}
       {answer.more && (
         <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-          موارد بیشتری هم هست؛ فهرستِ کامل در صفحه‌ی همین بخش است.
+          موارد بیشتری هم هست؛ فهرست کامل در صفحه‌ی همین بخش است.
         </p>
       )}
 

@@ -38,7 +38,7 @@ describe('rememberMe', () => {
     expect(loadRememberedPhone()).toBeNull()
   })
 
-  it('درست پیش از ۱۰ روز هنوز معتبر است', () => {
+  it('درست قبل از ۱۰ روز هنوز معتبر است', () => {
     saveRememberedPhone('09123456789')
 
     vi.useFakeTimers()
@@ -47,7 +47,7 @@ describe('rememberMe', () => {
     expect(loadRememberedPhone()).toBe('09123456789')
   })
 
-  it('پس از ۱۰ روز منقضی می‌شود و خودش را پاک می‌کند', () => {
+  it('بعد از ۱۰ روز منقضی می‌شود و خودش را پاک می‌کند', () => {
     saveRememberedPhone('09123456789')
 
     vi.useFakeTimers()
@@ -63,7 +63,7 @@ describe('rememberMe', () => {
     expect(loadRememberedPhone()).toBeNull()
   })
 
-  it('رکوردِ بدونِ شماره را نامعتبر می‌داند', () => {
+  it('رکورد بدون شماره را نامعتبر می‌داند', () => {
     localStorage.setItem('sakena.remember', JSON.stringify({ expiresAt: Date.now() + DAY }))
     expect(loadRememberedPhone()).toBeNull()
   })

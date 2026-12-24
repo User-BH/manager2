@@ -43,7 +43,7 @@ export function TicketsPage() {
             پشتیبانی
           </h1>
           <p className="mt-1 text-body" style={{ color: 'var(--text-tertiary)' }}>
-            پرسش یا مشکلتان را برای تیمِ ساکنا بفرستید؛ پاسخ همین‌جا و در اعلان‌ها می‌آید.
+            پرسش یا مشکلتان را برای تیم ساکنا بفرستید؛ پاسخ را همین‌جا و در اعلان‌ها می‌بینید.
           </p>
         </div>
         <button
@@ -53,7 +53,7 @@ export function TicketsPage() {
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
           <Plus size={14} />
-          تیکتِ تازه
+          تیکت جدید
         </button>
       </header>
 
@@ -85,7 +85,7 @@ export function TicketsPage() {
                             className="rounded-full px-2 py-0.5 text-tiny font-bold text-white"
                             style={{ backgroundColor: 'var(--color-brand-500)' }}
                           >
-                            پاسخِ تازه
+                            پاسخ جدید
                           </span>
                         )}
                       </p>

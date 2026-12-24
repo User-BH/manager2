@@ -76,8 +76,8 @@ beforeEach(() => {
  * ماژولِ منوی کاربر (motion، آیکون‌ها، store) درونِ خودِ تست سرد بار می‌شود. زیرِ بارِ هوکِ pre-commit (eslint،
  * prettier و pint هم‌زمان) همین تست با ۵ ثانیه در ۵٫۳ ثانیه افتاد؛ تنها و بی بار ۲۵ میلی‌ثانیه است. ادعاها همان‌اند.
  */
-describe('«مجتمع‌های دیگر» با عضویتِ معلق', { timeout: 20_000 }, () => {
-  it('مجتمعِ معلق در فهرستِ تعویض نیست؛ مجتمعِ فعالِ دیگر هست و کلیک بر آن تعویض است', async () => {
+describe('«مجتمع‌های دیگر» با عضویت معلق', { timeout: 20_000 }, () => {
+  it('مجتمع معلق در فهرست تعویض نیست؛ مجتمع فعال دیگر هست و کلیک بر آن تعویض است', async () => {
     const { useAuthStore } = await import('@/shared/stores/authStore')
     const { createQueryClient } = await import('@/shared/lib/queryClient')
     const { UserMenu } = await import('@/shared/layout/UserMenu')
@@ -104,7 +104,7 @@ describe('«مجتمع‌های دیگر» با عضویتِ معلق', { timeou
   })
 })
 
-describe('داشبوردِ اولیه برای حسابِ تنها‌معلق', () => {
+describe('داشبورد اولیه برای حساب تنها‌معلق', () => {
   it('می‌گوید کجا معلق است، نه «هنوز عضو هیچ مجتمعی نیستید»', async () => {
     const { useAuthStore } = await import('@/shared/stores/authStore')
     const { createQueryClient } = await import('@/shared/lib/queryClient')
@@ -121,13 +121,13 @@ describe('داشبوردِ اولیه برای حسابِ تنها‌معلق', 
     )
 
     expect(await screen.findByText('عضویت شما معلق است')).toBeInTheDocument()
-    expect(screen.getByText(/«مجتمع 4» از سوی مدیرِ همان مجتمع معلق شده است/)).toBeInTheDocument()
+    expect(screen.getByText(/«مجتمع 4» از سوی مدیر همان مجتمع معلق شده است/)).toBeInTheDocument()
     expect(screen.queryByText('ثبت‌نام شما کامل است؛ هنوز عضو هیچ مجتمعی نیستید')).toBeNull()
   })
 })
 
 describe('بازگشت از خرید', () => {
-  it('به عضویتِ معلق تعویض نمی‌کند', async () => {
+  it('به عضویت معلق تعویض نمی‌کند', async () => {
     const { useAuthStore } = await import('@/shared/stores/authStore')
     const { useCheckoutReturn } = await import('@/shared/hooks/useCheckoutReturn')
     useAuthStore.setState({

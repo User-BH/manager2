@@ -134,7 +134,7 @@ final class PurchaseLedger
             ->map(fn (Subscription $s): array => [
                 'id' => 'subscription-'.$s->id,
                 'refundable' => false,
-                'problem' => 'پولِ افزایشِ واحد گرفته شد ولی دوره‌اش پیش از تأیید خاتمه یافته بود',
+                'problem' => 'پول افزایش واحد گرفته شد ولی دوره‌اش قبل از تأیید تمام شده بود',
                 'title' => ($s->complex->name ?? '—').' · '.$s->planLabel(),
                 'buyerName' => $s->user?->name,
                 'buyerPhone' => $s->user?->phone,

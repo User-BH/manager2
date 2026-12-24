@@ -111,7 +111,7 @@ class PaginationContractTest extends TestCase
                 );
 
                 // «infinite scroll» ِ سندهای مرحلهٔ ۱۶: `useInfiniteList` خودش صفحه‌ی بعد را با رسیدن به انتهای جدول می‌گیرد
-                $this->assertMatchesRegularExpression('/<Pager|useInfiniteList<[\s\S]*<ListEnd/', $source, "«{$reader}» فهرستِ صفحه‌بندی‌شده‌ی /{$path} را می‌خواند ولی صفحه‌بند ندارد؛ ردیف‌های صفحه‌ی دوم دیده نمی‌شوند.");
+                $this->assertMatchesRegularExpression('/<Pager|useInfiniteList<[\s\S]*<ListEnd/', $source, "«{$reader}» فهرست صفحه‌بندی‌شده‌ی /{$path} را می‌خواند ولی صفحه‌بند ندارد؛ ردیف‌های صفحه‌ی دوم دیده نمی‌شوند.");
 
                 // دو شکلِ رایج: `?page=${page}` یا `new URLSearchParams({ page: String(page) })`
                 $this->assertMatchesRegularExpression(

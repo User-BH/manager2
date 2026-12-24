@@ -46,7 +46,7 @@ final class BulkInvitations
     public function smsBlocker(Complex $complex, User $manager): ?string
     {
         if (! $manager->isSuperAdmin() && ! $this->authority->isPrimary($manager, $complex->id)) {
-            return 'ارسالِ پیامک فقط با مدیرِ اصلیِ مجتمع است.';
+            return 'ارسال پیامک فقط با مدیر اصلی مجتمع است.';
         }
 
         return $this->campaign->quotaReason($complex);
@@ -94,7 +94,7 @@ final class BulkInvitations
                 $results[] = [...$result, 'message' => $e->validator->errors()->first()];
             } catch (Throwable $e) {
                 report($e);
-                $results[] = [...$result, 'message' => 'ساختِ این دعوت ممکن نشد.'];
+                $results[] = [...$result, 'message' => 'ساخت این دعوت ممکن نشد.'];
             }
         }
 
@@ -113,7 +113,7 @@ final class BulkInvitations
         return $this->eachRequest($complex, array_column($items, null, 'id'), function (ComplexInvitation $request, array $item): void {
             $unit = isset($item['unit_id']) ? Unit::query()->find((int) $item['unit_id']) : null;
             if ($unit === null && isset($item['unit_id'])) {
-                throw DomainException::invalid('واحدِ انتخاب‌شده در این مجتمع نیست.', 'membership.unit_required');
+                throw DomainException::invalid('واحد انتخاب‌شده در این مجتمع نیست.', 'membership.unit_required');
             }
             $this->membership->approveRequest($request, UserRole::from($item['role'] ?? UserRole::Owner->value), $unit);
             Audit::log('join_request.approved', 'تایید درخواست پیوستن', $request, ['unit_id' => $unit?->id, 'bulk' => true]);
@@ -165,7 +165,7 @@ final class BulkInvitations
                 $results[] = [...$row, 'message' => $e->validator->errors()->first()];
             } catch (Throwable $e) {
                 report($e);
-                $results[] = [...$row, 'message' => 'انجامِ این مورد ممکن نشد.'];
+                $results[] = [...$row, 'message' => 'انجام این مورد ممکن نشد.'];
             }
         }
 
@@ -188,7 +188,7 @@ final class BulkInvitations
             try {
                 $campaign = $this->campaign->consume($complex, $manager, count($targets), SmsTemplate::Invitation->title());
             } catch (UniqueConstraintViolationException) {
-                $blocked = 'همین حالا پیامکِ دیگری از سهمیه فرستاده شد؛ وضعیت را دوباره ببینید.';
+                $blocked = 'همین حالا پیامک دیگری از سهمیه فرستاده شد؛ وضعیت را دوباره ببینید.';
             }
         }
 

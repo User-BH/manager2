@@ -18,7 +18,7 @@ const PDF = {
   buffer: Buffer.from('%PDF-1.4\n%sakena\n1 0 obj\n<<>>\nendobj\n%%EOF\n'),
 }
 
-test('قراردادِ یک نفر، پوشه‌های خصوصیِ واحد، و فضای تبلیغاتی', async ({ browser }, testInfo) => {
+test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و فضای تبلیغاتی', async ({ browser }, testInfo) => {
   test.setTimeout(180_000)
   const engine = `${testInfo.project.name} ${testInfo.retry + testInfo.repeatEachIndex * 10}`
   const rent = 60_000_000 + (Date.now() % 9_000) * 1_000
@@ -32,7 +32,7 @@ test('قراردادِ یک نفر، پوشه‌های خصوصیِ واحد، �
   await manager.getByRole('link', { name: 'اسناد مستأجر' }).click()
   await manager.getByLabel('اجاره‌بهای ماهانه (ریال)').fill(String(rent))
   await manager.getByRole('button', { name: 'ذخیره‌ی مبالغ' }).click()
-  await expect(manager.getByText(/جدولِ اجاره‌بهای واحد ۷۱ هم به‌روز شد/)).toBeVisible()
+  await expect(manager.getByText(/جدول اجاره‌بهای واحد ۷۱ هم به‌روز شد/)).toBeVisible()
 
   // ── پوشه در پوشه، با فایل و توضیح ──
   const folder = `اجاره‌نامه ${engine}`

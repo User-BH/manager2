@@ -131,7 +131,7 @@ function SettingsForm({ data }: { data: Preferences }) {
         </ol>
       </Card>
 
-      <Card title="تم و رنگ" subtitle="حالتِ روشن و تاریک همان دکمه‌ی نوارِ بالا است">
+      <Card title="تم و رنگ" subtitle="حالت روشن و تاریک همان دکمه‌ی نوار بالا است">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {data.surfaces.map((surface) => (
             <ThemePicker

@@ -193,7 +193,7 @@ export function AdFormModal({
   return (
     <Modal
       open={open}
-      title={editing ? 'ویرایش بنر تبلیغاتی' : 'بنر تبلیغاتی تازه'}
+      title={editing ? 'ویرایش بنر تبلیغاتی' : 'بنر تبلیغاتی جدید'}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">

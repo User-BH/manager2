@@ -76,8 +76,8 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-describe('کدِ QR در نشانی', () => {
-  it('از # برداشته، از نشانی پاک و تا پس از ورود نگه داشته می‌شود', () => {
+describe('کد QR در آدرس', () => {
+  it('از # برداشته، از آدرس پاک و تا بعد از ورود نگه داشته می‌شود', () => {
     window.history.replaceState(null, '', `/join#${CODE}`)
 
     takeJoinCodeFromUrl()
@@ -88,7 +88,7 @@ describe('کدِ QR در نشانی', () => {
     expect(afterSignIn()).toBe('/join')
   })
 
-  it('کدِ بدشکل نگه داشته نمی‌شود و ورود به داشبورد می‌رود', () => {
+  it('کد بدشکل نگه داشته نمی‌شود و ورود به داشبورد می‌رود', () => {
     window.history.replaceState(null, '', '/join#not-a-code')
     takeJoinCodeFromUrl()
 
@@ -96,7 +96,7 @@ describe('کدِ QR در نشانی', () => {
     expect(afterSignIn()).toBe('/dashboard')
   })
 
-  it('نقطه‌ی ورود کد را پیش از پایش و تحلیل برمی‌دارد', () => {
+  it('نقطه‌ی ورود کد را قبل از پایش و تحلیل برمی‌دارد', () => {
     const entry = readFileSync(
       resolve(__dirname, '../../resources/js/app/entries/auth.tsx'),
       'utf8',
@@ -106,7 +106,7 @@ describe('کدِ QR در نشانی', () => {
     expect(take).toBeLessThan(entry.indexOf('initObservability()'))
   })
 
-  it('هر چهار مسیرِ پایانِ ورود از همان تصمیم می‌گذرند', () => {
+  it('هر چهار مسیر پایان ورود از همان تصمیم می‌گذرند', () => {
     for (const file of [
       'components/LoginForm.tsx',
       'VerifyOtpPage.tsx',
@@ -128,14 +128,14 @@ function joinRoutes(node: React.ReactNode) {
   return wrap(
     <Routes>
       <Route path="/join" element={node} />
-      <Route path="/auth" element={<p>فرمِ ثبت‌نام</p>} />
+      <Route path="/auth" element={<p>فرم ثبت‌نام</p>} />
     </Routes>,
     '/join',
   )
 }
 
 describe('صفحه‌ی پیوستن', () => {
-  it('مهمان مستقیم به ثبت‌نام می‌رود، بی هیچ درخواستی، و نامِ مجتمع یادش می‌ماند', async () => {
+  it('مهمان مستقیم به ثبت‌نام می‌رود، بدون هیچ درخواستی، و نام مجتمع یادش می‌ماند', async () => {
     sessionStorage.setItem('sakena.joinCode', CODE)
     routes.map = {
       'POST /join-link/preview': { complexName: 'مجتمع QR', mode: 'request' },
@@ -144,7 +144,7 @@ describe('صفحه‌ی پیوستن', () => {
 
     joinRoutes(<JoinPage />)
 
-    expect(await screen.findByText('فرمِ ثبت‌نام')).toBeTruthy()
+    expect(await screen.findByText('فرم ثبت‌نام')).toBeTruthy()
     expect(joiningComplex()).toBe('مجتمع QR')
     expect(afterSignIn()).toBe('/join')
     // کد در بدنه، نه در مسیر
@@ -153,7 +153,7 @@ describe('صفحه‌ی پیوستن', () => {
     expect(calls.list.some((c) => c.path === '/join-requests')).toBe(false)
   })
 
-  it('پس از ثبت‌نام یا ورود، درخواستِ QR بلافاصله و یک بار می‌رود', async () => {
+  it('بعد از ثبت‌نام یا ورود، درخواست QR بلافاصله و یک بار می‌رود', async () => {
     sessionStorage.setItem('sakena.joinCode', CODE)
     sessionStorage.setItem('sakena.joinName', 'مجتمع QR')
     routes.map = {
@@ -170,7 +170,7 @@ describe('صفحه‌ی پیوستن', () => {
     expect(joiningComplex()).toBe('')
   })
 
-  it('کسی که از قبل وارد است با باز کردنِ پیوند چیزی نمی‌فرستد؛ فقط با کلیکِ خودش', async () => {
+  it('کسی که از قبل وارد است با باز کردن لینک چیزی نمی‌فرستد؛ فقط با کلیک خودش', async () => {
     const user = userEvent.setup()
     sessionStorage.setItem('sakena.joinCode', CODE)
     routes.map = {
@@ -187,19 +187,19 @@ describe('صفحه‌ی پیوستن', () => {
     expect(await screen.findByText('درخواست فرستاده شد')).toBeTruthy()
   })
 
-  it('لینکِ مستقیم به `enter` می‌رود، نه درخواست، و خطای سرور دیده می‌شود', async () => {
+  it('لینک مستقیم به `enter` می‌رود، نه درخواست، و خطای سرور دیده می‌شود', async () => {
     const user = userEvent.setup()
     sessionStorage.setItem('sakena.joinCode', CODE)
     routes.map = {
       'POST /join-link/preview': { complexName: 'مجتمع لینک', mode: 'direct' },
       '/me': { user: { id: 7 } },
-      'POST /join-link/enter': new ApiError('شما از قبل عضوِ همین مجتمع هستید.', 422),
+      'POST /join-link/enter': new ApiError('شما از قبل عضو همین مجتمع هستید.', 422),
     }
 
     joinRoutes(<JoinPage />)
     await user.click(await screen.findByRole('button', { name: 'ورود به مجتمع' }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('از قبل عضوِ همین مجتمع')
+    expect((await screen.findByRole('alert')).textContent).toContain('از قبل عضو همین مجتمع')
     expect(calls.list.find((c) => c.path === '/join-link/enter')?.options).toMatchObject({
       method: 'POST',
       body: { code: CODE },
@@ -207,15 +207,15 @@ describe('صفحه‌ی پیوستن', () => {
     expect(calls.list.some((c) => c.path === '/join-requests')).toBe(false)
   })
 
-  it('کدِ تازه قصدِ کدِ قبلی را به ارث نمی‌برد', () => {
-    sessionStorage.setItem('sakena.joinName', 'مجتمعِ قبلی')
+  it('کد جدید قصد کد قبلی را به ارث نمی‌برد', () => {
+    sessionStorage.setItem('sakena.joinName', 'مجتمع قبلی')
     window.history.replaceState(null, '', `/join#${CODE}`)
     takeJoinCodeFromUrl()
 
     expect(joiningComplex()).toBe('')
   })
 
-  it('کدِ باطل یا عوض‌شده پیامِ روشن می‌دهد و فراموش می‌شود', async () => {
+  it('کد باطل یا عوض‌شده پیام روشن می‌دهد و فراموش می‌شود', async () => {
     sessionStorage.setItem('sakena.joinCode', CODE)
     routes.map = { 'POST /join-link/preview': new Error('404'), '/me': { user: null } }
 
@@ -226,10 +226,10 @@ describe('صفحه‌ی پیوستن', () => {
   })
 })
 
-describe('QR و لینک در رابطِ مدیر', () => {
+describe('QR و لینک در رابط مدیر', () => {
   const link = `https://sakena.ir/join#${CODE}`
 
-  it('لینکِ مستقیم هشدارِ «در مجتمع نچسبانید» دارد و QR ندارد', async () => {
+  it('لینک مستقیم هشدار «در مجتمع نچسبانید» دارد و QR ندارد', async () => {
     routes.map = { '/invite-link': { link, createdAt: null, complexName: 'برج' } }
 
     wrap(<InviteLinkPage />)
@@ -253,7 +253,7 @@ describe('QR و لینک در رابطِ مدیر', () => {
     )
   })
 
-  it('روشن: پوستر با نامِ مجتمع، سه خروجی، و «QR کد جدید» به rotate می‌رود', async () => {
+  it('روشن: پوستر با نام مجتمع، سه خروجی، و «QR کد جدید» به rotate می‌رود', async () => {
     const user = userEvent.setup()
     routes.map = { '/join-link': { link, createdAt: null, complexName: 'برج' } }
 
@@ -274,7 +274,7 @@ describe('QR و لینک در رابطِ مدیر', () => {
     )
   })
 
-  it('PDF سالم است: نشانیِ هر شیء در جدول همان جای واقعی‌اش است', async () => {
+  it('PDF سالم است: آدرس هر شیء در جدول همان جای واقعی‌اش است', async () => {
     // Blob ِ jsdom هنوز `arrayBuffer` ندارد
     const text = await new Promise<string>((resolve) => {
       const reader = new FileReader()
@@ -292,7 +292,7 @@ describe('QR و لینک در رابطِ مدیر', () => {
   })
 })
 
-describe('ثبت‌نام از پیوندِ دعوت (بندِ ۹۰)', () => {
+describe('ثبت‌نام از لینک دعوت (بند ۹۰)', () => {
   async function registerThroughForm(user: ReturnType<typeof userEvent.setup>) {
     render(
       <MemoryRouter>
@@ -310,7 +310,7 @@ describe('ثبت‌نام از پیوندِ دعوت (بندِ ۹۰)', () => {
     await screen.findByText(/کد شش‌رقمی به شماره/)
   }
 
-  it('بی پیوندِ دعوت فقط کد می‌رود — ثبت‌نامِ عادی', async () => {
+  it('بدون لینک دعوت فقط کد می‌رود — ثبت‌نام عادی', async () => {
     const user = userEvent.setup()
 
     await registerThroughForm(user)
@@ -322,10 +322,10 @@ describe('ثبت‌نام از پیوندِ دعوت (بندِ ۹۰)', () => {
     expect(calls.list.find((c) => c.path === '/register/verify')?.options?.body).toEqual({
       code: '123456',
     })
-    expect(toastTopSuccess.mock.calls[0][0]).not.toContain('عضوِ')
+    expect(toastTopSuccess.mock.calls[0][0]).not.toContain('عضو')
   })
 
-  it('توکنِ پیوند همراهِ کد می‌رود و پیامِ «عضو شدید» می‌آید', async () => {
+  it('توکن لینک همراه کد می‌رود و پیام «عضو شدید» می‌آید', async () => {
     const user = userEvent.setup()
     const { takeInviteTokenFromUrl } = await import('@/features/auth/inviteToken')
     window.history.replaceState(null, '', '/invite#invite-token-789')
@@ -340,6 +340,6 @@ describe('ثبت‌نام از پیوندِ دعوت (بندِ ۹۰)', () => {
     expect(calls.list.find((c) => c.path === '/register/verify')?.options).toMatchObject({
       body: { code: '123456', invitation_token: 'invite-token-789' },
     })
-    expect(toastTopSuccess.mock.calls[0][0]).toContain('عضوِ «مجتمع مستقیم» شدید')
+    expect(toastTopSuccess.mock.calls[0][0]).toContain('عضو «مجتمع مستقیم» شدید')
   })
 })

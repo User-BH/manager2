@@ -156,7 +156,7 @@ class ReactHygieneTest extends TestCase
             }
         }
 
-        $this->assertSame([], $offenders, 'فهرستِ حذف‌شدنی با کلیدِ اندیسی: '.implode(', ', $offenders));
+        $this->assertSame([], $offenders, 'فهرست حذف‌شدنی با کلید اندیسی: '.implode(', ', $offenders));
     }
 
     /**

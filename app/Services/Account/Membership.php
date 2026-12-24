@@ -62,11 +62,11 @@ class Membership
         $account = User::withoutGlobalScopes()->where('phone', $phone)->first();
 
         if ($account?->role === UserRole::SuperAdmin) {
-            throw $this->phoneError('این شماره متعلق به ادمینِ سامانه است.', 'invitation.platform_account');
+            throw $this->phoneError('این شماره متعلق به ادمین سامانه است.', 'invitation.platform_account');
         }
 
         if ($account && ComplexMembers::has($account, $complex->id, ComplexMembership::ROLES, withSuspended: true)) {
-            throw $this->phoneError('این شماره از قبل عضوِ همین مجتمع است.', 'invitation.already_member');
+            throw $this->phoneError('این شماره از قبل عضو همین مجتمع است.', 'invitation.already_member');
         }
 
         $this->guardInvitationSeat($complex, $role, $phone);
@@ -146,7 +146,7 @@ class Membership
 
             // از ۱۰/۴ عضوِ مجتمعِ دیگر هم می‌پذیرد؛ فقط عضویتِ دوم در **همین** مجتمع رد می‌شود
             if (ComplexMembers::has($account, $fresh->complex_id, ComplexMembership::ROLES, withSuspended: true)) {
-                throw DomainException::invalid('شما از قبل عضوِ همین مجتمع هستید.', 'account.already_member');
+                throw DomainException::invalid('شما از قبل عضو همین مجتمع هستید.', 'account.already_member');
             }
 
             $unit = $fresh->unit_id ? Unit::withoutGlobalScopes()->find($fresh->unit_id) : null;
@@ -171,10 +171,10 @@ class Membership
             $locked = $complex !== null ? Complex::lockForUpdate()->find($complex->id) : null;
 
             if ($locked === null || ! hash_equals((string) $locked->invite_code, $code) || ! $locked->is_active) {
-                throw DomainException::invalid('این لینکِ دعوت معتبر نیست؛ شاید مدیر آن را عوض کرده است.', 'join_link.invalid');
+                throw DomainException::invalid('این لینک دعوت معتبر نیست؛ شاید مدیر آن را عوض کرده است.', 'join_link.invalid');
             }
             if (ComplexMembers::has($user, $locked->id, ComplexMembership::ROLES, withSuspended: true)) {
-                throw DomainException::invalid('شما از قبل عضوِ همین مجتمع هستید.', 'account.already_member');
+                throw DomainException::invalid('شما از قبل عضو همین مجتمع هستید.', 'account.already_member');
             }
 
             $this->join($user, $locked, UserRole::Owner, null, ComplexMembership::SOURCE_INVITE_LINK);
@@ -269,7 +269,7 @@ class Membership
 
             // عضوِ معلق هم پایان‌پذیر است (۱۰/۶)
             if (! $account || $target === null || ! ComplexMembers::has($account, $target, ComplexMembership::ROLES, withSuspended: true)) {
-                throw DomainException::invalid('این کاربر عضوِ این مجتمع نیست.', 'membership.not_member');
+                throw DomainException::invalid('این کاربر عضو این مجتمع نیست.', 'membership.not_member');
             }
 
             // آخرین مدیرِ اصلی عضویتش را نمی‌بندد؛ مجتمع بی صاحبِ تنظیمات می‌ماند (۱۶/۷). بی `$by` کارِ خودِ سامانه است
@@ -316,7 +316,7 @@ class Membership
         Complex::withoutGlobalScopes()->lockForUpdate()->findOrFail($complex->id);
         $left = $this->capacity->seatsLeft($complex);
         if ($left !== null && $left <= 0) {
-            throw DomainException::conflict('ظرفیتِ اعضای این مجتمع تکمیل است (دو نفر برای هر واحد)؛ تا آزاد شدنِ جا عضوِ تازه‌ای اضافه نمی‌شود.', 'membership.capacity_full');
+            throw DomainException::conflict('ظرفیت اعضای این مجتمع تکمیل است (دو نفر برای هر واحد)؛ تا آزاد شدن جا عضو جدیدی اضافه نمی‌شود.', 'membership.capacity_full');
         }
     }
 
@@ -331,7 +331,7 @@ class Membership
         $waiting = ComplexInvitation::query()->where('complex_id', $complex->id)->invites()->live()
             ->whereIn('role', self::UNIT_ROLES)->where('phone', '!=', $phone)->count();
         if ($left - $waiting <= 0) {
-            throw DomainException::conflict('ظرفیتِ اعضا و دعوت‌های در انتظار تکمیل است (دو نفر برای هر واحد). کسی را حذف یا دعوتی را لغو کنید.', 'invitation.capacity_full');
+            throw DomainException::conflict('ظرفیت اعضا و دعوت‌های در انتظار تکمیل است (دو نفر برای هر واحد). کسی را حذف یا دعوتی را لغو کنید.', 'invitation.capacity_full');
         }
     }
 

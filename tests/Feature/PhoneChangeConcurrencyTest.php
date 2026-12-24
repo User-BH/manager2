@@ -38,7 +38,7 @@ class PhoneChangeConcurrencyTest extends TestCase
         }
 
         $migrate = $this->artisanProcess(['migrate', '--force']);
-        $this->assertTrue($migrate->successful(), 'مهاجرتِ پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
+        $this->assertTrue($migrate->successful(), 'مهاجرت پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
     }
 
     protected function tearDown(): void
@@ -78,16 +78,16 @@ class PhoneChangeConcurrencyTest extends TestCase
         $verify = $this->artisanProcess(['race:check', 'phone-verify', '--phone='.$this->data['phone']]);
         $this->assertTrue($verify->successful(), $verify->errorOutput());
         $state = json_decode(trim($verify->output()), true);
-        $context = "\nخروجیِ پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state);
+        $context = "\nخروجی پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state);
 
         $ok = count(array_filter($outputs, fn (string $o) => str_contains($o, 'OK')));
 
         // ⚠️ SQLite ممکن است هر دو را با «database is locked» رد کند؛ «دقیقاً یک» فقط روی MySQL
         $expected = config('database.default') === 'sqlite' ? [0, 1] : [1];
         $this->assertContains($ok, $expected, 'شماره به بیش از یک حساب رسید، یا به هیچ‌کدام (MySQL).'.$context);
-        $this->assertCount($ok, $state['owners'], 'تأییدهای موفق با صاحبانِ شماره نمی‌خوانند.'.$context);
+        $this->assertCount($ok, $state['owners'], 'تأییدهای موفق با صاحبان شماره نمی‌خوانند.'.$context);
         $this->assertLessThanOrEqual(1, count($state['owners']), 'دو حساب یک شماره دارند.'.$context);
-        $this->assertSame($ok, $state['changedAudits'], 'ردِ حسابرسی با تغییرِ واقعی نمی‌خواند.'.$context);
+        $this->assertSame($ok, $state['changedAudits'], 'رد حسابرسی با تغییر واقعی نمی‌خواند.'.$context);
     }
 
     /** @param  list<string>  $arguments */

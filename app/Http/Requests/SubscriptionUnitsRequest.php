@@ -18,7 +18,7 @@ class SubscriptionUnitsRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['units' => 'تعدادِ واحد'];
+        return ['units' => 'تعداد واحد'];
     }
 
     public function units(): int

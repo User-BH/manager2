@@ -151,7 +151,7 @@ class ChaosTest extends TestCase
         $this->assertSame(
             0.0,
             (float) $bill->fresh()->paid_amount,
-            'قبض بابتِ تراکنشی که تأییدش قطعی نیست تسویه شد.',
+            'قبض بابت تراکنشی که تأییدش قطعی نیست تسویه شد.',
         );
 
         $this->assertDatabaseHas('audit_logs', [
@@ -198,7 +198,7 @@ class ChaosTest extends TestCase
 
         $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
         $this->assertSame(0.0, (float) $bill->fresh()->paid_amount);
-        $this->assertSame('77', $payment->fresh()->gateway_receipt, 'رسیدِ بانک برای بازپرسی نگه داشته نشد.');
+        $this->assertSame('77', $payment->fresh()->gateway_receipt, 'رسید بانک برای بازپرسی نگه داشته نشد.');
     }
 
     /**
@@ -335,7 +335,7 @@ class ChaosTest extends TestCase
         $this->assertSame(
             'failed',
             $abandoned->fresh()->status,
-            'خریدِ واقعاً رهاشده بسته نشد؛ استثنا بیش از حد گسترده است.',
+            'خرید واقعاً رهاشده بسته نشد؛ استثنا بیش از حد گسترده است.',
         );
     }
 
@@ -390,7 +390,7 @@ class ChaosTest extends TestCase
         $this->assertStringNotContainsString(
             'صبر کنید',
             (string) $second['error'],
-            'خرابیِ سرویسِ پیامک، کاربر را پشتِ فاصله‌ی ارسالِ مجدد حبس کرد.',
+            'خرابی سرویس پیامک، کاربر را پشت فاصله‌ی ارسال مجدد حبس کرد.',
         );
     }
 
@@ -411,7 +411,7 @@ class ChaosTest extends TestCase
         $this->assertStringContainsString(
             'صبر کنید',
             (string) $otp->request('09121110009')['error'],
-            'فاصله‌ی ارسالِ مجدد از بین رفته است.',
+            'فاصله‌ی ارسال مجدد از بین رفته است.',
         );
     }
 
@@ -425,7 +425,7 @@ class ChaosTest extends TestCase
         $this->assertDoesNotMatchRegularExpression(
             '/\b\d{6}\b/',
             (string) $result['error'],
-            'پیامِ خطا چیزی شبیهِ کدِ شش‌رقمی دارد.',
+            'پیام خطا چیزی شبیه کد شش‌رقمی دارد.',
         );
     }
 
@@ -495,9 +495,9 @@ class ChaosTest extends TestCase
                 $this->assertStringNotContainsString(
                     'Http::',
                     $body,
-                    'در «'.str_replace(base_path().DIRECTORY_SEPARATOR, '', $file).'» یک تماسِ HTTP '
-                    .'داخلِ DB::transaction است. قفلِ ردیف به اندازه‌ی timeoutِ شبکه باز می‌ماند و '
-                    .'کندیِ سرویسِ بیرونی به قطعیِ کلِ سامانه تبدیل می‌شود.',
+                    'در «'.str_replace(base_path().DIRECTORY_SEPARATOR, '', $file).'» یک تماس HTTP '
+                    .'داخل DB::transaction است. قفل ردیف به اندازه‌ی timeout شبکه باز می‌ماند و '
+                    .'کندی سرویس بیرونی به قطعی کل سامانه تبدیل می‌شود.',
                 );
             }
         }
@@ -527,12 +527,12 @@ class ChaosTest extends TestCase
             foreach ($this->httpChains($code) as $chain) {
                 $found++;
 
-                $this->assertStringContainsString('timeout(', $chain, "تماسِ بیرونی در «{$name}» سقفِ زمانی ندارد.");
-                $this->assertStringContainsString('connectTimeout(', $chain, "تماسِ بیرونی در «{$name}» سقفِ اتصال ندارد.");
+                $this->assertStringContainsString('timeout(', $chain, "تماس بیرونی در «{$name}» سقف زمانی ندارد.");
+                $this->assertStringContainsString('connectTimeout(', $chain, "تماس بیرونی در «{$name}» سقف اتصال ندارد.");
             }
         }
 
-        $this->assertGreaterThanOrEqual(6, $found, 'الگو تماس‌های بیرونی را پیدا نکرد؛ خودِ تست خراب است.');
+        $this->assertGreaterThanOrEqual(6, $found, 'الگو تماس‌های بیرونی را پیدا نکرد؛ خود تست خراب است.');
     }
 
     /**
@@ -544,18 +544,18 @@ class ChaosTest extends TestCase
     public function test_the_read_timeout_is_really_applied_on_mysql(): void
     {
         if (DB::getDriverName() !== 'mysql') {
-            $this->markTestSkipped('فقط روی MySQL معنا دارد؛ در jobِ «قیدهای دیتابیس روی MySQL» اجرا می‌شود.');
+            $this->markTestSkipped('فقط روی MySQL معنا دارد؛ در job «قیدهای دیتابیس روی MySQL» اجرا می‌شود.');
         }
 
         $expected = (int) config('database.read_timeout_ms');
-        $this->assertGreaterThan(0, $expected, 'سقفِ کوئری خاموش است.');
+        $this->assertGreaterThan(0, $expected, 'سقف کوئری خاموش است.');
 
         $actual = (int) DB::selectOne('SELECT @@SESSION.max_execution_time AS v')->v;
 
         $this->assertSame(
             $expected,
             $actual,
-            'سقفِ زمانیِ کوئری روی اتصالِ واقعی اعمال نشده است.',
+            'سقف زمانی کوئری روی اتصال واقعی اعمال نشده است.',
         );
     }
 
@@ -577,7 +577,7 @@ class ChaosTest extends TestCase
         $this->assertStringContainsString(
             'ChaosTest',
             $workflow,
-            'jobِ MySQL این کلاس را نمی‌دواند؛ سقفِ زمانیِ کوئری هیچ‌جا سنجیده نمی‌شود.',
+            'job MySQL این کلاس را نمی‌دواند؛ سقف زمانی کوئری هیچ‌جا سنجیده نمی‌شود.',
         );
     }
 

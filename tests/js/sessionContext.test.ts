@@ -45,7 +45,7 @@ describe('زمینه‌ی نشست', () => {
     expect(contextMismatch('7:owner', null)).toBe(false)
   })
 
-  it('سربرگ از پاسخِ موفق و پاسخِ خطا هر دو خوانده می‌شود', async () => {
+  it('سربرگ از پاسخ موفق و پاسخ خطا هر دو خوانده می‌شود', async () => {
     const seen = vi.fn()
     const http = axios.create()
     watchServerContext(http, seen)
@@ -58,7 +58,7 @@ describe('زمینه‌ی نشست', () => {
     expect(seen.mock.calls).toEqual([['7:owner'], ['9:tenant']])
   })
 
-  it('پاسخِ همگانیِ کش‌پذیر زمینه نمی‌گوید، حتی اگر نسخه‌ی کهنه‌ی کش سربرگ داشته باشد', async () => {
+  it('پاسخ همگانی کش‌پذیر زمینه نمی‌گوید، حتی اگر نسخه‌ی کهنه‌ی کش سربرگ داشته باشد', async () => {
     const seen = vi.fn()
     const http = axios.create()
     watchServerContext(http, seen)

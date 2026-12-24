@@ -14,7 +14,7 @@ class PrunePlatformExports extends Command
 {
     protected $signature = 'platform-exports:prune';
 
-    protected $description = 'پاک‌کردنِ فایلِ خروجی‌های منقضی‌شده‌ی پلتفرم';
+    protected $description = 'پاک‌کردن فایل خروجی‌های منقضی‌شده‌ی پلتفرم';
 
     public function handle(): int
     {

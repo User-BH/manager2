@@ -25,6 +25,6 @@ class CaseMessageRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['body.required_without' => 'متن را بنویسید یا یک پاسخِ آماده انتخاب کنید.'];
+        return ['body.required_without' => 'متن را بنویسید یا یک پاسخ آماده انتخاب کنید.'];
     }
 }

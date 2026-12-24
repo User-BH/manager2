@@ -17,7 +17,7 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
   async function copy() {
-    setStatus((await copyText(url)) ? 'پیوند کپی شد.' : 'کپی نشد؛ پیوند را از نوارِ آدرس بردارید.')
+    setStatus((await copyText(url)) ? 'لینک کپی شد.' : 'کپی نشد؛ لینک را از نوار آدرس بردارید.')
   }
 
   async function share() {
@@ -36,7 +36,7 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
         </button>
       )}
       <button type="button" onClick={() => void copy()}>
-        <Link2 size={14} aria-hidden="true" /> کپیِ پیوند
+        <Link2 size={14} aria-hidden="true" /> کپی لینک
       </button>
       <span role="status" className="blog-share-status">
         {status}

@@ -66,16 +66,16 @@ final class ToolDescriptor
         $problems = [
             ...array_map(fn (string $key) => "«{$key}» خالی است", $missing),
             ...(preg_match('/^[a-z]+(\.[a-z_]+)*$/', $this->id) === 1 ? [] : ['شناسه‌ی نامعتبر']),
-            ...($this->dashboards !== [] && array_diff($this->dashboards, self::DASHBOARDS) === [] ? [] : ['داشبوردِ نامعتبر']),
-            ...($this->operations !== [] && array_diff($this->operations, self::OPERATIONS) === [] ? [] : ['عملیاتِ غیرخواندنی']),
-            ...($this->limit >= 1 && $this->limit <= 50 ? [] : ['سقفِ ردیف باید ۱ تا ۵۰ باشد']),
+            ...($this->dashboards !== [] && array_diff($this->dashboards, self::DASHBOARDS) === [] ? [] : ['داشبورد نامعتبر']),
+            ...($this->operations !== [] && array_diff($this->operations, self::OPERATIONS) === [] ? [] : ['عملیات غیرخواندنی']),
+            ...($this->limit >= 1 && $this->limit <= 50 ? [] : ['سقف ردیف باید ۱ تا ۵۰ باشد']),
             ...($this->fields !== [] ? [] : ['فیلدی تعریف نشده']),
             ...($this->keywords !== [] ? [] : ['کلیدواژه‌ای تعریف نشده']),
             ...($this->sensitive && $this->cacheable ? ['دادهٔ حساس کش نمی‌شود'] : []),
         ];
 
         if ($problems !== []) {
-            throw new InvalidArgumentException("ماژولِ دستیار «{$this->id}» پذیرفته نشد: ".implode('، ', $problems));
+            throw new InvalidArgumentException("ماژول دستیار «{$this->id}» پذیرفته نشد: ".implode('، ', $problems));
         }
     }
 

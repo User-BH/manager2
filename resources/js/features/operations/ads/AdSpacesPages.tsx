@@ -22,7 +22,7 @@ export function AdSpacesHome() {
       <div className="flex flex-col gap-5">
         <PageHeader
           title="فضاهای تبلیغاتی"
-          text="بیلبورد، آسانسور، لابی و هر جای تبلیغِ مجتمع، با رزرو و قراردادش."
+          text="بیلبورد، آسانسور، لابی و هر جای تبلیغ مجتمع، با رزرو و قراردادش."
         />
         <SectionCards
           cards={[
@@ -30,7 +30,7 @@ export function AdSpacesHome() {
               to: '/ad-spaces/list',
               icon: Megaphone,
               title: 'فضاهای تبلیغاتی',
-              text: 'وضعیت هر فضا، برندِ جاری، تاریخ پایان، قراردادها و تاریخچه.',
+              text: 'وضعیت هر فضا، برند جاری، تاریخ پایان، قراردادها و تاریخچه.',
             },
             {
               to: '/ad-spaces/new',

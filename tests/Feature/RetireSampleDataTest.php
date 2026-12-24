@@ -34,10 +34,10 @@ class RetireSampleDataTest extends TestCase
         $sample = User::withoutGlobalScopes()->where('phone', '09121111101')->sole();
         $sampleComplex = Complex::withoutGlobalScopes()->where('name', 'مجتمع مسکونی آفتاب')->sole();
         // کسی که خودش ثبت‌نام کرده، و سوپر ادمینِ واقعی با رمزِ شخصی
-        $real = User::factory()->create(['name' => 'ثبت‌نامِ واقعی', 'phone' => '09351234567', 'password' => Hash::make('real-pass-1'), 'is_active' => true]);
+        $real = User::factory()->create(['name' => 'ثبت‌نام واقعی', 'phone' => '09351234567', 'password' => Hash::make('real-pass-1'), 'is_active' => true]);
         $admin = User::factory()->create(['name' => 'مریم کاظمی', 'role' => UserRole::SuperAdmin, 'phone' => '09351234568', 'is_active' => true]);
         // همان شماره‌ی نمونه ولی کسِ دیگری (نام و ایمیلِ seeder را ندارد) — دست نمی‌خورد
-        User::withoutGlobalScopes()->where('phone', '09120000002')->update(['name' => 'ثبت‌نامِ دیگر', 'email' => 'real@example.com']);
+        User::withoutGlobalScopes()->where('phone', '09120000002')->update(['name' => 'ثبت‌نام دیگر', 'email' => 'real@example.com']);
 
         // پیش‌فرض فقط گزارش است
         $this->artisan('sample-data:retire')->expectsOutputToContain('فقط گزارش')->assertSuccessful();
@@ -49,10 +49,10 @@ class RetireSampleDataTest extends TestCase
         $this->assertSame(0, $retired->whereNotNull('phone')->count(), 'شماره‌ی نمونه آزاد نشد.');
         $this->assertTrue($retired->every(fn (User $u) => ! $u->is_active && ! Hash::check('password', $u->password)));
         $this->assertTrue($sample->fresh()->is_demo);
-        $this->assertTrue($sampleComplex->fresh()->is_demo, 'مجتمعِ نمونه کنار نرفت.');
+        $this->assertTrue($sampleComplex->fresh()->is_demo, 'مجتمع نمونه کنار نرفت.');
         // ۱۲ حسابِ seeder (سوپر ادمین، ثبت‌نامِ اولیه، مدیر، ۶ مالک، ۳ مستأجر)، جز همان یکی که حالا کسِ دیگری است
         $this->assertCount(11, $retired);
-        $this->assertFalse(User::withoutGlobalScopes()->where('name', 'ثبت‌نامِ دیگر')->sole()->is_demo);
+        $this->assertFalse(User::withoutGlobalScopes()->where('name', 'ثبت‌نام دیگر')->sole()->is_demo);
         $this->assertFalse($real->fresh()->is_demo);
         $this->assertFalse($admin->fresh()->is_demo);
         $this->assertTrue(AuditLog::where('action', 'sample_data.retired')->exists());
@@ -76,9 +76,9 @@ class RetireSampleDataTest extends TestCase
     {
         $this->seed(DemoSeeder::class);
         $complex = Complex::withoutGlobalScopes()->where('name', 'مجتمع مسکونی آفتاب')->sole();
-        User::factory()->create(['name' => 'ساکنِ واقعی', 'phone' => '09351112233', 'complex_id' => $complex->id]);
+        User::factory()->create(['name' => 'ساکن واقعی', 'phone' => '09351112233', 'complex_id' => $complex->id]);
 
-        $this->artisan('sample-data:retire', ['--force' => true])->expectsOutputToContain('عضوِ واقعی دارد')->assertSuccessful();
+        $this->artisan('sample-data:retire', ['--force' => true])->expectsOutputToContain('عضو واقعی دارد')->assertSuccessful();
 
         $this->assertFalse($complex->fresh()->is_demo);
     }

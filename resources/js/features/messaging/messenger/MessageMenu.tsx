@@ -137,7 +137,7 @@ export function MessageMenu({
       {message.canPin && live && (!message.isHidden || isAdmin) && (
         <Item
           icon={isPinned ? PinOff : Pin}
-          label={isPinned ? 'برداشتنِ سنجاق' : 'سنجاق'}
+          label={isPinned ? 'برداشتن سنجاق' : 'سنجاق'}
           onClick={run(actions.onPin)}
         />
       )}

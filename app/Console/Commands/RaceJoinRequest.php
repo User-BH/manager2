@@ -28,12 +28,12 @@ class RaceJoinRequest extends Command
 {
     protected $signature = 'race:join-request
                             {operation : setup | send | verify | cleanup}
-                            {--user= : حسابِ متقاضی}
-                            {--complex= : مجتمعِ مقصد}
+                            {--user= : حساب متقاضی}
+                            {--complex= : مجتمع مقصد}
                             {--phone= : شماره‌ی نرمال‌شده‌ی مدیر}
-                            {--at= : لحظه‌ی شروعِ مشترک (میلی‌ثانیه‌ی یونیکس)}';
+                            {--at= : لحظه‌ی شروع مشترک (میلی‌ثانیه‌ی یونیکس)}';
 
-    protected $description = 'ارسالِ هم‌زمانِ درخواستِ عضویت به یک شماره: فقط یکی ثبت می‌شود';
+    protected $description = 'ارسال هم‌زمان درخواست عضویت به یک شماره: فقط یکی ثبت می‌شود';
 
     public function handle(JoinRequests $requests): int
     {
@@ -48,7 +48,7 @@ class RaceJoinRequest extends Command
             'send' => $this->doSend($requests),
             'verify' => $this->doVerify(),
             'cleanup' => $this->doCleanup(),
-            default => $this->fail('عملیاتِ ناشناخته. یکی از: setup، send، verify، cleanup'),
+            default => $this->fail('عملیات ناشناخته. یکی از: setup، send، verify، cleanup'),
         };
     }
 

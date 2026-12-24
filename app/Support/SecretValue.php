@@ -80,17 +80,17 @@ class SecretValue
          */
         if (self::looksLikeJson($stored)) {
             throw new RuntimeException(
-                "مقدارِ «{$context}» هنوز متنِ ساده است و رمز نشده. "
-                .'`php artisan migrate --force` را اجرا کنید؛ مهاجرتِ '
+                "مقدار «{$context}» هنوز متن ساده است و رمز نشده. "
+                .'`php artisan migrate --force` را اجرا کنید؛ مهاجرت '
                 .'`encrypt_stored_credentials` تکرارپذیر است و همین را رمز می‌کند. '
-                .'برای دیدنِ کاملِ وضعیت: `php artisan secrets:audit`.'
+                .'برای دیدن کامل وضعیت: `php artisan secrets:audit`.'
             );
         }
 
         throw new RuntimeException(
-            "مقدارِ «{$context}» نه رمزگشایی شد و نه دادهٔ سالمِ قدیمی است. "
-            .'محتمل‌ترین علت این است که APP_KEY عوض شده باشد؛ با کلیدِ تازه '
-            .'هیچ مقدارِ رمزشده‌ای خوانده نمی‌شود. رویهٔ چرخشِ کلید در '
+            "مقدار «{$context}» نه رمزگشایی شد و نه دادهٔ سالم قدیمی است. "
+            .'محتمل‌ترین علت این است که APP_KEY عوض شده باشد؛ با کلید جدید '
+            .'هیچ مقدار رمزشده‌ای خوانده نمی‌شود. رویهٔ چرخش کلید در '
             .'docs/SECRETS.md آمده است.'
         );
     }

@@ -89,8 +89,7 @@ export function UpgradeNotice({ feature, label, canUpgrade = false }: UpgradeNot
     >
       <Sparkles size={16} className="shrink-0" style={{ color: 'var(--color-brand-600)' }} />
       <span>
-        «{label}» از امکاناتِ پلنِ {ENTITLEMENT_TIER[feature]} است و پلنِ فعلیِ این مجتمع آن را
-        ندارد.
+        «{label}» از امکانات پلن {ENTITLEMENT_TIER[feature]} است و پلن فعلی این مجتمع آن را ندارد.
       </span>
       {canUpgrade && (
         <Link
@@ -98,7 +97,7 @@ export function UpgradeNotice({ feature, label, canUpgrade = false }: UpgradeNot
           className="font-bold underline underline-offset-4"
           style={{ color: 'var(--color-brand-700)' }}
         >
-          دیدنِ پلن‌ها
+          دیدن پلن‌ها
         </Link>
       )}
     </div>
@@ -218,7 +217,7 @@ export function PlanLockGate({ children }: { children: ReactNode }) {
           {match.label}
         </h1>
         <p style={{ color: 'var(--text-secondary)' }}>
-          این آیتم برای مجتمعِ شما فعال نیست و برای استفاده نیاز به پلنِ {match.requiredTier} دارد.
+          این آیتم برای مجتمع شما فعال نیست و برای استفاده نیاز به پلن {match.requiredTier} دارد.
         </p>
         {canBuy && (
           <Link
@@ -226,7 +225,7 @@ export function PlanLockGate({ children }: { children: ReactNode }) {
             className="rounded-xl px-4 py-2.5 font-bold text-white"
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
-            خریدِ پلنِ جدید
+            خرید پلن جدید
           </Link>
         )}
       </div>

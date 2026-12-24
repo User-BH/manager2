@@ -33,7 +33,7 @@ export function ToneBadge({ label, color = 'slate' }: { label: string; color?: s
 export function FilePicker({
   file,
   onChange,
-  label = 'افزودنِ پیوست (اختیاری)',
+  label = 'افزودن پیوست (اختیاری)',
 }: {
   file: File | null
   onChange: (file: File | null) => void

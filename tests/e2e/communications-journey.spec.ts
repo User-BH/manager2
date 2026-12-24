@@ -50,7 +50,7 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
   return page
 }
 
-test('اطلاعیه‌ی واحدی، پیامکِ الگویی و اطلاعیه‌ی تیم ساکنا', async ({ browser }, testInfo) => {
+test('اطلاعیه‌ی واحدی، پیامک الگویی و اطلاعیه‌ی تیم ساکنا', async ({ browser }, testInfo) => {
   test.setTimeout(180_000)
   const engine = `${testInfo.project.name} ${testInfo.retry + testInfo.repeatEachIndex * 10}`
   const notice = `قطعی آب ${engine}`
@@ -97,16 +97,16 @@ test('اطلاعیه‌ی واحدی، پیامکِ الگویی و اطلاعی
   await manager.getByLabel('تا ساعت').fill('۱۲')
   await manager.getByLabel('گیرندگان').selectOption('tenants')
   await manager.getByRole('button', { name: 'پیش‌نمایش' }).click()
-  await expect(manager.getByText('مصرفِ سهمیه')).toBeVisible()
+  await expect(manager.getByText('مصرف سهمیه')).toBeVisible()
   await expect(manager.getByText(/آب ساختمان روز فردا/)).toBeVisible()
 
   // ── سوپر ادمین: پیش‌نویس، انتشار ──
   const admin = await signedIn(browser, ADMIN)
   await admin.goto('/system/communications')
-  await admin.getByRole('button', { name: 'اطلاعیه‌ی تازه' }).click()
+  await admin.getByRole('button', { name: 'اطلاعیه‌ی جدید' }).click()
   const officialForm = admin.getByRole('dialog')
   await officialForm.getByLabel('عنوان').fill(official)
-  await officialForm.getByLabel('متن', { exact: true }).fill('امکانات تازه اضافه شد')
+  await officialForm.getByLabel('متن', { exact: true }).fill('امکانات جدید اضافه شد')
   await officialForm.getByLabel('مخاطب').selectOption('residents')
   await officialForm.getByRole('button', { name: 'ذخیره' }).click()
   await expect(officialForm).toBeHidden()

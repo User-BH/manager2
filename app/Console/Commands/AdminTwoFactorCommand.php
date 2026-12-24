@@ -24,11 +24,11 @@ use Illuminate\Console\Command;
 class AdminTwoFactorCommand extends Command
 {
     protected $signature = 'admin:two-factor
-        {phone : شماره موبایلِ سوپر ادمین}
-        {--reset : پاک‌کردنِ کاملِ عاملِ دوم (گوشی و کدهای بازیابی از دست رفته‌اند)}
-        {--force : بی پرسیدن}';
+        {phone : شماره موبایل سوپر ادمین}
+        {--reset : پاک‌کردن کامل عامل دوم (گوشی و کدهای بازیابی از دست رفته‌اند)}
+        {--force : بدون پرسیدن}';
 
-    protected $description = 'راه‌اندازی یا بازنشانیِ ورودِ دومرحله‌ای (Authenticator) ِ سوپر ادمین از روی سرور';
+    protected $description = 'راه‌اندازی یا بازنشانی ورود دومرحله‌ای (Authenticator) سوپر ادمین از روی سرور';
 
     public function handle(AdminTwoFactor $twoFactor): int
     {
@@ -42,20 +42,20 @@ class AdminTwoFactorCommand extends Command
         }
 
         if ($this->option('reset')) {
-            if (! $this->option('force') && ! $this->confirm("عاملِ دومِ «{$user->name}» ({$phone}) کاملاً پاک شود؟ تا راه‌اندازیِ دوباره ورودِ این حساب روی Production بسته است.")) {
+            if (! $this->option('force') && ! $this->confirm("عامل دوم «{$user->name}» ({$phone}) کاملاً پاک شود؟ تا راه‌اندازی دوباره ورود این حساب روی Production بسته است.")) {
                 $this->line('لغو شد.');
 
                 return self::SUCCESS;
             }
 
             $twoFactor->reset($user);
-            $this->info('عاملِ دوم پاک شد. اکنون دوباره راه‌اندازی کنید: php artisan admin:two-factor '.$phone);
+            $this->info('عامل دوم پاک شد. اکنون دوباره راه‌اندازی کنید: php artisan admin:two-factor '.$phone);
 
             return self::SUCCESS;
         }
 
         if ($twoFactor->enabled($user)) {
-            $this->error('ورودِ دومرحله‌ای از پیش فعال است. برای تعویض از «اطلاعاتِ کاربری» یا نخست --reset.');
+            $this->error('ورود دومرحله‌ای از پیش فعال است. برای تعویض از «اطلاعات کاربری» یا نخست --reset.');
 
             return self::FAILURE;
         }
@@ -76,15 +76,15 @@ class AdminTwoFactorCommand extends Command
             return self::FAILURE;
         }
 
-        $this->warn('این‌ها فقط همین یک بار نشان داده می‌شوند. مستقیم در vault ِ امن بگذارید و ترمینال را پاک کنید.');
-        $this->line('کلیدِ Authenticator: '.$setup['secret']);
-        $this->line('نشانیِ otpauth: '.$setup['uri']);
-        $this->line('کدهای بازیابیِ یک‌بارمصرف:');
+        $this->warn('این‌ها فقط همین یک بار نشان داده می‌شوند. مستقیم در vault امن بگذارید و ترمینال را پاک کنید.');
+        $this->line('کلید Authenticator: '.$setup['secret']);
+        $this->line('آدرس otpauth: '.$setup['uri']);
+        $this->line('کدهای بازیابی یک‌بارمصرف:');
         foreach ($codes as $code) {
             $this->line('  '.$code);
         }
         // کدِ همین ۳۰ ثانیه برای تأیید مصرف شد (ضدِ replay)
-        $this->line('نخستین ورود با کدِ بعدیِ برنامه (حداکثر ۳۰ ثانیه‌ی دیگر).');
+        $this->line('نخستین ورود با کد بعدی برنامه (حداکثر ۳۰ ثانیه‌ی دیگر).');
 
         return self::SUCCESS;
     }

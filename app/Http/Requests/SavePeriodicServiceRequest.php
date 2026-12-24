@@ -42,13 +42,13 @@ class SavePeriodicServiceRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['title' => 'عنوان', 'category' => 'نوع', 'category_other' => 'نوعِ سرویس', 'description' => 'توضیحات', 'provider_company' => 'شرکت', 'contact_name' => 'نامِ مسئول', 'contact_phone' => 'شماره‌ی تماس', 'location' => 'مکان', 'repeat' => 'تکرار', 'weekdays' => 'روزهای هفته', 'every_days' => 'فاصله‌ی روزها', 'start_date' => 'تاریخِ شروع', 'end_date' => 'تاریخِ پایان', 'start_time' => 'ساعت', 'duration_minutes' => 'مدت', 'admin_note' => 'یادداشتِ مدیر', 'estimated_cost' => 'هزینه‌ی برآوردی', 'contract_ends_on' => 'پایانِ قرارداد', 'attachment' => 'پیوست'];
+        return ['title' => 'عنوان', 'category' => 'نوع', 'category_other' => 'نوع سرویس', 'description' => 'توضیحات', 'provider_company' => 'شرکت', 'contact_name' => 'نام مسئول', 'contact_phone' => 'شماره‌ی تماس', 'location' => 'مکان', 'repeat' => 'تکرار', 'weekdays' => 'روزهای هفته', 'every_days' => 'فاصله‌ی روزها', 'start_date' => 'تاریخ شروع', 'end_date' => 'تاریخ پایان', 'start_time' => 'ساعت', 'duration_minutes' => 'مدت', 'admin_note' => 'یادداشت مدیر', 'estimated_cost' => 'هزینه‌ی برآوردی', 'contract_ends_on' => 'پایان قرارداد', 'attachment' => 'پیوست'];
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['category_other.required_if' => 'نوعِ سرویس را بنویسید.'];
+        return ['category_other.required_if' => 'نوع سرویس را بنویسید.'];
     }
 
     protected function prepareForValidation(): void
@@ -64,7 +64,7 @@ class SavePeriodicServiceRequest extends BaseFormRequest
         return [function (Validator $validator): void {
             // ماهانه روی روزی که هر ماهِ شمسی دارد
             if ($validator->errors()->isEmpty() && $this->input('repeat') === PeriodicService::MONTHLY && (int) Jalali::date((string) $this->input('start_date'), 'j') > 29) {
-                $validator->errors()->add('start_date', 'برای تکرارِ ماهانه روزی تا ۲۹ِ ماهِ شمسی انتخاب کنید.');
+                $validator->errors()->add('start_date', 'برای تکرار ماهانه روزی تا ۲۹ ماه شمسی انتخاب کنید.');
             }
         }];
     }

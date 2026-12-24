@@ -39,7 +39,7 @@ class SaveAmenityRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['name' => 'نام', 'kind' => 'نوع', 'description' => 'توضیحات', 'location' => 'محل', 'schedule' => 'روزها و ساعت‌ها', 'schedule.*.from' => 'ساعتِ شروع', 'schedule.*.to' => 'ساعتِ پایان', 'slot_minutes' => 'مدتِ هر رزرو', 'gap_minutes' => 'فاصله‌ی دو نوبت', 'capacity' => 'ظرفیت', 'slots_per_day' => 'نوبت در روز', 'limit_days' => 'تعدادِ روز', 'limit_period' => 'دوره', 'advance_days' => 'رزرو از چند روز قبل', 'cancel_hours' => 'مهلتِ لغو', 'external_url' => 'لینکِ رزرو', 'is_active' => 'وضعیت'];
+        return ['name' => 'نام', 'kind' => 'نوع', 'description' => 'توضیحات', 'location' => 'محل', 'schedule' => 'روزها و ساعت‌ها', 'schedule.*.from' => 'ساعت شروع', 'schedule.*.to' => 'ساعت پایان', 'slot_minutes' => 'مدت هر رزرو', 'gap_minutes' => 'فاصله‌ی دو نوبت', 'capacity' => 'ظرفیت', 'slots_per_day' => 'نوبت در روز', 'limit_days' => 'تعداد روز', 'limit_period' => 'دوره', 'advance_days' => 'رزرو از چند روز قبل', 'cancel_hours' => 'مهلت لغو', 'external_url' => 'لینک رزرو', 'is_active' => 'وضعیت'];
     }
 
     /** @return array<int, callable> */
@@ -51,13 +51,13 @@ class SaveAmenityRequest extends BaseFormRequest
             }
             $this->checkWeek($validator, 'schedule');
             if ((int) $this->input('limit_days') > (int) $this->input('limit_period')) {
-                $validator->errors()->add('limit_days', 'تعدادِ روز از طولِ دوره بیشتر است.');
+                $validator->errors()->add('limit_days', 'تعداد روز از طول دوره بیشتر است.');
             }
             // مشاعی که هیچ نوبتی ندارد کارتِ خالی می‌سازد
             $minutes = fn (string $time): int => (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2) + ($time === '23:59' ? 1 : 0);
             $longest = max(array_map(fn (array $h) => $minutes($h['to']) - $minutes($h['from']), (array) $this->input('schedule')));
             if ((int) $this->input('slot_minutes') > $longest) {
-                $validator->errors()->add('slot_minutes', 'مدتِ هر رزرو از ساعت‌های کاریِ همه‌ی روزها بیشتر است.');
+                $validator->errors()->add('slot_minutes', 'مدت هر رزرو از ساعت‌های کاری همه‌ی روزها بیشتر است.');
             }
         }];
     }

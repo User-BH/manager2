@@ -32,7 +32,7 @@ trait NeverDeleted
     {
         static::deleting(function (Model $model): void {
             throw DomainException::invalid(
-                'این رکوردِ مالی قابلِ حذف نیست؛ وضعیتش را تغییر دهید.',
+                'این رکورد مالی قابل حذف نیست؛ وضعیتش را تغییر دهید.',
                 'finance.not_deletable',
             );
         });

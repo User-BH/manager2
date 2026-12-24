@@ -67,19 +67,19 @@ class GenerateOpenApiSpec extends Command
                 'title' => config('app.name').' — API',
                 'version' => '1.0.0',
                 'description' => "احراز هویت با نشست و کوکی انجام می‌شود، نه توکن.\n\n"
-                    .'هر درخواستِ تغییردهنده باید هدرِ `X-CSRF-TOKEN` داشته باشد؛ '
+                    .'هر درخواست تغییردهنده باید هدر `X-CSRF-TOKEN` داشته باشد؛ '
                     ."توکن را از `GET /api/v1/csrf-token` بگیرید.\n\n"
-                    .'شکلِ خطاها در همه‌ی مسیرها یکسان است (به `Error` نگاه کنید).',
+                    .'شکل خطاها در همه‌ی مسیرها یکسان است (به `Error` نگاه کنید).',
             ],
             'servers' => [['url' => config('app.url')]],
             'components' => [
                 'schemas' => [
                     'Error' => [
                         'type' => 'object',
-                        'description' => 'شکلِ یکسانِ همه‌ی پاسخ‌های خطا.',
+                        'description' => 'شکل یکسان همه‌ی پاسخ‌های خطا.',
                         'properties' => [
                             'success' => ['type' => 'boolean', 'example' => false],
-                            'message' => ['type' => 'string', 'description' => 'پیامِ فارسیِ قابلِ نمایش'],
+                            'message' => ['type' => 'string', 'description' => 'پیام فارسی قابل نمایش'],
                             'code' => ['type' => 'string', 'description' => 'شناسه‌ی ماشین‌خوان', 'example' => 'validation_failed'],
                             'errors' => [
                                 'type' => 'object',
@@ -120,7 +120,7 @@ class GenerateOpenApiSpec extends Command
             'responses' => [
                 '200' => ['description' => 'موفق'],
                 '422' => $this->errorResponse('خطای اعتبارسنجی'),
-                '429' => $this->errorResponse('عبور از محدودیتِ نرخ'),
+                '429' => $this->errorResponse('عبور از محدودیت نرخ'),
             ],
         ];
 
@@ -136,7 +136,7 @@ class GenerateOpenApiSpec extends Command
             ->implode('، ');
 
         if ($roles !== '') {
-            $operation['description'] = "فقط برای نقشِ: {$roles}";
+            $operation['description'] = "فقط برای نقش: {$roles}";
         }
 
         if ($body = $this->requestBody($route)) {

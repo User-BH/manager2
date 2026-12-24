@@ -144,7 +144,7 @@ const build = () =>
     'بیلد',
     [
       // نماهای کامپایل‌شده‌ی محلی CSS را چاق می‌کنند و بودجه‌ی باندل را می‌شکنند (CI این‌ها را ندارد)
-      ['پاکسازیِ نماهای کامپایل‌شده', 'php artisan view:clear'],
+      ['پاکسازی نماهای کامپایل‌شده', 'php artisan view:clear'],
       ['vite build', 'npm run build'],
     ],
     { slug: 'build' },
@@ -200,7 +200,7 @@ const backend = () =>
         {
           slug: `backend-${i + 1}`,
           env: { TEST_TOKEN: `local${i + 1}` },
-          note: i === 0 ? 'دو آزمونِ فایلِ ساختگیِ PHP (Defender) فقط در CI' : undefined,
+          note: i === 0 ? 'دو آزمون فایل ساختگی PHP (Defender) فقط در CI' : undefined,
         },
       ),
     ),
@@ -212,7 +212,7 @@ const security = () =>
     [
       ['composer audit', 'composer audit --locked --no-interaction'],
       ['npm audit (محصول، از «بالا»)', 'npm audit --omit=dev --audit-level=high'],
-      ['npm audit (ابزارِ توسعه، «بحرانی»)', 'npm audit --audit-level=critical'],
+      ['npm audit (ابزار توسعه، «بحرانی»)', 'npm audit --audit-level=critical'],
       ['امضای پکیج‌ها', 'npm audit signatures'],
     ],
     { slug: 'security' },
@@ -237,7 +237,7 @@ async function mysqlConstraints() {
       name: 'قیدهای MySQL',
       status: 'fail',
       seconds: 0,
-      note: 'کانتینرِ MySQL بالا نیامد',
+      note: 'کانتینر MySQL بالا نیامد',
       log,
     })
     return
@@ -253,7 +253,7 @@ async function mysqlConstraints() {
     }
     // همان فهرستِ ci.yml؛ `REQUIRE_DB_CONSTRAINTS` ردشدن را هم شکست می‌کند
     const filter =
-      'SchemaConstraintTest|SecretHandlingTest|ChaosTest|CheckoutConcurrencyTest|WalletConcurrencyTest|InvitationConcurrencyTest|PhoneChangeConcurrencyTest|JoinRequestConcurrencyTest'
+      'SchemaConstraintTest|MessengerFilesTest|SecretHandlingTest|ChaosTest|CheckoutConcurrencyTest|WalletConcurrencyTest|InvitationConcurrencyTest|PhoneChangeConcurrencyTest|JoinRequestConcurrencyTest'
     await job('قیدهای MySQL', [['PHPUnit روی MySQL', `php artisan test --filter="${filter}"`]], {
       slug: 'mysql',
       env: {
@@ -274,8 +274,8 @@ async function mysqlConstraints() {
 // همان گروه‌بندیِ ماتریسِ ci.yml؛ هر موتور درگاه و پایگاه‌داده‌ی خودش را دارد
 const ENGINES = [
   { engine: 'chromium', port: 8001, projects: ['chromium', 'موبایل', 'لپ‌تاپ'] },
-  { engine: 'webkit', shard: '1/2', port: 8002, projects: ['webkit', 'موبایلِ iOS', 'تبلت'] },
-  { engine: 'webkit', shard: '2/2', port: 8004, projects: ['webkit', 'موبایلِ iOS', 'تبلت'] },
+  { engine: 'webkit', shard: '1/2', port: 8002, projects: ['webkit', 'موبایل iOS', 'تبلت'] },
+  { engine: 'webkit', shard: '2/2', port: 8004, projects: ['webkit', 'موبایل iOS', 'تبلت'] },
   { engine: 'firefox', port: 8003, projects: ['firefox'] },
 ]
 
@@ -295,7 +295,7 @@ async function e2eEngine({ engine, shard = '1/1', port, projects }) {
       name,
       status: 'fail',
       seconds: 0,
-      note: `درگاهِ ${port} اشغال است — Playwright سرورِ موجود (شاید روی پایگاه‌داده‌ی دیگر) را به کار می‌گرفت`,
+      note: `درگاه ${port} اشغال است — Playwright سرور موجود (شاید روی پایگاه‌داده‌ی دیگر) را به کار می‌گرفت`,
     })
     return
   }
@@ -332,7 +332,7 @@ async function e2eEngine({ engine, shard = '1/1', port, projects }) {
 /* ── اجرا ──────────────────────────────────────────────────────────────────────────────────────── */
 
 const started = Date.now()
-process.stdout.write(`CI ِ محلی — گزارش‌ها در ${LOGS}\n\n`)
+process.stdout.write(`CI محلی — گزارش‌ها در ${LOGS}\n\n`)
 
 /*
  * ترتیب: Vitest با همه‌ی هسته‌ها کار می‌کند و زیرِ بارِ PHPUnit ِ هم‌زمان آزمون‌های زمان‌دار ناپایدار شدند (سنجیده در
@@ -376,6 +376,6 @@ for (const r of results.filter((x) => x.status === 'fail' && x.log && existsSync
 const failed = results.some((r) => r.status === 'fail')
 process.stdout.write(
   `\n${failed ? '✗ شکست' : '✓ سبز'} — ${Math.round((Date.now() - started) / 60000)} دقیقه. ` +
-    `${results.some((r) => r.status === 'skip') ? 'کارهای «ردشده» فقط در CI ِ گیت‌هاب سنجیده می‌شوند.' : ''}\n`,
+    `${results.some((r) => r.status === 'skip') ? 'کارهای «ردشده» فقط در CI گیت‌هاب سنجیده می‌شوند.' : ''}\n`,
 )
 process.exit(failed ? 1 : 0)

@@ -69,7 +69,7 @@ class PlatformSmsController extends Controller
     {
         $data = $request->validated();
         if (! $sms->campaignLineReady()) {
-            throw DomainException::invalid('خطِ جدای پیامکِ عمومی تنظیم نشده است؛ کدِ ورود و خطِ خدماتی برای این کار نیست.', 'platform_sms.no_line');
+            throw DomainException::invalid('خط جدای پیامک عمومی تنظیم نشده است؛ کد ورود و خط خدماتی برای این کار نیست.', 'platform_sms.no_line');
         }
 
         if (isset($data['client_key']) && ($existing = PlatformSmsCampaign::query()->where('client_key', $data['client_key'])->first()) !== null) {
@@ -82,10 +82,10 @@ class PlatformSmsController extends Controller
             throw ValidationException::withMessages(['audience' => 'این گروه گیرنده‌ای ندارد.']);
         }
         if ($count > SendPlatformSmsCampaign::MAX_RECIPIENTS) {
-            throw ValidationException::withMessages(['audience' => 'تعدادِ گیرندگان از سقفِ یک کمپین بیشتر است.']);
+            throw ValidationException::withMessages(['audience' => 'تعداد گیرندگان از سقف یک کمپین بیشتر است.']);
         }
         if ((int) $data['confirm_count'] !== $count) {
-            throw ValidationException::withMessages(['confirm_count' => 'تعدادِ گیرندگان عوض شده است؛ دوباره پیش‌نمایش بگیرید و تأیید کنید.']);
+            throw ValidationException::withMessages(['confirm_count' => 'تعداد گیرندگان عوض شده است؛ دوباره پیش‌نمایش بگیرید و تأیید کنید.']);
         }
 
         try {
@@ -101,12 +101,12 @@ class PlatformSmsController extends Controller
             return response()->json(['message' => 'همین درخواست پیش‌تر ثبت شده است.']);
         }
 
-        Audit::log('platform_sms.created', 'ثبتِ کمپینِ پیامکِ عمومی', $campaign, ['audience' => $data['audience'], 'recipients' => $count]);
+        Audit::log('platform_sms.created', 'ثبت کمپین پیامک عمومی', $campaign, ['audience' => $data['audience'], 'recipients' => $count]);
         if (! isset($data['scheduled_at'])) {
             SendPlatformSmsCampaign::dispatch($campaign->id);
         }
 
-        return response()->json(['message' => isset($data['scheduled_at']) ? 'کمپین زمان‌بندی شد.' : 'کمپین در صفِ ارسال است.', 'id' => $campaign->id], 201);
+        return response()->json(['message' => isset($data['scheduled_at']) ? 'کمپین زمان‌بندی شد.' : 'کمپین در صف ارسال است.', 'id' => $campaign->id], 201);
     }
 
     /** فقط پیش از شروع؛ کمپینِ در حال ارسال لغو نمی‌شود */
@@ -117,7 +117,7 @@ class PlatformSmsController extends Controller
         if ($done !== 1) {
             throw DomainException::conflict('این کمپین شروع شده یا پیش‌تر تمام شده است.', 'platform_sms.not_cancellable');
         }
-        Audit::log('platform_sms.cancelled', 'لغوِ کمپینِ پیامکِ عمومی', $campaign);
+        Audit::log('platform_sms.cancelled', 'لغو کمپین پیامک عمومی', $campaign);
 
         return response()->json(['message' => 'کمپین لغو شد.']);
     }
@@ -140,6 +140,6 @@ class PlatformSmsController extends Controller
     {
         $text->delete();
 
-        return response()->json(['message' => 'متن حذف شد؛ کمپین‌های گذشته متنِ خودشان را دارند.']);
+        return response()->json(['message' => 'متن حذف شد؛ کمپین‌های گذشته متن خودشان را دارند.']);
     }
 }

@@ -67,8 +67,8 @@ beforeEach(() => {
   confirm.mockClear()
 })
 
-describe('تصویرِ پروفایل', () => {
-  it('با نشانی تصویر را نشان می‌دهد؛ بی نشانی یا با خطای بار، شمایلِ نام', () => {
+describe('تصویر پروفایل', () => {
+  it('با آدرس تصویر را نشان می‌دهد؛ بدون آدرس یا با خطای بار، شمایل نام', () => {
     const { container, rerender } = render(
       <UserAvatar name="مریم" url="/api/v1/users/7/avatar?v=a1" />,
     )
@@ -83,13 +83,13 @@ describe('تصویرِ پروفایل', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
-  it('فایل خام با نامِ avatar می‌رود و برداشتن پیش از ارسال تأیید می‌گیرد', async () => {
+  it('فایل خام با نام avatar می‌رود و برداشتن قبل از ارسال تأیید می‌گیرد', async () => {
     const user = userEvent.setup()
     const onChanged = vi.fn()
     wrap(<ProfilePhotoControl hasPhoto onChanged={onChanged} />)
 
     const file = new File(['x'], 'me.jpg', { type: 'image/jpeg' })
-    await user.upload(screen.getByLabelText('انتخابِ تصویرِ پروفایل'), file)
+    await user.upload(screen.getByLabelText('انتخاب تصویر پروفایل'), file)
     await waitFor(() => expect(calls.list.some((c) => c.path === '/profile/avatar')).toBe(true))
     const sent = calls.list.find((c) => c.path === '/profile/avatar')!.options!
     expect(sent.method).toBe('POST')
@@ -165,7 +165,7 @@ describe('«اطلاعات مجتمع»', () => {
     },
   }
 
-  it('الزامی و اختیاری دو کادرِ جدا درونِ یک کادرند', async () => {
+  it('الزامی و اختیاری دو کادر جدا درون یک کادرند', async () => {
     routes.map = { '/complex/information': response }
     wrap(<ComplexInformationPage />)
 
@@ -177,7 +177,7 @@ describe('«اطلاعات مجتمع»', () => {
     expect(within(optional).getByLabelText('کد پستی')).toBeInTheDocument()
   })
 
-  it('فیلدِ لازمِ خالی و قالبِ غلط پیش از ارسال گفته می‌شود؛ رقمِ فارسی پذیرفته است', async () => {
+  it('فیلد لازم خالی و قالب غلط قبل از ارسال گفته می‌شود؛ رقم فارسی پذیرفته است', async () => {
     const user = userEvent.setup()
     routes.map = {
       '/complex/information': response,

@@ -84,9 +84,9 @@ class Refund extends Model
     public function reasonLabel(): string
     {
         return match ($this->reason) {
-            self::REASON_SURPLUS => 'مازادِ پرداخت',
-            self::REASON_BILL_REDUCTION => 'کاهشِ مبلغِ قبضِ پرداخت‌شده',
-            self::REASON_WALLET => 'مانده‌ی کیفِ پولِ قبلی',
+            self::REASON_SURPLUS => 'مازاد پرداخت',
+            self::REASON_BILL_REDUCTION => 'کاهش مبلغ قبض پرداخت‌شده',
+            self::REASON_WALLET => 'مانده‌ی کیف پول قبلی',
             default => 'بازپرداخت',
         };
     }

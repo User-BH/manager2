@@ -97,7 +97,7 @@ describe('LoginForm', () => {
 
   const SUBMIT = /دریافت کد ورود/
 
-  it('برای فرمِ خالی خطای اعتبارسنجی نشان می‌دهد و به سرور درخواست نمی‌زند', async () => {
+  it('برای فرم خالی خطای اعتبارسنجی نشان می‌دهد و به سرور درخواست نمی‌زند', async () => {
     const user = userEvent.setup()
     render(<LoginForm />)
 
@@ -107,7 +107,7 @@ describe('LoginForm', () => {
     expect(apiMock).not.toHaveBeenCalled()
   })
 
-  it('بی رمز: فقط شماره، بی «فراموشیِ رمز» و بی پیوند به درِ مدیران (۲۰۲۶-۱۰-۳۰)', () => {
+  it('بدون رمز: فقط شماره، بی «فراموشی رمز» و بدون لینک به در مدیران (۲۰۲۶-۱۰-۳۰)', () => {
     render(<LoginForm />)
 
     expect(screen.queryByPlaceholderText('رمز عبور خود را وارد کنید')).toBeNull()
@@ -118,7 +118,7 @@ describe('LoginForm', () => {
     expect(document.querySelector('a[href="/auth/username"]')).toBeNull()
   })
 
-  it('بدون حلِ پازل درخواست نمی‌فرستد و توستِ اخطار می‌دهد', async () => {
+  it('بدون حل پازل درخواست نمی‌فرستد و توست اخطار می‌دهد', async () => {
     const user = userEvent.setup()
     render(<LoginForm />)
 
@@ -131,7 +131,7 @@ describe('LoginForm', () => {
     expect(apiMock).not.toHaveBeenCalled()
   })
 
-  it('با پازلِ حل‌شده فقط شماره را می‌فرستد — بی رمز', async () => {
+  it('با پازل حل‌شده فقط شماره را می‌فرستد — بدون رمز', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({ otpRequired: true, phone: '09123456789' })
     render(<LoginForm />)
@@ -163,7 +163,7 @@ describe('LoginForm', () => {
     await waitFor(() => expect(stateOf(phone)).toBe('invalid'))
   })
 
-  it('پیش از ارسال خنثی؛ پس از ارسال شماره‌ی درست سبز', async () => {
+  it('قبل از ارسال خنثی؛ بعد از ارسال شماره‌ی درست سبز', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({ otpRequired: true, phone: '09123456789' })
     render(<LoginForm />)
@@ -178,14 +178,14 @@ describe('LoginForm', () => {
     await waitFor(() => expect(stateOf(phone)).toBe('valid'))
   })
 
-  it('گامِ کد جای فرمِ ورود را در تاریخچه می‌گیرد، نه یک گامِ تازه', async () => {
+  it('گام کد جای فرم ورود را در تاریخچه می‌گیرد، نه یک گام جدید', async () => {
     /*
      * ⚠️ مرحلهٔ ۷ · فاز ۱: کلِ جریانِ ورود **یک** ورودی در تاریخچه است.
      * اگر گامِ کد `push` شود، پس از ورود «بازگشت» از داشبورد به فرمِ ورود
      * می‌رسد.
      */
     function NavigationType() {
-      return <p>نوعِ ناوبری: {useNavigationType()}</p>
+      return <p>نوع ناوبری: {useNavigationType()}</p>
     }
 
     const user = userEvent.setup()
@@ -203,10 +203,10 @@ describe('LoginForm', () => {
     await user.click(screen.getByText('حل-پازل'))
     await user.click(screen.getByRole('button', { name: SUBMIT }))
 
-    expect(await screen.findByText('نوعِ ناوبری: REPLACE')).toBeInTheDocument()
+    expect(await screen.findByText('نوع ناوبری: REPLACE')).toBeInTheDocument()
   })
 
-  it('پس از درخواستِ ناموفق، پازل از نو ساخته می‌شود', async () => {
+  it('بعد از درخواست ناموفق، پازل از نو ساخته می‌شود', async () => {
     const user = userEvent.setup()
     apiMock.mockRejectedValue(
       new FakeApiError('خطا', 422, { phone: ['برای ارسال مجدد کد کمی صبر کنید.'] }),

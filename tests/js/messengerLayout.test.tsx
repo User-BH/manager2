@@ -34,13 +34,13 @@ function message(id: number, overrides: Partial<ChatMessage> = {}): ChatMessage 
   }
 }
 
-describe('چیدمانِ رشته‌ی پیام', () => {
-  it('زمانِ سرور به روز و ساعت جدا می‌شود', () => {
+describe('چیدمان رشته‌ی پیام', () => {
+  it('زمان سرور به روز و ساعت جدا می‌شود', () => {
     expect(splitSentAt('۱۴۰۵/۰۷/۲۵ ۱۵:۳۸')).toEqual({ day: '۱۴۰۵/۰۷/۲۵', time: '۱۵:۳۸' })
     expect(splitSentAt('')).toEqual({ day: '', time: '' })
   })
 
-  it('«امروز» و «دیروز» از ساعتِ دستگاه، بقیه همان تاریخِ شمسی', () => {
+  it('«امروز» و «دیروز» از ساعت دستگاه، بقیه همان تاریخ شمسی', () => {
     const now = new Date()
     const yesterday = new Date(now)
     yesterday.setDate(now.getDate() - 1)
@@ -49,7 +49,7 @@ describe('چیدمانِ رشته‌ی پیام', () => {
     expect(dayLabel('۱۳۹۹/۰۱/۰۱', now)).toBe('۱۳۹۹/۰۱/۰۱')
   })
 
-  it('پیام‌های پشتِ‌سرِهمِ یک نفر یک دسته‌اند: نام روی اولی، دُم روی آخری', () => {
+  it('پیام‌های پشت‌سرهم یک نفر یک دسته‌اند: نام روی اولی، دم روی آخری', () => {
     const rows = layoutRows([
       message(1),
       message(2),
@@ -69,7 +69,7 @@ describe('چیدمانِ رشته‌ی پیام', () => {
     expect(rows.map((r) => r.day)).toEqual(['امروز', null, null, null, null])
   })
 
-  it('روزِ تازه و مرزِ نخوانده دسته را می‌شکنند', () => {
+  it('روز جدید و مرز نخوانده دسته را می‌شکنند', () => {
     const rows = layoutRows([message(1, { sentAt: '۱۳۹۹/۰۱/۰۱ ۰۹:۰۰' }), message(2), message(3)], 3)
 
     expect(rows.map((r) => r.day)).toEqual(['۱۳۹۹/۰۱/۰۱', 'امروز', null])
@@ -78,14 +78,14 @@ describe('چیدمانِ رشته‌ی پیام', () => {
     expect(rows[1].groupEnd).toBe(true)
   })
 
-  it('مرزِ نخوانده: n پیامِ آخرِ دیگران، نه پیامِ خودم', () => {
+  it('مرز نخوانده: n پیام آخر دیگران، نه پیام خودم', () => {
     const list = [message(1), message(2, { isMine: true }), message(3), message(4)]
     expect(firstUnreadId(list, 0)).toBeNull()
     expect(firstUnreadId(list, 2)).toBe(3)
     expect(firstUnreadId(list, 99)).toBe(1)
   })
 
-  it('رنگِ نام برای یک نفر ثابت است و در چهار رنگ', () => {
+  it('رنگ نام برای یک نفر ثابت است و در چهار رنگ', () => {
     expect(nameTone('مدیر ساختمان آفتاب')).toBe(nameTone('مدیر ساختمان آفتاب'))
     for (const name of ['آلیس', 'باب', 'مالک واحد ۷', 'مستأجر واحد ۳']) {
       expect([0, 1, 2, 3]).toContain(nameTone(name))
@@ -93,7 +93,7 @@ describe('چیدمانِ رشته‌ی پیام', () => {
   })
 })
 
-describe('کادرِ نوشتن در یک ردیف', () => {
+describe('کادر نوشتن در یک ردیف', () => {
   const props = {
     isAdmin: false,
     target: null,
@@ -105,7 +105,7 @@ describe('کادرِ نوشتن در یک ردیف', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it('کادرِ خالی: ضبطِ صدا؛ با نخستین نویسه: «ارسال پیام»', () => {
+  it('کادر خالی: ضبط صدا؛ با نخستین کاراکتر: «ارسال پیام»', () => {
     class FakeRecorder {
       static isTypeSupported = () => true
     }
@@ -116,22 +116,18 @@ describe('کادرِ نوشتن در یک ردیف', () => {
     })
 
     render(<Composer {...props} />)
-    expect(
-      screen.getByRole('button', { name: 'برای ضبطِ پیامِ صوتی نگه دارید' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'ارسال پیام' })).toBeNull()
 
-    fireEvent.change(screen.getByLabelText('متنِ پیام'), { target: { value: 'سلام' } })
+    fireEvent.change(screen.getByLabelText('متن پیام'), { target: { value: 'سلام' } })
     expect(screen.getByRole('button', { name: 'ارسال پیام' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'برای ضبطِ پیامِ صوتی نگه دارید' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })).toBeNull()
 
-    fireEvent.change(screen.getByLabelText('متنِ پیام'), { target: { value: '   ' } })
-    expect(
-      screen.getByRole('button', { name: 'برای ضبطِ پیامِ صوتی نگه دارید' }),
-    ).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('متن پیام'), { target: { value: '   ' } })
+    expect(screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })).toBeInTheDocument()
   })
 
-  it('مرورگرِ بی ضبط همیشه «ارسال پیام» دارد', () => {
+  it('مرورگر بدون ضبط همیشه «ارسال پیام» دارد', () => {
     vi.stubGlobal('MediaRecorder', undefined)
     render(<Composer {...props} />)
     expect(screen.getByRole('button', { name: 'ارسال پیام' })).toBeInTheDocument()
@@ -139,7 +135,7 @@ describe('کادرِ نوشتن در یک ردیف', () => {
   })
 })
 
-describe('جهتِ منوی پیام', () => {
+describe('جهت منوی پیام', () => {
   /*
    * 🔴 ۱۲/۷ (سفرِ مرورگرِ `messenger-journey`): پیامِ بالای قاب با جای کمِ پایین منو را رو به بالا، بیرون از قابِ اسکرول و
    * زیرِ سربرگ باز می‌کرد. رو به بالا فقط وقتی پایین جا نیست و بالا جای بیشتری هست.
@@ -220,12 +216,12 @@ describe('جهتِ منوی پیام', () => {
     return screen.getByRole('menu').className
   }
 
-  it('پیامِ بالای قاب رو به پایین باز می‌شود، حتی با جای کمِ پایین', () => {
+  it('پیام بالای قاب رو به پایین باز می‌شود، حتی با جای کم پایین', () => {
     // بالا ۲۲، پایین ۲۶۰: هیچ‌کدام کافی نیست، ولی بالا کمتر است
     expect(openAt(222, 340)).toContain('top-full')
   })
 
-  it('پیامِ پایینِ قاب رو به بالا باز می‌شود', () => {
+  it('پیام پایین قاب رو به بالا باز می‌شود', () => {
     expect(openAt(500, 580)).toContain('bottom-full')
   })
 })

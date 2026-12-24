@@ -39,10 +39,10 @@ use Illuminate\Console\Command;
 class ReconcilePayments extends Command
 {
     protected $signature = 'payments:reconcile
-                            {--after=15 : فقط پرداخت‌هایی که از این تعداد دقیقه قدیمی‌ترند (فرصتِ بازگشتِ خودِ کاربر)}
+                            {--after=15 : فقط پرداخت‌هایی که از این تعداد دقیقه قدیمی‌ترند (فرصت بازگشت خود کاربر)}
                             {--days=7 : پنجره‌ی بازبینی؛ قدیمی‌ترها فقط در payments:stale}';
 
-    protected $description = 'تعیینِ تکلیفِ خرید و تمدیدِ اشتراک و پرداختِ قبضِ نامعلوم با پرسیدن از خودِ درگاه';
+    protected $description = 'تعیین تکلیف خرید و تمدید اشتراک و پرداخت قبض نامعلوم با پرسیدن از خود درگاه';
 
     public function handle(
         SubscriptionGatewayManager $gateways,
@@ -99,7 +99,7 @@ class ReconcilePayments extends Command
         }
 
         $this->line(sprintf(
-            'کامل: %d · ناموفق: %d · هنوز نامعلوم: %d · بی امکانِ بازپرسی: %d · پرداخت‌شده‌ی تکمیل‌شده: %d',
+            'کامل: %d · ناموفق: %d · هنوز نامعلوم: %d · بدون امکان بازپرسی: %d · پرداخت‌شده‌ی تکمیل‌شده: %d',
             $tally['completed'], $tally['failed'], $tally['undecided'], $tally['unsupported'], $tally['fulfilled'],
         ));
 

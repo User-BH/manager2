@@ -62,7 +62,7 @@ class FeedbackController extends Controller
         $feedback->update(['status' => $request->validated('status')]);
 
         if ($feedback->status !== $before) {
-            Audit::log('feedback.status_changed', 'وضعیتِ بازخوردِ «'.$this->sender($feedback).'» شد «'.$feedback->status->label().'»', null, [
+            Audit::log('feedback.status_changed', 'وضعیت بازخورد «'.$this->sender($feedback).'» شد «'.$feedback->status->label().'»', null, [
                 'feedback' => $feedback->id,
                 'from' => $before->value,
                 'to' => $feedback->status->value,
@@ -85,7 +85,7 @@ class FeedbackController extends Controller
         if ($member === null) {
             return response()->json([
                 'success' => false,
-                'message' => 'فرستنده‌ی این پیام عضوِ سایت نیست؛ پاسخ داخلِ سایت ممکن نیست. با شماره‌اش تماس بگیرید.',
+                'message' => 'فرستنده‌ی این پیام عضو سایت نیست؛ پاسخ داخل سایت ممکن نیست. با شماره‌اش تماس بگیرید.',
                 'code' => 'feedback.not_a_member',
             ], 422);
         }
@@ -103,7 +103,7 @@ class FeedbackController extends Controller
              * می‌رفت (E2E گرفت). «پاسخ داده شد» از خودِ پاسخ‌ها خوانده می‌شود.
              */
 
-            Audit::log('feedback.replied', 'پاسخ به بازخوردِ «'.$this->sender($feedback).'»', null, [
+            Audit::log('feedback.replied', 'پاسخ به بازخورد «'.$this->sender($feedback).'»', null, [
                 'feedback' => $feedback->id,
                 'reply' => $reply->id,
                 'recipient' => $member['user']->id,
@@ -124,7 +124,7 @@ class FeedbackController extends Controller
     /** نامِ فرستنده برای متنِ لاگ — بی‌نام، شماره‌ی ثبت‌شده‌ی خودِ بازخورد */
     private function sender(Feedback $feedback): string
     {
-        return filled($feedback->name) ? (string) $feedback->name : 'بازخوردِ #'.$feedback->id;
+        return filled($feedback->name) ? (string) $feedback->name : 'بازخورد #'.$feedback->id;
     }
 
     /**

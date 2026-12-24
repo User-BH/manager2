@@ -18,8 +18,8 @@ enum TicketTopic: string
             self::Account => 'حساب و ورود',
             self::Plan => 'پلن و اشتراک',
             self::Payment => 'پرداخت',
-            self::Technical => 'خطا یا مشکلِ فنی',
-            self::Information => 'تکمیلِ اطلاعات',
+            self::Technical => 'خطا یا مشکل فنی',
+            self::Information => 'تکمیل اطلاعات',
             self::Other => 'سایر',
         };
     }

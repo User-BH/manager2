@@ -66,7 +66,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
     { name: 'تبلت', width: 768, height: 1024 },
     { name: 'موبایل', width: 375, height: 812 },
   ]) {
-    test(`${size.name}: درونِ Hero دیده می‌شود، با دو دکمه‌ی اصلی هم‌پوشانی ندارد و صفحه افقی سرریز نمی‌کند`, async ({
+    test(`${size.name}: درون Hero دیده می‌شود، با دو دکمه‌ی اصلی هم‌پوشانی ندارد و صفحه افقی سرریز نمی‌کند`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: size.width, height: size.height })
@@ -98,7 +98,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
   }
 
   // ── ۴: نصبِ موفق ───────────────────────────────────────────────────────
-  test('نصبِ موفق: پنجره‌ی مرورگر باز می‌شود و «نصب شد» فقط پس از `appinstalled`', async ({
+  test('نصب موفق: پنجره‌ی مرورگر باز می‌شود و «نصب شد» فقط بعد از `appinstalled`', async ({
     page,
   }) => {
     await home(page)
@@ -106,7 +106,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
 
     await button(page).click()
     expect(await prompted(page)).toBe(1)
-    await expect(button(page)).toHaveText(/در انتظارِ مرورگر/)
+    await expect(button(page)).toHaveText(/در انتظار مرورگر/)
     await expect(button(page)).not.toHaveText(/نصب شد/)
 
     await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
@@ -115,7 +115,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
   })
 
   // ── ۵: انصراف ─────────────────────────────────────────────────────────
-  test('انصراف: هیچ ادعای نصب؛ کلیکِ دوباره پنجره‌ی مصرف‌شده را صدا نمی‌زند', async ({ page }) => {
+  test('انصراف: هیچ ادعای نصب؛ کلیک دوباره پنجره‌ی مصرف‌شده را صدا نمی‌زند', async ({ page }) => {
     await home(page)
     await browserOffersInstall(page, 'dismissed')
 
@@ -130,29 +130,23 @@ test.describe('دکمه‌ی نصب در Hero', () => {
   })
 
   // ── ۶: نبودِ رویدادِ نصب ──────────────────────────────────────────────
-  test('بی رویداد در کرومیوم: دلیل و راهِ دیگر، نه پنجره‌ی ساختگی', async ({
+  test('بدون رویداد در کرومیوم: دلیل و راه دیگر، نه پنجره‌ی ساختگی', async ({
     page,
     browserName,
   }) => {
-    test.skip(
-      browserName !== 'chromium',
-      'WebKit با UA ِ سافاریِ مک راهنمای خودش را دارد (سناریوی ۷)',
-    )
+    test.skip(browserName !== 'chromium', 'WebKit با UA سافاری مک راهنمای خودش را دارد (سناریوی ۷)')
 
     await home(page)
     await button(page).click()
 
-    await expect(help(page)).toContainText('نصبِ مستقیم را پیشنهاد نمی‌دهد')
+    await expect(help(page)).toContainText('نصب مستقیم را پیشنهاد نمی‌دهد')
     await expect(button(page)).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByText('اپلیکیشن نصب شد')).toHaveCount(0)
   })
 
   // ── ۷: راهنمای مرورگرِ بی نصبِ مستقیم ─────────────────────────────────
-  test('سافاریِ مک (موتورِ WebKit): راهنمای مشروطِ «Add to Dock»', async ({
-    page,
-    browserName,
-  }) => {
-    test.skip(browserName !== 'webkit', 'فقط WebKit با UA ِ سافاریِ مک')
+  test('سافاری مک (موتور WebKit): راهنمای مشروط «Add to Dock»', async ({ page, browserName }) => {
+    test.skip(browserName !== 'webkit', 'فقط WebKit با UA سافاری مک')
 
     await home(page)
     await button(page).click()
@@ -164,7 +158,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
     const { userAgent, viewport, deviceScaleFactor, isMobile, hasTouch } = devices['iPhone 13']
     test.use({ userAgent, viewport, deviceScaleFactor, isMobile, hasTouch })
 
-    test('سافاریِ iOS (موتورِ WebKit): راهنمای «Add to Home Screen»؛ داخلِ اپ دکمه‌ای نیست', async ({
+    test('سافاری iOS (موتور WebKit): راهنمای «Add to Home Screen»؛ داخل اپ دکمه‌ای نیست', async ({
       page,
       browserName,
     }) => {
@@ -189,7 +183,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
   })
 
   // ── ۸: رفتار پس از نصب (اپِ نصب‌شده با `display-mode: standalone`) ───────
-  test('داخلِ اپِ نصب‌شده (`display-mode: standalone`): دکمه‌ای نیست', async ({ page }) => {
+  test('داخل اپ نصب‌شده (`display-mode: standalone`): دکمه‌ای نیست', async ({ page }) => {
     await page.addInitScript(() => {
       const real = window.matchMedia.bind(window)
       window.matchMedia = (query: string) =>
@@ -204,7 +198,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
   })
 
   // ── ۹: حفظِ چیدمانِ Hero ──────────────────────────────────────────────
-  test('چیدمانِ Hero دست نمی‌خورد: عنوان، متن، دو دکمه‌ی اصلی و تصویر همان‌جا که بی دکمه‌ی نصب بودند', async ({
+  test('چیدمان Hero دست نمی‌خورد: عنوان، متن، دو دکمه‌ی اصلی و تصویر همان‌جا که بدون دکمه‌ی نصب بودند', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -230,7 +224,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
   })
 
   // ── ۱۰ و ۱۱: بی خطای JavaScript، و Service Worker همان که بود ───────────
-  test('بی خطای JavaScript در همه‌ی حالت‌ها؛ دکمه Service Worker ثبت نمی‌کند و manifest همان است', async ({
+  test('بدون خطای JavaScript در همه‌ی حالت‌ها؛ دکمه Service Worker ثبت نمی‌کند و manifest همان است', async ({
     page,
   }) => {
     const errors = collectErrors(page)
@@ -266,7 +260,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
   })
 
   // ── ۱۲: بی regression در صفحه‌های اصلی ────────────────────────────────
-  test('کارتِ شناورِ پیشنهادِ نصب همچنان همان رویداد را دارد و پس از نصب از Hero دکمه‌ی مرده نمی‌ماند', async ({
+  test('کارت شناور پیشنهاد نصب همچنان همان رویداد را دارد و بعد از نصب از Hero دکمه‌ی مرده نمی‌ماند', async ({
     page,
   }) => {
     const errors = collectErrors(page)

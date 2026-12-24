@@ -73,7 +73,7 @@ class InvitationsAndResidentsTest extends TestCase
         $this->as($member)->postJson('/api/v1/join-link/enter', ['code' => $code])->assertCreated();
 
         $this->assertSame(2, ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $member->id)->count());
-        $this->assertSame($this->complex->id, $member->fresh()->complex_id, 'همان لحظه وارد داشبوردِ همین مجتمع می‌شود.');
+        $this->assertSame($this->complex->id, $member->fresh()->complex_id, 'همان لحظه وارد داشبورد همین مجتمع می‌شود.');
     }
 
     public function test_a_new_link_kills_the_old_one_and_never_touches_the_qr(): void
@@ -197,12 +197,12 @@ class InvitationsAndResidentsTest extends TestCase
         $this->complex->forceFill(['units_purchased' => 2])->save();
         $this->declared('1', 'owner');
         $this->declared('2', 'owner');
-        $extra = $this->declared('11', 'owner', 'نفرِ یازده');
+        $extra = $this->declared('11', 'owner', 'نفر یازده');
 
         $issue = $this->as($this->manager)->getJson('/api/v1/bill-batches')->assertStatus(423)->json('issues.0');
         $this->assertSame('units', $issue['kind']);
         $this->assertStringContainsString('11', $issue['message']);
-        $this->assertSame(['نفرِ یازده'], $issue['people']);
+        $this->assertSame(['نفر یازده'], $issue['people']);
 
         // مدیر جای درست را تعیین می‌کند؛ اعلامِ اشتباهِ قبلی دیگر ناسازگاری نیست
         $unit = Unit::withoutGlobalScopes()->where('unit_number', '1')->sole();
@@ -245,9 +245,9 @@ class InvitationsAndResidentsTest extends TestCase
     public static function badFiles(): array
     {
         return [
-            'متن با پسوندِ اکسل' => ['a.xlsx', 'سلام'],
-            'زیپِ خراب' => ['a.xlsx', "PK\x03\x04".str_repeat('x', 200)],
-            'پسوندِ دیگر' => ['a.html', '<html><body>09121111111</body></html>'],
+            'متن با پسوند اکسل' => ['a.xlsx', 'سلام'],
+            'زیپ خراب' => ['a.xlsx', "PK\x03\x04".str_repeat('x', 200)],
+            'پسوند دیگر' => ['a.html', '<html><body>09121111111</body></html>'],
             'php' => ['a.php', '<?php echo 1;'],
         ];
     }
@@ -290,7 +290,7 @@ class InvitationsAndResidentsTest extends TestCase
         $this->travel(1)->minutes();
         $this->as($this->manager)->deleteJson('/api/v1/sent-invitations/history?kind=invites')->assertOk();
 
-        $this->assertSame(['09123330002'], $rows(), 'دعوتِ در انتظار تاریخچه نیست و می‌ماند.');
+        $this->assertSame(['09123330002'], $rows(), 'دعوت در انتظار تاریخچه نیست و می‌ماند.');
         $this->assertSame(2, ComplexInvitation::count(), 'هیچ ردیفی حذف نمی‌شود.');
         $this->assertSame($logs + 1, \DB::table('audit_logs')->count());
         $this->assertDatabaseHas('audit_logs', ['action' => 'invitation.history_cleared']);
@@ -305,7 +305,7 @@ class InvitationsAndResidentsTest extends TestCase
         $this->declared('2', 'owner', 'آرش صادقی', '09121110002');
         $this->declared('10', 'owner', 'مریم ایزدی', '09121110003');
 
-        $this->assertSame(['آرش صادقی', 'مریم ایزدی', 'پریسا نوری'], $this->names('sort=unit'), 'واحد ۲ پیش از ۱۰ و ۱۲');
+        $this->assertSame(['آرش صادقی', 'مریم ایزدی', 'پریسا نوری'], $this->names('sort=unit'), 'واحد ۲ قبل از ۱۰ و ۱۲');
         $this->assertSame('آرش صادقی', $this->names('')[0]);
         $this->assertSame(['پریسا نوری'], $this->names('search='.urlencode('۱۲')), '«۱۲» شماره‌ی واحد است، نه تکه‌ی ۰۹۱۲');
         $this->assertSame(['مریم ایزدی'], $this->names('search='.urlencode('0912 111 0003')));
@@ -334,8 +334,8 @@ class InvitationsAndResidentsTest extends TestCase
 
     public function test_the_overview_switches_between_owner_tenant_and_the_registered_form(): void
     {
-        $owner = $this->declared('5', 'owner', 'مالکِ پنج', null, ['area' => 90]);
-        $tenant = $this->declared('5', 'tenant', 'مستأجرِ پنج', null, ['area' => 120]);
+        $owner = $this->declared('5', 'owner', 'مالک پنج', null, ['area' => 90]);
+        $tenant = $this->declared('5', 'tenant', 'مستأجر پنج', null, ['area' => 120]);
 
         $view = $this->as($this->manager)->getJson("/api/v1/residents/{$tenant->id}/overview")->assertOk();
         $this->assertSame([90, 120], [(int) $view->json('sources.owner.values.area'), (int) $view->json('sources.tenant.values.area')]);

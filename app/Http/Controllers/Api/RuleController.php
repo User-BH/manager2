@@ -77,8 +77,8 @@ class RuleController extends Controller
         $row = $this->find($complex, $entry);
         $before = $row->title;
         $row->forceFill($request->safe()->only(['title', 'body']))->save();
-        $this->desk->log($complex, 'rule', $row->id, $request->user(), 'ویرایش', $before === $row->title ? null : 'عنوانِ پیشین: '.$before);
-        Audit::log('rules.updated', 'ویرایشِ آیین‌نامه', $row);
+        $this->desk->log($complex, 'rule', $row->id, $request->user(), 'ویرایش', $before === $row->title ? null : 'عنوان قبلی: '.$before);
+        Audit::log('rules.updated', 'ویرایش آیین‌نامه', $row);
 
         return response()->json(['message' => 'تغییرات ذخیره شد.']);
     }
@@ -105,10 +105,10 @@ class RuleController extends Controller
                 'complex_id' => $complex->id, 'kind' => RuleEntry::HOURS, 'title' => 'ساعات کاری', 'hours' => $request->days(),
                 'body' => $request->validated('note'), 'created_by' => $row->created_by ?? $request->user()->id, 'removed_at' => null,
             ])->save();
-            $this->desk->log($complex, 'rule', $row->id, $request->user(), 'ذخیره‌ی ساعاتِ کاری');
+            $this->desk->log($complex, 'rule', $row->id, $request->user(), 'ذخیره‌ی ساعات کاری');
         }, attempts: 3);
 
-        return response()->json(['message' => 'ساعاتِ کاری ذخیره شد.']);
+        return response()->json(['message' => 'ساعات کاری ذخیره شد.']);
     }
 
     public function clearHours(Request $request): JsonResponse
@@ -116,9 +116,9 @@ class RuleController extends Controller
         $complex = $this->requireComplex();
         $row = RuleEntry::query()->where('complex_id', $complex->id)->where('kind', RuleEntry::HOURS)->whereNull('removed_at')->firstOrFail();
         $row->forceFill(['removed_at' => now()])->save();
-        $this->desk->log($complex, 'rule', $row->id, $request->user(), 'برداشتنِ ساعاتِ کاری');
+        $this->desk->log($complex, 'rule', $row->id, $request->user(), 'برداشتن ساعات کاری');
 
-        return response()->json(['message' => 'ساعاتِ کاری برداشته شد.']);
+        return response()->json(['message' => 'ساعات کاری برداشته شد.']);
     }
 
     public function addFile(ComplexFileRequest $request, int $entry): JsonResponse
@@ -129,7 +129,7 @@ class RuleController extends Controller
             throw DomainException::invalid('هر مورد حداکثر '.Jalali::digits((string) ComplexFiles::PER_RECORD).' فایل دارد.', 'files.limit');
         }
         $file = ComplexFiles::add($complex, ComplexFile::RULE, $row->id, $request->file('file'), $request->validated('description'), $request->user());
-        $this->desk->log($complex, 'rule', $row->id, $request->user(), 'افزودنِ فایل «'.$file->name.'»');
+        $this->desk->log($complex, 'rule', $row->id, $request->user(), 'افزودن فایل «'.$file->name.'»');
 
         return response()->json(['message' => 'فایل اضافه شد.'], 201);
     }
@@ -139,7 +139,7 @@ class RuleController extends Controller
         $complex = $this->requireComplex();
         $row = ComplexFiles::find($complex, ComplexFile::RULE, $file);
         ComplexFiles::remove($row);
-        $this->desk->log($complex, 'rule', $row->owner_id, $request->user(), 'حذفِ فایل «'.$row->name.'»');
+        $this->desk->log($complex, 'rule', $row->owner_id, $request->user(), 'حذف فایل «'.$row->name.'»');
 
         return response()->json(['message' => 'فایل حذف شد.']);
     }

@@ -52,8 +52,8 @@ export function RefundsCard() {
 
   async function markPaid(refund: RefundRow) {
     const reference = await promptText({
-      title: `بازپرداختِ ${formatMoney(refund.amount)} ${currency} به ${refund.payerName}`,
-      text: 'پس از برگرداندنِ مبلغ به کارتِ پرداخت‌کننده، مرجعِ انتقال یا شماره‌ی پیگیری را بنویسید.',
+      title: `بازپرداخت ${formatMoney(refund.amount)} ${currency} به ${refund.payerName}`,
+      text: 'بعد از برگرداندن مبلغ به کارت پرداخت‌کننده، مرجع انتقال یا شماره‌ی پیگیری را بنویسید.',
       placeholder: 'شماره‌ی پیگیری',
       confirmLabel: 'بازپرداخت شد',
       required: true,
@@ -67,7 +67,7 @@ export function RefundsCard() {
       toastSuccess('بازپرداخت ثبت شد.')
       onChanged()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'ثبتِ بازپرداخت ناموفق بود.')
+      setError(err instanceof ApiError ? err.message : 'ثبت بازپرداخت ناموفق بود.')
     } finally {
       setBusyId(null)
     }
@@ -79,7 +79,7 @@ export function RefundsCard() {
       subtitle={
         refunds.length > 0
           ? `${formatMoney(total)} ${currency} باید به پرداخت‌کنندگان برگردد`
-          : 'مازادِ پرداخت یا کاهشِ قبضِ پرداخت‌شده این‌جا می‌آید'
+          : 'اگر مبلغ اضافه‌ای پرداخت شود یا قبض پرداخت‌شده‌ای کم شود، اینجا می‌بینید'
       }
       delay={0.12}
     >
@@ -90,7 +90,7 @@ export function RefundsCard() {
       )}
 
       {refunds.length === 0 ? (
-        <EmptyState message="بازپرداختِ معوقی نیست." />
+        <EmptyState message="بازپرداخت معوقی نیست." />
       ) : (
         <ul className="flex flex-col gap-2">
           {refunds.map((refund) => (

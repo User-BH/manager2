@@ -117,7 +117,7 @@ class ConcurrencyTest extends TestCase
         $this->assertStringNotContainsString(
             'for update',
             strtolower($sqlite),
-            'SQLite حالا قفلِ ردیفی تولید می‌کند؛ فرضِ این مجموعه عوض شده است.',
+            'SQLite حالا قفل ردیفی تولید می‌کند؛ فرض این مجموعه عوض شده است.',
         );
 
         $mysql = DB::connection('mysql')->table('users')->where('id', 1)->lockForUpdate()->toSql();
@@ -125,7 +125,7 @@ class ConcurrencyTest extends TestCase
         $this->assertStringContainsString(
             'for update',
             strtolower($mysql),
-            'MySQL دیگر قفلِ ردیفی تولید نمی‌کند؛ محافظتِ محصول از بین رفته.',
+            'MySQL دیگر قفل ردیفی تولید نمی‌کند؛ محافظت محصول از بین رفته.',
         );
     }
 
@@ -141,7 +141,7 @@ class ConcurrencyTest extends TestCase
 
         try {
             $ledger->markPaid($refund, $this->resident, 'TR-SECOND');
-            $this->fail('بازپرداختِ دوم پذیرفته شد.');
+            $this->fail('بازپرداخت دوم پذیرفته شد.');
         } catch (DomainException) {
             // انتظار همین است
         }
@@ -277,7 +277,7 @@ class ConcurrencyTest extends TestCase
             0.0,
             (float) $bill->fresh()->paid_amount,
             0.01,
-            'سرویس به مدلِ کهنه اعتماد کرد و پرداختِ تسویه‌شده را دوباره نشاند.',
+            'سرویس به مدل کهنه اعتماد کرد و پرداخت تسویه‌شده را دوباره نشاند.',
         );
     }
     // ─────────────────────────────────────────────────────────────────────
@@ -388,7 +388,7 @@ class ConcurrencyTest extends TestCase
         $this->assertSame(
             [],
             $offenders,
-            "این تراکنش‌ها قفل می‌گیرند ولی در بن‌بست تلاشِ دوباره نمی‌کنند:\n"
+            "این تراکنش‌ها قفل می‌گیرند ولی در بن‌بست تلاش دوباره نمی‌کنند:\n"
             .implode("\n", $offenders),
         );
     }
@@ -434,7 +434,7 @@ class ConcurrencyTest extends TestCase
                     $reverse = $chain[$j].'→'.$chain[$i];
 
                     if (isset($seen[$reverse])) {
-                        $conflicts[] = "{$where} ترتیبِ «{$pair}» دارد ولی {$seen[$reverse]} ترتیبِ «{$reverse}»";
+                        $conflicts[] = "{$where} ترتیب «{$pair}» دارد ولی {$seen[$reverse]} ترتیب «{$reverse}»";
                     }
 
                     $seen[$pair] = $where;
@@ -445,7 +445,7 @@ class ConcurrencyTest extends TestCase
         $this->assertSame(
             [],
             $conflicts,
-            "ترتیبِ قفل‌ها چرخه دارد و بن‌بست ممکن است:\n".implode("\n", $conflicts),
+            "ترتیب قفل‌ها چرخه دارد و بن‌بست ممکن است:\n".implode("\n", $conflicts),
         );
     }
 

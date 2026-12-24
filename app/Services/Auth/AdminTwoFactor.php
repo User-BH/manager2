@@ -96,7 +96,7 @@ class AdminTwoFactor
 
         Audit::log(
             $rotated ? 'two_factor.rotated' : 'two_factor.enabled',
-            $rotated ? 'تعویضِ برنامه‌ی Authenticator ِ سوپر ادمین' : 'فعال‌سازیِ ورودِ دومرحله‌ای با Authenticator',
+            $rotated ? 'تعویض برنامه‌ی Authenticator سوپر ادمین' : 'فعال‌سازی ورود دومرحله‌ای با Authenticator',
             $user,
             [],
             null,
@@ -167,7 +167,7 @@ class AdminTwoFactor
         }, attempts: 3);
 
         if ($remaining !== null) {
-            Audit::log('two_factor.recovery_code_used', 'ورودِ سوپر ادمین با کدِ بازیابی', $user, ['remaining' => $remaining], null);
+            Audit::log('two_factor.recovery_code_used', 'ورود سوپر ادمین با کد بازیابی', $user, ['remaining' => $remaining], null);
         }
 
         return $remaining;
@@ -183,7 +183,7 @@ class AdminTwoFactor
         $codes = $this->freshCodes();
         $user->forceFill(['two_factor_recovery_codes' => $this->digests($codes)])->save();
 
-        Audit::log('two_factor.recovery_codes_regenerated', 'ساختِ دوباره‌ی کدهای بازیابیِ سوپر ادمین', $user, [], null);
+        Audit::log('two_factor.recovery_codes_regenerated', 'ساخت دوباره‌ی کدهای بازیابی سوپر ادمین', $user, [], null);
 
         return $codes;
     }
@@ -205,7 +205,7 @@ class AdminTwoFactor
             'two_factor_last_step' => null,
         ])->save();
 
-        Audit::log('two_factor.reset', 'بازنشانیِ ورودِ دومرحله‌ایِ سوپر ادمین از فرمانِ سرور', $user, [], null);
+        Audit::log('two_factor.reset', 'بازنشانی ورود دومرحله‌ای سوپر ادمین از فرمان سرور', $user, [], null);
     }
 
     /** شکلِ یکسانِ کدِ بازیابی پیش از HMAC: بی فاصله و خط تیره، حروفِ کوچک */

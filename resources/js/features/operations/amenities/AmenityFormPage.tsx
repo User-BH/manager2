@@ -45,7 +45,7 @@ const schema = z
     external_url: z
       .string()
       .trim()
-      .refine((v) => v === '' || /^https?:\/\/\S+\.\S+/.test(v), 'نشانی باید با https:// شروع شود'),
+      .refine((v) => v === '' || /^https?:\/\/\S+\.\S+/.test(v), 'آدرس باید با https:// شروع شود'),
     is_active: z.boolean(),
   })
   .refine(
@@ -140,7 +140,7 @@ function AmenityForm({
   async function onSubmit(values: Values) {
     setWeekError(undefined)
     if (Object.keys(week).length === 0) {
-      setWeekError('دستِ کم یک روز را انتخاب کنید.')
+      setWeekError('حداقل یک روز را انتخاب کنید.')
       return
     }
     const limited = values.limit_period !== ''
@@ -271,7 +271,7 @@ function AmenityForm({
             {...register('advance_days')}
           />
           <TextField
-            label="مهلت لغو (ساعت پیش از نوبت)"
+            label="مهلت لغو (ساعت قبل از نوبت)"
             {...numeric}
             error={errors.cancel_hours?.message}
             {...register('cancel_hours')}

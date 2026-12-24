@@ -42,9 +42,9 @@ use ZipArchive;
 class VerifyBackups extends Command
 {
     protected $signature = 'backups:verify
-                            {--strict : نبودِ مقصدِ خارجی هم شکست حساب شود}';
+                            {--strict : نبود مقصد خارجی هم شکست حساب شود}';
 
-    protected $description = 'سنجشِ اینکه تازه‌ترین بکاپ‌ها واقعاً قابلِ بازیابی‌اند';
+    protected $description = 'سنجش اینکه جدیدترین بکاپ‌ها واقعاً قابل بازیابی‌اند';
 
     /** @var list<string> */
     private array $problems = [];
@@ -67,7 +67,7 @@ class VerifyBackups extends Command
         }
 
         if ($this->problems === []) {
-            $this->info('تازه‌ترین بکاپ‌ها باز می‌شوند و با schemaی امروز می‌خوانند.');
+            $this->info('جدیدترین بکاپ‌ها باز می‌شوند و با schemaی امروز می‌خوانند.');
 
             return self::SUCCESS;
         }
@@ -107,7 +107,7 @@ class VerifyBackups extends Command
         $backup = $this->newest('full');
 
         if ($backup === null) {
-            $this->problems[] = 'هیچ بکاپِ کاملِ سالمی وجود ندارد.';
+            $this->problems[] = 'هیچ بکاپ کامل سالمی وجود ندارد.';
 
             return;
         }
@@ -117,7 +117,7 @@ class VerifyBackups extends Command
         }
 
         if (! PrivateFiles::disk()->exists((string) $backup->path)) {
-            $this->problems[] = "فایلِ بکاپ «{$backup->path}» روی دیسک نیست، هرچند رکوردش هست.";
+            $this->problems[] = "فایل بکاپ «{$backup->path}» روی دیسک نیست، هرچند رکوردش هست.";
 
             return;
         }
@@ -126,7 +126,7 @@ class VerifyBackups extends Command
             $payload = BackupCipher::open((string) PrivateFiles::disk()->get((string) $backup->path));
         } catch (Throwable $e) {
             // ① تقریباً همیشه یعنی APP_KEY عوض شده
-            $this->problems[] = 'بازکردنِ بکاپ ناموفق بود: '.$e->getMessage();
+            $this->problems[] = 'بازکردن بکاپ ناموفق بود: '.$e->getMessage();
 
             return;
         }
@@ -151,7 +151,7 @@ class VerifyBackups extends Command
              * نداشته، طبیعی است که در فایل نباشد. ولی اگر روی بکاپِ **دیروز**
              * هم دیده شود، یعنی `Schema::hasTable` بی‌صدا ردش کرده.
              */
-            $this->warnings[] = 'این جدول‌ها در فایلِ بکاپ نیستند: '.implode('، ', $missing);
+            $this->warnings[] = 'این جدول‌ها در فایل بکاپ نیستند: '.implode('، ', $missing);
         }
 
         $this->line(sprintf(
@@ -166,7 +166,7 @@ class VerifyBackups extends Command
         $backup = $this->newest('files');
 
         if ($backup === null) {
-            $this->problems[] = 'هیچ آرشیوِ سالمی از فایل‌های کاربران وجود ندارد.';
+            $this->problems[] = 'هیچ آرشیو سالمی از فایل‌های کاربران وجود ندارد.';
 
             return;
         }
@@ -183,7 +183,7 @@ class VerifyBackups extends Command
              * سنجشِ دوره‌ای گران است. پس اینجا **ادعای نسنجیده نمی‌کنیم** و
              * صریح می‌گوییم سنجیده نشد.
              */
-            $this->warnings[] = 'آرشیوِ فایل‌ها روی دیسکِ غیرمحلی است و بازشدنش سنجیده نشد.';
+            $this->warnings[] = 'آرشیو فایل‌ها روی دیسک غیرمحلی است و بازشدنش سنجیده نشد.';
 
             return;
         }
@@ -191,7 +191,7 @@ class VerifyBackups extends Command
         $zip = new ZipArchive;
 
         if ($zip->open(PrivateFiles::disk()->path((string) $backup->path)) !== true) {
-            $this->problems[] = "آرشیوِ «{$backup->path}» باز نمی‌شود.";
+            $this->problems[] = "آرشیو «{$backup->path}» باز نمی‌شود.";
 
             return;
         }
@@ -223,19 +223,19 @@ class VerifyBackups extends Command
         $zip->close();
 
         if (! is_string($manifest) || json_decode($manifest, true) === null) {
-            $this->problems[] = 'فهرستِ داخلِ آرشیوِ فایل‌ها خوانده نشد.';
+            $this->problems[] = 'فهرست داخل آرشیو فایل‌ها خوانده نشد.';
 
             return;
         }
 
         if ($probe !== null && $unlocked === false) {
-            $this->problems[] = 'رمزِ آرشیوِ فایل‌ها باز نمی‌کند؛ محتمل‌ترین علت عوض‌شدنِ APP_KEY است.';
+            $this->problems[] = 'رمز آرشیو فایل‌ها باز نمی‌کند؛ محتمل‌ترین علت عوض‌شدن APP_KEY است.';
 
             return;
         }
 
         if ($probe === null) {
-            $this->warnings[] = 'آرشیوِ فایل‌ها هیچ فایلی جز فهرست ندارد.';
+            $this->warnings[] = 'آرشیو فایل‌ها هیچ فایلی جز فهرست ندارد.';
         }
 
         $this->line(sprintf(
@@ -248,7 +248,7 @@ class VerifyBackups extends Command
     private function checkOffsite(): void
     {
         if (! OffsiteTarget::configured()) {
-            $message = 'مقصدِ خارج از سرور تنظیم نشده است؛ مرگِ دیسک یعنی از دست رفتنِ داده و همه‌ی بکاپ‌ها با هم.';
+            $message = 'مقصد خارج از سرور تنظیم نشده است؛ مرگ دیسک یعنی از دست رفتن داده و همه‌ی بکاپ‌ها با هم.';
 
             if ($this->option('strict')) {
                 $this->problems[] = $message;
@@ -261,7 +261,7 @@ class VerifyBackups extends Command
 
         if (OffsiteTarget::sameDeviceAsPrivate() === true) {
             // ⚠️ «دیسکِ دوم» با «خارج از سرور» یکی نیست
-            $this->problems[] = 'مقصدِ خارجی روی همان فایل‌سیستمِ داده‌هاست؛ در برابرِ مرگِ دیسک هیچ محافظتی ندارد.';
+            $this->problems[] = 'مقصد خارجی روی همان فایل‌سیستم داده‌هاست؛ در برابر مرگ دیسک هیچ محافظتی ندارد.';
 
             return;
         }
@@ -284,7 +284,7 @@ class VerifyBackups extends Command
             $expected = OffsiteTarget::path(basename((string) $backup->path));
 
             if (! $target->exists($expected)) {
-                $this->problems[] = "تازه‌ترین بکاپِ «{$type}» هنوز به مقصدِ خارجی نرفته است.";
+                $this->problems[] = "جدیدترین بکاپ «{$type}» هنوز به مقصد خارجی نرفته است.";
 
                 continue;
             }
@@ -322,7 +322,7 @@ class VerifyBackups extends Command
         }
 
         $this->problems[] = sprintf(
-            'تازه‌ترین بکاپِ «%s» %d ساعت پیش ساخته شده، ولی RPOی اعلام‌شده %d ساعت است.',
+            'جدیدترین بکاپ «%s» %d ساعت پیش ساخته شده، ولی RPOی اعلام‌شده %d ساعت است.',
             $backup->type,
             $age,
             $rpo,

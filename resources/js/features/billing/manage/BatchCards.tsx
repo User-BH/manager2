@@ -131,11 +131,11 @@ export function BatchActions({
 
   async function remove() {
     const reason = await promptText({
-      title: `حذفِ ${noun} «${batch.name}»`,
+      title: `حذف ${noun} «${batch.name}»`,
       text:
         batch.collected > 0
-          ? `این ${noun} از صورت‌حسابِ همه‌ی واحدها حذف می‌شود و مبلغ‌های پرداخت‌شده در «بازپرداخت‌های معوق» می‌آید. دلیل را بنویسید.`
-          : `این ${noun} از صورت‌حسابِ همه‌ی واحدها حذف می‌شود. دلیل را بنویسید.`,
+          ? `این ${noun} از صورت‌حساب همه‌ی واحدها حذف می‌شود و مبلغ‌های پرداخت‌شده در «بازپرداخت‌های معوق» ثبت می‌شود. دلیلش را بنویسید.`
+          : `این ${noun} از صورت‌حساب همه‌ی واحدها حذف می‌شود. دلیل را بنویسید.`,
       placeholder: 'دلیل حذف',
       confirmLabel: `حذف ${noun}`,
       required: true,

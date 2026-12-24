@@ -21,11 +21,11 @@ use Illuminate\Console\Command;
 class DeleteBlogPost extends Command
 {
     protected $signature = 'blog:delete
-        {--title= : عنوانِ دقیقِ مقاله}
-        {--slug= : نامکِ مقاله}
+        {--title= : عنوان دقیق مقاله}
+        {--slug= : نامک مقاله}
         {--force : بی‌پرسش}';
 
-    protected $description = 'حذفِ کاملِ مقاله‌ی بلاگ: ردیف، برچسب‌های بی‌مقاله، تصویرهای بی‌استفاده و کش';
+    protected $description = 'حذف کامل مقاله‌ی بلاگ: ردیف، برچسب‌های بی‌مقاله، تصویرهای بی‌استفاده و کش';
 
     public function handle(BlogDeleter $deleter): int
     {
@@ -61,7 +61,7 @@ class DeleteBlogPost extends Command
 
         foreach ($posts as $post) {
             $report = $deleter->delete($post);
-            $this->info("حذف شد: {$post->title} — {$report['images']} تصویر، {$report['tags']} برچسبِ بی‌مقاله.");
+            $this->info("حذف شد: {$post->title} — {$report['images']} تصویر، {$report['tags']} برچسب بی‌مقاله.");
         }
 
         return self::SUCCESS;

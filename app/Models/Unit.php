@@ -68,7 +68,7 @@ class Unit extends Model
     {
         static::saving(function (Unit $unit): void {
             if ($unit->isDirty('balance') && (float) $unit->balance !== (float) $unit->getOriginal('balance', 0)) {
-                throw new LogicException('مانده‌ی واحد فقط از قبض‌ها حساب می‌شود (recalculateBalance)، نه با مقداردهیِ مستقیم.');
+                throw new LogicException('مانده‌ی واحد فقط از قبض‌ها حساب می‌شود (recalculateBalance)، نه با مقداردهی مستقیم.');
             }
         });
     }

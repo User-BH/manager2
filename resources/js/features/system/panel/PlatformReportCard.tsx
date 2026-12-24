@@ -57,7 +57,7 @@ export function PlatformReportCard() {
   const maxPurchases = Math.max(1, ...(data?.sales.byPlan.map((row) => row.purchases) ?? []))
 
   return (
-    <Card title="گزارشِ بازه">
+    <Card title="گزارش بازه">
       <div className="flex flex-col gap-4">
         <RangePicker value={range} onChange={setRange} />
         {isLoading && <TableSkeleton />}
@@ -84,7 +84,7 @@ export function PlatformReportCard() {
             <div className="grid gap-3 sm:grid-cols-4">
               <Fact label="ثبت‌نام در بازه">{formatNumber(data.users.registered)}</Fact>
               <Fact label="کاربر فعال (۳۰ روز)">{formatNumber(data.users.active)}</Fact>
-              <Fact label="مجتمع تازه">{formatNumber(data.complexes.created)}</Fact>
+              <Fact label="مجتمع جدید">{formatNumber(data.complexes.created)}</Fact>
               <Fact label="مسکونی / تجاری">
                 {`${formatNumber(data.complexes.residential)} / ${formatNumber(data.complexes.commercial)}`}
               </Fact>

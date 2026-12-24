@@ -49,7 +49,7 @@
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fdf6ea;border-radius:14px;">
                                 <tr>
                                     <td style="padding:14px 18px;font-size:12.5px;line-height:2.1;color:#6b4a12;">
-                                        <strong>امنیتِ حساب:</strong> این کد را به هیچ‌کس ندهید؛ همکارانِ {{ $brand }} هرگز آن را از شما نمی‌پرسند. {{ $warning }}
+                                        <strong>امنیت حساب:</strong> این کد را به هیچ‌کس ندهید؛ همکاران {{ $brand }} هرگز آن را از شما نمی‌پرسند. {{ $warning }}
                                     </td>
                                 </tr>
                             </table>

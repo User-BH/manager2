@@ -200,7 +200,7 @@ class DashboardToolsTest extends TestCase
 
         $this->actingAs($this->admin)->putJson("/api/announcements/{$announcement->id}", [
             'title' => 'عنوان ویرایش‌شده',
-            'body' => 'متن تازه',
+            'body' => 'متن جدید',
             'audience' => 'owners',
             'is_pinned' => false,
         ])->assertOk()
@@ -500,7 +500,7 @@ class DashboardToolsTest extends TestCase
     private function passwordHolder(): User
     {
         return User::withoutGlobalScopes()->firstWhere('phone', '09120000099') ?? User::create([
-            'name' => 'مدیرِ سامانه', 'phone' => '09120000099', 'role' => UserRole::SuperAdmin,
+            'name' => 'مدیر سامانه', 'phone' => '09120000099', 'role' => UserRole::SuperAdmin,
             'password' => Hash::make('secret123'), 'is_active' => true,
         ]);
     }

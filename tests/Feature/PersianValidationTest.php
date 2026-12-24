@@ -60,7 +60,7 @@ class PersianValidationTest extends TestCase
 
         $this->assertGreaterThan(20, count($used), 'قاعده‌ای خوانده نشد؛ محافظ پوچ می‌شود.');
         $missing = array_values(array_filter($used, fn (string $rule) => ! Lang::has("validation.{$rule}", 'fa', false)));
-        $this->assertSame([], $missing, 'این قاعده‌ها پیامِ فارسی ندارند.');
+        $this->assertSame([], $missing, 'این قاعده‌ها پیام فارسی ندارند.');
     }
 
     public function test_every_messenger_field_has_a_persian_name(): void
@@ -81,7 +81,7 @@ class PersianValidationTest extends TestCase
             }
         }
 
-        $this->assertSame([], $missing, 'این فیلدها نامِ فارسی ندارند.');
+        $this->assertSame([], $missing, 'این فیلدها نام فارسی ندارند.');
     }
 
     /** 🔴 رفتار: خطاهای واقعیِ پیام‌رسان نه کلیدِ خام دارند، نه نامِ فنیِ فیلد، نه هیچ حرفِ لاتینی. */
@@ -96,19 +96,19 @@ class PersianValidationTest extends TestCase
         $send = fn (array $data) => $this->as($owner)->post("/api/v1/messenger/conversations/{$group->id}/messages", $data, ['Accept' => 'application/json']);
 
         $responses = [
-            'پیامِ خالی' => $send([]),
+            'پیام خالی' => $send([]),
             // فایلِ واقعی: `UploadedFile::fake()` نوع را از نام می‌گوید، نه از محتوا
-            'پیامِ ویدیوییِ متنی' => $send(['video_message' => $this->realFile('v.webm', 'یک متنِ ساده، نه ویدیو
+            'پیام ویدیویی متنی' => $send(['video_message' => $this->realFile('v.webm', 'یک متن ساده، نه ویدیو
 ')]),
             'صدا و پیوست با هم' => $send([
                 'voice' => UploadedFile::fake()->create('v.webm', 5, 'audio/webm'),
                 'attachment' => UploadedFile::fake()->image('p.jpg'),
             ]),
             // ساکن: پرسشِ نظرسنجی جای متن را نمی‌گیرد (پیشتر پیامِ خالی ثبت می‌شد)
-            'نظرسنجیِ ساکن بی متن' => $send(['poll_question' => 'کدام؟', 'poll_options' => ['الف', 'ب']]),
-            'شناسه‌ی ارسالِ نامعتبر' => $send(['body' => 'سلام', 'client_id' => 'شناسه با فاصله']),
-            'هدایتِ بی پیام' => $this->as($owner)->postJson("/api/v1/messenger/conversations/{$group->id}/forward", []),
-            'واکنشِ نامعتبر' => $this->reactWith($owner, $group),
+            'نظرسنجی ساکن بدون متن' => $send(['poll_question' => 'کدام؟', 'poll_options' => ['الف', 'ب']]),
+            'شناسه‌ی ارسال نامعتبر' => $send(['body' => 'سلام', 'client_id' => 'شناسه با فاصله']),
+            'هدایت بدون پیام' => $this->as($owner)->postJson("/api/v1/messenger/conversations/{$group->id}/forward", []),
+            'واکنش نامعتبر' => $this->reactWith($owner, $group),
         ];
 
         foreach ($responses as $case => $response) {
@@ -117,8 +117,8 @@ class PersianValidationTest extends TestCase
             $this->assertNotEmpty(array_filter($texts), $case);
 
             foreach ($texts as $text) {
-                $this->assertStringNotContainsString('validation.', (string) $text, "{$case}: کلیدِ خام");
-                $this->assertDoesNotMatchRegularExpression('/[A-Za-z]/', (string) $text, "{$case}: حرفِ لاتین در «{$text}»");
+                $this->assertStringNotContainsString('validation.', (string) $text, "{$case}: کلید خام");
+                $this->assertDoesNotMatchRegularExpression('/[A-Za-z]/', (string) $text, "{$case}: حرف لاتین در «{$text}»");
             }
         }
     }

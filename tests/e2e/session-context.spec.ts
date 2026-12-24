@@ -98,12 +98,12 @@ async function switchTo(page: Page, complexId: number): Promise<number> {
   }, complexId)
 }
 
-test('تعویضِ مجتمع روی یک دستگاه دستگاهِ دیگرِ همان حساب را جابه‌جا نمی‌کند', async ({
+test('تعویض مجتمع روی یک دستگاه دستگاه دیگر همان حساب را جابه‌جا نمی‌کند', async ({
   browser,
 }, testInfo) => {
   test.setTimeout(90_000)
   const phoneNumber = TWO_DEVICES[testInfo.project.name]
-  test.skip(phoneNumber === undefined, 'حسابِ دودستگاهی فقط برای سه موتورِ دسکتاپ ساخته شده است.')
+  test.skip(phoneNumber === undefined, 'حساب دودستگاهی فقط برای سه موتور دسکتاپ ساخته شده است.')
 
   // ── گوشی: آفتاب، مستأجر ──
   const phone = await signedIn(browser, phoneNumber)
@@ -117,7 +117,7 @@ test('تعویضِ مجتمع روی یک دستگاه دستگاهِ دیگرِ
   const home = start.user.complex?.id ?? 0
   expect(start.context).toBe(`${home}:tenant`)
   const second = start.user.memberships.find((m) => m.complexName === SECOND)?.complexId
-  expect(second, 'عضویتِ مجتمعِ دوم در فهرست نیست.').toBeDefined()
+  expect(second, 'عضویت مجتمع دوم در فهرست نیست.').toBeDefined()
 
   // ── لپ‌تاپ: همان حساب، به مجتمعِ دوم ──
   const laptop = await signedIn(browser, phoneNumber)

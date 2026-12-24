@@ -235,7 +235,7 @@ class UsernameLoginTest extends TestCase
             ->assertStatus(422)->json('errors');
         $unknown = $this->postJson('/api/v1/login', ['identifier_type' => 'username', 'username' => 'nobody.here', 'password' => 'wrong-pass'])
             ->assertStatus(422)->json('errors');
-        $this->assertSame($unknown, $wrongPassword, 'رمزِ غلط و نام کاربریِ ناموجود باید یک پاسخ بگیرند.');
+        $this->assertSame($unknown, $wrongPassword, 'رمز غلط و نام کاربری ناموجود باید یک پاسخ بگیرند.');
 
         // پنج تلاش در دقیقه برای هر نام کاربری؛ یکی بالا رفت («nobody.here» کلیدِ خودش را دارد)
         for ($i = 0; $i < 4; $i++) {
@@ -268,14 +268,14 @@ class UsernameLoginTest extends TestCase
     public function test_a_demo_manager_reaches_no_real_community(): void
     {
         $this->seed(PreviewSeeder::class);
-        $real = Complex::factory()->create(['name' => 'مجتمعِ واقعی']);
+        $real = Complex::factory()->create(['name' => 'مجتمع واقعی']);
 
         $manager = User::withoutGlobalScopes()->where('username', 'demo.multi')->firstOrFail();
 
         // جعلِ مجتمع با پارامتر هیچ دسترسی‌ای نمی‌دهد: سرور عضویت را می‌سنجد
         $this->actingAs($manager)->postJson('/api/v1/account/context', ['complex_id' => $real->id])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'عضویتِ فعالی در این مجتمع ندارید.');
+            ->assertJsonPath('message', 'عضویت فعالی در این مجتمع ندارید.');
         $this->actingAs($manager)->getJson('/api/v1/units?complex_id='.$real->id)->assertOk()
             ->assertJsonMissing(['complex_id' => $real->id]);
 
@@ -286,7 +286,7 @@ class UsernameLoginTest extends TestCase
     private function account(array $attributes): User
     {
         $user = (new User)->forceFill($attributes + [
-            'name' => 'کاربرِ آزمون',
+            'name' => 'کاربر آزمون',
             'password' => Hash::make(self::PASSWORD),
             'is_active' => true,
         ]);

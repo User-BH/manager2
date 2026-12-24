@@ -47,14 +47,14 @@ async function confirmedByCode(page: Page, done: Locator) {
   await expect(send.or(done).first()).toBeVisible()
   if (await send.isVisible()) {
     await send.click()
-    const hint = await page.getByText(/کدِ محیطِ آزمایشی: \d+/).textContent()
-    await page.getByLabel('کدِ پیامک‌شده').fill(/\d+/.exec(hint ?? '')?.[0] ?? '')
+    const hint = await page.getByText(/کد محیط آزمایشی: \d+/).textContent()
+    await page.getByLabel('کد پیامک‌شده').fill(/\d+/.exec(hint ?? '')?.[0] ?? '')
     await page.getByRole('button', { name: 'تأیید', exact: true }).click()
   }
   await expect(done).toBeVisible()
 }
 
-test('ثبتِ ایمیل با کد، و ورودِ بعدی با ایمیل + رمز + کد در همان فرم', async ({
+test('ثبت ایمیل با کد، و ورود بعدی با ایمیل + رمز + کد در همان فرم', async ({
   page,
   browser,
 }, testInfo) => {
@@ -74,12 +74,12 @@ test('ثبتِ ایمیل با کد، و ورودِ بعدی با ایمیل + �
   const started = page.waitForResponse(
     (r) => r.url().endsWith('/profile/email-login') && r.request().method() === 'POST' && r.ok(),
   )
-  await card.getByRole('button', { name: /دریافتِ کدِ ایمیلی/ }).click()
-  await confirmedByCode(page, card.getByLabel(/کدِ فرستاده‌شده به/))
+  await card.getByRole('button', { name: /دریافت کد ایمیلی/ }).click()
+  await confirmedByCode(page, card.getByLabel(/کد فرستاده‌شده به/))
   const { devCode } = (await (await started).json()) as { devCode: string }
-  await card.getByLabel(/کدِ فرستاده‌شده به/).fill(devCode)
+  await card.getByLabel(/کد فرستاده‌شده به/).fill(devCode)
   const confirmed = page.waitForResponse((r) => r.url().endsWith('/profile/email-login/verify'))
-  await card.getByRole('button', { name: /تأییدِ کد/ }).click()
+  await card.getByRole('button', { name: /تأیید کد/ }).click()
   // ایمیل در برچسبِ فیلدِ کد هم هست؛ منتظرِ آن ماندن پیش از پایانِ ثبت می‌گذشت و `about:blank` درخواست را می‌برید (CI ِ 91923e7)
   expect((await confirmed).status()).toBe(200)
   await expect(card.getByText(/^ورود با .* فعال است/)).toContainText(email)

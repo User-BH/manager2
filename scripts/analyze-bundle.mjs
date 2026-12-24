@@ -135,7 +135,7 @@ if (process.argv.includes('--json')) {
 } else {
   const kb = (n) => (n / 1024).toFixed(1).padStart(7)
 
-  console.log('\n  بارگذاریِ اولِ هر ورودی (فقط importهای ایستا)\n')
+  console.log('\n  بارگذاری اول هر ورودی (فقط importهای ایستا)\n')
   console.log('  ' + 'ورودی'.padEnd(46) + 'خام(KB)   gzip(KB)  چانک')
   console.log('  ' + '─'.repeat(74))
 
@@ -145,9 +145,9 @@ if (process.argv.includes('--json')) {
 
   console.log('  ' + '─'.repeat(74))
   console.log(
-    `  ${'یکتا در کلِ نشست (هر ۵ ورودی)'.padEnd(46)}${kb(sessionTotal.raw)}   ${kb(sessionTotal.gzip)}   ${union.size} فایل`,
+    `  ${'یکتا در کل نشست (هر ۵ ورودی)'.padEnd(46)}${kb(sessionTotal.raw)}   ${kb(sessionTotal.gzip)}   ${union.size} فایل`,
   )
-  console.log(`\n  چانکِ زیر ۲KB: ${tiny.length} از ${jsFiles.length} فایلِ JS`)
+  console.log(`\n  چانک زیر ۲KB: ${tiny.length} از ${jsFiles.length} فایل JS`)
 
   console.log('\n  سنگین‌ترین فایل‌ها در هر ورودی:\n')
 

@@ -40,7 +40,7 @@ class FeedbackReplyTest extends TestCase
         RateLimiter::clear('feedback-reply:'.$this->admin->id);
     }
 
-    private function member(string $phone, string $name = 'ساکنِ عضو'): User
+    private function member(string $phone, string $name = 'ساکن عضو'): User
     {
         return User::factory()->create(['phone' => $phone, 'name' => $name, 'role' => UserRole::Owner, 'is_active' => true]);
     }
@@ -53,7 +53,7 @@ class FeedbackReplyTest extends TestCase
 
         return Feedback::create([
             'category' => FeedbackCategory::Bug,
-            'message' => "پیامِ آزمونِ شماره‌ی {$n}",
+            'message' => "پیام آزمون شماره‌ی {$n}",
             'name' => 'مریم',
             'phone' => '09123334444',
             'status' => FeedbackStatus::New,
@@ -160,7 +160,7 @@ class FeedbackReplyTest extends TestCase
     public function test_the_signed_in_sender_wins_over_the_typed_phone(): void
     {
         $author = $this->member('09125550000', 'نویسنده');
-        $phoneOwner = $this->member('09123334444', 'صاحبِ شماره');
+        $phoneOwner = $this->member('09123334444', 'صاحب شماره');
         $feedback = $this->feedback(['user_id' => $author->id, 'phone' => '09123334444']);
 
         $this->reply($feedback)->assertCreated()->assertJsonPath('feedback.member.via', 'account');
@@ -210,14 +210,14 @@ class FeedbackReplyTest extends TestCase
     {
         $owner = $this->member('09123334444');
         $other = $this->member('09127776666', 'دیگری');
-        $this->reply($this->feedback(), 'متنِ خصوصیِ پاسخ')->assertCreated();
+        $this->reply($this->feedback(), 'متن خصوصی پاسخ')->assertCreated();
         $id = $owner->notifications()->sole()->id;
 
         $this->actingAs($other)->postJson("/api/v1/notifications/personal/{$id}/read")->assertNotFound();
         $this->assertNull($owner->notifications()->sole()->read_at);
 
         foreach (['/api/v1/notifications', '/api/v1/notifications/history'] as $path) {
-            $this->assertStringNotContainsString('متنِ خصوصیِ پاسخ', $this->actingAs($other)->getJson($path)->getContent(), $path);
+            $this->assertStringNotContainsString('متن خصوصی پاسخ', $this->actingAs($other)->getJson($path)->getContent(), $path);
         }
         $this->actingAs($other)->getJson(self::INDEX)->assertForbidden();
     }
@@ -241,7 +241,7 @@ class FeedbackReplyTest extends TestCase
         $feedback = $this->feedback();
 
         for ($i = 0; $i < 20; $i++) {
-            $this->reply($feedback, "پاسخِ شماره‌ی {$i}")->assertCreated();
+            $this->reply($feedback, "پاسخ شماره‌ی {$i}")->assertCreated();
         }
         $this->reply($feedback, 'یکی بیشتر')->assertStatus(429);
     }

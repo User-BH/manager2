@@ -397,7 +397,7 @@ class AlertingTest extends TestCase
             $this->assertStringNotContainsString(
                 self::APIKEY,
                 (string) $request->body(),
-                'کلیدِ زنده‌ی پیامک به سرویسِ بیرونی رفت.',
+                'کلید زنده‌ی پیامک به سرویس بیرونی رفت.',
             );
 
             return true;
@@ -459,7 +459,7 @@ class AlertingTest extends TestCase
             }
         }
 
-        $this->assertSame([], $offenders, 'درایورِ پیامک باید فقط از راهِ SmsManager ساخته شود.');
+        $this->assertSame([], $offenders, 'درایور پیامک باید فقط از راه SmsManager ساخته شود.');
     }
 
     // ─────────────────────────────────────────────────────────────────────

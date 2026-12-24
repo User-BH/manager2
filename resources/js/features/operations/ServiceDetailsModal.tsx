@@ -67,7 +67,7 @@ function LinkExpenseForm({
       value: expense.id,
       label:
         `${expense.title} · ${formatMoney(expense.amount)} ${currency}` +
-        (expense.serviceId ? ' · از سرویسِ دیگری جابه‌جا می‌شود' : ''),
+        (expense.serviceId ? ' · از سرویس دیگری جابه‌جا می‌شود' : ''),
     }))
 
   async function onSubmit(values: Values) {
@@ -84,14 +84,14 @@ function LinkExpenseForm({
         setError('expense_id', { message: error.errors.expense_id[0] })
         return
       }
-      alertError(error, 'پیوندِ هزینه ممکن نشد.')
+      alertError(error, 'لینک هزینه ممکن نشد.')
     }
   }
 
   if (data && options.length === 0) {
     return (
       <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-        هزینه‌ی ثبت‌شده‌ی دیگری برای پیوند نیست.
+        هزینه‌ی ثبت‌شده‌ی دیگری برای لینک نیست.
       </p>
     )
   }
@@ -112,7 +112,7 @@ function LinkExpenseForm({
         style={{ backgroundColor: 'var(--color-brand-500)' }}
       >
         {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-        پیوند به این سرویس
+        لینک به این سرویس
       </button>
     </form>
   )
@@ -154,7 +154,7 @@ export function ServiceDetailsModal({
   const muted = { color: 'var(--text-tertiary)' }
 
   return (
-    <Modal open title={`جزئیاتِ ${title}`} onClose={onClose}>
+    <Modal open title={`جزئیات ${title}`} onClose={onClose}>
       {isLoading && <TableSkeleton />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {data && (

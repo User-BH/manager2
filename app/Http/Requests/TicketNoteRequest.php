@@ -24,6 +24,6 @@ class TicketNoteRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['body' => 'متنِ یادداشت'];
+        return ['body' => 'متن یادداشت'];
     }
 }

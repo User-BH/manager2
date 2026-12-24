@@ -138,7 +138,7 @@ class ReviewCoverageTest extends TestCase
             $this->assertStringNotContainsString(
                 $sensitive,
                 strtolower($body),
-                "مسیرِ عمومیِ تنظیماتِ سایت «{$sensitive}» را بیرون می‌دهد.",
+                "مسیر عمومی تنظیمات سایت «{$sensitive}» را بیرون می‌دهد.",
             );
         }
     }

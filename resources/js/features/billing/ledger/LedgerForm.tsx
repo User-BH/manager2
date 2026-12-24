@@ -12,14 +12,14 @@ import { queryKeys } from '@/shared/lib/queryKeys'
 import { LEDGER_TEXT, type LedgerEntry, type LedgerKind, type LedgerPageData } from './ledgerData'
 
 const schema = z.object({
-  title: z.string().trim().min(1, 'نام را بنویسید').max(150, 'حداکثر ۱۵۰ نویسه'),
+  title: z.string().trim().min(1, 'نام را بنویسید').max(150, 'حداکثر ۱۵۰ کاراکتر'),
   amount: z.coerce
     .number({ message: 'مبلغ را وارد کنید' })
-    .int('عددِ صحیح بنویسید')
+    .int('عدد صحیح بنویسید')
     .min(1, 'مبلغ را وارد کنید'),
   type: z.string().min(1, 'دسته را انتخاب کنید'),
   date: z.string().min(1, 'تاریخ را انتخاب کنید'),
-  description: z.string().max(255, 'حداکثر ۲۵۵ نویسه').optional(),
+  description: z.string().max(255, 'حداکثر ۲۵۵ کاراکتر').optional(),
 })
 
 type FormInput = z.input<typeof schema>

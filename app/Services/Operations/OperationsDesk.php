@@ -118,12 +118,12 @@ final class OperationsDesk
                     ComplexGuard::query()->whereKey($guard->id)->lockForUpdate()->first();
 
                     if ($this->overlaps($guard->id, $start, $end)) {
-                        return ['ok' => false, 'message' => 'با شیفتِ دیگرِ همین نگهبان تداخل دارد.'];
+                        return ['ok' => false, 'message' => 'با شیفت دیگر همین نگهبان تداخل دارد.'];
                     }
 
                     $shift = new GuardShift(['complex_guard_id' => $guard->id, 'starts_at' => $start, 'ends_at' => $end, 'post' => $plan['post'] ?? null, 'note' => $plan['note'] ?? null, 'created_by' => $actor->id]);
                     $shift->forceFill(['complex_id' => $complex->id, 'status' => GuardShift::SCHEDULED, 'live_key' => GuardShift::liveKey($guard->id, $start)])->save();
-                    $this->log($complex, 'shift', $shift->id, $actor, 'ثبتِ شیفت');
+                    $this->log($complex, 'shift', $shift->id, $actor, 'ثبت شیفت');
 
                     return ['ok' => true, 'message' => 'ثبت شد.'];
                 }, attempts: 3)];
@@ -145,16 +145,16 @@ final class OperationsDesk
             $row = GuardShift::query()->lockForUpdate()->findOrFail($shift->id);
 
             if ($row->status !== GuardShift::SCHEDULED) {
-                throw DomainException::conflict('شیفتِ لغوشده تغییر نمی‌کند؛ شیفتِ تازه ثبت کنید.', 'shift.cancelled');
+                throw DomainException::conflict('شیفت لغوشده تغییر نمی‌کند؛ شیفت تازه ثبت کنید.', 'shift.cancelled');
             }
             if ($this->overlaps($row->complex_guard_id, $start, $end, $row->id)) {
-                throw DomainException::invalid('با شیفتِ دیگرِ همین نگهبان تداخل دارد.', 'shift.overlap', ['start_time' => ['این بازه با شیفتِ دیگری تداخل دارد.']]);
+                throw DomainException::invalid('با شیفت دیگر همین نگهبان تداخل دارد.', 'shift.overlap', ['start_time' => ['این بازه با شیفت دیگری تداخل دارد.']]);
             }
 
             $from = Jalali::dateTime($row->starts_at).' تا '.ServiceSchedule::local($row->ends_at)->format('H:i');
             $row->fill(['starts_at' => $start, 'ends_at' => $end, 'post' => $post, 'note' => $note]);
             $row->forceFill(['live_key' => GuardShift::liveKey($row->complex_guard_id, $start)])->save();
-            $this->log($complex, 'shift', $row->id, $actor, 'تغییرِ شیفت', 'پیش از این: '.$from);
+            $this->log($complex, 'shift', $row->id, $actor, 'تغییر شیفت', 'قبل از این: '.$from);
 
             return $row;
         }, attempts: 3);
@@ -168,7 +168,7 @@ final class OperationsDesk
                 throw DomainException::conflict('این شیفت پیش‌تر لغو شده است.', 'shift.cancelled');
             }
             $row->forceFill(['status' => GuardShift::CANCELLED, 'cancel_reason' => $reason, 'cancelled_at' => now(), 'live_key' => null])->save();
-            $this->log($complex, 'shift', $row->id, $actor, 'لغوِ شیفت', $reason);
+            $this->log($complex, 'shift', $row->id, $actor, 'لغو شیفت', $reason);
         }, attempts: 3);
     }
 
@@ -179,8 +179,8 @@ final class OperationsDesk
             $row = ComplexGuard::query()->lockForUpdate()->findOrFail($guard->id);
             $row->forceFill(['removed_at' => now(), 'is_active' => false, 'deactivated_at' => $row->deactivated_at ?? now()])->save();
             $cancelled = GuardShift::query()->where('complex_guard_id', $row->id)->where('status', GuardShift::SCHEDULED)->where('starts_at', '>', now())
-                ->update(['status' => GuardShift::CANCELLED, 'cancel_reason' => 'حذفِ نگهبان', 'cancelled_at' => now(), 'live_key' => null, 'updated_at' => now()]);
-            $this->log($complex, 'guard', $row->id, $actor, 'حذفِ نگهبان');
+                ->update(['status' => GuardShift::CANCELLED, 'cancel_reason' => 'حذف نگهبان', 'cancelled_at' => now(), 'live_key' => null, 'updated_at' => now()]);
+            $this->log($complex, 'guard', $row->id, $actor, 'حذف نگهبان');
 
             return $cancelled;
         }, attempts: 3);

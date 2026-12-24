@@ -94,8 +94,8 @@ export default function TwoFactorCard() {
       inputMode="numeric"
       autoComplete="one-time-code"
       dir="ltr"
-      placeholder="۶ رقمِ برنامه"
-      aria-label="کد شش‌رقمیِ برنامه‌ی Authenticator"
+      placeholder="۶ رقم برنامه"
+      aria-label="کد شش‌رقمی برنامه‌ی Authenticator"
       className="field w-40 rounded-xl px-3 py-2 text-center font-mono text-sm tracking-[0.3em]"
     />
   )
@@ -116,7 +116,7 @@ export default function TwoFactorCard() {
   return (
     <Card
       title="ورود دومرحله‌ای (Authenticator)"
-      subtitle="رمز به‌تنهایی کافی نیست: هر ورود کدِ شش‌رقمیِ برنامه‌ی Authenticator یا یک کدِ بازیابی می‌خواهد."
+      subtitle="رمز به‌تنهایی کافی نیست: هر ورود کد شش‌رقمی برنامه‌ی Authenticator یا یک کد بازیابی می‌خواهد."
       delay={0.15}
     >
       <div className="flex flex-col gap-4 text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -126,9 +126,9 @@ export default function TwoFactorCard() {
         >
           {data.enabled ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
           {data.enabled
-            ? `فعال از ${data.confirmedAt ?? '—'} · ${formatNumber(data.recoveryCodesRemaining)} کدِ بازیابیِ باقی‌مانده`
+            ? `فعال از ${data.confirmedAt ?? '—'} · ${formatNumber(data.recoveryCodesRemaining)} کد بازیابی باقی‌مانده`
             : data.setupRequired
-              ? 'غیرفعال — تا فعال‌سازی، بخش‌های مدیریتی بسته‌اند.'
+              ? 'غیرفعال است؛ تا فعالش نکنید، بخش‌های مدیریتی باز نمی‌شوند.'
               : 'هنوز فعال نشده است.'}
         </p>
 
@@ -136,10 +136,10 @@ export default function TwoFactorCard() {
           <div className="flex flex-wrap gap-2">
             {data.enabled ? (
               <>
-                {action('تعویضِ برنامه یا گوشی', () =>
+                {action('تعویض برنامه یا گوشی', () =>
                   setFlow({ step: 'current', intent: 'rotate' }),
                 )}
-                {action('کدهای بازیابیِ تازه', () =>
+                {action('کدهای بازیابی جدید', () =>
                   setFlow({ step: 'current', intent: 'regenerate' }),
                 )}
               </>
@@ -151,7 +151,7 @@ export default function TwoFactorCard() {
 
         {flow.step === 'current' && (
           <div className="flex flex-wrap items-center gap-2">
-            <span>کدِ فعلیِ برنامه را وارد کنید:</span>
+            <span>کد فعلی برنامه را وارد کنید:</span>
             {codeInput(() => void submitCurrent(flow.intent))}
             {action('ادامه', () => void submitCurrent(flow.intent), code.length !== 6)}
           </div>
@@ -160,11 +160,11 @@ export default function TwoFactorCard() {
         {flow.step === 'scan' && (
           <div className="flex flex-col items-start gap-3">
             <p>
-              این QR را با برنامه‌ی Authenticator اسکن کنید، یا کلید را دستی وارد کنید؛ سپس کدِ
-              شش‌رقمیِ آن را بزنید.
+              این QR را با برنامه‌ی Authenticator اسکن کنید، یا کلید را دستی وارد کنید؛ سپس کد
+              شش‌رقمی آن را بزنید.
             </p>
             <div className="rounded-xl bg-white p-2">
-              <QrCode value={flow.uri} label="QR ِ کلیدِ Authenticator" size={176} />
+              <QrCode value={flow.uri} label="QR کلید Authenticator" size={176} />
             </div>
             <code
               dir="ltr"

@@ -26,12 +26,12 @@ const patternsSchema = z.object({
   templates: z.record(
     z.string(),
     z.object({
-      code: z.string().max(50, 'کد پترن حداکثر ۵۰ نویسه است'),
+      code: z.string().max(50, 'کد پترن حداکثر ۵۰ کاراکتر است'),
       variables: z.record(
         z.string(),
         z
           .string()
-          .max(50, 'نام متغیر حداکثر ۵۰ نویسه است')
+          .max(50, 'نام متغیر حداکثر ۵۰ کاراکتر است')
           .regex(/^[A-Za-z0-9_]*$/, 'فقط حروف لاتین، رقم و _'),
       ),
     }),
@@ -72,13 +72,13 @@ export function SmsPatternsCard({ templates }: { templates: SmsTemplateRow[] }) 
 
   const groups: { kind: SmsTemplateRow['kind']; title: string }[] = [
     { kind: 'manager', title: 'الگوهای مدیر به ساکنان' },
-    { kind: 'event', title: 'پیامک‌های خودکارِ سامانه' },
+    { kind: 'event', title: 'پیامک‌های خودکار سامانه' },
   ]
 
   return (
     <Card
       title="الگوهای پیامک (پترن)"
-      subtitle="هر الگو پترنِ جدا در پنل؛ متن را عیناً ثبت کنید و کدِ پترن را این‌جا بنویسید"
+      subtitle="هر الگو پترن جدا در پنل؛ متن را عیناً ثبت کنید و کد پترن را اینجا بنویسید"
       delay={0.04}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
@@ -106,13 +106,13 @@ export function SmsPatternsCard({ templates }: { templates: SmsTemplateRow[] }) 
                     <button
                       type="button"
                       onClick={() =>
-                        void copyText(t.body).then((ok) => ok && toastSuccess('متنِ پترن کپی شد.'))
+                        void copyText(t.body).then((ok) => ok && toastSuccess('متن پترن کپی شد.'))
                       }
                       className="flex items-center gap-1 text-[12px]"
                       style={{ color: 'var(--color-brand-600)' }}
                     >
                       <Copy size={13} />
-                      کپیِ متنِ پترن
+                      کپی متن پترن
                     </button>
                   </div>
                   <pre
@@ -143,7 +143,7 @@ export function SmsPatternsCard({ templates }: { templates: SmsTemplateRow[] }) 
                     {t.variables.map((v) => (
                       <label key={v.name} className="flex flex-col gap-1 text-[12px]">
                         <span style={{ color: 'var(--text-secondary)' }}>
-                          نام متغیرِ «{v.label}» در پترن
+                          نام متغیر «{v.label}» در پترن
                         </span>
                         <input
                           {...register(`templates.${t.key}.variables.${v.name}`)}

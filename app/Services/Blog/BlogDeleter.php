@@ -35,7 +35,7 @@ class BlogDeleter
         $tagIds = $post->tags()->pluck('blog_tags.id')->all();
 
         $report = DB::transaction(function () use ($post, $tagIds): array {
-            Audit::log('blog.deleted', 'حذفِ مقاله‌ی بلاگ', null, ['post' => $post->id, 'title' => $post->title, 'slug' => $post->slug]);
+            Audit::log('blog.deleted', 'حذف مقاله‌ی بلاگ', null, ['post' => $post->id, 'title' => $post->title, 'slug' => $post->slug]);
 
             $deleted = SystemSettings::getJson(self::DELETED_SLUGS_KEY);
             SystemSettings::set(self::DELETED_SLUGS_KEY, array_values(array_unique([...$deleted, $post->slug])));

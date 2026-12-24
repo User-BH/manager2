@@ -37,7 +37,7 @@ class EnsureAdminTwoFactor
 
         if ($user instanceof User && $this->twoFactor->setupRequired($user) && ! $this->open($request)) {
             return response()->json([
-                'message' => 'پیش از هر کار، ورودِ دومرحله‌ای با برنامه‌ی Authenticator را از «اطلاعاتِ کاربری» فعال کنید.',
+                'message' => 'قبل از هر کار، ورود دومرحله‌ای با برنامه‌ی Authenticator را از «اطلاعات کاربری» فعال کنید.',
                 'code' => self::CODE,
             ], 403);
         }

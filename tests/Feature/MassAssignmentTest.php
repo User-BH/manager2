@@ -161,12 +161,12 @@ class MassAssignmentTest extends TestCase
          * جدا سنجیده می‌شود و درخواستِ اصلی فیلدهای سطحِ دسترسی را بی رمز می‌فرستد.
          */
         $this->as($this->resident, 'PUT', '/api/profile', [
-            'first_name' => 'نام', 'last_name' => 'تازه', 'password' => 'hacked-password',
+            'first_name' => 'نام', 'last_name' => 'جدید', 'password' => 'hacked-password',
         ])->assertStatus(422)->assertJsonValidationErrors('password');
 
         $this->as($this->resident, 'PUT', '/api/profile', [
             'first_name' => 'نام',
-            'last_name' => 'تازه',
+            'last_name' => 'جدید',
             'role' => UserRole::SuperAdmin->value,
             'is_active' => true,
             'complex_id' => $this->other->id,
@@ -174,13 +174,13 @@ class MassAssignmentTest extends TestCase
 
         $fresh = $this->resident->fresh();
 
-        $this->assertSame(UserRole::Owner, $fresh->role, 'نقشِ کاربر از راهِ فرمِ پروفایل عوض شد.');
-        $this->assertSame($this->complex->id, $fresh->complex_id, 'مجتمعِ کاربر عوض شد.');
-        $this->assertSame('نام تازه', $fresh->name, 'فیلدِ مجاز اصلاً ذخیره نشد؛ تست پوچ است.');
+        $this->assertSame(UserRole::Owner, $fresh->role, 'نقش کاربر از راه فرم پروفایل عوض شد.');
+        $this->assertSame($this->complex->id, $fresh->complex_id, 'مجتمع کاربر عوض شد.');
+        $this->assertSame('نام جدید', $fresh->name, 'فیلد مجاز اصلاً ذخیره نشد؛ تست پوچ است.');
 
         $this->assertTrue(
             Hash::check('secret123', $fresh->password),
-            'رمزِ عبور از راهِ فرمِ پروفایل عوض شد.',
+            'رمز عبور از راه فرم پروفایل عوض شد.',
         );
     }
 
@@ -193,7 +193,7 @@ class MassAssignmentTest extends TestCase
     public function test_a_manager_cannot_create_a_super_admin(): void
     {
         $this->as($this->manager, 'POST', '/api/residents', [
-            'name' => 'ساکنِ تازه',
+            'name' => 'ساکن جدید',
             'phone' => '09339999999',
             'role' => UserRole::SuperAdmin->value,
             'password' => 'Str0ngPass',
@@ -201,7 +201,7 @@ class MassAssignmentTest extends TestCase
 
         $this->assertNull(
             User::withoutGlobalScopes()->where('phone', '09339999999')->first(),
-            'کاربر با نقشِ ممنوع ساخته شد.',
+            'کاربر با نقش ممنوع ساخته شد.',
         );
     }
 
@@ -250,7 +250,7 @@ class MassAssignmentTest extends TestCase
         $this->assertSame(
             $this->complex->id,
             $expense->complex_id,
-            'هزینه در مجتمعِ دیگری نشست.',
+            'هزینه در مجتمع دیگری نشست.',
         );
     }
 
@@ -269,7 +269,7 @@ class MassAssignmentTest extends TestCase
         $unit = Unit::withoutGlobalScopes()->where('unit_number', '۲۰۲')->first();
 
         $this->assertNotNull($unit, 'واحد اصلاً ساخته نشد؛ تست پوچ است.');
-        $this->assertSame($this->complex->id, $unit->complex_id, 'واحد در مجتمعِ دیگری نشست.');
+        $this->assertSame($this->complex->id, $unit->complex_id, 'واحد در مجتمع دیگری نشست.');
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -288,7 +288,7 @@ class MassAssignmentTest extends TestCase
 
         $this->as($this->resident, 'POST', '/api/v1/incidents', [
             'title' => 'حادثه‌ی جعلی',
-            'description' => 'متنِ گزارش برای سنجش.',
+            'description' => 'متن گزارش برای سنجش.',
             'category' => IncidentCategory::Water->value,
             'occurred_on' => now()->toDateString(),
             'reporter_id' => $this->manager->id,
@@ -300,31 +300,31 @@ class MassAssignmentTest extends TestCase
 
         $this->assertNotNull($incident, 'گزارش اصلاً ساخته نشد؛ تست پوچ است.');
         $this->assertSame($this->resident->id, $incident->reporter_id, 'گزارش‌دهنده جعل شد.');
-        $this->assertSame($this->complex->id, $incident->complex_id, 'گزارش در مجتمعِ دیگری نشست.');
-        $this->assertSame(IncidentStatus::Registered, $incident->status, 'وضعیتِ آغازین از بدنه‌ی درخواست تعیین شد.');
+        $this->assertSame($this->complex->id, $incident->complex_id, 'گزارش در مجتمع دیگری نشست.');
+        $this->assertSame(IncidentStatus::Registered, $incident->status, 'وضعیت آغازین از بدنه‌ی درخواست تعیین شد.');
     }
 
     /** پیام هم باید به نامِ فرستنده‌ی واقعی ثبت شود، و مخفی‌نشده. */
     public function test_a_resident_cannot_forge_a_message_author(): void
     {
         $this->as($this->resident, 'POST', '/api/messenger', [
-            'body' => 'پیامِ جعلی',
+            'body' => 'پیام جعلی',
             'user_id' => $this->manager->id,
             'is_hidden' => true,
             'author_role' => UserRole::ComplexAdmin->value,
             'complex_id' => $this->other->id,
         ])->assertSuccessful();
 
-        $message = Message::withoutGlobalScopes()->where('body', 'پیامِ جعلی')->first();
+        $message = Message::withoutGlobalScopes()->where('body', 'پیام جعلی')->first();
 
         $this->assertNotNull($message, 'پیام اصلاً ساخته نشد؛ تست پوچ است.');
         $this->assertSame($this->resident->id, $message->user_id, 'فرستنده‌ی پیام جعل شد.');
-        $this->assertSame($this->complex->id, $message->complex_id, 'پیام در مجتمعِ دیگری نشست.');
+        $this->assertSame($this->complex->id, $message->complex_id, 'پیام در مجتمع دیگری نشست.');
         $this->assertFalse((bool) $message->is_hidden, 'پیام از همان ابتدا مخفی ثبت شد.');
         $this->assertNotSame(
             UserRole::ComplexAdmin->value,
             $message->author_role,
-            'نقشِ نمایشیِ نویسنده از بدنه‌ی درخواست تعیین شد.',
+            'نقش نمایشی نویسنده از بدنه‌ی درخواست تعیین شد.',
         );
     }
 
@@ -350,7 +350,7 @@ class MassAssignmentTest extends TestCase
         $this->assertSame(
             500000.0,
             (float) $payment->amount,
-            'مبلغِ پرداختِ آنلاین از بدنه‌ی درخواست خوانده شد.',
+            'مبلغ پرداخت آنلاین از بدنه‌ی درخواست خوانده شد.',
         );
     }
 
@@ -369,7 +369,7 @@ class MassAssignmentTest extends TestCase
         $this->assertSame(
             0,
             Payment::withoutGlobalScopes()->where('bill_id', $this->bill->id)->count(),
-            'رسید با مبلغِ نجومی ثبت شد.',
+            'رسید با مبلغ نجومی ثبت شد.',
         );
     }
     // ─────────────────────────────────────────────────────────────────────
@@ -527,9 +527,9 @@ class MassAssignmentTest extends TestCase
         $this->assertSame(
             $expected,
             $found,
-            'سیاهه‌ی ورودی‌های حساس با قواعدِ واقعی نمی‌خواند.
+            'سیاهه‌ی ورودی‌های حساس با قواعد واقعی نمی‌خواند.
 '
-            .'هر ستونِ حساسِ تازه در یک FormRequest باید در `PRIVILEGED_INPUTS` '
+            .'هر ستون حساس جدید در یک FormRequest باید در `PRIVILEGED_INPUTS` '
             .'با دلیلش ثبت شود — یا اصلاً پذیرفته نشود.',
         );
     }
@@ -550,7 +550,7 @@ class MassAssignmentTest extends TestCase
         $this->assertContains(
             'in:owner,tenant',
             $rules['role'],
-            'قاعده‌ی نقشِ ساکن دیگر به owner/tenant محدود نیست.',
+            'قاعده‌ی نقش ساکن دیگر به owner/tenant محدود نیست.',
         );
     }
 }

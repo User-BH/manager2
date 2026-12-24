@@ -54,18 +54,18 @@ class CompletionLockTest extends TestCase
 
         $refused = $this->as($this->manager)->postJson('/api/v1/bill-batches', [])
             ->assertStatus(423)->assertJsonPath('code', 'complex.incomplete');
-        $this->assertSame(['استان', 'نشانی کامل'], $refused->json('missing'));
+        $this->assertSame(['استان', 'آدرس کامل'], $refused->json('missing'));
 
         $this->as($this->manager)->postJson('/api/v1/residents', ['phone' => '09125556677', 'unit_id' => $this->unit->id, 'role' => 'owner'])->assertStatus(423);
         $this->as($this->manager)->postJson('/api/v1/join-link')->assertStatus(423);
         $this->as($this->manager)->postJson('/api/v1/sms-campaign')->assertStatus(423);
 
         // باز: فقط «نمای کلی» (۱۶/۱) — اطلاعات و تنظیماتِ مجتمع و پلن؛ «مدیران» در بخشِ مدیریت است و بسته
-        $this->as($this->manager)->getJson('/api/v1/complex/information')->assertOk()->assertJsonPath('completion.missing', ['استان', 'نشانی کامل']);
+        $this->as($this->manager)->getJson('/api/v1/complex/information')->assertOk()->assertJsonPath('completion.missing', ['استان', 'آدرس کامل']);
         $this->as($this->manager)->getJson('/api/v1/settings')->assertOk();
         $this->as($this->manager)->getJson('/api/v1/subscription')->assertOk();
         $this->as($this->manager)->getJson('/api/v1/managers')->assertStatus(423);
-        $this->assertSame(['استان', 'نشانی کامل'], $this->as($this->manager)->getJson('/api/v1/me')->json('user.completion.complexMissing'));
+        $this->assertSame(['استان', 'آدرس کامل'], $this->as($this->manager)->getJson('/api/v1/me')->json('user.completion.complexMissing'));
     }
 
     public function test_completing_the_complex_opens_it_and_emptying_a_field_locks_it_again(): void

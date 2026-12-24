@@ -232,13 +232,13 @@ class MigrationSafetyTest extends TestCase
         $this->assertGreaterThanOrEqual(
             49,
             $checked,
-            'تعدادِ مهاجرت‌ها کمتر از انتظار است؛ احتمالاً فهرست خالی مانده و تست پوچ است.',
+            'تعداد مهاجرت‌ها کمتر از انتظار است؛ احتمالاً فهرست خالی مانده و تست پوچ است.',
         );
 
         $this->assertSame(
             [],
             $mismatched,
-            "این مهاجرت‌ها پس از `down()` دیتابیس را به حالتِ پیشین برنگرداندند:\n  "
+            "این مهاجرت‌ها بعد از `down()` دیتابیس را به حالت قبلی برنگرداندند:\n  "
             .implode("\n  ", $mismatched),
         );
     }
@@ -270,7 +270,7 @@ class MigrationSafetyTest extends TestCase
         $this->assertGreaterThan(
             25,
             count($tables),
-            'تعدادِ جدول‌ها پس از مهاجرتِ کامل مشکوک است.',
+            'تعداد جدول‌ها بعد از مهاجرت کامل مشکوک است.',
         );
     }
 
@@ -289,7 +289,7 @@ class MigrationSafetyTest extends TestCase
         $this->assertSame(
             ['migrations'],
             $names,
-            'پس از برگشتِ کامل این جدول‌ها ماندند: '.implode('، ', $names),
+            'بعد از برگشت کامل این جدول‌ها ماندند: '.implode('، ', $names),
         );
     }
     // ─────────────────────────────────────────────────────────────────────
@@ -329,7 +329,7 @@ class MigrationSafetyTest extends TestCase
         $this->assertSame(
             [],
             $unacknowledged,
-            'این مهاجرت‌ها داده را از بین می‌برند و خطِ `@destructive` با دلیل ندارند:
+            'این مهاجرت‌ها داده را از بین می‌برند و خط `@destructive` با دلیل ندارند:
   '
             .implode('
   ', $unacknowledged),
@@ -338,7 +338,7 @@ class MigrationSafetyTest extends TestCase
         $this->assertGreaterThan(
             0,
             $destructive,
-            'هیچ مهاجرتِ مخربی پیدا نشد؛ الگوی تشخیص احتمالاً خراب است و تست پوچ.',
+            'هیچ مهاجرت مخربی پیدا نشد؛ الگوی تشخیص احتمالاً خراب است و تست پوچ.',
         );
     }
 
@@ -358,7 +358,7 @@ class MigrationSafetyTest extends TestCase
             }
         }
 
-        $this->assertSame([], $decorative, 'نشانه‌ی `@destructive` روی مهاجرتِ غیرمخرب: '.implode('، ', $decorative));
+        $this->assertSame([], $decorative, 'نشانه‌ی `@destructive` روی مهاجرت غیرمخرب: '.implode('، ', $decorative));
     }
 
     /**
@@ -390,14 +390,14 @@ return new class
 
         try {
             $this->assertSame(
-                ['حذفِ ستون'],
+                ['حذف ستون'],
                 MigrationAudit::destructiveOperations($file),
-                'عملیاتِ مخرب تشخیص داده نشد.',
+                'عملیات مخرب تشخیص داده نشد.',
             );
 
             $this->assertFalse(
                 MigrationAudit::isAcknowledged($file),
-                'مهاجرتِ بدونِ نشانه، پذیرفته‌شده حساب شد.',
+                'مهاجرت بدون نشانه، پذیرفته‌شده حساب شد.',
             );
 
             // نشانه‌ی بی‌دلیل هم نباید کافی باشد
@@ -417,7 +417,7 @@ return new class
 
             $this->assertFalse(
                 MigrationAudit::isAcknowledged($file),
-                'نشانه‌ی بدونِ دلیلِ کافی پذیرفته شد.',
+                'نشانه‌ی بدون دلیل کافی پذیرفته شد.',
             );
         } finally {
             @unlink($file);
@@ -438,13 +438,13 @@ return new class
         $check = strpos($workflow, 'artisan migrate:check');
         $migrate = strpos($workflow, 'artisan migrate --force');
 
-        $this->assertNotFalse($check, '`deploy.yml` دستورِ `migrate:check` را صدا نمی‌زند.');
-        $this->assertNotFalse($migrate, '`deploy.yml` دستورِ `migrate` را صدا نمی‌زند.');
+        $this->assertNotFalse($check, '`deploy.yml` دستور `migrate:check` را صدا نمی‌زند.');
+        $this->assertNotFalse($migrate, '`deploy.yml` دستور `migrate` را صدا نمی‌زند.');
 
         $this->assertLessThan(
             $migrate,
             $check,
-            '`migrate:check` باید پیش از `migrate` بیاید، وگرنه دیتابیس از قبل دست خورده است.',
+            '`migrate:check` باید قبل از `migrate` بیاید، وگرنه دیتابیس از قبل دست خورده است.',
         );
     }
 
@@ -464,7 +464,7 @@ return new class
         $guide = (string) file_get_contents($path);
 
         foreach (['Expand', 'Contract', '@destructive', 'migrate:check'] as $topic) {
-            $this->assertStringContainsString($topic, $guide, "سندِ مهاجرت بخشِ «{$topic}» را ندارد.");
+            $this->assertStringContainsString($topic, $guide, "سند مهاجرت بخش «{$topic}» را ندارد.");
         }
 
         $available = array_keys(app(Kernel::class)->all());
@@ -477,7 +477,7 @@ return new class
             $this->assertContains(
                 $command,
                 $available,
-                "سندِ مهاجرت «php artisan {$command}» را توصیه می‌کند ولی چنین دستوری وجود ندارد.",
+                "سند مهاجرت «php artisan {$command}» را توصیه می‌کند ولی چنین دستوری وجود ندارد.",
             );
         }
     }

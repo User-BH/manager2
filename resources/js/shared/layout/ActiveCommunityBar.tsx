@@ -17,7 +17,7 @@ export function ActiveCommunityBar() {
   return (
     <div
       role="note"
-      aria-label="مجتمعِ فعال"
+      aria-label="مجتمع فعال"
       className="flex h-8 shrink-0 items-center justify-center gap-2 border-b px-4 text-body"
       style={{
         backgroundColor: 'color-mix(in srgb, var(--color-brand-500) 9%, var(--surface-base))',

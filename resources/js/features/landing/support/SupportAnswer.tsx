@@ -111,7 +111,7 @@ export function SupportAnswer({
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
           <MessageSquareHeart size={16} />
-          رفتن به فرمِ بازخورد
+          رفتن به فرم بازخورد
         </button>
       )}
     </div>

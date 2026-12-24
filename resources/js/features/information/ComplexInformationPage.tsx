@@ -46,9 +46,9 @@ export function ComplexInformationPage() {
   const d = data.derived
   const facts: [string, string][] = [
     ['نوع مجتمع', data.information.typeLabel],
-    ['واحدِ خریداری‌شده', data.unitsPurchased === null ? '—' : formatNumber(data.unitsPurchased)],
-    ['واحدِ ثبت‌شده', formatNumber(d.units)],
-    ['واحدِ پُر', formatNumber(d.occupiedUnits)],
+    ['واحد خریداری‌شده', data.unitsPurchased === null ? '—' : formatNumber(data.unitsPurchased)],
+    ['واحد ثبت‌شده', formatNumber(d.units)],
+    ['واحد پر', formatNumber(d.occupiedUnits)],
     ['مالک', formatNumber(d.owners)],
     ['مستأجر', formatNumber(d.tenants)],
   ]
@@ -58,7 +58,7 @@ export function ComplexInformationPage() {
       title="اطلاعات مجتمع"
       description={
         data.completion.missing.length > 0
-          ? 'تا پر شدنِ فیلدهای الزامی، فقط «نمای کلی» ِ داشبورد باز است.'
+          ? 'تا فیلدهای الزامی را پر نکنید، فقط «نمای کلی» داشبورد در دسترس است.'
           : undefined
       }
       fields={data.fields}

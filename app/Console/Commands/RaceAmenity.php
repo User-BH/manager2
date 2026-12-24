@@ -31,14 +31,14 @@ class RaceAmenity extends Command
 {
     protected $signature = 'race:amenity
                             {operation : setup | book | verify | cleanup}
-                            {--people=6 : شمارِ رزروکننده‌ها}
-                            {--capacity=2 : ظرفیتِ هر نوبت}
-                            {--complex= : مجتمعِ آزمون}
+                            {--people=6 : تعداد رزروکننده‌ها}
+                            {--capacity=2 : ظرفیت هر نوبت}
+                            {--complex= : مجتمع آزمون}
                             {--amenity= : مشاع}
                             {--user= : رزروکننده}
-                            {--at= : لحظه‌ی شروعِ مشترک (میلی‌ثانیه‌ی یونیکس)}';
+                            {--at= : لحظه‌ی شروع مشترک (میلی‌ثانیه‌ی یونیکس)}';
 
-    protected $description = 'رزروِ هم‌زمانِ یک نوبت: دقیقاً به اندازه‌ی ظرفیت ثبت می‌شود';
+    protected $description = 'رزرو هم‌زمان یک نوبت: دقیقاً به اندازه‌ی ظرفیت ثبت می‌شود';
 
     public function handle(AmenityDesk $desk): int
     {
@@ -53,7 +53,7 @@ class RaceAmenity extends Command
             'book' => $this->doBook($desk),
             'verify' => $this->doVerify(),
             'cleanup' => $this->doCleanup(),
-            default => $this->fail('عملیاتِ ناشناخته. یکی از: setup، book، verify، cleanup'),
+            default => $this->fail('عملیات ناشناخته. یکی از: setup، book، verify، cleanup'),
         };
     }
 

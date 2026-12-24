@@ -144,7 +144,7 @@ function Report({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
               </div>
               {data.truncated && (
                 <p className="mt-2 text-small" style={{ color: 'var(--color-danger)' }}>
-                  ردیف‌ها به سقفِ گزارش رسید؛ بازه را کوتاه‌تر کنید.
+                  ردیف‌ها به سقف گزارش رسید؛ بازه را کوتاه‌تر کنید.
                 </p>
               )}
             </Card>

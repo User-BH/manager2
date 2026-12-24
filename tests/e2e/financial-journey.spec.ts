@@ -118,7 +118,7 @@ async function signedIn(
       })
       return ((await res.json()) as { user: unknown }).user !== null
     })
-    if (known) return { status: 200, body: 'نشستِ همین موتور' }
+    if (known) return { status: 200, body: 'نشست همین موتور' }
   }
 
   const login = await signIn(page, project)
@@ -126,7 +126,7 @@ async function signedIn(
   return login
 }
 
-test.describe('سفرِ مالی', () => {
+test.describe('سفر مالی', () => {
   test('ساکن وارد می‌شود و قبض‌هایش را می‌بیند', async ({ page }, testInfo) => {
     const login = await signIn(page, testInfo.project.name)
     expect(login.status, `ورود ناموفق: ${login.body}`).toBe(200)
@@ -147,7 +147,7 @@ test.describe('سفرِ مالی', () => {
     ).toBeVisible()
   })
 
-  test('پرداختِ آنلاین از درگاهِ ساختگی تا نتیجه', async ({ page }, testInfo) => {
+  test('پرداخت آنلاین از درگاه ساختگی تا نتیجه', async ({ page }, testInfo) => {
     const login = await signedIn(page, testInfo.project.name)
     expect(login.status, `ورود ناموفق: ${login.body}`).toBe(200)
 
@@ -178,7 +178,7 @@ test.describe('سفرِ مالی', () => {
 
     await expect(
       payLink,
-      'قبضِ پرداخت‌نشده‌ای پیدا نشد؛ DemoSeeder باید دستِ‌کم یکی بسازد.',
+      'قبض پرداخت‌نشده‌ای پیدا نشد؛ DemoSeeder باید حداقل یکی بسازد.',
     ).toBeVisible()
 
     await payLink.click()
@@ -194,7 +194,7 @@ test.describe('سفرِ مالی', () => {
 
     await expect(
       toGateway,
-      'دکمهٔ درگاه نیست؛ یعنی درگاهِ مجتمع فعال نیست و سفرِ آنلاین سنجیده نمی‌شود.',
+      'دکمهٔ درگاه نیست؛ یعنی درگاه مجتمع فعال نیست و سفر آنلاین سنجیده نمی‌شود.',
     ).toBeVisible()
 
     await toGateway.click()
@@ -219,7 +219,7 @@ test.describe('سفرِ مالی', () => {
     }
   })
 
-  test('پرداختِ ثبت‌شده در تاریخچه دیده می‌شود', async ({ page }, testInfo) => {
+  test('پرداخت ثبت‌شده در تاریخچه دیده می‌شود', async ({ page }, testInfo) => {
     const login = await signedIn(page, testInfo.project.name)
     expect(login.status, `ورود ناموفق: ${login.body}`).toBe(200)
 
@@ -268,7 +268,7 @@ test.describe('سفرِ مالی', () => {
    * کیفِ پول از ۲۰۲۶-۱۰-۳۱ برای همه برداشته شد (تصمیمِ کارفرما): صفحه‌ی پرداخت فقط درگاه و رسید دارد و مسیرِ کیف
    * در سرور هم بسته است — نه فقط پنهان در رابط. طلبِ ساکن «بازپرداختِ معوق» است (`RefundLedgerTest`).
    */
-  test('پرداخت راهِ کیفِ پول ندارد', async ({ page }, testInfo) => {
+  test('پرداخت راه کیف پول ندارد', async ({ page }, testInfo) => {
     const login = await signedIn(page, testInfo.project.name)
     expect(login.status, `ورود ناموفق: ${login.body}`).toBe(200)
 
@@ -294,7 +294,7 @@ test.describe('سفرِ مالی', () => {
     })
     expect(
       unpaid,
-      'قبضی با سهمِ پرداخت‌نشده‌ی همین مالک نماند؛ DemoSeeder برای هر واحد چند قبض می‌سازد.',
+      'قبضی با سهم پرداخت‌نشده‌ی همین مالک نماند؛ DemoSeeder برای هر واحد چند قبض می‌سازد.',
     ).not.toBeNull()
 
     await page.goto(`/pay/${unpaid}`)
@@ -311,7 +311,7 @@ test.describe('سفرِ مالی', () => {
     expect(wallet).toBe(404)
   })
 
-  test('پس از خروج، مسیرِ مالی دیگر باز نمی‌شود', async ({ page }, testInfo) => {
+  test('بعد از خروج، مسیر مالی دیگر باز نمی‌شود', async ({ page }, testInfo) => {
     const login = await signIn(page, testInfo.project.name)
     expect(login.status, `ورود ناموفق: ${login.body}`).toBe(200)
 

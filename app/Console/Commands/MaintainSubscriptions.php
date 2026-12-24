@@ -29,7 +29,7 @@ class MaintainSubscriptions extends Command
 
     protected $signature = 'subscriptions:maintain';
 
-    protected $description = 'اشتراک‌های منقضی را علامت می‌زند و تراکنش‌های آنلاینِ رهاشده را می‌بندد';
+    protected $description = 'اشتراک‌های منقضی را علامت می‌زند و تراکنش‌های آنلاین رهاشده را می‌بندد';
 
     public function handle(): int
     {

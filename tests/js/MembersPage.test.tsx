@@ -59,7 +59,7 @@ beforeEach(() => {
   apiMock.mockResolvedValue(membersResponse)
 })
 
-describe('کلیدِ «شامل داده‌ی آزمایشی» (۲۰۲۶-۱۰-۲۵، بخشِ دوم)', () => {
+describe('کلید «شامل داده‌ی آزمایشی» (۲۰۲۶-۱۰-۲۵، بخش دوم)', () => {
   it('فقط وقتی سرور `demoData` را اعلام کند دیده می‌شود — روی Production نه', async () => {
     useAuthStore.setState({ user: null })
     const { unmount } = renderWithQuery(<MembersPage />)
@@ -83,7 +83,7 @@ describe('MembersPage با TanStack Query', () => {
     expect(apiMock).toHaveBeenCalledTimes(1)
   })
 
-  it('درخواست با AbortSignal فرستاده می‌شود تا با ترکِ صفحه لغو شود', async () => {
+  it('درخواست با AbortSignal فرستاده می‌شود تا با ترک صفحه لغو شود', async () => {
     renderWithQuery(<MembersPage />)
     await screen.findByText('علی محمدی')
 
@@ -92,7 +92,7 @@ describe('MembersPage با TanStack Query', () => {
     expect(options.signal).toBeInstanceOf(AbortSignal)
   })
 
-  it('حذفِ کاربر پس از تایید، فهرست را دوباره می‌گیرد (ابطالِ کش)', async () => {
+  it('حذف کاربر بعد از تایید، فهرست را دوباره می‌گیرد (ابطال کش)', async () => {
     const user = userEvent.setup()
     confirmMock.mockResolvedValue(true)
     renderWithQuery(<MembersPage />)

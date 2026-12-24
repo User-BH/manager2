@@ -48,11 +48,11 @@ class AmenityBookingTest extends TestCase
         $this->assertSame(['08:00', '09:00', '10:00', '11:00'], array_column($mine->json('days.1.slots'), 'start'));
         $this->assertSame([1, 0, 1, 1], array_column($mine->json('days.1.slots'), 'left'));
         $this->assertTrue($mine->json('days.1.slots.1.mine'));
-        $this->assertSame([true, true, true, false], array_column($mine->json('days.0.slots'), 'past'), 'نوبتِ گذشته‌ی امروز بسته است');
+        $this->assertSame([true, true, true, false], array_column($mine->json('days.0.slots'), 'past'), 'نوبت گذشته‌ی امروز بسته است');
 
         $other = $this->as($this->neighbor)->getJson("/api/v1/amenities/{$id}")->assertOk();
         $this->assertFalse($other->json('days.1.slots.1.mine'));
-        $this->assertStringNotContainsString('ساکن یک', (string) json_encode($other->json(), JSON_UNESCAPED_UNICODE), 'نامِ رزروکننده فقط برای مدیر');
+        $this->assertStringNotContainsString('ساکن یک', (string) json_encode($other->json(), JSON_UNESCAPED_UNICODE), 'نام رزروکننده فقط برای مدیر');
 
         $who = $this->as($this->primary)->getJson("/api/v1/amenities/{$id}/bookings")->assertOk();
         $this->assertSame(['ساکن یک', 'واحد 21', '09120000803'], [$who->json('data.0.person'), $who->json('data.0.unit'), $who->json('data.0.phone')]);
@@ -107,7 +107,7 @@ class AmenityBookingTest extends TestCase
         $code = fn ($r) => $r->assertStatus(422)->json('code');
         $this->assertSame('amenity.no_such_slot', $code($this->book($this->owner, $id, 1, '09:15')));
         $this->assertSame('amenity.no_such_slot', $code($this->book($this->owner, $id, 1, '12:00')));
-        $this->assertSame('amenity.no_such_slot', $code($this->book($this->owner, $id, 2, '09:00')), 'روزِ بسته');
+        $this->assertSame('amenity.no_such_slot', $code($this->book($this->owner, $id, 2, '09:00')), 'روز بسته');
         $this->assertSame('amenity.past', $code($this->book($this->owner, $id, 0, '10:00')));
         $this->assertSame('amenity.too_early', $code($this->book($this->owner, $id, 14, '09:00')));
         $this->book($this->owner, $id, -3, '09:00')->assertStatus(422);
@@ -243,7 +243,7 @@ class AmenityBookingTest extends TestCase
      */
     private function body(array $extra = []): array
     {
-        return ['name' => 'اتاقِ جلسات', 'schedule' => array_fill_keys(range(0, 6), ['from' => '08:00', 'to' => '12:00']), 'slot_minutes' => 60, 'capacity' => 1, 'slots_per_day' => 2, 'advance_days' => 14, 'is_active' => true, ...$extra];
+        return ['name' => 'اتاق جلسات', 'schedule' => array_fill_keys(range(0, 6), ['from' => '08:00', 'to' => '12:00']), 'slot_minutes' => 60, 'capacity' => 1, 'slots_per_day' => 2, 'advance_days' => 14, 'is_active' => true, ...$extra];
     }
 
     /** @param  array<string, mixed>  $extra */

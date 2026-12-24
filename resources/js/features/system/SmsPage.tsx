@@ -121,7 +121,7 @@ export function SmsPage() {
           پنل پیامک
         </h1>
         <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          سامانهٔ ارسال پیامک — فقط برای کد یک‌بارمصرفِ ورود و بازیابی رمز (OTP)
+          سامانهٔ ارسال پیامک — فقط برای کد یک‌بارمصرف ورود و بازیابی رمز (OTP)
         </p>
       </header>
 
@@ -170,7 +170,7 @@ export function SmsPage() {
                 <span dir="ltr" className="mx-1">
                   storage/logs/laravel.log
                 </span>
-                ثبت می‌گردد. برای سرویس واقعی یکی از سامانه‌های بالا را انتخاب کنید.
+                ثبت می‌شود. برای سرویس واقعی یکی از سامانه‌های بالا را انتخاب کنید.
               </p>
             )}
 
@@ -215,7 +215,7 @@ export function SmsPage() {
                   {...register('sender')}
                 />
                 <TextField
-                  label="خطِ جدای پیامکِ عمومی (نه خطِ خدماتی)"
+                  label="خط جدای پیامک عمومی (نه خط خدماتی)"
                   dir="ltr"
                   error={errors.campaign_sender?.message}
                   {...register('campaign_sender')}
@@ -237,7 +237,7 @@ export function SmsPage() {
                   className="sm:col-span-2 -mb-1 text-[12.5px] font-semibold"
                   style={{ color: 'var(--text-secondary)' }}
                 >
-                  ارسال کد ورود با پترن (اختیاری) — پترنِ بقیه‌ی پیامک‌ها در «الگوهای پیامک»
+                  ارسال کد ورود با پترن (اختیاری) — پترن بقیه‌ی پیامک‌ها در «الگوهای پیامک»
                 </div>
                 <TextField
                   label="کد پترن"
@@ -265,16 +265,16 @@ export function SmsPage() {
                   className="sm:col-span-2 -mt-1 text-[11.5px] leading-6"
                   style={{ color: 'var(--text-tertiary)' }}
                 >
-                  اگر شناسه‌ی یک دفترچه تلفن را وارد کنید، شماره‌ی هر گیرنده هنگام ارسالِ کد در همان
+                  اگر شناسه‌ی یک دفترچه تلفن را وارد کنید، شماره‌ی هر گیرنده هنگام ارسال کد در همان
                   دفترچه ذخیره می‌شود.
                 </p>
                 <p
                   className="sm:col-span-2 text-[11.5px] leading-6"
                   style={{ color: 'var(--text-tertiary)' }}
                 >
-                  در پنل ایپ‌پنل یک پترن با متغیرِ <span dir="ltr">%code%</span> بسازید و «نام
-                  متغیر» را همان <span dir="ltr">code</span> بگذارید. برای پرشدنِ خودکارِ کد روی{' '}
-                  <b>اندروید</b>، آخرین خطِ پترن باید دقیقاً به شکلِ{' '}
+                  در پنل ایپ‌پنل یک پترن با متغیر <span dir="ltr">%code%</span> بسازید و «نام متغیر»
+                  را همان <span dir="ltr">code</span> بگذارید. برای پرشدن خودکار کد روی{' '}
+                  <b>اندروید</b>، آخرین خط پترن باید دقیقاً به شکل{' '}
                   <span dir="ltr" className="mx-1">
                     @دامنه‌ی‌سایت #%code%
                   </span>{' '}
@@ -282,7 +282,7 @@ export function SmsPage() {
                   <span dir="ltr" className="mx-1">
                     @sakena.app #%code%
                   </span>
-                  )؛ روی <b>iOS</b> بدونِ این هم کد پیشنهاد می‌شود.
+                  )؛ روی <b>iOS</b> بدون این هم کد پیشنهاد می‌شود.
                 </p>
               </div>
             )}
@@ -312,7 +312,7 @@ export function SmsPage() {
 
       <Card
         title="ارسال آزمایشی"
-        subtitle="پیش از استفادهٔ واقعی، اتصال را بررسی کنید"
+        subtitle="قبل از استفادهٔ واقعی، اتصال را بررسی کنید"
         delay={0.05}
       >
         <div className="flex flex-wrap items-end gap-3">

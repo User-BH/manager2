@@ -108,14 +108,14 @@ final class ContractDesk
             }
 
             $term->forceFill(['revisions' => Revisions::append($term->revisions, $by, $changes)])->save();
-            Audit::log('contract.terms', 'ثبتِ مبالغِ قراردادِ '.$person->name, $person, ['changes' => $changes]);
+            Audit::log('contract.terms', 'ثبت مبالغ قرارداد '.$person->name, $person, ['changes' => $changes]);
 
             $moved = array_filter(['اجاره‌بها', 'شروع', 'پایان'], fn (string $k) => ($before[$k] ?? null) !== $after[$k]) !== [];
             if ($unit === null || $term->rent_rial === null || ! $moved || ! $this->governs($unit, $person)) {
                 return false;
             }
             $this->rents->set($unit, [
-                'amount_rial' => $term->rent_rial, 'starts_on' => $term->starts_on?->toDateString(), 'ends_on' => $term->ends_on?->toDateString(), 'note' => 'از قراردادِ '.$person->name,
+                'amount_rial' => $term->rent_rial, 'starts_on' => $term->starts_on?->toDateString(), 'ends_on' => $term->ends_on?->toDateString(), 'note' => 'از قرارداد '.$person->name,
             ], $by);
 
             return true;

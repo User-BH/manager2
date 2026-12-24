@@ -134,7 +134,7 @@ class ScalabilityTest extends TestCase
         $this->assertLessThanOrEqual(
             $small,
             $large,
-            "«{$url}» با ده برابر شدنِ داده {$large} کوئری زد (پیش‌تر {$small}) — نشانه‌ی N+1.",
+            "«{$url}» با ده برابر شدن داده {$large} کوئری زد (پیش‌تر {$small}) — نشانه‌ی N+1.",
         );
     }
 
@@ -146,7 +146,7 @@ class ScalabilityTest extends TestCase
         $this->assertLessThanOrEqual(
             $budget,
             $count,
-            "«{$url}» با {$count} کوئری از سقفِ {$budget} گذشت.",
+            "«{$url}» با {$count} کوئری از سقف {$budget} گذشت.",
         );
     }
 
@@ -212,18 +212,18 @@ class ScalabilityTest extends TestCase
         $this->assertSame(
             [],
             $offenders,
-            'این فایل‌ها نامِ دیسک را هاردکد کرده‌اند: '.implode('، ', $offenders),
+            'این فایل‌ها نام دیسک را هاردکد کرده‌اند: '.implode('، ', $offenders),
         );
     }
 
     /** دیسکِ خصوصی باید از تنظیمات بیاید و پیش‌فرضش تک‌سروری باشد. */
     public function test_the_private_disk_is_configurable(): void
     {
-        $this->assertSame('local', PrivateFiles::name(), 'پیش‌فرض باید local باشد تا نصبِ ساده کار کند.');
+        $this->assertSame('local', PrivateFiles::name(), 'پیش‌فرض باید local باشد تا نصب ساده کار کند.');
 
         config(['filesystems.private' => 's3']);
 
-        $this->assertSame('s3', PrivateFiles::name(), 'تغییرِ تنظیمات اثر نکرد.');
+        $this->assertSame('s3', PrivateFiles::name(), 'تغییر تنظیمات اثر نکرد.');
     }
 
     /** مقدارِ خالی نباید دیسکِ بی‌نام بسازد. */
@@ -257,7 +257,7 @@ class ScalabilityTest extends TestCase
             $this->assertNotContains(
                 trim($match[1]),
                 ['file', 'array', 'sync'],
-                "«{$key}» روی «{$match[1]}» است؛ بینِ گره‌ها مشترک نیست.",
+                "«{$key}» روی «{$match[1]}» است؛ بین گره‌ها مشترک نیست.",
             );
         }
     }
@@ -273,7 +273,7 @@ class ScalabilityTest extends TestCase
     {
         $mysql = config('database.connections.mysql');
 
-        $this->assertSame([], $mysql['read'], 'اتصالِ خواندن بدونِ DB_READ_HOST ساخته شد.');
+        $this->assertSame([], $mysql['read'], 'اتصال خواندن بدون DB_READ_HOST ساخته شد.');
 
         /*
          * ⚠️ `sticky` باید روشن باشد. بدونِ آن، تأخیرِ همانندسازی یعنی
@@ -299,7 +299,7 @@ class ScalabilityTest extends TestCase
         $covered = array_column((array) config('retention.rules'), 'table');
 
         foreach (['otp_codes', 'sessions', 'notifications', 'audit_logs', 'error_events'] as $table) {
-            $this->assertContains($table, $covered, "جدولِ «{$table}» سیاستِ نگه‌داری ندارد.");
+            $this->assertContains($table, $covered, "جدول «{$table}» سیاست نگه‌داری ندارد.");
         }
     }
 
@@ -314,7 +314,7 @@ class ScalabilityTest extends TestCase
 
         $this->artisan('data:prune')->assertSuccessful();
 
-        $this->assertSame(1, DB::table('otp_codes')->count(), 'کدِ تازه هم پاک شد.');
+        $this->assertSame(1, DB::table('otp_codes')->count(), 'کد جدید هم پاک شد.');
         $this->assertDatabaseHas('otp_codes', ['phone' => '09120000002']);
     }
 
@@ -347,7 +347,7 @@ class ScalabilityTest extends TestCase
         $this->artisan('data:prune')->assertSuccessful();
 
         $this->assertSame(1, DB::table('notifications')->count());
-        $this->assertSame(null, DB::table('notifications')->value('read_at'), 'اعلانِ نخوانده پاک شد.');
+        $this->assertSame(null, DB::table('notifications')->value('read_at'), 'اعلان نخوانده پاک شد.');
     }
 
     /**
@@ -380,7 +380,7 @@ class ScalabilityTest extends TestCase
 
         $this->artisan('data:prune --dry-run')->assertSuccessful();
 
-        $this->assertSame(1, DB::table('otp_codes')->count(), 'حالتِ خشک داده را پاک کرد.');
+        $this->assertSame(1, DB::table('otp_codes')->count(), 'حالت خشک داده را پاک کرد.');
     }
 
     /**
@@ -424,7 +424,7 @@ class ScalabilityTest extends TestCase
         DB::disableQueryLog();
 
         // ① کامل: هیچ تکه‌ای رها نشده
-        $this->assertSame(0, DB::table('otp_codes')->count(), 'حذفِ تکه‌تکه ناتمام ماند.');
+        $this->assertSame(0, DB::table('otp_codes')->count(), 'حذف تکه‌تکه ناتمام ماند.');
 
         /*
          * ② و واقعاً تکه‌تکه.
@@ -447,7 +447,7 @@ class ScalabilityTest extends TestCase
         $this->assertGreaterThanOrEqual(
             3,
             $deletes,
-            "حذف در {$deletes} دستور انجام شد؛ تکه‌بندی اعمال نشده و در مقیاس قفلِ طولانی می‌سازد.",
+            "حذف در {$deletes} دستور انجام شد؛ تکه‌بندی اعمال نشده و در مقیاس قفل طولانی می‌سازد.",
         );
     }
 

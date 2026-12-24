@@ -105,7 +105,7 @@ export function NewTicketModal({
       onCreated(res.ticket, res.message)
     } catch (error) {
       if (isUploadCancelled(error)) return
-      alertError(error, 'ثبتِ تیکت ممکن نشد.')
+      alertError(error, 'ثبت تیکت ممکن نشد.')
     }
   }
 
@@ -116,7 +116,7 @@ export function NewTicketModal({
   }
 
   return (
-    <Modal open title="تیکتِ تازه" onClose={onClose}>
+    <Modal open title="تیکت جدید" onClose={onClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
         <TextField label="عنوان" error={errors.title?.message} {...register('title')} />
         <SelectField
@@ -130,7 +130,7 @@ export function NewTicketModal({
           className="flex flex-col gap-1.5 text-body"
           style={{ color: 'var(--text-secondary)' }}
         >
-          متنِ درخواست
+          متن درخواست
           <textarea
             {...register('body')}
             rows={6}
@@ -161,7 +161,7 @@ export function NewTicketModal({
             style={{ color: 'var(--color-brand-500)' }}
           >
             <Paperclip size={14} />
-            افزودنِ تصویر (اختیاری، تا ۴ مگابایت)
+            افزودن تصویر (اختیاری، تا ۴ مگابایت)
             <input
               type="file"
               accept={acceptFor(TICKET_IMAGE_EXTENSIONS)}
@@ -186,7 +186,7 @@ export function NewTicketModal({
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
             {isSubmitting && <Loader2 size={15} className="animate-spin" />}
-            ثبتِ تیکت
+            ثبت تیکت
           </button>
           <button
             type="button"

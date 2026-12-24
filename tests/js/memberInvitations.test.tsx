@@ -35,7 +35,7 @@ const INVITATION = {
   complexAddress: null,
   unitLabel: 'واحد ۴',
   roleLabel: 'مستأجر',
-  invitedBy: 'مدیرِ سوم',
+  invitedBy: 'مدیر سوم',
   createdAt: null,
 }
 
@@ -83,7 +83,7 @@ function renderInvitations(user: CurrentUser) {
   )
 }
 
-describe('دعوت‌های دریافتیِ عضو', () => {
+describe('دعوت‌های دریافتی عضو', () => {
   /*
    * ایمپورتِ سردِ درختِ ماژول‌ها یک بار و با بودجه‌ی زمانیِ خودش، نه در بدنه‌ی نخستین آزمون: زیرِ بارِ موازیِ کلِ Vitest
    * (۱۶ کارگر؛ هوکِ پیش از کامیت) همین ایمپورت آزمون را از ۵ ثانیه گذراند (۵٫۴ ثانیه سنجیده شد) — شکستی که به رفتار
@@ -103,7 +103,7 @@ describe('دعوت‌های دریافتیِ عضو', () => {
     })
   })
 
-  it('عضوِ دعوت‌شده دعوت را می‌بیند و پذیرفتن به زمینه‌ی تازه می‌برد', async () => {
+  it('عضو دعوت‌شده دعوت را می‌بیند و پذیرفتن به زمینه‌ی جدید می‌برد', async () => {
     renderInvitations(member(1))
 
     expect(await screen.findByText('دعوت‌های شما')).toBeInTheDocument()
@@ -112,7 +112,7 @@ describe('دعوت‌های دریافتیِ عضو', () => {
     fireEvent.click(screen.getByRole('button', { name: /پیوستن/ }))
 
     // ۱۲/۳ (بندِ ۱۵): پذیرش همیشه با کدِ پیامکیِ همان شماره است — بی کد چیزی فرستاده نمی‌شود
-    const code = await screen.findByLabelText('کدِ تأیید')
+    const code = await screen.findByLabelText('کد تأیید')
     expect(apiMock.mock.calls.map(([path]) => path)).not.toContain(
       `/invitations/${INVITATION.id}/accept`,
     )

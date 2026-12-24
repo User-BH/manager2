@@ -198,8 +198,8 @@ export function ResidentOverviewPage() {
           title={number ? `واحد ${toPersianDigits(number)}` : 'اطلاعات واحد'}
           description={
             source
-              ? `نوشته‌ی ${source.name}${source.savedAt ? ` در ${source.savedAt}` : ''}. با «ثبت»، همین مقدارها ثبت‌شده‌ی شما می‌شوند.`
-              : `ثبت‌شده‌ی شما در ${registered?.at ?? ''}؛ با رفتن ساکنان هم می‌ماند.`
+              ? `نوشته‌ی ${source.name}${source.savedAt ? ` در ${source.savedAt}` : ''}. اگر «ثبت» را بزنید، همین اطلاعات به نام شما ثبت می‌شود.`
+              : `ثبت‌شده‌ی شما در ${registered?.at ?? ''}؛ حتی اگر ساکنان عوض شوند هم باقی می‌ماند.`
           }
           fields={data.fields}
           values={values}

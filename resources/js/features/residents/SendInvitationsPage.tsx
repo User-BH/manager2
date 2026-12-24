@@ -21,7 +21,7 @@ const MOBILE = /^09\d{9}$/
 const schema = z.object({
   phones: z
     .array(z.string())
-    .refine((phones) => phones.some((phone) => phone !== ''), 'دست‌کم یک شماره بنویسید.')
+    .refine((phones) => phones.some((phone) => phone !== ''), 'حداقل یک شماره بنویسید.')
     .refine(
       (phones) => phones.every((phone) => phone === '' || MOBILE.test(phone)),
       'شماره‌ها باید موبایل ایرانی و یازده رقم باشند (۰۹…).',
@@ -129,8 +129,8 @@ export function SendInvitationsPage() {
           </label>
         ) : (
           <p className="text-small leading-6" style={{ color: 'var(--text-tertiary)' }}>
-            پیامک در دسترس نیست: {options.smsBlockReason} دعوت در داشبورد گیرنده دیده می‌شود و پیوند
-            هر دعوت را هم می‌توانید خودتان بفرستید.
+            پیامک در دسترس نیست: {options.smsBlockReason} گیرنده دعوت را در داشبوردش می‌بیند. اگر
+            خواستید، لینک دعوت را هم خودتان برایش بفرستید.
           </p>
         ))}
 
@@ -335,12 +335,12 @@ function SheetInvite({ onSend }: { onSend: (phones: string[]) => Promise<boolean
     preview &&
     [
       preview.alreadyMembers.length > 0 &&
-        `${formatNumber(preview.alreadyMembers.length)} شماره از قبل عضو همین مجتمع بود و کنار گذاشته شد.`,
+        `${formatNumber(preview.alreadyMembers.length)} شماره از قبل عضو همین مجتمع بود و دوباره دعوت نشد.`,
       preview.duplicates > 0 && `${formatNumber(preview.duplicates)} شماره تکراری بود.`,
       preview.unreadable.length > 0 &&
         `این خانه‌ها موبایل ایرانی نبودند: ${preview.unreadable.join('، ')}`,
       preview.leftOut > 0 &&
-        `${formatNumber(preview.leftOut)} شماره در این ارسال جا نشد؛ پس از این ارسال دوباره همین فایل را بدهید.`,
+        `${formatNumber(preview.leftOut)} شماره در این ارسال جا نشد؛ بعد از این ارسال دوباره همین فایل را بدهید.`,
     ].filter(Boolean)
 
   return (
@@ -378,7 +378,7 @@ function SheetInvite({ onSend }: { onSend: (phones: string[]) => Promise<boolean
           <p className="text-body font-bold" style={{ color: 'var(--text-primary)' }}>
             {preview.phones.length > 0
               ? `${formatNumber(preview.phones.length)} شماره آماده‌ی ارسال است`
-              : 'شماره‌ی تازه‌ای در این فایل نیست.'}
+              : 'شماره‌ی جدیدی در این فایل نیست.'}
           </p>
           {notes?.map((note) => (
             <p
@@ -441,7 +441,7 @@ function OutcomeModal({ outcome, onClose }: { outcome: Outcome; onClose: () => v
 
   async function copy(link: string) {
     if (await copyText(link)) setCopied(link)
-    else toastError('کپی ممکن نشد؛ پیوند را دستی بردارید.')
+    else toastError('کپی ممکن نشد؛ لینک را دستی بردارید.')
   }
 
   return (
@@ -489,7 +489,7 @@ function OutcomeModal({ outcome, onClose }: { outcome: Outcome; onClose: () => v
                   style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
                 >
                   {copied === row.link ? <Check size={12} /> : <Copy size={12} />}
-                  {copied === row.link ? 'کپی شد' : 'کپی پیوند'}
+                  {copied === row.link ? 'کپی شد' : 'کپی لینک'}
                 </button>
               )}
             </li>

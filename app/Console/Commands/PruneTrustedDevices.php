@@ -15,13 +15,13 @@ class PruneTrustedDevices extends Command
 {
     protected $signature = 'trusted-devices:prune';
 
-    protected $description = 'حذف دستگاه‌های مورداعتمادِ منقضی‌شده';
+    protected $description = 'حذف دستگاه‌های مورداعتماد منقضی‌شده';
 
     public function handle(): int
     {
         $deleted = TrustedDevice::where('expires_at', '<=', now())->delete();
 
-        $this->info("{$deleted} دستگاه مورداعتمادِ منقضی حذف شد.");
+        $this->info("{$deleted} دستگاه مورداعتماد منقضی حذف شد.");
 
         return self::SUCCESS;
     }

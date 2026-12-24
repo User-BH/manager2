@@ -74,7 +74,7 @@ class SettingController extends Controller
      */
     private function gatewayOptions(Complex $complex): array
     {
-        $options = [['value' => 'none', 'label' => 'تسهیمِ ساکنا (پس از تأییدِ حسابِ بانکی)']];
+        $options = [['value' => 'none', 'label' => 'تسهیم ساکنا (بعد از تأیید حساب بانکی)']];
 
         if (Sandbox::isAllowed()) {
             $options[] = ['value' => 'fake', 'label' => 'سندباکس (تست — بدون پول واقعی)'];

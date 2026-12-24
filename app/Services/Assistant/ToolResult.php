@@ -52,7 +52,7 @@ final class ToolResult
         return new self(self::NOT_FOUND, $headline, period: $period);
     }
 
-    public static function forbidden(string $headline = 'اجازه‌ی دیدنِ این اطلاعات را در این داشبورد ندارید.'): self
+    public static function forbidden(string $headline = 'اجازه‌ی دیدن این اطلاعات را در این داشبورد ندارید.'): self
     {
         return new self(self::FORBIDDEN, $headline);
     }

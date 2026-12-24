@@ -130,7 +130,7 @@ class GatewayFormActionTest extends TestCase
             $parts = parse_url(html_entity_decode($url));
             $origin = $parts['scheme'].'://'.$parts['host'];
 
-            $this->assertContains($origin, $allowed, "مرورگر فرمِ رفتن به {$origin} را بلاک می‌کند");
+            $this->assertContains($origin, $allowed, "مرورگر فرم رفتن به {$origin} را بلاک می‌کند");
         }
     }
 

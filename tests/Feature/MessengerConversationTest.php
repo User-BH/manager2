@@ -148,10 +148,10 @@ class MessengerConversationTest extends TestCase
         $list = $this->as($this->alice)->getJson('/api/v1/messenger/conversations')->assertOk();
         $types = collect($list->json('data'))->pluck('type')->all();
         // ۱۰/۹ (بندِ ۴۰): گروهِ مجتمع، گفت‌وگوی خودش با مدیریت و «ذخیره‌شده» — واحدِ بی‌مستأجر «مالک ↔ مستأجر» ندارد
-        $this->assertEqualsCanonicalizing(['channel', 'user', 'saved'], $types, 'ساکن گروه، مدیریت و ذخیره‌شده را از همان بارِ اول دارد.');
+        $this->assertEqualsCanonicalizing(['channel', 'user', 'saved'], $types, 'ساکن گروه، مدیریت و ذخیره‌شده را از همان بار اول دارد.');
 
         $thread = collect($list->json('data'))->firstWhere('type', 'user');
-        $this->assertSame('مدیریتِ ساختمان', $thread['title']);
+        $this->assertSame('مدیریت ساختمان', $thread['title']);
 
         $sent = $this->as($this->alice)->postJson("/api/v1/messenger/conversations/{$thread['id']}/messages", [
             'body' => 'آسانسور خراب است', 'client_id' => 'c-1',
@@ -193,7 +193,7 @@ class MessengerConversationTest extends TestCase
         $first = $this->as($this->alice)->getJson("/api/v1/messenger/conversations/{$thread->id}/messages")->assertOk();
         $this->assertCount(40, $first->json('messages'));
         $this->assertTrue($first->json('hasOlder'));
-        $this->assertSame('پیام 45', collect($first->json('messages'))->last()['body'], 'تازه‌ترین پایینِ صفحه است.');
+        $this->assertSame('پیام 45', collect($first->json('messages'))->last()['body'], 'جدیدترین پایین صفحه است.');
 
         // پیامِ تازه میانِ دو درخواست — صفحه‌ی بعد جابه‌جا نمی‌شود
         $sender->send($this->complex, $thread, $this->alice, ['body' => 'پیام ۴۶']);
@@ -301,7 +301,7 @@ class MessengerConversationTest extends TestCase
     public function test_a_resident_cannot_reach_another_units_private_thread(): void
     {
         $theirs = $this->thread($this->unitB);
-        $this->send($this->bob, $theirs, ['body' => 'خصوصیِ باب']);
+        $this->send($this->bob, $theirs, ['body' => 'خصوصی باب']);
 
         $this->as($this->alice)->getJson("/api/v1/messenger/conversations/{$theirs->id}/messages")->assertNotFound();
         $this->send($this->alice, $theirs, ['body' => 'نفوذ'])->assertNotFound();
@@ -333,18 +333,18 @@ class MessengerConversationTest extends TestCase
     /** ۳ — 🔴 مستأجرِ رفته دیگر رشته‌ی (بایگانیِ) واحدِ قبلی‌اش را نمی‌بیند. */
     public function test_a_former_tenant_loses_the_old_units_thread(): void
     {
-        $thread = $this->archive($this->unitA, $this->admin, 'پاسخِ مدیریت به ساکنِ فعلی');
+        $thread = $this->archive($this->unitA, $this->admin, 'پاسخ مدیریت به ساکن فعلی');
 
-        $former = $this->person('مستأجرِ قبلی', '09120000074', UserRole::Tenant);
+        $former = $this->person('مستأجر قبلی', '09120000074', UserRole::Tenant);
         $former->units()->attach($this->unitA->id, [
             'complex_id' => $this->complex->id, 'relation' => 'tenant', 'share_percent' => 100, 'is_current' => false,
         ]);
 
         $this->as($former)->getJson("/api/v1/messenger/conversations/{$thread->id}/messages")->assertNotFound();
         // API قدیم هم همان قاعده را دارد
-        $this->assertStringNotContainsString('پاسخِ مدیریت به ساکنِ فعلی', $this->body($this->as($former)->getJson('/api/v1/messenger')->assertOk()));
+        $this->assertStringNotContainsString('پاسخ مدیریت به ساکن فعلی', $this->body($this->as($former)->getJson('/api/v1/messenger')->assertOk()));
         // ضدِ پوچی: ساکنِ فعلی همان را می‌بیند
-        $this->assertStringContainsString('پاسخِ مدیریت به ساکنِ فعلی', $this->body($this->as($this->alice)->getJson('/api/v1/messenger')));
+        $this->assertStringContainsString('پاسخ مدیریت به ساکن فعلی', $this->body($this->as($this->alice)->getJson('/api/v1/messenger')));
     }
 
     /** ۴ — پیوستِ رشته‌ی دیگری با شناسه‌ی پیام هم خوانده نمی‌شود. */
@@ -395,7 +395,7 @@ class MessengerConversationTest extends TestCase
         $this->send($this->alice, $this->thread($this->unitA), ['body' => 'محرمانه', 'client_id' => 'same'])->assertCreated();
 
         $group = $this->as($this->admin)->postJson('/api/v1/messenger/conversations', [
-            'type' => 'group', 'title' => 'گروهِ باز', 'unit_ids' => [$this->unitA->id], 'members_can_post' => true,
+            'type' => 'group', 'title' => 'گروه باز', 'unit_ids' => [$this->unitA->id], 'members_can_post' => true,
         ])->json('conversation.id');
 
         $conflict = $this->as($this->alice)->postJson("/api/v1/messenger/conversations/{$group}/messages", ['body' => 'x', 'client_id' => 'same']);
@@ -409,15 +409,15 @@ class MessengerConversationTest extends TestCase
     public function test_a_hidden_message_body_never_reaches_residents(): void
     {
         $thread = $this->thread($this->unitA);
-        $id = $this->send($this->admin, $thread, ['body' => 'متنِ پنهان'])->json('message.id');
+        $id = $this->send($this->admin, $thread, ['body' => 'متن پنهان'])->json('message.id');
         Message::withoutGlobalScopes()->whereKey($id)->update(['is_hidden' => true]);
 
         $resident = $this->as($this->alice)->getJson("/api/v1/messenger/conversations/{$thread->id}/messages")
             ->assertOk()->assertJsonPath('hiddenIds', [$id]);
-        $this->assertStringNotContainsString('متنِ پنهان', $this->body($resident));
-        $this->assertStringNotContainsString('متنِ پنهان', $this->body($this->as($this->alice)->getJson('/api/v1/messenger/conversations')));
+        $this->assertStringNotContainsString('متن پنهان', $this->body($resident));
+        $this->assertStringNotContainsString('متن پنهان', $this->body($this->as($this->alice)->getJson('/api/v1/messenger/conversations')));
         // ضدِ پوچی: مدیر متن را می‌بیند
-        $this->assertStringContainsString('متنِ پنهان', $this->body($this->as($this->admin)->getJson("/api/v1/messenger/conversations/{$thread->id}/messages")));
+        $this->assertStringContainsString('متن پنهان', $this->body($this->as($this->admin)->getJson("/api/v1/messenger/conversations/{$thread->id}/messages")));
     }
 
     /** ۹ — گروه: بیرونی نمی‌بیند؛ عضو فقط اگر گروه اجازه دهد می‌نویسد. */
@@ -530,7 +530,7 @@ class MessengerConversationTest extends TestCase
             'is_hidden' => false, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        $former = $this->person('ساکنِ پیشینِ ۱۰۲', '09120000077', UserRole::Tenant);
+        $former = $this->person('ساکن قبلی ۱۰۲', '09120000077', UserRole::Tenant);
         $former->units()->attach($this->unitB->id, [
             'complex_id' => $this->complex->id, 'relation' => 'tenant', 'share_percent' => 100, 'is_current' => false,
         ]);
@@ -540,7 +540,7 @@ class MessengerConversationTest extends TestCase
         $this->assertTrue($sees($this->bob));
         $this->assertTrue($sees($this->admin));
         $this->assertFalse($sees($this->alice));
-        $this->assertFalse($sees($former), '🔴 مستأجرِ رفته پیامِ بی‌گفت‌وگوی واحدِ قبلی را دید.');
+        $this->assertFalse($sees($former), '🔴 مستأجر رفته پیام بی‌گفت‌وگوی واحد قبلی را دید.');
     }
 
     /** ۱۳ — ساکنِ بی‌واحد هم رشته‌ای با مدیریت دارد، و فقط خودش (و مدیریت) می‌بیندش. */

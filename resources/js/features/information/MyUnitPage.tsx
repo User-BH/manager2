@@ -87,7 +87,7 @@ export function MyUnitPage() {
       title="اطلاعات واحد"
       description={
         data.completion.missing.length > 0
-          ? 'تا پر شدنِ فیلدهای الزامی، بقیه‌ی داشبورد بسته است.'
+          ? 'بعد از پر کردن فیلدهای الزامی، بقیه‌ی بخش‌های داشبورد باز می‌شوند.'
           : undefined
       }
       fields={fields}

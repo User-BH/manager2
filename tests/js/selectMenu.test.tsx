@@ -13,7 +13,7 @@ import { filterPersianName } from '@/features/landing/support/feedbackSchema'
 const OPTIONS = [
   { value: 'improvement', label: 'پیشنهاد' },
   { value: 'criticism', label: 'انتقاد' },
-  { value: 'bug', label: 'گزارشِ مشکل' },
+  { value: 'bug', label: 'گزارش مشکل' },
   { value: 'other', label: 'سایر' },
 ]
 
@@ -28,7 +28,7 @@ function Harness({
   return (
     <>
       <SelectMenu
-        label="نوعِ پیام"
+        label="نوع پیام"
         options={OPTIONS}
         value={value}
         onChange={(next) => {
@@ -43,9 +43,9 @@ function Harness({
 }
 
 describe('SelectMenu', () => {
-  it('نام و نقشِ درست برای صفحه‌خوان، بسته در آغاز', () => {
+  it('نام و نقش درست برای صفحه‌خوان، بسته در آغاز', () => {
     render(<Harness />)
-    const box = screen.getByRole('combobox', { name: 'نوعِ پیام' })
+    const box = screen.getByRole('combobox', { name: 'نوع پیام' })
 
     expect(box).toHaveAttribute('aria-expanded', 'false')
     expect(box).toHaveAttribute('aria-haspopup', 'listbox')
@@ -53,11 +53,11 @@ describe('SelectMenu', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
-  it('کیبورد: ↓ باز می‌کند، ↓↑ حرکت، Enter انتخاب و بستن — فوکوس روی خودِ فهرست می‌ماند', async () => {
+  it('کیبورد: ↓ باز می‌کند، ↓↑ حرکت، Enter انتخاب و بستن — فوکوس روی خود فهرست می‌ماند', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
-    const box = screen.getByRole('combobox', { name: 'نوعِ پیام' })
+    const box = screen.getByRole('combobox', { name: 'نوع پیام' })
 
     box.focus()
     await user.keyboard('{ArrowDown}')
@@ -69,15 +69,15 @@ describe('SelectMenu', () => {
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}{ArrowDown}{Enter}')
     expect(onChange).toHaveBeenLastCalledWith('bug')
     expect(box).toHaveAttribute('aria-expanded', 'false')
-    expect(box).toHaveTextContent('گزارشِ مشکل')
+    expect(box).toHaveTextContent('گزارش مشکل')
     expect(box).toHaveFocus()
   })
 
-  it('Home/End، Esc بدونِ تغییر، و Tab انتخاب می‌کند و می‌رود', async () => {
+  it('Home/End، Esc بدون تغییر، و Tab انتخاب می‌کند و می‌رود', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
-    const box = screen.getByRole('combobox', { name: 'نوعِ پیام' })
+    const box = screen.getByRole('combobox', { name: 'نوع پیام' })
 
     box.focus()
     await user.keyboard('{End}')
@@ -94,21 +94,21 @@ describe('SelectMenu', () => {
     expect(screen.getByRole('button', { name: 'بعدی' })).toHaveFocus()
   })
 
-  it('حرفِ اول به گزینه می‌پرد', async () => {
+  it('حرف اول به گزینه می‌پرد', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
-    screen.getByRole('combobox', { name: 'نوعِ پیام' }).focus()
+    screen.getByRole('combobox', { name: 'نوع پیام' }).focus()
 
     await user.keyboard('س{Enter}')
     expect(onChange).toHaveBeenLastCalledWith('other')
   })
 
-  it('موس: کلیک باز، کلیکِ گزینه انتخاب، کلیکِ بیرون بی‌انتخاب می‌بندد', async () => {
+  it('موس: کلیک باز، کلیک گزینه انتخاب، کلیک بیرون بی‌انتخاب می‌بندد', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
-    const box = screen.getByRole('combobox', { name: 'نوعِ پیام' })
+    const box = screen.getByRole('combobox', { name: 'نوع پیام' })
 
     await user.click(box)
     await user.click(screen.getByRole('option', { name: 'انتقاد' }))
@@ -125,11 +125,11 @@ describe('SelectMenu', () => {
   })
 
   it('خطا به کنترل وصل است', () => {
-    render(<Harness error="نوعِ پیام را انتخاب کنید." />)
-    const box = screen.getByRole('combobox', { name: 'نوعِ پیام' })
+    render(<Harness error="نوع پیام را انتخاب کنید." />)
+    const box = screen.getByRole('combobox', { name: 'نوع پیام' })
 
     expect(box).toHaveAttribute('aria-invalid', 'true')
-    expect(box).toHaveAccessibleDescription('نوعِ پیام را انتخاب کنید.')
+    expect(box).toHaveAccessibleDescription('نوع پیام را انتخاب کنید.')
   })
 })
 

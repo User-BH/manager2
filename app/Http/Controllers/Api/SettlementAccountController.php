@@ -43,8 +43,8 @@ class SettlementAccountController extends Controller
 
         return response()->json([
             'message' => $account->status === SettlementAccount::ACTIVE
-                ? 'اطلاعاتِ حساب تغییری نکرد.'
-                : 'حسابِ بانکی برای بررسی ثبت شد. تا تأیید، پرداختِ اینترنتیِ قبض بسته است.',
+                ? 'اطلاعات حساب تغییری نکرد.'
+                : 'حساب بانکی برای بررسی ثبت شد. پرداخت اینترنتی قبض بعد از تأیید فعال می‌شود.',
             'account' => $this->present($account),
         ]);
     }

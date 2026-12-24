@@ -97,7 +97,7 @@ class RentController extends Controller
         RentDesk::assertRent($batch);
         $this->rents->update($batch, $request->validated(), $request->user());
 
-        return response()->json(['message' => 'اجاره‌بها اصلاح شد و صورت‌حسابِ واحدها به‌روز شد.']);
+        return response()->json(['message' => 'اجاره‌بها اصلاح شد و صورت‌حساب واحدها به‌روز شد.']);
     }
 
     public function schedule(): JsonResponse
@@ -144,9 +144,9 @@ class RentController extends Controller
             'penalty_type' => $data['penalty_type'] ?? null, 'penalty_value' => isset($data['penalty_type']) ? $data['penalty_value'] : 0,
             ...($changedDay && $passed ? ['last_period' => Jalali::currentPeriod()] : []),
         ])->save();
-        Audit::log('rent.schedule', $row->is_active ? 'صدورِ خودکارِ اجاره‌بها: روزِ '.Jalali::digits($row->day).' ِ هر ماه' : 'صدورِ خودکارِ اجاره‌بها خاموش شد', $row);
+        Audit::log('rent.schedule', $row->is_active ? 'صدور خودکار اجاره‌بها: روز '.Jalali::digits($row->day).' هر ماه' : 'صدور خودکار اجاره‌بها خاموش شد', $row);
 
-        return response()->json(['message' => $row->is_active ? 'ذخیره شد؛ صدورِ بعدی: '.$this->nextRun($row).'.' : 'صدور خودکار خاموش شد.']);
+        return response()->json(['message' => $row->is_active ? 'ذخیره شد؛ صدور بعدی: '.$this->nextRun($row).'.' : 'صدور خودکار خاموش شد.']);
     }
 
     private function nextRun(RentSchedule $row): string

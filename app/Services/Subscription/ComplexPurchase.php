@@ -88,7 +88,7 @@ class ComplexPurchase
                 ->lockForUpdate()
                 ->get()
                 ->each(fn (CheckoutIntent $old) => $old->transitionTo(CheckoutIntent::CANCELLED, [
-                    'failure_reason' => 'قصدِ تازه‌تری جایش را گرفت',
+                    'failure_reason' => 'قصد تازه‌تری جایش را گرفت',
                 ]));
 
             $intent = new CheckoutIntent([
@@ -142,7 +142,7 @@ class ComplexPurchase
 
             // 🔴 یک کدِ رهگیری، یک پرداخت (همان قاعده‌ی قبض و اشتراک)
             if (TrackingCodes::claimedElsewhere($tracking, $fresh)) {
-                $fresh->transitionTo(CheckoutIntent::FAILED, ['failure_reason' => 'کدِ رهگیری پیش‌تر مصرف شده است']);
+                $fresh->transitionTo(CheckoutIntent::FAILED, ['failure_reason' => 'کد رهگیری پیش‌تر مصرف شده است']);
 
                 return $fresh;
             }
@@ -162,7 +162,7 @@ class ComplexPurchase
                     'paid_at' => now(),
                     'failure_reason' => 'حساب دیگر نمی‌تواند مجتمع داشته باشد؛ مجتمع ساخته نشد',
                 ]);
-                Audit::log('checkout.paid_unfulfilled', 'پرداختِ اشتراک تأیید شد ولی مجتمع ساخته نشد', $fresh, [
+                Audit::log('checkout.paid_unfulfilled', 'پرداخت اشتراک تأیید شد ولی مجتمع ساخته نشد', $fresh, [
                     'user_id' => $fresh->user_id,
                     'amount' => $fresh->amount,
                     'tracking_code' => $tracking,
@@ -208,7 +208,7 @@ class ComplexPurchase
             $fresh = CheckoutIntent::lockForUpdate()->findOrFail($intent->id);
 
             if ($fresh->status !== CheckoutIntent::PAID) {
-                throw DomainException::invalid('فقط پرداختِ تأییدشده‌ای که مجتمعش ساخته نشده بازپرداخت می‌شود.', 'checkout.not_refundable');
+                throw DomainException::invalid('فقط پرداخت تأییدشده‌ای که مجتمعش ساخته نشده بازپرداخت می‌شود.', 'checkout.not_refundable');
             }
 
             $fresh->transitionTo(CheckoutIntent::REFUNDED, [
@@ -216,7 +216,7 @@ class ComplexPurchase
                 'refund_reference' => $reference,
                 'refunded_by' => $by->id,
             ]);
-            Audit::log('checkout.refunded', 'ثبتِ بازپرداختِ خریدِ ساخته‌نشده', $fresh, [
+            Audit::log('checkout.refunded', 'ثبت بازپرداخت خرید ساخته‌نشده', $fresh, [
                 'user_id' => $fresh->user_id,
                 'amount' => $fresh->amount,
                 'tracking_code' => $fresh->tracking_code,
@@ -264,7 +264,7 @@ class ComplexPurchase
             'subscription_id' => $subscription->id,
         ]);
 
-        Audit::log('checkout.completed', 'خریدِ اشتراک و ساختِ مجتمع', $fresh, [
+        Audit::log('checkout.completed', 'خرید اشتراک و ساخت مجتمع', $fresh, [
             'user_id' => $user->id,
             'subscription_id' => $subscription->id,
             'amount' => $fresh->amount,

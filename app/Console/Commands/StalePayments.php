@@ -43,7 +43,7 @@ class StalePayments extends Command
     protected $signature = 'payments:stale
                             {--minutes=30 : از این تعداد دقیقه قدیمی‌تر}';
 
-    protected $description = 'پرداخت‌های آنلاینی که هنوز تعیینِ تکلیف نشده‌اند';
+    protected $description = 'پرداخت‌های آنلاینی که هنوز تعیین تکلیف نشده‌اند';
 
     public function handle(): int
     {
@@ -101,7 +101,7 @@ class StalePayments extends Command
         $unapplied = Subscription::query()->where('status', 'paid')->orderBy('id')->get();
 
         $this->line(sprintf(
-            'رهاشده: %d پرداخت  ·  اشتراکِ نیمه‌کاره: %d  ·  خریدِ مجتمعِ رهاشده: %d',
+            'رهاشده: %d پرداخت  ·  اشتراک نیمه‌کاره: %d  ·  خرید مجتمع رهاشده: %d',
             $abandoned->count(),
             $staleSubscriptions,
             $pendingIntents->count() - $pendingIntents->filter(fn (CheckoutIntent $intent) => $indeterminateIntents->has($intent->id))->count(),
@@ -109,9 +109,9 @@ class StalePayments extends Command
 
         if ($intentsToReview->isNotEmpty()) {
             $this->newLine();
-            $this->error($intentsToReview->count().' خریدِ مجتمع بررسیِ دستی می‌خواهد (نامعلوم یا پرداخت‌شده ولی ساخته‌نشده):');
+            $this->error($intentsToReview->count().' خرید مجتمع بررسی دستی می‌خواهد (نامعلوم یا پرداخت‌شده ولی ساخته‌نشده):');
             $this->table(
-                ['شناسه', 'وضعیت', 'خریدار', 'مبلغ', 'مرجعِ درگاه', 'رهگیری', 'زمان'],
+                ['شناسه', 'وضعیت', 'خریدار', 'مبلغ', 'مرجع درگاه', 'رهگیری', 'زمان'],
                 $intentsToReview->map(fn (CheckoutIntent $intent) => [
                     $intent->id,
                     $intent->status,
@@ -126,7 +126,7 @@ class StalePayments extends Command
 
         if ($unapplied->isNotEmpty()) {
             $this->newLine();
-            $this->error($unapplied->count().' پرداختِ افزایشِ واحد اعمال نشده و بازپرداخت می‌خواهد:');
+            $this->error($unapplied->count().' پرداخت افزایش واحد اعمال نشده و بازپرداخت می‌خواهد:');
             $this->table(
                 ['شناسه', 'مجتمع', 'مبلغ', 'رهگیری', 'زمان'],
                 $unapplied->map(fn (Subscription $row) => [
@@ -142,21 +142,21 @@ class StalePayments extends Command
         if ($unknown->isEmpty()) {
             if ($intentsToReview->isNotEmpty() || $unapplied->isNotEmpty()) {
                 $this->newLine();
-                $this->line('رویه: docs/DISASTER_RECOVERY.md — سناریوی «درگاهِ پرداخت».');
+                $this->line('رویه: docs/DISASTER_RECOVERY.md — سناریوی «درگاه پرداخت».');
 
                 return self::FAILURE;
             }
 
-            $this->info('هیچ پرداختِ نامشخصی وجود ندارد.');
+            $this->info('هیچ پرداخت نامشخصی وجود ندارد.');
 
             return self::SUCCESS;
         }
 
         $this->newLine();
-        $this->error($unknown->count().' پرداخت سرنوشتشان دانسته نشد و باید در پنلِ بانک بررسی شوند:');
+        $this->error($unknown->count().' پرداخت سرنوشتشان دانسته نشد و باید در پنل بانک بررسی شوند:');
 
         $this->table(
-            ['شناسه', 'مجتمع', 'مبلغ', 'مرجعِ بانکی', 'زمان'],
+            ['شناسه', 'مجتمع', 'مبلغ', 'مرجع بانکی', 'زمان'],
             $unknown->map(fn (Payment $payment) => [
                 $payment->id,
                 $payment->complex_id,
@@ -167,7 +167,7 @@ class StalePayments extends Command
         );
 
         $this->newLine();
-        $this->line('رویه: docs/DISASTER_RECOVERY.md — سناریوی «درگاهِ پرداخت».');
+        $this->line('رویه: docs/DISASTER_RECOVERY.md — سناریوی «درگاه پرداخت».');
 
         /*
          * ⚠️ خروجیِ ناموفق عمدی است و برخلافِ `backups:offsite` عمل می‌کند.

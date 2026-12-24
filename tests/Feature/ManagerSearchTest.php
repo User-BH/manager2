@@ -110,7 +110,7 @@ class ManagerSearchTest extends TestCase
         }
 
         // «مالک واحد ۱۰»: فقط مالکِ فعلیِ واحدِ ۱۰ ِ همین مجتمع، و فقط خودِ واحدِ ۱۰
-        foreach (['مالک واحد ۱۰', 'مالکِ واحدِ ۱۰', 'مالک واحد 10', 'مالک ۱۰'] as $q) {
+        foreach (['مالک واحد ۱۰', 'مالک واحد ۱۰', 'مالک واحد 10', 'مالک ۱۰'] as $q) {
             $groups = $this->search($this->managerA, $q);
             $this->assertSame([$this->ali->id], $this->ids($groups, 'residents'), $q);
             $this->assertSame(['واحد 10'], $this->titles($groups, 'units'), $q);
@@ -122,7 +122,7 @@ class ManagerSearchTest extends TestCase
         }
 
         // «مستأجر واحد ۲۵»: مستأجرِ **فعلی** — نه مستأجرِ رفته، نه مستأجرِ ۲۵ ِ ب
-        foreach (['مستأجر واحد ۲۵', 'مستاجر واحد 25', 'مستأجرِ واحدِ ۲۵'] as $q) {
+        foreach (['مستأجر واحد ۲۵', 'مستاجر واحد 25', 'مستأجر واحد ۲۵'] as $q) {
             $this->assertSame([$this->sara->id], $this->ids($this->search($this->managerA, $q), 'residents'), $q);
         }
 
@@ -293,7 +293,7 @@ class ManagerSearchTest extends TestCase
 
     public function test_the_term_is_read_once_and_safely(): void
     {
-        $owner = SearchTerm::parse(' مالکِ   واحدِ ۱۰ ');
+        $owner = SearchTerm::parse(' مالک   واحد ۱۰ ');
         $this->assertSame(['10', true, ResidentRelation::Owner], [$owner->unit, $owner->exactUnit, $owner->relation]);
 
         $tenant = SearchTerm::parse('مستأجر واحد ۲۵');

@@ -11,48 +11,48 @@ import { MAX_ATTEMPTS, backoffDelay, sleep } from '@/shared/lib/retry'
  * `POST` می‌تواند پرداختِ دوم بسازد.
  */
 
-describe('isRetryable — چه خطایی ارزشِ تلاشِ دوباره دارد', () => {
-  it('قطعیِ شبکه (status صفر) قابلِ تلاشِ دوباره است', () => {
+describe('isRetryable — چه خطایی ارزش تلاش دوباره دارد', () => {
+  it('قطعی شبکه (status صفر) قابل تلاش دوباره است', () => {
     expect(isRetryable(new ApiError('ارتباط برقرار نشد', 0), 'GET')).toBe(true)
   })
 
-  it.each([408, 425, 429, 500, 502, 503, 504])('وضعیتِ گذرای %i تلاش می‌شود', (status) => {
+  it.each([408, 425, 429, 500, 502, 503, 504])('وضعیت گذرای %i تلاش می‌شود', (status) => {
     expect(isRetryable(new ApiError('گذرا', status), 'GET')).toBe(true)
   })
 
-  it.each([400, 401, 403, 404, 409, 422])('خطای دائمیِ %i تلاش نمی‌شود', (status) => {
+  it.each([400, 401, 403, 404, 409, 422])('خطای دائمی %i تلاش نمی‌شود', (status) => {
     expect(isRetryable(new ApiError('دائمی', status), 'GET')).toBe(false)
   })
 
-  it('۴۱۹ تلاش نمی‌شود؛ مدیریتش با تازه‌کردنِ توکنِ CSRF است', () => {
+  it('۴۱۹ تلاش نمی‌شود؛ مدیریتش با تازه‌کردن توکن CSRF است', () => {
     // اگر این true شود، دو مکانیزمِ جبران روی هم می‌افتند
     expect(isRetryable(new ApiError('توکن کهنه', 419), 'GET')).toBe(false)
   })
 
   it.each(['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'])(
-    'متدِ idempotent %s تلاش می‌شود',
+    'متد idempotent %s تلاش می‌شود',
     (method) => {
       expect(isRetryable(new ApiError('سرور', 503), method)).toBe(true)
     },
   )
 
-  it.each(['POST', 'PATCH'])('متدِ غیرidempotent %s تلاش نمی‌شود', (method) => {
+  it.each(['POST', 'PATCH'])('متد غیرidempotent %s تلاش نمی‌شود', (method) => {
     // مهم‌ترین تستِ این فایل: تکرارِ POST می‌تواند رکوردِ دوم بسازد
     expect(isRetryable(new ApiError('سرور', 503), method)).toBe(false)
   })
 
   it('خطایی که ApiError نیست تلاش نمی‌شود', () => {
-    expect(isRetryable(new Error('چیزِ ناشناس'), 'GET')).toBe(false)
+    expect(isRetryable(new Error('چیز ناشناس'), 'GET')).toBe(false)
     expect(isRetryable('رشته', 'GET')).toBe(false)
   })
 })
 
 describe('parseRetryAfter', () => {
-  it('قالبِ ثانیه را می‌خواند', () => {
+  it('قالب ثانیه را می‌خواند', () => {
     expect(parseRetryAfter('30')).toBe(30_000)
   })
 
-  it('قالبِ تاریخِ HTTP را می‌خواند', () => {
+  it('قالب تاریخ HTTP را می‌خواند', () => {
     const now = Date.UTC(2026, 0, 1, 12, 0, 0)
     const later = new Date(now + 45_000).toUTCString()
     // به‌خاطر گردکردنِ ثانیه در قالبِ HTTP، بازه را می‌سنجیم
@@ -60,7 +60,7 @@ describe('parseRetryAfter', () => {
     expect(parseRetryAfter(later, now)).toBeLessThanOrEqual(45_000)
   })
 
-  it('مقدارِ غایب یا بی‌معنا نادیده گرفته می‌شود', () => {
+  it('مقدار غایب یا بی‌معنا نادیده گرفته می‌شود', () => {
     expect(parseRetryAfter(undefined)).toBeUndefined()
     expect(parseRetryAfter(null)).toBeUndefined()
     expect(parseRetryAfter('')).toBeUndefined()
@@ -70,14 +70,14 @@ describe('parseRetryAfter', () => {
     expect(parseRetryAfter('0')).toBeUndefined()
   })
 
-  it('تاریخِ گذشته نادیده گرفته می‌شود', () => {
+  it('تاریخ گذشته نادیده گرفته می‌شود', () => {
     const now = Date.UTC(2026, 0, 1, 12, 0, 0)
     expect(parseRetryAfter(new Date(now - 60_000).toUTCString(), now)).toBeUndefined()
   })
 })
 
 describe('backoffDelay', () => {
-  it('سقفِ نمایی رشد می‌کند (با random = ۱ سقف دیده می‌شود)', () => {
+  it('سقف نمایی رشد می‌کند (با random = ۱ سقف دیده می‌شود)', () => {
     const max = () => 1
     expect(backoffDelay(0, undefined, max)).toBe(300)
     expect(backoffDelay(1, undefined, max)).toBe(600)
@@ -90,15 +90,15 @@ describe('backoffDelay', () => {
     expect(backoffDelay(3, undefined, () => 1)).toBe(2400)
   })
 
-  it('از سقفِ ۸ ثانیه رد نمی‌شود', () => {
+  it('از سقف ۸ ثانیه رد نمی‌شود', () => {
     expect(backoffDelay(20, undefined, () => 1)).toBe(8000)
   })
 
-  it('اگر سرور Retry-After داده باشد، حرفِ سرور مقدم است و jitter نمی‌خورد', () => {
+  it('اگر سرور Retry-After داده باشد، حرف سرور مقدم است و jitter نمی‌خورد', () => {
     expect(backoffDelay(0, 5_000, () => 0.5)).toBe(5_000)
   })
 
-  it('Retry-Afterِ بزرگ هم به سقف بریده می‌شود', () => {
+  it('Retry-After بزرگ هم به سقف بریده می‌شود', () => {
     expect(backoffDelay(0, 600_000)).toBe(8_000)
   })
 
@@ -107,8 +107,8 @@ describe('backoffDelay', () => {
   })
 })
 
-describe('sleep — انتظارِ لغوشدنی', () => {
-  it('پس از مدتِ خواسته‌شده تمام می‌شود', async () => {
+describe('sleep — انتظار لغوشدنی', () => {
+  it('بعد از مدت خواسته‌شده تمام می‌شود', async () => {
     vi.useFakeTimers()
     try {
       const done = vi.fn()
@@ -122,7 +122,7 @@ describe('sleep — انتظارِ لغوشدنی', () => {
     }
   })
 
-  it('با abort فوراً رد می‌شود و منتظرِ پایانِ تایمر نمی‌ماند', async () => {
+  it('با abort فوراً رد می‌شود و منتظر پایان تایمر نمی‌ماند', async () => {
     const controller = new AbortController()
     const promise = sleep(10_000, controller.signal)
     controller.abort()

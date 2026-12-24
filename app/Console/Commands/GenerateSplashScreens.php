@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class GenerateSplashScreens extends Command
 {
-    protected $signature = 'pwa:splash {--force : بازنویسیِ فایل‌های موجود}';
+    protected $signature = 'pwa:splash {--force : بازنویسی فایل‌های موجود}';
 
     protected $description = 'ساخت تصاویر صفحه‌ی آغازین iOS از روی config/pwa.php';
 
@@ -24,7 +24,7 @@ class GenerateSplashScreens extends Command
         $logoPath = public_path('icons/icon-512.png');
 
         if (! is_file($logoPath)) {
-            $this->error('آیکونِ منبع پیدا نشد: '.$logoPath);
+            $this->error('آیکون منبع پیدا نشد: '.$logoPath);
 
             return self::FAILURE;
         }
@@ -40,7 +40,7 @@ class GenerateSplashScreens extends Command
         $logo = imagecreatefrompng($logoPath);
 
         if ($logo === false) {
-            $this->error('آیکونِ منبع خوانده نشد.');
+            $this->error('آیکون منبع خوانده نشد.');
 
             return self::FAILURE;
         }

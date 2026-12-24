@@ -46,7 +46,7 @@ async function signIn(page: Page, phone: string) {
           )
     return res.status
   }, phone)
-  expect(status, `ورودِ ${phone}`).toBe(200)
+  expect(status, `ورود ${phone}`).toBe(200)
 }
 
 async function me(page: Page) {
@@ -109,8 +109,8 @@ async function switchFromMenu(page: Page, complexName: string) {
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('تعویضِ مجتمع', () => {
-  test('نقش، داده و مسیرها با مجتمعِ فعال عوض می‌شوند؛ تبِ دوم هم', async ({ page }, testInfo) => {
+test.describe('تعویض مجتمع', () => {
+  test('نقش، داده و مسیرها با مجتمع فعال عوض می‌شوند؛ تب دوم هم', async ({ page }, testInfo) => {
     // هفت ناوبریِ کامل در دو تب؛ WebKit ِ CI گاهی به ۳۰ ثانیه نمی‌رسد
     test.slow()
     const phone = MULTI[testInfo.project.name] ?? MULTI.chromium
@@ -136,7 +136,7 @@ test.describe('تعویضِ مجتمع', () => {
     expect([managed.role, managed.complex?.name]).toEqual(['complex_admin', SECOND])
     const managers = await managerNames(page)
     expect(managers.status).toBe(200)
-    expect(managers.names, 'خودش در فهرستِ مدیرانِ مجتمعِ دوم').toHaveLength(1)
+    expect(managers.names, 'خودش در فهرست مدیران مجتمع دوم').toHaveLength(1)
     await page.goto('/managers/assign/primary')
     await expect(page).toHaveURL(/\/managers\/assign\/primary$/)
     await expect(page.getByText(managers.names[0]).first()).toBeVisible()

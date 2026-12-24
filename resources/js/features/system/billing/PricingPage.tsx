@@ -23,7 +23,7 @@ export function PricingPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="تنظیمات حساب"
-        text="قیمت و تخفیفِ تازه از همان لحظه برای خرید، تمدید، تغییر پلن و افزایش واحد به کار می‌رود. خریدهای ثبت‌شده عوض نمی‌شوند."
+        text="قیمت و تخفیف جدید از همان لحظه برای خرید، تمدید، تغییر پلن و افزایش واحد به کار می‌رود. خریدهای ثبت‌شده عوض نمی‌شوند."
       />
       {isLoading && <CardListSkeleton items={3} />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}

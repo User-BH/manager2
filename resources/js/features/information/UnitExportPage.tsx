@@ -39,13 +39,13 @@ const COLOR: Record<string, string> = {
 }
 
 const INCLUDED = [
-  'مشخصاتِ واحد',
+  'مشخصات واحد',
   'صورت‌حساب‌ها و پرداخت‌های خودتان',
-  'سابقه‌ی کیف پولِ پیشین',
+  'سابقه‌ی کیف پول قبلی',
   'اطلاعیه‌های مجاز',
   'تیکت‌های خودتان',
   'خسارات و حوادثی که برای شما باز است',
-  'فهرستِ قراردادها و صورت‌جلساتِ مجاز',
+  'فهرست قراردادها و صورت‌جلسات مجاز',
 ]
 
 /**
@@ -72,7 +72,7 @@ export function UnitExportPage() {
       toastSuccess(res.message)
       void client.invalidateQueries({ queryKey: EXPORTS_KEY })
     } catch (err) {
-      alertError(err, 'شروعِ خروجی ممکن نشد.')
+      alertError(err, 'شروع خروجی ممکن نشد.')
     } finally {
       setBusy(false)
     }
@@ -88,7 +88,7 @@ export function UnitExportPage() {
         className="flex flex-col gap-3 text-small leading-6"
         style={{ color: 'var(--text-secondary)' }}
       >
-        <p>{`فایل ZIP با JSON، CSV و خلاصه‌ی PDF. لینکِ دانلود ${toPersianDigits(data.keepDays)} روز معتبر است و بعد فایل پاک می‌شود. این فایل Backup نیست و به سامانه برگردانده نمی‌شود.`}</p>
+        <p>{`فایل ZIP با JSON، CSV و خلاصه‌ی PDF. لینک دانلود ${toPersianDigits(data.keepDays)} روز معتبر است و بعد فایل پاک می‌شود. این فایل نسخه‌ی پشتیبان نیست و نمی‌شود اطلاعات را از روی آن به سامانه برگرداند.`}</p>
         <p>
           <strong>چه چیزی می‌آید: </strong>
           {INCLUDED.join('، ')}.
@@ -99,7 +99,7 @@ export function UnitExportPage() {
         </p>
         <p>
           <strong>چه کسی و تا چه حد: </strong>
-          {`فقط خودتان و با تأییدِ رمز می‌سازید و دانلود می‌کنید. هر بار یک خروجی ساخته می‌شود، تعدادِ ساخت در ساعت محدود است و هر مجموعه تا ${toPersianDigits(data.rowLimit)} ردیفِ آخر را دارد.`}
+          {`فقط خودتان، با تأیید رمز، می‌توانید این خروجی را بسازید و دانلود کنید. هر بار یک خروجی ساخته می‌شود، در هر ساعت تعداد محدودی می‌توانید بسازید و هر بخش تا ${toPersianDigits(data.rowLimit)} ردیف آخر را دارد.`}
         </p>
         <button
           type="button"
@@ -109,7 +109,7 @@ export function UnitExportPage() {
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
           {busy ? <Loader2 size={14} className="animate-spin" /> : <DatabaseBackup size={14} />}
-          ساختِ خروجی
+          ساخت خروجی
         </button>
         {data.data.length > 0 && (
           <ul aria-label="خروجی‌ها" className="flex flex-col gap-2">

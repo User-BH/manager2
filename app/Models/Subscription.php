@@ -176,7 +176,7 @@ class Subscription extends Model implements GatewayOrder
          */
         static::saving(function (Subscription $subscription): void {
             if ($subscription->exists && $subscription->isDirty('method')) {
-                throw new LogicException('روشِ پرداختِ اشتراک پس از ساخت عوض نمی‌شود.');
+                throw new LogicException('روش پرداخت اشتراک بعد از ساخت عوض نمی‌شود.');
             }
 
             $becomesActive = $subscription->status === 'active' && (! $subscription->exists || $subscription->isDirty('status'));
@@ -185,7 +185,7 @@ class Subscription extends Model implements GatewayOrder
             }
 
             if ($subscription->method === 'online' || ($subscription->exists && $subscription->method !== 'manual')) {
-                throw new LogicException('اشتراک فقط با پرداختِ آنلاینِ تأییدشده فعال می‌شود.');
+                throw new LogicException('اشتراک فقط با پرداخت آنلاین تأییدشده فعال می‌شود.');
             }
         });
 
@@ -227,11 +227,11 @@ class Subscription extends Model implements GatewayOrder
             'failed' => $this->method === 'receipt' ? 'رد شده' : 'ناموفق',
             'canceled' => 'لغو شده',
             // پلنِ دیگری با پرداختِ موفق جایش را گرفت (۱۳/۶، بندِ ۲۲)
-            'replaced' => 'خاتمه با تغییرِ پلن',
+            'replaced' => 'خاتمه با تغییر پلن',
             // افزایشِ تعدادِ واحد (۱۶/۳) دوره نیست — پرداخت شد و روی دوره‌ها اعمال شد
             'applied' => 'اعمال شد',
             // پولِ افزایشِ واحد گرفته شد ولی دوره‌اش پیش از تأیید خاتمه یافته بود
-            'paid' => 'پرداخت‌شده، در انتظارِ بررسی',
+            'paid' => 'پرداخت‌شده، در انتظار بررسی',
             default => 'منقضی‌شده',
         };
     }
@@ -241,10 +241,10 @@ class Subscription extends Model implements GatewayOrder
     {
         return match ($this->purchase_kind) {
             'renewal' => 'تمدید',
-            'change' => 'تغییرِ پلن',
-            'units' => 'افزایشِ تعدادِ واحد',
+            'change' => 'تغییر پلن',
+            'units' => 'افزایش تعداد واحد',
             // خریدِ مجتمعِ تازه (`ComplexPurchase`) نوع نمی‌نویسد
-            default => 'خریدِ اولیه',
+            default => 'خرید اولیه',
         };
     }
 }

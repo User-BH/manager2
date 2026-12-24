@@ -84,8 +84,8 @@ async function renderReturn(current: CurrentUser, url: string) {
   )
 }
 
-describe('بازگشت از خریدِ مجتمعِ تازه', () => {
-  it('عضوِ مجتمعِ دیگر با همین تب به مجتمعِ تازه می‌رود — از راهِ تعویضِ سرور', async () => {
+describe('بازگشت از خرید مجتمع جدید', () => {
+  it('عضو مجتمع دیگر با همین تب به مجتمع جدید می‌رود — از راه تعویض سرور', async () => {
     await renderReturn(
       user([
         membership(1, true),
@@ -99,14 +99,14 @@ describe('بازگشت از خریدِ مجتمعِ تازه', () => {
     expect(toasts).toEqual([])
   })
 
-  it('`complex` ِ نشانی بی عضویتِ فعال هیچ تعویضی نمی‌سازد', async () => {
+  it('`complex` آدرس بدون عضویت فعال هیچ تعویضی نمی‌سازد', async () => {
     await renderReturn(user([membership(1, true)]), '/dashboard?checkout=success&complex=99')
 
     await waitFor(() => expect(toasts).toHaveLength(1))
     expect(switched).toEqual([])
   })
 
-  it('حسابی که همین حالا در مجتمعِ تازه است فقط پیامِ موفقیت می‌گیرد', async () => {
+  it('حسابی که همین حالا در مجتمع تازه است فقط پیام موفقیت می‌گیرد', async () => {
     await renderReturn(
       user([membership(3, true, 'complex_admin')]),
       '/dashboard?checkout=success&complex=3',
@@ -116,7 +116,7 @@ describe('بازگشت از خریدِ مجتمعِ تازه', () => {
     expect(switched).toEqual([])
   })
 
-  it('عضوی که از «ایجادِ حسابِ جدید» (زمینه‌ی بی‌مجتمع) خرید، به مجتمعِ تازه می‌رود (۱۳/۳)', async () => {
+  it('عضوی که از «ایجاد حساب جدید» (زمینه‌ی بی‌مجتمع) خرید، به مجتمع جدید می‌رود (۱۳/۳)', async () => {
     await renderReturn(
       user([membership(1, false), membership(3, false, 'complex_admin')], {
         accountState: 'initial',
@@ -129,7 +129,7 @@ describe('بازگشت از خریدِ مجتمعِ تازه', () => {
     await waitFor(() => expect(switched).toEqual([[3, '/dashboard?checkout=success']]))
   })
 
-  it('بی بازگشت از درگاه کاری نمی‌کند', async () => {
+  it('بدون بازگشت از درگاه کاری نمی‌کند', async () => {
     await renderReturn(user([membership(1, true), membership(3, false)]), '/dashboard?complex=3')
 
     await new Promise((r) => setTimeout(r, 20))
@@ -137,7 +137,7 @@ describe('بازگشت از خریدِ مجتمعِ تازه', () => {
   })
 })
 
-describe('راهِ خرید در منوی کاربر', () => {
+describe('راه خرید در منوی کاربر', () => {
   let menu: {
     useAuthStore: (typeof import('@/shared/stores/authStore'))['useAuthStore']
     createQueryClient: (typeof import('@/shared/lib/queryClient'))['createQueryClient']
@@ -178,20 +178,20 @@ describe('راهِ خرید در منوی کاربر', () => {
    * از ۱۳/۳ راهِ خریدِ عضو «ایجادِ حسابِ جدید» است — همان داشبوردِ اولیه با همان حساب (ایرادات ۱۱، بندهای ۵.۶ و
    * ۵.۱۱)، نه صفحه‌ی موازیِ `/new-complex` درونِ داشبوردِ مجتمع.
    */
-  it('عضو — حتی تک‌مجتمعی و غیرِ مدیر — «ایجادِ حسابِ جدید» را می‌بیند، نه خریدِ موازی', async () => {
+  it('عضو — حتی تک‌مجتمعی و غیر مدیر — «ایجاد حساب جدید» را می‌بیند، نه خرید موازی', async () => {
     await renderMenu(user([membership(1, true, 'tenant')]))
 
     expect(screen.getByText('ایجاد حساب جدید')).toBeInTheDocument()
-    expect(screen.queryByText('خریدِ مجتمعِ تازه')).toBeNull()
+    expect(screen.queryByText('خرید مجتمع جدید')).toBeNull()
   })
 
-  it('ادمینِ کل نه', async () => {
+  it('ادمین کل نه', async () => {
     await renderMenu(user([], { accountState: 'platform', isSuperAdmin: true }))
     expect(screen.queryByText('ایجاد حساب جدید')).toBeNull()
   })
 })
 
-describe('فرمِ درگاه', () => {
+describe('فرم درگاه', () => {
   let page: {
     useAuthStore: (typeof import('@/shared/stores/authStore'))['useAuthStore']
     createQueryClient: (typeof import('@/shared/lib/queryClient'))['createQueryClient']
@@ -242,7 +242,7 @@ describe('فرمِ درگاه', () => {
     vi.doUnmock('@/shared/lib/api')
   })
 
-  it('«مجتمعِ تازه» می‌فرستد، نه تمدیدِ مجتمعِ فعال', async () => {
+  it('«مجتمع جدید» می‌فرستد، نه تمدید مجتمع فعال', async () => {
     const { useAuthStore, createQueryClient, RegistrantPurchasePage } = page
     useAuthStore.setState({ user: user([membership(1, true)]), isLoading: false })
 
@@ -254,17 +254,17 @@ describe('فرمِ درگاه', () => {
       </QueryClientProvider>,
     )
 
-    await screen.findByText('ساختِ مجتمع و خریدِ اشتراک')
+    await screen.findByText('ساخت مجتمع و خرید اشتراک')
     // جادوی «مجتمعِ تازه» (۱۶/۲): از انتخابِ نوع شروع می‌شود، نه از تمدیدِ مجتمعِ فعال
     expect(
-      await screen.findByRole('heading', { name: 'نوعِ مجتمع را انتخاب کنید' }),
+      await screen.findByRole('heading', { name: 'نوع مجتمع را انتخاب کنید' }),
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /مسکونی/ }))
     fireEvent.change(screen.getByLabelText('نام مجتمع'), { target: { value: 'مجتمع دوم' } })
     fireEvent.change(screen.getByLabelText('تعداد واحدهای مجتمع'), { target: { value: '10' } })
     fireEvent.click(screen.getByRole('button', { name: 'تأیید' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'انتخابِ پلنِ پایه' }))
-    fireEvent.click(await screen.findByRole('button', { name: /^اشتراکِ ۱ ماهه/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'انتخاب پلن پایه' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^اشتراک ۱ ماهه/ }))
     // عضو `purpose=new_complex` می‌فرستد تا سرور تمدیدِ مجتمعِ فعال نسازد
     expect(
       document.querySelector<HTMLInputElement>(

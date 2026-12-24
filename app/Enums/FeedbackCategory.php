@@ -29,10 +29,10 @@ enum FeedbackCategory: string
         return match ($this) {
             // برچسب‌ها همان فهرستِ «بررسی جدید»؛ مقدارها دست نخوردند (پیام‌های ذخیره‌شده)
             self::Feedback => 'بازخورد درباره‌ی تجربه‌ی کاربری',
-            self::Feature => 'درخواستِ قابلیت',
+            self::Feature => 'درخواست قابلیت',
             self::Improvement => 'پیشنهاد',
             self::Criticism => 'انتقاد',
-            self::Bug => 'گزارشِ مشکل',
+            self::Bug => 'گزارش مشکل',
             self::Other => 'سایر',
         };
     }

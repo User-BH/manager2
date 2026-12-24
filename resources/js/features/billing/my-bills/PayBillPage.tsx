@@ -179,7 +179,7 @@ export function PayBillPage() {
             style={{ color: 'var(--text-primary)' }}
           >
             {data.bill.remaining > 0
-              ? `سهمی از ${data.bill.name} ${data.bill.periodLabel} برای پرداختِ شما نمانده است.${data.bill.responsibleLabel ? ` مسئولِ پرداختِ باقی‌مانده: ${data.bill.responsibleLabel}.` : ''}`
+              ? `سهمی از ${data.bill.name} ${data.bill.periodLabel} برای پرداخت شما نمانده است.${data.bill.responsibleLabel ? ` مسئول پرداخت باقی‌مانده: ${data.bill.responsibleLabel}.` : ''}`
               : `${data.bill.name} ${data.bill.periodLabel} تسویه شده است.`}
           </p>
         </Card>
@@ -281,7 +281,7 @@ export function PayBillPage() {
         </Card>
       )}
 
-      <Card title="ثبت رسید واریز" subtitle="پس از تایید مدیر، از بدهی شما کسر می‌شود" delay={0.1}>
+      <Card title="ثبت رسید واریز" subtitle="بعد از تایید مدیر، از بدهی شما کسر می‌شود" delay={0.1}>
         {done ? (
           <div className="flex flex-col items-center gap-2 py-6 text-center">
             <CheckCircle2 size={34} style={{ color: 'var(--state-success)' }} />

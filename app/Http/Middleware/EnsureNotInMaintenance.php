@@ -48,7 +48,7 @@ class EnsureNotInMaintenance
         'ads.index', 'ads.image', 'site-settings', 'support.starters',
     ];
 
-    public const MESSAGE = 'سامانه در حالِ به‌روزرسانی است و به‌زودی برمی‌گردد. لطفاً چند دقیقه‌ی دیگر دوباره سر بزنید.';
+    public const MESSAGE = 'سامانه در حال به‌روزرسانی است و به‌زودی برمی‌گردد. لطفاً چند دقیقه‌ی دیگر دوباره سر بزنید.';
 
     public function handle(Request $request, Closure $next): Response
     {

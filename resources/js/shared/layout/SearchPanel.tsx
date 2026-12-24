@@ -115,7 +115,7 @@ export function SearchPanel({
         <button
           type="submit"
           disabled={!canSubmit}
-          title={canSubmit ? undefined : 'برای جستجو حداقل دو نویسه وارد کنید'}
+          title={canSubmit ? undefined : 'برای جستجو حداقل دو کاراکتر وارد کنید'}
           className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white transition-opacity disabled:opacity-50"
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
@@ -171,7 +171,7 @@ export function SearchPanel({
           className="mt-2 inline-flex items-center gap-1 text-xs font-bold"
           style={{ color: 'var(--color-brand-600)' }}
         >
-          مدیریتِ جستجوهای اخیر
+          مدیریت جستجوهای اخیر
           <ChevronLeft size={13} aria-hidden="true" />
         </Link>
       </div>

@@ -29,16 +29,16 @@ function httpError(status: number, data: unknown) {
   return { response: { status, data, headers: {} }, isAxiosError: true }
 }
 
-const MESSAGE = 'سامانه در حالِ به‌روزرسانی است.'
+const MESSAGE = 'سامانه در حال به‌روزرسانی است.'
 
 // ⚠️ آکولاد لازم است: تابعی که beforeEach برگرداند، vitest پس از تست به‌عنوانِ پاک‌سازی صدا می‌زند
 beforeEach(() => {
   request.mockReset()
 })
 
-describe('پاسخِ حالتِ تعمیر', () => {
+describe('پاسخ حالت تعمیر', () => {
   // POST، چون تلاشِ دوباره ندارد و تست منتظرِ backoff نمی‌ماند
-  it('واکنشِ ثبت‌شده صدا زده می‌شود و پیامِ خودِ سرور به کاربر می‌رسد', async () => {
+  it('واکنش ثبت‌شده صدا زده می‌شود و پیام خود سرور به کاربر می‌رسد', async () => {
     const handler = vi.fn()
     onMaintenance(handler)
     request.mockRejectedValue(
@@ -49,7 +49,7 @@ describe('پاسخِ حالتِ تعمیر', () => {
     expect(handler).toHaveBeenCalledTimes(1)
   })
 
-  it('یک ۵۰۳ِ معمولی (سرورِ خسته) صفحه را بار نمی‌کند', async () => {
+  it('یک ۵۰۳ معمولی (سرور خسته) صفحه را بار نمی‌کند', async () => {
     const handler = vi.fn()
     onMaintenance(handler)
     request.mockRejectedValue(httpError(503, { message: 'خطای سرور' }))
@@ -69,7 +69,7 @@ describe('چه کسی واکنش را ثبت می‌کند', () => {
     })
   }
 
-  it('فقط داشبورد — هیچ نقطه‌ی ورودِ عمومی بارگذاریِ دوباره نمی‌کند', () => {
+  it('فقط داشبورد — هیچ نقطه‌ی ورود عمومی بارگذاری دوباره نمی‌کند', () => {
     const callers = walk(JS)
       .filter((f) => /\.(ts|tsx)$/.test(f))
       .filter((f) =>

@@ -45,7 +45,7 @@ const preferences = {
 describe('صفحه‌ی تنظیمات داشبورد', () => {
   beforeEach(() => vi.mocked(api).mockReset().mockResolvedValue(preferences))
 
-  it('ترتیب، دیده‌شدن و تمِ هر سطح جدا ذخیره می‌شود', async () => {
+  it('ترتیب، دیده‌شدن و تم هر سطح جدا ذخیره می‌شود', async () => {
     const user = userEvent.setup()
     render(
       <QueryClientProvider
@@ -83,7 +83,7 @@ describe('صفحه‌ی تنظیمات داشبورد', () => {
     )
   })
 
-  it('تقویم و پیام‌رسان تمِ خودشان را دارند و بقیه‌ی صفحه‌ها تمِ داشبورد', () => {
+  it('تقویم و پیام‌رسان تم خودشان را دارند و بقیه‌ی صفحه‌ها تم داشبورد', () => {
     const all = {
       ...themes,
       calendar: { accent: 'rose', background: 'tinted' },
@@ -134,7 +134,7 @@ describe('رنگ‌های تم', () => {
     .map((m) => m[1])
     .filter((k) => k !== 'sakena')
 
-  it('هر رنگِ سرور در CSS هست و متنِ سفید رویش دستِ‌کم ۴٫۵ به ۱ تضاد دارد', () => {
+  it('هر رنگ سرور در CSS هست و متن سفید رویش حداقل ۴٫۵ به ۱ تضاد دارد', () => {
     expect(accents.length).toBe(7)
     const lightness = Number(/--color-brand-500: oklch\(([\d.]+)/.exec(css)?.[1])
     for (const key of accents) {
@@ -144,7 +144,7 @@ describe('رنگ‌های تم', () => {
       expect(rule, key).not.toBeNull()
       const { y, inGamut } = luminance(lightness, Number(rule![2]), Number(rule![1]))
       expect(1.05 / (y + 0.05), key).toBeGreaterThanOrEqual(4.5)
-      expect(inGamut, `${key}: بیرون از sRGB، مرورگر رنگِ دیگری نشان می‌دهد`).toBe(true)
+      expect(inGamut, `${key}: بیرون از sRGB، مرورگر رنگ دیگری نشان می‌دهد`).toBe(true)
     }
   })
 })

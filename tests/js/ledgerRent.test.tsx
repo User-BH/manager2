@@ -96,7 +96,7 @@ beforeEach(() => {
 })
 
 describe('هزینه‌ها و درآمدها', () => {
-  it('مدیر و واحد هرکدام دفترِ خودش را می‌خواند', async () => {
+  it('مدیر و واحد هرکدام دفتر خودش را می‌خواند', async () => {
     routes.map['/ledger/expenses'] = ledger
     routes.map['/my-ledger/incomes'] = ledger
     const { unmount } = show(<ExpensesPage />)
@@ -110,14 +110,14 @@ describe('هزینه‌ها و درآمدها', () => {
     expect(calls.every((call) => call.path.startsWith('/my-ledger/incomes'))).toBe(true)
   })
 
-  it('بی قابلیتِ پلن، دفتر را صدا نمی‌زند', () => {
+  it('بدون قابلیت پلن، دفتر را صدا نمی‌زند', () => {
     entitlements.list = []
     show(<ExpensesPage />)
     expect(screen.getByText('قفل: هزینه‌ها')).toBeInTheDocument()
     expect(calls).toHaveLength(0)
   })
 
-  it('جستجویی که با نشانی آمده همه‌ی ماه‌ها را می‌گردد', async () => {
+  it('جستجویی که با آدرس آمده همه‌ی ماه‌ها را می‌شود', async () => {
     routes.map['/ledger/expenses'] = ledger
     show(<ExpensesPage />, '/expenses?q=مالیات')
     await screen.findByText('مالیات فصل')
@@ -174,7 +174,7 @@ describe('نمودارها', () => {
     expect(items[6]).toHaveTextContent('۲۷۹')
   })
 
-  it('مبلغِ هر ماه با زدن یا صفحه‌کلید خوانده می‌شود', async () => {
+  it('مبلغ هر ماه با زدن یا صفحه‌کلید خوانده می‌شود', async () => {
     const user = userEvent.setup()
     show(<MonthBars months={ledger.summary.months} currency="تومان" />)
     expect(screen.getByRole('status')).toHaveTextContent('دی ۱۴۰۵')
@@ -194,7 +194,7 @@ describe('اجاره‌بها', () => {
     ],
   }
 
-  it('جمعِ واحدهای آماده و دلیلِ بقیه را نشان می‌دهد و بی مهلت چیزی نمی‌فرستد', async () => {
+  it('جمع واحدهای آماده و دلیل بقیه را نشان می‌دهد و بدون مهلت چیزی نمی‌فرستد', async () => {
     const user = userEvent.setup()
     routes.map['/rents/candidates'] = candidates
     show(<RentIssueFormPage />)

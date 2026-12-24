@@ -124,8 +124,8 @@ final class PhoneSheet
 
     private function unreadableFile(): DomainException
     {
-        return DomainException::invalid('این فایل خوانده نشد؛ یک فایلِ سالمِ اکسل (xlsx، xls) یا csv بفرستید.', 'invitation.sheet_unreadable', [
-            'file' => ['این فایل خوانده نشد؛ یک فایلِ سالمِ اکسل (xlsx، xls) یا csv بفرستید.'],
+        return DomainException::invalid('این فایل خوانده نشد؛ یک فایل سالم اکسل (xlsx، xls) یا csv بفرستید.', 'invitation.sheet_unreadable', [
+            'file' => ['این فایل خوانده نشد؛ یک فایل سالم اکسل (xlsx، xls) یا csv بفرستید.'],
         ]);
     }
 }

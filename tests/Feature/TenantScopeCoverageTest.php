@@ -91,8 +91,8 @@ class TenantScopeCoverageTest extends TestCase
         $this->assertSame(
             [],
             $unscoped,
-            "کوئریِ این مدل‌ها به مجتمعِ فعال مقید نمی‌شود:\n  ".implode("\n  ", $unscoped)
-            ."\n🔴 یعنی فهرست‌هایشان ردیفِ همه‌ی مجتمع‌ها را برمی‌گردانند.",
+            "کوئری این مدل‌ها به مجتمع فعال مقید نمی‌شود:\n  ".implode("\n  ", $unscoped)
+            ."\n🔴 یعنی فهرست‌هایشان ردیف همه‌ی مجتمع‌ها را برمی‌گردانند.",
         );
     }
 
@@ -117,7 +117,7 @@ class TenantScopeCoverageTest extends TestCase
         $this->assertSame(
             [],
             $leaking,
-            "این مدل‌ها برای کاربرِ بی‌مجتمع بسته نمی‌شوند:\n  ".implode("\n  ", $leaking),
+            "این مدل‌ها برای کاربر بی‌مجتمع بسته نمی‌شوند:\n  ".implode("\n  ", $leaking),
         );
     }
 
@@ -146,10 +146,10 @@ class TenantScopeCoverageTest extends TestCase
 
         $numbers = Unit::query()->pluck('unit_number')->all();
 
-        $this->assertSame(['من'], $numbers, '🔴 فهرست، واحدِ مجتمعِ دیگر را هم برگرداند.');
+        $this->assertSame(['من'], $numbers, '🔴 فهرست، واحد مجتمع دیگر را هم برگرداند.');
 
         app(TenantContext::class)->denyAll();
 
-        $this->assertSame([], Unit::query()->pluck('unit_number')->all(), '🔴 کاربرِ بی‌مجتمع واحد دید.');
+        $this->assertSame([], Unit::query()->pluck('unit_number')->all(), '🔴 کاربر بی‌مجتمع واحد دید.');
     }
 }

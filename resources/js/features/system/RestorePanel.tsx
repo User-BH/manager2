@@ -102,7 +102,7 @@ export function RestorePanel() {
       >
         <AlertTriangle size={17} className="mt-0.5 shrink-0" />
         <p className="text-[13px] leading-6">
-          بازیابی تمام جدول‌ها را خالی می‌کند و از روی فایل دوباره می‌سازد. پیش از شروع، یک بکاپ
+          بازیابی تمام جدول‌ها را خالی می‌کند و از روی فایل دوباره می‌سازد. قبل از شروع، یک بکاپ
           ایمنی خودکار گرفته می‌شود تا اگر اشتباه شد بتوانید برگردید. در پایان از حساب خارج می‌شوید.
         </p>
       </div>
@@ -178,7 +178,7 @@ export function RestorePanel() {
                 <tr style={{ color: 'var(--text-secondary)' }}>
                   <th className="px-3 py-2 text-right font-semibold">جدول</th>
                   <th className="px-3 py-2 text-center font-semibold">اکنون</th>
-                  <th className="px-3 py-2 text-center font-semibold">پس از بازیابی</th>
+                  <th className="px-3 py-2 text-center font-semibold">بعد از بازیابی</th>
                 </tr>
               </thead>
               <tbody>

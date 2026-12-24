@@ -60,8 +60,8 @@ class StoreComplexRequest extends BaseFormRequest
     {
         return [
             'admin_phone.regex' => 'شماره تلفن همراه باید به شکل ۰۹xxxxxxxxx باشد.',
-            'admin_name.prohibited' => 'نامِ مدیر را خودش هنگامِ ثبت‌نام وارد می‌کند.',
-            'admin_password.prohibited' => 'رمزِ مدیر را خودش هنگامِ ثبت‌نام انتخاب می‌کند.',
+            'admin_name.prohibited' => 'نام مدیر را خودش هنگام ثبت‌نام وارد می‌کند.',
+            'admin_password.prohibited' => 'رمز مدیر را خودش هنگام ثبت‌نام انتخاب می‌کند.',
         ];
     }
 

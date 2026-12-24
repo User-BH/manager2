@@ -162,7 +162,7 @@ class CheckoutIntent extends Model implements GatewayOrder
     public function transitionTo(string $status, array $attributes = []): void
     {
         if (! in_array($status, self::TRANSITIONS[$this->status] ?? [], true)) {
-            throw new LogicDomainException("گذارِ نامعتبرِ قصدِ خرید: {$this->status} → {$status}");
+            throw new LogicDomainException("گذار نامعتبر قصد خرید: {$this->status} → {$status}");
         }
 
         $this->forceFill([...$attributes, 'status' => $status])->save();
@@ -192,7 +192,7 @@ class CheckoutIntent extends Model implements GatewayOrder
 
     public function gatewayDescription(): string
     {
-        return 'اشتراکِ ساکنا: '.$this->plan_name.' — '.$this->complex_name;
+        return 'اشتراک ساکنا: '.$this->plan_name.' — '.$this->complex_name;
     }
 
     public function gatewayRefId(): ?string

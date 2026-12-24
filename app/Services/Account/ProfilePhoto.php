@@ -132,8 +132,8 @@ final class ProfilePhoto
 
     private function invalid(): DomainException
     {
-        return DomainException::invalid('این فایل تصویرِ قابلِ خواندنی نیست.', 'profile.avatar_invalid', [
-            'avatar' => ['این فایل تصویرِ قابلِ خواندنی نیست.'],
+        return DomainException::invalid('این فایل تصویر قابل خواندنی نیست.', 'profile.avatar_invalid', [
+            'avatar' => ['این فایل تصویر قابل خواندنی نیست.'],
         ]);
     }
 }

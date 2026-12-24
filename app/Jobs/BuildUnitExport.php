@@ -46,7 +46,7 @@ class BuildUnitExport extends BaseJob
 
             $zip = new ZipArchive;
             if ($temp === false || $zip->open($temp, ZipArchive::OVERWRITE) !== true) {
-                throw new RuntimeException('ساختِ فایلِ موقت ممکن نشد.');
+                throw new RuntimeException('ساخت فایل موقت ممکن نشد.');
             }
 
             $files = [];
@@ -63,7 +63,7 @@ class BuildUnitExport extends BaseJob
 
             $manifest = [
                 'kind' => 'personal-export',
-                'note' => 'این بسته خروجیِ اطلاعاتِ شماست؛ Backup نیست و قابلِ بازگرداندن به سامانه نیست.',
+                'note' => 'این بسته خروجی اطلاعات شماست؛ Backup نیست و قابل بازگرداندن به سامانه نیست.',
                 'generatedAt' => now()->toIso8601String(),
                 'schemaVersion' => DB::table('migrations')->orderByDesc('id')->value('migration'),
                 'counts' => array_map(count(...), $data),

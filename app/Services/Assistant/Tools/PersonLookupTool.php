@@ -32,7 +32,7 @@ final class PersonLookupTool extends Tool
     {
         return new ToolDescriptor(
             id: 'person.lookup',
-            title: 'یافتنِ شخص',
+            title: 'یافتن شخص',
             dashboards: ['manager', 'platform'],
             source: 'users + complex_memberships + unit_user — CommunityLookup::membersMatching',
             fields: ['name' => 'string', 'phone' => 'string (حساس)', 'role' => 'enum', 'units' => 'list', 'complexes' => 'list (فقط سکو)'],
@@ -40,11 +40,11 @@ final class PersonLookupTool extends Tool
             filters: ['person (نام)'],
             operations: ['read'],
             derivation: '—',
-            access: 'مدیر: اعضای فعالِ همین مجتمع؛ سوپر ادمین: حساب‌های عملیاتی با audit',
-            privacy: 'هم‌نامی یعنی بی تلفن؛ کدِ ملی، رمز و نشست هرگز',
-            time: 'عضویتِ فعلی',
+            access: 'مدیر: اعضای فعال همین مجتمع؛ سوپر ادمین: حساب‌های عملیاتی با audit',
+            privacy: 'هم‌نامی یعنی بدون تلفن؛ کد ملی، رمز و نشست هرگز',
+            time: 'عضویت فعلی',
             limit: 8,
-            presentation: 'یک نفر: مشخصات؛ چند نفر: فهرستِ قابلِ تشخیص و سؤالِ تکمیلی',
+            presentation: 'یک نفر: مشخصات؛ چند نفر: فهرست قابل تشخیص و سؤال تکمیلی',
             keywords: ['آقای' => 2, 'خانم' => 2, 'جناب' => 2],
             sensitive: true,
         );
@@ -70,13 +70,13 @@ final class PersonLookupTool extends Tool
 
         if ($people->isEmpty()) {
             return ToolResult::notFound($context->isPlatform()
-                ? "حسابی با نامِ «{$name}» پیدا نشد."
-                : "عضوی با نامِ «{$name}» در این مجتمع پیدا نشد.");
+                ? "حسابی با نام «{$name}» پیدا نشد."
+                : "عضوی با نام «{$name}» در این مجتمع پیدا نشد.");
         }
 
         if ($people->count() > 1) {
             return ToolResult::clarify(
-                "چند نفر با نامِ «{$name}» هست؛ کدام؟ با نامِ کامل یا شماره‌ی واحد دوباره بپرسید.",
+                "چند نفر با نام «{$name}» هست؛ کدام؟ با نام کامل یا شماره‌ی واحد دوباره بپرسید.",
                 $people->take($this->descriptor()->limit)->map(fn (User $u) => $u->name.' — '.$this->whereabouts($context, $u))->all(),
             );
         }
@@ -84,11 +84,11 @@ final class PersonLookupTool extends Tool
         /** @var User $person */
         $person = $people->first();
 
-        return ToolResult::found("اطلاعاتِ «{$person->name}»:", [
+        return ToolResult::found("اطلاعات «{$person->name}»:", [
             ToolResult::fact('نام', $person->name),
             ToolResult::fact('تلفن', $person->phone ? Jalali::digits($person->phone) : 'ثبت نشده'),
             ToolResult::fact($context->isPlatform() ? 'عضویت‌ها' : 'نقش و واحد', $this->whereabouts($context, $person)),
-        ], basis: $context->isPlatform() ? 'حساب‌های عملیاتیِ سامانه' : 'اعضای فعالِ همین مجتمع');
+        ], basis: $context->isPlatform() ? 'حساب‌های عملیاتی سامانه' : 'اعضای فعال همین مجتمع');
     }
 
     /** «مالک · واحد ۳» در مجتمع؛ «مدیر در آفتاب، مستأجر در نفیس» در سکو */
@@ -100,7 +100,7 @@ final class PersonLookupTool extends Tool
                 ->get(['cm.role', 'complexes.name']);
 
             return $memberships->isEmpty()
-                ? 'بی عضویتِ فعال'
+                ? 'بدون عضویت فعال'
                 : $memberships->map(fn (object $m) => UserRole::from($m->role)->label().' در '.$m->name)->implode('، ');
         }
 

@@ -107,7 +107,7 @@ export function GuardForm({
   }
 
   return (
-    <Modal open title={guard ? 'ویرایشِ نگهبان' : 'ایجاد نگهبان'} onClose={onClose}>
+    <Modal open title={guard ? 'ویرایش نگهبان' : 'ایجاد نگهبان'} onClose={onClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
         <TextField label="نام" error={errors.name?.message} {...register('name')} />
         <TextField
@@ -124,13 +124,13 @@ export function GuardForm({
           <input type="checkbox" {...register('show_phone')} />
           ساکنان این شماره را ببینند
         </label>
-        <TextField label="شرکت یا مسئولِ استخدام (اختیاری)" {...register('company')} />
+        <TextField label="شرکت یا مسئول استخدام (اختیاری)" {...register('company')} />
         <TextField label="سمت (اختیاری)" {...register('title')} />
         <TextField label="توضیح (اختیاری)" {...register('note')} />
         <FilePicker
           file={photo}
           onChange={setPhoto}
-          label={guard?.photoUrl ? 'عوض‌کردنِ تصویر' : 'تصویر نگهبان (اختیاری)'}
+          label={guard?.photoUrl ? 'عوض‌کردن تصویر' : 'تصویر نگهبان (اختیاری)'}
         />
         <button
           type="submit"
@@ -214,12 +214,12 @@ export function PlanForm({
         }
         return
       }
-      alertError(error, 'ثبتِ شیفت ممکن نشد.')
+      alertError(error, 'ثبت شیفت ممکن نشد.')
     }
   }
 
   return (
-    <Modal open title={`شیفتِ ${guard.name}`} onClose={onClose}>
+    <Modal open title={`شیفت ${guard.name}`} onClose={onClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
         <JalaliDatePicker
           label="از تاریخ"
@@ -234,14 +234,14 @@ export function PlanForm({
           error={errors.to?.message}
         />
         <TextField
-          label="ساعتِ شروع"
+          label="ساعت شروع"
           type="time"
           dir="ltr"
           error={errors.start_time?.message}
           {...register('start_time')}
         />
         <TextField
-          label="ساعتِ پایان"
+          label="ساعت پایان"
           type="time"
           dir="ltr"
           error={errors.end_time?.message}
@@ -265,7 +265,7 @@ export function PlanForm({
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
           {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-          ثبتِ شیفت‌ها
+          ثبت شیفت‌ها
         </button>
       </form>
     </Modal>
@@ -326,12 +326,12 @@ export function ShiftForm({
         }
         return
       }
-      alertError(error, 'تغییرِ شیفت ممکن نشد.')
+      alertError(error, 'تغییر شیفت ممکن نشد.')
     }
   }
 
   return (
-    <Modal open title={`تغییرِ شیفتِ ${shift.guardName}`} onClose={onClose}>
+    <Modal open title={`تغییر شیفت ${shift.guardName}`} onClose={onClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
         <JalaliDatePicker
           label="تاریخ"
@@ -340,14 +340,14 @@ export function ShiftForm({
           error={errors.date?.message}
         />
         <TextField
-          label="ساعتِ شروع"
+          label="ساعت شروع"
           type="time"
           dir="ltr"
           error={errors.start_time?.message}
           {...register('start_time')}
         />
         <TextField
-          label="ساعتِ پایان"
+          label="ساعت پایان"
           type="time"
           dir="ltr"
           error={errors.end_time?.message}

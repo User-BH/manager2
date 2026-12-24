@@ -72,7 +72,7 @@ final class RentDesk
 
             if ($changes !== []) {
                 $rent->forceFill(['revisions' => Revisions::append($rent->revisions, $by, $changes)])->save();
-                Audit::log('rent.set', 'تعیینِ اجاره‌بهای واحد '.$unit->unit_number, $unit, ['changes' => $changes]);
+                Audit::log('rent.set', 'تعیین اجاره‌بهای واحد '.$unit->unit_number, $unit, ['changes' => $changes]);
             }
 
             return $rent;
@@ -147,7 +147,7 @@ final class RentDesk
         $skipped = $blocked->map(fn (array $row) => 'واحد '.$row['unitNumber'].': '.$row['problem'])->values()->all();
 
         if (($skipped !== [] && ! $data['all_units']) || ($by !== null && $ready->isEmpty())) {
-            throw ValidationException::withMessages(['unit_ids' => $skipped === [] ? 'دستِ کم یک واحد را انتخاب کنید.' : implode('؛ ', array_slice($skipped, 0, 10))]);
+            throw ValidationException::withMessages(['unit_ids' => $skipped === [] ? 'حداقل یک واحد را انتخاب کنید.' : implode('؛ ', array_slice($skipped, 0, 10))]);
         }
         if ($ready->isEmpty()) {
             return ['batch' => null, 'issued' => 0, 'skipped' => $skipped];
@@ -171,12 +171,12 @@ final class RentDesk
         $billed = $batch->activeBills()->pluck('unit_id')->all();
         $amounts = array_map('intval', $data['amounts']);
         if ($amounts === [] || array_diff(array_keys($amounts), $billed) !== []) {
-            throw ValidationException::withMessages(['amounts' => 'فقط مبلغِ واحدهای همین اجاره را می‌شود تغییر داد؛ برای حذفِ همه، خودِ اجاره را حذف کنید.']);
+            throw ValidationException::withMessages(['amounts' => 'فقط مبلغ واحدهای همین اجاره را می‌شود تغییر داد؛ برای حذف همه، خود اجاره را حذف کنید.']);
         }
         if ($data['payer'] !== $batch->payer) {
             $missing = Unit::query()->whereIn('id', array_keys($amounts))->whereDoesntHave($data['payer'] === BillBatch::OWNER ? 'owners' : 'tenants')->pluck('unit_number');
             if ($missing->isNotEmpty()) {
-                throw ValidationException::withMessages(['payer' => ($data['payer'] === BillBatch::OWNER ? 'مالکِ' : 'مستأجرِ').' این واحدها ثبت نشده است: '.$missing->implode('، ')]);
+                throw ValidationException::withMessages(['payer' => ($data['payer'] === BillBatch::OWNER ? 'مالک' : 'مستأجر').' این واحدها ثبت نشده است: '.$missing->implode('، ')]);
             }
         }
 

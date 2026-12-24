@@ -65,7 +65,7 @@ class SendPlatformSmsCampaign extends BaseJob
 
             $failures = $ok ? 0 : $failures + 1;
             if ($failures >= self::STOP_AFTER_FAILURES) {
-                $campaign->forceFill(['status' => PlatformSmsCampaign::STOPPED, 'finished_at' => now(), 'error_summary' => Str::limit('ارسال پس از '.self::STOP_AFTER_FAILURES.' شکستِ پی‌درپی متوقف شد: '.($sms->lastError() ?? 'پاسخِ ناموفقِ سرویس'), 250)])->save();
+                $campaign->forceFill(['status' => PlatformSmsCampaign::STOPPED, 'finished_at' => now(), 'error_summary' => Str::limit('ارسال بعد از '.self::STOP_AFTER_FAILURES.' شکست پی‌درپی متوقف شد: '.($sms->lastError() ?? 'پاسخ ناموفق سرویس'), 250)])->save();
 
                 return;
             }

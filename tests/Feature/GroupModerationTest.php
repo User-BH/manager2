@@ -76,7 +76,7 @@ class GroupModerationTest extends TestCase
 
     public function test_in_the_group_only_the_manager_and_the_moderator_delete_others(): void
     {
-        $first = $this->say($this->owner, $this->group, 'پیامِ مالک');
+        $first = $this->say($this->owner, $this->group, 'پیام مالک');
         $this->remove($this->tenant, $this->group, $first)->assertForbidden()->assertJsonPath('code', 'messenger.not_yours');
 
         $this->remove($this->moderator, $this->group, $first)->assertOk()
@@ -85,11 +85,11 @@ class GroupModerationTest extends TestCase
         $this->assertSame($this->moderator->id, Message::withoutGlobalScopes()->find($first)->deleted_by);
         $this->assertDatabaseHas('audit_logs', ['action' => 'messenger.message_removed']);
 
-        $second = $this->say($this->tenant, $this->group, 'پیامِ مستأجر');
+        $second = $this->say($this->tenant, $this->group, 'پیام مستأجر');
         $this->remove($this->manager, $this->group, $second)->assertOk();
 
         // هر کس پیامِ خودش را
-        $own = $this->say($this->tenant, $this->group, 'پیامِ خودم');
+        $own = $this->say($this->tenant, $this->group, 'پیام خودم');
         $this->remove($this->tenant, $this->group, $own)->assertOk()->assertJsonPath('message.removedByModeration', false);
 
         // و منوی پیام همان را می‌گوید
@@ -124,7 +124,7 @@ class GroupModerationTest extends TestCase
 
         // نظرسنجی نمی‌سازد (بندِ ۶۲): پیام می‌رود، نظرسنجی نه
         $id = $this->as($this->moderator)->postJson("/api/v1/messenger/conversations/{$this->group->id}/messages", [
-            'body' => 'رأی بدهید', 'poll_question' => 'رنگِ لابی؟', 'poll_options' => ['سفید', 'کرم'],
+            'body' => 'رأی بدهید', 'poll_question' => 'رنگ لابی؟', 'poll_options' => ['سفید', 'کرم'],
         ])->assertCreated()->json('message.id');
         $this->assertNull(Message::withoutGlobalScopes()->find($id)->poll);
     }
@@ -135,7 +135,7 @@ class GroupModerationTest extends TestCase
         app(TenantContext::class)->set(null);
         $board = app(ConversationDirectory::class)->createGroup($this->complex, 'طبقه‌ها', [$this->unit->id], true, $this->manager);
         // ناظر ساکنِ واحدِ ۱۱ است و عضوِ این گروه نیست؛ مالکِ ۱۰ عضو است ولی ناظرِ این‌جا نه
-        $id = $this->say($this->tenant, $board, 'در گروهِ طبقه‌ها');
+        $id = $this->say($this->tenant, $board, 'در گروه طبقه‌ها');
 
         $this->remove($this->owner, $board, $id)->assertForbidden();
         $this->as($this->owner)->postJson("/api/v1/messenger/conversations/{$board->id}/pin", ['message_id' => $id])->assertForbidden();
@@ -184,7 +184,7 @@ class GroupModerationTest extends TestCase
 
     public function test_pins_are_many_and_follow_the_matrix(): void
     {
-        $a = $this->say($this->manager, $this->group, 'قانونِ پارکینگ');
+        $a = $this->say($this->manager, $this->group, 'قانون پارکینگ');
         $b = $this->say($this->owner, $this->group, 'شماره‌ی تأسیسات');
 
         $this->pin($this->tenant, $this->group, $a)->assertForbidden();
@@ -204,7 +204,7 @@ class GroupModerationTest extends TestCase
         app(TenantContext::class)->set(null);
         $this->actingAs($this->manager);
         foreach (range(1, MessageActions::MAX_PINS) as $i) {
-            [$message] = app(MessageSender::class)->send($this->complex, $this->group, $this->manager, ['body' => "سنجاقِ {$i}"]);
+            [$message] = app(MessageSender::class)->send($this->complex, $this->group, $this->manager, ['body' => "سنجاق {$i}"]);
             app(MessageActions::class)->pin($this->group, $message, $this->manager);
         }
         $this->pin($this->manager, $this->group, $this->say($this->owner, $this->group, 'یکی بیشتر'))
@@ -223,8 +223,8 @@ class GroupModerationTest extends TestCase
 
         $this->pin($this->tenant, $pair, $this->say($this->owner, $pair, 'کلید'))->assertOk();
         $this->pin($this->owner, $pair, $this->say($this->tenant, $pair, 'رمز'))->assertOk()->assertJsonCount(2, 'pins');
-        $this->pin($this->owner, $chat, $this->say($this->manager, $chat, 'پاسخِ مدیر'))->assertOk();
-        $this->pin($this->manager, $chat, $this->say($this->owner, $chat, 'پرسشِ مالک'))->assertOk();
+        $this->pin($this->owner, $chat, $this->say($this->manager, $chat, 'پاسخ مدیر'))->assertOk();
+        $this->pin($this->manager, $chat, $this->say($this->owner, $chat, 'پرسش مالک'))->assertOk();
     }
 
     /**
@@ -237,7 +237,7 @@ class GroupModerationTest extends TestCase
         $archive = app(ConversationDirectory::class)->unitThread($this->complex, $this->unit);
         $old = DB::table('messages')->insertGetId([
             'complex_id' => $this->complex->id, 'conversation_id' => $archive->id, 'user_id' => $this->owner->id,
-            'body' => 'پیامِ پیش از ۱۰/۹', 'audience' => 'management', 'unit_id' => $this->unit->id,
+            'body' => 'پیام قبل از ۱۰/۹', 'audience' => 'management', 'unit_id' => $this->unit->id,
             'author_name' => 'مالک', 'is_hidden' => false, 'created_at' => now()->subMonth(), 'updated_at' => now()->subMonth(),
         ]);
         foreach ([$this->manager, $this->owner] as $user) {
@@ -246,7 +246,7 @@ class GroupModerationTest extends TestCase
 
         $this->as($this->owner)->getJson('/api/v1/messenger/conversations');
         $pair = Conversation::withoutGlobalScopes()->where('type', Conversation::PAIR)->sole();
-        $said = $this->say($this->owner, $pair, 'کلیدِ انباری');
+        $said = $this->say($this->owner, $pair, 'کلید انباری');
         app(TenureService::class)->close(
             UnitTenure::query()->where('user_id', $this->tenant->id)->where('unit_id', $this->unit->id)->firstOrFail(),
         );
@@ -294,7 +294,7 @@ class GroupModerationTest extends TestCase
         app(TenantContext::class)->set(null);
         $this->as($this->owner)->getJson('/api/v1/messenger/conversations');
         $pair = Conversation::withoutGlobalScopes()->where('type', Conversation::PAIR)->sole();
-        $secret = $this->say($this->owner, $pair, 'رازِ مالک و مستأجر');
+        $secret = $this->say($this->owner, $pair, 'راز مالک و مستأجر');
         $managersChat = app(ConversationDirectory::class)->userThread($this->complex, $this->manager);
 
         // مدیر پیامِ گفت‌وگوی خصوصیِ آن دو را نمی‌بیند، پس هدایتش هم «نیست»
@@ -314,7 +314,7 @@ class GroupModerationTest extends TestCase
         $this->remove($this->owner, $pair, $gone)->assertOk();
         $this->forward($this->owner, $saved, $gone)->assertUnprocessable()->assertJsonPath('code', 'messenger.not_forwardable');
         $poll = $this->as($this->manager)->postJson("/api/v1/messenger/conversations/{$this->group->id}/messages", [
-            'poll_question' => 'ساعتِ جلسه؟', 'poll_options' => ['۱۸', '۱۹'],
+            'poll_question' => 'ساعت جلسه؟', 'poll_options' => ['۱۸', '۱۹'],
         ])->assertCreated()->json('message.id');
         $this->forward($this->owner, $saved, $poll)->assertUnprocessable();
     }

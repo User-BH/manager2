@@ -38,7 +38,7 @@ class StoreAnnouncementRequest extends BaseFormRequest
             'audience' => 'مخاطب',
             'unit_ids' => 'واحدها',
             'user_ids' => 'افراد',
-            'expires_on' => 'تاریخِ انقضا',
+            'expires_on' => 'تاریخ انقضا',
             'is_pinned' => 'سنجاق‌شده',
         ];
     }

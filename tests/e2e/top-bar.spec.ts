@@ -56,7 +56,7 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
           )
     return res.status
   }, phone)
-  expect(status, `ورودِ ${phone}`).toBe(200)
+  expect(status, `ورود ${phone}`).toBe(200)
   return page
 }
 
@@ -78,7 +78,7 @@ async function assertTidy(page: Page, width: number) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   )
-  expect(overflow, `${width}px: سرریزِ افقی`).toBeLessThanOrEqual(0)
+  expect(overflow, `${width}px: سرریز افقی`).toBeLessThanOrEqual(0)
 
   const boxes = await page
     .getByRole('banner')
@@ -99,7 +99,7 @@ async function assertTidy(page: Page, width: number) {
         (a.l <= b.l && a.r >= b.r && a.t <= b.t && a.b >= b.b) ||
         (b.l <= a.l && b.r >= a.r && b.t <= a.t && b.b >= a.b)
       if (!nested)
-        expect(overlapX > 1 && overlapY > 1, `${width}px: دو کنترلِ نوار روی هم`).toBe(false)
+        expect(overlapX > 1 && overlapY > 1, `${width}px: دو کنترل نوار روی هم`).toBe(false)
     }
   }
 }
@@ -107,12 +107,12 @@ async function assertTidy(page: Page, width: number) {
 test.describe.configure({ mode: 'serial' })
 
 for (const role of ['unit', 'manager', 'platform'] as const) {
-  test(`${role}: ابزارها در چهار عرض، و پنلِ جست‌وجوی عرضِ کم`, async ({ browser }, testInfo) => {
+  test(`${role}: ابزارها در چهار عرض، و پنل جست‌وجوی عرض کم`, async ({ browser }, testInfo) => {
     test.setTimeout(90_000)
     const phone = { unit: UNIT[testInfo.project.name], manager: MANAGER, platform: SUPER_ADMIN }[
       role
     ]
-    test.skip(phone === undefined, 'حساب‌های نوار فقط برای سه موتورِ دسکتاپ ساخته شده است.')
+    test.skip(phone === undefined, 'حساب‌های نوار فقط برای سه موتور دسکتاپ ساخته شده است.')
     const page = await signedIn(browser, phone)
     const errors = pageErrors(page)
     await page.goto('/dashboard')
@@ -192,22 +192,22 @@ for (const role of ['unit', 'manager', 'platform'] as const) {
     )
     expect(
       frames.some((o) => o < 1),
-      `پنل بی انیمیشن ظاهر شد: ${frames.join('، ')}`,
+      `پنل بدون انیمیشن ظاهر شد: ${frames.join('، ')}`,
     ).toBe(true)
-    expect(frames.at(-1), 'انیمیشنِ ورود به کدریِ کامل نرسید').toBe(1)
+    expect(frames.at(-1), 'انیمیشن ورود به کدری کامل نرسید').toBe(1)
     const panel = page.getByRole('region', { name: 'جستجو' })
     await expect(panel).toBeVisible()
     const header = (await bar.boundingBox())!
     // جای **نهایی**، پس از انیمیشنِ ورود (لغزشِ ۸px از بالا) — نه لحظه‌ی ظاهرشدن
     await expect
-      .poll(async () => (await panel.boundingBox())?.y ?? -1, { message: 'پنل زیرِ سربرگ است' })
+      .poll(async () => (await panel.boundingBox())?.y ?? -1, { message: 'پنل زیر سربرگ است' })
       .toBeGreaterThanOrEqual(header.y + header.height - 1)
     const onTop = await panel.evaluate((el) => {
       const r = el.getBoundingClientRect()
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
       return hit !== null && el.contains(hit)
     })
-    expect(onTop, 'پنل پشتِ محتوا نیست').toBe(true)
+    expect(onTop, 'پنل پشت محتوا نیست').toBe(true)
     await assertTidy(page, 375)
     // متنِ راهنمای ورودی بریده نمی‌شود (بندِ ۶۳) — نسخه‌ی اول در ۳۷۵px بریده بود
     const clipped = await panel.getByRole('searchbox').evaluate((el: HTMLInputElement) => {
@@ -217,7 +217,7 @@ for (const role of ['unit', 'manager', 'platform'] as const) {
       const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
       return context.measureText(el.placeholder).width > room
     })
-    expect(clipped, 'placeholder ِ پنل بریده است').toBe(false)
+    expect(clipped, 'placeholder پنل بریده است').toBe(false)
 
     // جست‌وجو ← نتیجه در محتوای اصلی، پنل بسته
     await panel.getByRole('searchbox').fill('۱۰')
@@ -244,11 +244,11 @@ for (const role of ['unit', 'manager', 'platform'] as const) {
   })
 }
 
-test('اولیه: آدمک، اعلان و تم — بی جست‌وجو و ماشین‌حساب — در چهار عرض', async ({
+test('اولیه: آدمک، اعلان و تم — بدون جست‌وجو و ماشین‌حساب — در چهار عرض', async ({
   browser,
 }, testInfo) => {
   const phone = INITIAL[testInfo.project.name]
-  test.skip(phone === undefined, 'حساب‌های نوار فقط برای سه موتورِ دسکتاپ ساخته شده است.')
+  test.skip(phone === undefined, 'حساب‌های نوار فقط برای سه موتور دسکتاپ ساخته شده است.')
   const page = await signedIn(browser, phone)
   await page.goto('/dashboard')
   const bar = page.getByRole('banner')

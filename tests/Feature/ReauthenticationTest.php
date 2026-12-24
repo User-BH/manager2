@@ -33,21 +33,21 @@ class ReauthenticationTest extends TestCase
      * 🔴 فهرست فقط بزرگ می‌شود: حذفِ `reauth` از هرکدام این تست را قرمز می‌کند.
      */
     private const GUARDED = [
-        'api.managers.promote' => 'دادنِ نقشِ مدیرِ اصلی',
-        'api.managers.demote' => 'گرفتنِ نقشِ مدیرِ اصلی',
-        'api.managers.permissions' => 'دسترسی‌های مدیرِ فرعی',
-        'api.system.complexes.manager-invitation' => 'دعوتِ مدیرِ یک مجتمع',
-        'api.backups.download' => 'کلِ داده‌ی مجتمع در یک فایل',
-        'api.system.backups.download' => 'کلِ داده‌ی سامانه در یک فایل',
-        'api.system.backups.restore' => 'بازنویسیِ کلِ دیتابیس',
-        'api.system.features.update' => 'حالتِ تعمیر، ثبت‌نامِ عمومی',
-        'api.system.members.update' => 'نقشِ هر کاربر، از جمله سوپرادمین',
-        'api.system.members.destroy' => 'حذفِ هر کاربر',
-        'api.system.observability.update' => 'DSNِ Sentry و GTM: مقصدِ داده و اسکریپت',
-        'api.system.sms.update' => 'اعتبارنامه‌ی پیامک و خاموش‌کردنِ کدِ ورود',
-        'api.profile.sessions.destroy' => 'بستنِ یک نشست',
-        'api.profile.sessions.end-others' => 'بستنِ همه‌ی نشست‌های دیگر',
-        'api.profile.devices.destroy' => 'لغوِ اعتمادِ یک دستگاه',
+        'api.managers.promote' => 'دادن نقش مدیر اصلی',
+        'api.managers.demote' => 'گرفتن نقش مدیر اصلی',
+        'api.managers.permissions' => 'دسترسی‌های مدیر فرعی',
+        'api.system.complexes.manager-invitation' => 'دعوت مدیر یک مجتمع',
+        'api.backups.download' => 'کل داده‌ی مجتمع در یک فایل',
+        'api.system.backups.download' => 'کل داده‌ی سامانه در یک فایل',
+        'api.system.backups.restore' => 'بازنویسی کل دیتابیس',
+        'api.system.features.update' => 'حالت تعمیر، ثبت‌نام عمومی',
+        'api.system.members.update' => 'نقش هر کاربر، از جمله سوپرادمین',
+        'api.system.members.destroy' => 'حذف هر کاربر',
+        'api.system.observability.update' => 'DSN Sentry و GTM: مقصد داده و اسکریپت',
+        'api.system.sms.update' => 'اعتبارنامه‌ی پیامک و خاموش‌کردن کد ورود',
+        'api.profile.sessions.destroy' => 'بستن یک نشست',
+        'api.profile.sessions.end-others' => 'بستن همه‌ی نشست‌های دیگر',
+        'api.profile.devices.destroy' => 'لغو اعتماد یک دستگاه',
     ];
 
     private User $superAdmin;
@@ -92,7 +92,7 @@ class ReauthenticationTest extends TestCase
             ->assertForbidden()
             ->assertJsonPath('code', 'auth.reauth_required');
 
-        $this->assertSame($before, $this->flagState(), 'درخواستِ ردشده اثری گذاشت.');
+        $this->assertSame($before, $this->flagState(), 'درخواست ردشده اثری گذاشت.');
     }
 
     public function test_confirming_the_password_opens_a_short_window(): void
@@ -178,8 +178,8 @@ class ReauthenticationTest extends TestCase
 
         $this->assertSame('6037-9911-1111-1111', $this->complex->fresh()->settings['card_number']);
 
-        $this->putJson('/api/settings', [...$base, 'address' => 'نشانیِ تازه'])->assertOk();
-        $this->assertSame('نشانیِ تازه', $this->complex->fresh()->address);
+        $this->putJson('/api/settings', [...$base, 'address' => 'آدرس جدید'])->assertOk();
+        $this->assertSame('آدرس جدید', $this->complex->fresh()->address);
 
         // درگاه هم مسیرِ پول است
         $this->putJson('/api/settings', [...$base, 'payment_gateway' => 'fake'])
@@ -205,11 +205,11 @@ class ReauthenticationTest extends TestCase
         $routes = collect(Route::getRoutes()->getRoutes())->keyBy(fn (RouteDefinition $r) => $r->getName());
 
         foreach (self::GUARDED as $name => $why) {
-            $this->assertTrue($routes->has($name), "مسیرِ «{$name}» پیدا نشد.");
+            $this->assertTrue($routes->has($name), "مسیر «{$name}» پیدا نشد.");
             $this->assertContains(
                 'reauth',
                 $routes[$name]->gatherMiddleware(),
-                "🔴 «{$name}» ({$why}) بدونِ تأییدِ دوباره‌ی رمز باز است.",
+                "🔴 «{$name}» ({$why}) بدون تأیید دوباره‌ی رمز باز است.",
             );
         }
 

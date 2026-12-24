@@ -243,7 +243,7 @@ class TwoFactorLoginTest extends TestCase
         // گام ۱: ارسال کد (هنوز حسابی ساخته نمی‌شود)
         $code = $this->postJson('/api/register', [
             'first_name' => 'کاربر',
-            'last_name' => 'تازه',
+            'last_name' => 'جدید',
             'phone' => '09120000077',
             'accept_terms' => true,
         ])->assertOk()->assertJsonPath('otpRequired', true)->json('dev_code');
@@ -288,7 +288,7 @@ class TwoFactorLoginTest extends TestCase
     {
         $this->postJson('/api/register', [
             'first_name' => 'کاربر',
-            'last_name' => 'تازه',
+            'last_name' => 'جدید',
             'phone' => '09120000078',
             'accept_terms' => false,
         ])->assertStatus(422)->assertJsonValidationErrors('accept_terms');

@@ -48,7 +48,7 @@ class AdSpacesTest extends TestCase
 
         $detail = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk();
         $detail->assertJsonPath('bookings.0.statusLabel', 'پایان‌یافته')->assertJsonPath('bookings.0.days', 31)->assertJsonPath('space.booking', null);
-        $this->assertSame(['ایجادِ فضا', 'رزرو برای «کافه نمونه»'], array_column($detail->json('history'), 'summary'));
+        $this->assertSame(['ایجاد فضا', 'رزرو برای «کافه نمونه»'], array_column($detail->json('history'), 'summary'));
 
         $this->as($this->primary)->putJson("/api/v1/ad-spaces/{$id}", ['name' => 'بیلبورد ورودی', 'is_active' => false])->assertOk();
         $this->assertSame('out', $status());

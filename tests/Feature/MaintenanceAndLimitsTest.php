@@ -158,7 +158,7 @@ class MaintenanceAndLimitsTest extends TestCase
 
         try {
             $payment->delete();
-            $this->fail('پرداخت حذف شد؛ رکوردِ مالی باید غیرقابلِ حذف باشد.');
+            $this->fail('پرداخت حذف شد؛ رکورد مالی باید غیرقابل حذف باشد.');
         } catch (DomainException) {
             // همین انتظار است
         }

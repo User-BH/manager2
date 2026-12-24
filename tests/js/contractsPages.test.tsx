@@ -69,7 +69,7 @@ beforeEach(() => {
 })
 
 describe('قراردادها', () => {
-  it('مدیر جدولِ افراد را می‌بیند و هر نفر به صفحه‌ی خودش می‌رود', async () => {
+  it('مدیر جدول افراد را می‌بیند و هر نفر به صفحه‌ی خودش می‌رود', async () => {
     serve({
       '/contracts/people': {
         data: [
@@ -97,7 +97,7 @@ describe('قراردادها', () => {
     )
   })
 
-  it('واحد فقط پوشه‌های خودش را دارد؛ پوشه‌ی تازه در همان پوشه‌ی باز ساخته می‌شود', async () => {
+  it('واحد فقط پوشه‌های خودش را دارد؛ پوشه‌ی جدید در همان پوشه‌ی باز ساخته می‌شود', async () => {
     serve({
       '/contracts/shelves/mine?folder=5': { ...emptyShelf, path: [{ id: 5, name: 'اجاره' }] },
       '/contracts/shelves/mine': { ...emptyShelf, folders: [{ id: 5, name: 'اجاره', items: 2 }] },
@@ -118,7 +118,7 @@ describe('قراردادها', () => {
     expect(vi.mocked(api).mock.calls.some(([path]) => path.includes('/people'))).toBe(false)
   })
 
-  it('هر فایل با توضیحِ خودش فرستاده می‌شود', async () => {
+  it('هر فایل با توضیح خودش فرستاده می‌شود', async () => {
     serve({ '/contracts/shelves/mine': emptyShelf })
     const { container } = show(<ContractsPage />, '/contracts', '/contracts', 'owner')
     await screen.findByText('هنوز پوشه یا فایلی نیست.')
@@ -139,7 +139,7 @@ describe('قراردادها', () => {
     ])
   })
 
-  it('فرمِ مبالغ پایانِ پیش از شروع و مبلغِ ناقص را نمی‌فرستد', async () => {
+  it('فرم مبالغ پایان قبل از شروع و مبلغ ناقص را نمی‌فرستد', async () => {
     serve({
       '/contracts/shelves': emptyShelf,
       '/contracts/people/9/terms': { message: 'ثبت شد.' },
@@ -190,7 +190,7 @@ const space = {
 }
 
 describe('فضاهای تبلیغاتی', () => {
-  it('پایانِ دوره روزِ پیش از همان روزِ ماهِ شمسیِ بعد است', () => {
+  it('پایان دوره روز قبل از همان روز ماه شمسی بعد است', () => {
     // ۱ فروردین ۱۴۰۵ + یک سال = ۲۹ اسفند ۱۴۰۵
     expect(endAfter('2026-03-21', 12)).toBe('2027-03-20')
     // ۳۱ شهریور ← مهرِ ۳۰ روزه
@@ -212,7 +212,7 @@ describe('فضاهای تبلیغاتی', () => {
     expect(screen.getAllByRole('link', { name: /بیلبورد|آسانسور/ })).toHaveLength(1)
   })
 
-  it('مدت با یک دکمه تاریخ و مبلغ را پر می‌کند و رزرو بی برند نمی‌رود', async () => {
+  it('مدت با یک دکمه تاریخ و مبلغ را پر می‌کند و رزرو بدون برند نمی‌رود', async () => {
     serve({
       '/ad-spaces/2/bookings': { message: 'رزرو شد.' },
       '/ad-spaces/2': { space, bookings: [], history: [] },

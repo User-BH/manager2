@@ -15,7 +15,7 @@ const messenger = readFileSync('resources/js/features/messaging/messenger/messen
 /** مقدارِ یک متغیر در نخستین بلوکِ گزینشگرِ داده‌شده */
 function token(css: string, selector: string, name: string): string {
   const start = css.indexOf(`${selector} {`)
-  expect(start, `بلوکِ ${selector}`).toBeGreaterThanOrEqual(0)
+  expect(start, `بلوک ${selector}`).toBeGreaterThanOrEqual(0)
   const block = css.slice(start, css.indexOf('}', start))
   const match = block.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`))
   expect(match, `${name} در ${selector}`).not.toBeNull()
@@ -26,7 +26,7 @@ function token(css: string, selector: string, name: string): string {
 /** رنگِ یک ویژگی در بلوکِ گزینشگر (متغیرِ `var(--x)` از `app.css` ِ همان حالت خوانده می‌شود) */
 function property(selector: string, prop: string, theme: ':root' | '.dark'): string {
   const start = messenger.indexOf(`${selector} {`)
-  expect(start, `بلوکِ ${selector}`).toBeGreaterThanOrEqual(0)
+  expect(start, `بلوک ${selector}`).toBeGreaterThanOrEqual(0)
   const block = messenger.slice(start, messenger.indexOf('}', start))
   const value = block.match(new RegExp(`(?<![\\w-])${prop}:\\s*([^;]+);`))![1].trim()
   const ref = value.match(/^var\((--[\w-]+)\)$/)
@@ -59,8 +59,8 @@ function contrast(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05)
 }
 
-describe('کنتراستِ پیام‌رسان', () => {
-  it('متن و زمانِ پیامِ خود روی حبابِ سبز، در هر دو حالت', () => {
+describe('کنتراست پیام‌رسان', () => {
+  it('متن و زمان پیام خود روی حباب سبز، در هر دو حالت', () => {
     const lightBg = resolve('--color-brand-500', ':root')
     expect(
       contrast(token(messenger, '.chat-surface', '--msg-mine-fg'), lightBg),
@@ -78,26 +78,26 @@ describe('کنتراستِ پیام‌رسان', () => {
     ).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('نامِ هر فرستنده روی حبابِ دیگران، در هر دو حالت', () => {
+  it('نام هر فرستنده روی حباب دیگران، در هر دو حالت', () => {
     for (const n of [0, 1, 2, 3]) {
       expect(
         contrast(
           token(messenger, '.chat-surface', `--msg-name-${n}`),
           resolve('--surface-raised', ':root'),
         ),
-        `نامِ ${n} روشن`,
+        `نام ${n} روشن`,
       ).toBeGreaterThanOrEqual(4.5)
       expect(
         contrast(
           token(messenger, '.dark .chat-surface', `--msg-name-${n}`),
           resolve('--surface-raised', '.dark'),
         ),
-        `نامِ ${n} تیره`,
+        `نام ${n} تیره`,
       ).toBeGreaterThanOrEqual(4.5)
     }
   })
 
-  it('🔴 برچسبِ «مدیریت» و نوارِ «خوانده‌نشده»، در هر دو حالت', () => {
+  it('🔴 برچسب «مدیریت» و نوار «خوانده‌نشده»، در هر دو حالت', () => {
     const lightFg = property('.msg-badge,\n.msg-unread', 'color', ':root')
     const lightBg = property('.msg-badge,\n.msg-unread', 'background-color', ':root')
     expect(contrast(lightFg, lightBg)).toBeGreaterThanOrEqual(4.5)

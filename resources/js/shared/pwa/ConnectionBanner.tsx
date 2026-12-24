@@ -110,7 +110,7 @@ function describe(state: string, writeFailed: boolean) {
   if (state === 'retrying') {
     return {
       icon: <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />,
-      text: 'در حال بررسیِ اتصال…',
+      text: 'در حال بررسی اتصال…',
       background: 'var(--tone-warning-bg)',
       foreground: 'var(--tone-warning-fg)',
     }
@@ -126,7 +126,7 @@ function describe(state: string, writeFailed: boolean) {
   if (writeFailed) {
     return {
       icon: <RefreshCw className="h-4 w-4 shrink-0" aria-hidden />,
-      text: 'اتصال برقرار شد — تغییرِ ذخیره‌نشده را دوباره بفرستید',
+      text: 'اتصال برقرار شد — تغییر ذخیره‌نشده را دوباره بفرستید',
       background: 'var(--tone-warning-bg)',
       foreground: 'var(--tone-warning-fg)',
     }

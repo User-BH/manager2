@@ -51,7 +51,7 @@ class PhoneBookController extends Controller
 
         $contact = new PhoneBookContact(['category' => ContactCategory::Other, ...$request->validated(), 'created_by' => $user->id]);
         $contact->forceFill(['owner_user_id' => $manages ? null : $user->id])->save();
-        $this->audit('phone_book.created', 'افزودنِ مخاطب به دفترچه‌ی تلفن', $contact);
+        $this->audit('phone_book.created', 'افزودن مخاطب به دفترچه‌ی تلفن', $contact);
 
         return response()->json(['message' => 'شماره اضافه شد.', 'id' => $contact->id], 201);
     }
@@ -60,7 +60,7 @@ class PhoneBookController extends Controller
     {
         $this->guard($request, $contact);
         $contact->update($request->validated());
-        $this->audit('phone_book.updated', 'ویرایشِ مخاطبِ دفترچه‌ی تلفن', $contact);
+        $this->audit('phone_book.updated', 'ویرایش مخاطب دفترچه‌ی تلفن', $contact);
 
         return response()->json(['message' => 'شماره به‌روز شد.']);
     }
@@ -71,7 +71,7 @@ class PhoneBookController extends Controller
         $this->guard($request, $contact);
         if ($contact->is_active) {
             $contact->forceFill(['is_active' => false, 'deactivated_at' => now(), 'deactivated_by' => $request->user()->id])->save();
-            $this->audit('phone_book.deactivated', 'حذفِ مخاطب از دفترچه‌ی تلفن', $contact);
+            $this->audit('phone_book.deactivated', 'حذف مخاطب از دفترچه‌ی تلفن', $contact);
         }
 
         return response()->json(['message' => 'شماره از دفترچه حذف شد.']);
@@ -82,7 +82,7 @@ class PhoneBookController extends Controller
         $this->guard($request, $contact);
         if (! $contact->is_active) {
             $contact->forceFill(['is_active' => true, 'deactivated_at' => null, 'deactivated_by' => null])->save();
-            $this->audit('phone_book.reactivated', 'فعال‌کردنِ دوباره‌ی مخاطبِ دفترچه‌ی تلفن', $contact);
+            $this->audit('phone_book.reactivated', 'فعال‌کردن دوباره‌ی مخاطب دفترچه‌ی تلفن', $contact);
         }
 
         return response()->json(['message' => 'مخاطب دوباره فعال شد.']);

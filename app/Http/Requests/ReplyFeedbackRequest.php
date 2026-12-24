@@ -28,6 +28,6 @@ class ReplyFeedbackRequest extends BaseFormRequest
 
     public function attributes(): array
     {
-        return ['body' => 'متنِ پاسخ'];
+        return ['body' => 'متن پاسخ'];
     }
 }

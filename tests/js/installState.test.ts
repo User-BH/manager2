@@ -79,25 +79,25 @@ afterEach(() => {
   Reflect.deleteProperty(window.navigator, 'standalone')
 })
 
-describe('داخلِ اپِ نصب‌شده', () => {
-  it('تبِ معمولیِ مرورگر نه', () => {
+describe('داخل اپ نصب‌شده', () => {
+  it('تب معمولی مرورگر نه', () => {
     expect(runningInstalled()).toBe(false)
   })
 
   it.each(['standalone', 'minimal-ui', 'window-controls-overlay'])(
-    '%s — همان حالت‌های display_override ِ manifest — یعنی داخلِ اپ',
+    '%s — همان حالت‌های display_override manifest — یعنی داخل اپ',
     (mode) => {
       displayModes(mode)
       expect(runningInstalled()).toBe(true)
     },
   )
 
-  it('⚠️ fullscreen نه: کروم در F11 ِ یک تبِ معمولی هم آن را می‌گوید', () => {
+  it('⚠️ fullscreen نه: کروم در F11 یک تب معمولی هم آن را می‌گوید', () => {
     displayModes('fullscreen')
     expect(runningInstalled()).toBe(false)
   })
 
-  it('iOS: سافاری برای اپِ افزوده‌شده هم display-mode ِ browser می‌گوید؛ navigator.standalone نشانه است', () => {
+  it('iOS: سافاری برای اپ افزوده‌شده هم display-mode browser می‌گوید؛ navigator.standalone نشانه است', () => {
     browser(UA.iphoneSafari, { touch: 5, standalone: true })
     expect(runningInstalled()).toBe(true)
   })
@@ -105,17 +105,17 @@ describe('داخلِ اپِ نصب‌شده', () => {
 
 describe('مرورگرهای بی‌رویداد — کدام راهنما', () => {
   it.each([
-    ['سافاریِ آیفون', UA.iphoneSafari, { touch: 5, standalone: false }, 'ios'],
+    ['سافاری آیفون', UA.iphoneSafari, { touch: 5, standalone: false }, 'ios'],
     ['آی‌پد (خودش را Macintosh می‌نامد)', UA.ipadSafari, { touch: 5, standalone: false }, 'ios'],
-    ['مرورگرِ درون‌برنامه‌ای در iOS (بی‌standalone)', UA.iphoneSafari, { touch: 5 }, null],
-    ['سافاریِ مک ‎۱۷ (Add to Dock)', UA.macSafari17, {}, 'macos-safari'],
-    ['سافاریِ مک ‎۱۶ (بی‌Add to Dock)', UA.macSafari16, {}, null],
-    ['کرومِ مک (رویداد دارد)', UA.macChrome, {}, null],
-    ['اجِ مک (رویداد دارد)', UA.macEdge, {}, null],
-    ['فایرفاکسِ مک (نصب ندارد)', UA.macFirefox, {}, null],
-    ['فایرفاکسِ اندروید', UA.androidFirefox, { touch: 5 }, 'firefox-android'],
-    ['کرومِ اندروید (رویداد دارد)', UA.androidChrome, { touch: 5 }, null],
-    ['فایرفاکسِ ویندوز (نصب ندارد)', UA.windowsFirefox, {}, null],
+    ['مرورگر درون‌برنامه‌ای در iOS (بی‌standalone)', UA.iphoneSafari, { touch: 5 }, null],
+    ['سافاری مک ‎۱۷ (Add to Dock)', UA.macSafari17, {}, 'macos-safari'],
+    ['سافاری مک ‎۱۶ (بی‌Add to Dock)', UA.macSafari16, {}, null],
+    ['کروم مک (رویداد دارد)', UA.macChrome, {}, null],
+    ['اج مک (رویداد دارد)', UA.macEdge, {}, null],
+    ['فایرفاکس مک (نصب ندارد)', UA.macFirefox, {}, null],
+    ['فایرفاکس اندروید', UA.androidFirefox, { touch: 5 }, 'firefox-android'],
+    ['کروم اندروید (رویداد دارد)', UA.androidChrome, { touch: 5 }, null],
+    ['فایرفاکس ویندوز (نصب ندارد)', UA.windowsFirefox, {}, null],
   ] as const)('%s', (_name, ua, options, expected) => {
     browser(ua, options)
     expect(installGuide()).toBe(expected)
@@ -125,17 +125,17 @@ describe('مرورگرهای بی‌رویداد — کدام راهنما', () 
 describe('پیشنهاد بدهیم؟', () => {
   const NOW = Date.UTC(2026, 9, 4)
 
-  it('بارِ اول بله', () => {
+  it('بار اول بله', () => {
     expect(mayOffer('native', NOW)).toBe(true)
     expect(mayOffer('ios', NOW)).toBe(true)
   })
 
-  it('داخلِ اپ هرگز', () => {
+  it('داخل اپ هرگز', () => {
     displayModes('standalone')
     expect(mayOffer('native', NOW)).toBe(false)
   })
 
-  it('بستن همیشگی است (کلیدِ مرحلهٔ ۷ · فاز ۵)', () => {
+  it('بستن همیشگی است (کلید مرحلهٔ ۷ · فاز ۵)', () => {
     localStorage.setItem(DISMISSED_KEY, '1')
     expect(mayOffer('native', NOW + 365 * COOLDOWN.native)).toBe(false)
   })
@@ -152,13 +152,13 @@ describe('پیشنهاد بدهیم؟', () => {
     expect(COOLDOWN.guide).toBeGreaterThan(COOLDOWN.native)
   })
 
-  it('اپ این‌جا دیده شده: راهنما دیگر نه — ولی رویدادِ قطعیِ مرورگر هنوز معتبر است', () => {
+  it('اپ اینجا دیده شده: راهنما دیگر نه — ولی رویداد قطعی مرورگر هنوز معتبر است', () => {
     markInstalled()
     expect(mayOffer('firefox-android', NOW)).toBe(false)
     expect(mayOffer('native', NOW)).toBe(true)
   })
 
-  it('رویدادِ مرورگر نشانه‌ی کهنه‌ی «نصب‌شده» را پاک می‌کند (اپ حذف شده بود)', () => {
+  it('رویداد مرورگر نشانه‌ی کهنه‌ی «نصب‌شده» را پاک می‌کند (اپ حذف شده بود)', () => {
     markInstalled()
     markNotInstalled()
     expect(mayOffer('firefox-android', NOW)).toBe(true)

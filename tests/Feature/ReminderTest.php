@@ -134,14 +134,14 @@ class ReminderTest extends TestCase
         $this->in($this->a)->putJson("/api/v1/reminders/{$id}", $this->payload(['title' => 'فقط این بار', 'target_date' => '2026-11-07', 'scope' => 'this', 'occurrence' => '2026-11-08']))
             ->assertOk()->assertJsonPath('reminder.repeatLabel', 'یک‌باره');
         // «همین و بعدی‌ها» از ۱۵ آبان: سری پیش از آن بسته، سریِ تازه با عنوانِ تازه
-        $this->in($this->a)->putJson("/api/v1/reminders/{$id}", $this->payload(['title' => 'سریِ تازه', 'target_date' => '2026-11-15', 'repeat_every_days' => 7, 'repeat_end' => 'none', 'scope' => 'following', 'occurrence' => '2026-11-15']))
+        $this->in($this->a)->putJson("/api/v1/reminders/{$id}", $this->payload(['title' => 'سری جدید', 'target_date' => '2026-11-15', 'repeat_every_days' => 7, 'repeat_end' => 'none', 'scope' => 'following', 'occurrence' => '2026-11-15']))
             ->assertOk();
 
         $titles = collect($this->in($this->a)->getJson('/api/v1/reminders?from=2026-11-01&to=2026-11-30')->json('data'))
             ->mapWithKeys(fn ($o) => [$o['date'] => $o['title']])->all();
         $this->assertSame([
             '2026-11-01' => 'هفتگی', '2026-11-07' => 'فقط این بار',
-            '2026-11-15' => 'سریِ تازه', '2026-11-22' => 'سریِ تازه', '2026-11-29' => 'سریِ تازه',
+            '2026-11-15' => 'سری جدید', '2026-11-22' => 'سری جدید', '2026-11-29' => 'سری جدید',
         ], $titles);
         // نمونه‌ی ادعاشده باید مالِ همین سری باشد
         $this->in($this->a)->putJson("/api/v1/reminders/{$id}", $this->payload(['scope' => 'this', 'occurrence' => '2026-11-02']))
@@ -157,7 +157,7 @@ class ReminderTest extends TestCase
 
         $this->in($this->a)->deleteJson("/api/v1/reminders/{$id}?scope=following&occurrence=2026-11-22")->assertOk();
         $this->assertSame(['2026-11-01', '2026-11-15'], $this->dates());
-        $this->assertSame(1, Reminder::count(), 'سریِ بسته‌شده سابقه است و حذف نشد.');
+        $this->assertSame(1, Reminder::count(), 'سری بسته‌شده سابقه است و حذف نشد.');
 
         $this->in($this->a)->deleteJson("/api/v1/reminders/{$id}")->assertOk();
         $this->assertSame([], $this->dates());
@@ -171,7 +171,7 @@ class ReminderTest extends TestCase
         for ($i = 1; $i <= 16; $i++) {
             $this->in($this->a)->postJson('/api/v1/reminders', $this->payload(['title' => "یادآور {$i}", 'target_date' => '2026-11-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT)]))->assertCreated();
         }
-        $this->in($this->b)->postJson('/api/v1/reminders', $this->payload(['title' => 'مالِ ب']))->assertCreated();
+        $this->in($this->b)->postJson('/api/v1/reminders', $this->payload(['title' => 'مال ب']))->assertCreated();
 
         // یادآورِ نخست فرستاده شد و گذشت — در تاریخچه می‌ماند
         $this->travelTo(CarbonImmutable::parse('2026-11-01 08:00:00', 'UTC'));
@@ -184,11 +184,11 @@ class ReminderTest extends TestCase
         }
         $done = collect([...$first->json('data'), ...$this->in($this->a)->getJson('/api/v1/reminders/history?page=2')->json('data')])->firstWhere('title', 'یادآور 1');
         $this->assertSame('یادآوری شد', $done['statusLabel']);
-        $this->assertNotContains('مالِ ب', collect($first->json('data'))->pluck('title')->all());
+        $this->assertNotContains('مال ب', collect($first->json('data'))->pluck('title')->all());
 
         // «حذفِ همه» فقط همین زمینه
         $this->in($this->a)->deleteJson('/api/v1/reminders')->assertOk()->assertJsonPath('deleted', 16);
-        $this->assertSame(['مالِ ب'], Reminder::pluck('title')->all());
+        $this->assertSame(['مال ب'], Reminder::pluck('title')->all());
     }
 
     /* ── زمان‌بند و اعلان (بندهای ۸۶ و ۱۰۰) ─────────────────────────────────────────── */
@@ -196,7 +196,7 @@ class ReminderTest extends TestCase
     public function test_the_notification_arrives_at_the_reminder_moment_exactly_once(): void
     {
         $this->in($this->a)->postJson('/api/v1/reminders', $this->payload([
-            'title' => 'تماس با پیمانکار', 'description' => 'قراردادِ نما', 'target_date' => '2026-11-20', 'lead_days' => 3, 'remind_time' => '09:00',
+            'title' => 'تماس با پیمانکار', 'description' => 'قرارداد نما', 'target_date' => '2026-11-20', 'lead_days' => 3, 'remind_time' => '09:00',
         ]))->assertCreated();
         $dispatcher = app(ReminderDispatcher::class);
 

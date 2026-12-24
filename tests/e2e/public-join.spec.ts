@@ -64,7 +64,7 @@ async function signIn(page: Page, phone: string) {
           )
     return res.status
   }, phone)
-  expect(status, `ورودِ ${phone}`).toBe(200)
+  expect(status, `ورود ${phone}`).toBe(200)
 }
 
 async function me(page: Page) {
@@ -92,11 +92,11 @@ async function me(page: Page) {
  * مدیر و درخواست‌کننده هر کدام زمینه‌ی مرورگرِ خودشان را دارند و هر کدام **یک بار** وارد می‌شوند: سقفِ ورودِ
  * هر IP بیست در دقیقه است و CI همه‌ی سفرها را پشتِ سرِ هم از یک IP می‌راند.
  */
-test('QR ِ عمومی: اسکن ← درخواست ← هنوز عضو نیست ← تأییدِ مدیر ← داشبوردِ واحد', async ({
+test('QR عمومی: اسکن ← درخواست ← هنوز عضو نیست ← تأیید مدیر ← داشبورد واحد', async ({
   page,
   browser,
 }, testInfo) => {
-  test.skip(!(testInfo.project.name in MANAGERS), 'فقط سه موتورِ دسکتاپ؛ هر کدام مجتمعِ خودش')
+  test.skip(!(testInfo.project.name in MANAGERS), 'فقط سه موتور دسکتاپ؛ هر کدام مجتمع خودش')
   // سه ورود و دو زمینه؛ زیرِ بار از ۳۰ ثانیه می‌گذرد
   test.slow()
   const complexName = `مجتمع QR سرتاسری ${INDEX[testInfo.project.name]}`
@@ -152,7 +152,7 @@ test('QR ِ عمومی: اسکن ← درخواست ← هنوز عضو نیست
     complex: { name: complexName },
   })
   // بندِ ۳۳ ِ سندِ هسته (۱۲/۵): همان حساب و همان هویت — نه حسابِ تازه
-  expect([after.id, after.name, after.phone], 'تأییدِ درخواست حساب یا هویت را عوض کرد').toEqual([
+  expect([after.id, after.name, after.phone], 'تأیید درخواست حساب یا هویت را عوض کرد').toEqual([
     before.id,
     before.name,
     before.phone,

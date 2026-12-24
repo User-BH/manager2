@@ -91,7 +91,7 @@ final class UnitDeclarations
             $declaration->save();
 
             $this->attach($declaration, $user, $complex);
-            Audit::log('unit.declared', 'ثبتِ اطلاعاتِ واحد به‌دستِ ساکن', $declaration, [
+            Audit::log('unit.declared', 'ثبت اطلاعات واحد به‌دست ساکن', $declaration, [
                 'unit_number' => $declaration->unit_number,
                 'relation' => $relation->value,
                 'attached' => $declaration->unit_id !== null,

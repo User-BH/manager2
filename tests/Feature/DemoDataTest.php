@@ -79,9 +79,9 @@ class DemoDataTest extends TestCase
         // بی مجتمع فقط حسابِ اولیه (و سوپر ادمین که عضوِ مجتمع نمی‌شود)
         $this->assertSame([PreviewSeeder::INITIAL], User::withoutGlobalScopes()->whereNotNull('username')->whereNull('complex_id')
             ->where('role', '!=', UserRole::SuperAdmin->value)->pluck('username')->all());
-        $this->assertSame('داشبوردِ آزمایشیِ ثبت‌نامِ اولیه', $accounts[PreviewSeeder::INITIAL]->name);
-        $this->assertSame('داشبوردِ آزمایشیِ تک‌مجتمعی', $accounts[PreviewSeeder::SINGLE]->name);
-        $this->assertSame('داشبوردِ آزمایشیِ چندمجتمعی', $accounts[PreviewSeeder::MULTI]->name);
+        $this->assertSame('داشبورد آزمایشی ثبت‌نام اولیه', $accounts[PreviewSeeder::INITIAL]->name);
+        $this->assertSame('داشبورد آزمایشی تک‌مجتمعی', $accounts[PreviewSeeder::SINGLE]->name);
+        $this->assertSame('داشبورد آزمایشی چندمجتمعی', $accounts[PreviewSeeder::MULTI]->name);
     }
 
     /**
@@ -95,14 +95,14 @@ class DemoDataTest extends TestCase
         $this->assertNull($initial->complex_id);
         $this->assertSame(UserRole::Owner, $initial->role);
         $this->assertNull($initial->phone);
-        $this->assertSame(0, ComplexMembership::where('user_id', $initial->id)->count(), 'حسابِ اولیه عضویتِ جعلی گرفت.');
+        $this->assertSame(0, ComplexMembership::where('user_id', $initial->id)->count(), 'حساب اولیه عضویت جعلی گرفت.');
         $initial->forceFill(['password' => Hash::make('Initial123')])->save();
 
         foreach ([1, 2] as $round) {
             $login = $this->postJson('/api/v1/login', ['identifier_type' => 'username', 'username' => PreviewSeeder::INITIAL, 'password' => 'Initial123'])
                 ->assertOk()->assertJsonPath('user.id', $initial->id);
-            $this->assertNull($login->json('requiresOtp'), 'حسابِ آزمایشی کدِ پیامکی خواست.');
-            $this->assertSame('initial', $this->getJson('/api/v1/me')->assertOk()->json('user.dashboard'), "ورودِ {$round} به داشبوردِ اولیه نرسید.");
+            $this->assertNull($login->json('requiresOtp'), 'حساب آزمایشی کد پیامکی خواست.');
+            $this->assertSame('initial', $this->getJson('/api/v1/me')->assertOk()->json('user.dashboard'), "ورود {$round} به داشبورد اولیه نرسید.");
             // فقط‌خواندنی: نوشتن روی داده‌ی مجتمع رد، بی ساختنِ عضویت
             $this->postJson('/api/v1/units', ['unit_number' => '9'])->assertForbidden();
             $this->postJson('/api/v1/logout')->assertOk();
@@ -118,22 +118,22 @@ class DemoDataTest extends TestCase
      */
     public function test_a_community_built_by_a_demo_account_is_demo_data(): void
     {
-        $bought = app(ComplexUpgrader::class)->upgrade($this->account(PreviewSeeder::INITIAL), 'مجتمعِ خریدِ آزمایشی', null, ComplexType::Residential);
+        $bought = app(ComplexUpgrader::class)->upgrade($this->account(PreviewSeeder::INITIAL), 'مجتمع خرید آزمایشی', null, ComplexType::Residential);
         $this->assertTrue($bought->fresh()->is_demo);
 
         $this->actingAs($this->account(PreviewSeeder::ADMIN))->postJson('/api/v1/system/complexes', [
-            'name' => 'مجتمعِ سوپر ادمینِ آزمایشی', 'type' => 'commercial', 'admin_phone' => '09121110001',
+            'name' => 'مجتمع سوپر ادمین آزمایشی', 'type' => 'commercial', 'admin_phone' => '09121110001',
         ])->assertSuccessful();
-        $this->assertTrue(Complex::where('name', 'مجتمعِ سوپر ادمینِ آزمایشی')->sole()->is_demo);
+        $this->assertTrue(Complex::where('name', 'مجتمع سوپر ادمین آزمایشی')->sole()->is_demo);
 
-        $real = (new User)->forceFill(['name' => 'خریدارِ واقعی', 'phone' => '09121110002', 'role' => UserRole::Owner,
+        $real = (new User)->forceFill(['name' => 'خریدار واقعی', 'phone' => '09121110002', 'role' => UserRole::Owner,
             'password' => Hash::make('secret123'), 'is_active' => true]);
         $real->save();
-        $this->assertFalse(app(ComplexUpgrader::class)->upgrade($real, 'مجتمعِ واقعی', null, ComplexType::Residential)->fresh()->is_demo);
+        $this->assertFalse(app(ComplexUpgrader::class)->upgrade($real, 'مجتمع واقعی', null, ComplexType::Residential)->fresh()->is_demo);
 
         $admin = $this->realAdmin();
         $listed = collect($this->actingAs($admin)->getJson('/api/v1/system/complexes')->assertOk()->json('data'))->pluck('name')->all();
-        $this->assertSame(['مجتمعِ واقعی'], $listed, 'مجتمعِ ساخته‌ی حسابِ آزمایشی در فهرستِ عادی آمد.');
+        $this->assertSame(['مجتمع واقعی'], $listed, 'مجتمع ساخته‌ی حساب آزمایشی در فهرست عادی آمد.');
     }
 
     /** بندِ ۱.۱: دقیقاً یک مجتمع، مسکونی، پیشرفته، نقشِ واحد — و داشبوردِ واحد از سرور */
@@ -227,7 +227,7 @@ class DemoDataTest extends TestCase
             $me = $this->as($multi)->getJson('/api/v1/me')->assertOk()->json('user');
             $this->assertSame($complex->id, $me['complex']['id']);
             $this->assertSame($type->value, $me['complex']['type']);
-            $this->assertSame($role->value, $me['role'], "نقشِ زمینه‌ی {$slug} از عضویتِ خودش نیامد.");
+            $this->assertSame($role->value, $me['role'], "نقش زمینه‌ی {$slug} از عضویت خودش نیامد.");
             $this->assertSame($role === UserRole::ComplexAdmin ? 'manager' : 'unit', $me['dashboard']);
 
             if ($role === UserRole::ComplexAdmin) {
@@ -242,7 +242,7 @@ class DemoDataTest extends TestCase
                 $own = Bill::withoutGlobalScopes()->where('complex_id', $complex->id)
                     ->whereIn('unit_id', Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->where('unit_number', '1')->pluck('id'))
                     ->pluck('id');
-                $this->assertEqualsCanonicalizing($own->all(), $bills->all(), "صورتحسابِ زمینه‌ی دیگری در {$slug} آمد.");
+                $this->assertEqualsCanonicalizing($own->all(), $bills->all(), "صورتحساب زمینه‌ی دیگری در {$slug} آمد.");
             }
         }
     }
@@ -253,7 +253,7 @@ class DemoDataTest extends TestCase
         $this->assertSame(0, Complex::where('is_demo', false)->count());
         $this->assertSame(0, User::withoutGlobalScopes()->whereNotNull('phone')->count());
         $this->assertSame(0, Subscription::where('method', '!=', 'manual')->count(), 'اشتراکی با پرداخت ساخته شد.');
-        $this->assertSame(0, (int) Subscription::sum('amount'), 'اشتراکِ نمونه مبلغ دارد.');
+        $this->assertSame(0, (int) Subscription::sum('amount'), 'اشتراک نمونه مبلغ دارد.');
         // شش مجتمع: پنج زمینه‌ی جدول و مجتمعِ تک‌مجتمعی — بی مجتمعِ اضافه
         $this->assertSame(6, Complex::where('is_demo', true)->count());
 
@@ -261,7 +261,7 @@ class DemoDataTest extends TestCase
         // اطلاعیه و پیام دارد — قابلیت‌های واقعی چیزی برای نشان‌دادن دارند
         foreach (Complex::where('is_demo', true)->get() as $complex) {
             foreach ([Unit::class, Bill::class, Announcement::class, Message::class] as $model) {
-                $this->assertGreaterThan(0, $model::withoutGlobalScopes()->where('complex_id', $complex->id)->count(), "«{$complex->slug}» هیچ ".class_basename($model).' ِ نمونه‌ای ندارد.');
+                $this->assertGreaterThan(0, $model::withoutGlobalScopes()->where('complex_id', $complex->id)->count(), "«{$complex->slug}» هیچ ".class_basename($model).' نمونه‌ای ندارد.');
             }
         }
     }
@@ -279,7 +279,7 @@ class DemoDataTest extends TestCase
         $again->run();
 
         $this->assertSame($before, [User::withoutGlobalScopes()->count(), Complex::count(), ComplexMembership::count(), Subscription::count()]);
-        $this->assertSame([], $again->issued(), 'رمزِ حسابِ موجود دوباره صادر شد.');
+        $this->assertSame([], $again->issued(), 'رمز حساب موجود دوباره صادر شد.');
         $this->assertTrue(Hash::check('changed-by-the-reviewer', $single->fresh()->password));
     }
 
@@ -287,7 +287,7 @@ class DemoDataTest extends TestCase
     public function test_a_legacy_demo_account_is_retired_not_deleted(): void
     {
         $legacy = (new User)->forceFill([
-            'name' => 'حسابِ پیشین', 'username' => 'demo.manager', 'phone' => null, 'role' => UserRole::ComplexAdmin,
+            'name' => 'حساب قبلی', 'username' => 'demo.manager', 'phone' => null, 'role' => UserRole::ComplexAdmin,
             'password' => Hash::make('Legacy123'), 'is_active' => true, 'is_demo' => true,
         ]);
         $legacy->save();
@@ -334,7 +334,7 @@ class DemoDataTest extends TestCase
             $fresh = $account->fresh();
             $this->assertTrue(Hash::check("Changed{$i}99", $fresh->password));
             $this->assertStringNotContainsString("Changed{$i}99", (string) $fresh->getRawOriginal('password'), 'رمز بی hash ذخیره شد.');
-            $this->assertEquals($others, User::withoutGlobalScopes()->whereIn('id', $others->keys())->pluck('password', 'id'), 'رمزِ حسابِ دیگری عوض شد.');
+            $this->assertEquals($others, User::withoutGlobalScopes()->whereIn('id', $others->keys())->pluck('password', 'id'), 'رمز حساب دیگری عوض شد.');
 
             $this->app['auth']->forgetGuards();
             $this->postJson('/api/v1/login', ['identifier_type' => 'username', 'username' => $username, 'password' => 'Initial123'])
@@ -344,7 +344,7 @@ class DemoDataTest extends TestCase
             $this->postJson('/api/v1/logout')->assertOk();
         }
         foreach ($usernames as $i => $username) {
-            $this->assertStringNotContainsString("Changed{$i}99", implode("\n", $logged), 'رمزِ ساده در log آمد.');
+            $this->assertStringNotContainsString("Changed{$i}99", implode("\n", $logged), 'رمز ساده در log آمد.');
         }
     }
 
@@ -364,7 +364,7 @@ class DemoDataTest extends TestCase
         $admin = $this->realAdmin();
 
         $members = $this->actingAs($admin)->getJson('/api/v1/system/members')->assertOk();
-        $this->assertSame([$admin->id], collect($members->json('data'))->pluck('id')->all(), 'دادهٔ آزمایشی در فهرستِ عادیِ کاربران آمد.');
+        $this->assertSame([$admin->id], collect($members->json('data'))->pluck('id')->all(), 'دادهٔ آزمایشی در فهرست عادی کاربران آمد.');
 
         $withDemo = $this->actingAs($admin)->getJson('/api/v1/system/members?include_demo=1')->assertOk();
         $this->assertGreaterThan(1, $withDemo->json('meta.total'));
@@ -432,7 +432,7 @@ class DemoDataTest extends TestCase
         $this->assertSame(0, $section[PreviewSeeder::INITIAL]['communities']);
         $this->assertSame(5, $section[PreviewSeeder::MULTI]['communities']);
         $this->assertSame(1, $section[PreviewSeeder::SINGLE]['communities']);
-        $this->assertSame('داشبوردِ آزمایشیِ چندمجتمعی', $section[PreviewSeeder::MULTI]['name']);
+        $this->assertSame('داشبورد آزمایشی چندمجتمعی', $section[PreviewSeeder::MULTI]['name']);
     }
 
     private function account(string $username): User
@@ -483,7 +483,7 @@ class DemoDataTest extends TestCase
     private function realAdmin(): User
     {
         $admin = (new User)->forceFill([
-            'name' => 'سوپر ادمینِ واقعی', 'phone' => '09120000009', 'role' => UserRole::SuperAdmin,
+            'name' => 'سوپر ادمین واقعی', 'phone' => '09120000009', 'role' => UserRole::SuperAdmin,
             'password' => Hash::make('secret123'), 'is_active' => true,
         ]);
         $admin->save();

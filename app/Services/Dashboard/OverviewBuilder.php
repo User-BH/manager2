@@ -115,7 +115,7 @@ abstract class OverviewBuilder
 
         return $this->card('services', 'سرویس‌های دوره‌ای', '/services', [
             ['label' => 'امروز', 'value' => $this->count($todayCount)],
-            ['label' => 'هفت روزِ آینده', 'value' => $this->count($events->count() - $todayCount)],
+            ['label' => 'هفت روز آینده', 'value' => $this->count($events->count() - $todayCount)],
         ], $events->take(3)->map(fn (array $e) => [
             'title' => (string) $e['title'],
             'meta' => Jalali::date((string) $e['date']).($e['time'] ? ' · '.substr((string) $e['time'], 0, 5) : ''),
@@ -138,7 +138,7 @@ abstract class OverviewBuilder
         $phone = $guard && ($seesPhone || $guard->show_phone) ? $guard->phone : null;
 
         return $this->card('guards', 'نگهبانی', '/guards', [
-            ['label' => 'شیفتِ جاری', 'value' => $guard->name ?? 'شیفتی ثبت نشده'],
+            ['label' => 'شیفت جاری', 'value' => $guard->name ?? 'شیفتی ثبت نشده'],
             ...($phone ? [['label' => 'تماس', 'value' => $phone]] : []),
         ], $shifts->reject(fn (GuardShift $s) => $current !== null && $s->id === $current->id)->take(2)->map(function (GuardShift $s) {
             $start = ServiceSchedule::local($s->starts_at);
@@ -180,8 +180,8 @@ abstract class OverviewBuilder
             ->when(! $manager, fn ($q) => $q->where('user_id', $user->id));
 
         return $this->card('amenities', 'رزرو مشاعات', '/amenities', [
-            ['label' => 'مشاعِ قابلِ رزرو', 'value' => $this->count(Amenity::query()->where('complex_id', $complex->id)->where('is_active', true)->whereNull('removed_at')->count())],
-            ['label' => $manager ? 'رزروِ پیشِ رو' : 'رزروهای شما', 'value' => $this->count((clone $upcoming)->count())],
+            ['label' => 'مشاع قابل رزرو', 'value' => $this->count(Amenity::query()->where('complex_id', $complex->id)->where('is_active', true)->whereNull('removed_at')->count())],
+            ['label' => $manager ? 'رزرو پیش رو' : 'رزروهای شما', 'value' => $this->count((clone $upcoming)->count())],
         ], $upcoming->with(['amenity', 'user:id,name'])->orderBy('starts_at')->limit(2)->get()->map(fn (AmenityBooking $b) => [
             'title' => $b->amenity->name ?? '—',
             'meta' => implode(' · ', array_filter([$manager ? $b->user?->name : null, Jalali::dateTime($b->starts_at)])),

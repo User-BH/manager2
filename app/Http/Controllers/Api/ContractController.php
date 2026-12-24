@@ -75,12 +75,12 @@ class ContractController extends Controller
         $user = $this->member($person);
         $unitId = $request->validated('unit_id') !== null ? (int) $request->validated('unit_id') : null;
         if (! in_array($unitId, array_column($this->contracts->units($complex, $user), 'unitId'), true)) {
-            throw ValidationException::withMessages(['unit_id' => 'این واحد مالِ همین نفر نیست.']);
+            throw ValidationException::withMessages(['unit_id' => 'این واحد مال همین نفر نیست.']);
         }
         $unit = $unitId !== null ? Unit::query()->where('complex_id', $complex->id)->findOrFail($unitId) : null;
         $fed = $this->contracts->save($complex, $user, $unit, $request->terms(), $request->user());
 
-        return response()->json(['message' => $fed ? 'مبالغِ قرارداد ثبت شد و جدولِ اجاره‌بهای واحد '.Jalali::digits($unit->unit_number ?? '').' هم به‌روز شد.' : 'مبالغِ قرارداد ثبت شد.']);
+        return response()->json(['message' => $fed ? 'مبالغ قرارداد ثبت شد و جدول اجاره‌بهای واحد '.Jalali::digits($unit->unit_number ?? '').' هم به‌روز شد.' : 'مبالغ قرارداد ثبت شد.']);
     }
 
     public function shelf(Request $request, string $shelf): JsonResponse
@@ -106,7 +106,7 @@ class ContractController extends Controller
         $complex = $this->requireComplex();
         $this->shelves->renameFolder($complex, $this->shelves->open($complex, $request->user(), $shelf), $folder, $request->validated('name'));
 
-        return response()->json(['message' => 'نامِ پوشه عوض شد.']);
+        return response()->json(['message' => 'نام پوشه عوض شد.']);
     }
 
     public function removeFolder(Request $request, string $shelf, int $folder): JsonResponse
@@ -114,9 +114,9 @@ class ContractController extends Controller
         $complex = $this->requireComplex();
         $open = $this->shelves->open($complex, $request->user(), $shelf);
         $files = $this->shelves->removeFolder($complex, $open, $folder);
-        $this->audit($open, 'contract.folder.removed', 'حذفِ پوشه‌ی قراردادها', ['folder' => $folder, 'files' => $files]);
+        $this->audit($open, 'contract.folder.removed', 'حذف پوشه‌ی قراردادها', ['folder' => $folder, 'files' => $files]);
 
-        return response()->json(['message' => $files > 0 ? 'پوشه و '.Jalali::digits((string) $files).' فایلِ درونش حذف شد.' : 'پوشه حذف شد.']);
+        return response()->json(['message' => $files > 0 ? 'پوشه و '.Jalali::digits((string) $files).' فایل درونش حذف شد.' : 'پوشه حذف شد.']);
     }
 
     public function addFile(ShelfFileRequest $request, string $shelf): JsonResponse
@@ -141,7 +141,7 @@ class ContractController extends Controller
         $complex = $this->requireComplex();
         $open = $this->shelves->open($complex, $request->user(), $shelf);
         ComplexFiles::remove($this->shelves->file($complex, $open, $file));
-        $this->audit($open, 'contract.file.removed', 'حذفِ فایلِ قرارداد', ['file' => $file]);
+        $this->audit($open, 'contract.file.removed', 'حذف فایل قرارداد', ['file' => $file]);
 
         return response()->json(['message' => 'فایل حذف شد.']);
     }

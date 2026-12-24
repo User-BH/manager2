@@ -49,15 +49,15 @@ function GuideHome({ onPick }: { onPick: (path: GuidePath) => void }) {
   return (
     <>
       <p className="text-body leading-7" style={{ color: 'var(--text-secondary)' }}>
-        ساکنا برای مدیریتِ مجتمع و ارتباطِ مدیران، مالکان و مستأجران ساخته شده: شارژ و قبض، پرداخت،
-        اطلاعیه‌ها، پیام‌رسان و درخواست‌ها در یک جا. بسته به جایگاهِ خودتان یکی از دو مسیرِ زیر را
+        ساکنا برای مدیریت مجتمع و ارتباط مدیران، مالکان و مستأجران ساخته شده: شارژ و قبض، پرداخت،
+        اطلاعیه‌ها، پیام‌رسان و درخواست‌ها در یک جا. بسته به جایگاه خودتان یکی از دو مسیر زیر را
         انتخاب کنید.
       </p>
 
-      <GuideVideo src={GUIDE_VIDEOS.demo} label="ویدئوی معرفیِ ساکنا" />
+      <GuideVideo src={GUIDE_VIDEOS.demo} label="ویدئوی معرفی ساکنا" />
 
       <p className="text-sm font-bold leading-7" style={{ color: 'var(--text-primary)' }}>
-        برای شروع، مشخص کنید قصد دارید مدیرِ یک مجتمع باشید یا به‌عنوانِ عضو وارد یک مجتمع شوید.
+        برای شروع، مشخص کنید قصد دارید مدیر یک مجتمع باشید یا به‌عنوان عضو وارد یک مجتمع شوید.
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -69,7 +69,7 @@ function GuideHome({ onPick }: { onPick: (path: GuidePath) => void }) {
         />
         <PathCard
           title="عضویت در مجتمع"
-          body="برای مالک یا مستأجری که می‌خواهد به مجتمعِ موجود بپیوندد."
+          body="برای مالک یا مستأجری که می‌خواهد به مجتمع موجود بپیوندد."
           figure={<MemberFigure />}
           onClick={() => onPick('member')}
         />
@@ -130,7 +130,7 @@ function GuidePathPage({ path, onBack }: { path: GuidePath; onBack: () => void }
     <>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-extrabold" style={{ color: 'var(--text-primary)' }}>
-          {manager ? 'مسیرِ مدیریتِ مجتمع' : 'مسیرِ عضویت در مجتمع'}
+          {manager ? 'مسیر مدیریت مجتمع' : 'مسیر عضویت در مجتمع'}
         </h2>
         <button
           type="button"
@@ -149,13 +149,13 @@ function GuidePathPage({ path, onBack }: { path: GuidePath; onBack: () => void }
       />
 
       {manager ? (
-        <Steps label="مراحلِ مدیر شدن" steps={MANAGER_STEPS} />
+        <Steps label="مراحل مدیر شدن" steps={MANAGER_STEPS} />
       ) : (
         <>
           {MEMBER_METHODS.map((method, index) => (
             <div key={method.title} className="flex flex-col gap-2">
               <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                {`روشِ ${['اول', 'دوم', 'سوم'][index]}: ${method.title}`}
+                {`روش ${['اول', 'دوم', 'سوم'][index]}: ${method.title}`}
               </h3>
               <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
                 {method.note}
@@ -317,7 +317,7 @@ function Accordion({ title, children }: { title: string; children: ReactNode }) 
 
 function ManagerFigure() {
   return (
-    <svg width="140" height="120" viewBox="0 0 140 120" role="img" aria-label="مدیرِ مجتمع">
+    <svg width="140" height="120" viewBox="0 0 140 120" role="img" aria-label="مدیر مجتمع">
       <rect x="18" y="58" width="34" height="54" rx="4" fill="var(--color-brand-100)" />
       <rect x="24" y="66" width="8" height="8" rx="1" fill="var(--color-brand-300)" />
       <rect x="38" y="66" width="8" height="8" rx="1" fill="var(--color-brand-300)" />
@@ -350,7 +350,7 @@ function ManagerFigure() {
 
 function MemberFigure() {
   return (
-    <svg width="140" height="120" viewBox="0 0 140 120" role="img" aria-label="عضوِ مجتمع">
+    <svg width="140" height="120" viewBox="0 0 140 120" role="img" aria-label="عضو مجتمع">
       <path
         d="M90 62l22-18 22 18v50H90z"
         fill="color-mix(in srgb, var(--color-accent-400) 25%, var(--surface-base))"

@@ -13,7 +13,7 @@ const schema = z.object({
     .string()
     .trim()
     .transform((value) => toEnglishDigits(value))
-    .refine((value) => /^\d{6}$/.test(value), 'کدِ ۶ رقمی را وارد کنید.'),
+    .refine((value) => /^\d{6}$/.test(value), 'کد ۶ رقمی را وارد کنید.'),
 })
 
 const RESEND_SECONDS = 60
@@ -63,7 +63,7 @@ export function InlineCode({
         setError('code', { message: error.fieldError('code') })
         return
       }
-      alertError(error, 'تأییدِ کد ممکن نشد.')
+      alertError(error, 'تأیید کد ممکن نشد.')
     }
   })
 
@@ -73,7 +73,7 @@ export function InlineCode({
       await onResend()
       setCooldown(RESEND_SECONDS)
     } catch (error) {
-      alertError(error, 'ارسالِ دوباره‌ی کد ممکن نشد.')
+      alertError(error, 'ارسال دوباره‌ی کد ممکن نشد.')
     } finally {
       setResending(false)
     }
@@ -97,7 +97,7 @@ export function InlineCode({
       />
       {devCode && (
         <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-          کدِ محیطِ آزمایشی: {devCode}
+          کد محیط آزمایشی: {devCode}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
@@ -109,11 +109,11 @@ export function InlineCode({
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
           {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-          تأییدِ کد
+          تأیید کد
         </button>
         {cooldown > 0 ? (
           <span style={{ color: 'var(--text-tertiary)' }}>
-            ارسالِ دوباره تا {formatNumber(cooldown)} ثانیه‌ی دیگر
+            ارسال دوباره تا {formatNumber(cooldown)} ثانیه‌ی دیگر
           </span>
         ) : (
           <button
@@ -123,7 +123,7 @@ export function InlineCode({
             className="py-2 font-semibold disabled:opacity-60"
             style={{ color: 'var(--color-brand-600)' }}
           >
-            ارسالِ دوباره‌ی کد
+            ارسال دوباره‌ی کد
           </button>
         )}
         <button

@@ -24,7 +24,7 @@ class IssueRentRequest extends RentTermsRequest
         return function (string $attribute, mixed $value, Closure $fail): void {
             $now = Jalali::currentPeriod();
             if ($value < Jalali::shiftPeriod($now, -12) || $value > Jalali::shiftPeriod($now, 1)) {
-                $fail('ماهِ اجاره باید از یک سالِ گذشته تا ماهِ بعد باشد.');
+                $fail('ماه اجاره باید از یک سال گذشته تا ماه بعد باشد.');
             }
         };
     }

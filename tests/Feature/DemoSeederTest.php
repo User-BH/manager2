@@ -26,8 +26,8 @@ class DemoSeederTest extends TestCase
     {
         return [
             'سوپرادمین' => ['09120000001', 'super_admin', true, false],
-            'ثبت‌نامِ اولیه' => [DemoSeeder::FRESH_SIGNUP_PHONE, 'owner', false, false],
-            'مدیرِ مجتمع' => ['09120000000', 'complex_admin', false, true],
+            'ثبت‌نام اولیه' => [DemoSeeder::FRESH_SIGNUP_PHONE, 'owner', false, false],
+            'مدیر مجتمع' => ['09120000000', 'complex_admin', false, true],
             'واحد' => ['09121111101', 'owner', false, true],
         ];
     }
@@ -84,6 +84,6 @@ class DemoSeederTest extends TestCase
             $this->assertStringContainsString('محصول', $e->getMessage());
         }
 
-        $this->assertSame(0, User::withoutGlobalScopes()->count(), 'پیش از رد کردن چیزی ساخته شد.');
+        $this->assertSame(0, User::withoutGlobalScopes()->count(), 'قبل از رد کردن چیزی ساخته شد.');
     }
 }

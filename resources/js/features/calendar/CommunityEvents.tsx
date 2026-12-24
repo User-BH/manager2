@@ -48,7 +48,7 @@ export function CommunityDayEvents({ events }: { events: CommunityEvent[] }) {
               {event.title}
             </span>
             <span className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-              ساعتِ {faTime(event.time)}
+              ساعت {faTime(event.time)}
               {event.subtitle && ` · ${event.subtitle}`}
             </span>
           </Link>

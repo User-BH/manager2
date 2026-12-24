@@ -152,7 +152,7 @@ class PollService
          * ردیفِ دوره‌اش به اشتباه جاری مانده باشد — رأی نمی‌دهد؛ رأی‌هایی که پیش‌تر داده سرِ جایشان می‌مانند.
          */
         if (! ComplexMembers::has($user, (int) $poll->message->complex_id, [UserRole::Owner, UserRole::Tenant])) {
-            return 'عضویتِ شما در این مجتمع فعال نیست.';
+            return 'عضویت شما در این مجتمع فعال نیست.';
         }
 
         $unit = $this->unitFor($poll, $user);

@@ -186,7 +186,7 @@ class SecurityHeadersTest extends TestCase
         foreach (['X-Powered-By', 'Server'] as $fingerprint) {
             $this->assertNull(
                 $headers->get($fingerprint),
-                "هدرِ «{$fingerprint}» پاک نمی‌شود و نسخه‌ی نرم‌افزار را لو می‌دهد.",
+                "هدر «{$fingerprint}» پاک نمی‌شود و نسخه‌ی نرم‌افزار را لو می‌دهد.",
             );
         }
     }
@@ -277,7 +277,7 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString(
             "object-src 'none'",
             $response->headers->get('Content-Security-Policy'),
-            'در نبودِ پیکربندی باید سخت‌گیرانه‌ترین سیاست فرستاده شود',
+            'در نبود پیکربندی باید سخت‌گیرانه‌ترین سیاست فرستاده شود',
         );
     }
 }

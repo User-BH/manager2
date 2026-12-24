@@ -85,8 +85,8 @@ final class Preview
         $problems = [];
 
         if (self::databaseRole() !== self::ENVIRONMENT) {
-            $problems[] = 'پایگاه‌داده‌ی این Preview برچسبِ Preview ندارد (شاید پایگاه‌داده‌ی محصول است). '
-                .'برای ساختنِ پایگاه‌داده‌ی آزمایشی: php artisan preview:reset';
+            $problems[] = 'پایگاه‌داده‌ی این Preview برچسب Preview ندارد (شاید پایگاه‌داده‌ی محصول است). '
+                .'برای ساختن پایگاه‌داده‌ی آزمایشی: php artisan preview:reset';
         }
 
         $production = config('preview.production_database');
@@ -95,15 +95,15 @@ final class Preview
         }
 
         if (blank(config('preview.access_key'))) {
-            $problems[] = 'PREVIEW_ACCESS_KEY تنظیم نشده؛ حساب‌های نمونه رمزِ عمومی دارند و Preview ِ باز یعنی پنلِ باز.';
+            $problems[] = 'PREVIEW_ACCESS_KEY تنظیم نشده؛ حساب‌های نمونه رمز عمومی دارند و Preview باز یعنی پنل باز.';
         }
 
         // کشِ مشترک تنظیماتِ محصول را به Preview می‌داد؛ کوکیِ هم‌نام نشستِ محصول را می‌پوشاند
         if (! str_contains((string) config('cache.prefix'), 'preview')) {
-            $problems[] = 'CACHE_PREFIX ِ Preview باید «preview» داشته باشد تا با کشِ محصول قاطی نشود.';
+            $problems[] = 'CACHE_PREFIX Preview باید «preview» داشته باشد تا با کش محصول قاطی نشود.';
         }
         if (! str_contains((string) config('session.cookie'), 'preview')) {
-            $problems[] = 'SESSION_COOKIE ِ Preview باید «preview» داشته باشد تا نشستِ محصول را نپوشاند.';
+            $problems[] = 'SESSION_COOKIE Preview باید «preview» داشته باشد تا نشست محصول را نپوشاند.';
         }
 
         return $problems;

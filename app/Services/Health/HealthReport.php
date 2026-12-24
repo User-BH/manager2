@@ -160,7 +160,7 @@ class HealthReport
             $disk->delete($path);
 
             return $written
-                ? ['status' => self::OK, 'detail' => 'قابلِ نوشتن است']
+                ? ['status' => self::OK, 'detail' => 'قابل نوشتن است']
                 : ['status' => self::DOWN, 'detail' => 'نوشته شد ولی خوانده نشد'];
         }, self::DOWN);
     }
@@ -317,7 +317,7 @@ class HealthReport
 
             return $missing === 0
                 ? ['status' => self::OK, 'detail' => "{$covers->count()} جلد برای وب خواندنی است"]
-                : ['status' => self::DEGRADED, 'detail' => "{$missing} از {$covers->count()} جلدِ مقاله برای فرایندِ وب دیده نمی‌شود — مالکیت و دسترسیِ storage/app/private/blog را بررسی کنید، سپس php artisan blog:import"];
+                : ['status' => self::DEGRADED, 'detail' => "{$missing} از {$covers->count()} جلد مقاله برای فرایند وب دیده نمی‌شود — مالکیت و دسترسی storage/app/private/blog را بررسی کنید، سپس php artisan blog:import"];
         }, self::DEGRADED);
     }
 }

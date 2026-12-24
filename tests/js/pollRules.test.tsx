@@ -61,8 +61,8 @@ beforeEach(() => {
   post.mockResolvedValue({ poll: poll() })
 })
 
-describe('کارتِ نظرسنجی', () => {
-  it('چندگزینه‌ای تا سقف جمع می‌کند و با «ثبتِ رأی» یک‌جا می‌فرستد', () => {
+describe('کارت نظرسنجی', () => {
+  it('چندگزینه‌ای تا سقف جمع می‌کند و با «ثبت رأی» یک‌جا می‌فرستد', () => {
     render(<PollCard poll={poll({ maxSelections: 2 })} onVoted={vi.fn()} isMine={false} />)
 
     expect(screen.getByText('تا 2 گزینه', { exact: false })).toBeInTheDocument()
@@ -76,7 +76,7 @@ describe('کارتِ نظرسنجی', () => {
     )
     expect(post).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'ثبتِ رأی' }))
+    fireEvent.click(screen.getByRole('button', { name: 'ثبت رأی' }))
     expect(post).toHaveBeenCalledWith('/messenger/polls/9/vote', {
       method: 'POST',
       body: { option_ids: [1, 2] },
@@ -86,7 +86,7 @@ describe('کارتِ نظرسنجی', () => {
   it('تک‌گزینه‌ای همان یک کلیک است', () => {
     render(<PollCard poll={poll()} onVoted={vi.fn()} isMine={false} />)
 
-    expect(screen.queryByRole('button', { name: 'ثبتِ رأی' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'ثبت رأی' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /^دوشنبه/ }))
     expect(post).toHaveBeenCalledWith('/messenger/polls/9/vote', {
       method: 'POST',
@@ -94,7 +94,7 @@ describe('کارتِ نظرسنجی', () => {
     })
   })
 
-  it('بندِ ۶۶: می‌بیند، ولی روشن می‌گوید مجاز نیست — و گزینه‌ها خاموش‌اند', () => {
+  it('بند ۶۶: می‌بیند، ولی روشن می‌گوید مجاز نیست — و گزینه‌ها خاموش‌اند', () => {
     render(
       <PollCard
         poll={poll({
@@ -113,7 +113,7 @@ describe('کارتِ نظرسنجی', () => {
     expect(screen.getByRole('button', { name: /^شنبه/ })).toBeDisabled()
   })
 
-  it('رأیِ ثبت‌شده‌ی غیرقابلِ تغییر «مجاز نیستید» نیست', () => {
+  it('رأی ثبت‌شده‌ی غیرقابل تغییر «مجاز نیستید» نیست', () => {
     render(
       <PollCard
         poll={poll({ eligible: true, blockReason: 'رأی شما ثبت شده و قابل تغییر نیست.' })}
@@ -127,19 +127,19 @@ describe('کارتِ نظرسنجی', () => {
 })
 
 describe('سازنده‌ی نظرسنجی', () => {
-  it('«فقط مستأجران» و سقفِ انتخاب دارد', () => {
+  it('«فقط مستأجران» و سقف انتخاب دارد', () => {
     const onChange = vi.fn()
     render(<PollComposer draft={emptyPoll()} onChange={onChange} onClose={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: /تنظیمات رأی‌گیری/ }))
     expect(screen.getByRole('option', { name: 'فقط مستأجران' })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('حداکثر گزینه‌ی قابلِ انتخاب'), {
+    fireEvent.change(screen.getByLabelText('حداکثر گزینه‌ی قابل انتخاب'), {
       target: { value: '2' },
     })
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ maxSelections: '2' }))
   })
 
-  it('بندِ ۶۱: گفت‌وگوی خصوصی دکمه‌ی نظرسنجی ندارد', () => {
+  it('بند ۶۱: گفت‌وگوی خصوصی دکمه‌ی نظرسنجی ندارد', () => {
     const props = {
       target: null,
       onCancelTarget: vi.fn(),

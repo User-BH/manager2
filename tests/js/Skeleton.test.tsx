@@ -47,7 +47,7 @@ describe('اسکلتون‌ها — دسترس‌پذیری', () => {
 })
 
 describe('اسکلتون‌ها — شکل‌پذیری', () => {
-  it('TableSkeleton تعدادِ خواسته‌شده ردیف و ستون می‌سازد', () => {
+  it('TableSkeleton تعداد خواسته‌شده ردیف و ستون می‌سازد', () => {
     const { container } = render(<TableSkeleton rows={5} columns={3} />)
 
     // ۵ ردیف × ۳ ستون + ۳ سرستون
@@ -61,14 +61,14 @@ describe('اسکلتون‌ها — شکل‌پذیری', () => {
     expect(container.querySelectorAll('.animate-pulse')).toHaveLength(4 * 2 + 1)
   })
 
-  it('CardListSkeleton به تعدادِ خواسته‌شده کارت می‌سازد', () => {
+  it('CardListSkeleton به تعداد خواسته‌شده کارت می‌سازد', () => {
     const { container } = render(<CardListSkeleton items={3} />)
 
     // هر کارت ۴ بلوک دارد (عنوان، تاریخ، دو خط متن)
     expect(container.querySelectorAll('.animate-pulse')).toHaveLength(3 * 4)
   })
 
-  it('DashboardSkeleton چهار کارتِ آمار و دو نمودار دارد', () => {
+  it('DashboardSkeleton چهار کارت آمار و دو نمودار دارد', () => {
     const { container } = render(<DashboardSkeleton />)
 
     // ۴ کارت × ۲ بلوک + ۲ نمودار

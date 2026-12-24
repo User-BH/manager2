@@ -96,7 +96,7 @@ const schema = z.object({
   ...termsShape,
   period: z.string(),
   due_date: z.string().min(1, 'مهلت پرداخت را انتخاب کنید'),
-  description: z.string().max(2000, 'حداکثر ۲۰۰۰ نویسه'),
+  description: z.string().max(2000, 'حداکثر ۲۰۰۰ کاراکتر'),
   all_units: z.boolean(),
   unit_ids: z.array(z.number()),
 })
@@ -220,7 +220,7 @@ export function RentIssueFormPage() {
               <div className="flex flex-col gap-4">
                 {ready.length === 0 ? (
                   <EmptyState
-                    message="برای این ماه واحدِ آماده‌ای نیست."
+                    message="برای این ماه واحد آماده‌ای نیست."
                     hint="دلیل هر واحد را پایین ببینید."
                   />
                 ) : (

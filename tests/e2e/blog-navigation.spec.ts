@@ -25,7 +25,7 @@ async function secondPageCount(page: Page, q?: string): Promise<number> {
   })
   expect(res.ok()).toBe(true)
   const body = (await res.json()) as { data: { items: unknown[]; total: number } }
-  expect(body.data.total, 'دست‌کم ۱۱ مقاله لازم است تا صفحه‌ی دوم باشد').toBeGreaterThan(10)
+  expect(body.data.total, 'حداقل ۱۱ مقاله لازم است تا صفحه‌ی دوم باشد').toBeGreaterThan(10)
   return body.data.items.length
 }
 
@@ -56,7 +56,7 @@ test.describe('بلاگ: صفحه‌بندی، جست‌وجو و مقاله ب�
     await page.getByRole('link', { name: 'صفحه‌ی ۲' }).click()
     await expect(page).toHaveURL(/\/blog\?page=2$/)
     await expect(cards(page)).toHaveCount(second)
-    expect(await sameDocument(page), 'صفحه‌ی دوم بارگذاریِ کامل بود').toBe(true)
+    expect(await sameDocument(page), 'صفحه‌ی دوم بارگذاری کامل بود').toBe(true)
     await expect(page.locator('.blog-pager [aria-current="page"]')).toHaveText('۲')
 
     await page.goBack()
@@ -93,10 +93,10 @@ test.describe('بلاگ: صفحه‌بندی، جست‌وجو و مقاله ب�
     await expect(page).toHaveURL(new RegExp(`q=${encodeURIComponent(SEARCH)}&page=2$`))
     await expect(cards(page).first().locator('.blog-card-title')).toHaveText(firstOnPageTwo)
     await expect(page.getByRole('searchbox', { name: 'جست‌وجو در بلاگ' })).toHaveValue(SEARCH)
-    expect(await sameDocument(page), 'جایی بارگذاریِ کامل رخ داد').toBe(true)
+    expect(await sameDocument(page), 'جایی بارگذاری کامل رخ داد').toBe(true)
   })
 
-  test('مقاله کامل است: تاریخِ شمسی، زمانِ مطالعه، جلد، تصویرِ متن، مرتبط‌ها و CTA', async ({
+  test('مقاله کامل است: تاریخ شمسی، زمان مطالعه، جلد، تصویر متن، مرتبط‌ها و CTA', async ({
     page,
   }) => {
     await page.goto(`/blog?q=${encodeURIComponent('پرسش‌های تکراری')}`)
@@ -126,9 +126,7 @@ test.describe('بلاگ: صفحه‌بندی، جست‌وجو و مقاله ب�
     await expect(heading(page)).toHaveText(title)
   })
 
-  test('بارگذاریِ دوباره روی آدرسِ جست‌وجو و صفحه همان وضعیت را از سرور می‌دهد', async ({
-    page,
-  }) => {
+  test('بارگذاری دوباره روی آدرس جست‌وجو و صفحه همان وضعیت را از سرور می‌دهد', async ({ page }) => {
     const second = await secondPageCount(page, SEARCH)
     await page.goto(`/blog?q=${encodeURIComponent(SEARCH)}&page=2`)
     await expect(cards(page)).toHaveCount(second)
@@ -171,7 +169,7 @@ test.describe('بلاگ: صفحه‌بندی، جست‌وجو و مقاله ب�
 
     await box.fill('ش')
     await page.getByRole('button', { name: 'جست‌وجو' }).click()
-    await expect(page.locator('[data-blog-search-hint]')).toContainText('دست‌کم')
+    await expect(page.locator('[data-blog-search-hint]')).toContainText('حداقل')
     expect(requests, 'جست‌وجوی نامعتبر درخواست فرستاد').toEqual([])
 
     await box.fill('واژه‌ای‌که‌هیچ‌جا‌نیست')
@@ -186,7 +184,7 @@ test.describe('بلاگ: صفحه‌بندی، جست‌وجو و مقاله ب�
     await page.route('**/api/blog?page=2', (route) => route.fulfill({ status: 500, body: '{}' }))
 
     await page.getByRole('link', { name: 'صفحه‌ی ۲' }).click()
-    await expect(page.getByRole('alert')).toContainText('دریافتِ مقالات با مشکل مواجه شد')
+    await expect(page.getByRole('alert')).toContainText('دریافت مقالات با مشکل مواجه شد')
 
     await page.unroute('**/api/blog?page=2')
     /*
@@ -209,7 +207,7 @@ test.describe('بلاگ: صفحه‌بندی، جست‌وجو و مقاله ب�
    * عنوانِ همان مقاله به‌جایش — و خطا به سامانه گزارش می‌شود تا جایگزین
    * ریشه را پنهان نکند.
    */
-  test('تصویرِ بار‌نشده: عنوانِ مقاله به‌جایش، و گزارش به خطاهای سامانه', async ({
+  test('تصویر بار‌نشده: عنوان مقاله به‌جایش، و گزارش به خطاهای سامانه', async ({
     page,
     browserName,
   }) => {

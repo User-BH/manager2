@@ -17,7 +17,7 @@ class SystemMemberSearchTest extends TestCase
 
     public function test_a_name_search_returns_only_matching_names(): void
     {
-        $admin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true, 'name' => 'ادمینِ کل', 'phone' => '09120000071']);
+        $admin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true, 'name' => 'ادمین کل', 'phone' => '09120000071']);
         $ali = User::factory()->create(['name' => 'علی رضایی', 'phone' => '09120000072']);
         User::factory()->create(['name' => 'مینا کریمی', 'phone' => '09120000073']);
 

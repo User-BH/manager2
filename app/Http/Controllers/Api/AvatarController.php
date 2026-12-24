@@ -24,11 +24,11 @@ class AvatarController extends Controller
     public function store(UploadAvatarRequest $request): JsonResponse
     {
         $user = $this->photos->store(Auth::user(), $request->file('avatar'));
-        Audit::log('profile.avatar_changed', 'تغییرِ تصویرِ پروفایل', $user);
+        Audit::log('profile.avatar_changed', 'تغییر تصویر پروفایل', $user);
 
         return response()->json([
             'profile' => (new ProfileResource($user))->toArray($request),
-            'message' => 'تصویرِ پروفایل ذخیره شد.',
+            'message' => 'تصویر پروفایل ذخیره شد.',
         ]);
     }
 
@@ -36,11 +36,11 @@ class AvatarController extends Controller
     {
         $user = Auth::user();
         $this->photos->remove($user);
-        Audit::log('profile.avatar_removed', 'برداشتنِ تصویرِ پروفایل', $user);
+        Audit::log('profile.avatar_removed', 'برداشتن تصویر پروفایل', $user);
 
         return response()->json([
             'profile' => (new ProfileResource(SessionContext::fresh($user)))->toArray(request()),
-            'message' => 'تصویرِ پروفایل برداشته شد.',
+            'message' => 'تصویر پروفایل برداشته شد.',
         ]);
     }
 

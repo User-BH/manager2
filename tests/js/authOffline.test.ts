@@ -26,13 +26,13 @@ const { useAuthStore } = await import('@/shared/stores/authStore')
 
 const someone = { id: 1, name: 'ساکن' } as never
 
-describe('تازه‌کردنِ وضعیتِ ورود', () => {
+describe('تازه‌کردن وضعیت ورود', () => {
   beforeEach(() => {
     apiMock.mockReset()
     useAuthStore.setState({ user: null, isLoading: true })
   })
 
-  it('پاسخِ سالمِ سرور را می‌نشاند', async () => {
+  it('پاسخ سالم سرور را می‌نشاند', async () => {
     apiMock.mockResolvedValue({ user: someone })
 
     await useAuthStore.getState().refresh()
@@ -47,7 +47,7 @@ describe('تازه‌کردنِ وضعیتِ ورود', () => {
    * `status === 0` یعنی درخواست اصلاً به سرور نرسید. سرور چیزی درباره‌ی
    * این کاربر نگفته، پس نباید طوری رفتار کنیم که انگار گفته.
    */
-  it('قطعیِ شبکه کاربرِ واردشده را بیرون نمی‌اندازد', async () => {
+  it('قطعی شبکه کاربر واردشده را بیرون نمی‌اندازد', async () => {
     useAuthStore.setState({ user: someone, isLoading: false })
     apiMock.mockRejectedValue(new ApiError('ارتباط با سرور برقرار نشد.', 0))
 
@@ -64,7 +64,7 @@ describe('تازه‌کردنِ وضعیتِ ورود', () => {
    * برنامه نگه می‌دارد — یعنی همان نشتی که R60 برای بستنش آمده، از در
    * دیگری برمی‌گردد.
    */
-  it('پاسخِ ۴۰۱ سرور کاربر را بیرون می‌اندازد', async () => {
+  it('پاسخ ۴۰۱ سرور کاربر را بیرون می‌اندازد', async () => {
     useAuthStore.setState({ user: someone, isLoading: false })
     apiMock.mockRejectedValue(new ApiError('احراز هویت لازم است.', 401))
 
@@ -86,7 +86,7 @@ describe('تازه‌کردنِ وضعیتِ ورود', () => {
    * 🔴 بارِ اول (۲۰۲۶-۱۲-۲۴): هنوز کاربری نیست که «نگه داشته شود»، پس همان قطعی کاربرِ واردشده را به
    * صفحه‌ی ورود می‌فرستاد. «نمی‌دانم» باید «نمی‌دانم» بماند، نه «خارج شده».
    */
-  describe('در بارِ اول', () => {
+  describe('در بار اول', () => {
     beforeEach(() => {
       vi.useFakeTimers()
     })
@@ -96,7 +96,7 @@ describe('تازه‌کردنِ وضعیتِ ورود', () => {
       vi.restoreAllMocks()
     })
 
-    it('قطعیِ گذرا در حالتِ انتظار می‌ماند و پس از وصل‌شدن کاربر می‌نشیند', async () => {
+    it('قطعی گذرا در حالت انتظار می‌ماند و بعد از وصل‌شدن کاربر می‌نشیند', async () => {
       apiMock.mockRejectedValueOnce(new ApiError('ارتباط با سرور برقرار نشد.', 0))
       apiMock.mockResolvedValue({ user: someone })
 
@@ -121,7 +121,7 @@ describe('تازه‌کردنِ وضعیتِ ورود', () => {
       expect(useAuthStore.getState().isLoading).toBe(false)
     })
 
-    it('آفلاینِ قطعی و ۴۰۱ معطل نمی‌مانند', async () => {
+    it('آفلاین قطعی و ۴۰۱ معطل نمی‌مانند', async () => {
       apiMock.mockRejectedValue(new ApiError('احراز هویت لازم است.', 401))
       await useAuthStore.getState().refresh()
       expect(useAuthStore.getState().isLoading).toBe(false)

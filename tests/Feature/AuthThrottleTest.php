@@ -80,7 +80,7 @@ class AuthThrottleTest extends TestCase
             $this->travel(61)->seconds();
             $this->app['cache']->flush();
             $this->postJson('/api/login', ['phone' => $phone])->assertStatus(422)
-                ->assertJsonPath('errors.phone.0', 'درخواستِ کد برای این شماره بیش از حد بوده است. یک ساعتِ دیگر دوباره تلاش کنید.');
+                ->assertJsonPath('errors.phone.0', 'درخواست کد برای این شماره بیش از حد بوده است. یک ساعت دیگر دوباره تلاش کنید.');
         }
 
         // ساعتی بعد دوباره باز است؛ و ورودِ موفق شمارش را صفر می‌کند
@@ -123,7 +123,7 @@ class AuthThrottleTest extends TestCase
             }
         }
 
-        $this->assertTrue($blocked, 'درخواست کد پیامکی باید پس از چند بار بسته شود.');
+        $this->assertTrue($blocked, 'درخواست کد پیامکی باید بعد از چند بار بسته شود.');
     }
 
     private function owner(string $phone): User
@@ -151,6 +151,6 @@ class AuthThrottleTest extends TestCase
             }
         }
 
-        $this->assertTrue($blocked, 'ثبت‌نام باید پس از چند بار در ساعت بسته شود.');
+        $this->assertTrue($blocked, 'ثبت‌نام باید بعد از چند بار در ساعت بسته شود.');
     }
 }

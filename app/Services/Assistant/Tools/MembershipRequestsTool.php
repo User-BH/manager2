@@ -28,10 +28,10 @@ final class MembershipRequestsTool extends Tool
             relations: ['complex', 'user', 'unit'],
             filters: ['من'],
             operations: ['read', 'aggregate'],
-            derivation: 'شمارِ در انتظار = درخواست‌های pending ِ همین مجتمع',
+            derivation: 'تعداد در انتظار = درخواست‌های pending همین مجتمع',
             access: 'مدیر: درخواست‌های همین مجتمع؛ هر حساب: درخواست‌ها و دعوت‌های خودش',
             privacy: 'توکن، کد و شماره‌ی متقاضی برنمی‌گردد',
-            time: 'زمانِ ثبت و پاسخ',
+            time: 'زمان ثبت و پاسخ',
             limit: 10,
             presentation: 'فهرست با وضعیت و زمان',
             keywords: ['درخواست عضویت' => 6, 'درخواستهای عضویت' => 6, 'عضویت' => 3, 'دعوت' => 4, 'دعوتنامه' => 4, 'تاییدنشده' => 2, 'تایید نشده' => 2, 'در انتظار' => 1],
@@ -52,13 +52,13 @@ final class MembershipRequestsTool extends Tool
         $pending = ComplexInvitation::requests()->pending()->where('complex_id', $context->complex?->id)->with('user:id,name');
         $count = (clone $pending)->count();
         if ($count === 0) {
-            return ToolResult::notFound('درخواستِ عضویتِ در انتظاری برای این مجتمع نیست.');
+            return ToolResult::notFound('درخواست عضویت در انتظاری برای این مجتمع نیست.');
         }
 
         return ToolResult::found(
-            'درخواست‌های عضویتِ در انتظار: '.$this->count($count).'.',
+            'درخواست‌های عضویت در انتظار: '.$this->count($count).'.',
             [ToolResult::fact('در انتظار', $this->count($count))],
-            basis: 'درخواست‌های عضویتِ همین مجتمع که هنوز تأیید یا رد نشده‌اند',
+            basis: 'درخواست‌های عضویت همین مجتمع که هنوز تأیید یا رد نشده‌اند',
             columns: ['متقاضی', 'نقش', 'زمان'],
             rows: (clone $pending)->latest()->limit(10)->get()->map(fn (ComplexInvitation $i) => [
                 $i->user->name ?? '—', $i->role->label(), Jalali::dateTime($i->created_at),
@@ -76,12 +76,12 @@ final class MembershipRequestsTool extends Tool
 
         $count = (clone $mine)->count();
         if ($count === 0) {
-            return ToolResult::notFound('درخواستِ عضویت یا دعوتی برای حسابِ شما ثبت نیست.');
+            return ToolResult::notFound('درخواست عضویت یا دعوتی برای حساب شما ثبت نیست.');
         }
 
         return ToolResult::found(
-            'درخواست‌ها و دعوت‌های حسابِ شما:',
-            basis: 'درخواست‌ها و دعوت‌های همین حساب (حسابی، نه وابسته به مجتمعِ فعال)',
+            'درخواست‌ها و دعوت‌های حساب شما:',
+            basis: 'درخواست‌ها و دعوت‌های همین حساب (حسابی، نه وابسته به مجتمع فعال)',
             columns: ['نوع', 'مجتمع', 'وضعیت', 'زمان'],
             rows: (clone $mine)->latest()->limit(10)->get()->map(fn (ComplexInvitation $i) => [
                 $i->direction === ComplexInvitation::INVITE ? 'دعوت' : 'درخواست',

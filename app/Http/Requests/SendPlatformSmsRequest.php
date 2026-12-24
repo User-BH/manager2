@@ -25,6 +25,6 @@ class SendPlatformSmsRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['message' => 'متن', 'audience' => 'مخاطب', 'complex_id' => 'مجتمع', 'scheduled_at' => 'زمانِ ارسال', 'confirm_count' => 'تعدادِ تأییدشده', 'not_promotional' => 'تأییدِ غیرِ تبلیغاتی بودن', 'client_key' => 'کلیدِ درخواست'];
+        return ['message' => 'متن', 'audience' => 'مخاطب', 'complex_id' => 'مجتمع', 'scheduled_at' => 'زمان ارسال', 'confirm_count' => 'تعداد تأییدشده', 'not_promotional' => 'تأیید غیر تبلیغاتی بودن', 'client_key' => 'کلید درخواست'];
     }
 }

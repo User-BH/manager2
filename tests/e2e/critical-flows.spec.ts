@@ -10,8 +10,8 @@ import { solvePuzzle } from './puzzle'
  * «پرداخت» از فهرستِ DoD-60 در `financial-journey.spec.ts` است؛ «کیف پول» ۲۰۲۶-۱۰-۳۱ از محصول برداشته شد.
  */
 
-test.describe('دسترسیِ مهمان', () => {
-  test('مهمان با آدرسِ مستقیمِ داشبورد به صفحه‌ی ورود می‌رود', async ({ page }) => {
+test.describe('دسترسی مهمان', () => {
+  test('مهمان با آدرس مستقیم داشبورد به صفحه‌ی ورود می‌رود', async ({ page }) => {
     await page.goto('/dashboard')
     // ProtectedRoute یک ناوبریِ کاملِ مرورگر به /auth انجام می‌دهد
     await page.waitForURL(/\/auth/, { timeout: 15_000 })
@@ -57,7 +57,7 @@ test.describe('صفحه‌ی اصلی', () => {
    * می‌کشد — شاملِ تصویری که از دیتابیس (بنر، تنظیمات) یا CSS برسد. صفحه تا
    * پایین پیموده می‌شود تا بخش‌ها و تصویرهای تنبل هم بار شوند.
    */
-  test('هیچ صفحه‌ی عمومی تصویری از سایتِ دیگر نمی‌کشد', async ({ page, baseURL }) => {
+  test('هیچ صفحه‌ی عمومی تصویری از سایت دیگر نمی‌کشد', async ({ page, baseURL }) => {
     // شش صفحه تا پایین پیموده می‌شوند: سقفِ پیش‌فرضِ ۳۰ ثانیه زیرِ بارِ اجرای کامل روی WebKit تمام شد. موضوعِ این آزمون تصویر است، نه سرعت
     test.setTimeout(60_000)
     const origin = new URL(baseURL!).origin
@@ -92,7 +92,7 @@ test.describe('صفحه‌ی اصلی', () => {
     expect(foreign, foreign.join('\n')).toEqual([])
   })
 
-  test('دارایی‌های عبوری از Vite با نامِ هش‌دار سرو می‌شوند', async ({ page }) => {
+  test('دارایی‌های عبوری از Vite با نام هش‌دار سرو می‌شوند', async ({ page }) => {
     await page.goto('/')
 
     /*
@@ -114,14 +114,14 @@ test.describe('صفحه‌ی اصلی', () => {
   })
 })
 
-test.describe('فرمِ ورود', () => {
-  test('اعتبارسنجیِ سمت کلاینت پیش از تماس با سرور', async ({ page }) => {
+test.describe('فرم ورود', () => {
+  test('اعتبارسنجی سمت کلاینت قبل از تماس با سرور', async ({ page }) => {
     await page.goto('/auth')
     await page.getByRole('button', { name: /دریافت کد ورود/ }).click()
     await expect(page.getByText('شماره موبایل را وارد کنید')).toBeVisible()
   })
 
-  test('درخواستِ بدون توکنِ CSRF رد می‌شود (۴۱۹)', async ({ request }) => {
+  test('درخواست بدون توکن CSRF رد می‌شود (۴۱۹)', async ({ request }) => {
     const res = await request.post('/api/login', {
       headers: { Accept: 'application/json' },
       data: { phone: '09129999999' },
@@ -131,7 +131,7 @@ test.describe('فرمِ ورود', () => {
     expect(res.status()).toBe(419)
   })
 
-  test('ورود با کدِ نادرست، کاربر را وارد نمی‌کند', async ({ page }) => {
+  test('ورود با کد نادرست، کاربر را وارد نمی‌کند', async ({ page }) => {
     /*
      * از داخلِ صفحه fetch می‌زنیم، نه با فیکسچرِ `request`.
      *
@@ -171,7 +171,7 @@ test.describe('فرمِ ورود', () => {
   })
 })
 
-test.describe('صفحات عمومیِ MPA', () => {
+test.describe('صفحات عمومی MPA', () => {
   for (const [path, needle] of [
     ['/demo', 'یک دور کامل داخل پنل'],
     ['/support', 'چطور می‌توانیم کمک کنیم؟'],
@@ -186,7 +186,7 @@ test.describe('صفحات عمومیِ MPA', () => {
     })
   }
 
-  test('مسیرِ نامعتبر صفحه‌ی ۴۰۴ را نشان می‌دهد و دکمه‌ی صفحه‌ی اصلی کار می‌کند', async ({
+  test('مسیر نامعتبر صفحه‌ی ۴۰۴ را نشان می‌دهد و دکمه‌ی صفحه‌ی اصلی کار می‌کند', async ({
     page,
   }) => {
     await page.goto('/')
@@ -204,7 +204,7 @@ test.describe('صفحات عمومیِ MPA', () => {
     await expect(page).not.toHaveURL(/definitely-not-a-real-route-xyz/)
   })
 
-  test('۴۰۴ِ سرورساید فارسی است، نه قالبِ انگلیسیِ لاراول', async ({ page }) => {
+  test('۴۰۴ سرورساید فارسی است، نه قالب انگلیسی لاراول', async ({ page }) => {
     const response = await page.goto('/blog/no-such-post-xyz')
 
     expect(response?.status()).toBe(404)
@@ -218,8 +218,8 @@ test.describe('صفحات عمومیِ MPA', () => {
  *
  * ⚠️ CSRF فقط اینجا سنجیدنی است: لاراول در PHPUnit آن را کنار می‌گذارد.
  */
-test.describe('فرمِ بازخورد', () => {
-  test('بی‌توکنِ CSRF پذیرفته نمی‌شود (۴۱۹)', async ({ request }) => {
+test.describe('فرم بازخورد', () => {
+  test('بی‌توکن CSRF پذیرفته نمی‌شود (۴۱۹)', async ({ request }) => {
     const res = await request.post('/api/v1/feedback', {
       headers: { Accept: 'application/json' },
       data: { category: 'bug', message: 'پیامی بی‌توکن که نباید ثبت شود' },
@@ -229,7 +229,7 @@ test.describe('فرمِ بازخورد', () => {
     expect(res.status()).toBe(419)
   })
 
-  test('از پیوندِ فوتر تا پیامِ «رسید»', async ({ page }) => {
+  test('از لینک فوتر تا پیام «رسید»', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('link', { name: 'ارسال بازخورد' }).click()
     await page.waitForURL(/\/support#feedback/)
@@ -238,7 +238,7 @@ test.describe('فرمِ بازخورد', () => {
     await expect(form).toBeInViewport({ timeout: 10_000 })
 
     // مرحلهٔ ۸ · فاز ۵: فهرستِ انتخابیِ سفارشی، با کیبورد — همان راهِ کاربرِ صفحه‌خوان
-    const type = form.getByRole('combobox', { name: 'نوعِ پیام' })
+    const type = form.getByRole('combobox', { name: 'نوع پیام' })
     await type.focus()
     await page.keyboard.press('ArrowDown')
     await expect(form.getByRole('listbox')).toBeVisible()
@@ -246,24 +246,24 @@ test.describe('فرمِ بازخورد', () => {
     await expect(type).toContainText('پیشنهاد')
 
     await form
-      .getByLabel('متنِ پیام')
-      .fill(`کاش گزارشِ مالی را هم می‌شد ماهانه چاپ کرد (${test.info().project.name})`)
+      .getByLabel('متن پیام')
+      .fill(`کاش گزارش مالی را هم می‌شد ماهانه چاپ کرد (${test.info().project.name})`)
     // موبایل اجباری است: بی‌آن درخواستی نمی‌رود و فوکوس به خودش می‌رسد
-    await form.getByRole('button', { name: 'ارسالِ پیام' }).click()
+    await form.getByRole('button', { name: 'ارسال پیام' }).click()
     await expect(form.getByLabel('شماره موبایل')).toBeFocused()
     await expect(form.getByText('شماره موبایل را وارد کنید.')).toBeVisible()
 
     await form.getByLabel('شماره موبایل').fill('09121234567')
-    await form.getByRole('button', { name: 'ارسالِ پیام' }).click()
+    await form.getByRole('button', { name: 'ارسال پیام' }).click()
 
-    await expect(form.getByRole('status')).toContainText('پیامِ شما رسید')
+    await expect(form.getByRole('status')).toContainText('پیام شما رسید')
   })
 
   /*
    * مرحلهٔ ۸ · فاز ۵ · بندِ ۵: بخشِ بازخورد پس‌زمینه‌ی جدای خودش را تا لبه‌ی صفحه
    * دارد و فهرستِ بازِ «نوعِ پیام» در گوشی بیرون نمی‌زند.
    */
-  test('بخشِ بازخورد تمام‌عرض است و فهرستِ نوع در گوشی سرریز نمی‌کند', async ({ page }) => {
+  test('بخش بازخورد تمام‌عرض است و فهرست نوع در گوشی سرریز نمی‌کند', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 })
     await page.goto('/support#feedback')
     const band = page.locator('.feedback-band')
@@ -277,7 +277,7 @@ test.describe('فرمِ بازخورد', () => {
     )
     expect(await band.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('gradient')
 
-    await page.getByRole('combobox', { name: 'نوعِ پیام' }).click()
+    await page.getByRole('combobox', { name: 'نوع پیام' }).click()
     await expect(page.getByRole('listbox')).toBeVisible()
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -292,7 +292,7 @@ test.describe('فرمِ بازخورد', () => {
  * jsdom نه رنگِ پیش از اولین رنگ‌آمیزی را دارد، نه ناوبریِ سند، نه bfcache.
  */
 test.describe('تم و تاریخچه', () => {
-  test('سیستم‌عاملِ تیره، تمِ سایت را تیره نمی‌کند', async ({ browser }) => {
+  test('سیستم‌عامل تیره، تم سایت را تیره نمی‌کند', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'dark' })
     const page = await context.newPage()
 
@@ -308,7 +308,7 @@ test.describe('تم و تاریخچه', () => {
     await context.close()
   })
 
-  test('پس از ورود، «بازگشت» به فرمِ ورود نمی‌رسد', async ({ page }) => {
+  test('بعد از ورود، «بازگشت» به فرم ورود نمی‌رسد', async ({ page }) => {
     await page.goto('/')
     await page.goto('/auth')
 

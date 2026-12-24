@@ -75,12 +75,12 @@ class PruneOrphanUploads extends Command
         }
 
         if ($orphans === []) {
-            $this->info('هیچ فایلِ یتیمی پیدا نشد.');
+            $this->info('هیچ فایل یتیمی پیدا نشد.');
 
             return self::SUCCESS;
         }
 
-        $this->warn(count($orphans).' فایلِ یتیم ('.$this->humanBytes($bytes).')');
+        $this->warn(count($orphans).' فایل یتیم ('.$this->humanBytes($bytes).')');
 
         foreach (array_slice($orphans, 0, 20) as $file) {
             $this->line('  '.$file);

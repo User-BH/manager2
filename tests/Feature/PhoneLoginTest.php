@@ -80,7 +80,7 @@ class PhoneLoginTest extends TestCase
         $this->user()->update(['is_active' => false]);
 
         $response = $this->postJson('/api/login', ['phone' => '09121234567'])->assertOk();
-        $this->assertNull($response->json('dev_code'), 'برای حسابِ غیرفعال کد فرستاده شد.');
+        $this->assertNull($response->json('dev_code'), 'برای حساب غیرفعال کد فرستاده شد.');
 
         $this->postJson('/api/login/verify', ['code' => '123456'])->assertStatus(422);
         $this->assertGuest();

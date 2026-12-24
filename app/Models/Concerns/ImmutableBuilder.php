@@ -61,7 +61,7 @@ class ImmutableBuilder extends Builder
      */
     public function increment($column, $amount = 1, array $extra = []): int
     {
-        throw $this->refuse('افزایشِ ستون');
+        throw $this->refuse('افزایش ستون');
     }
 
     /**
@@ -69,7 +69,7 @@ class ImmutableBuilder extends Builder
      */
     public function decrement($column, $amount = 1, array $extra = []): int
     {
-        throw $this->refuse('کاهشِ ستون');
+        throw $this->refuse('کاهش ستون');
     }
 
     /**
@@ -87,7 +87,7 @@ class ImmutableBuilder extends Builder
     private function refuse(string $action): DomainException
     {
         return DomainException::invalid(
-            "«{$action}»ِ انبوه روی دفترِ مالی مجاز نیست. برای اصلاح، ردیفِ معکوس ثبت کنید.",
+            "«{$action}» انبوه روی دفتر مالی مجاز نیست. برای اصلاح، ردیف معکوس ثبت کنید.",
             'ledger.immutable',
         );
     }

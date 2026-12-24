@@ -131,13 +131,13 @@ class ComplexController extends Controller
             return [$complex, $invitation, $token];
         });
 
-        Audit::log('invitation.sent', 'ارسال دعوتِ مدیرِ مجتمعِ تازه', $invitation, [
+        Audit::log('invitation.sent', 'ارسال دعوت مدیر مجتمع جدید', $invitation, [
             'phone' => $invitation->phone,
             'complex_id' => $complex->id,
         ]);
 
         return response()->json([
-            'message' => 'مجتمع ساخته شد. پیوندِ دعوت را برای مدیرش بفرستید؛ با همان شماره ثبت‌نام می‌کند و می‌پذیرد.',
+            'message' => 'مجتمع ساخته شد. لینک دعوت را برای مدیرش بفرستید؛ با همان شماره ثبت‌نام می‌کند و می‌پذیرد.',
             'link' => InvitationPresenter::link($token),
             'invitation' => InvitationPresenter::forSender($invitation),
         ], 201);
@@ -153,13 +153,13 @@ class ComplexController extends Controller
             $complex, $request->validated('phone'), UserRole::ComplexAdmin, null, $request->user(),
         );
 
-        Audit::log('invitation.sent', 'ارسال دعوتِ مدیر', $invitation, [
+        Audit::log('invitation.sent', 'ارسال دعوت مدیر', $invitation, [
             'phone' => $invitation->phone,
             'complex_id' => $complex->id,
         ]);
 
         return response()->json([
-            'message' => 'دعوتِ مدیر ساخته شد. پیوند را برای صاحبِ این شماره بفرستید.',
+            'message' => 'دعوت مدیر ساخته شد. لینک را برای صاحب این شماره بفرستید.',
             'link' => InvitationPresenter::link($token),
             'invitation' => InvitationPresenter::forSender($invitation),
         ], 201);
@@ -182,22 +182,22 @@ class ComplexController extends Controller
         $type = ComplexType::from($request->validated()['type']);
 
         if ($type === $complex->type) {
-            return response()->json(['message' => 'نوعِ مجتمع همین است.']);
+            return response()->json(['message' => 'نوع مجتمع همین است.']);
         }
 
         if ($this->plans->activeSubscription($complex) !== null) {
             throw DomainException::invalid(
-                'تا پایانِ اشتراکِ فعالِ این مجتمع، نوعش عوض نمی‌شود.',
+                'تا پایان اشتراک فعال این مجتمع، نوعش عوض نمی‌شود.',
                 'complex.type_locked_by_subscription',
             );
         }
 
         $complex->update(['type' => $type]);
 
-        Audit::log('complex.retyped', 'نوعِ مجتمع به «'.$type->label().'» تغییر کرد.', $complex);
+        Audit::log('complex.retyped', 'نوع مجتمع به «'.$type->label().'» تغییر کرد.', $complex);
 
         return response()->json([
-            'message' => 'نوعِ مجتمع به «'.$type->label().'» تغییر کرد.',
+            'message' => 'نوع مجتمع به «'.$type->label().'» تغییر کرد.',
             'type' => $type->value,
         ]);
     }
@@ -222,7 +222,7 @@ class ComplexController extends Controller
         ]);
 
         // تعلیق و بازفعال‌سازی ردِ حسابرسی دارند (مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶)
-        Audit::log('complex.suspended', 'تعلیقِ دسترسیِ مجتمع', $complex, [
+        Audit::log('complex.suspended', 'تعلیق دسترسی مجتمع', $complex, [
             'reason' => $complex->suspension_reason,
         ], $complex->id);
 
@@ -241,7 +241,7 @@ class ComplexController extends Controller
             'suspension_reason' => null,
         ]);
 
-        Audit::log('complex.activated', 'بازگرداندنِ دسترسیِ مجتمع', $complex, [], $complex->id);
+        Audit::log('complex.activated', 'بازگرداندن دسترسی مجتمع', $complex, [], $complex->id);
 
         return response()->json([
             'message' => 'دسترسی این مجتمع بازگردانده شد.',

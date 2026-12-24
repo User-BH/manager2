@@ -28,20 +28,20 @@ final class PlanCatalog
     /** @return list<string> */
     public static function capabilities(Plan $plan): array
     {
-        $units = $plan->unit_limit === null ? 'واحدِ نامحدود' : 'تا '.Jalali::digits($plan->unit_limit).' واحد';
+        $units = $plan->unit_limit === null ? 'واحد نامحدود' : 'تا '.Jalali::digits($plan->unit_limit).' واحد';
 
         // پلنِ پیشینه‌ی بی سطح: همان سه ستونی که پیش از ۱۴/۱ اعمال می‌شد
         if ($plan->tier === null) {
             return array_values(array_filter([
                 $units,
-                $plan->real_gateway ? 'درگاهِ پرداختِ بانکی برای ساکنین' : null,
-                $plan->excel_export ? 'خروجیِ Excel ِ قبض‌ها' : null,
+                $plan->real_gateway ? 'درگاه پرداخت بانکی برای ساکنین' : null,
+                $plan->excel_export ? 'خروجی Excel قبض‌ها' : null,
             ]));
         }
 
         $previous = match ($plan->tier) {
-            PlanTier::Professional => 'همه‌ی امکاناتِ پلنِ پایه',
-            PlanTier::Advanced => 'همه‌ی امکاناتِ پلنِ پایه و حرفه‌ای',
+            PlanTier::Professional => 'همه‌ی امکانات پلن پایه',
+            PlanTier::Advanced => 'همه‌ی امکانات پلن پایه و حرفه‌ای',
             default => null,
         };
 
@@ -75,8 +75,8 @@ final class PlanCatalog
         $quota = $tier->smsReminderQuota();
 
         return $quota === null
-            ? 'پیامکِ یادآوریِ شارژ بی‌محدودیتِ ماهانه (حداکثر '.Jalali::digits(PlanTier::SMS_DAILY_CAP).' ارسال در روز، برای جلوگیری از مزاحمت)'
-            : 'پیامکِ یادآوریِ شارژ: '.Jalali::digits($quota).' بار در ماه';
+            ? 'پیامک یادآوری شارژ بی‌محدودیت ماهانه (حداکثر '.Jalali::digits(PlanTier::SMS_DAILY_CAP).' ارسال در روز، برای جلوگیری از مزاحمت)'
+            : 'پیامک یادآوری شارژ: '.Jalali::digits($quota).' بار در ماه';
     }
 
     /**

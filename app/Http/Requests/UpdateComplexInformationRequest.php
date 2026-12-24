@@ -37,8 +37,8 @@ class UpdateComplexInformationRequest extends BaseFormRequest
     {
         return [
             ...InformationForms::messages($this->formFields()),
-            'type.prohibited' => 'نوعِ مجتمع به تعرفه بسته است و فقط ادمینِ کل آن را عوض می‌کند.',
-            'units_purchased.prohibited' => 'تعدادِ واحد از «تنظیمات اشتراک» ویرایش می‌شود.',
+            'type.prohibited' => 'نوع مجتمع به تعرفه بسته است و فقط ادمین کل آن را عوض می‌کند.',
+            'units_purchased.prohibited' => 'تعداد واحد از «تنظیمات اشتراک» ویرایش می‌شود.',
         ];
     }
 }

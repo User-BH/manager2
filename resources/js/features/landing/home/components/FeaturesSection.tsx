@@ -10,7 +10,7 @@ export function FeaturesSection() {
           className="text-2xl font-extrabold sm:text-3xl"
           style={{ color: 'var(--text-primary)' }}
         >
-          همه‌چیز که برای مدیریت مجتمع لازم دارید
+          هر چه برای مدیریت مجتمع لازم دارید
         </h2>
         <p className="mt-3 text-[14.5px] leading-7" style={{ color: 'var(--text-secondary)' }}>
           از مالی و امنیت تا ارتباط با ساکنین، یک پنل یکپارچه برای تمام نیازهای روزمره‌ی مدیریت

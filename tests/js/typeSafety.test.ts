@@ -45,7 +45,7 @@ function codeOf(path: string): string {
 
 const files = sources().map((path) => ({ path: path.replace(`${ROOT}/`, ''), code: codeOf(path) }))
 
-describe('ایمنیِ نوع', () => {
+describe('ایمنی نوع', () => {
   it('فایل‌ها واقعاً خوانده شده‌اند', () => {
     expect(files.length).toBeGreaterThan(150)
   })
@@ -94,12 +94,12 @@ describe('ایمنیِ نوع', () => {
    * سه فایل بلافاصله پس از `parse` بررسی می‌کنند و همان‌جا امن‌اند. با
    * دلیل معاف شده‌اند تا سیاهه به فهرستِ نخوانده تبدیل نشود.
    */
-  it('هیچ JSON.parseِ بی‌بررسی وجود ندارد', () => {
+  it('هیچ JSON.parse بی‌بررسی وجود ندارد', () => {
     const allowed: Record<string, string> = {
-      'shared/lib/rememberMe.ts': 'بلافاصله پس از parse، هر دو فیلد بررسی می‌شوند.',
+      'shared/lib/rememberMe.ts': 'بلافاصله بعد از parse، هر دو فیلد بررسی می‌شوند.',
       'shared/lib/viewer.ts':
         'به `{ authenticated?: unknown }` تبدیل می‌شود و با `=== true` سنجیده.',
-      'shared/lib/observability/config.ts': 'تگِ رندرشدهٔ خودِ سرور است، نه ورودیِ کاربر.',
+      'shared/lib/observability/config.ts': 'تگ رندرشدهٔ خود سرور است، نه ورودی کاربر.',
     }
 
     const offenders = files
@@ -116,7 +116,7 @@ describe('ایمنیِ نوع', () => {
    * 🔴 اگر فایلی دیگر `JSON.parse ... as` نداشته باشد، ماندنش در سیاهه
    * یعنی سیاهه دارد بی‌معنا می‌شود.
    */
-  it('هر معافیتِ JSON.parse هنوز واقعی است', () => {
+  it('هر معافیت JSON.parse هنوز واقعی است', () => {
     const allowed = [
       'shared/lib/rememberMe.ts',
       'shared/lib/viewer.ts',
@@ -143,7 +143,7 @@ describe('ایمنیِ نوع', () => {
    * ⚠️ بندِ ۱۸ دقیقاً همین را می‌خواهد: لغو هنگام Route Change و
    * Component Unmount.
    */
-  it('هر queryFn سیگنالِ لغو می‌گیرد', () => {
+  it('هر queryFn سیگنال لغو می‌گیرد', () => {
     const offenders: string[] = []
 
     for (const { path, code } of files) {

@@ -72,8 +72,8 @@ beforeEach(() => {
   confirm.mockReset().mockResolvedValue(true)
 })
 
-describe('فرمِ «اطلاعات شخصی»', () => {
-  it('حسابِ ناقص نامِ فعلی و مانده‌ها را می‌بیند و خالی‌ها را خودش پر می‌کند — بی شکستنِ حدسی', () => {
+describe('فرم «اطلاعات شخصی»', () => {
+  it('حساب ناقص نام فعلی و مانده‌ها را می‌بیند و خالی‌ها را خودش پر می‌کند — بدون شکستن حدسی', () => {
     render(<PersonalInfoForm profile={incomplete()} onSaved={vi.fn()} />)
 
     expect(screen.getByRole('status')).toHaveTextContent('«وحید حسنعلی پور مرادی»')
@@ -82,7 +82,7 @@ describe('فرمِ «اطلاعات شخصی»', () => {
     expect(screen.getByLabelText('نام خانوادگی')).toHaveValue('')
   })
 
-  it('دو بخشِ نام، کدِ ملی و تاریخ را می‌فرستد — نه `name`، نه ایمیل و نه شماره', async () => {
+  it('دو بخش نام، کد ملی و تاریخ را می‌فرستد — نه `name`، نه ایمیل و نه شماره', async () => {
     const user = userEvent.setup()
     const onSaved = vi.fn()
     render(<PersonalInfoForm profile={incomplete()} onSaved={onSaved} />)
@@ -108,7 +108,7 @@ describe('فرمِ «اطلاعات شخصی»', () => {
     ['نام', 'Sara2', 'نام فقط با حروف فارسی نوشته شود.'],
     ['کد ملی', '1234567890', 'کد ملی معتبر نیست.'],
     ['کد ملی', '123', 'کد ملی معتبر نیست.'],
-  ])('%s با «%s» پیش از ارسال گرفته می‌شود', async (label, value, message) => {
+  ])('%s با «%s» قبل از ارسال گرفته می‌شود', async (label, value, message) => {
     const user = userEvent.setup()
     render(<PersonalInfoForm profile={profile()} onSaved={vi.fn()} />)
 
@@ -121,7 +121,7 @@ describe('فرمِ «اطلاعات شخصی»', () => {
     expect(apiMock).not.toHaveBeenCalled()
   })
 
-  it('خالی‌کردنِ فیلدِ لازم پیش از ذخیره می‌گوید داشبورد بسته می‌شود؛ انصراف چیزی نمی‌فرستد', async () => {
+  it('خالی‌کردن فیلد لازم قبل از ذخیره می‌گوید داشبورد بسته می‌شود؛ انصراف چیزی نمی‌فرستد', async () => {
     const user = userEvent.setup()
     confirm.mockResolvedValueOnce(false)
     render(<PersonalInfoForm profile={profile()} onSaved={vi.fn()} />)
@@ -158,7 +158,7 @@ describe('صفحه‌ی «اطلاعات کاربری»', () => {
   }
 
   /** سند: «فقط همین‌ها و هیچ آیتمِ دیگری» — فهرستِ صریحِ سند، نه خودِ پیکربندی */
-  it('دقیقاً سه بخش دارد: تصویر با تاریخِ عضویت، اطلاعات شخصی، ورود با ایمیل', async () => {
+  it('دقیقاً سه بخش دارد: تصویر با تاریخ عضویت، اطلاعات شخصی، ورود با ایمیل', async () => {
     renderPage()
 
     const photo = await screen.findByRole('region', { name: 'تصویر پروفایل' })
@@ -170,7 +170,7 @@ describe('صفحه‌ی «اطلاعات کاربری»', () => {
     expect(apiMock.mock.calls.map(([path]) => path)).toEqual(['/profile'])
   })
 
-  it('مدیرِ سامانه با ایمیل وارد نمی‌شود: فرمِ ایمیل نمی‌بیند (ع-۱۳)', async () => {
+  it('مدیر سامانه با ایمیل وارد نمی‌شود: فرم ایمیل نمی‌بیند (ع-۱۳)', async () => {
     renderPage({ usesPassword: true, isSuperAdmin: false })
 
     expect(await screen.findByText('تغییر رمز عبور', { selector: 'h2' })).toBeInTheDocument()

@@ -60,7 +60,7 @@ class MembershipMessagingTest extends TestCase
         $this->as($this->managerA)->patchJson("/api/v1/residents/{$this->mina->id}/toggle-messaging")->assertOk()
             ->assertJsonPath('resident.canMessage', false);
 
-        $this->assertTrue((bool) $this->mina->fresh()->can_message, 'ستونِ حساب دست نمی‌خورد.');
+        $this->assertTrue((bool) $this->mina->fresh()->can_message, 'ستون حساب دست نمی‌خورد.');
         $this->assertTrue(MessagingAccess::blocked($this->mina, $this->a->id));
         $this->assertFalse(MessagingAccess::blocked($this->mina, $this->b->id));
 
@@ -93,13 +93,13 @@ class MembershipMessagingTest extends TestCase
     {
         app(TenantContext::class)->set(null);
         $groupA = app(ConversationDirectory::class)->channel($this->a);
-        $this->as($this->managerA)->postJson("/api/v1/messenger/conversations/{$groupA->id}/messages", ['body' => 'رازِ گروهِ الف'])->assertCreated();
+        $this->as($this->managerA)->postJson("/api/v1/messenger/conversations/{$groupA->id}/messages", ['body' => 'راز گروه الف'])->assertCreated();
 
         app(MembershipLedger::class)->suspend($this->mina, $this->a->id, $this->managerA);
 
         $read = $this->as($this->mina->fresh())->getJson("/api/v1/messenger/conversations/{$groupA->id}/messages");
         $this->assertContains($read->status(), [403, 404]);
-        $this->assertStringNotContainsString('رازِ گروهِ الف', (string) json_encode($read->json(), JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('راز گروه الف', (string) json_encode($read->json(), JSON_UNESCAPED_UNICODE));
         $this->assertContains($this->as($this->mina->fresh())->postJson("/api/v1/messenger/conversations/{$groupA->id}/messages", ['body' => 'x'])->status(), [403, 404]);
 
         // در ب همچنان عضوِ فعال است و گروهِ ب را دارد
@@ -126,10 +126,10 @@ class MembershipMessagingTest extends TestCase
         $migration->up();
 
         $this->assertTrue(MessagingAccess::blocked($this->mina, $this->a->id));
-        $this->assertFalse(MessagingAccess::blocked($this->mina, $this->b->id), 'بستنِ مدیرِ الف به ب سرایت کرد.');
+        $this->assertFalse(MessagingAccess::blocked($this->mina, $this->b->id), 'بستن مدیر الف به ب سرایت کرد.');
         $this->assertTrue(MessagingAccess::blocked($other, $this->a->id));
-        $this->assertTrue(MessagingAccess::blocked($other, $this->b->id), 'بستنِ بی‌سابقه بی‌صدا باز شد.');
-        $this->assertSame(0, DB::table('users')->where('can_message', false)->count(), 'منبعِ دوم ماند.');
+        $this->assertTrue(MessagingAccess::blocked($other, $this->b->id), 'بستن بی‌سابقه بی‌صدا باز شد.');
+        $this->assertSame(0, DB::table('users')->where('can_message', false)->count(), 'منبع دوم ماند.');
 
         // و برگشت همان حساب‌ها را دوباره می‌بندد
         $migration->down();

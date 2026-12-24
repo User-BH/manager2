@@ -28,7 +28,7 @@ class FeedbackReplyNotification extends Notification
     {
         return [
             'type' => 'feedback.reply',
-            'title' => 'پاسخِ تیمِ ساکنا به بازخوردِ شما',
+            'title' => 'پاسخ تیم ساکنا به بازخورد شما',
             // متن به‌صورتِ متن ذخیره و نمایش داده می‌شود؛ هیچ‌جا HTML نیست
             'body' => $this->reply->body,
             'feedbackExcerpt' => Str::limit((string) $this->reply->feedback?->message, 120),

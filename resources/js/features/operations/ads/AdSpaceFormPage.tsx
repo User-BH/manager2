@@ -22,8 +22,8 @@ const schema = z.object({
   description: z.string().max(3000),
   monthly_rial: z
     .string()
-    .regex(/^\d*$/, 'عددِ صحیح بنویسید')
-    .refine((value) => value === '' || Number(value) >= 10_000, 'دستِ کم ۱۰٬۰۰۰ ریال'),
+    .regex(/^\d*$/, 'عدد صحیح بنویسید')
+    .refine((value) => value === '' || Number(value) >= 10_000, 'حداقل ۱۰٬۰۰۰ ریال'),
   is_active: z.boolean(),
   book: z.boolean(),
 })
@@ -143,7 +143,7 @@ function SpaceForm({ space }: { space: AdSpace | null }) {
           <CheckField label="فعال است و رزرو می‌پذیرد" {...register('is_active')} />
           {!space && (
             <CheckField
-              label="پس از ایجاد، فرم رزرو (برند، تماس، مبلغ و تاریخ) باز شود"
+              label="بعد از ایجاد، فرم رزرو (برند، تماس، مبلغ و تاریخ) باز شود"
               {...register('book')}
             />
           )}

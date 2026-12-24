@@ -136,7 +136,7 @@ class MellatGateway implements PaymentGateway
 
         // ۰ = تسویه شد · ۴۵ = از قبل تسویه شده بود (مستندِ ملت؛ روی ترمینالِ واقعی سنجیده نشده)
         if (! in_array($settle, ['0', '45'], true)) {
-            throw GatewayUnreachable::settleUnconfirmed('mellat', 'کدِ تسویه: '.($settle === '' ? 'خالی' : $settle));
+            throw GatewayUnreachable::settleUnconfirmed('mellat', 'کد تسویه: '.($settle === '' ? 'خالی' : $settle));
         }
 
         return (string) $saleReferenceId;

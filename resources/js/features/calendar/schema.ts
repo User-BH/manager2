@@ -16,12 +16,12 @@ export const reminderSchema = z
     title: z
       .string()
       .trim()
-      .min(2, 'موضوعِ یادآور را بنویسید.')
-      .max(150, 'موضوع بیش از ۱۵۰ نویسه است.'),
-    description: z.string().trim().max(1000, 'توضیحات بیش از ۱۰۰۰ نویسه است.'),
+      .min(2, 'موضوع یادآور را بنویسید.')
+      .max(150, 'موضوع بیش از ۱۵۰ کاراکتر است.'),
+    description: z.string().trim().max(1000, 'توضیحات بیش از ۱۰۰۰ کاراکتر است.'),
     lead: z.enum(['0', '1', '2', '3', '7', 'custom']),
     customLead: z.string(),
-    remindTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'ساعت را به شکلِ ۰۹:۳۰ وارد کنید.'),
+    remindTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'ساعت را به شکل ۰۹:۳۰ وارد کنید.'),
     repeat: z.enum(['once', 'every']),
     every: z.string(),
     end: z.enum(['none', 'until', 'count']),
@@ -33,7 +33,7 @@ export const reminderSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['customLead'],
-        message: 'تعدادِ روز را بین ۰ و ۳۶۵ وارد کنید.',
+        message: 'تعداد روز را بین ۰ و ۳۶۵ وارد کنید.',
       })
     }
     if (values.repeat !== 'every') return
@@ -48,14 +48,14 @@ export const reminderSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['until'],
-        message: 'تاریخِ پایانِ تکرار را انتخاب کنید.',
+        message: 'تاریخ پایان تکرار را انتخاب کنید.',
       })
     }
     if (values.end === 'count' && !number(2, 1000, '').safeParse(values.count).success) {
       ctx.addIssue({
         code: 'custom',
         path: ['count'],
-        message: 'تعدادِ دفعات را بین ۲ و ۱۰۰۰ وارد کنید.',
+        message: 'تعداد دفعات را بین ۲ و ۱۰۰۰ وارد کنید.',
       })
     }
   })

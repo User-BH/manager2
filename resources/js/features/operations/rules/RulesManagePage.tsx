@@ -115,7 +115,7 @@ export function RulesManagePage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="ایجاد آیین‌نامه و مقررات"
-        text="هر چه این‌جا می‌نویسید همان لحظه در تابلوی همه‌ی واحدها دیده می‌شود."
+        text="هر چه اینجا بنویسید، بلافاصله روی تابلوی همه‌ی واحدها نمایش داده می‌شود."
         back="/rules"
       />
       {list.isLoading && <CardListSkeleton items={3} />}
@@ -127,7 +127,7 @@ export function RulesManagePage() {
             subtitle="در تابلو به‌صورت بیلبورد نشان داده می‌شوند"
             actions={
               <ActionButton
-                label="قانون تازه"
+                label="قانون جدید"
                 icon={<Plus size={14} />}
                 onClick={() => setForm({ kind: 'rule', entry: null })}
               />
@@ -145,7 +145,7 @@ export function RulesManagePage() {
             subtitle="متن با تصویر، ویدیو و PDF"
             actions={
               <ActionButton
-                label="پست تازه"
+                label="پست جدید"
                 icon={<Plus size={14} />}
                 onClick={() => setForm({ kind: 'post', entry: null })}
               />

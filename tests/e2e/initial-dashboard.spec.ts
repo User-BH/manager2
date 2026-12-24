@@ -44,7 +44,7 @@ async function signIn(page: Page) {
           )
     return res.status
   }, PHONE)
-  expect(status, `ورودِ ${PHONE}`).toBe(200)
+  expect(status, `ورود ${PHONE}`).toBe(200)
 }
 
 async function api(page: Page, path: string) {
@@ -69,7 +69,7 @@ const NAV = [
   { label: 'پشتیبانی سامانه', path: '/tickets' },
 ]
 
-test('credential ِ ثبت‌نام‌کننده‌ی اولیه: ورودِ واقعی، حالتِ سرور، منوی واقعی و درهای بسته', async ({
+test('credential ثبت‌نام‌کننده‌ی اولیه: ورود واقعی، حالت سرور، منوی واقعی و درهای بسته', async ({
   page,
 }) => {
   await signIn(page)
@@ -110,7 +110,7 @@ test('credential ِ ثبت‌نام‌کننده‌ی اولیه: ورودِ و�
   }
 
   page.off('response', watch)
-  expect(failed, 'درخواستِ API ِ ناموفق در منوی داشبوردِ اولیه').toEqual([])
+  expect(failed, 'درخواست API ناموفق در منوی داشبورد اولیه').toEqual([])
 
   // ── راهنما و پشتیبانی و دمو صفحه‌های واقعی‌اند ──
   for (const path of ['/support', '/demo']) {
@@ -126,5 +126,5 @@ test('credential ِ ثبت‌نام‌کننده‌ی اولیه: ورودِ و�
   }
   const bills = await api(page, '/api/v1/my-bills')
   expect(bills.status).toBe(200)
-  expect(bills.json?.data, 'حسابِ اولیه قبضی دید').toEqual([])
+  expect(bills.json?.data, 'حساب اولیه قبضی دید').toEqual([])
 })

@@ -15,6 +15,6 @@ class ImportInvitationsRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['file' => 'فایلِ شماره‌ها'];
+        return ['file' => 'فایل شماره‌ها'];
     }
 }

@@ -26,7 +26,7 @@ function dialog(page: Page) {
 }
 
 test.describe('قوانین در ثبت‌نام', () => {
-  test('کلیکِ ساده هیچ ناوبری‌ای نمی‌سازد و قوانین همین‌جا باز می‌شود', async ({
+  test('کلیک ساده هیچ ناوبری‌ای نمی‌سازد و قوانین همین‌جا باز می‌شود', async ({
     page,
     context,
   }) => {
@@ -47,12 +47,12 @@ test.describe('قوانین در ثبت‌نام', () => {
     await expect(dialog(page).locator('strong').first()).toBeVisible()
     await expect(dialog(page)).not.toContainText('**')
 
-    expect(popups, 'تب یا پنجره‌ی تازه باز شد').toEqual([])
+    expect(popups, 'تب یا پنجره‌ی جدید باز شد').toEqual([])
     expect(navigated, 'صفحه عوض شد').toBe(false)
     expect(new URL(page.url()).pathname).toBe('/auth')
   })
 
-  test('فرمِ نیمه‌پر و تیکِ قوانین با باز و بسته‌کردن دست نمی‌خورند', async ({ page }) => {
+  test('فرم نیمه‌پر و تیک قوانین با باز و بسته‌کردن دست نمی‌خورند', async ({ page }) => {
     await page.goto(REGISTER)
 
     const name = page.getByLabel('نام', { exact: true }).locator('visible=true')
@@ -86,7 +86,7 @@ test.describe('قوانین در ثبت‌نام', () => {
     await expect(dialog(page)).toBeVisible()
   })
 
-  test('بستن با دکمه گامِ تاریخچه‌اش را برمی‌دارد', async ({ page }) => {
+  test('بستن با دکمه گام تاریخچه‌اش را برمی‌دارد', async ({ page }) => {
     await page.goto('/')
     await page.goto(REGISTER)
 
@@ -113,7 +113,7 @@ test.describe('قوانین در ثبت‌نام', () => {
     await expect(page).toHaveURL(/\/$/)
   })
 
-  test('آدرسِ مستقیم و بارگذاریِ دوباره پنجره را باز نشان می‌دهند', async ({ page }) => {
+  test('آدرس مستقیم و بارگذاری دوباره پنجره را باز نشان می‌دهند', async ({ page }) => {
     await page.goto('/')
     await page.goto(`${REGISTER}&terms=1`)
     await expect(dialog(page)).toBeVisible()
@@ -129,7 +129,7 @@ test.describe('قوانین در ثبت‌نام', () => {
     await expect(page).toHaveURL(/\/$/)
   })
 
-  test('صفحه‌ی عمومیِ قوانین با آدرسِ مستقیم همچنان در دسترس است', async ({ page }) => {
+  test('صفحه‌ی عمومی قوانین با آدرس مستقیم همچنان در دسترس است', async ({ page }) => {
     const response = await page.goto('/support?topic=terms')
     expect(response?.status()).toBe(200)
     await expect(page.getByText('پذیرش شرایط').first()).toBeVisible()

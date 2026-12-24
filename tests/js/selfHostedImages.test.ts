@@ -59,7 +59,7 @@ describe('تصویرهای محتوایی', () => {
     expect(sources.some((f) => f.endsWith('.md'))).toBe(true)
   })
 
-  it('هیچ تصویری از سایتِ دیگری کشیده نمی‌شود', () => {
+  it('هیچ تصویری از سایت دیگری کشیده نمی‌شود', () => {
     const found = sources.flatMap((file) =>
       offenders(readFileSync(file, 'utf8')).map((hit) => `${file}: ${hit}`),
     )

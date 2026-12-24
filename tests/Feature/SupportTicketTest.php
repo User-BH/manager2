@@ -68,7 +68,7 @@ class SupportTicketTest extends TestCase
         $this->assertNull(SupportTicket::where('user_id', $this->initial->id)->value('complex_id'));
         Notification::assertSentToTimes($this->admin, SupportTicketAdminNotification::class, 3);
         // متن در حسابرسی نیست
-        $this->assertStringNotContainsString('متنِ کاملِ درخواست', (string) json_encode(AuditLog::all()->toArray(), JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('متن کامل درخواست', (string) json_encode(AuditLog::all()->toArray(), JSON_UNESCAPED_UNICODE));
     }
 
     public function test_a_resident_with_an_incomplete_unit_can_still_ask_for_help(): void
@@ -116,11 +116,11 @@ class SupportTicketTest extends TestCase
 
         $this->assertSame($first->json('ticket.id'), $again->json('ticket.id'));
         $this->assertSame(1, SupportTicket::count());
-        $this->assertCount(1, Storage::disk(PrivateFiles::name())->allFiles(), 'فایلِ تلاشِ تکراری ماند.');
+        $this->assertCount(1, Storage::disk(PrivateFiles::name())->allFiles(), 'فایل تلاش تکراری ماند.');
 
         $id = $first->json('ticket.id');
-        $this->as($this->resident)->postJson("/api/v1/support/tickets/{$id}/messages", ['body' => 'یک پرسشِ دیگر'])->assertCreated();
-        $this->as($this->resident)->postJson("/api/v1/support/tickets/{$id}/messages", ['body' => 'یک پرسشِ دیگر'])->assertCreated();
+        $this->as($this->resident)->postJson("/api/v1/support/tickets/{$id}/messages", ['body' => 'یک پرسش دیگر'])->assertCreated();
+        $this->as($this->resident)->postJson("/api/v1/support/tickets/{$id}/messages", ['body' => 'یک پرسش دیگر'])->assertCreated();
         $this->assertSame(2, SupportTicketMessage::where('kind', 'reply')->count());
     }
 
@@ -153,16 +153,16 @@ class SupportTicketTest extends TestCase
         $id = $this->open($this->resident)->json('ticket.id');
         Notification::fake();
 
-        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/notes", ['body' => 'یادداشتِ محرمانه‌ی تیم'])->assertCreated();
+        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/notes", ['body' => 'یادداشت محرمانه‌ی تیم'])->assertCreated();
         $this->as($this->admin)->patchJson("/api/v1/system/tickets/{$id}", ['priority' => 'urgent', 'assignee_id' => $this->admin->id])->assertOk();
-        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/replies", ['body' => 'پاسخِ تیمِ پشتیبانی'])->assertCreated();
+        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/replies", ['body' => 'پاسخ تیم پشتیبانی'])->assertCreated();
 
         $ticket = SupportTicket::findOrFail($id);
         $this->assertSame('answered', $ticket->status->value);
         Notification::assertSentTo($this->resident, SupportTicketNotification::class, function (SupportTicketNotification $n) use ($id) {
             $data = $n->toArray($this->resident);
 
-            return $data['ticketId'] === $id && ! str_contains((string) json_encode($data, JSON_UNESCAPED_UNICODE), 'پاسخِ تیمِ');
+            return $data['ticketId'] === $id && ! str_contains((string) json_encode($data, JSON_UNESCAPED_UNICODE), 'پاسخ تیم');
         });
 
         $view = $this->as($this->resident)->getJson("/api/v1/support/tickets/{$id}")->assertOk();
@@ -171,12 +171,12 @@ class SupportTicketTest extends TestCase
         $this->assertStringNotContainsString('محرمانه', $content);
         $this->assertStringNotContainsString('urgent', $content);
         $this->assertStringNotContainsString($this->admin->name, $content);
-        $this->assertStringContainsString('پاسخِ تیمِ پشتیبانی', $content);
+        $this->assertStringContainsString('پاسخ تیم پشتیبانی', $content);
         $this->assertTrue($view->json('ticket.canReply'));
 
         // سوپر ادمین همه را می‌بیند، یادداشت جدا
         $staff = $this->as($this->admin)->getJson("/api/v1/system/tickets/{$id}")->assertOk();
-        $this->assertTrue(collect($staff->json('messages'))->contains(fn ($m) => $m['internal'] && $m['body'] === 'یادداشتِ محرمانه‌ی تیم'));
+        $this->assertTrue(collect($staff->json('messages'))->contains(fn ($m) => $m['internal'] && $m['body'] === 'یادداشت محرمانه‌ی تیم'));
         $this->assertSame('urgent', $staff->json('ticket.priority'));
     }
 
@@ -205,7 +205,7 @@ class SupportTicketTest extends TestCase
 
         $view = $this->as($this->resident)->getJson("/api/v1/support/tickets/{$id}")->assertOk();
         $this->assertFalse($view->json('ticket.canReply'));
-        $this->assertCount(3, $view->json('messages'), 'متنِ اولیه و دو رویدادِ وضعیت باید بمانند.');
+        $this->assertCount(3, $view->json('messages'), 'متن اولیه و دو رویداد وضعیت باید بمانند.');
 
         $this->as($this->admin)->patchJson("/api/v1/system/tickets/{$id}", ['status' => 'in_progress'])->assertOk();
         $this->as($this->resident)->postJson("/api/v1/support/tickets/{$id}/messages", ['body' => 'دوباره'])->assertCreated();
@@ -232,7 +232,7 @@ class SupportTicketTest extends TestCase
     {
         $id = $this->open($this->resident)->json('ticket.id');
         $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/replies", ['body' => 'لطفاً مرورگر را بگویید'])->assertCreated();
-        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/notes", ['body' => 'یادداشتِ محرمانه‌ی تیم'])->assertSuccessful();
+        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/notes", ['body' => 'یادداشت محرمانه‌ی تیم'])->assertSuccessful();
 
         $row = $this->as($this->resident)->getJson('/api/v1/support/tickets')->assertOk()->json('data.0');
 
@@ -243,7 +243,7 @@ class SupportTicketTest extends TestCase
     public function test_only_an_active_super_admin_can_be_the_assignee_and_the_queue_filters(): void
     {
         $id = $this->open($this->resident)->json('ticket.id');
-        $this->open($this->manager, ['title' => 'مشکلِ پرداختِ اشتراک', 'topic' => 'payment']);
+        $this->open($this->manager, ['title' => 'مشکل پرداخت اشتراک', 'topic' => 'payment']);
 
         $this->as($this->admin)->patchJson("/api/v1/system/tickets/{$id}", ['assignee_id' => $this->manager->id])->assertStatus(422);
 
@@ -260,7 +260,7 @@ class SupportTicketTest extends TestCase
         $id = $this->open($this->resident)->json('ticket.id');
         Notification::shouldReceive('send')->andThrow(new RuntimeException('notification channel down'));
 
-        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/replies", ['body' => 'پاسخ با کانالِ خراب'])->assertCreated();
+        $this->as($this->admin)->postJson("/api/v1/system/tickets/{$id}/replies", ['body' => 'پاسخ با کانال خراب'])->assertCreated();
 
         $this->assertSame(1, SupportTicketMessage::where('from_staff', true)->where('kind', 'reply')->count());
         $this->assertSame('answered', SupportTicket::findOrFail($id)->status->value);
@@ -284,7 +284,7 @@ class SupportTicketTest extends TestCase
     private function open(User $user, array $overrides = []): TestResponse
     {
         return $this->as($user)->post('/api/v1/support/tickets', [
-            'title' => 'ورود با پیامک کار نمی‌کند', 'topic' => 'account', 'body' => 'متنِ کاملِ درخواست با جزئیات کافی', ...$overrides,
+            'title' => 'ورود با پیامک کار نمی‌کند', 'topic' => 'account', 'body' => 'متن کامل درخواست با جزئیات کافی', ...$overrides,
         ], ['Accept' => 'application/json']);
     }
 

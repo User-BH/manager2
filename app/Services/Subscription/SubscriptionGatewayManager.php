@@ -43,7 +43,7 @@ class SubscriptionGatewayManager
             'zarinpal' => new ZarinpalGateway($config, 'toman'),
             // ۱۲/۲: راهِ دیگری (رسید) نیست؛ خرید و تمدید فقط آنلاین
             default => throw new RuntimeException(
-                'پرداختِ آنلاینِ اشتراک فعلاً در دسترس نیست. در صورتِ نیاز با پشتیبانی '
+                'پرداخت آنلاین اشتراک فعلاً در دسترس نیست. در صورت نیاز با پشتیبانی '
                 .config('subscription.support_phone').' تماس بگیرید.'
             ),
         };

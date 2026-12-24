@@ -99,7 +99,7 @@ export function ErrorList() {
       {!isLoading && items.length === 0 && (
         <EmptyState
           message="هیچ خطایی ثبت نشده است."
-          hint="این خبرِ خوبی است — یعنی از آخرین بررسی، کرشی رخ نداده."
+          hint="این خبر خوبی است — یعنی از آخرین بررسی، کرشی رخ نداده."
         />
       )}
 

@@ -27,7 +27,7 @@ class RecordSlowRequests
         if ($ms >= (int) config('alerts.latency.slow_ms', 2000)) {
             SlowRequests::record();
 
-            Log::warning('درخواستِ کند', [
+            Log::warning('درخواست کند', [
                 'route' => $request->route()?->getName() ?? $request->route()?->uri(),
                 'method' => $request->method(),
                 'ms' => $ms,

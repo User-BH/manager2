@@ -29,7 +29,7 @@ trait ResolvesUnit
             }
 
             return match ($own->count()) {
-                0 => ToolResult::notFound('در این مجتمع واحدِ فعلی‌ای به نامِ شما ثبت نیست.'),
+                0 => ToolResult::notFound('در این مجتمع واحد فعلی‌ای به نام شما ثبت نیست.'),
                 1 => $own->first(),
                 default => ToolResult::clarify('چند واحد دارید؛ کدام؟', $own->map(fn (Unit $u) => 'واحد '.Jalali::digits($u->unit_number))->all()),
             };
@@ -38,12 +38,12 @@ trait ResolvesUnit
         if ($context->isResident()) {
             $mine = $own->first(fn (Unit $u) => mb_strtolower((string) $u->unit_number) === mb_strtolower($question->unit));
 
-            return $mine ?? ToolResult::forbidden('در داشبوردِ واحد فقط اطلاعاتِ واحدِ خودتان را می‌بینید.');
+            return $mine ?? ToolResult::forbidden('در داشبورد واحد فقط اطلاعات واحد خودتان را می‌بینید.');
         }
 
         $unit = Unit::query()->where('complex_id', $complexId)
             ->where('unit_number', $question->unit)->first();
 
-        return $unit ?? ToolResult::notFound('واحدِ '.Jalali::digits($question->unit).' در این مجتمع ثبت نشده است.');
+        return $unit ?? ToolResult::notFound('واحد '.Jalali::digits($question->unit).' در این مجتمع ثبت نشده است.');
     }
 }

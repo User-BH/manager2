@@ -46,7 +46,7 @@ export function SecurityCard() {
   async function endOthers() {
     const confirmed = await confirmAction({
       title: 'خروج از همه‌ی دستگاه‌های دیگر؟',
-      text: 'همه‌ی نشست‌های دیگر بسته و اعتمادِ دستگاه‌های دیگر لغو می‌شود. همین دستگاه وارد می‌ماند.',
+      text: 'همه‌ی نشست‌های دیگر بسته و اعتماد دستگاه‌های دیگر لغو می‌شود. همین دستگاه وارد می‌ماند.',
       confirmLabel: 'خارج کن',
       danger: true,
     })
@@ -71,7 +71,7 @@ export function SecurityCard() {
         <ErrorState error={sessions.error} onRetry={() => void sessions.refetch()} />
       ) : sessions.data && !sessions.data.supported ? (
         <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-          مدیریتِ نشست روی این سرور فعال نیست.
+          مدیریت نشست روی این سرور فعال نیست.
         </p>
       ) : (
         <div className="flex flex-col gap-4">
@@ -143,7 +143,7 @@ export function SecurityCard() {
                       className="rounded-lg border px-2.5 py-1 disabled:opacity-50"
                       style={{ borderColor: 'var(--border-subtle)' }}
                     >
-                      لغوِ اعتماد
+                      لغو اعتماد
                     </button>
                   </li>
                 ))}
@@ -175,11 +175,11 @@ export function SecurityCard() {
 
 const EVENT_LABELS: Record<string, string> = {
   success: 'ورود',
-  trusted_device: 'ورودِ خودکار (دستگاهِ مورداعتماد)',
-  password_reset: 'ورود پس از بازیابیِ رمز',
-  failed_password: 'رمزِ نادرست',
-  failed_otp: 'کدِ نادرست',
-  failed_reauth: 'تأییدِ دوباره‌ی نادرست',
+  trusted_device: 'ورود خودکار (دستگاه مورداعتماد)',
+  password_reset: 'ورود بعد از بازیابی رمز',
+  failed_password: 'رمز نادرست',
+  failed_otp: 'کد نادرست',
+  failed_reauth: 'تأیید دوباره‌ی نادرست',
 }
 
 function LoginHistory({

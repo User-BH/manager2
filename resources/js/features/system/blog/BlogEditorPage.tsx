@@ -47,7 +47,7 @@ const EMPTY: BlogPostValues = {
 export function BlogEditorPage() {
   const { id } = useParams()
   const postId = id ? Number(id) : null
-  useDocumentTitle(postId ? 'ویرایشِ مقاله' : 'مقاله‌ی تازه')
+  useDocumentTitle(postId ? 'ویرایش مقاله' : 'مقاله‌ی جدید')
 
   const post = useQuery({
     queryKey: queryKeys.blog.post(postId ?? 0),
@@ -154,7 +154,7 @@ function BlogEditorForm({
         shouldDirty: true,
       })
     } catch (error) {
-      alertError(error, 'بارگذاریِ تصویر ممکن نشد.')
+      alertError(error, 'بارگذاری تصویر ممکن نشد.')
     } finally {
       setUploading(null)
     }
@@ -256,7 +256,7 @@ function BlogEditorForm({
           <div className="flex flex-col gap-4">
             <TextField label="عنوان" {...register('title')} error={errors.title?.message} />
             <TextAreaField
-              label="خلاصه (زیرِ عنوان در فهرست و نتیجه‌ی جست‌وجو)"
+              label="خلاصه (زیر عنوان در فهرست و نتیجه‌ی جست‌وجو)"
               rows={2}
               {...register('excerpt')}
               error={errors.excerpt?.message}
@@ -264,7 +264,7 @@ function BlogEditorForm({
 
             <div className="flex items-center justify-between gap-2">
               <span className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-                مارک‌داون: ## عنوانِ بخش، **پررنگ**، [پیوند](https://…)، جدول. HTML پذیرفته نمی‌شود.
+                مارک‌داون: ## عنوان بخش، **پررنگ**، [لینک](https://…)، جدول. HTML پذیرفته نمی‌شود.
               </span>
               <label
                 className="flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-small"
@@ -275,7 +275,7 @@ function BlogEditorForm({
                 ) : (
                   <ImagePlus size={14} />
                 )}
-                افزودنِ تصویر
+                افزودن تصویر
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -287,7 +287,7 @@ function BlogEditorForm({
             </div>
 
             <TextAreaField
-              label="متنِ مقاله"
+              label="متن مقاله"
               rows={22}
               dir="rtl"
               {...bodyField}
@@ -312,14 +312,14 @@ function BlogEditorForm({
                 {...register('status')}
               />
               <TextField
-                label="زمانِ انتشار (خالی = همین حالا)"
+                label="زمان انتشار (خالی = همین حالا)"
                 type="datetime-local"
                 {...register('publishedAt')}
                 error={errors.publishedAt?.message}
               />
               <SelectField
                 label="دسته"
-                placeholder="بدونِ دسته"
+                placeholder="بدون دسته"
                 options={categories.map((c) => ({ value: String(c.id), label: c.name }))}
                 {...register('categoryId')}
               />
@@ -331,11 +331,11 @@ function BlogEditorForm({
             </div>
           </Card>
 
-          <Card title="تصویرِ جلد">
+          <Card title="تصویر جلد">
             {cover && (
               <img
                 src={`/blog/media/${cover}`}
-                alt="جلدِ مقاله"
+                alt="جلد مقاله"
                 width={640}
                 height={360}
                 loading="lazy"
@@ -352,7 +352,7 @@ function BlogEditorForm({
                 ) : (
                   <ImagePlus size={14} />
                 )}
-                {cover ? 'تعویض' : 'انتخابِ تصویر'}
+                {cover ? 'تعویض' : 'انتخاب تصویر'}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -368,7 +368,7 @@ function BlogEditorForm({
                   className="rounded-lg border px-2.5 py-1 text-small"
                   style={{ borderColor: 'var(--border-subtle)', color: 'var(--color-danger)' }}
                 >
-                  حذفِ جلد
+                  حذف جلد
                 </button>
               )}
             </div>
@@ -382,9 +382,9 @@ function BlogEditorForm({
                 {...register('slug')}
                 error={errors.slug?.message}
               />
-              <TextField label="عنوانِ سئو (اختیاری)" {...register('metaTitle')} />
+              <TextField label="عنوان سئو (اختیاری)" {...register('metaTitle')} />
               <TextAreaField
-                label="توضیحِ سئو (اختیاری، تا ۳۰۰ نویسه)"
+                label="توضیح سئو (اختیاری، تا ۳۰۰ کاراکتر)"
                 rows={3}
                 {...register('metaDescription')}
                 error={errors.metaDescription?.message}

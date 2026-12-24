@@ -65,7 +65,7 @@ export function HeroInstallButton() {
           <Download size={18} />
         )}
         <span aria-live="polite">
-          {installed ? 'اپلیکیشن نصب شد' : waiting ? 'در انتظارِ مرورگر…' : 'نصب اپلیکیشن'}
+          {installed ? 'اپلیکیشن نصب شد' : waiting ? 'در انتظار مرورگر…' : 'نصب اپلیکیشن'}
         </span>
       </button>
 

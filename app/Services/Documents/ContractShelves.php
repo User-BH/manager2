@@ -101,7 +101,7 @@ final class ContractShelves
                 throw DomainException::invalid('پوشه بیش از این تو در تو نمی‌شود.', 'contracts.too_deep', ['name' => ['پوشه بیش از این تو در تو نمی‌شود.']]);
             }
             if ($this->folders($complex, $shelf)->count() >= self::MAX_FOLDERS) {
-                throw DomainException::conflict('تعدادِ پوشه‌های این بخش به سقف رسیده است.', 'contracts.full');
+                throw DomainException::conflict('تعداد پوشه‌های این بخش به سقف رسیده است.', 'contracts.full');
             }
             $this->assertFreeName($complex, $shelf, $name, $parent);
 
@@ -153,7 +153,7 @@ final class ContractShelves
             $this->folder($complex, $shelf, $folder);
         }
         if ($this->files($complex, $shelf)->count() >= self::MAX_FILES) {
-            throw DomainException::conflict('تعدادِ فایل‌های این بخش به سقف رسیده است.', 'contracts.full');
+            throw DomainException::conflict('تعداد فایل‌های این بخش به سقف رسیده است.', 'contracts.full');
         }
 
         return ComplexFiles::add($complex, $shelf[0], $shelf[1], $upload, $description, $by, $folder);
@@ -192,7 +192,7 @@ final class ContractShelves
     private function assertFreeName(Complex $complex, array $shelf, string $name, ?int $parent): void
     {
         if ($this->folders($complex, $shelf)->where('parent_id', $parent)->where('name', $name)->exists()) {
-            throw DomainException::invalid('پوشه‌ای با همین نام این‌جا هست.', 'contracts.duplicate_folder', ['name' => ['پوشه‌ای با همین نام این‌جا هست.']]);
+            throw DomainException::invalid('پوشه‌ای با همین نام اینجا هست.', 'contracts.duplicate_folder', ['name' => ['پوشه‌ای با همین نام اینجا هست.']]);
         }
     }
 

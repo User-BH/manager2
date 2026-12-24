@@ -67,21 +67,21 @@ class MessengerHistoryPolicyTest extends TestCase
         $neighbour = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '10']);
         $this->alice = User::factory()->create([
             'complex_id' => $this->complex->id, 'role' => UserRole::Tenant, 'is_active' => true,
-            'can_message' => true, 'name' => 'آلیسِ قبلی',
+            'can_message' => true, 'name' => 'آلیس قبلی',
         ]);
         app(TenureService::class)->open($this->unit, $this->alice, ResidentRelation::Tenant, 100, now()->subYear());
 
         $directory = app(ConversationDirectory::class);
         $this->unitThread = $directory->unitThread($this->complex, $this->unit);
         $this->aliceThread = $directory->userThread($this->complex, $this->alice);
-        $this->group = $directory->createGroup($this->complex, 'گروهِ بلوکِ الف', [$this->unit->id, $neighbour->id], true, $this->manager);
+        $this->group = $directory->createGroup($this->complex, 'گروه بلوک الف', [$this->unit->id, $neighbour->id], true, $this->manager);
         $this->channel = $directory->channel($this->complex);
 
         $this->travel(-60)->days();
-        $this->oldChannel = $this->say($this->channel, $this->manager, 'اطلاعیه‌ی قدیمیِ گروهِ عمومی');
-        $this->oldPrivate = $this->say($this->unitThread, $this->alice, 'رازِ خصوصیِ آلیس', 'messages/secret.pdf');
-        $this->oldPersonal = $this->say($this->aliceThread, $this->alice, 'رشته‌ی شخصیِ آلیس');
-        $this->oldGroup = $this->say($this->group, $this->alice, 'پیامِ قدیمیِ گروهِ بلوک');
+        $this->oldChannel = $this->say($this->channel, $this->manager, 'اطلاعیه‌ی قدیمی گروه عمومی');
+        $this->oldPrivate = $this->say($this->unitThread, $this->alice, 'راز خصوصی آلیس', 'messages/secret.pdf');
+        $this->oldPersonal = $this->say($this->aliceThread, $this->alice, 'رشته‌ی شخصی آلیس');
+        $this->oldGroup = $this->say($this->group, $this->alice, 'پیام قدیمی گروه بلوک');
         $this->travelBack();
     }
 
@@ -90,7 +90,7 @@ class MessengerHistoryPolicyTest extends TestCase
         $bob = $this->nextTenant();
 
         $ids = $this->ids($this->as($bob)->getJson("/api/v1/messenger/conversations/{$this->channel->id}/messages"));
-        $this->assertContains($this->oldChannel->id, $ids, 'تاریخچه‌ی گروهِ عمومی برای ساکنِ تازه نیست.');
+        $this->assertContains($this->oldChannel->id, $ids, 'تاریخچه‌ی گروه عمومی برای ساکن جدید نیست.');
     }
 
     public function test_nothing_private_of_the_previous_resident_reaches_the_new_one(): void
@@ -104,15 +104,15 @@ class MessengerHistoryPolicyTest extends TestCase
         // پیوست
         $this->as($bob)->getJson("/api/v1/messenger/{$this->oldPrivate->id}/attachment")->assertNotFound();
         // جست‌وجو
-        $this->as($bob)->getJson("/api/v1/messenger/conversations/{$this->unitThread->id}/search?q=".urlencode('رازِ'))
+        $this->as($bob)->getJson("/api/v1/messenger/conversations/{$this->unitThread->id}/search?q=".urlencode('راز'))
             ->assertOk()->assertJsonCount(0, 'results');
         // واکنش
         $this->as($bob)->postJson("/api/v1/messenger/conversations/{$this->unitThread->id}/messages/{$this->oldPrivate->id}/reactions", ['emoji' => '👍'])
             ->assertNotFound();
         // پیش‌نمایش و نخوانده در فهرست
         $list = $this->as($bob)->getJson('/api/v1/messenger/conversations')->assertOk();
-        $this->assertStringNotContainsString('رازِ خصوصیِ آلیس', $this->decoded($list));
-        $this->assertStringNotContainsString('رشته‌ی شخصیِ آلیس', $this->decoded($list));
+        $this->assertStringNotContainsString('راز خصوصی آلیس', $this->decoded($list));
+        $this->assertStringNotContainsString('رشته‌ی شخصی آلیس', $this->decoded($list));
         // اعلان‌های ساکنِ قبلی مالِ حسابِ خودش‌اند
         $this->assertStringNotContainsString('آلیس', $this->decoded($this->as($bob)->getJson('/api/v1/notifications')->assertOk()));
     }
@@ -121,7 +121,7 @@ class MessengerHistoryPolicyTest extends TestCase
     public function test_a_unit_group_shows_only_messages_from_the_new_residents_tenure(): void
     {
         $bob = $this->nextTenant();
-        $fresh = $this->say($this->group, $this->manager, 'پیامِ تازه‌ی گروهِ بلوک');
+        $fresh = $this->say($this->group, $this->manager, 'پیام جدید گروه بلوک');
 
         $ids = $this->ids($this->as($bob)->getJson("/api/v1/messenger/conversations/{$this->group->id}/messages"));
         $this->assertNotContains($this->oldGroup->id, $ids);
@@ -136,7 +136,7 @@ class MessengerHistoryPolicyTest extends TestCase
         $messages = collect($this->as($this->manager)->getJson("/api/v1/messenger/conversations/{$this->unitThread->id}/messages")->assertOk()->json('messages'));
         $old = $messages->firstWhere('id', $this->oldPrivate->id);
         $this->assertNotNull($old, 'مدیر سابقه را نمی‌بیند.');
-        $this->assertSame('آلیسِ قبلی', $old['authorName']);
+        $this->assertSame('آلیس قبلی', $old['authorName']);
         $this->assertSame($this->alice->id, Message::withoutGlobalScopes()->find($this->oldPrivate->id)->user_id);
     }
 
@@ -149,9 +149,9 @@ class MessengerHistoryPolicyTest extends TestCase
     public function test_the_public_group_and_a_managers_unit_group_are_different_kinds(): void
     {
         $this->assertSame([Conversation::CHANNEL, 'channel', null], [$this->channel->type, $this->channel->key, $this->channel->unit_id]);
-        $this->assertSame(0, $this->channel->units()->count(), 'گروهِ عمومی به واحدِ خاصی بسته شد.');
+        $this->assertSame(0, $this->channel->units()->count(), 'گروه عمومی به واحد خاصی بسته شد.');
         $this->assertSame(Conversation::GROUP, $this->group->type);
-        $this->assertSame(2, $this->group->units()->count(), 'گروهِ مدیر فهرستِ صریحِ واحد ندارد.');
+        $this->assertSame(2, $this->group->units()->count(), 'گروه مدیر فهرست صریح واحد ندارد.');
         $this->assertSame(1, Conversation::withoutGlobalScopes()->where('complex_id', $this->complex->id)->where('type', Conversation::CHANNEL)->count());
     }
 
@@ -161,10 +161,10 @@ class MessengerHistoryPolicyTest extends TestCase
         $bob = $this->nextTenant();
 
         $list = collect($this->as($bob)->getJson('/api/v1/messenger/conversations')->assertOk()->json('data'))->keyBy('id');
-        $this->assertSame(0, $list[$this->unitThread->id]['unreadCount'] ?? 0, 'نخوانده‌ی رشته‌ی واحد پیامِ ساکنِ قبلی را شمرد.');
-        $this->assertSame(0, $list[$this->group->id]['unreadCount'] ?? 0, 'نخوانده‌ی گروهِ واحدها پیامِ پیش از دوره را شمرد.');
-        $this->assertSame(1, $list[$this->channel->id]['unreadCount'] ?? 0, 'گروهِ عمومی تاریخچه‌اش را برای ساکنِ تازه نشمرد.');
-        $this->assertFalse($list->has($this->aliceThread->id), 'رشته‌ی شخصیِ ساکنِ قبلی در فهرستِ ساکنِ تازه آمد.');
+        $this->assertSame(0, $list[$this->unitThread->id]['unreadCount'] ?? 0, 'نخوانده‌ی رشته‌ی واحد پیام ساکن قبلی را شمرد.');
+        $this->assertSame(0, $list[$this->group->id]['unreadCount'] ?? 0, 'نخوانده‌ی گروه واحدها پیام قبل از دوره را شمرد.');
+        $this->assertSame(1, $list[$this->channel->id]['unreadCount'] ?? 0, 'گروه عمومی تاریخچه‌اش را برای ساکن جدید نشمرد.');
+        $this->assertFalse($list->has($this->aliceThread->id), 'رشته‌ی شخصی ساکن قبلی در فهرست ساکن جدید آمد.');
     }
 
     /** دسترسی به گروهِ عمومی با عضویتِ **فعلی** است: ساکنِ رفته دیگر آن را نمی‌خواند. */
@@ -175,7 +175,7 @@ class MessengerHistoryPolicyTest extends TestCase
         $this->assertNull($alice->complex_id);
 
         $status = $this->as($alice)->getJson("/api/v1/messenger/conversations/{$this->channel->id}/messages")->status();
-        $this->assertContains($status, [403, 404], 'ساکنِ رفته هنوز گروهِ عمومیِ مجتمع را می‌خواند.');
+        $this->assertContains($status, [403, 404], 'ساکن رفته هنوز گروه عمومی مجتمع را می‌خواند.');
     }
 
     /* ── کمکی ──────────────────────────────────────────────────────────── */

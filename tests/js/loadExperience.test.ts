@@ -20,7 +20,7 @@ function filesUnder(dir: string, ext: RegExp): string[] {
   })
 }
 
-describe('جابه‌جاییِ صفحه (CLS)', () => {
+describe('جابه‌جایی صفحه (CLS)', () => {
   /*
    * 🔴 بی‌`initial={false}`، framer-motion عرضِ سایدبار را در اولین رندر از
    * اندازه‌ی طبیعیِ محتوا تا ۲۷۲ انیمیت می‌کرد: CLSِ ‎۰٫۰۱۴ در **همه‌ی**
@@ -32,7 +32,7 @@ describe('جابه‌جاییِ صفحه (CLS)', () => {
     expect(sidebar).toMatch(/initial=\{false\}\s*animate=\{\{ width:/)
   })
 
-  it('جای نوارِ اسکرول از اول رزرو است', () => {
+  it('جای نوار اسکرول از اول رزرو است', () => {
     const css = codeOf('resources/css/app.css')
 
     expect(css).toMatch(/html \{[^}]*scrollbar-gutter: stable;[^}]*\}/)
@@ -42,7 +42,7 @@ describe('جابه‌جاییِ صفحه (CLS)', () => {
    * 🔴 انتخابگرِ دوره فقط پس از رسیدنِ داده رندر می‌شد؛ در موبایل ردیفِ
    * سرصفحه دوخطی می‌شد و کلِ صفحه ‎۵۷px پایین می‌پرید.
    */
-  it('هیچ کنترلی فقط پس از رسیدنِ داده در سرصفحه ظاهر نمی‌شود', () => {
+  it('هیچ کنترلی فقط بعد از رسیدن داده در سرصفحه ظاهر نمی‌شود', () => {
     const offenders = filesUnder('resources/js/features', /\.tsx$/).filter((path) =>
       /\{data && \(\s*<select/.test(codeOf(path)),
     )
@@ -55,7 +55,7 @@ describe('جابه‌جاییِ صفحه (CLS)', () => {
    * سطرِ دوم می‌برد، نامِ کوتاه‌ترِ دوره بالا می‌آوردشان و دکمه‌ی PDF دوباره
    * پایین — صفحه دو بار پرید. پس از اصلاح ‎۰٫۰۰۲۷.
    */
-  it('سرصفحه‌ی قبض‌ها به پهنای متن و رسیدنِ داده بسته نیست', () => {
+  it('سرصفحه‌ی قبض‌ها به پهنای متن و رسیدن داده بسته نیست', () => {
     const bills = codeOf('resources/js/features/billing/manage/IssuedBillsPage.tsx')
     const header = bills.slice(bills.indexOf('<PageHeader'), bills.indexOf('</PageHeader>'))
 
@@ -64,10 +64,10 @@ describe('جابه‌جاییِ صفحه (CLS)', () => {
   })
 })
 
-describe('تصویرِ بالای صفحه‌ی ورود', () => {
+describe('تصویر بالای صفحه‌ی ورود', () => {
   const auth = codeOf('resources/js/features/auth/AuthPage.tsx')
 
-  it('تنبل نیست و اولویتِ بالا دارد', () => {
+  it('تنبل نیست و اولویت بالا دارد', () => {
     const panel = auth.slice(auth.indexOf('const brandPanel'))
     const image = panel.slice(panel.indexOf('<img'), panel.indexOf('/>', panel.indexOf('<img')))
 

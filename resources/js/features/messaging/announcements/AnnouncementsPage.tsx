@@ -179,7 +179,7 @@ function Announcements({ manage }: { manage: boolean }) {
   async function handleDelete(announcement: Announcement) {
     const ok = await confirmAction({
       title: `اطلاعیه «${announcement.title}» حذف شود؟`,
-      text: 'این اطلاعیه از فهرست همه‌ی ساکنین برداشته می‌شود.',
+      text: 'این اطلاعیه برای همه‌ی ساکنین حذف می‌شود.',
       confirmLabel: 'حذف کن',
       danger: true,
     })
@@ -620,7 +620,7 @@ function AnnouncementForm({
       />
 
       <JalaliDatePicker
-        label="تاریخِ انقضا (اختیاری)"
+        label="تاریخ انقضا (اختیاری)"
         value={expiresOn ?? ''}
         onChange={(iso) => setValue('expires_on', iso)}
         error={errors.expires_on?.message}
@@ -628,7 +628,7 @@ function AnnouncementForm({
       <FilePicker
         file={file}
         onChange={setFile}
-        label={announcement?.attachmentName ? 'جایگزینیِ پیوست' : 'افزودنِ پیوست (اختیاری)'}
+        label={announcement?.attachmentName ? 'جایگزینی پیوست' : 'افزودن پیوست (اختیاری)'}
       />
 
       <CheckField label="سنجاق شود (بالای فهرست بماند)" {...register('is_pinned')} />

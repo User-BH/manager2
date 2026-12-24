@@ -81,12 +81,12 @@ export function JoinByManagerPhone() {
       void client.invalidateQueries({ queryKey: queryKeys.joinRequests.all() })
       void alertSuccess(
         'درخواست ارسال شد',
-        'درخواست شما با موفقیت ارسال شد. پس از بررسی و تأیید مدیر مجتمع، عضویت شما فعال خواهد شد.',
+        'درخواست شما با موفقیت ارسال شد. وقتی مدیر مجتمع آن را تأیید کند، عضویتتان فعال می‌شود.',
       )
     } catch (error) {
       if (error instanceof ApiError && error.code === 'join_request.cooldown')
         toastError(error.message)
-      else alertError(error, 'ارسالِ درخواست ممکن نشد.')
+      else alertError(error, 'ارسال درخواست ممکن نشد.')
     } finally {
       setSending(false)
     }
@@ -194,7 +194,7 @@ export function JoinByManagerPhone() {
               style={{ color: 'var(--color-danger)' }}
             >
               <X size={12} />
-              این شماره متعلق به هیچ مدیر مجتمعی نیست.
+              مدیر مجتمعی با این شماره پیدا نشد.
             </span>
           ) : null}
         </p>

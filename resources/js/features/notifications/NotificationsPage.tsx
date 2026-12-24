@@ -70,8 +70,8 @@ export function NotificationsPage() {
 
   async function clearAll() {
     const ok = await confirmAction({
-      title: 'پاک‌کردنِ تاریخچه',
-      text: 'فقط فهرستِ اعلان‌های شما خالی می‌شود؛ قبض، دعوت، پیام و اطلاعیه‌ی اصلی سرِ جایشان می‌مانند.',
+      title: 'پاک‌کردن تاریخچه',
+      text: 'فقط فهرست اعلان‌های شما پاک می‌شود؛ قبض‌ها، دعوت‌ها، پیام‌ها و اطلاعیه‌ها سر جایشان هستند.',
       confirmLabel: 'پاک کن',
     })
     if (!ok) return
@@ -146,7 +146,7 @@ export function NotificationsPage() {
             style={{ color: 'var(--text-secondary)' }}
           >
             <Trash2 size={13} />
-            پاک‌کردنِ تاریخچه
+            پاک‌کردن تاریخچه
           </button>
           <ul className="flex flex-col gap-2">
             {data.items.map((item) => {
@@ -219,7 +219,7 @@ export function NotificationsPage() {
                   <button
                     type="button"
                     aria-label={`حذف اعلان ${item.title}`}
-                    onClick={() => void dismiss(hidePath(item), 'حذفِ اعلان ممکن نشد.')}
+                    onClick={() => void dismiss(hidePath(item), 'حذف اعلان ممکن نشد.')}
                     className="mt-2 flex items-center gap-1 text-tiny"
                     style={{ color: 'var(--text-tertiary)' }}
                   >
@@ -240,7 +240,7 @@ export function NotificationsPage() {
                 className="rounded-lg border px-3 py-1.5 disabled:opacity-40"
                 style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
               >
-                تازه‌تر
+                جدیدتر
               </button>
               <span style={{ color: 'var(--text-tertiary)' }}>
                 صفحه‌ی {formatNumber(data.currentPage)} از {formatNumber(data.lastPage)}

@@ -25,7 +25,7 @@ export function RegistrantInvitationsPage() {
           دعوت‌ها
         </h1>
         <p className="mt-1 text-body leading-6" style={{ color: 'var(--text-secondary)' }}>
-          دعوت‌هایی که مدیرانِ مجتمع‌ها برای شما فرستاده‌اند. پیوستن با کدِ تأییدی است که به شماره‌ی
+          دعوت‌هایی که مدیران مجتمع‌ها برای شما فرستاده‌اند. پیوستن با کد تأییدی است که به شماره‌ی
           خودتان می‌رسد؛ تا آن نزنید، عضو نمی‌شوید.
         </p>
       </header>
@@ -39,10 +39,10 @@ export function RegistrantInvitationsPage() {
           >
             <MailOpen size={26} aria-hidden="true" style={{ color: 'var(--text-tertiary)' }} />
             <p className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>
-              دعوتِ در انتظاری ندارید.
+              دعوت در انتظاری ندارید.
             </p>
             <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-              دعوتی که پذیرفته، رد، باطل یا منقضی شده باشد این‌جا نمی‌ماند.
+              دعوت‌هایی که پذیرفته، رد، باطل یا منقضی شده‌اند اینجا نمایش داده نمی‌شوند.
             </p>
           </div>
         }
@@ -66,7 +66,7 @@ export function RegistrantMembershipPage() {
         درخواست عضویت
       </h1>
       <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-        ارسالِ درخواست
+        ارسال درخواست
       </h2>
       <JoinByManagerPhone />
       <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>

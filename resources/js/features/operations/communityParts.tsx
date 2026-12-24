@@ -104,9 +104,9 @@ export function RatingRow({
 }) {
   async function rate(score: number) {
     const comment = await promptText({
-      title: `امتیازِ ${formatNumber(score)} به «${name}»`,
+      title: `امتیاز ${formatNumber(score)} به «${name}»`,
       text: 'توضیح اختیاری است و فقط مدیر می‌بیند.',
-      confirmLabel: 'ثبتِ امتیاز',
+      confirmLabel: 'ثبت امتیاز',
     })
     if (comment !== null) onRate(score, comment || null)
   }
@@ -146,7 +146,7 @@ export function RatingRow({
           className="flex flex-wrap items-center gap-1.5 text-small"
           style={{ color: 'var(--text-secondary)' }}
         >
-          امتیازِ شما:
+          امتیاز شما:
           {[1, 2, 3, 4, 5].map((score) => {
             const mine = value.myScore === score
             return (
@@ -294,7 +294,7 @@ export function megabytes(size: number): string {
 export function StagedFiles({
   files,
   onChange,
-  label = 'افزودنِ تصویر، ویدیو یا PDF',
+  label = 'افزودن تصویر، ویدیو یا PDF',
 }: {
   files: File[]
   onChange: (next: File[]) => void
@@ -498,7 +498,7 @@ export function useFileRemoval(invalidate: readonly (readonly unknown[])[]) {
     void run(remove, {
       confirm: { title: `«${file.name}» حذف شود؟`, confirmLabel: 'حذف کن', danger: true },
       success: 'فایل حذف شد.',
-      errorFallback: 'حذفِ فایل ممکن نشد.',
+      errorFallback: 'حذف فایل ممکن نشد.',
       invalidate: [...invalidate],
     })
 }

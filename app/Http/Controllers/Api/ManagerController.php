@@ -81,7 +81,7 @@ class ManagerController extends Controller
         $this->authorize('appointManager', $manager);
         $this->authority->promote($request->user(), $manager, $this->requireComplex());
 
-        return response()->json(['message' => "{$manager->name} مدیرِ اصلیِ مجتمع شد."]);
+        return response()->json(['message' => "{$manager->name} مدیر اصلی مجتمع شد."]);
     }
 
     public function demote(Request $request, User $manager): JsonResponse
@@ -89,7 +89,7 @@ class ManagerController extends Controller
         $this->authorize('appointManager', $manager);
         $this->authority->demote($request->user(), $manager, $this->requireComplex());
 
-        return response()->json(['message' => "{$manager->name} دیگر مدیرِ اصلی نیست و داشبوردِ واحد دارد."]);
+        return response()->json(['message' => "{$manager->name} دیگر مدیر اصلی نیست و داشبورد واحد دارد."]);
     }
 
     /** مجوزهای مدیرِ فرعی — اثرِ فوری در درخواستِ بعدیِ او؛ فهرستِ خالی یعنی خارج از مدیریت */
@@ -101,7 +101,7 @@ class ManagerController extends Controller
         $permissions = $this->authority->permissionsOf($manager, $complex->id);
 
         return response()->json([
-            'message' => $permissions === [] ? "{$manager->name} دیگر مدیرِ فرعی نیست." : "دسترسی‌های {$manager->name} ثبت شد.",
+            'message' => $permissions === [] ? "{$manager->name} دیگر مدیر فرعی نیست." : "دسترسی‌های {$manager->name} ثبت شد.",
             'permissions' => $permissions,
         ]);
     }
@@ -111,7 +111,7 @@ class ManagerController extends Controller
         $this->authorize('appointManager', $manager);
         $this->authority->setDuties($request->user(), $manager, $this->requireComplex(), $request->validated('duties'));
 
-        return response()->json(['message' => 'شرحِ وظایف ثبت شد.']);
+        return response()->json(['message' => 'شرح وظایف ثبت شد.']);
     }
 
     /** @param  list<UserRole>  $roles */

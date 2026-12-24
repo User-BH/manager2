@@ -54,7 +54,7 @@ trait Immutable
     {
         static::updating(function (Model $model): void {
             throw DomainException::invalid(
-                'رکوردِ دفترِ مالی قابلِ ویرایش نیست. برای اصلاح، ردیفِ معکوس ثبت کنید.',
+                'رکورد دفتر مالی قابل ویرایش نیست. برای اصلاح، ردیف معکوس ثبت کنید.',
                 'ledger.immutable',
             );
         });
@@ -65,7 +65,7 @@ trait Immutable
             }
 
             throw DomainException::invalid(
-                'رکوردِ دفترِ مالی قابلِ حذف نیست. برای اصلاح، ردیفِ معکوس ثبت کنید.',
+                'رکورد دفتر مالی قابل حذف نیست. برای اصلاح، ردیف معکوس ثبت کنید.',
                 'ledger.immutable',
             );
         });

@@ -59,7 +59,7 @@ export function CaseThread({ box, data }: { box: CaseBox; data: CaseDetail }) {
         setError('body', { message: Object.values(error.errors)[0][0] })
         return
       }
-      alertError(error, 'فرستادنِ پیام ممکن نشد.')
+      alertError(error, 'فرستادن پیام ممکن نشد.')
     }
   }
 

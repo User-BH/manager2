@@ -76,15 +76,15 @@ class LedgerMutationVectorsTest extends TestCase
     public static function blockedVectors(): array
     {
         return [
-            'ویرایشِ نمونه' => [fn (WalletTransaction $r) => $r->update(['amount' => 9999])],
-            'حذفِ نمونه' => [fn (WalletTransaction $r) => $r->delete()],
-            'حذفِ قطعی' => [fn (WalletTransaction $r) => $r->forceDelete()],
+            'ویرایش نمونه' => [fn (WalletTransaction $r) => $r->update(['amount' => 9999])],
+            'حذف نمونه' => [fn (WalletTransaction $r) => $r->delete()],
+            'حذف قطعی' => [fn (WalletTransaction $r) => $r->forceDelete()],
             'پرکردن و ذخیره' => [fn (WalletTransaction $r) => $r->fill(['amount' => 9999])->save()],
-            'به‌روزرسانیِ انبوه' => [fn (WalletTransaction $r) => WalletTransaction::withoutGlobalScopes()
+            'به‌روزرسانی انبوه' => [fn (WalletTransaction $r) => WalletTransaction::withoutGlobalScopes()
                 ->where('id', $r->id)->update(['amount' => 9999])],
-            'حذفِ انبوه' => [fn (WalletTransaction $r) => WalletTransaction::withoutGlobalScopes()
+            'حذف انبوه' => [fn (WalletTransaction $r) => WalletTransaction::withoutGlobalScopes()
                 ->where('id', $r->id)->delete()],
-            'افزایشِ ستون' => [fn (WalletTransaction $r) => WalletTransaction::withoutGlobalScopes()
+            'افزایش ستون' => [fn (WalletTransaction $r) => WalletTransaction::withoutGlobalScopes()
                 ->where('id', $r->id)->increment('amount', 5000)],
         ];
     }
@@ -113,7 +113,7 @@ class LedgerMutationVectorsTest extends TestCase
          */
         $fresh = DB::table('wallet_transactions')->where('id', $row->id)->first();
 
-        $this->assertNotNull($fresh, 'ردیفِ دفتر حذف شد.');
+        $this->assertNotNull($fresh, 'ردیف دفتر حذف شد.');
 
         /*
          * ⚠️ مقایسه **عددی** است نه رشته‌ای، و این عمدی است: `DB::table`
@@ -121,7 +121,7 @@ class LedgerMutationVectorsTest extends TestCase
          * «1000.00» — تستی که رشته بسنجد روی یکی از دو موتور می‌شکند
          * بی‌آنکه چیزی خراب شده باشد.
          */
-        $this->assertSame(1000.0, (float) $fresh->amount, 'مبلغِ ردیفِ دفتر عوض شد.');
+        $this->assertSame(1000.0, (float) $fresh->amount, 'مبلغ ردیف دفتر عوض شد.');
     }
 
     /**
@@ -145,7 +145,7 @@ class LedgerMutationVectorsTest extends TestCase
         $this->assertSame(
             9999.0,
             (float) DB::table('wallet_transactions')->where('id', $row->id)->value('amount'),
-            '⚠️ مفرِ `DB::table` بسته شده؛ بازیابیِ بکاپ و هرس دیگر کار نمی‌کنند.',
+            '⚠️ مفر `DB::table` بسته شده؛ بازیابی بکاپ و هرس دیگر کار نمی‌کنند.',
         );
     }
 

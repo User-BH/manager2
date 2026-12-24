@@ -22,7 +22,7 @@ class CheckHealth extends Command
 {
     protected $signature = 'health:check {--quiet-when-ok : اگر همه‌چیز سالم بود چیزی چاپ نکن}';
 
-    protected $description = 'سنجشِ سلامتِ سامانه و اعلامِ مشکل‌ها';
+    protected $description = 'سنجش سلامت سامانه و اعلام مشکل‌ها';
 
     public function handle(HealthReport $health, HealthAlerter $alerter): int
     {

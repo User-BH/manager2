@@ -35,7 +35,7 @@ class SaveBlogPostRequest extends FormRequest
                  */
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if (is_string($value) && preg_match('/!\[\s*\]\(/u', $value)) {
-                        $fail('هر تصویرِ متن باید توضیح داشته باشد: ![توضیحِ تصویر](نشانی)');
+                        $fail('هر تصویر متن باید توضیح داشته باشد: ![توضیح تصویر](آدرس)');
                     }
                 },
             ],
@@ -57,8 +57,8 @@ class SaveBlogPostRequest extends FormRequest
         return [
             'title' => 'عنوان', 'slug' => 'نامک', 'excerpt' => 'خلاصه', 'body' => 'متن',
             'category_id' => 'دسته', 'tags' => 'برچسب‌ها', 'status' => 'وضعیت',
-            'published_at' => 'زمانِ انتشار', 'cover' => 'تصویرِ جلد',
-            'meta_title' => 'عنوانِ سئو', 'meta_description' => 'توضیحِ سئو',
+            'published_at' => 'زمان انتشار', 'cover' => 'تصویر جلد',
+            'meta_title' => 'عنوان سئو', 'meta_description' => 'توضیح سئو',
         ];
     }
 

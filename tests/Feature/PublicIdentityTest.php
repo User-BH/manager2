@@ -22,18 +22,18 @@ class PublicIdentityTest extends TestCase
     public function test_a_super_admin_is_shown_as_the_sakena_team_and_everyone_else_by_name(): void
     {
         $admin = User::factory()->create(['name' => 'وحید مرادی', 'role' => UserRole::SuperAdmin]);
-        $manager = User::factory()->create(['name' => 'مدیرِ آفتاب', 'role' => UserRole::ComplexAdmin]);
+        $manager = User::factory()->create(['name' => 'مدیر آفتاب', 'role' => UserRole::ComplexAdmin]);
 
         $this->assertSame('تیم ساکنا', PublicIdentity::nameOf($admin));
-        $this->assertSame('مدیرِ آفتاب', PublicIdentity::nameOf($manager));
+        $this->assertSame('مدیر آفتاب', PublicIdentity::nameOf($manager));
         $this->assertSame('کاربر حذف‌شده', PublicIdentity::nameOf(null));
     }
 
     public function test_an_invitation_sent_by_a_super_admin_names_the_team_not_the_person(): void
     {
-        $complex = Complex::factory()->create(['name' => 'مجتمعِ تازه']);
+        $complex = Complex::factory()->create(['name' => 'مجتمع جدید']);
         $admin = User::factory()->create(['name' => 'علی بافنده', 'role' => UserRole::SuperAdmin]);
-        $manager = User::factory()->create(['name' => 'مدیرِ قبلی', 'role' => UserRole::ComplexAdmin, 'complex_id' => $complex->id]);
+        $manager = User::factory()->create(['name' => 'مدیر قبلی', 'role' => UserRole::ComplexAdmin, 'complex_id' => $complex->id]);
         $invitee = User::factory()->create(['phone' => '09351234567']);
 
         $byAdmin = ComplexInvitation::create(['complex_id' => $complex->id, 'phone' => '09351234567', 'role' => UserRole::ComplexAdmin,
@@ -45,6 +45,6 @@ class PublicIdentityTest extends TestCase
         $this->assertStringStartsWith('تیم ساکنا شما را', $fromAdmin);
         $this->assertStringNotContainsString('علی بافنده', $fromAdmin);
 
-        $this->assertStringStartsWith('مدیرِ قبلی، مدیرِ «مجتمعِ تازه»،', (new InvitationReceivedNotification($byManager))->toArray($invitee)['body']);
+        $this->assertStringStartsWith('مدیر قبلی، مدیر «مجتمع جدید»،', (new InvitationReceivedNotification($byManager))->toArray($invitee)['body']);
     }
 }

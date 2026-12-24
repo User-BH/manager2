@@ -21,7 +21,7 @@ class EmailLoginChangedNotification extends Notification
         return [
             'type' => 'account.email_login_changed',
             'title' => 'ورود با ایمیل ثبت شد',
-            'body' => 'از این پس با ایمیلِ '.$this->maskedEmail.' و رمزی که گذاشتید هم وارد می‌شوید؛ دستگاه‌های دیگر خارج شدند. اگر این کار را نکرده‌اید، با پشتیبانی تماس بگیرید.',
+            'body' => 'از این پس با ایمیل '.$this->maskedEmail.' و رمزی که گذاشتید هم وارد می‌شوید؛ دستگاه‌های دیگر خارج شدند. اگر این کار را نکرده‌اید، با پشتیبانی تماس بگیرید.',
         ];
     }
 }

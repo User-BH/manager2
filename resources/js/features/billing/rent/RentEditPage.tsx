@@ -35,7 +35,7 @@ interface RentBatch extends RentOptions {
 const editSchema = z.object({
   ...termsShape,
   due_date: z.string().min(1, 'مهلت پرداخت را انتخاب کنید'),
-  description: z.string().max(2000, 'حداکثر ۲۰۰۰ نویسه'),
+  description: z.string().max(2000, 'حداکثر ۲۰۰۰ کاراکتر'),
   amounts: z.record(z.string(), z.string().regex(/^\d+$/, 'مبلغ را وارد کنید').or(z.literal(''))),
 })
 
@@ -54,7 +54,7 @@ export function RentEditPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title={`ویرایش اجاره‌ی ${data?.batch.periodLabel ?? ''}`}
-        text="تغییرها همان لحظه در صورت‌حساب واحدها دیده می‌شود."
+        text="تغییرات بلافاصله در صورت‌حساب واحدها نمایش داده می‌شود."
         back="/rent/issue"
       />
       {error ? (
@@ -225,7 +225,7 @@ const scheduleSchema = z.object({
   day: z.coerce.number().int().min(1).max(31),
   due_days: z.coerce
     .number({ message: 'تعداد روز را بنویسید' })
-    .int('عددِ صحیح بنویسید')
+    .int('عدد صحیح بنویسید')
     .min(0, 'منفی نمی‌شود')
     .max(90, 'حداکثر ۹۰ روز'),
   all_units: z.boolean(),
@@ -251,7 +251,7 @@ export function RentSchedulePage() {
         text={
           data?.schedule?.nextLabel
             ? `صدور بعدی: ${data.schedule.nextLabel}`
-            : 'هر ماه در روزی که می‌گویید، اجاره‌ی همان ماه صادر می‌شود.'
+            : 'اجاره‌ی هر ماه، خودکار در روزی که انتخاب می‌کنید صادر می‌شود.'
         }
         back="/rent/issue"
       />
@@ -347,7 +347,7 @@ function ScheduleForm({ data }: { data: ScheduleData }) {
                 {...register('day')}
               />
               <TextField
-                label="مهلت پرداخت (روز پس از صدور)"
+                label="مهلت پرداخت (روز بعد از صدور)"
                 type="number"
                 min={0}
                 max={90}

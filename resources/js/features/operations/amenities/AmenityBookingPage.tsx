@@ -122,7 +122,7 @@ function BookingBoard() {
       {amenity.externalUrl ? (
         <Card title="رزرو در سایت مشاع">
           <p className="mb-3 text-small leading-7" style={{ color: 'var(--text-secondary)' }}>
-            رزرو این مشاع از سایت خودش انجام می‌شود و در ساکنا ثبت نمی‌ماند.
+            رزرو این مشاع از سایت خودش انجام می‌شود و سابقه‌اش در ساکنا ذخیره نمی‌شود.
           </p>
           <a
             href={amenity.externalUrl}
@@ -221,7 +221,7 @@ function termsOf(amenity: Amenity): string {
     amenity.limitDays &&
       amenity.limitPeriod &&
       `در هر ${formatNumber(amenity.limitPeriod)} روز حداکثر ${formatNumber(amenity.limitDays)} روز`,
-    amenity.cancelHours > 0 && `لغو تا ${formatNumber(amenity.cancelHours)} ساعت پیش از نوبت`,
+    amenity.cancelHours > 0 && `لغو تا ${formatNumber(amenity.cancelHours)} ساعت قبل از نوبت`,
   ]
     .filter(Boolean)
     .join(' · ')

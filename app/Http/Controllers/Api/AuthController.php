@@ -73,7 +73,7 @@ class AuthController extends Controller
     public const WRONG_USERNAME = 'نام کاربری یا رمز عبور نادرست است.';
 
     /** Preview فقط حساب‌های نمونه را دارد و آن‌ها شماره ندارند (۲۰۲۶-۱۰-۲۹، بندِ ۴) */
-    public const PREVIEW_USERNAME_ONLY = 'در محیطِ آزمایشی ورود فقط با نام کاربریِ حساب‌های نمونه است.';
+    public const PREVIEW_USERNAME_ONLY = 'در محیط آزمایشی ورود فقط با نام کاربری حساب‌های نمونه است.';
 
     /** مرحله‌ی دومِ ورودِ در انتظار: کدِ پیامکی یا کدِ برنامه‌ی Authenticator ِ سوپر ادمین */
     private const FACTOR_SMS = 'sms';
@@ -254,7 +254,7 @@ class AuthController extends Controller
         return response()->json([
             'otpRequired' => true,
             'email' => $user->email,
-            'message' => 'کد ورود به ایمیلِ شما فرستاده شد.',
+            'message' => 'کد ورود به ایمیل شما فرستاده شد.',
             'expiresInSeconds' => EmailCodes::TTL_SECONDS,
             'resendInSeconds' => EmailCodes::RESEND_COOLDOWN,
             'dev_code' => $result['dev_code'],
@@ -343,7 +343,7 @@ class AuthController extends Controller
 
         if ($this->twoFactor->setupRequired($user)) {
             throw ValidationException::withMessages([
-                'username' => 'ورودِ دومرحله‌ایِ (Authenticator) این حساب هنوز راه‌اندازی نشده. روی سرور اجرا کنید: php artisan admin:two-factor <شماره موبایل>',
+                'username' => 'ورود دومرحله‌ای (Authenticator) این حساب هنوز راه‌اندازی نشده. روی سرور اجرا کنید: php artisan admin:two-factor <شماره موبایل>',
             ]);
         }
 
@@ -424,7 +424,7 @@ class AuthController extends Controller
         $lock = 'two-factor:'.$user->id;
         if (RateLimiter::tooManyAttempts($lock, self::TOTP_LOCK_ATTEMPTS)) {
             return response()->json([
-                'message' => 'تلاش‌های نادرستِ زیادی شد. '.Jalali::digits((string) ceil(RateLimiter::availableIn($lock) / 60)).' دقیقه‌ی دیگر دوباره بکوشید.',
+                'message' => 'تلاش‌های نادرست زیادی شد. '.Jalali::digits((string) ceil(RateLimiter::availableIn($lock) / 60)).' دقیقه‌ی دیگر دوباره بکوشید.',
             ], 429);
         }
 
@@ -440,13 +440,13 @@ class AuthController extends Controller
             $attempts = (int) ($pending['attempts'] ?? 0) + 1;
             if ($attempts >= self::TOTP_ATTEMPTS) {
                 $request->session()->forget('login.pending');
-                throw ValidationException::withMessages([$field => 'کدِ نادرستِ پیاپی. دوباره با رمز عبور وارد شوید.']);
+                throw ValidationException::withMessages([$field => 'کد نادرست پیاپی. دوباره با رمز عبور وارد شوید.']);
             }
             $request->session()->put('login.pending', [...$pending, 'attempts' => $attempts]);
 
             throw ValidationException::withMessages([$field => $field === 'recovery_code'
-                ? 'کدِ بازیابی نادرست است یا پیش‌تر به کار رفته.'
-                : 'کدِ برنامه نادرست یا منقضی است.']);
+                ? 'کد بازیابی نادرست است یا پیش‌تر به کار رفته.'
+                : 'کد برنامه نادرست یا منقضی است.']);
         }
 
         RateLimiter::clear($lock);
@@ -482,7 +482,7 @@ class AuthController extends Controller
 
         return response()->json([
             'twoFactorRequired' => true,
-            'message' => 'کدِ شش‌رقمیِ برنامه‌ی Authenticator را وارد کنید.',
+            'message' => 'کد شش‌رقمی برنامه‌ی Authenticator را وارد کنید.',
         ]);
     }
 
@@ -649,7 +649,7 @@ class AuthController extends Controller
         $response = $this->completeLogin($request, $user, remember: false, otp: $otp);
 
         return $response->setStatusCode(201)->setData([...$response->getData(true),
-            'message' => $joined === null ? 'ثبت‌نام کامل شد.' : 'ثبت‌نام کامل شد و عضوِ «'.$joined->name.'» شدید.',
+            'message' => $joined === null ? 'ثبت‌نام کامل شد.' : 'ثبت‌نام کامل شد و عضو «'.$joined->name.'» شدید.',
             'joined' => $joined?->name,
         ]);
     }
@@ -682,7 +682,7 @@ class AuthController extends Controller
             return null;
         }
 
-        Audit::log('invitation.accepted', 'پذیرش دعوت به مجتمع هنگامِ ثبت‌نام', $invitation, [
+        Audit::log('invitation.accepted', 'پذیرش دعوت به مجتمع هنگام ثبت‌نام', $invitation, [
             'complex_id' => $invitation->complex_id,
             'via' => 'registration',
         ]);
@@ -724,7 +724,7 @@ class AuthController extends Controller
 
         // ورودِ هر مدیرِ سامانه با نامش در «فعالیتِ مدیران» (۲۰۲۶-۱۰-۲۹، بندِ ۳)
         if ($user->isSuperAdmin()) {
-            Audit::log('admin.signed_in', 'ورود به پنلِ مدیریتِ سامانه', $user, [], null);
+            Audit::log('admin.signed_in', 'ورود به پنل مدیریت سامانه', $user, [], null);
         }
 
         /*

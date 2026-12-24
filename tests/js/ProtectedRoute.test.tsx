@@ -65,21 +65,21 @@ describe('ProtectedRoute', () => {
     expect(screen.queryByText('صفحه ۴۰۳')).not.toBeInTheDocument()
   })
 
-  it('کاربرِ واردشده محتوا را می‌بیند', () => {
+  it('کاربر واردشده محتوا را می‌بیند', () => {
     useAuthStore.setState({ user: makeUser('complex_admin'), isLoading: false })
     renderAt()
 
     expect(screen.getByText('محتوای داشبورد')).toBeInTheDocument()
   })
 
-  it('کاربرِ با نقشِ مجاز محتوا را می‌بیند', () => {
+  it('کاربر با نقش مجاز محتوا را می‌بیند', () => {
     useAuthStore.setState({ user: makeUser('super_admin'), isLoading: false })
     renderAt('/dashboard', ['super_admin'])
 
     expect(screen.getByText('محتوای داشبورد')).toBeInTheDocument()
   })
 
-  it('کاربرِ با نقشِ غیرمجاز به صفحه‌ی ۴۰۳ می‌رود', () => {
+  it('کاربر با نقش غیرمجاز به صفحه‌ی ۴۰۳ می‌رود', () => {
     useAuthStore.setState({ user: makeUser('tenant'), isLoading: false })
     renderAt('/dashboard', ['super_admin'])
 

@@ -24,8 +24,8 @@ export type AuthLeaveReason = 'session_ended' | 'session_expired' | 'account_dis
 
 const MESSAGES: Record<AuthLeaveReason, string> = {
   session_ended:
-    'نشستِ شما بسته شد — شاید از دستگاهِ دیگری خارج شده‌اید یا رمز عوض شده است. دوباره وارد شوید.',
-  session_expired: 'زمانِ نشستِ شما به پایان رسید. برای امنیتِ حساب دوباره وارد شوید.',
+    'نشست شما بسته شد — شاید از دستگاه دیگری خارج شده‌اید یا رمز عوض شده است. دوباره وارد شوید.',
+  session_expired: 'زمان نشست شما به پایان رسید. برای امنیت حساب دوباره وارد شوید.',
   account_disabled: 'حساب کاربری شما غیرفعال شده است. با مدیر ساختمان تماس بگیرید.',
 }
 

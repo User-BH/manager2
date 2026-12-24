@@ -55,11 +55,11 @@ function renderWizard() {
   )
 }
 
-describe('جادوی خریدِ مجتمعِ تازه', () => {
+describe('جادوی خرید مجتمع جدید', () => {
   // پیش‌نویسِ خرید (۱۵/۴) میانِ آزمون‌ها نماند
   beforeEach(() => sessionStorage.clear())
 
-  it('نوع ← نام و واحد ← پلن ← مدت ← پرداخت، با فیلدهای درگاه بی مبلغ', async () => {
+  it('نوع ← نام و واحد ← پلن ← مدت ← پرداخت، با فیلدهای درگاه بدون مبلغ', async () => {
     const { container } = renderWizard()
 
     expect(screen.queryByRole('button', { name: /بازگشت/ })).toBeNull()
@@ -69,10 +69,10 @@ describe('جادوی خریدِ مجتمعِ تازه', () => {
     fireEvent.change(screen.getByLabelText('تعداد واحدهای مجتمع'), { target: { value: '۱۰۰' } })
     fireEvent.click(screen.getByRole('button', { name: 'تأیید' }))
 
-    await screen.findByRole('article', { name: 'پلنِ پایه' })
+    await screen.findByRole('article', { name: 'پلن پایه' })
     expect(calls.at(-1)).toBe('/subscription/quotes?complex_type=residential&units=100')
     expect(screen.getAllByRole('article')).toHaveLength(3)
-    fireEvent.click(screen.getByRole('button', { name: 'انتخابِ پلنِ پایه' }))
+    fireEvent.click(screen.getByRole('button', { name: 'انتخاب پلن پایه' }))
 
     // مثالِ سند: ۱۰۰ واحدِ پایه، ۱۲ ماه = ۳۰٬۰۰۰٬۰۰۰ تومان
     const year = await screen.findByRole('button', { name: /۱۲ ماهه: ۳۰,۰۰۰,۰۰۰ تومان/ })
@@ -98,13 +98,13 @@ describe('جادوی خریدِ مجتمعِ تازه', () => {
     expect(fields).not.toHaveProperty('amount')
   })
 
-  it('بازگشت هر بار یک مرحله عقب می‌رود و مقادیرِ فرم می‌ماند', async () => {
+  it('بازگشت هر بار یک مرحله عقب می‌رود و مقادیر فرم می‌ماند', async () => {
     renderWizard()
     fireEvent.click(screen.getByRole('button', { name: /تجاری/ }))
     fireEvent.change(screen.getByLabelText('نام مجتمع'), { target: { value: 'پاساژ نور' } })
     fireEvent.change(screen.getByLabelText('تعداد واحدهای مجتمع'), { target: { value: '40' } })
     fireEvent.click(screen.getByRole('button', { name: 'تأیید' }))
-    await screen.findByRole('article', { name: 'پلنِ حرفه‌ای' })
+    await screen.findByRole('article', { name: 'پلن حرفه‌ای' })
 
     fireEvent.click(screen.getByRole('button', { name: /بازگشت/ }))
     expect(screen.getByLabelText('نام مجتمع')).toHaveValue('پاساژ نور')
@@ -112,7 +112,7 @@ describe('جادوی خریدِ مجتمعِ تازه', () => {
     expect(screen.getByRole('button', { name: /تجاری/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('نام و تعدادِ نادرست پیش از سرور رد می‌شوند', async () => {
+  it('نام و تعداد نادرست قبل از سرور رد می‌شوند', async () => {
     renderWizard()
     fireEvent.click(screen.getByRole('button', { name: /مسکونی/ }))
     fireEvent.change(screen.getByLabelText('نام مجتمع'), { target: { value: 'آ' } })
@@ -130,7 +130,7 @@ describe('جادوی خریدِ مجتمعِ تازه', () => {
     })
   })
 
-  it('متنِ کارت‌ها با ماتریسِ سند هم‌خوان است: افزوده‌های تجاری فقط در تجاری', () => {
+  it('متن کارت‌ها با ماتریس سند هم‌خوان است: افزوده‌های تجاری فقط در تجاری', () => {
     const all = (type: 'residential' | 'commercial') =>
       Object.values(PLAN_FEATURES[type]).flat().join(' ')
     for (const commercialOnly of [

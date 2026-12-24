@@ -132,7 +132,7 @@ class ComplexCommunicationsTest extends TestCase
     {
         $id = $this->as($this->manager)->postJson('/api/v1/announcements', ['title' => 'عنوان', 'body' => 'متن', 'audience' => 'all'])->json('announcement.id');
         $this->as($this->manager)->putJson("/api/v1/announcements/{$id}", ['title' => 'عنوان', 'body' => 'متن', 'audience' => 'all', 'is_pinned' => true])->assertOk()->assertJsonPath('announcement.editedAt', null);
-        $this->assertNotNull($this->as($this->manager)->putJson("/api/v1/announcements/{$id}", ['title' => 'عنوان', 'body' => 'متنِ اصلاح‌شده', 'audience' => 'all'])->assertOk()->json('announcement.editedAt'));
+        $this->assertNotNull($this->as($this->manager)->putJson("/api/v1/announcements/{$id}", ['title' => 'عنوان', 'body' => 'متن اصلاح‌شده', 'audience' => 'all'])->assertOk()->json('announcement.editedAt'));
     }
 
     /* ── حذفِ نمایشیِ اعلان ────────────────────────────────────────────── */
@@ -468,7 +468,7 @@ class ComplexCommunicationsTest extends TestCase
      */
     private function noticeBody(array $extra = []): array
     {
-        return [...['title' => 'به‌روزرسانیِ ساکنا', 'body' => 'متن اطلاعیه‌ی رسمی', 'kind' => 'update', 'audience' => 'all'], ...$extra];
+        return [...['title' => 'به‌روزرسانی ساکنا', 'body' => 'متن اطلاعیه‌ی رسمی', 'kind' => 'update', 'audience' => 'all'], ...$extra];
     }
 
     /** @param  array<string, mixed>  $extra */

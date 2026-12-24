@@ -97,9 +97,9 @@ class BillBatch extends Model
         $value = rtrim(rtrim(number_format((float) $this->penalty_value, 2), '0'), '.');
 
         return match ($this->penalty_type) {
-            'fixed' => $value.' '.$currency.' پس از پایان مهلت',
-            'percent' => $value.' درصدِ مانده پس از پایان مهلت',
-            'percent_per_day' => $value.' درصدِ مانده برای هر روز دیرکرد',
+            'fixed' => $value.' '.$currency.' بعد از پایان مهلت',
+            'percent' => $value.' درصد مانده بعد از پایان مهلت',
+            'percent_per_day' => $value.' درصد مانده برای هر روز دیرکرد',
             default => null,
         };
     }

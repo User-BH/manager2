@@ -53,8 +53,8 @@ export function SettlementAccountsPage() {
           حساب‌های تسهیم
         </h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--text-tertiary)' }}>
-          شبای مدیرانِ مجتمع برای پرداختِ اینترنتیِ قبض. تأیید درگاهِ آن مجتمع را باز می‌کند؛ تعلیق
-          همان لحظه می‌بندد. هر تغییرِ شبا دوباره به این صف می‌آید.
+          شبای مدیران مجتمع برای پرداخت اینترنتی قبض. تأیید درگاه آن مجتمع را باز می‌کند؛ تعلیق همان
+          لحظه می‌بندد. هر تغییر شبا دوباره به این صف می‌آید.
         </p>
       </header>
 
@@ -83,8 +83,8 @@ function AccountCard({ account }: { account: SettlementAccount }) {
         invalidate,
         ...(action === 'approve' && {
           confirm: {
-            title: 'تأییدِ حسابِ تسهیم',
-            text: `پرداختِ اینترنتیِ قبضِ «${account.complexName ?? ''}» باز می‌شود و به ${account.iban} می‌رود.`,
+            title: 'تأیید حساب تسهیم',
+            text: `پرداخت اینترنتی قبض «${account.complexName ?? ''}» باز می‌شود و به ${account.iban} می‌رود.`,
           },
         }),
       },
@@ -94,7 +94,7 @@ function AccountCard({ account }: { account: SettlementAccount }) {
 
   return (
     <Card
-      title={account.complexName ?? 'مجتمعِ حذف‌شده'}
+      title={account.complexName ?? 'مجتمع حذف‌شده'}
       subtitle={`${account.statusLabel} · ${account.submittedAt ?? ''}`}
     >
       <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
@@ -103,7 +103,7 @@ function AccountCard({ account }: { account: SettlementAccount }) {
             {account.iban}
           </span>
         </Fact>
-        <Fact label="صاحبِ حساب">{account.holderName}</Fact>
+        <Fact label="صاحب حساب">{account.holderName}</Fact>
         <Fact label="ثبت‌کننده">
           {[account.submittedBy, account.submittedByPhone].filter(Boolean).join(' · ') || '—'}
         </Fact>

@@ -96,7 +96,7 @@ export function registerServiceWorker(
       })
     })
     .catch((error) => {
-      console.error('[pwa] ثبتِ service worker شکست خورد', error)
+      console.error('[pwa] ثبت service worker شکست خورد', error)
     })
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {

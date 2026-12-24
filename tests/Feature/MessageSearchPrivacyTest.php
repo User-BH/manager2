@@ -104,16 +104,16 @@ class MessageSearchPrivacyTest extends TestCase
     public function test_a_private_unit_thread_is_not_searchable_by_other_residents(): void
     {
         // ۱۰/۹: گفت‌وگوی خصوصیِ خودِ آلیس با مدیریت
-        $this->write($this->alice, app(ConversationDirectory::class)->userThread($this->complex, $this->alice), 'لوله‌کشی حمامِ ما نشت دارد');
+        $this->write($this->alice, app(ConversationDirectory::class)->userThread($this->complex, $this->alice), 'لوله‌کشی حمام ما نشت دارد');
 
-        $this->assertSame([], $this->found($this->bob, 'لوله‌کشی'), '🔴 ساکنِ واحدِ دیگر پیامِ خصوصی را در جست‌وجو دید.');
+        $this->assertSame([], $this->found($this->bob, 'لوله‌کشی'), '🔴 ساکن واحد دیگر پیام خصوصی را در جست‌وجو دید.');
         $this->assertCount(1, $this->found($this->alice, 'لوله‌کشی'));
         $this->assertCount(1, $this->found($this->admin, 'لوله‌کشی'));
     }
 
     public function test_a_former_tenant_cannot_search_the_old_units_thread(): void
     {
-        $former = $this->person('ساکنِ پیشین', '09120000094', UserRole::Tenant);
+        $former = $this->person('ساکن قبلی', '09120000094', UserRole::Tenant);
         $former->units()->attach($this->unitA->id, [
             'complex_id' => $this->complex->id, 'relation' => 'tenant', 'share_percent' => 100, 'is_current' => false,
         ]);
@@ -123,7 +123,7 @@ class MessageSearchPrivacyTest extends TestCase
         $archive = app(ConversationDirectory::class)->unitThread($this->complex, $this->unitA);
         DB::table('messages')->insert([
             'complex_id' => $this->complex->id, 'conversation_id' => $archive->id, 'user_id' => $this->alice->id,
-            'body' => 'رمزِ درِ پارکینگ عوض شد', 'audience' => 'management', 'unit_id' => $this->unitA->id,
+            'body' => 'رمز در پارکینگ عوض شد', 'audience' => 'management', 'unit_id' => $this->unitA->id,
             'author_name' => 'آلیس', 'is_hidden' => false, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
@@ -135,18 +135,18 @@ class MessageSearchPrivacyTest extends TestCase
     public function test_a_group_is_searchable_only_by_its_members(): void
     {
         $group = app(ConversationDirectory::class)->groupForUnits($this->complex, [$this->unitA->id], $this->admin);
-        $this->write($this->admin, $group, 'جلسه‌ی مالکانِ طبقه‌ی اول');
+        $this->write($this->admin, $group, 'جلسه‌ی مالکان طبقه‌ی اول');
 
-        $this->assertCount(1, $this->found($this->alice, 'مالکانِ'));
-        $this->assertSame([], $this->found($this->bob, 'مالکانِ'));
+        $this->assertCount(1, $this->found($this->alice, 'مالکان'));
+        $this->assertSame([], $this->found($this->bob, 'مالکان'));
     }
 
     public function test_the_channel_stays_searchable_by_everyone(): void
     {
-        $this->write($this->admin, app(ConversationDirectory::class)->channel($this->complex), 'قطعیِ آب فردا صبح');
+        $this->write($this->admin, app(ConversationDirectory::class)->channel($this->complex), 'قطعی آب فردا صبح');
 
-        $this->assertCount(1, $this->found($this->bob, 'قطعیِ'));
-        $this->assertCount(1, $this->found($this->alice, 'قطعیِ'));
+        $this->assertCount(1, $this->found($this->bob, 'قطعی'));
+        $this->assertCount(1, $this->found($this->alice, 'قطعی'));
     }
 
     /**
@@ -158,7 +158,7 @@ class MessageSearchPrivacyTest extends TestCase
     public function test_a_deleted_message_is_not_found_even_by_its_authors_name(): void
     {
         $channel = app(ConversationDirectory::class)->channel($this->complex);
-        $this->write($this->admin, $channel, 'اعلامِ قطعی');
+        $this->write($this->admin, $channel, 'اعلام قطعی');
         Message::query()->latest('id')->first()->update(['body' => '', 'deleted_at' => now()]);
 
         $this->assertSame([], $this->found($this->alice, 'مدیر'));
@@ -168,9 +168,9 @@ class MessageSearchPrivacyTest extends TestCase
     /** پیام‌رسانِ خاموش (پرچمِ سکو) از راهِ جست‌وجو هم باز نمی‌شود. */
     public function test_search_skips_messages_when_the_messenger_is_switched_off(): void
     {
-        $this->write($this->admin, app(ConversationDirectory::class)->channel($this->complex), 'قطعیِ برق');
+        $this->write($this->admin, app(ConversationDirectory::class)->channel($this->complex), 'قطعی برق');
         app(FeatureFlags::class)->set('messenger', false);
 
-        $this->assertSame([], $this->found($this->alice, 'قطعیِ'));
+        $this->assertSame([], $this->found($this->alice, 'قطعی'));
     }
 }

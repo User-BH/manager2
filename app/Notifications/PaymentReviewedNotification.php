@@ -44,8 +44,8 @@ class PaymentReviewedNotification extends Notification
             'type' => $this->approved ? 'payment.approved' : 'payment.rejected',
             'title' => $this->approved ? 'رسید شما تایید شد' : 'رسید شما تایید نشد',
             'body' => $this->approved
-                ? 'پرداختِ '.Jalali::digits(number_format($amount)).' تومان تایید و بدهیِ واحد تسویه شد.'
-                : 'رسیدِ '.Jalali::digits(number_format($amount)).' تومان تایید نشد.'
+                ? 'پرداخت '.Jalali::digits(number_format($amount)).' تومان تایید و بدهی واحد تسویه شد.'
+                : 'رسید '.Jalali::digits(number_format($amount)).' تومان تایید نشد.'
                     .($this->note ? ' دلیل: '.$this->note : ''),
             // برای اینکه کلیکِ روی اعلان کاربر را به همان قبض ببرد
             // مجتمعِ این اعلان: فقط در زمینه‌ی همان مجتمع دیده می‌شود (۱۲/۴، `Notifications::inContext`)

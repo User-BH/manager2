@@ -119,7 +119,7 @@ class DashboardOverviewTest extends TestCase
         );
         $this->assertSame('/payments', $cards['payments']['to']);
         $this->assertSame('۱', $cards['payments']['lines'][0]['value']);
-        $this->assertSame('۱', $cards['bills']['lines'][2]['value'], 'قبضِ سررسیدگذشته شمرده می‌شود');
+        $this->assertSame('۱', $cards['bills']['lines'][2]['value'], 'قبض سررسیدگذشته شمرده می‌شود');
         $this->assertSame('مدیر اصلی', $cards['managers']['lines'][0]['value']);
     }
 
@@ -224,13 +224,13 @@ class DashboardOverviewTest extends TestCase
     {
         TestPlans::subscribe($this->complex, PlanTier::Advanced);
         $announcement = Announcement::withoutGlobalScopes()->create([
-            'complex_id' => $this->complex->id, 'title' => 'قطعی آب', 'body' => 'متنِ خلاصه‌ی اطلاعیه',
+            'complex_id' => $this->complex->id, 'title' => 'قطعی آب', 'body' => 'متن خلاصه‌ی اطلاعیه',
             'audience' => 'all', 'is_active' => true, 'published_at' => now(), 'created_by' => $this->primary->id,
         ]);
         $this->incident(['complex_id' => $this->complex->id, 'reporter_id' => $this->owner->id, 'unit_id' => $this->unit->id, 'title' => 'حادثه‌ی خودم', 'visibility' => Incident::MANAGERS]);
         $this->incident(['complex_id' => $this->complex->id, 'reporter_id' => $this->primary->id, 'unit_id' => null, 'title' => 'حادثه‌ی عمومی', 'visibility' => Incident::ALL]);
         $this->incident(['complex_id' => $this->complex->id, 'reporter_id' => $this->primary->id, 'unit_id' => null, 'title' => 'حادثه‌ی خصوصی', 'visibility' => Incident::MANAGERS]);
-        foreach ([[PeriodicService::ACTIVE, 'سرویسِ فعال'], [PeriodicService::PAUSED, 'سرویسِ متوقف']] as [$status, $title]) {
+        foreach ([[PeriodicService::ACTIVE, 'سرویس فعال'], [PeriodicService::PAUSED, 'سرویس متوقف']] as [$status, $title]) {
             $service = new PeriodicService(['title' => $title, 'category' => 'cleaning', 'repeat' => PeriodicService::EVERY_DAYS, 'every_days' => 1, 'start_date' => now()->subDays(30)->toDateString(), 'start_time' => '09:00']);
             $service->forceFill(['complex_id' => $this->complex->id, 'status' => $status])->save();
         }
@@ -241,11 +241,11 @@ class DashboardOverviewTest extends TestCase
         $lines = fn (string $key) => collect($cards[$key]['lines'])->pluck('value', 'label');
 
         $this->assertSame('/announcements/list?focus='.$announcement->id, $cards['announcements']['items'][0]['to']);
-        $this->assertStringContainsString('متنِ خلاصه‌ی اطلاعیه', (string) $cards['announcements']['items'][0]['meta']);
+        $this->assertStringContainsString('متن خلاصه‌ی اطلاعیه', (string) $cards['announcements']['items'][0]['meta']);
         $this->assertSame('09127776655', $lines('managers')['تماس']);
-        $this->assertSame('۷', $lines('services')['موعدِ هفت روزِ گذشته'], 'فقط سرویسِ فعال، روزی یک بار');
+        $this->assertSame('۷', $lines('services')['موعد هفت روز گذشته'], 'فقط سرویس فعال، روزی یک بار');
         $this->assertSame('۱', $lines('services')['متوقف‌شده']);
-        $this->assertSame('۱', $lines('incidents')['مربوط به واحدِ شما']);
+        $this->assertSame('۱', $lines('incidents')['مربوط به واحد شما']);
         $this->assertSame('۱', $lines('incidents')['فرستاده‌شده برای شما'], 'حادثه‌ی خصوصی شمرده نمی‌شود');
     }
 
@@ -255,13 +255,13 @@ class DashboardOverviewTest extends TestCase
         $this->travelTo(now()->startOfHour()->addMinutes(7));
         $this->as($this->owner)->getJson('/api/v1/messenger/conversations')->assertOk();
         $conversation = Conversation::query()->where('complex_id', $this->complex->id)->visibleTo($this->owner)->firstOrFail();
-        $this->as($this->primary)->postJson("/api/v1/messenger/conversations/{$conversation->id}/messages", ['body' => 'پیام تازه'])->assertSuccessful();
+        $this->as($this->primary)->postJson("/api/v1/messenger/conversations/{$conversation->id}/messages", ['body' => 'پیام جدید'])->assertSuccessful();
 
         $cards = $this->cards($this->owner);
 
         $this->assertSame('/messenger/'.$conversation->id, $cards['messenger']['items'][0]['to']);
         $meta = (string) $cards['messenger']['items'][0]['meta'];
-        $this->assertStringContainsString('پیام تازه · ', $meta);
+        $this->assertStringContainsString('پیام جدید · ', $meta);
         $this->assertStringEndsWith('۷', $meta);
     }
 

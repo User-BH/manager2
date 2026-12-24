@@ -65,7 +65,7 @@ class JalaliAnchorsTest extends TestCase
         }
 
         $actual = json_decode((string) file_get_contents(base_path(self::FILE)), true);
-        $this->assertSame($expected, $actual, 'فهرستِ مرجعِ تقویم با `morilog/jalali` نمی‌خواند؛ دوباره بسازیدش.');
+        $this->assertSame($expected, $actual, 'فهرست مرجع تقویم با `morilog/jalali` نمی‌خواند؛ دوباره بسازیدش.');
         $this->assertGreaterThan(4800, count($actual['days']));
     }
 

@@ -53,7 +53,7 @@ class CheckoutIntentTest extends TestCase
         ]);
 
         $this->plan = TestPlans::create([
-            'name' => 'پلنِ آزمون', 'slug' => 'res-test', 'complex_type' => ComplexType::Residential,
+            'name' => 'پلن آزمون', 'slug' => 'res-test', 'complex_type' => ComplexType::Residential,
             'price' => 250000, 'months' => 3, 'is_active' => true,
         ]);
     }
@@ -472,7 +472,7 @@ class CheckoutIntentTest extends TestCase
 
         $this->travel(5)->minutes();
         $this->artisan('payments:stale', ['--minutes' => 1])
-            ->expectsOutputToContain('خریدِ مجتمع بررسیِ دستی می‌خواهد')
+            ->expectsOutputToContain('خرید مجتمع بررسی دستی می‌خواهد')
             ->assertFailed();
     }
 
@@ -527,7 +527,7 @@ class CheckoutIntentTest extends TestCase
 
         try {
             Complex::whereKey($intent->complex_id)->delete();
-            $this->fail('مجتمعِ دارای اشتراک حذف شد.');
+            $this->fail('مجتمع دارای اشتراک حذف شد.');
         } catch (QueryException) {
             // restrictOnDelete
         }
@@ -539,7 +539,7 @@ class CheckoutIntentTest extends TestCase
         app(MembershipLedger::class)->end($user, ComplexMembership::END_REMOVED);
         try {
             $user->delete();
-            $this->fail('حسابِ دارای سابقه‌ی عضویت حذف شد.');
+            $this->fail('حساب دارای سابقه‌ی عضویت حذف شد.');
         } catch (QueryException) {
             // restrictOnDelete ِ complex_memberships
         }

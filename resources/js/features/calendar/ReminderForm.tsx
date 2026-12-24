@@ -98,7 +98,7 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
     const moment = `${minusDays(targetIso, leadDaysOf(values))} ${values.remindTime}`
     if (values.repeat === 'once' && moment <= nowInTehran()) {
       setError('lead', {
-        message: 'این زمانِ یادآوری گذشته است؛ روزِ نزدیک‌تر یا ساعتِ دیرتری انتخاب کنید.',
+        message: 'این زمان یادآوری گذشته است؛ روز نزدیک‌تر یا ساعت دیرتری انتخاب کنید.',
       })
       return
     }
@@ -131,9 +131,9 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
       // خطای قاعده‌ی سرور (مثلاً «زمانِ یادآوری گذشته است») کنارِ همان فرم، با بازگشت به گامِ فرم
       setStep('form')
       setError('root', {
-        message: error instanceof Error ? error.message : 'ثبتِ یادآور ممکن نشد.',
+        message: error instanceof Error ? error.message : 'ثبت یادآور ممکن نشد.',
       })
-      alertError(error, 'ثبتِ یادآور ممکن نشد.')
+      alertError(error, 'ثبت یادآور ممکن نشد.')
     } finally {
       setSaving(false)
     }
@@ -143,11 +143,11 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
     const values = getValues()
     const days = leadDaysOf(values)
     const rows: [string, string][] = [
-      ['تاریخِ رویداد', jalaliLabel(targetIso)],
+      ['تاریخ رویداد', jalaliLabel(targetIso)],
       ['یادآوری', days === 0 ? 'همان روز' : `${formatNumber(days)} روز قبل`],
       [
-        'زمانِ یادآوری',
-        `${jalaliLabel(minusDays(targetIso, days))} ساعتِ ${faTime(values.remindTime)}`,
+        'زمان یادآوری',
+        `${jalaliLabel(minusDays(targetIso, days))} ساعت ${faTime(values.remindTime)}`,
       ],
       [
         'تکرار',
@@ -215,7 +215,7 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
             style={{ backgroundColor: 'var(--color-brand-600)' }}
           >
             {saving && <Loader2 size={15} className="animate-spin" />}
-            {reminder ? 'ثبتِ تغییرات' : 'ثبت یادآور'}
+            {reminder ? 'ثبت تغییرات' : 'ثبت یادآور'}
           </button>
           <button
             type="button"
@@ -245,9 +245,9 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
       className="flex flex-col gap-3"
     >
       <p className="text-body" style={{ color: 'var(--text-secondary)' }}>
-        تاریخِ رویداد:{' '}
+        تاریخ رویداد:{' '}
         <strong style={{ color: 'var(--text-primary)' }}>{jalaliLabel(targetIso)}</strong> — برای
-        تاریخِ دیگر، روزِ دیگری را در تقویم انتخاب کنید.
+        تاریخ دیگر، روز دیگری را در تقویم انتخاب کنید.
       </p>
       <TextField
         label="موضوع"
@@ -266,13 +266,13 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
 
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField
-          label="زمانِ یادآوری"
+          label="زمان یادآوری"
           options={LEADS}
           error={errors.lead?.message}
           {...register('lead')}
         />
         <TextField
-          label="ساعتِ یادآوری"
+          label="ساعت یادآوری"
           type="time"
           dir="ltr"
           error={errors.remindTime?.message}
@@ -280,7 +280,7 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
         />
         {leadValue === 'custom' && (
           <TextField
-            label="چند روز پیش از رویداد"
+            label="چند روز قبل از رویداد"
             inputMode="numeric"
             dir="ltr"
             error={errors.customLead?.message}
@@ -309,11 +309,11 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
         )}
         {repeat === 'every' && (
           <SelectField
-            label="پایانِ تکرار"
+            label="پایان تکرار"
             options={[
               { value: 'none', label: 'بی‌پایان' },
-              { value: 'until', label: 'تا تاریخِ مشخص' },
-              { value: 'count', label: 'تعدادِ دفعاتِ مشخص' },
+              { value: 'until', label: 'تا تاریخ مشخص' },
+              { value: 'count', label: 'تعداد دفعات مشخص' },
             ]}
             {...register('end')}
           />

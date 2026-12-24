@@ -62,7 +62,7 @@ export function PhoneField({
         setError('phone', { message: error.fieldError('phone') })
         return
       }
-      alertError(error, 'شروعِ تغییرِ شماره ممکن نشد.')
+      alertError(error, 'شروع تغییر شماره ممکن نشد.')
     }
   })
 
@@ -97,14 +97,14 @@ export function PhoneField({
             ) : (
               <Smartphone size={15} />
             )}
-            دریافتِ کد برای شماره‌ی تازه
+            دریافت کد برای شماره‌ی جدید
           </button>
         )}
       </div>
 
       {pending ? (
         <InlineCode
-          label={`کدِ پیامک‌شده به ${pending.phone}`}
+          label={`کد پیامک‌شده به ${pending.phone}`}
           devCode={pending.devCode}
           onConfirm={async (code) => {
             const result = await api<{ message: string }>('/profile/phone/verify', {
@@ -120,7 +120,7 @@ export function PhoneField({
         />
       ) : (
         <p className="text-xs leading-6 sm:pt-8" style={{ color: 'var(--text-tertiary)' }}>
-          برای تغییر، شماره‌ی تازه را بنویسید؛ پس از تأییدِ کدِ پیامکی عوض می‌شود.
+          برای تغییر، شماره‌ی جدید را بنویسید؛ بعد از تأیید کد پیامکی عوض می‌شود.
         </p>
       )}
     </div>

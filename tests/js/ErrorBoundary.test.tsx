@@ -37,7 +37,7 @@ describe('ErrorBoundary', () => {
     expect(screen.getByText('محتوای سالم')).toBeInTheDocument()
   })
 
-  it('خطای رندر را می‌گیرد و به‌جای صفحه‌ی سفید پیامِ فارسی نشان می‌دهد', () => {
+  it('خطای رندر را می‌گیرد و به‌جای صفحه‌ی سفید پیام فارسی نشان می‌دهد', () => {
     render(
       <ErrorBoundary>
         <Boom shouldThrow />
@@ -48,7 +48,7 @@ describe('ErrorBoundary', () => {
     expect(screen.getByText('این بخش درست بارگذاری نشد')).toBeInTheDocument()
   })
 
-  it('خطا را برای گزارش‌دهی بیرون می‌دهد (قلابِ Sentry در R8)', () => {
+  it('خطا را برای گزارش‌دهی بیرون می‌دهد (قلاب Sentry در R8)', () => {
     const onError = vi.fn()
 
     render(
@@ -61,7 +61,7 @@ describe('ErrorBoundary', () => {
     expect((onError.mock.calls[0][0] as Error).message).toBe('کامپوننت ترکید')
   })
 
-  it('نمای جایگزینِ دلخواه را می‌پذیرد', () => {
+  it('نمای جایگزین دلخواه را می‌پذیرد', () => {
     render(
       <ErrorBoundary fallback={(error) => <p>نمای سفارشی: {error.message}</p>}>
         <Boom shouldThrow />
@@ -78,7 +78,7 @@ describe('ErrorBoundary', () => {
    * و کاربر هر صفحه‌ای که برود همان پیامِ خطا را می‌بیند. چون در داشبورد
    * `resetKey={pathname}` است، این تست دقیقاً همان سناریوی ناوبری را می‌سنجد.
    */
-  it('با تغییرِ resetKey (ناوبری) از حالتِ خطا بیرون می‌آید', async () => {
+  it('با تغییر resetKey (ناوبری) از حالت خطا بیرون می‌آید', async () => {
     const user = userEvent.setup()
 
     function Harness() {
@@ -156,23 +156,23 @@ describe('ErrorBoundary', () => {
  * تبی که باز مانده بود دنبال فایلی گشت که دیگر وجود نداشت. چون نامِ فایل‌ها هش
  * دارند، «تلاش دوباره» بی‌فایده است و فقط بارگذاری دوباره درمانش می‌کند.
  */
-describe('ErrorBoundary — چانکِ کهنه پس از انتشار', () => {
+describe('ErrorBoundary — چانک کهنه بعد از انتشار', () => {
   function ChunkBoom(): React.ReactElement {
     throw new TypeError('Failed to fetch dynamically imported module: /build/assets/Page-abc123.js')
   }
 
-  it('پیامِ مخصوصِ نسخه‌ی تازه را نشان می‌دهد، نه پیامِ عمومیِ خطا', () => {
+  it('پیام مخصوص نسخه‌ی جدید را نشان می‌دهد، نه پیام عمومی خطا', () => {
     render(
       <ErrorBoundary>
         <ChunkBoom />
       </ErrorBoundary>,
     )
 
-    expect(screen.getByText('نسخه‌ی تازه‌ای منتشر شده است')).toBeInTheDocument()
+    expect(screen.getByText('نسخه‌ی جدیدی منتشر شده است')).toBeInTheDocument()
     expect(screen.queryByText('این بخش درست بارگذاری نشد')).not.toBeInTheDocument()
   })
 
-  it('دکمه‌اش «بارگذاری دوباره» است، چون ریستِ ساده همان آدرسِ ناموجود را می‌خواهد', () => {
+  it('دکمه‌اش «بارگذاری دوباره» است، چون ریست ساده همان آدرس ناموجود را می‌خواهد', () => {
     render(
       <ErrorBoundary>
         <ChunkBoom />

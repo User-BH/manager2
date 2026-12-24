@@ -90,7 +90,7 @@ class ApiContractTest extends TestCase
 
         $this->assertTrue(
             RequestId::acceptable($data['requestId'] ?? null),
-            'پاسخِ خطا شناسه‌ی درخواست ندارد.',
+            'پاسخ خطا شناسه‌ی درخواست ندارد.',
         );
 
         unset($data['requestId']);
@@ -128,9 +128,9 @@ class ApiContractTest extends TestCase
         $request = Request::create('/api/v1/anything');
         $request->headers->set('Accept', 'application/json');
 
-        $response = ApiExceptionRenderer::render(new \RuntimeException('جزئیاتِ فنی'), $request);
+        $response = ApiExceptionRenderer::render(new \RuntimeException('جزئیات فنی'), $request);
 
-        $this->assertSame('جزئیاتِ فنی', $response?->getData(true)['message']);
+        $this->assertSame('جزئیات فنی', $response?->getData(true)['message']);
     }
 
     public function test_every_route_is_reachable_on_both_v1_and_the_legacy_prefix(): void

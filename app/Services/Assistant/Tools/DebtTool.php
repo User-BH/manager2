@@ -33,12 +33,12 @@ final class DebtTool extends Tool
             relations: ['unit'],
             filters: ['unit (مدیر)', 'period'],
             operations: ['read', 'aggregate'],
-            derivation: 'بدهی = Σ (مبلغِ قبض − پرداخت‌شده)',
-            access: 'ساکن: قبض‌های دوره‌های سکونتِ خودش؛ مدیر: همه‌ی واحدهای همین مجتمع',
-            privacy: 'ساکن بدهیِ دوره‌ی ساکنِ قبلی یا واحدِ همسایه را نمی‌بیند',
-            time: 'دوره‌ی قبض (period)؛ بی بازه = همه‌ی قبض‌های باز',
+            derivation: 'بدهی = Σ (مبلغ قبض − پرداخت‌شده)',
+            access: 'ساکن: قبض‌های دوره‌های سکونت خودش؛ مدیر: همه‌ی واحدهای همین مجتمع',
+            privacy: 'ساکن بدهی دوره‌ی ساکن قبلی یا واحد همسایه را نمی‌بیند',
+            time: 'دوره‌ی قبض (period)؛ بدون بازه = همه‌ی قبض‌های باز',
             limit: 10,
-            presentation: 'جمعِ بدهی و فهرستِ قبض‌های باز',
+            presentation: 'جمع بدهی و فهرست قبض‌های باز',
             keywords: ['بدهی' => 4, 'بدهکار' => 4, 'بدهکاری' => 4, 'پرداخت نشده' => 4, 'پرداختنشده' => 4, 'مانده' => 3, 'قبض' => 3, 'قبوض' => 3,
                 'صورتحساب' => 3, 'شارژ' => 2, 'نپرداخته' => 4],
         );
@@ -64,15 +64,15 @@ final class DebtTool extends Tool
             ->with('unit:id,unit_number');
 
         if ($total <= 0 && (clone $open)->count() === 0) {
-            return ToolResult::notFound('قبضِ پرداخت‌نشده‌ای برای شما ثبت نیست؛ بدهی ندارید.', $question->period);
+            return ToolResult::notFound('قبض پرداخت‌نشده‌ای برای شما ثبت نیست؛ بدهی ندارید.', $question->period);
         }
 
         return ToolResult::found(
-            'بدهیِ شما: '.$this->money($context, $total).'.',
-            [ToolResult::fact('جمعِ بدهی', $this->money($context, $total))],
-            basis: 'قبض‌های دوره‌های سکونتِ خودتان (همان عددِ «قبض‌های من»)',
+            'بدهی شما: '.$this->money($context, $total).'.',
+            [ToolResult::fact('جمع بدهی', $this->money($context, $total))],
+            basis: 'قبض‌های دوره‌های سکونت خودتان (همان عدد «قبض‌های من»)',
             period: $question->period,
-            columns: ['دوره', 'واحد', 'مبلغِ قبض', 'مانده'],
+            columns: ['دوره', 'واحد', 'مبلغ قبض', 'مانده'],
             rows: $this->rows($context, (clone $open)->orderBy('period')->limit(10)->get()),
             more: (clone $open)->count() > 10,
         );
@@ -91,10 +91,10 @@ final class DebtTool extends Tool
                 ->whereColumn('paid_amount', '<', 'total_amount')->with('unit:id,unit_number');
 
             return ToolResult::found(
-                'بدهیِ واحدِ '.Jalali::digits($unit->unit_number).': '.$this->money($context, $unit->balance).'.',
+                'بدهی واحد '.Jalali::digits($unit->unit_number).': '.$this->money($context, $unit->balance).'.',
                 [ToolResult::fact('مانده‌ی واحد', $this->money($context, $unit->balance))],
-                basis: 'Σ (مبلغ − پرداخت‌شده) ِ همه‌ی قبض‌های همان واحد',
-                columns: ['دوره', 'واحد', 'مبلغِ قبض', 'مانده'],
+                basis: 'Σ (مبلغ − پرداخت‌شده) همه‌ی قبض‌های همان واحد',
+                columns: ['دوره', 'واحد', 'مبلغ قبض', 'مانده'],
                 rows: $this->rows($context, (clone $open)->orderBy('period')->limit(10)->get()),
                 more: (clone $open)->count() > 10,
             );
@@ -109,7 +109,7 @@ final class DebtTool extends Tool
             $unpaid = (clone $bills)->whereColumn('paid_amount', '<', 'total_amount')->count();
 
             return ToolResult::found(
-                "قبض‌های {$question->period->label}: ".$this->count((clone $bills)->count()).' قبض، '.$this->count($unpaid).' قبضِ باز، مانده '.$this->money($context, $remaining).'.',
+                "قبض‌های {$question->period->label}: ".$this->count((clone $bills)->count()).' قبض، '.$this->count($unpaid).' قبض باز، مانده '.$this->money($context, $remaining).'.',
                 [
                     ToolResult::fact('قبض‌ها', $this->count((clone $bills)->count())),
                     ToolResult::fact('قبض‌های باز', $this->count($unpaid)),
@@ -123,13 +123,13 @@ final class DebtTool extends Tool
         $total = (new ReportService($context->complex))->totalDebt();
         $debtors = Unit::query()->where('complex_id', $complexId)->where('balance', '>', 0);
         if ($total <= 0) {
-            return ToolResult::notFound('هیچ واحدی بدهیِ باز ندارد.');
+            return ToolResult::notFound('هیچ واحدی بدهی باز ندارد.');
         }
 
         return ToolResult::found(
-            'بدهیِ کلِ مجتمع: '.$this->money($context, $total).' در '.$this->count((clone $debtors)->count()).' واحد.',
-            [ToolResult::fact('بدهیِ کل', $this->money($context, $total)), ToolResult::fact('واحدهای بدهکار', $this->count((clone $debtors)->count()))],
-            basis: 'Σ (مبلغ − پرداخت‌شده) ِ همه‌ی قبض‌های مجتمع (همان عددِ داشبورد)',
+            'بدهی کل مجتمع: '.$this->money($context, $total).' در '.$this->count((clone $debtors)->count()).' واحد.',
+            [ToolResult::fact('بدهی کل', $this->money($context, $total)), ToolResult::fact('واحدهای بدهکار', $this->count((clone $debtors)->count()))],
+            basis: 'Σ (مبلغ − پرداخت‌شده) همه‌ی قبض‌های مجتمع (همان عدد داشبورد)',
             columns: ['واحد', 'مانده'],
             rows: (clone $debtors)->orderByDesc('balance')->limit(10)->get()
                 ->map(fn (Unit $u) => ['واحد '.Jalali::digits($u->unit_number), $this->money($context, $u->balance)])->all(),

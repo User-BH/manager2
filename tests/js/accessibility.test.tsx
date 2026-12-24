@@ -40,8 +40,8 @@ function stubPointer(fine: boolean, reducedMotion = false) {
   )
 }
 
-describe('برچسبِ ورودی‌ها', () => {
-  it('TextField نامِ قابلِ‌دسترس دارد', () => {
+describe('برچسب ورودی‌ها', () => {
+  it('TextField نام قابل‌دسترس دارد', () => {
     render(<TextField label="شماره موبایل" />)
 
     // اگر برچسب متصل نباشد، این کوئری اصلاً چیزی پیدا نمی‌کند
@@ -54,13 +54,13 @@ describe('برچسبِ ورودی‌ها', () => {
     expect(screen.getByLabelText('نوع واحد')).toBeInTheDocument()
   })
 
-  it('CheckField برچسبِ دربرگیرنده دارد', () => {
+  it('CheckField برچسب دربرگیرنده دارد', () => {
     render(<CheckField label="مرا به‌خاطر بسپار" />)
 
     expect(screen.getByLabelText('مرا به‌خاطر بسپار')).toBeInTheDocument()
   })
 
-  it('فرمِ ورود هم نامِ قابلِ‌دسترس دارد', () => {
+  it('فرم ورود هم نام قابل‌دسترس دارد', () => {
     render(<FormField label="رمز عبور" icon={Phone} type="password" />)
 
     expect(screen.getByLabelText('رمز عبور')).toBeInTheDocument()
@@ -88,7 +88,7 @@ describe('برچسبِ ورودی‌ها', () => {
   })
 })
 
-describe('اعلامِ خطا به صفحه‌خوان', () => {
+describe('اعلام خطا به صفحه‌خوان', () => {
   it('خطا با aria-invalid و aria-describedby به ورودی وصل می‌شود', () => {
     render(<TextField label="شماره موبایل" error="شماره باید ۱۱ رقم باشد" />)
 
@@ -102,13 +102,13 @@ describe('اعلامِ خطا به صفحه‌خوان', () => {
     expect(document.getElementById(describedBy!)).toHaveTextContent('شماره باید ۱۱ رقم باشد')
   })
 
-  it('پیامِ خطا role=alert دارد تا همان لحظه خوانده شود', () => {
+  it('پیام خطا role=alert دارد تا همان لحظه خوانده شود', () => {
     render(<TextField label="شماره موبایل" error="شماره نادرست است" />)
 
     expect(screen.getByRole('alert')).toHaveTextContent('شماره نادرست است')
   })
 
-  it('بدونِ خطا، ورودی aria-invalid نمی‌گیرد', () => {
+  it('بدون خطا، ورودی aria-invalid نمی‌گیرد', () => {
     render(<TextField label="شماره موبایل" />)
 
     // `aria-invalid="false"` هم درست است ولی نبودنش تمیزتر است
@@ -116,8 +116,8 @@ describe('اعلامِ خطا به صفحه‌خوان', () => {
   })
 })
 
-describe('دکمه‌ی نمایشِ رمز', () => {
-  it('از مسیرِ کیبورد بیرون نیست', async () => {
+describe('دکمه‌ی نمایش رمز', () => {
+  it('از مسیر کیبورد بیرون نیست', async () => {
     render(<FormField label="رمز عبور" icon={Phone} type="password" />)
 
     const toggle = screen.getByRole('button', { name: /نمایش رمز/ })
@@ -135,7 +135,7 @@ describe('دکمه‌ی نمایشِ رمز', () => {
   })
 })
 
-describe('فوکوسِ خودکار', () => {
+describe('فوکوس خودکار', () => {
   function Form({ enabled = true }: { enabled?: boolean }) {
     const ref = useAutoFocus<HTMLFormElement>(enabled)
 
@@ -148,7 +148,7 @@ describe('فوکوسِ خودکار', () => {
     )
   }
 
-  it('روی دستگاهِ با ماوس، اولین ورودیِ متنی فوکوس می‌گیرد', () => {
+  it('روی دستگاه با ماوس، اولین ورودی متنی فوکوس می‌گیرد', () => {
     stubPointer(true)
     render(<Form />)
 
@@ -174,7 +174,7 @@ describe('فوکوسِ خودکار', () => {
    * صفحه‌کلیدِ لمسی بالا می‌آید و نصفِ صفحه را می‌پوشاند پیش از آنکه کاربر
    * فرم را دیده باشد؛ اولین کارش بستنِ صفحه‌کلید می‌شود.
    */
-  it('روی دستگاهِ لمسی فوکوس نمی‌دهد', () => {
+  it('روی دستگاه لمسی فوکوس نمی‌دهد', () => {
     stubPointer(false)
     render(<Form />)
 
@@ -194,7 +194,7 @@ describe('فوکوسِ خودکار', () => {
    * پرشِ ناگهانیِ صفحه به‌سمتِ فیلد دقیقاً همان چیزی است که آن تنظیم برای
    * نبودنش روشن می‌شود.
    */
-  it('با کاهشِ حرکت، اسکرول نمی‌کند', () => {
+  it('با کاهش حرکت، اسکرول نمی‌کند', () => {
     stubPointer(true, true)
 
     const focus = vi.spyOn(HTMLElement.prototype, 'focus')

@@ -46,8 +46,8 @@ class ListBlogPostsRequest extends BaseFormRequest
     public function messages(): array
     {
         return [
-            'q.min' => 'عبارتِ جست‌وجو دست‌کم '.PublicBlog::MIN_SEARCH.' حرف باشد.',
-            'q.max' => 'عبارتِ جست‌وجو حداکثر ۸۰ حرف باشد.',
+            'q.min' => 'عبارت جست‌وجو حداقل '.PublicBlog::MIN_SEARCH.' حرف باشد.',
+            'q.max' => 'عبارت جست‌وجو حداکثر ۸۰ حرف باشد.',
         ];
     }
 }

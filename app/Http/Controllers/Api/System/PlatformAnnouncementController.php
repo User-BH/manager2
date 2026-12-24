@@ -66,7 +66,7 @@ class PlatformAnnouncementController extends Controller
         $data = $request->validated();
         $row = new PlatformAnnouncement([...$data, 'complex_id' => self::complexOf($data)]);
         $row->forceFill(['status' => PlatformAnnouncement::DRAFT, 'created_by' => $request->user()->id])->save();
-        Audit::log('platform_announcement.created', 'ثبتِ پیش‌نویسِ اطلاعیه‌ی پلتفرم', $row);
+        Audit::log('platform_announcement.created', 'ثبت پیش‌نویس اطلاعیه‌ی پلتفرم', $row);
 
         return response()->json(['message' => 'پیش‌نویس ثبت شد و هنوز کسی آن را نمی‌بیند.', 'id' => $row->id], 201);
     }
@@ -83,7 +83,7 @@ class PlatformAnnouncementController extends Controller
             $announcement->edited_at = now();
         }
         $announcement->save();
-        Audit::log('platform_announcement.updated', 'ویرایشِ اطلاعیه‌ی پلتفرم', $announcement);
+        Audit::log('platform_announcement.updated', 'ویرایش اطلاعیه‌ی پلتفرم', $announcement);
 
         return response()->json(['message' => 'اطلاعیه به‌روز شد.']);
     }
@@ -95,9 +95,9 @@ class PlatformAnnouncementController extends Controller
         }
 
         $announcement->forceFill(['status' => PlatformAnnouncement::PUBLISHED, 'publish_at' => $announcement->publish_at ?? now()])->save();
-        Audit::log('platform_announcement.published', 'انتشارِ اطلاعیه‌ی پلتفرم', $announcement);
+        Audit::log('platform_announcement.published', 'انتشار اطلاعیه‌ی پلتفرم', $announcement);
 
-        return response()->json(['message' => 'اطلاعیه منتشر شد و در اعلانِ مخاطبان می‌آید.']);
+        return response()->json(['message' => 'اطلاعیه منتشر شد و در اعلان مخاطبان می‌آید.']);
     }
 
     public function cancel(CancelWithReasonRequest $request, PlatformAnnouncement $announcement): JsonResponse
@@ -107,9 +107,9 @@ class PlatformAnnouncementController extends Controller
         }
 
         $announcement->forceFill(['status' => PlatformAnnouncement::CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $request->validated('reason')])->save();
-        Audit::log('platform_announcement.cancelled', 'لغوِ اطلاعیه‌ی پلتفرم', $announcement);
+        Audit::log('platform_announcement.cancelled', 'لغو اطلاعیه‌ی پلتفرم', $announcement);
 
-        return response()->json(['message' => 'اطلاعیه لغو شد و از اعلانِ مخاطبان بیرون رفت.']);
+        return response()->json(['message' => 'اطلاعیه لغو شد و از اعلان مخاطبان بیرون رفت.']);
     }
 
     /** @param  array<string, mixed>  $data */

@@ -21,6 +21,6 @@
     <p class="sr-only" role="status">در حال بارگذاری…</p>
     <p class="boot-shell-slow">
         بارگذاری بیش از معمول طول کشیده است.
-        <a href="">بارگذاریِ دوباره</a>
+        <a href="">بارگذاری دوباره</a>
     </p>
 </div>

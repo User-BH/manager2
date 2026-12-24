@@ -80,7 +80,7 @@
                     </tr>
                 @endforeach
             </table>
-            @if ($report['truncated'])<p class="muted">ردیف‌ها به سقفِ گزارش رسید؛ بازه را کوتاه‌تر کنید.</p>@endif
+            @if ($report['truncated'])<p class="muted">ردیف‌ها به سقف گزارش رسید؛ بازه را کوتاه‌تر کنید.</p>@endif
         </div>
     @endif
 @endsection

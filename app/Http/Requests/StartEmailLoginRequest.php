@@ -35,7 +35,7 @@ class StartEmailLoginRequest extends BaseFormRequest
         return [
             'email.email' => 'ایمیل معتبر نیست.',
             'email.regex' => 'ایمیل معتبر نیست.',
-            'password.regex' => 'رمز عبور فقط با حروفِ انگلیسی، رقم و نماد نوشته شود.',
+            'password.regex' => 'رمز عبور فقط با حروف انگلیسی، رقم و نماد نوشته شود.',
         ];
     }
 

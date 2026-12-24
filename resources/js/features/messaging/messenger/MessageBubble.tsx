@@ -167,7 +167,7 @@ export function MessageBubble({
             </span>
             <span className="block truncate opacity-80">
               {message.replyTo.excerpt ??
-                (message.replyTo.isDeleted ? 'این پیام حذف شد' : 'پیامِ در دسترس نیست')}
+                (message.replyTo.isDeleted ? 'این پیام حذف شد' : 'پیام در دسترس نیست')}
             </span>
           </button>
         )}
@@ -182,7 +182,7 @@ export function MessageBubble({
           <p className="inline-flex items-center gap-1.5 text-small italic opacity-80">
             <Trash2 size={12} />{' '}
             {message.removedByModeration
-              ? 'این پیام به دستِ مدیریتِ گروه حذف شد.'
+              ? 'این پیام به دست مدیریت گروه حذف شد.'
               : 'این پیام حذف شد.'}
           </p>
         ) : message.body === null ? (
@@ -203,7 +203,7 @@ export function MessageBubble({
                 src={message.attachment.url}
                 aria-label={
                   message.attachment.kind === 'video_message'
-                    ? 'پیامِ ویدیویی'
+                    ? 'پیام ویدیویی'
                     : message.attachment.name
                 }
                 className={cn(
@@ -221,7 +221,7 @@ export function MessageBubble({
                 preload="none"
                 src={message.attachment.url}
                 className="msg-media block w-60 max-w-full"
-                aria-label="پیامِ صوتی"
+                aria-label="پیام صوتی"
               />
             ) : message.attachment?.kind === 'image' ? (
               /* cls-safe: ابعاد از ظرفِ ثابت می‌آید */
@@ -269,7 +269,7 @@ export function MessageBubble({
           {isPinned && <Pin size={11} aria-label="سنجاق‌شده" />}
           {message.isEdited && <span>ویرایش‌شده</span>}
           {typeof message.readCount === 'number' && message.readCount > 0 && (
-            <span className="flex items-center gap-0.5 tabular-nums" title="شمارِ خواننده‌ها">
+            <span className="flex items-center gap-0.5 tabular-nums" title="تعداد خواننده‌ها">
               <Eye size={11} />
               {message.readCount}
             </span>

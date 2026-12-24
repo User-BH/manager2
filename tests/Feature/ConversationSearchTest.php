@@ -108,7 +108,7 @@ class ConversationSearchTest extends TestCase
         // «مالک واحد ۱۰» و «مستأجر واحد ۲۵»: گفت‌وگوی همان ساکنِ فعلی؛ واحدِ بی‌مستأجر هیچ
         $this->assertSame([$this->threads['10']->id], $this->found($this->managerA, 'مالک واحد ۱۰'));
         $this->assertSame([$this->threads['25']->id], $this->found($this->managerA, 'مستأجر واحد ۲۵'));
-        $this->assertSame([], $this->found($this->managerA, 'مستأجر واحد ۱۰'), 'واحدِ ۱۰ مستأجر ندارد.');
+        $this->assertSame([], $this->found($this->managerA, 'مستأجر واحد ۱۰'), 'واحد ۱۰ مستأجر ندارد.');
 
         // «علی احمدی» و «نرگس»: گفت‌وگوی خودشان
         $this->assertSame([$this->threads['10']->id], $this->found($this->managerA, 'علی احمدی'));
@@ -134,7 +134,7 @@ class ConversationSearchTest extends TestCase
 
     public function test_the_former_tenant_and_the_other_community_are_never_found(): void
     {
-        $this->assertNotContains($this->threads['25']->id, $this->found($this->managerA, 'رضا'), 'مستأجرِ رفته گفت‌وگوی مستأجرِ فعلیِ ۲۵ را پیدا کرد.');
+        $this->assertNotContains($this->threads['25']->id, $this->found($this->managerA, 'رضا'), 'مستأجر رفته گفت‌وگوی مستأجر فعلی ۲۵ را پیدا کرد.');
 
         $this->assertSame([$this->threadB->id], $this->found($this->managerB, 'علی احمدی'));
         $this->assertSame([$this->threadB->id], $this->found($this->managerB, 'مالک واحد ۱۰'));

@@ -62,9 +62,9 @@ class SaveReminderRequest extends BaseFormRequest
     public function attributes(): array
     {
         return [
-            'title' => 'موضوع', 'description' => 'توضیحات', 'target_date' => 'تاریخِ رویداد',
-            'lead_days' => 'زمانِ یادآوری', 'remind_on' => 'تاریخِ یادآوری', 'remind_time' => 'ساعتِ یادآوری',
-            'repeat_every_days' => 'فاصله‌ی تکرار', 'repeat_until' => 'پایانِ تکرار', 'repeat_count' => 'تعدادِ تکرار',
+            'title' => 'موضوع', 'description' => 'توضیحات', 'target_date' => 'تاریخ رویداد',
+            'lead_days' => 'زمان یادآوری', 'remind_on' => 'تاریخ یادآوری', 'remind_time' => 'ساعت یادآوری',
+            'repeat_every_days' => 'فاصله‌ی تکرار', 'repeat_until' => 'پایان تکرار', 'repeat_count' => 'تعداد تکرار',
             'occurrence' => 'نمونه',
         ];
     }
@@ -73,9 +73,9 @@ class SaveReminderRequest extends BaseFormRequest
     public function messages(): array
     {
         return [
-            'target_date.after_or_equal' => 'تاریخِ رویداد نمی‌تواند پیش از امروز باشد.',
-            'remind_on.before_or_equal' => 'یادآوری باید پیش از رویداد یا همان روز باشد.',
-            'remind_time.regex' => 'ساعتِ یادآوری را به شکلِ ۰۹:۳۰ وارد کنید.',
+            'target_date.after_or_equal' => 'تاریخ رویداد نمی‌تواند قبل از امروز باشد.',
+            'remind_on.before_or_equal' => 'یادآوری باید قبل از رویداد یا همان روز باشد.',
+            'remind_time.regex' => 'ساعت یادآوری را به شکل ۰۹:۳۰ وارد کنید.',
         ];
     }
 
@@ -89,7 +89,7 @@ class SaveReminderRequest extends BaseFormRequest
 
             $attributes = $this->attributesForModel();
             if ($attributes['lead_days'] > 365) {
-                $validator->errors()->add('remind_on', 'یادآوری حداکثر ۳۶۵ روز پیش از رویداد است.');
+                $validator->errors()->add('remind_on', 'یادآوری حداکثر ۳۶۵ روز قبل از رویداد است.');
 
                 return;
             }
@@ -99,7 +99,7 @@ class SaveReminderRequest extends BaseFormRequest
                 $at = CarbonImmutable::parse($attributes['target_date'].' '.$attributes['remind_time'], Jalali::zone())
                     ->subDays($attributes['lead_days']);
                 if ($at->lte(CarbonImmutable::now())) {
-                    $validator->errors()->add('remind_time', 'زمانِ یادآوری گذشته است؛ ساعت یا روزِ یادآوری را دیرتر بگذارید.');
+                    $validator->errors()->add('remind_time', 'زمان یادآوری گذشته است؛ ساعت یا روز یادآوری را دیرتر بگذارید.');
                 }
             }
         }];

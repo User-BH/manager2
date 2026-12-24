@@ -46,7 +46,7 @@ export function SystemTicketDetailPage() {
       toastSuccess(res.message)
       refresh()
     } catch (err) {
-      alertError(err, 'تغییرِ تیکت ممکن نشد.')
+      alertError(err, 'تغییر تیکت ممکن نشد.')
     } finally {
       setSaving(false)
     }
@@ -54,9 +54,9 @@ export function SystemTicketDetailPage() {
 
   async function addNote() {
     const body = await promptText({
-      title: 'یادداشتِ داخلی',
-      text: 'فقط تیمِ پشتیبانی می‌بیند؛ به کاربر نمی‌رسد.',
-      confirmLabel: 'ثبتِ یادداشت',
+      title: 'یادداشت داخلی',
+      text: 'فقط تیم پشتیبانی می‌بیند؛ به کاربر نمی‌رسد.',
+      confirmLabel: 'ثبت یادداشت',
       required: true,
     })
     if (body === null) return
@@ -71,7 +71,7 @@ export function SystemTicketDetailPage() {
       toastSuccess(res.message)
       refresh()
     } catch (err) {
-      alertError(err, 'ثبتِ یادداشت ممکن نشد.')
+      alertError(err, 'ثبت یادداشت ممکن نشد.')
     }
   }
 
@@ -83,7 +83,7 @@ export function SystemTicketDetailPage() {
         style={{ color: 'var(--color-brand-600)' }}
       >
         <ArrowRight size={14} />
-        صفِ تیکت‌ها
+        صف تیکت‌ها
       </Link>
 
       {isLoading && <DashboardSkeleton />}
@@ -98,7 +98,7 @@ export function SystemTicketDetailPage() {
               </h1>
               <p className="mt-1 text-small" style={{ color: 'var(--text-tertiary)' }}>
                 {data.ticket.number} · {data.ticket.topicLabel} ·{' '}
-                {data.ticket.sender?.name ?? 'حسابِ حذف‌شده'}
+                {data.ticket.sender?.name ?? 'حساب حذف‌شده'}
                 {data.ticket.sender?.phone && ` (${data.ticket.sender.phone})`}
                 {data.ticket.complex && ` · ${data.ticket.complex}`} · ثبت: {data.ticket.createdAt}
               </p>
@@ -109,7 +109,7 @@ export function SystemTicketDetailPage() {
           <Card title="رسیدگی">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <SelectField
-                label="تغییرِ وضعیت"
+                label="تغییر وضعیت"
                 placeholder="انتخاب کنید…"
                 options={data.ticket.transitions}
                 value=""
@@ -124,8 +124,8 @@ export function SystemTicketDetailPage() {
                 onChange={(e) => void change({ priority: e.target.value })}
               />
               <SelectField
-                label="مسئولِ رسیدگی"
-                placeholder="بی مسئول"
+                label="مسئول رسیدگی"
+                placeholder="بدون مسئول"
                 options={data.options.assignees}
                 value={data.ticket.assignee?.id ?? ''}
                 disabled={saving}
@@ -144,7 +144,7 @@ export function SystemTicketDetailPage() {
                 className="rounded-lg border px-3 py-1.5 text-small font-semibold"
                 style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
               >
-                یادداشتِ داخلی
+                یادداشت داخلی
               </button>
             }
           >
@@ -153,14 +153,14 @@ export function SystemTicketDetailPage() {
 
           {data.ticket.status === 'closed' ? (
             <p className="text-body" style={{ color: 'var(--text-tertiary)' }}>
-              تیکتِ بسته پاسخ نمی‌گیرد؛ برای پاسخ، نخست وضعیت را به «در حال بررسی» برگردانید.
+              تیکت بسته پاسخ نمی‌گیرد؛ برای پاسخ، نخست وضعیت را به «در حال بررسی» برگردانید.
             </p>
           ) : (
             <Card title="پاسخ به کاربر">
               <TicketReplyForm
                 url={`/system/tickets/${encodeURIComponent(id)}/replies`}
                 awaitOption
-                submitLabel="فرستادنِ پاسخ"
+                submitLabel="فرستادن پاسخ"
                 onSent={refresh}
               />
             </Card>

@@ -163,7 +163,7 @@ class BlogImporter
     private function jalali(string $date): Carbon
     {
         if (! preg_match('#^(\d{4})/(\d{1,2})/(\d{1,2})$#', $date, $m)) {
-            throw new RuntimeException("تاریخِ شمسیِ نامعتبر: {$date}");
+            throw new RuntimeException("تاریخ شمسی نامعتبر: {$date}");
         }
 
         [$gy, $gm, $gd] = CalendarUtils::toGregorian((int) $m[1], (int) $m[2], (int) $m[3]);
@@ -205,7 +205,7 @@ class BlogImporter
              * خطایی ثبت نمی‌شد (مرحلهٔ ۸ · فاز ۳).
              */
             if (! $disk->put('blog/'.$file, (string) file_get_contents($source))) {
-                throw new RuntimeException("نوشتنِ تصویرِ {$name} روی دیسک ناموفق بود (دسترسیِ storage/app/private/blog؟)");
+                throw new RuntimeException("نوشتن تصویر {$name} روی دیسک ناموفق بود (دسترسی storage/app/private/blog؟)");
             }
             $this->restored++;
         }

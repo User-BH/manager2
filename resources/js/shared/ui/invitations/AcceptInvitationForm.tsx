@@ -75,7 +75,7 @@ export function AcceptInvitationForm({
       </p>
 
       <TextField
-        label="کدِ تأیید"
+        label="کد تأیید"
         inputMode="numeric"
         autoComplete="one-time-code"
         dir="ltr"

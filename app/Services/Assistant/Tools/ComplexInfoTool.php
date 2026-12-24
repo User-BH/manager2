@@ -20,19 +20,19 @@ final class ComplexInfoTool extends Tool
     {
         return new ToolDescriptor(
             id: 'complex.info',
-            title: 'اطلاعاتِ مجتمع',
+            title: 'اطلاعات مجتمع',
             dashboards: ['unit', 'manager', 'platform'],
             source: 'complexes, buildings, units (ComplexInformationController)',
             fields: ['name' => 'string', 'type' => 'enum', 'address' => 'string', 'phone' => 'string', 'buildings' => 'int', 'units' => 'int', 'floors' => 'int', 'blocks' => 'int'],
             relations: ['buildings', 'units'],
             filters: ['complex (فقط سوپر ادمین در زمینه‌ی سکو، با نام)'],
             operations: ['read', 'aggregate'],
-            derivation: 'تعدادِ ساختمان، واحد (و واحدِ فعال) و بلوک شمارش از ردیف‌های همان مجتمع؛ بیشترین طبقه از ساختمان‌ها',
-            access: 'اعضای همان مجتمع؛ سوپر ادمین هر مجتمعِ عملیاتی با نام',
-            privacy: 'کدِ پیوستن، تنظیماتِ درگاه و ستونِ مرده‌ی صندوق هرگز',
-            time: 'وضعیتِ فعلی',
+            derivation: 'تعداد ساختمان، واحد (و واحد فعال) و بلوک شمارش از ردیف‌های همان مجتمع؛ بیشترین طبقه از ساختمان‌ها',
+            access: 'اعضای همان مجتمع؛ سوپر ادمین هر مجتمع عملیاتی با نام',
+            privacy: 'کد پیوستن، تنظیمات درگاه و ستون مرده‌ی صندوق هرگز',
+            time: 'وضعیت فعلی',
             limit: 6,
-            presentation: 'فهرستِ مشخصات؛ فیلدِ ثبت‌نشده «ثبت نشده»، نه صفر',
+            presentation: 'فهرست مشخصات؛ فیلد ثبت‌نشده «ثبت نشده»، نه صفر',
             keywords: ['اطلاعات مجتمع' => 6, 'مشخصات مجتمع' => 6, 'آدرس' => 4, 'نشانی' => 4, 'نوع مجتمع' => 5, 'تلفن مجتمع' => 5,
                 'تعداد واحد' => 5, 'چند واحد' => 5, 'واحدهای فعال' => 5, 'ساختمان' => 3, 'بلوک' => 3, 'طبقات' => 3, 'هیئت مدیره' => 4, 'مجتمع' => 1],
             cacheable: true,
@@ -49,14 +49,14 @@ final class ComplexInfoTool extends Tool
             $complex = $found->first();
             if ($complex === null) {
                 return ToolResult::notFound($this->mentions->phrase($question) === null
-                    ? 'نامِ مجتمع را در پرسش بنویسید (مثلاً «اطلاعات مجتمع آفتاب»).'
+                    ? 'نام مجتمع را در پرسش بنویسید (مثلاً «اطلاعات مجتمع آفتاب»).'
                     : 'مجتمعی با این نام پیدا نشد.');
             }
         } else {
             $complex = Complex::findOrFail($context->complex?->id);
         }
 
-        return ToolResult::found("اطلاعاتِ «{$complex->name}»:", $this->facts($complex), basis: 'ردیفِ مجتمع و شمارشِ ساختمان‌ها و واحدهای ثبت‌شده‌ی همان مجتمع');
+        return ToolResult::found("اطلاعات «{$complex->name}»:", $this->facts($complex), basis: 'ردیف مجتمع و شمارش ساختمان‌ها و واحدهای ثبت‌شده‌ی همان مجتمع');
     }
 
     /** @return list<array{label: string, value: string}> */
@@ -72,14 +72,14 @@ final class ComplexInfoTool extends Tool
         return [
             ToolResult::fact('نام', $complex->name),
             ToolResult::fact('نوع', $complex->type->label()),
-            ToolResult::fact('نشانی', $optional(trim(implode('، ', array_filter([$complex->province, $complex->city, $complex->address]))))),
+            ToolResult::fact('آدرس', $optional(trim(implode('، ', array_filter([$complex->province, $complex->city, $complex->address]))))),
             ToolResult::fact('تلفن', $optional($complex->phone)),
             ToolResult::fact('ساختمان‌ها', $this->count((clone $buildings)->count())),
             ToolResult::fact('بلوک‌ها', $blocks > 0 ? $this->count($blocks) : 'ثبت نشده'),
-            ToolResult::fact('بیشترین تعدادِ طبقات', $floors > 0 ? $this->count($floors) : 'ثبت نشده'),
+            ToolResult::fact('بیشترین تعداد طبقات', $floors > 0 ? $this->count($floors) : 'ثبت نشده'),
             ToolResult::fact('واحدها', $this->count((clone $units)->count()).' (فعال: '.$this->count((clone $units)->where('is_active', true)->count()).')'),
             ToolResult::fact('هیئت‌مدیره', $optional($complex->board)),
-            ToolResult::fact('ساعتِ پاسخ‌گویی', $optional($complex->response_hours)),
+            ToolResult::fact('ساعت پاسخ‌گویی', $optional($complex->response_hours)),
         ];
     }
 }

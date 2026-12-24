@@ -30,7 +30,7 @@ export function TrendChart({ data, currency }: { data: TrendPoint[]; currency: s
   if (data.every((point) => point.income === 0 && point.expense === 0)) {
     return (
       <p className="py-24 text-center text-sm" style={{ color: 'var(--text-tertiary)' }}>
-        هنوز درآمد یا هزینه‌ای در شش ماهِ اخیر ثبت نشده است.
+        هنوز درآمد یا هزینه‌ای در شش ماه اخیر ثبت نشده است.
       </p>
     )
   }
@@ -42,7 +42,7 @@ export function TrendChart({ data, currency }: { data: TrendPoint[]; currency: s
         برای صفحه‌خوان فقط شکل است؛ عددها همین‌جا خوانده می‌شوند.
       */}
       <figcaption className="sr-only" dir="rtl">
-        روندِ شش ماه:{' '}
+        روند شش ماه:{' '}
         {data
           .map(
             (point) =>

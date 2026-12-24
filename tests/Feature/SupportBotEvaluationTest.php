@@ -70,7 +70,7 @@ class SupportBotEvaluationTest extends TestCase
     {
         $result = $this->evaluate('support-eval.json');
 
-        $this->assertSame(0, $result['wrong'], "پاسخِ مطمئن ولی غلط:\n".implode("\n", $result['report']));
+        $this->assertSame(0, $result['wrong'], "پاسخ مطمئن ولی غلط:\n".implode("\n", $result['report']));
         $this->assertGreaterThanOrEqual(118, $result['right'], "درستی از ۱۱۸/{$result['total']} پایین آمد:\n".implode("\n", $result['report']));
     }
 
@@ -84,7 +84,7 @@ class SupportBotEvaluationTest extends TestCase
     {
         $result = $this->evaluate('support-eval-holdout.json');
 
-        $this->assertLessThanOrEqual(6, $result['wrong'], "غلطِ مطمئن در مجموعه‌ی کنارگذاشته بیشتر شد:\n".implode("\n", $result['report']));
+        $this->assertLessThanOrEqual(6, $result['wrong'], "غلط مطمئن در مجموعه‌ی کنارگذاشته بیشتر شد:\n".implode("\n", $result['report']));
         $this->assertGreaterThanOrEqual(36, $result['right'], "درستی در مجموعه‌ی کنارگذاشته پایین آمد:\n".implode("\n", $result['report']));
     }
 

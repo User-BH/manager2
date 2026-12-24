@@ -319,7 +319,7 @@ export function ConversationThread({
       void queryClient.invalidateQueries({ queryKey: queryKeys.messenger.all() })
     } catch (error) {
       setMessages((current) => markFailed(current, clientId))
-      setNotice(error instanceof ApiError ? error.message : 'ارسالِ پیام ناموفق بود.')
+      setNotice(error instanceof ApiError ? error.message : 'ارسال پیام ناموفق بود.')
     }
   }
 
@@ -336,9 +336,9 @@ export function ConversationThread({
         body:
           draft.body ||
           (draft.voice
-            ? 'پیامِ صوتی'
+            ? 'پیام صوتی'
             : draft.videoMessage
-              ? 'پیامِ ویدیویی'
+              ? 'پیام ویدیویی'
               : (draft.attachment?.name ?? '')),
         authorName: user?.name ?? 'شما',
         unitLabel: '',
@@ -376,7 +376,7 @@ export function ConversationThread({
   function jumpTo(id: number) {
     const row = listRef.current?.querySelector<HTMLElement>(`[data-message-id="${id}"]`)
     if (!row) {
-      setNotice('این پیام در بخشِ بارشده نیست؛ «پیام‌های قدیمی‌تر» را بزنید.')
+      setNotice('این پیام در بخش بارشده نیست؛ «پیام‌های قدیمی‌تر» را بزنید.')
       return
     }
     row.scrollIntoView({ block: 'center' })
@@ -399,8 +399,8 @@ export function ConversationThread({
         act(() => messageActions.react(conversationId, message.id, emoji), 'واکنش ثبت نشد.')(),
       onDelete: () =>
         void confirmAction({
-          title: 'حذفِ پیام',
-          text: 'متن و پیوستِ این پیام برای همه پاک می‌شود و برنمی‌گردد.',
+          title: 'حذف پیام',
+          text: 'متن و پیوست این پیام برای همه پاک می‌شود و برنمی‌گردد.',
           confirmLabel: 'حذف',
           danger: true,
         }).then((ok) => {
@@ -426,7 +426,7 @@ export function ConversationThread({
       onReport: () =>
         void promptText({
           title: 'گزارش به مدیریت',
-          text: 'مدیریت پیام را می‌بیند، نه نامِ شما را.',
+          text: 'مدیریت پیام را می‌بیند، نه نام شما را.',
           placeholder: 'دلیل (اختیاری)',
           confirmLabel: 'گزارش',
         }).then((reason) => {
@@ -502,7 +502,7 @@ export function ConversationThread({
               onClick={() => setShowInfo(true)}
               className="truncate text-right text-body font-bold"
               style={{ color: 'var(--text-primary)' }}
-              aria-label={`اطلاعاتِ ${conversation.title}`}
+              aria-label={`اطلاعات ${conversation.title}`}
             >
               {conversation.title}
             </button>
@@ -562,7 +562,7 @@ export function ConversationThread({
           style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
         >
           <Pin size={14} style={{ color: 'var(--color-brand-500)' }} aria-hidden="true" />
-          <span className="sr-only">پیامِ سنجاق‌شده:</span>
+          <span className="sr-only">پیام سنجاق‌شده:</span>
           <span className="min-w-0 flex-1 truncate" style={{ color: 'var(--text-primary)' }}>
             {pinned.body || pinned.attachment?.name || 'نظرسنجی'}
           </span>

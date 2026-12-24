@@ -27,7 +27,10 @@ const usernameSchema = z.object({
   username: z
     .string()
     .min(1, 'نام کاربری را وارد کنید')
-    .regex(/^[a-z][a-z0-9._]{2,31}$/, 'نام کاربری با حرف انگلیسی شروع می‌شود و ۳ تا ۳۲ نویسه است'),
+    .regex(
+      /^[a-z][a-z0-9._]{2,31}$/,
+      'نام کاربری با حرف انگلیسی شروع می‌شود و ۳ تا ۳۲ کاراکتر است',
+    ),
   password: z.string().min(6, 'رمز عبور باید حداقل ۶ کاراکتر باشد'),
 })
 
@@ -59,13 +62,13 @@ interface LoginResponse {
 const VARIANTS = {
   demo: {
     title: 'ورود به محیط آزمایشی',
-    subtitle: 'با نام کاربری و رمزِ حساب‌های نمونه',
+    subtitle: 'با نام کاربری و رمز حساب‌های نمونه',
     endpoint: '/login',
     extra: { identifier_type: 'username' },
   },
   admin: {
     title: 'ورود مدیران سامانه',
-    subtitle: 'نام کاربری و رمز، سپس کدِ برنامه‌ی Authenticator',
+    subtitle: 'اول نام کاربری و رمز، بعد کد برنامه‌ی Authenticator',
     endpoint: '/admin/login',
     extra: {},
   },

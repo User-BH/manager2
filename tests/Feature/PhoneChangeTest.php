@@ -78,13 +78,13 @@ class PhoneChangeTest extends TestCase
         ]);
 
         $code = $this->start()->assertOk()->json('devCode');
-        $this->assertSame(self::OLD, $this->resident->fresh()->phone, 'شماره پیش از تأیید عوض شد.');
+        $this->assertSame(self::OLD, $this->resident->fresh()->phone, 'شماره قبل از تأیید عوض شد.');
 
         $this->as($this->resident)->postJson('/api/v1/profile/phone/verify', ['code' => $code])
             ->assertOk()->assertJsonPath('phone', self::NEW);
 
         $this->assertSame(self::NEW, $this->resident->fresh()->phone);
-        $this->assertSame(0, TrustedDevice::where('user_id', $this->resident->id)->count(), 'اعتمادِ دستگاه‌ها لغو نشد.');
+        $this->assertSame(0, TrustedDevice::where('user_id', $this->resident->id)->count(), 'اعتماد دستگاه‌ها لغو نشد.');
         $this->assertSame(0, PhoneChangeRequest::count());
         $audit = AuditLog::where('action', 'account.phone_changed')->sole();
         $this->assertSame([self::OLD, self::NEW], [$audit->properties['old_phone'], $audit->properties['new_phone']]);
@@ -107,7 +107,7 @@ class PhoneChangeTest extends TestCase
         $this->flushSession();
         $code = $this->postJson('/api/v1/login', ['phone' => self::NEW])
             ->assertOk()->assertJsonPath('otpRequired', true)->assertJsonPath('phone', self::NEW)->json('dev_code');
-        $this->assertNotNull($code, 'کدِ ورود به شماره‌ی تازه نرفت.');
+        $this->assertNotNull($code, 'کد ورود به شماره‌ی جدید نرفت.');
         $this->assertSame(1, OtpCode::where('phone', self::NEW)->count());
         $this->postJson('/api/v1/login/verify', ['code' => $code])->assertOk()->assertJsonPath('user.id', $this->resident->id);
     }
@@ -119,7 +119,7 @@ class PhoneChangeTest extends TestCase
         $thread = app(ConversationDirectory::class)->unitThread($this->complex, $this->unit);
         $message = Message::withoutGlobalScopes()->create([
             'complex_id' => $this->complex->id, 'conversation_id' => $thread->id, 'user_id' => $this->resident->id,
-            'body' => 'پیامِ پیش از تغییرِ شماره', 'client_id' => (string) Str::uuid(), 'author_name' => $this->resident->name,
+            'body' => 'پیام قبل از تغییر شماره', 'client_id' => (string) Str::uuid(), 'author_name' => $this->resident->name,
         ]);
         $ledger = WalletTransaction::withoutGlobalScopes()->orderBy('id')->get(['id', 'user_id', 'amount'])->toArray();
 
@@ -281,7 +281,7 @@ class PhoneChangeTest extends TestCase
             $statuses[] = $this->start('0912555'.str_pad((string) (1000 + $i), 4, '0', STR_PAD_LEFT))->status();
         }
 
-        $this->assertSame(429, end($statuses), 'سقفِ روزانه‌ی هر حساب اعمال نشد: '.implode(',', $statuses));
+        $this->assertSame(429, end($statuses), 'سقف روزانه‌ی هر حساب اعمال نشد: '.implode(',', $statuses));
     }
 
     /* ── کمکی ──────────────────────────────────────────────────────────── */

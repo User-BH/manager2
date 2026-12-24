@@ -38,7 +38,7 @@ class SendOperationAlerts extends Command
 {
     protected $signature = 'operations:alerts';
 
-    protected $description = 'هشدارِ سرویس‌های امروز و سه روزِ دیگر، شیفت‌های نگهبانیِ امروز، و قرارداد و تبلیغِ رو به پایان';
+    protected $description = 'هشدار سرویس‌های امروز و سه روز دیگر، شیفت‌های نگهبانی امروز، و قرارداد و تبلیغ رو به پایان';
 
     private int $sent = 0;
 
@@ -100,7 +100,7 @@ class SendOperationAlerts extends Command
         $names = $shifts->take(4)->map(fn (GuardShift $s) => ($s->guardMember->name ?? '—').' '.ServiceSchedule::local($s->starts_at)->format('H:i'))->implode('، ');
         $desk->notify(
             $desk->managers($complex, ManagerPermission::Guards),
-            new OperationNotification($complex->id, 'guard_today', 'نگهبانیِ امروز: '.$names, '/guards/list'),
+            new OperationNotification($complex->id, 'guard_today', 'نگهبانی امروز: '.$names, '/guards/list'),
         );
     }
 
@@ -114,7 +114,7 @@ class SendOperationAlerts extends Command
             foreach ($terms as $term) {
                 $ends = $term->ends_on;
                 if ($ends !== null && $this->claim($left($ends) <= 7 ? 'contract_end_7' : 'contract_end_30', $term->id, CarbonImmutable::parse($ends->toDateString()))) {
-                    $desk->notify($desk->managers($complex), new OperationNotification($complex->id, 'contract_ending', 'پایانِ قراردادِ '.($term->user->name ?? '—').': '.Jalali::date($ends->toDateString()), '/contracts/people/'.$term->user_id));
+                    $desk->notify($desk->managers($complex), new OperationNotification($complex->id, 'contract_ending', 'پایان قرارداد '.($term->user->name ?? '—').': '.Jalali::date($ends->toDateString()), '/contracts/people/'.$term->user_id));
                 }
             }
         }
@@ -124,7 +124,7 @@ class SendOperationAlerts extends Command
                 ->whereDate('ends_on', '>=', $today->toDateString())->whereDate('ends_on', '<=', $today->addDays(7)->toDateString())->get();
             foreach ($bookings as $booking) {
                 if ($this->claim('ad_end', $booking->id, CarbonImmutable::parse($booking->ends_on->toDateString()))) {
-                    $desk->notify($desk->managers($complex), new OperationNotification($complex->id, 'ad_ending', 'پایانِ تبلیغِ «'.$booking->brand.'» در '.($booking->space->name ?? '—').': '.Jalali::date($booking->ends_on->toDateString()), '/ad-spaces/'.$booking->ad_space_id));
+                    $desk->notify($desk->managers($complex), new OperationNotification($complex->id, 'ad_ending', 'پایان تبلیغ «'.$booking->brand.'» در '.($booking->space->name ?? '—').': '.Jalali::date($booking->ends_on->toDateString()), '/ad-spaces/'.$booking->ad_space_id));
                 }
             }
         }

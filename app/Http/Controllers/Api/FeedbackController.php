@@ -23,7 +23,7 @@ use Illuminate\Http\JsonResponse;
  */
 class FeedbackController extends Controller
 {
-    public const RECEIVED = 'پیامِ شما رسید. ممنون که وقت گذاشتید.';
+    public const RECEIVED = 'پیام شما رسید. ممنون که وقت گذاشتید.';
 
     public function store(StoreFeedbackRequest $request): JsonResponse
     {

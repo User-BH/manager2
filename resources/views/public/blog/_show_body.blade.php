@@ -17,7 +17,7 @@
 
 @if ($preview)
     <p class="blog-preview-banner" role="status">
-        پیش‌نمایشِ پیش‌نویس — فقط شما این صفحه را می‌بینید و ایندکس نمی‌شود.
+        پیش‌نمایش پیش‌نویس — فقط شما این صفحه را می‌بینید و ایندکس نمی‌شود.
     </p>
 @endif
 
@@ -37,16 +37,16 @@
         </p>
         @if ($post['cover'])
             {{-- مرحلهٔ ۸ · فاز ۳: alt از عنوان؛ اگر تصویر بار نشد، همین متن به‌جایش (blogImages.ts) --}}
-            <img class="blog-cover" src="{{ $post['cover'] }}" alt="تصویرِ جلدِ مقاله: {{ $post['title'] }}" width="1200" height="630" loading="eager" fetchpriority="high"
+            <img class="blog-cover" src="{{ $post['cover'] }}" alt="تصویر جلد مقاله: {{ $post['title'] }}" width="1200" height="630" loading="eager" fetchpriority="high"
                  data-fallback="{{ $post['title'] }}">
         @endif
     </header>
 
     @if (count($post['toc']) >= 2)
         {{-- فهرستِ مطالب: `details` تا روی موبایل جمع بماند و بدونِ JS باز شود --}}
-        <nav class="blog-toc" aria-label="فهرستِ مطالب">
+        <nav class="blog-toc" aria-label="فهرست مطالب">
             <details open>
-                <summary>فهرستِ مطالب</summary>
+                <summary>فهرست مطالب</summary>
                 <ol>
                     @foreach ($post['toc'] as $tocItem)
                         <li class="blog-toc-level-{{ $tocItem['level'] }}">
@@ -76,10 +76,10 @@
     --}}
     <aside class="blog-cta" aria-label="آشنایی با {{ config('brand.name') }}">
         <p class="blog-cta-title">این‌ها را در {{ config('brand.name') }} از نزدیک ببینید</p>
-        <p>صفحه‌ی دمو بخش‌های اصلیِ پنل را نشان می‌دهد؛ ساختنِ حساب هم رایگان است و کارتِ بانکی نمی‌خواهد.</p>
+        <p>صفحه‌ی دمو بخش‌های اصلی پنل را نشان می‌دهد؛ ساختن حساب هم رایگان است و کارت بانکی نمی‌خواهد.</p>
         <div class="blog-cta-actions">
             <a class="blog-cta-primary" href="/demo">مشاهده‌ی دمو</a>
-            <a class="blog-cta-secondary" href="/auth?tab=register">ساختِ حسابِ رایگان</a>
+            <a class="blog-cta-secondary" href="/auth?tab=register">ساخت حساب رایگان</a>
         </div>
     </aside>
 

@@ -29,7 +29,7 @@ class NewDeviceLoginNotification extends Notification
     {
         return [
             'type' => 'security.new_device',
-            'title' => 'ورود از دستگاهی تازه',
+            'title' => 'ورود از دستگاهی جدید',
             'body' => sprintf(
                 '%s، %s%s. اگر خودتان نبودید، همین اعلان را باز کنید و از همه‌ی دستگاه‌های دیگر خارج شوید؛ اگر «ورود با ایمیل» دارید رمزش را هم عوض کنید.',
                 Jalali::dateTime(now()),

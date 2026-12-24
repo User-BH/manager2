@@ -171,7 +171,7 @@ class Bill extends Model
     /** نامِ قبض برای مدیر و واحد؛ `batch` را پیش‌تر بار کنید */
     public function name(): string
     {
-        return $this->batch !== null ? $this->batch->name() : 'قبضِ '.Jalali::periodLabel($this->period);
+        return $this->batch !== null ? $this->batch->name() : 'قبض '.Jalali::periodLabel($this->period);
     }
 
     /**
@@ -246,7 +246,7 @@ class Bill extends Model
     public function responsibleLabel(): ?string
     {
         if ($this->tenant_payer_id !== null && $this->owner_payer_id !== null && $this->tenant_payer_id !== $this->owner_payer_id) {
-            return 'سهمِ مالکانه با مالک و سهمِ مستأجرانه با مستأجر';
+            return 'سهم مالکانه با مالک و سهم مستأجرانه با مستأجر';
         }
 
         return match (true) {

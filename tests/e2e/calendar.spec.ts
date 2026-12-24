@@ -45,7 +45,7 @@ async function signIn(page: Page, phone: string) {
           )
     return res.status
   }, phone)
-  expect(status, `ورودِ ${phone}`).toBe(200)
+  expect(status, `ورود ${phone}`).toBe(200)
 }
 
 /** حسابِ چندمجتمعی پس از ورود صفحه‌ی انتخاب می‌بیند (۱۳/۳)؛ «آفتاب» را برمی‌گزیند */
@@ -83,7 +83,7 @@ async function switchTo(page: Page, complexName: string) {
 test.describe.configure({ mode: 'serial' })
 
 test.describe('تقویم و یادآور', () => {
-  test('یادآور از تقویمِ شمسی ساخته می‌شود و فقط در همان مجتمع دیده می‌شود', async ({
+  test('یادآور از تقویم شمسی ساخته می‌شود و فقط در همان مجتمع دیده می‌شود', async ({
     page,
   }, testInfo) => {
     // چند صفحه و سه تعویضِ مجتمع؛ در WebKit ِ CI از ۳۰ ثانیه می‌گذشت. تلاشِ دوباره عنوانِ خودش را دارد
@@ -103,9 +103,9 @@ test.describe('تقویم و یادآور', () => {
     // روزِ دهمِ ماهِ بعد — همیشه آینده
     await page.getByRole('button', { name: 'ماه بعد' }).click()
     await grid.getByRole('gridcell', { name: /^۱۰ / }).click()
-    await page.getByRole('button', { name: 'یادآورِ تازه برای این روز' }).click()
+    await page.getByRole('button', { name: 'یادآور جدید برای این روز' }).click()
     await page.getByLabel('موضوع').fill(title)
-    await page.getByLabel('زمانِ یادآوری').selectOption('3')
+    await page.getByLabel('زمان یادآوری').selectOption('3')
     await page.getByRole('button', { name: 'پیش‌نمایش' }).click()
     await expect(page.getByText('۳ روز قبل')).toBeVisible()
     await page.getByRole('button', { name: 'ثبت یادآور' }).click()
@@ -120,11 +120,11 @@ test.describe('تقویم و یادآور', () => {
     // بندِ ۱۰۲: مجتمعِ دیگرِ همان حساب یادآورِ مجتمعِ دوم را ندارد — و آفتاب (حرفه‌ای) تقویم را با پیشنهادِ ارتقا نشان می‌دهد
     await switchTo(page, 'مجتمع مسکونی آفتاب')
     await page.goto('/calendar')
-    await expect(page.getByText('از امکاناتِ پلنِ پیشرفته است').first()).toBeVisible()
+    await expect(page.getByText('از امکانات پلن پیشرفته است').first()).toBeVisible()
     await expect(page.getByText(title)).toHaveCount(0)
   })
 
-  test('در ۳۷۵ پیکسل: تقویم بی سرریزِ افقی و روزها قابلِ لمس', async ({ page }, testInfo) => {
+  test('در ۳۷۵ پیکسل: تقویم بدون سرریز افقی و روزها قابل لمس', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await signIn(page, ACCOUNTS[testInfo.project.name] ?? ACCOUNTS.chromium)
     await enterAftab(page)

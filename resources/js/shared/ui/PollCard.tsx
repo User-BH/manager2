@@ -265,7 +265,7 @@ export function PollCard({
           className="mt-2 w-full rounded-lg py-1.5 text-small font-semibold disabled:opacity-60"
           style={{ backgroundColor: track }}
         >
-          {pendingId !== null ? 'در حال ثبت…' : 'ثبتِ رأی'}
+          {pendingId !== null ? 'در حال ثبت…' : 'ثبت رأی'}
         </button>
       )}
 

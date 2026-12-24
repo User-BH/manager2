@@ -64,7 +64,7 @@ describe('نگه دار، ضبط کن، رها کن', () => {
   it('رها کردن می‌فرستد', async () => {
     const onRecorded = vi.fn()
     render(<HoldRecorder mode="voice" onRecorded={onRecorded} onError={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'برای ضبطِ پیامِ صوتی نگه دارید' })
+    const button = screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })
 
     await press(button)
     now += MIN_RECORD_MS + 500
@@ -79,7 +79,7 @@ describe('نگه دار، ضبط کن، رها کن', () => {
   it('کشیدن به کنار لغو است و چیزی نمی‌فرستد', async () => {
     const onRecorded = vi.fn()
     render(<HoldRecorder mode="voice" onRecorded={onRecorded} onError={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'برای ضبطِ پیامِ صوتی نگه دارید' })
+    const button = screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })
 
     await press(button)
     now += 2000
@@ -92,11 +92,11 @@ describe('نگه دار، ضبط کن، رها کن', () => {
     expect(onRecorded).not.toHaveBeenCalled()
   })
 
-  it('رها کردنِ زودهنگام فقط راهنما می‌گوید', async () => {
+  it('رها کردن زودهنگام فقط راهنما می‌گوید', async () => {
     const onRecorded = vi.fn()
     const onError = vi.fn()
     render(<HoldRecorder mode="voice" onRecorded={onRecorded} onError={onError} />)
-    const button = screen.getByRole('button', { name: 'برای ضبطِ پیامِ صوتی نگه دارید' })
+    const button = screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })
 
     await press(button)
     act(() => {
@@ -104,13 +104,13 @@ describe('نگه دار، ضبط کن، رها کن', () => {
     })
 
     expect(onRecorded).not.toHaveBeenCalled()
-    expect(onError).toHaveBeenCalledWith('برای ضبطِ پیامِ صوتی دکمه را نگه دارید.')
+    expect(onError).toHaveBeenCalledWith('برای ضبط پیام صوتی دکمه را نگه دارید.')
   })
 
-  it('با کیبورد: نگه داشتنِ Space می‌فرستد، Escape لغو می‌کند', async () => {
+  it('با کیبورد: نگه داشتن Space می‌فرستد، Escape لغو می‌کند', async () => {
     const onRecorded = vi.fn()
     render(<HoldRecorder mode="voice" onRecorded={onRecorded} onError={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'برای ضبطِ پیامِ صوتی نگه دارید' })
+    const button = screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })
 
     fireEvent.keyDown(button, { key: ' ' })
     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'))
@@ -126,10 +126,10 @@ describe('نگه دار، ضبط کن، رها کن', () => {
     expect(onRecorded).toHaveBeenCalledTimes(1)
   })
 
-  it('پیامِ ویدیویی دوربین می‌خواهد و فایلِ ویدیویی می‌سازد', async () => {
+  it('پیام ویدیویی دوربین می‌خواهد و فایل ویدیویی می‌سازد', async () => {
     const onRecorded = vi.fn()
     render(<HoldRecorder mode="video" onRecorded={onRecorded} onError={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'برای ضبطِ پیامِ ویدیویی نگه دارید' })
+    const button = screen.getByRole('button', { name: 'برای ضبط پیام ویدیویی نگه دارید' })
 
     await press(button)
     expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ video: expect.anything() }))
@@ -142,7 +142,7 @@ describe('نگه دار، ضبط کن، رها کن', () => {
   })
 })
 
-describe('کادرِ نوشتن', () => {
+describe('کادر نوشتن', () => {
   const props = {
     isAdmin: false,
     target: null,
@@ -154,7 +154,7 @@ describe('کادرِ نوشتن', () => {
     extensions: ['png', 'pdf', 'mp4'],
   }
 
-  it('سقف و نوعِ سرور را پیش از آپلود می‌گوید', () => {
+  it('سقف و نوع سرور را قبل از آپلود می‌گوید', () => {
     const onNotice = vi.fn()
     const { container } = render(
       <Composer {...props} uploads={uploads} onSend={vi.fn()} onNotice={onNotice} />,
@@ -163,18 +163,18 @@ describe('کادرِ نوشتن', () => {
     expect(input.accept).toBe('.png,.pdf,.mp4')
 
     fireEvent.change(input, { target: { files: [new File(['x'.repeat(4096)], 'big.png')] } })
-    expect(onNotice).toHaveBeenLastCalledWith(expect.stringContaining('سقفِ'))
+    expect(onNotice).toHaveBeenLastCalledWith(expect.stringContaining('سقف'))
 
     fireEvent.change(input, { target: { files: [new File(['<html>'], 'page.html')] } })
     expect(onNotice).toHaveBeenLastCalledWith('این نوع فایل پذیرفته نیست.')
   })
 
-  it('پیامِ ویدیویی همان لحظه‌ی رها کردن فرستاده می‌شود', async () => {
+  it('پیام ویدیویی همان لحظه‌ی رها کردن فرستاده می‌شود', async () => {
     const onSend = vi.fn(() => Promise.resolve())
     render(<Composer {...props} uploads={uploads} onSend={onSend} onNotice={vi.fn()} />)
     // ۱۲/۷: پیامِ ویدیویی زیرِ «بیشتر» است تا ردیفِ نوشتن یک ردیف بماند
     fireEvent.click(screen.getByRole('button', { name: /^بیشتر/ }))
-    const button = screen.getByRole('button', { name: 'برای ضبطِ پیامِ ویدیویی نگه دارید' })
+    const button = screen.getByRole('button', { name: 'برای ضبط پیام ویدیویی نگه دارید' })
 
     await press(button)
     now += 2000
@@ -190,8 +190,8 @@ describe('کادرِ نوشتن', () => {
   })
 })
 
-describe('حبابِ پیام', () => {
-  it('پیامِ ویدیویی و ویدیو پخش‌کننده دارند', () => {
+describe('حباب پیام', () => {
+  it('پیام ویدیویی و ویدیو پخش‌کننده دارند', () => {
     const handlers = new Proxy({}, { get: () => vi.fn() }) as BubbleHandlers
     const base = {
       body: '',
@@ -226,7 +226,7 @@ describe('حبابِ پیام', () => {
       </>,
     )
 
-    expect(screen.getByLabelText('پیامِ ویدیویی').tagName).toBe('VIDEO')
+    expect(screen.getByLabelText('پیام ویدیویی').tagName).toBe('VIDEO')
     expect(screen.getByLabelText('clip.mp4').tagName).toBe('VIDEO')
   })
 })

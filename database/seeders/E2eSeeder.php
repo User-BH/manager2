@@ -199,12 +199,12 @@ class E2eSeeder extends Seeder
     private function multiMembers(): void
     {
         $aftab = Complex::where('slug', 'aftab')->first()
-            ?? throw new RuntimeException('مجتمعِ «آفتاب» نیست؛ اول DemoSeeder را اجرا کنید.');
+            ?? throw new RuntimeException('مجتمع «آفتاب» نیست؛ اول DemoSeeder را اجرا کنید.');
 
         $second = Complex::firstOrCreate(['slug' => 'e2e-second'], [
             'name' => self::SECOND_COMPLEX,
             'type' => ComplexType::Residential,
-            'address' => 'نشانیِ آزمونِ سرتاسری',
+            'address' => 'آدرس آزمون سرتاسری',
             'payment_gateway' => 'none',
         ]);
         Unit::withoutGlobalScopes()->firstOrCreate(
@@ -264,13 +264,13 @@ class E2eSeeder extends Seeder
         $complex = Complex::firstOrCreate(['slug' => 'e2e-documents'], [
             'name' => 'مجتمع اسناد سرتاسری',
             'type' => ComplexType::Commercial,
-            'address' => 'نشانیِ آزمونِ سرتاسری',
+            'address' => 'آدرس آزمون سرتاسری',
             'payment_gateway' => 'none',
         ]);
         $plan = Plan::where('tier', PlanTier::Advanced->value)->where('is_active', true)->orderBy('id')->first()
-            ?? throw new RuntimeException('پلنِ پیشرفته نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.');
+            ?? throw new RuntimeException('پلن پیشرفته نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.');
         Subscription::withoutGlobalScopes()->updateOrCreate(
-            ['complex_id' => $complex->id, 'review_note' => 'اشتراکِ آزمونِ سرتاسری'],
+            ['complex_id' => $complex->id, 'review_note' => 'اشتراک آزمون سرتاسری'],
             ['plan' => SubscriptionPlan::Pro->value, 'plan_id' => $plan->id, 'status' => 'active', 'method' => 'manual', 'amount' => 0,
                 'months' => 12, 'starts_at' => now()->subDay(), 'ends_at' => now()->addYear(), 'paid_at' => now()],
         );
@@ -308,7 +308,7 @@ class E2eSeeder extends Seeder
         foreach (self::MANAGING_PRIMARIES as $i => $phone) {
             $complex = Complex::firstOrCreate(['slug' => 'e2e-managers-'.($i + 1)], [
                 'name' => 'مجتمع مدیران سرتاسری '.($i + 1), 'type' => ComplexType::Residential,
-                'address' => 'نشانیِ آزمونِ سرتاسری', 'payment_gateway' => 'none',
+                'address' => 'آدرس آزمون سرتاسری', 'payment_gateway' => 'none',
             ]);
             $this->ready($complex, PlanTier::Advanced);
 
@@ -328,7 +328,7 @@ class E2eSeeder extends Seeder
             foreach ($managers as $i => $phone) {
                 $complex = Complex::firstOrCreate(['slug' => "e2e-{$slug}-".($i + 1)], [
                     'name' => "مجتمع {$name} سرتاسری ".($i + 1), 'type' => $type,
-                    'address' => 'نشانیِ آزمونِ سرتاسری', 'payment_gateway' => 'fake',
+                    'address' => 'آدرس آزمون سرتاسری', 'payment_gateway' => 'fake',
                 ]);
                 foreach ([['1', 100], ['2', 50]] as [$number, $area]) {
                     Unit::withoutGlobalScopes()->firstOrCreate(['complex_id' => $complex->id, 'unit_number' => $number],
@@ -367,19 +367,19 @@ class E2eSeeder extends Seeder
         $complex = Complex::firstOrCreate(['slug' => 'e2e-assistant'], [
             'name' => self::ASSISTANT_COMPLEX,
             'type' => ComplexType::Residential,
-            'address' => 'نشانیِ آزمونِ سرتاسری',
+            'address' => 'آدرس آزمون سرتاسری',
             'payment_gateway' => 'none',
         ]);
         $plan = Plan::where('tier', PlanTier::Advanced->value)->where('is_active', true)->orderBy('id')->first()
-            ?? throw new RuntimeException('پلنِ پیشرفته نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.');
+            ?? throw new RuntimeException('پلن پیشرفته نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.');
 
         Subscription::withoutGlobalScopes()->updateOrCreate(
-            ['complex_id' => $complex->id, 'review_note' => 'اشتراکِ آزمونِ سرتاسری'],
+            ['complex_id' => $complex->id, 'review_note' => 'اشتراک آزمون سرتاسری'],
             ['plan' => SubscriptionPlan::Pro->value, 'plan_id' => $plan->id, 'status' => 'active', 'method' => 'manual', 'amount' => 0,
                 'months' => 12, 'starts_at' => now()->subDay(), 'ends_at' => now()->addYear(), 'paid_at' => now()],
         );
         Expense::withoutGlobalScopes()->updateOrCreate(
-            ['complex_id' => $complex->id, 'title' => 'هزینه‌ی آزمونِ دستیار'],
+            ['complex_id' => $complex->id, 'title' => 'هزینه‌ی آزمون دستیار'],
             ['amount' => 420_000, 'category' => 'owner', 'period' => Jalali::currentPeriod(), 'spend_date' => now()],
         );
         $this->ready($complex);
@@ -405,9 +405,9 @@ class E2eSeeder extends Seeder
         }
 
         $plan = Plan::where('tier', $tier->value)->where('is_active', true)->orderBy('id')->first()
-            ?? throw new RuntimeException("پلنِ {$tier->value} نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.");
+            ?? throw new RuntimeException("پلن {$tier->value} نیست؛ مهاجرت‌های ۱۳/۶ را اجرا کنید.");
         Subscription::withoutGlobalScopes()->updateOrCreate(
-            ['complex_id' => $complex->id, 'review_note' => 'اشتراکِ آزمونِ سرتاسری'],
+            ['complex_id' => $complex->id, 'review_note' => 'اشتراک آزمون سرتاسری'],
             ['plan' => SubscriptionPlan::Pro->value, 'plan_id' => $plan->id, 'status' => 'active', 'method' => 'manual', 'amount' => 0,
                 'months' => 12, 'starts_at' => now()->subDay(), 'ends_at' => now()->addYear(), 'paid_at' => now()],
         );
@@ -448,7 +448,7 @@ class E2eSeeder extends Seeder
             $complex = Complex::firstOrCreate(['slug' => 'e2e-qr-'.($i + 1)], [
                 'name' => self::QR_COMPLEX.' '.($i + 1),
                 'type' => ComplexType::Residential,
-                'address' => 'نشانیِ آزمونِ سرتاسری',
+                'address' => 'آدرس آزمون سرتاسری',
                 'payment_gateway' => 'none',
             ]);
             $complex->forceFill(['join_code' => null, 'join_code_created_at' => null])->save();
@@ -465,7 +465,7 @@ class E2eSeeder extends Seeder
             }
             $manager->fill([
                 'complex_id' => null,
-                'first_name' => 'مدیرِ QR',
+                'first_name' => 'مدیر QR',
                 'last_name' => 'سرتاسری '.($i + 1),
                 ...self::PERSONAL,
                 'password' => Hash::make('password'),

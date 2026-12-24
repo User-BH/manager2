@@ -61,7 +61,7 @@ export const SECOND_ROWS: KeySpec[][] = [
 export const NUMPAD: KeySpec[][] = [
   [
     { label: 'AC', variant: 'danger', title: 'پاک کردن همه' },
-    { label: '⌫', variant: 'danger', title: 'حذف آخرین نویسه' },
+    { label: '⌫', variant: 'danger', title: 'حذف آخرین کاراکتر' },
     { label: '%', variant: 'operator', title: 'درصد' },
     { label: '÷', insert: '/', variant: 'operator' },
   ],

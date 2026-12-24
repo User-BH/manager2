@@ -76,8 +76,8 @@ class GuardController extends Controller
         $guard = new ComplexGuard([...$request->safe()->except('photo'), 'created_by' => $request->user()->id]);
         $guard->forceFill(['complex_id' => $complex->id])->save();
         $this->keepPhoto($guard, $request->file('photo'));
-        $this->desk->log($complex, 'guard', $guard->id, $request->user(), 'ثبتِ نگهبان');
-        Audit::log('guard.created', 'ثبتِ نگهبان', $guard);
+        $this->desk->log($complex, 'guard', $guard->id, $request->user(), 'ثبت نگهبان');
+        Audit::log('guard.created', 'ثبت نگهبان', $guard);
 
         return response()->json(['message' => 'نگهبان ثبت شد.', 'id' => $guard->id], 201);
     }
@@ -86,8 +86,8 @@ class GuardController extends Controller
     {
         $guard->update($request->safe()->except('photo'));
         $this->keepPhoto($guard, $request->file('photo'));
-        $this->desk->log($this->requireComplex(), 'guard', $guard->id, $request->user(), 'ویرایشِ نگهبان');
-        Audit::log('guard.updated', 'ویرایشِ نگهبان', $guard);
+        $this->desk->log($this->requireComplex(), 'guard', $guard->id, $request->user(), 'ویرایش نگهبان');
+        Audit::log('guard.updated', 'ویرایش نگهبان', $guard);
 
         return response()->json(['message' => 'نگهبان به‌روز شد.']);
     }
@@ -107,9 +107,9 @@ class GuardController extends Controller
     {
         $complex = $this->requireComplex();
         $cancelled = $this->desk->removeGuard($complex, $guard, $request->user());
-        Audit::log('guard.removed', 'حذفِ نگهبان', $guard);
+        Audit::log('guard.removed', 'حذف نگهبان', $guard);
 
-        return response()->json(['message' => $cancelled > 0 ? 'نگهبان حذف و '.Jalali::digits((string) $cancelled).' شیفتِ پیشِ رویش لغو شد.' : 'نگهبان حذف شد.']);
+        return response()->json(['message' => $cancelled > 0 ? 'نگهبان حذف و '.Jalali::digits((string) $cancelled).' شیفت پیش رویش لغو شد.' : 'نگهبان حذف شد.']);
     }
 
     /** امتیازِ این ماه؛ همان قاعده‌ی سرویس: یک ردیف برای هر حساب، ثبتِ دوباره همان را عوض می‌کند */

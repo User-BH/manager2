@@ -171,7 +171,7 @@ final class DashboardMenu
             self::RESIDENTIAL_UNIT => [self::UNIT, ComplexType::Residential],
             self::COMMERCIAL_UNIT => [self::UNIT, ComplexType::Commercial],
             self::PLATFORM => [self::PLATFORM_MENU, null],
-            default => throw new InvalidArgumentException("داشبوردِ ناشناخته: {$kind}"),
+            default => throw new InvalidArgumentException("داشبورد ناشناخته: {$kind}"),
         };
 
         $sections = [];
@@ -263,7 +263,7 @@ final class DashboardMenu
         $sections = self::for((string) self::kindFor($type, 'manager'), fn (): bool => true, fn (): ?string => null);
         $items = array_merge(...array_column($sections, 'items'));
 
-        return ['key' => 'selected-complex', 'title' => 'مجتمعِ برگزیده', 'items' => array_values(array_filter(
+        return ['key' => 'selected-complex', 'title' => 'مجتمع انتخاب‌شده', 'items' => array_values(array_filter(
             $items,
             fn (array $item): bool => ! in_array($item['key'], ['dashboard', 'subscription', 'notifications', 'dashboard-settings', 'support'], true) && $item['path'] !== null,
         ))];

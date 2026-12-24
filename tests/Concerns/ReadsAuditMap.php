@@ -45,7 +45,7 @@ trait ReadsAuditMap
     {
         $full = base_path($path);
 
-        $this->assertFileExists($full, "سندِ «{$path}» وجود ندارد.");
+        $this->assertFileExists($full, "سند «{$path}» وجود ندارد.");
 
         return (string) file_get_contents($full);
     }

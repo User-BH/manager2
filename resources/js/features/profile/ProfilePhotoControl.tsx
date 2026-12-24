@@ -32,7 +32,7 @@ export function ProfilePhotoControl({
 
     return run(() => api('/profile/avatar', { method: 'POST', body: form }), {
       key: 'upload',
-      success: 'تصویرِ پروفایل ذخیره شد.',
+      success: 'تصویر پروفایل ذخیره شد.',
       onDone: after,
     })
   }
@@ -44,7 +44,7 @@ export function ProfilePhotoControl({
         type="file"
         accept="image/jpeg,image/png,image/webp"
         className="hidden"
-        aria-label="انتخابِ تصویرِ پروفایل"
+        aria-label="انتخاب تصویر پروفایل"
         onChange={(event) => {
           const file = event.target.files?.[0]
           event.target.value = ''
@@ -59,7 +59,7 @@ export function ProfilePhotoControl({
         style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
       >
         <Pencil size={14} />
-        {hasPhoto ? 'تغییرِ تصویر' : 'گذاشتنِ تصویر'}
+        {hasPhoto ? 'تغییر تصویر' : 'گذاشتن تصویر'}
       </button>
       {hasPhoto && (
         <button
@@ -69,12 +69,12 @@ export function ProfilePhotoControl({
             void run(() => api('/profile/avatar', { method: 'DELETE' }), {
               key: 'remove',
               confirm: {
-                title: 'تصویرِ پروفایل برداشته شود؟',
-                text: 'همه‌جا — منو، پیام‌رسان و فهرست‌ها — به‌جای آن حرفِ اولِ نامتان نشان داده می‌شود.',
+                title: 'تصویر پروفایل برداشته شود؟',
+                text: 'همه‌جا — منو، پیام‌رسان و فهرست‌ها — به‌جای آن حرف اول نامتان نشان داده می‌شود.',
                 confirmLabel: 'بردار',
                 danger: true,
               },
-              success: 'تصویرِ پروفایل برداشته شد.',
+              success: 'تصویر پروفایل برداشته شد.',
               onDone: after,
             })
           }

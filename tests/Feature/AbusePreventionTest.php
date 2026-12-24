@@ -127,7 +127,7 @@ class AbusePreventionTest extends TestCase
     public function test_a_user_cannot_flood_the_messenger(): void
     {
         for ($i = 1; $i <= 10; $i++) {
-            $this->actingAs($this->manager)->postJson('/api/v1/messenger', ['body' => "پیامِ {$i}"])->assertSuccessful();
+            $this->actingAs($this->manager)->postJson('/api/v1/messenger', ['body' => "پیام {$i}"])->assertSuccessful();
         }
 
         $this->actingAs($this->manager)->postJson('/api/v1/messenger', ['body' => 'یازدهم'])->assertStatus(429);
@@ -169,7 +169,7 @@ class AbusePreventionTest extends TestCase
     {
         // رمز فقط مالِ مدیرِ سامانه است (۲۰۲۶-۱۰-۳۰)
         $admin = User::create([
-            'name' => 'مدیرِ سامانه', 'phone' => '09120000098', 'role' => UserRole::SuperAdmin,
+            'name' => 'مدیر سامانه', 'phone' => '09120000098', 'role' => UserRole::SuperAdmin,
             'password' => Hash::make('secret123'), 'is_active' => true,
         ]);
 

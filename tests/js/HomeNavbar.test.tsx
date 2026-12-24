@@ -60,7 +60,7 @@ describe('HomeNavbar', () => {
    * کاربری که از قبل وارد شده، «ثبت‌نام رایگان» برایش بی‌معناست و «ورود» هم
    * یک گامِ اضافه است (فنی-56a).
    */
-  it('به کاربرِ واردشده فقط «ورود به داشبورد» نشان می‌دهد', () => {
+  it('به کاربر واردشده فقط «ورود به داشبورد» نشان می‌دهد', () => {
     signIn()
     render(<HomeNavbar />)
 
@@ -71,7 +71,7 @@ describe('HomeNavbar', () => {
 
   // ── دکمه‌ی تم بیرون از منو (R31) ────────────────────────────────────────
 
-  it('دکمه‌ی تم بدونِ بازکردنِ منو در دسترس است', () => {
+  it('دکمه‌ی تم بدون بازکردن منو در دسترس است', () => {
     render(<HomeNavbar />)
 
     /*
@@ -81,7 +81,7 @@ describe('HomeNavbar', () => {
     expect(screen.getAllByRole('button', { name: /تغییر به حالت/ }).length).toBeGreaterThan(0)
   })
 
-  it('دکمه‌ی تم دیگر داخلِ منوی برگر نیست', async () => {
+  it('دکمه‌ی تم دیگر داخل منوی برگر نیست', async () => {
     render(<HomeNavbar />)
     await openMenu()
 
@@ -93,7 +93,7 @@ describe('HomeNavbar', () => {
     expect(within(menuPanel()).queryByText('تغییر تم')).toBeNull()
   })
 
-  it('پنلِ منو سفیدِ مات نیست و پشتش دیده می‌شود', async () => {
+  it('پنل منو سفید مات نیست و پشتش دیده می‌شود', async () => {
     render(<HomeNavbar />)
     await openMenu()
 
@@ -122,7 +122,7 @@ describe('HomeNavbar', () => {
     expect(navigate).toHaveBeenCalledWith('/support?topic=faq')
   })
 
-  it('در صفحه‌ی دمو، آیتمِ «دمو» حذف می‌شود', async () => {
+  it('در صفحه‌ی دمو، آیتم «دمو» حذف می‌شود', async () => {
     render(<HomeNavbar page="demo" />)
 
     expect(screen.queryByRole('button', { name: 'دمو' })).toBeNull()
@@ -132,7 +132,7 @@ describe('HomeNavbar', () => {
     expect(within(menuPanel()).queryByRole('button', { name: 'دمو' })).toBeNull()
   })
 
-  it('در صفحه‌ی پشتیبانی، آیتمِ «سوالات متداول» حذف می‌شود', async () => {
+  it('در صفحه‌ی پشتیبانی، آیتم «سوالات متداول» حذف می‌شود', async () => {
     render(<HomeNavbar page="support" />)
 
     expect(screen.queryByRole('button', { name: 'سوالات متداول' })).toBeNull()
@@ -166,7 +166,7 @@ describe('HomeNavbar', () => {
     expect(within(menuPanel()).queryByRole('button', { name: 'تور پنل' })).toBeNull()
   })
 
-  it('منوی کاربرِ واردشده به‌جای ورود و ثبت‌نام، داشبورد دارد', async () => {
+  it('منوی کاربر واردشده به‌جای ورود و ثبت‌نام، داشبورد دارد', async () => {
     signIn()
     render(<HomeNavbar />)
     await openMenu()
@@ -178,7 +178,7 @@ describe('HomeNavbar', () => {
     ).toEqual(['ورود به داشبورد', 'ویژگی‌ها', 'تور پنل', 'نظرات', 'دمو', 'سوالات متداول'])
   })
 
-  it('کلیک روی آیتمِ منو، منو را می‌بندد', async () => {
+  it('کلیک روی آیتم منو، منو را می‌بندد', async () => {
     render(<HomeNavbar />)
     await openMenu()
 
@@ -188,7 +188,7 @@ describe('HomeNavbar', () => {
     expect(screen.getByRole('button', { name: 'منو' })).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('بخشِ منو به همان بخش اسکرول می‌کند و منو را می‌بندد', async () => {
+  it('بخش منو به همان بخش اسکرول می‌کند و منو را می‌بندد', async () => {
     render(<HomeNavbar />)
     await openMenu()
 

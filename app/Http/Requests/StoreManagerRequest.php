@@ -38,8 +38,8 @@ class StoreManagerRequest extends BaseFormRequest
     {
         return [
             'phone.regex' => 'شماره تلفن همراه باید به شکل ۰۹xxxxxxxxx باشد.',
-            'name.prohibited' => 'نام را خودِ کاربر هنگامِ ثبت‌نام وارد می‌کند.',
-            'password.prohibited' => 'رمز را خودِ کاربر هنگامِ ثبت‌نام انتخاب می‌کند.',
+            'name.prohibited' => 'نام را خود کاربر هنگام ثبت‌نام وارد می‌کند.',
+            'password.prohibited' => 'رمز را خود کاربر هنگام ثبت‌نام انتخاب می‌کند.',
         ];
     }
 

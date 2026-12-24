@@ -54,7 +54,7 @@ class BuildPlatformExport extends BaseJob
         try {
             $zip = new ZipArchive;
             if ($temp === false || $zip->open($temp, ZipArchive::OVERWRITE) !== true) {
-                throw new RuntimeException('ساختِ فایلِ موقت ممکن نشد.');
+                throw new RuntimeException('ساخت فایل موقت ممکن نشد.');
             }
 
             $files = [];
@@ -68,8 +68,8 @@ class BuildPlatformExport extends BaseJob
                 'generatedAt' => now()->toIso8601String(),
                 'schemaVersion' => DB::table('migrations')->orderByDesc('id')->value('migration'),
                 'kind' => 'export',
-                'note' => 'این خروجی برای گزارش و انتقالِ داده است و Backup ِ قابلِ بازیابی نیست.',
-                'excluded' => ['رمز و هشِ رمز', 'کدِ یک‌بارمصرف و توکن', 'کلید و اسرارِ پیکربندی', 'شبا', 'پیام‌های خصوصی', 'فایل‌های پیوست'],
+                'note' => 'این خروجی برای گزارش و انتقال داده است و Backup قابل بازیابی نیست.',
+                'excluded' => ['رمز و هش رمز', 'کد یک‌بارمصرف و توکن', 'کلید و اسرار پیکربندی', 'شبا', 'پیام‌های خصوصی', 'فایل‌های پیوست'],
                 'files' => $files,
             ];
             $zip->addFromString('manifest.json', (string) json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
@@ -103,8 +103,8 @@ class BuildPlatformExport extends BaseJob
     public function failed(?Throwable $exception): void
     {
         parent::failed($exception);
-        PlatformExport::query()->whereKey($this->exportId)->update(['status' => PlatformExport::FAILED, 'finished_at' => now(), 'error' => 'ساختِ خروجی شکست خورد؛ جزئیات در لاگِ سامانه است.']);
-        PlatformEvents::record('export.failed', 'critical', 'شکستِ خروجیِ کاملِ پلتفرم', null, '/system/backup', 'export', $this->exportId, 'export.failed:'.$this->exportId);
+        PlatformExport::query()->whereKey($this->exportId)->update(['status' => PlatformExport::FAILED, 'finished_at' => now(), 'error' => 'ساخت خروجی شکست خورد؛ جزئیات در لاگ سامانه است.']);
+        PlatformEvents::record('export.failed', 'critical', 'شکست خروجی کامل پلتفرم', null, '/system/backup', 'export', $this->exportId, 'export.failed:'.$this->exportId);
     }
 
     /**

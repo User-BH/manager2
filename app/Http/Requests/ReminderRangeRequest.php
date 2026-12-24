@@ -40,6 +40,6 @@ class ReminderRangeRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['from' => 'آغازِ بازه', 'to' => 'پایانِ بازه'];
+        return ['from' => 'آغاز بازه', 'to' => 'پایان بازه'];
     }
 }

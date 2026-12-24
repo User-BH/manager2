@@ -106,7 +106,7 @@ class PrivacyAndIndexingTest extends TestCase
                 continue;
             }
 
-            $this->assertFalse($this->noindex($path), "robots.txt مسیرِ noindexِ {$path} را از خزنده پنهان می‌کند");
+            $this->assertFalse($this->noindex($path), "robots.txt مسیر noindex {$path} را از خزنده پنهان می‌کند");
         }
 
         $this->assertNotContains('/auth', $m[1]);
@@ -122,7 +122,7 @@ class PrivacyAndIndexingTest extends TestCase
 
         foreach (['/dashboard', '/auth', '/bills/5', '/api/v1/me'] as $path) {
             $csp = (string) $this->get($path)->headers->get('Content-Security-Policy');
-            $this->assertStringNotContainsString('clarity', $csp, "{$path} نباید ضبطِ جلسه را مجاز کند");
+            $this->assertStringNotContainsString('clarity', $csp, "{$path} نباید ضبط جلسه را مجاز کند");
         }
     }
 

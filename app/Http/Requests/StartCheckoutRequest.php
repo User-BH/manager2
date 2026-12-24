@@ -60,11 +60,11 @@ class StartCheckoutRequest extends BaseFormRequest
     {
         return [
             'plan' => 'پلن',
-            'months' => 'مدتِ اشتراک',
-            'units' => 'تعدادِ واحد',
+            'months' => 'مدت اشتراک',
+            'units' => 'تعداد واحد',
             'complex_name' => 'نام مجتمع',
             'complex_type' => 'نوع مجتمع',
-            'complex_address' => 'نشانی مجتمع',
+            'complex_address' => 'آدرس مجتمع',
         ];
     }
 

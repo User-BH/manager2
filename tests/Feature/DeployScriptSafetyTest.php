@@ -21,11 +21,11 @@ class DeployScriptSafetyTest extends TestCase
         $verify = strpos($script, 'artisan backups:verify');
         $migrate = strpos($script, '"$PHP" artisan migrate --force --no-interaction');
 
-        $this->assertNotFalse($backup, 'deploy.sh پیش از migration بکاپ نمی‌گیرد.');
+        $this->assertNotFalse($backup, 'deploy.sh قبل از migration بکاپ نمی‌گیرد.');
         $this->assertNotFalse($verify, 'deploy.sh بکاپ را نمی‌سنجد.');
         $this->assertNotFalse($migrate);
-        $this->assertLessThan($migrate, $backup, 'بکاپ پس از migration است.');
-        $this->assertLessThan($migrate, $verify, 'سنجشِ بکاپ پس از migration است.');
+        $this->assertLessThan($migrate, $backup, 'بکاپ بعد از migration است.');
+        $this->assertLessThan($migrate, $verify, 'سنجش بکاپ بعد از migration است.');
 
         // شکستِ هر کدام یعنی توقف، نه ادامه
         $this->assertMatchesRegularExpression('/backups:run[^\n]*\\\\\n[^\n]*\|\| die /', $script);

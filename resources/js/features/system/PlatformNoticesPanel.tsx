@@ -92,7 +92,7 @@ function NoticeForm({
       })
       setCount(res.count)
     } catch (err) {
-      alertError(err, 'شمارشِ مخاطبان ممکن نشد.')
+      alertError(err, 'شمارش مخاطبان ممکن نشد.')
     }
   }
 
@@ -121,7 +121,7 @@ function NoticeForm({
   }
 
   return (
-    <Modal open title={notice ? 'ویرایشِ اطلاعیه' : 'اطلاعیه‌ی تازه'} onClose={onClose}>
+    <Modal open title={notice ? 'ویرایش اطلاعیه' : 'اطلاعیه‌ی جدید'} onClose={onClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
         <TextField label="عنوان" error={errors.title?.message} {...register('title')} />
         <TextAreaField label="متن" rows={5} error={errors.body?.message} {...register('body')} />
@@ -142,7 +142,7 @@ function NoticeForm({
           />
         )}
         <TextField
-          label="پیوندِ داخلی (اختیاری)، مثلاً /account"
+          label="لینک داخلی (اختیاری)، مثلاً /account"
           dir="ltr"
           error={errors.link?.message}
           {...register('link')}
@@ -153,7 +153,7 @@ function NoticeForm({
           className="rounded-xl border py-2 text-small font-semibold"
           style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
         >
-          {count === null ? 'شمارشِ مخاطبان' : `${formatNumber(count)} حسابِ هدف`}
+          {count === null ? 'شمارش مخاطبان' : `${formatNumber(count)} حساب هدف`}
         </button>
         <button
           type="submit"
@@ -203,7 +203,7 @@ export function NoticesPanel() {
         style={{ backgroundColor: 'var(--color-brand-500)' }}
       >
         <Plus size={16} />
-        اطلاعیه‌ی تازه
+        اطلاعیه‌ی جدید
       </button>
       {isLoading && <TableSkeleton />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
@@ -259,7 +259,7 @@ export function NoticesPanel() {
                   type="button"
                   aria-label={`لغو ${row.title}`}
                   onClick={() => {
-                    void askReason('لغوِ اطلاعیه').then((reason) => {
+                    void askReason('لغو اطلاعیه').then((reason) => {
                       if (reason)
                         void act(
                           `/system/platform-announcements/${row.id}/cancel`,

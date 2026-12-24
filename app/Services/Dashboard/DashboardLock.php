@@ -77,9 +77,9 @@ final class DashboardLock
 
         $personal = $this->completion->personalMissing($user);
         if ($personal !== []) {
-            return $this->lock(self::PERSONAL, 'ابتدا اطلاعاتِ شخصی را تکمیل کنید',
-                'تا تکمیلِ اطلاعاتِ شخصی، امکاناتِ داشبورد در دسترس نیست. از آیکونِ آدمک در نوارِ بالا ← «اطلاعات کاربری» تکمیلش کنید. مانده: '.implode('، ', $personal).'.',
-                ['label' => 'تکمیلِ اطلاعاتِ شخصی', 'path' => '/profile'], [], [], ['missing' => $personal]);
+            return $this->lock(self::PERSONAL, 'ابتدا اطلاعات شخصی را تکمیل کنید',
+                'تا تکمیل اطلاعات شخصی، امکانات داشبورد در دسترس نیست. از آیکون آدمک در نوار بالا ← «اطلاعات کاربری» تکمیلش کنید. مانده: '.implode('، ', $personal).'.',
+                ['label' => 'تکمیل اطلاعات شخصی', 'path' => '/profile'], [], [], ['missing' => $personal]);
         }
 
         if ($complex === null) {
@@ -90,13 +90,13 @@ final class DashboardLock
 
         if ($this->expired($latest)) {
             return $manager
-                ? $this->lock(self::EXPIRED, 'اشتراکِ مجتمع به پایان رسیده',
-                    'امکاناتِ داشبورد تا تمدید در دسترس نیست؛ همه‌ی اطلاعات و تاریخچه سرِ جایش است.',
-                    ['label' => 'تمدیدِ اشتراک', 'path' => '/account'],
+                ? $this->lock(self::EXPIRED, 'اشتراک مجتمع به پایان رسیده',
+                    'تا تمدید اشتراک، امکانات داشبورد در دسترس نیست؛ همه‌ی اطلاعات و سابقه‌ی شما محفوظ است.',
+                    ['label' => 'تمدید اشتراک', 'path' => '/account'],
                     ['dashboard', 'subscription', 'complex-information', 'complex-backup', 'support'],
                     ['*.dashboard', '*.dashboard.overview', '*.dashboard.preferences.*', '*.subscription.*', '*.complex.information.show', '*.settings.show', '*.backups.*'])
-                : $this->lock(self::EXPIRED, 'اشتراکِ مجتمع به پایان رسیده',
-                    'امکاناتِ داشبورد تا تمدیدِ اشتراک به‌دستِ مدیرِ مجتمع در دسترس نیست؛ اطلاعاتِ شما سرِ جایش است.',
+                : $this->lock(self::EXPIRED, 'اشتراک مجتمع به پایان رسیده',
+                    'تا مدیر مجتمع اشتراک را تمدید نکند، امکانات داشبورد در دسترس نیست؛ اطلاعات شما محفوظ است.',
                     null,
                     ['dashboard', 'unit-information', 'unit-backup', 'support'],
                     [...self::UNIT_OVERVIEW_ROUTES, '*.unit-exports.*']);
@@ -105,18 +105,18 @@ final class DashboardLock
         if ($manager) {
             $missing = $this->completion->complexMissing($complex);
             if ($missing !== []) {
-                return $this->lock(self::COMPLEX_INFO, 'ابتدا اطلاعاتِ مجتمع را تکمیل کنید',
-                    'تا تکمیلِ اطلاعاتِ مجتمع فقط «نمای کلی» باز است. مانده: '.implode('، ', $missing).'.',
-                    ['label' => 'تکمیلِ اطلاعاتِ مجتمع', 'path' => '/settings/information'],
+                return $this->lock(self::COMPLEX_INFO, 'ابتدا اطلاعات مجتمع را تکمیل کنید',
+                    'تا تکمیل اطلاعات مجتمع فقط «نمای کلی» باز است. مانده: '.implode('، ', $missing).'.',
+                    ['label' => 'تکمیل اطلاعات مجتمع', 'path' => '/settings/information'],
                     [...self::MANAGER_OVERVIEW_ITEMS, 'support'], self::MANAGER_OVERVIEW_ROUTES, ['missing' => $missing]);
             }
 
             // ظرفیتِ مؤثر با تعدادِ پرداخت‌شده‌ی همین دوره (۱۶/۳) — از همان یک کوئریِ دوره، بی کوئریِ تازه
             $issues = $this->capacity->issues($complex, PlanGate::effectiveUnits($complex->units_purchased, $latest?->units), known: true);
             if ($issues !== []) {
-                return $this->lock(self::CAPACITY, 'ناسازگاری در ظرفیتِ مجتمع',
-                    'تا رفعِ ناسازگاری، بخش‌های مالی، مدیریت و عمومی بسته‌اند. دلیلش:',
-                    ['label' => 'بررسیِ ساکنین', 'path' => '/residents'],
+                return $this->lock(self::CAPACITY, 'ناسازگاری در ظرفیت مجتمع',
+                    'تا رفع ناسازگاری، بخش‌های مالی، مدیریت و عمومی بسته‌اند. دلیلش:',
+                    ['label' => 'بررسی ساکنین', 'path' => '/residents'],
                     [...self::MANAGER_OVERVIEW_ITEMS, 'rules', 'residents', 'phone-book', 'complex-backup', 'dashboard-settings', 'support'],
                     [...self::MANAGER_OVERVIEW_ROUTES, '*.units.*', '*.residents.*', '*.phone-book.*', '*.backups.*'],
                     ['issues' => $issues]);
@@ -127,9 +127,9 @@ final class DashboardLock
 
         $unit = $this->completion->memberMissing($user, $complex);
         if ($unit !== null) {
-            return $this->lock(self::UNIT_INFO, 'ابتدا اطلاعاتِ واحد را تکمیل کنید',
-                'تا تکمیلِ اطلاعاتِ لازمِ واحد فقط «نمای کلی» باز است. مانده: '.implode('، ', $unit['missing']).'.',
-                ['label' => 'تکمیلِ اطلاعاتِ واحد', 'path' => '/my-unit'],
+            return $this->lock(self::UNIT_INFO, 'ابتدا اطلاعات واحد را تکمیل کنید',
+                'تا تکمیل اطلاعات لازم واحد فقط «نمای کلی» باز است. مانده: '.implode('، ', $unit['missing']).'.',
+                ['label' => 'تکمیل اطلاعات واحد', 'path' => '/my-unit'],
                 [...self::UNIT_OVERVIEW_ITEMS, 'support'], self::UNIT_OVERVIEW_ROUTES,
                 ['unitId' => $unit['unitId'], 'missing' => $unit['missing']]);
         }

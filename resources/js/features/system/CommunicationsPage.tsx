@@ -17,7 +17,7 @@ export function CommunicationsPage() {
         {(
           [
             ['notices', 'اطلاعیه‌ی رسمی'],
-            ['sms', 'پیامکِ عمومی'],
+            ['sms', 'پیامک عمومی'],
           ] as const
         ).map(([value, label]) => (
           <button

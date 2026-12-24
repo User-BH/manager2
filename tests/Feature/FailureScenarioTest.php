@@ -143,7 +143,7 @@ class FailureScenarioTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/[\x{0600}-\x{06FF}]/u',
             $body,
-            'صفحه‌ی خطا فارسی نیست؛ ساکن قالبِ انگلیسیِ لاراول را می‌بیند.',
+            'صفحه‌ی خطا فارسی نیست؛ ساکن قالب انگلیسی لاراول را می‌بیند.',
         );
 
         $this->assertStringContainsString('dir="rtl"', $body);
@@ -181,7 +181,7 @@ class FailureScenarioTest extends TestCase
     {
         preg_match_all('/<script\b[^>]*>(.*?)<\/script>/s', $html, $scripts);
 
-        $this->assertCount(1, $scripts[0], 'صفحه‌ی خرابی فقط اسکریپتِ تم را دارد.');
+        $this->assertCount(1, $scripts[0], 'صفحه‌ی خرابی فقط اسکریپت تم را دارد.');
         $this->assertStringContainsString("localStorage.getItem('sakena:theme')", $scripts[1][0]);
         $this->assertStringNotContainsString(' src=', $scripts[0][0]);
     }
@@ -236,7 +236,7 @@ class FailureScenarioTest extends TestCase
             $this->assertStringNotContainsString(
                 $leak,
                 $body,
-                "پاسخِ خطا «{$leak}» را لو می‌دهد.",
+                "پاسخ خطا «{$leak}» را لو می‌دهد.",
             );
         }
     }
@@ -280,7 +280,7 @@ class FailureScenarioTest extends TestCase
         $this->assertSame(
             'pending',
             Backup::withoutGlobalScopes()->latest('id')->value('status'),
-            'کارِ سنگین در چرخه‌ی درخواست اجرا شد؛ با کارگرِ خوابیده کاربر منتظر می‌ماند.',
+            'کار سنگین در چرخه‌ی درخواست اجرا شد؛ با کارگر خوابیده کاربر منتظر می‌ماند.',
         );
     }
 
@@ -390,7 +390,7 @@ class FailureScenarioTest extends TestCase
             'confirm' => 'بازیابی',
         ], ['Accept' => 'application/json'])->assertStatus(422);
 
-        $this->assertSame($before, DB::table('users')->count(), 'بازیابیِ ردشده داده را دست زد.');
+        $this->assertSame($before, DB::table('users')->count(), 'بازیابی ردشده داده را دست زد.');
     }
 
     /**
@@ -414,7 +414,7 @@ class FailureScenarioTest extends TestCase
             ? (int) DB::selectOne('PRAGMA foreign_keys')->foreign_keys
             : 1;
 
-        $this->assertSame(1, $enabled, 'کلیدهای خارجی پس از شکستِ بازیابی خاموش ماندند.');
+        $this->assertSame(1, $enabled, 'کلیدهای خارجی بعد از شکست بازیابی خاموش ماندند.');
     }
 
     /**
@@ -447,7 +447,7 @@ class FailureScenarioTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/\}\s*finally\s*\{[^}]*foreign_keys = ON/s',
             $source,
-            'روشن‌کردنِ کلیدهای خارجی در finally نیست؛ خطای وسطِ بازیابی آن‌ها را خاموش رها می‌کند.',
+            'روشن‌کردن کلیدهای خارجی در finally نیست؛ خطای وسط بازیابی آن‌ها را خاموش رها می‌کند.',
         );
     }
 }

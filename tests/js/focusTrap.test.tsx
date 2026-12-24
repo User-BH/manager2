@@ -44,9 +44,9 @@ function tab(shift = false) {
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey: shift })
 }
 
-describe('مدیریتِ Focus در مودال', () => {
+describe('مدیریت Focus در مودال', () => {
   /** 🔴 با بازشدن، Focus باید **داخلِ** مودال برود، نه روی دکمهٔ پشتِ روکش بماند. */
-  it('با بازشدن، Focus به اولین عنصرِ داخلِ مودال می‌رود', () => {
+  it('با بازشدن، Focus به اولین عنصر داخل مودال می‌رود', () => {
     render(<Harness />)
 
     const opener = screen.getByText('بازکردن')
@@ -63,7 +63,7 @@ describe('مدیریتِ Focus در مودال', () => {
      * می‌گذاشت — که «داخلِ مودال» بود ولی جایی نبود که کاربر بتواند با
      * آن کاری بکند. تست ضعیف‌تر از نامش بود.
      */
-    expect(document.activeElement, 'Focus روی اولین عنصرِ قابلِ استفاده نیست.').toBe(
+    expect(document.activeElement, 'Focus روی اولین عنصر قابل استفاده نیست.').toBe(
       screen.getByLabelText('بستن'),
     )
   })
@@ -120,7 +120,7 @@ describe('مدیریتِ Focus در مودال', () => {
   })
 
   /** ⚠️ دکمهٔ پشتِ روکش هرگز Focus نمی‌گیرد تا مودال باز است. */
-  it('عنصرِ بیرونِ مودال با Tab قابلِ رسیدن نیست', () => {
+  it('عنصر بیرون مودال با Tab قابل رسیدن نیست', () => {
     render(<Harness />)
     fireEvent.click(screen.getByText('بازکردن'))
 

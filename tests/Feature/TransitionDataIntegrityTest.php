@@ -95,7 +95,7 @@ class TransitionDataIntegrityTest extends TestCase
         ]);
         $this->unitA = Unit::factory()->create(['complex_id' => $this->complexA->id, 'unit_number' => '7']);
 
-        $this->complexB = Complex::factory()->create(['name' => 'مجتمع تازه']);
+        $this->complexB = Complex::factory()->create(['name' => 'مجتمع جدید']);
         $this->managerB = User::factory()->create([
             'complex_id' => $this->complexB->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09121230002',
         ]);
@@ -138,7 +138,7 @@ class TransitionDataIntegrityTest extends TestCase
             'subscription.config.sandbox' => false,
         ]);
         TestPlans::create([
-            'name' => 'پلنِ آزمون', 'slug' => 'res-test', 'complex_type' => ComplexType::Residential,
+            'name' => 'پلن آزمون', 'slug' => 'res-test', 'complex_type' => ComplexType::Residential,
             'price' => 250000, 'months' => 3, 'is_active' => true,
         ]);
         $authority = 'A00000000000000000000000000000054321';
@@ -177,7 +177,7 @@ class TransitionDataIntegrityTest extends TestCase
             'subscription.config.sandbox' => false,
         ]);
         TestPlans::create([
-            'name' => 'پلنِ آزمون', 'slug' => 'res-test', 'complex_type' => ComplexType::Residential,
+            'name' => 'پلن آزمون', 'slug' => 'res-test', 'complex_type' => ComplexType::Residential,
             'price' => 250000, 'months' => 3, 'is_active' => true,
         ]);
         $authority = 'A00000000000000000000000000000054321';
@@ -195,19 +195,19 @@ class TransitionDataIntegrityTest extends TestCase
         $broken = true;
         Subscription::creating(function () use (&$broken): void {
             if ($broken) {
-                throw new \RuntimeException('شکستِ عمدی در میانه‌ی گذار');
+                throw new \RuntimeException('شکست عمدی در میانه‌ی گذار');
             }
         });
 
         $this->get("/checkout/callback/{$intent->public_id}?Authority={$authority}&Status=OK")->assertServerError();
 
         $person = User::withoutGlobalScopes()->findOrFail($this->person->id);
-        $this->assertSame(AccountState::Initial, AccountState::of($person), 'حساب در وضعیتِ نیمه ماند.');
+        $this->assertSame(AccountState::Initial, AccountState::of($person), 'حساب در وضعیت نیمه ماند.');
         $this->assertSame($before['user_row']['role'], $person->role->value);
         $this->assertNull($person->complex_id);
-        $this->assertSame(0, Complex::where('name', 'مجتمع خودم')->count(), 'مجتمعِ بی‌اشتراک ماند.');
+        $this->assertSame(0, Complex::where('name', 'مجتمع خودم')->count(), 'مجتمع بی‌اشتراک ماند.');
         $this->assertSame(0, Subscription::count());
-        $this->assertSame(CheckoutIntent::PENDING, $intent->fresh()->status, 'سفارشِ پرداخت‌شده گم شد.');
+        $this->assertSame(CheckoutIntent::PENDING, $intent->fresh()->status, 'سفارش پرداخت‌شده گم شد.');
 
         $broken = false;
         $this->get("/checkout/callback/{$intent->public_id}?Authority={$authority}&Status=OK")
@@ -228,21 +228,21 @@ class TransitionDataIntegrityTest extends TestCase
         $broken = true;
         UnitTenure::creating(function () use (&$broken): void {
             if ($broken) {
-                throw new \RuntimeException('شکستِ عمدی در میانه‌ی گذار');
+                throw new \RuntimeException('شکست عمدی در میانه‌ی گذار');
             }
         });
 
         try {
             app(Membership::class)->accept($invitation, $this->person->fresh());
-            $this->fail('شکستِ عمدی رخ نداد.');
+            $this->fail('شکست عمدی رخ نداد.');
         } catch (\RuntimeException $e) {
-            $this->assertSame('شکستِ عمدی در میانه‌ی گذار', $e->getMessage());
+            $this->assertSame('شکست عمدی در میانه‌ی گذار', $e->getMessage());
         }
 
         $person = User::withoutGlobalScopes()->findOrFail($this->person->id);
-        $this->assertSame(AccountState::Initial, AccountState::of($person), 'حساب بی واحد عضو شد.');
+        $this->assertSame(AccountState::Initial, AccountState::of($person), 'حساب بدون واحد عضو شد.');
         $this->assertSame([$before['user_row']['role'], null], [$person->role->value, $person->complex_id]);
-        $this->assertTrue($invitation->fresh()->isLive(), 'دعوت در گذارِ ناموفق مصرف شد.');
+        $this->assertTrue($invitation->fresh()->isLive(), 'دعوت در گذار ناموفق مصرف شد.');
 
         $broken = false;
         app(Membership::class)->accept($invitation, $person);
@@ -259,14 +259,14 @@ class TransitionDataIntegrityTest extends TestCase
 
         // همان حساب، در وضعیتِ تازه؛ هیچ کاربرِ دومی ساخته نشد
         $this->assertSame([$role, $complex->id, AccountState::Member], [$person->role, $person->complex_id, AccountState::of($person)]);
-        $this->assertSame($before['users_count'], User::withoutGlobalScopes()->count(), 'گذار حسابِ تازه ساخت.');
+        $this->assertSame($before['users_count'], User::withoutGlobalScopes()->count(), 'گذار حساب جدید ساخت.');
         $this->assertSame(1, User::withoutGlobalScopes()->where('phone', $person->phone)->count());
 
         // پروفایل: فقط نقش و مجتمع عوض می‌شوند
         $row = (array) DB::table('users')->find($person->id);
         foreach ($before['user_row'] as $column => $value) {
             if (! in_array($column, self::TRANSITION_COLUMNS, true)) {
-                $this->assertSame($value, $row[$column], "ستونِ «{$column}» ِ حساب در گذار عوض شد.");
+                $this->assertSame($value, $row[$column], "ستون «{$column}» حساب در گذار عوض شد.");
             }
         }
 
@@ -280,14 +280,14 @@ class TransitionDataIntegrityTest extends TestCase
         foreach ($before['rows'] as $table => $rows) {
             foreach ($rows as $key => $data) {
                 $now = $this->find($table, $key);
-                $this->assertNotNull($now, "ردیفِ {$table}#{$key} ِ حساب در گذار حذف شد.");
+                $this->assertNotNull($now, "ردیف {$table}#{$key} حساب در گذار حذف شد.");
                 if (in_array($table, self::IMMUTABLE, true)) {
-                    $this->assertSame($data, $now, "ردیفِ {$table}#{$key} در گذار عوض شد.");
+                    $this->assertSame($data, $now, "ردیف {$table}#{$key} در گذار عوض شد.");
                 }
             }
         }
         foreach (self::IMMUTABLE as $table) {
-            $this->assertNotEmpty($before['rows'][$table] ?? [], "دادهٔ پیش از گذار در «{$table}» ساخته نشده بود — سنجشِ پوچ.");
+            $this->assertNotEmpty($before['rows'][$table] ?? [], "دادهٔ قبل از گذار در «{$table}» ساخته نشده بود — سنجش پوچ.");
         }
 
         // هیچ رابطه‌ی یتیم
@@ -371,7 +371,7 @@ class TransitionDataIntegrityTest extends TestCase
             'complex_id' => $this->complexA->id, 'role' => UserRole::Tenant, 'is_active' => true,
             'first_name' => 'سارا', 'last_name' => 'رضایی', 'name' => 'سارا رضایی', 'phone' => '09127770001',
             'national_id' => '0012345679', 'birth_date' => '1990-05-04', 'emergency_phone' => '09127770002',
-            'address' => 'تهران، خیابان آزادی، پلاک ۱۲', 'bio' => 'ساکنِ قدیمی', 'can_message' => true,
+            'address' => 'تهران، خیابان آزادی، پلاک ۱۲', 'bio' => 'ساکن قدیمی', 'can_message' => true,
             'password' => Hash::make('secret123'), 'terms_accepted_at' => now()->subYear(),
         ]);
         app(TenureService::class)->open($this->unitA, $person, ResidentRelation::Tenant, 100, now()->subYear());
@@ -397,17 +397,17 @@ class TransitionDataIntegrityTest extends TestCase
         $thread = app(ConversationDirectory::class)->unitThread($this->complexA, $this->unitA);
         Message::withoutGlobalScopes()->create([
             'complex_id' => $this->complexA->id, 'conversation_id' => $thread->id, 'user_id' => $person->id,
-            'body' => 'پیامِ دورانِ سکونت', 'client_id' => (string) Str::uuid(), 'author_name' => $person->name,
+            'body' => 'پیام دوران سکونت', 'client_id' => (string) Str::uuid(), 'author_name' => $person->name,
         ]);
         DB::table('notifications')->insert([
             'id' => (string) Str::uuid(), 'type' => 'App\\Notifications\\BillIssued',
             'notifiable_type' => $person->getMorphClass(), 'notifiable_id' => $person->id,
-            'data' => json_encode(['title' => 'قبضِ تازه'], JSON_THROW_ON_ERROR), 'read_at' => null,
+            'data' => json_encode(['title' => 'قبض جدید'], JSON_THROW_ON_ERROR), 'read_at' => null,
             'created_at' => now()->subMonth(), 'updated_at' => now()->subMonth(),
         ]);
         AuditLog::create([
             'complex_id' => $this->complexA->id, 'user_id' => $person->id, 'action' => 'profile.updated',
-            'description' => 'ویرایشِ پروفایل', 'created_at' => now()->subMonths(2),
+            'description' => 'ویرایش پروفایل', 'created_at' => now()->subMonths(2),
         ]);
         LoginEvent::create(['user_id' => $person->id, 'event' => 'login', 'ip_address' => '10.0.0.1', 'user_agent' => 'phpunit', 'device_hash' => 'device-a']);
         TrustedDevice::create([

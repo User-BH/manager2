@@ -70,14 +70,14 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await guardForm.getByRole('button', { name: 'ذخیره' }).click()
   await expect(guardForm).toBeHidden()
   await manager.getByRole('button', { name: `شیفت برای ${guard}` }).click()
-  await manager.getByRole('dialog').getByRole('button', { name: 'ثبتِ شیفت‌ها' }).click()
+  await manager.getByRole('dialog').getByRole('button', { name: 'ثبت شیفت‌ها' }).click()
   await expect(manager.getByRole('dialog')).toBeHidden()
   await expect(manager.getByText(guard).nth(1)).toBeVisible()
 
   // ── مدیر: تغییرِ شیفت ──
   await manager.getByRole('button', { name: new RegExp(`تغییر شیفت ${guard}`) }).click()
   const shiftForm = manager.getByRole('dialog')
-  await shiftForm.getByLabel('ساعتِ پایان').fill('21:30')
+  await shiftForm.getByLabel('ساعت پایان').fill('21:30')
   await shiftForm.getByRole('button', { name: 'ذخیره‌ی تغییر' }).click()
   await expect(shiftForm).toBeHidden()
   await expect(manager.getByText(/تا 21:30/).first()).toBeVisible()
@@ -88,7 +88,7 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await expect(tenant.getByText(service)).toBeVisible()
   await expect(tenant.getByRole('button', { name: 'ایجاد', exact: true })).toHaveCount(0)
   await tenant.getByRole('button', { name: `امتیاز ۵ به ${service}` }).click()
-  await tenant.getByRole('button', { name: 'ثبتِ امتیاز' }).click()
+  await tenant.getByRole('button', { name: 'ثبت امتیاز' }).click()
   await expect(tenant.getByText('امتیاز شما ثبت شد.')).toBeVisible()
 
   // ── مدیر: جزئیاتِ سرویس؛ امتیاز و تاریخچه ──
@@ -96,7 +96,7 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await manager.getByRole('button', { name: `جزئیات ${service}` }).click()
   const details = manager.getByRole('dialog')
   await expect(details.getByRole('list', { name: 'امتیازها' }).getByRole('listitem')).toHaveCount(1)
-  await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('ثبتِ سرویس')
+  await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('ثبت سرویس')
   // دفترِ هزینه فقط در مجتمعِ تجاری است (ت-۱)؛ پیوندش در `commercial-finance-journey`
   await expect(details.getByLabel('هزینه‌ی ثبت‌شده')).toHaveCount(0)
 
@@ -112,11 +112,11 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
 
   // ── ساکن حادثه ثبت می‌کند، مدیر رسیدگی ──
   await tenant.goto('/incidents/list')
-  await tenant.getByRole('button', { name: 'ثبتِ خسارت یا حادثه' }).click()
+  await tenant.getByRole('button', { name: 'ثبت خسارت یا حادثه' }).click()
   const incidentForm = tenant.getByRole('dialog')
   await incidentForm.getByLabel('عنوان').fill(incident)
   await incidentForm.getByLabel('دسته').selectOption('water')
-  await incidentForm.getByLabel('شرح').fill('آب از سقفِ پارکینگ می‌چکد')
+  await incidentForm.getByLabel('شرح').fill('آب از سقف پارکینگ می‌چکد')
   await incidentForm.getByRole('button', { name: 'ثبت', exact: true }).click()
   await expect(incidentForm).toBeHidden()
 

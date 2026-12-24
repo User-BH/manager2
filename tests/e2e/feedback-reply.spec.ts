@@ -60,14 +60,14 @@ async function signIn(page: Page, phone: string) {
           )
     return res.status
   }, phone)
-  expect(status, `ورودِ ${phone}`).toBe(200)
+  expect(status, `ورود ${phone}`).toBe(200)
 }
 
-test('ادمینِ کل به عضو پاسخ می‌دهد و فقط همان عضو آن را در اعلان‌هایش می‌بیند', async ({
+test('ادمین کل به عضو پاسخ می‌دهد و فقط همان عضو آن را در اعلان‌هایش می‌بیند', async ({
   page,
 }, testInfo) => {
   const stamp = `${Date.now().toString().slice(-6)}-${ENGINE[testInfo.project.name] ?? '9'}`
-  const message = `گزارشِ صدورِ قبض برای آزمونِ پاسخ ${stamp}`
+  const message = `گزارش صدور قبض برای آزمون پاسخ ${stamp}`
   const answer = `بررسی شد و درست شد — ${stamp}`
 
   // ── بازخورد با شماره‌ی عضو (مهمان) ──
@@ -90,14 +90,14 @@ test('ادمینِ کل به عضو پاسخ می‌دهد و فقط همان ع
   await expect(card.getByText(/عضو سایت · /)).toContainText('با شماره')
 
   await card.getByRole('textbox').fill(answer)
-  await card.getByRole('button', { name: 'ارسالِ پاسخ' }).click()
+  await card.getByRole('button', { name: 'ارسال پاسخ' }).click()
   await expect(card.getByRole('list', { name: 'پاسخ‌ها' })).toContainText(answer)
 
   // ── خودِ عضو ──
   await signIn(page, MEMBER)
   await page.goto('/notifications')
   await expect(page.getByText(answer)).toBeVisible()
-  await expect(page.getByText('پاسخِ تیمِ ساکنا به بازخوردِ شما').first()).toBeVisible()
+  await expect(page.getByText('پاسخ تیم ساکنا به بازخورد شما').first()).toBeVisible()
 
   // ── عضوِ دیگر: هیچ ──
   await signIn(page, OTHER)

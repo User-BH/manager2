@@ -117,7 +117,7 @@ export function SiteSettingsPage() {
           فوتر و شبکه‌های اجتماعی
         </h1>
         <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          اطلاعاتِ تماس و لینکِ شبکه‌های اجتماعیِ صفحه‌ی اصلی از اینجا مدیریت می‌شود.
+          اطلاعات تماس و لینک شبکه‌های اجتماعی صفحه‌ی اصلی از اینجا مدیریت می‌شود.
         </p>
       </header>
 
@@ -279,7 +279,7 @@ function ContactRow({
           checked={shown}
           onChange={(e) => onToggle(e.target.checked)}
         />
-        نمایشِ {label}
+        نمایش {label}
       </label>
       <div style={{ opacity: shown ? 1 : 0.55 }}>{children}</div>
     </div>

@@ -38,11 +38,11 @@ class SavePricingRequest extends BaseFormRequest
         foreach (ComplexType::cases() as $type) {
             $names["prices.{$type->value}"] = 'قیمت‌های '.$type->label();
             foreach (PlanTier::cases() as $tier) {
-                $names["prices.{$type->value}.{$tier->value}"] = "قیمتِ {$tier->label()} ِ {$type->label()}";
+                $names["prices.{$type->value}.{$tier->value}"] = "قیمت {$tier->label()} {$type->label()}";
             }
         }
         foreach (UnitPricing::durations() as $months) {
-            $names["discounts.{$months}"] = "تخفیفِ {$months} ماهه";
+            $names["discounts.{$months}"] = "تخفیف {$months} ماهه";
         }
 
         return $names;

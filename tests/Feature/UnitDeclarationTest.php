@@ -78,7 +78,7 @@ class UnitDeclarationTest extends TestCase
         $this->assertSame(0, UnitTenure::withoutGlobalScopes()->where('user_id', $second->id)->count());
 
         $unit = Unit::withoutGlobalScopes()->where('complex_id', $this->complex->id)->sole();
-        $this->assertSame(95.0, (float) $unit->area, 'نوشته‌ی کسی که جا ندارد مساحتِ واحدِ دیگری را عوض نکند');
+        $this->assertSame(95.0, (float) $unit->area, 'نوشته‌ی کسی که جا ندارد مساحت واحد دیگری را عوض نکند');
         $this->as($second)->getJson("/api/v1/units/{$unit->id}/information")->assertNotFound();
         $this->as($second)->getJson('/api/v1/my-bills')->assertOk();
 
@@ -159,7 +159,7 @@ class UnitDeclarationTest extends TestCase
 
         $current = UnitTenure::withoutGlobalScopes()->current()->where('user_id', $member->id)->with(['unit' => fn ($q) => $q->withoutGlobalScopes()])->sole();
         $this->assertSame('2', $current->unit->unit_number);
-        $this->assertSame(2, UnitTenure::withoutGlobalScopes()->where('user_id', $member->id)->count(), 'دوره‌ی پیشین سابقه است');
+        $this->assertSame(2, UnitTenure::withoutGlobalScopes()->where('user_id', $member->id)->count(), 'دوره‌ی قبلی سابقه است');
     }
 
     public function test_the_identity_is_never_taken_from_the_request_and_only_members_have_the_form(): void
@@ -202,13 +202,13 @@ class UnitDeclarationTest extends TestCase
     public static function numbers(): array
     {
         return [
-            'رقمِ فارسی' => ['۱۲', '12', true],
+            'رقم فارسی' => ['۱۲', '12', true],
             'فاصله و خط' => ['12 - ب', '12ب', true],
             'ی عربی' => ['3ي', '3ی', true],
-            'صفرِ جلو' => ['007', '7', true],
-            'حرفِ کوچک' => ['5a', '5A', true],
-            'حرفِ دیگر' => ['5A', '5B', false],
-            'عددِ دیگر' => ['5', '50', false],
+            'صفر جلو' => ['007', '7', true],
+            'حرف کوچک' => ['5a', '5A', true],
+            'حرف دیگر' => ['5A', '5B', false],
+            'عدد دیگر' => ['5', '50', false],
         ];
     }
 

@@ -53,11 +53,11 @@ class UnitExportController extends Controller
         UnitExport::query()->ownedBy($user, $complexId)->failStale();
 
         if (UnitExport::query()->ownedBy($user, $complexId)->whereIn('status', [UnitExport::PENDING, UnitExport::RUNNING])->exists()) {
-            throw DomainException::conflict('خروجیِ دیگری برای شما در حال ساخت است.', 'unit_export.running');
+            throw DomainException::conflict('خروجی دیگری برای شما در حال ساخت است.', 'unit_export.running');
         }
 
         $export = UnitExport::query()->create(['user_id' => $user->id, 'complex_id' => $complexId]);
-        Audit::log('unit_export.requested', 'درخواستِ خروجیِ اطلاعاتِ واحد', $export);
+        Audit::log('unit_export.requested', 'درخواست خروجی اطلاعات واحد', $export);
         BuildUnitExport::dispatch($export->id);
 
         return response()->json(['message' => 'خروجی در صف است؛ وضعیتش همین‌جا به‌روز می‌شود.', 'id' => $export->id], 202);
@@ -67,7 +67,7 @@ class UnitExportController extends Controller
     {
         $row = UnitExport::query()->ownedBy($request->user(), $this->requireComplex()->id)->findOrFail($export);
         abort_unless($row->downloadable(), 404);
-        Audit::log('unit_export.downloaded', 'دانلودِ خروجیِ اطلاعاتِ واحد', $row);
+        Audit::log('unit_export.downloaded', 'دانلود خروجی اطلاعات واحد', $row);
 
         return Storage::disk(PrivateFiles::name())->download((string) $row->path, 'sakena-unit-export-'.$row->id.'.zip');
     }

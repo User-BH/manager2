@@ -57,7 +57,7 @@ class UpdateUnitInformationRequest extends BaseFormRequest
             ...InformationForms::messages($this->formFields()),
             ...array_fill_keys(
                 array_map(fn (string $f) => $f.'.prohibited', self::BILLING_FIELDS),
-                'این مشخصه از فرمِ واحد یا محاسبه‌ی سامانه می‌آید، نه از این فرم.',
+                'این مشخصه از فرم واحد یا محاسبه‌ی سامانه می‌آید، نه از این فرم.',
             ),
         ];
     }

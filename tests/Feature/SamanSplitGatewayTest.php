@@ -128,16 +128,16 @@ class SamanSplitGatewayTest extends TestCase
         $this->enableSplit($this->complex);
         $gateways = app(GatewayManager::class);
 
-        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'بی اشتراک باز بود.');
+        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'بدون اشتراک باز بود.');
 
         $this->subscribe('basic');
-        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'پلنِ پایه پرداختِ اینترنتی گرفت.');
+        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'پلن پایه پرداخت اینترنتی گرفت.');
         $this->assertStringContainsString('حرفه‌ای یا پیشرفته', (string) $gateways->splitBlocker($this->complex->fresh()));
 
         foreach (['professional', 'advanced'] as $tier) {
             Subscription::query()->update(['status' => 'expired', 'ends_at' => now()->subDay()]);
             $this->subscribe($tier);
-            $this->assertTrue($gateways->isOnlineEnabled($this->complex->fresh()), "پلنِ {$tier} باز نشد.");
+            $this->assertTrue($gateways->isOnlineEnabled($this->complex->fresh()), "پلن {$tier} باز نشد.");
             $this->assertInstanceOf(SamanGateway::class, $gateways->for($this->complex->fresh()));
         }
     }
@@ -147,18 +147,18 @@ class SamanSplitGatewayTest extends TestCase
         $this->subscribe('professional');
         $gateways = app(GatewayManager::class);
 
-        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'بی حسابِ تسویه باز بود.');
+        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'بدون حساب تسویه باز بود.');
 
         foreach ([SettlementAccount::PENDING, SettlementAccount::REJECTED, SettlementAccount::SUSPENDED] as $status) {
             SettlementAccount::query()->delete();
             $this->enableSplit($this->complex, $status);
-            $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), "حسابِ «{$status}» درگاه را باز کرد.");
+            $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), "حساب «{$status}» درگاه را باز کرد.");
         }
 
         SettlementAccount::query()->delete();
         $this->enableSplit($this->complex);
         config(['payment.split.terminal_id' => null]);
-        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'بی ترمینالِ سکو باز بود.');
+        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'بدون ترمینال سکو باز بود.');
     }
 
     /* ── درخواستِ توکن ─────────────────────────────────────────────────── */
@@ -197,7 +197,7 @@ class SamanSplitGatewayTest extends TestCase
         $response = $this->actingAs($this->resident)->post('/pay/'.$bill->id.'/online');
 
         $response->assertRedirect();
-        $this->assertStringContainsString(urlencode('تقسیمِ مبلغ'), (string) $response->headers->get('Location'));
+        $this->assertStringContainsString(urlencode('تقسیم مبلغ'), (string) $response->headers->get('Location'));
         $this->assertSame(PaymentStatus::Failed, Payment::withoutGlobalScopes()->sole()->status);
         $this->assertSame(BillStatus::Unpaid, $bill->fresh()->status);
     }
@@ -323,7 +323,7 @@ class SamanSplitGatewayTest extends TestCase
         $this->assertTrue(Iban::valid(self::SPLIT_IBAN));
         $this->assertTrue(Iban::valid('ir82 0540 1026 8002 0817 9090 02'));
         $this->assertTrue(Iban::valid('۸۲۰۵۴۰۱۰۲۶۸۰۰۲۰۸۱۷۹۰۹۰۰۲'));
-        $this->assertFalse(Iban::valid('IR820540102680020817909003'), 'رقمِ کنترلِ نادرست پذیرفته شد.');
+        $this->assertFalse(Iban::valid('IR820540102680020817909003'), 'رقم کنترل نادرست پذیرفته شد.');
         $this->assertFalse(Iban::valid('IR8205401026800208179090'));
         $this->assertSame('IR82 **** **** 9002', Iban::masked(self::SPLIT_IBAN));
     }
@@ -365,7 +365,7 @@ class SamanSplitGatewayTest extends TestCase
         config(['payment.split.terminal_id' => self::SPLIT_TERMINAL]);
         $this->subscribe('professional');
         $admin = User::create([
-            'name' => 'مدیرِ سامانه', 'phone' => '09120007009', 'role' => UserRole::SuperAdmin,
+            'name' => 'مدیر سامانه', 'phone' => '09120007009', 'role' => UserRole::SuperAdmin,
             'password' => Hash::make('secret123'), 'is_active' => true,
         ]);
         $gateways = app(GatewayManager::class);
@@ -383,7 +383,7 @@ class SamanSplitGatewayTest extends TestCase
         // دوباره تأییدِ همان حساب: وضعیت عوض شده
         $this->actingAs($admin)->postJson("/api/v1/system/settlement-accounts/{$account->id}/approve")->assertStatus(409);
 
-        $this->actingAs($admin)->postJson("/api/v1/system/settlement-accounts/{$account->id}/suspend", ['note' => 'بررسیِ دوباره'])
+        $this->actingAs($admin)->postJson("/api/v1/system/settlement-accounts/{$account->id}/suspend", ['note' => 'بررسی دوباره'])
             ->assertOk()->assertJsonPath('account.status', SettlementAccount::SUSPENDED);
         $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()));
 
@@ -391,9 +391,9 @@ class SamanSplitGatewayTest extends TestCase
         $this->assertTrue($gateways->isOnlineEnabled($this->complex->fresh()));
 
         $this->actingAs($this->manager)->withConfirmedPassword()
-            ->putJson('/api/v1/settlement-account', ['iban' => self::SPLIT_IBAN, 'holder_name' => 'صاحبِ تازه'])
+            ->putJson('/api/v1/settlement-account', ['iban' => self::SPLIT_IBAN, 'holder_name' => 'صاحب جدید'])
             ->assertOk()->assertJsonPath('account.status', SettlementAccount::PENDING);
-        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'تغییرِ صاحبِ حساب درگاه را باز گذاشت.');
+        $this->assertFalse($gateways->isOnlineEnabled($this->complex->fresh()), 'تغییر صاحب حساب درگاه را باز گذاشت.');
 
         $this->actingAs($admin)->getJson('/api/v1/system/settlement-accounts')
             ->assertOk()->assertJsonPath('data.0.complexName', 'مجتمع تسهیم')->assertJsonPath('data.0.status', SettlementAccount::PENDING);
@@ -417,11 +417,11 @@ class SamanSplitGatewayTest extends TestCase
         ])->assertOk();
 
         // کلاینتِ قدیمی: بی کلیدهای کارت
-        $this->actingAs($this->manager)->putJson('/api/v1/settings', array_merge($payload, ['name' => 'نامِ تازه']))->assertOk();
+        $this->actingAs($this->manager)->putJson('/api/v1/settings', array_merge($payload, ['name' => 'نام جدید']))->assertOk();
 
         $this->actingAs($this->manager)->getJson('/api/v1/settings')->assertOk()
             ->assertJsonPath('settings.card_number', '6037-9911-2233-4455')
             ->assertJsonPath('settings.card_holder', 'مدیر مجتمع')
-            ->assertJsonPath('settings.name', 'نامِ تازه');
+            ->assertJsonPath('settings.name', 'نام جدید');
     }
 }

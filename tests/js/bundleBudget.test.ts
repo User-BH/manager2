@@ -136,15 +136,15 @@ describe.skipIf(!built)('بودجه‌ی باندل', () => {
     it(`${entry} از سقفش نمی‌گذرد`, () => {
       const item = report.find((row) => row.entry === entry)
 
-      expect(item, `ورودیِ «${entry}» در بیلد نیست`).toBeDefined()
+      expect(item, `ورودی «${entry}» در بیلد نیست`).toBeDefined()
       expect(
         item!.gzip,
-        `${entry}: ${(item!.gzip / 1024).toFixed(1)}KB > سقفِ ${(budget / 1024).toFixed(0)}KB`,
+        `${entry}: ${(item!.gzip / 1024).toFixed(1)}KB > سقف ${(budget / 1024).toFixed(0)}KB`,
       ).toBeLessThanOrEqual(budget)
     })
   }
 
-  it('بایتِ یکتای کلِ نشست از سقف نمی‌گذرد', () => {
+  it('بایت یکتای کل نشست از سقف نمی‌گذرد', () => {
     const session = report.find((row) => row.entry === '__session__')
 
     expect(session).toBeDefined()
@@ -157,18 +157,18 @@ describe.skipIf(!built)('بودجه‌ی باندل', () => {
 
       expect(
         item.chunkCount,
-        `${item.entry}: ${item.chunkCount} چانک > سقفِ ${MAX_CHUNKS_PER_ENTRY}`,
+        `${item.entry}: ${item.chunkCount} چانک > سقف ${MAX_CHUNKS_PER_ENTRY}`,
       ).toBeLessThanOrEqual(MAX_CHUNKS_PER_ENTRY)
     }
   })
 
-  it('تعدادِ فایلِ یکتای کلِ نشست از سقف نمی‌گذرد', () => {
+  it('تعداد فایل یکتای کل نشست از سقف نمی‌گذرد', () => {
     const session = report.find((row) => row.entry === '__session__')
 
     expect(session!.fileCount).toBeLessThanOrEqual(MAX_SESSION_FILES)
   })
 
-  it('بیلد پر از فایلِ ریز نمی‌شود', () => {
+  it('بیلد پر از فایل ریز نمی‌شود', () => {
     const session = report.find((row) => row.entry === '__session__')
 
     expect(session!.tinyChunks).toBeLessThanOrEqual(MAX_TINY_CHUNKS)
@@ -189,7 +189,7 @@ describe.skipIf(!built)('بودجه‌ی باندل', () => {
    * سنجیدنِ خروجیِ واقعیِ بیلد از سنجیدنِ شکلِ نوشتار محکم‌تر است: هر راهی
    * که کتابخانه به بارگذاریِ اول برسد، اینجا دیده می‌شود.
    */
-  it('کتابخانه‌های سنگین در بارگذاریِ اول نیستند', () => {
+  it('کتابخانه‌های سنگین در بارگذاری اول نیستند', () => {
     // هر کتابخانه پیشوندِ کلاسِ خودش را داخلِ JS جا می‌گذارد، حتی پس از فشرده‌سازی
     const markers: Record<string, string> = {
       recharts: 'recharts-wrapper',

@@ -51,7 +51,7 @@ class CheckoutConcurrencyTest extends TestCase
         }
 
         $migrate = $this->artisanProcess(['migrate', '--force']);
-        $this->assertTrue($migrate->successful(), 'مهاجرتِ پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
+        $this->assertTrue($migrate->successful(), 'مهاجرت پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
     }
 
     protected function tearDown(): void
@@ -117,17 +117,17 @@ class CheckoutConcurrencyTest extends TestCase
     /** @param  list<string>  $outputs */
     private function assertExactlyOneOfEverything(array $state, array $outputs): void
     {
-        $context = "\nخروجیِ پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state, JSON_UNESCAPED_UNICODE);
+        $context = "\nخروجی پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state, JSON_UNESCAPED_UNICODE);
 
         $this->assertSame('completed', $state['status'], 'قصد تکمیل نشد.'.$context);
         $this->assertSame(1, $state['complexes'], 'بیش از یک مجتمع (یا هیچ) ساخته شد.'.$context);
         $this->assertSame(1, $state['subscriptions'], 'بیش از یک اشتراک با این رهگیری.'.$context);
         $this->assertSame(1, $state['subscriptionsOfComplex'], 'مجتمع بیش از یک اشتراک گرفت.'.$context);
         $this->assertSame(1, $state['managers'], 'خریدار مدیر نشد.'.$context);
-        $this->assertSame(1, $state['activeMemberships'], 'بیش از یک عضویتِ فعال (یا هیچ) برای خریدار.'.$context);
-        $this->assertSame($state['intentComplex'], $state['userComplex'], 'خریدار مدیرِ مجتمعِ دیگری شد.'.$context);
+        $this->assertSame(1, $state['activeMemberships'], 'بیش از یک عضویت فعال (یا هیچ) برای خریدار.'.$context);
+        $this->assertSame($state['intentComplex'], $state['userComplex'], 'خریدار مدیر مجتمع دیگری شد.'.$context);
         $this->assertTrue($state['linked'], 'قصد به اشتراک وصل نشد.'.$context);
-        $this->assertSame(1, $state['completedIntentsWithTracking'], 'یک رهگیری بیش از یک پرداختِ موفق شد.'.$context);
+        $this->assertSame(1, $state['completedIntentsWithTracking'], 'یک رهگیری بیش از یک پرداخت موفق شد.'.$context);
 
         $completed = count(array_filter($outputs, fn (string $o) => str_contains($o, 'RESULT:completed')));
         $this->assertGreaterThanOrEqual(1, $completed, 'هیچ پردازه‌ای تکمیل را گزارش نکرد.'.$context);
@@ -156,16 +156,16 @@ class CheckoutConcurrencyTest extends TestCase
 
         $outputs = $this->race($intent, array_fill(0, self::WORKERS, 'RACE-MEMBER'));
         $state = $this->invariants($intent);
-        $context = "\nخروجیِ پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state, JSON_UNESCAPED_UNICODE);
+        $context = "\nخروجی پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state, JSON_UNESCAPED_UNICODE);
 
         $this->assertSame('completed', $state['status'], 'قصد تکمیل نشد.'.$context);
         $this->assertSame(1, $state['complexes'], 'بیش از یک مجتمع (یا هیچ) ساخته شد.'.$context);
         $this->assertSame(1, $state['subscriptions'], 'بیش از یک اشتراک با این رهگیری.'.$context);
         $this->assertSame(1, $state['subscriptionsOfComplex'], 'مجتمع بیش از یک اشتراک گرفت.'.$context);
-        $this->assertSame(1, $state['purchaseMemberships'], 'عضویتِ مدیرِ مجتمعِ خریده‌شده یکی نیست.'.$context);
-        $this->assertSame([$home => 'tenant'], $state['otherMemberships'], 'عضویتِ «خانه» عوض شد.'.$context);
-        $this->assertSame([$home, 'tenant'], [$state['userComplex'], $state['userRole']], 'زمینه‌ی فعالِ خریدار جابه‌جا شد.'.$context);
-        $this->assertSame(1, $state['completedIntentsWithTracking'], 'یک رهگیری بیش از یک پرداختِ موفق شد.'.$context);
+        $this->assertSame(1, $state['purchaseMemberships'], 'عضویت مدیر مجتمع خریده‌شده یکی نیست.'.$context);
+        $this->assertSame([$home => 'tenant'], $state['otherMemberships'], 'عضویت «خانه» عوض شد.'.$context);
+        $this->assertSame([$home, 'tenant'], [$state['userComplex'], $state['userRole']], 'زمینه‌ی فعال خریدار جابه‌جا شد.'.$context);
+        $this->assertSame(1, $state['completedIntentsWithTracking'], 'یک رهگیری بیش از یک پرداخت موفق شد.'.$context);
     }
 
     /** بازپخش با رهگیری‌های متفاوت برای همان قصد: باز هم فقط یک پرداختِ موفق */

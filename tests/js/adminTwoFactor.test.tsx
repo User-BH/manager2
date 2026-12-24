@@ -70,7 +70,7 @@ function renderLogin(state: unknown) {
     <MemoryRouter initialEntries={[{ pathname: '/auth/two-factor', state }]}>
       <Routes>
         <Route path="/auth/two-factor" element={<TwoFactorLoginPage />} />
-        <Route path="/auth/admin" element={<p>درِ ورودِ مدیران</p>} />
+        <Route path="/auth/admin" element={<p>در ورود مدیران</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -90,15 +90,15 @@ beforeEach(() => {
   replaceMock.mockReset()
 })
 
-describe('گامِ دومِ ورود (TOTP)', () => {
-  it('بی گامِ رمز به درِ ورودِ مدیران برمی‌گردد', () => {
+describe('گام دوم ورود (TOTP)', () => {
+  it('بدون گام رمز به در ورود مدیران برمی‌گردد', () => {
     renderLogin(null)
 
-    expect(screen.getByText('درِ ورودِ مدیران')).toBeInTheDocument()
+    expect(screen.getByText('در ورود مدیران')).toBeInTheDocument()
     expect(apiMock).not.toHaveBeenCalled()
   })
 
-  it('کدِ شش‌رقمی را همان لحظه‌ی کامل‌شدن می‌فرستد و پس از ورود می‌رود', async () => {
+  it('کد شش‌رقمی را همان لحظه‌ی کامل‌شدن می‌فرستد و بعد از ورود می‌رود', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({ user: { id: 1 } })
     renderLogin({ fromPassword: true })
@@ -112,11 +112,11 @@ describe('گامِ دومِ ورود (TOTP)', () => {
     await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/dashboard'))
   })
 
-  it('کدِ بازیابی جای کدِ برنامه را می‌گیرد و خطای سرور نشان داده می‌شود', async () => {
+  it('کد بازیابی جای کد برنامه را می‌گیرد و خطای سرور نشان داده می‌شود', async () => {
     const user = userEvent.setup()
     apiMock.mockRejectedValue(
       new FakeApiError('خطا', 422, {
-        recovery_code: ['کدِ بازیابی نادرست است یا پیش‌تر به کار رفته.'],
+        recovery_code: ['کد بازیابی نادرست است یا پیش‌تر به کار رفته.'],
       }),
     )
     renderLogin({ fromPassword: true })
@@ -132,8 +132,8 @@ describe('گامِ دومِ ورود (TOTP)', () => {
   })
 })
 
-describe('درِ ورودِ مدیران (/auth/admin)', () => {
-  it('سوپر ادمین با نام کاربری و رمز به گامِ کدِ برنامه می‌رود، نه کدِ پیامکی (۲۰۲۶-۱۰-۳۰، بندِ ۴)', async () => {
+describe('در ورود مدیران (/auth/admin)', () => {
+  it('سوپر ادمین با نام کاربری و رمز به گام کد برنامه می‌رود، نه کد پیامکی (۲۰۲۶-۱۰-۳۰، بند ۴)', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({ twoFactorRequired: true })
     render(
@@ -159,7 +159,7 @@ describe('درِ ورودِ مدیران (/auth/admin)', () => {
   })
 })
 
-describe('کارتِ Authenticator ِ سوپر ادمین', () => {
+describe('کارت Authenticator سوپر ادمین', () => {
   it('راه‌اندازی: QR و کلید، تأیید با کد، و کدهای بازیابی فقط همان یک بار', async () => {
     const user = userEvent.setup()
     apiMock.mockImplementation((path: string) => {
@@ -181,7 +181,7 @@ describe('کارتِ Authenticator ِ سوپر ادمین', () => {
     })
     renderCard()
 
-    expect(await screen.findByText(/بخش‌های مدیریتی بسته‌اند/)).toBeInTheDocument()
+    expect(await screen.findByText(/بخش‌های مدیریتی باز نمی‌شوند/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'راه‌اندازی' }))
 
     expect(await screen.findByRole('img', { name: /QR/ })).toBeInTheDocument()
@@ -208,7 +208,7 @@ describe('کارتِ Authenticator ِ سوپر ادمین', () => {
     expect(screen.queryByText('aaaaa-bbbbb')).toBeNull()
   })
 
-  it('فعال: تعویض و کدهای تازه هر دو کدِ فعلیِ برنامه می‌خواهند؛ دکمه‌ی غیرفعال‌سازی نیست', async () => {
+  it('فعال: تعویض و کدهای جدید هر دو کد فعلی برنامه می‌خواهند؛ دکمه‌ی غیرفعال‌سازی نیست', async () => {
     const user = userEvent.setup()
     apiMock.mockImplementation((path: string) => {
       if (path === '/profile/two-factor')
@@ -224,10 +224,10 @@ describe('کارتِ Authenticator ِ سوپر ادمین', () => {
     })
     renderCard()
 
-    expect(await screen.findByText(/۷ کدِ بازیابیِ باقی‌مانده/)).toBeInTheDocument()
+    expect(await screen.findByText(/۷ کد بازیابی باقی‌مانده/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /غیرفعال/ })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'کدهای بازیابیِ تازه' }))
+    await user.click(screen.getByRole('button', { name: 'کدهای بازیابی جدید' }))
     await user.type(screen.getByLabelText(/کد شش‌رقمی/), '654321')
     await user.click(screen.getByRole('button', { name: 'ادامه' }))
 

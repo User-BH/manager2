@@ -104,7 +104,7 @@ class AssetPerformanceTest extends TestCase
                 $this->assertMatchesRegularExpression(
                     '/\b'.$attribute.'\s*[={:]/',
                     $image['tag'],
-                    "{$image['file']}:{$image['line']} — تصویر «{$attribute}» ندارد، پس چیدمان هنگامِ رسیدنش می‌پرد.",
+                    "{$image['file']}:{$image['line']} — تصویر «{$attribute}» ندارد، پس چیدمان هنگام رسیدنش می‌پرد.",
                 );
             }
         }
@@ -229,13 +229,13 @@ class AssetPerformanceTest extends TestCase
         $this->assertSame(
             1,
             preg_match('/<link[^>]+rel="preload"[^>]+as="image"[^>]+href="([^"]+)"/', $html, $match),
-            'تگِ preloadِ تصویر با href پیدا نشد.',
+            'تگ preload تصویر با href پیدا نشد.',
         );
 
         $this->assertStringContainsString(
             '/build/assets/',
             $match[1],
-            'آدرسِ تصویرِ LCP باید از manifestِ Vite بیاید، نه مسیرِ خامِ منبع.',
+            'آدرس تصویر LCP باید از manifest Vite بیاید، نه مسیر خام منبع.',
         );
 
         foreach (['/demo', '/support'] as $url) {

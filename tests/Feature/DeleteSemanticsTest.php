@@ -290,7 +290,7 @@ class DeleteSemanticsTest extends TestCase
         ] as $parent => $delete) {
             try {
                 $delete();
-                $this->fail("حذفِ خامِ {$parent} پذیرفته شد.");
+                $this->fail("حذف خام {$parent} پذیرفته شد.");
             } catch (QueryException $e) {
                 $this->assertStringContainsStringIgnoringCase('constraint', $e->getMessage(), $parent);
             }
@@ -328,7 +328,7 @@ class DeleteSemanticsTest extends TestCase
         $this->assertSoftDeleted('units', ['id' => $unit->id]);
         try {
             Unit::withTrashed()->withoutGlobalScopes()->findOrFail($unit->id)->forceDelete();
-            $this->fail('forceDelete ِ واحد پذیرفته شد.');
+            $this->fail('forceDelete واحد پذیرفته شد.');
         } catch (DomainException) {
             // KeepsHistory
         }

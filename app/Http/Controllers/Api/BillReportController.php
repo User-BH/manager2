@@ -52,7 +52,7 @@ class BillReportController extends Controller
         // نامِ فایل فقط از ماه‌های سنجیده‌شده؛ هیچ متنِ کاربر به آن نمی‌رسد
         $name = 'bills-'.$filters['from'].'-'.$filters['to'].'.'.$format;
 
-        Audit::log('report.exported', 'دانلودِ گزارشِ '.$report['title'], null, ['format' => $format, 'rows' => count($report['rows'])]);
+        Audit::log('report.exported', 'دانلود گزارش '.$report['title'], null, ['format' => $format, 'rows' => count($report['rows'])]);
 
         if ($format === 'xlsx') {
             return Excel::download(new BillReportExport($report), $name);

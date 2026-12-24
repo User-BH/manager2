@@ -81,7 +81,7 @@ const invitationItem: NotificationItem = {
   id: 'n:abc',
   kind: 'personal',
   title: 'دعوت به «مجتمع تجاری نفیس»',
-  excerpt: 'کاوه مدیری، مدیرِ «مجتمع تجاری نفیس»، شما را دعوت کرده است.',
+  excerpt: 'کاوه مدیری، مدیر «مجتمع تجاری نفیس»، شما را دعوت کرده است.',
   isPinned: false,
   isRead: false,
   publishedAt: '۱۴۰۵/۰۸/۰۴',
@@ -119,17 +119,17 @@ beforeEach(() => {
   m.useNotificationStore.setState({ unreadInvitations: null, unreadCount: 0, items: [] })
 })
 
-describe('نشانِ آدمک', () => {
-  it('عددِ سرور روی آدمک و در نامِ دسترس‌پذیرِ دکمه', () => {
+describe('نشان آدمک', () => {
+  it('عدد سرور روی آدمک و در نام دسترس‌پذیر دکمه', () => {
     show(<m.UserMenu />, user({ unreadInvitations: 2 }))
 
     expect(screen.getByTestId('invitation-badge').textContent).toBe('۲')
     expect(
-      screen.getByRole('button', { name: /^حساب کاربری: سارا مستأجر، ۲ دعوتِ تازه$/ }),
+      screen.getByRole('button', { name: /^حساب کاربری: سارا مستأجر، ۲ دعوت جدید$/ }),
     ).toBeInTheDocument()
   })
 
-  it('بی دعوتِ تازه نشانی نیست؛ سوپر ادمین هرگز', () => {
+  it('بدون دعوت جدید آدرس نیست؛ سوپر ادمین هرگز', () => {
     const { unmount } = show(<m.UserMenu />, user({ unreadInvitations: 0 }))
     expect(screen.queryByTestId('invitation-badge')).toBeNull()
     unmount()
@@ -146,7 +146,7 @@ describe('نشانِ آدمک', () => {
     expect(screen.queryByTestId('invitation-badge')).toBeNull()
   })
 
-  it('پاسخِ زنگوله نشان را بی بارگذاریِ دوباره به‌روز می‌کند (خواندنِ اعلان)', () => {
+  it('پاسخ زنگوله نشان را بدون بارگذاری دوباره به‌روز می‌کند (خواندن اعلان)', () => {
     show(<m.UserMenu />, user({ unreadInvitations: 1 }))
     expect(screen.getByTestId('invitation-badge')).toBeInTheDocument()
 
@@ -154,14 +154,14 @@ describe('نشانِ آدمک', () => {
     expect(screen.queryByTestId('invitation-badge')).toBeNull()
   })
 
-  it('در داشبوردِ اولیه هم', () => {
+  it('در داشبورد اولیه هم', () => {
     show(<m.UserMenu />, initial())
     expect(screen.getByTestId('invitation-badge').textContent).toBe('۱')
   })
 })
 
 describe('رفتن به دعوت‌ها', () => {
-  it('از داشبوردِ مجتمع: «دعوت‌ها» با زمینه‌ی اولیه به صفحه‌ی دعوت‌ها', async () => {
+  it('از داشبورد مجتمع: «دعوت‌ها» با زمینه‌ی اولیه به صفحه‌ی دعوت‌ها', async () => {
     show(<m.UserMenu />, user())
     fireEvent.click(screen.getAllByRole('button')[0])
     fireEvent.click(await screen.findByText('دعوت‌ها (1)'))
@@ -170,7 +170,7 @@ describe('رفتن به دعوت‌ها', () => {
     expect(apiMock).toHaveBeenCalledWith('/account/context/initial', { method: 'POST' })
   })
 
-  it('در داشبوردِ اولیه: مستقیم، بی تعویضِ زمینه', async () => {
+  it('در داشبورد اولیه: مستقیم، بدون تعویض زمینه', async () => {
     show(<m.UserMenu />, initial())
     fireEvent.click(screen.getAllByRole('button')[0])
     fireEvent.click(await screen.findByText('دعوت‌ها (1)'))
@@ -179,7 +179,7 @@ describe('رفتن به دعوت‌ها', () => {
     expect(apiMock).not.toHaveBeenCalledWith('/account/context/initial', expect.anything())
   })
 
-  it('اعلانِ دعوت در زنگوله‌ی داشبوردِ مجتمع: خوانده و با زمینه‌ی اولیه باز می‌شود', async () => {
+  it('اعلان دعوت در زنگوله‌ی داشبورد مجتمع: خوانده و با زمینه‌ی اولیه باز می‌شود', async () => {
     show(<m.NotificationBell />, user())
     // زنگوله یک بار برای کلِ برنامه راه می‌افتد؛ فهرست مستقیم، مستقل از آزمونِ قبلی
     act(() => m.useNotificationStore.setState({ items: [invitationItem], unreadCount: 1 }))
@@ -193,7 +193,7 @@ describe('رفتن به دعوت‌ها', () => {
     expect(apiMock).toHaveBeenCalledWith('/notifications/personal/abc/read', { method: 'POST' })
   })
 
-  it('همان اعلان در داشبوردِ اولیه: ناوبریِ درونی', async () => {
+  it('همان اعلان در داشبورد اولیه: ناوبری درونی', async () => {
     show(<m.NotificationBell />, initial())
     act(() => m.useNotificationStore.setState({ items: [invitationItem], unreadCount: 1 }))
     fireEvent.click(screen.getByRole('button', { name: /اعلان/ }))
@@ -221,7 +221,7 @@ describe('زنگوله با کلیک و ضربه باز می‌ماند', () => 
     expect(bell().getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('کلیک پس از hover هم باز می‌ماند؛ کلیکِ بعدی می‌بندد', () => {
+  it('کلیک بعد از hover هم باز می‌ماند؛ کلیک بعدی می‌بندد', () => {
     show(<m.NotificationBell />, user())
 
     fireEvent.mouseEnter(bell().parentElement!)
@@ -240,8 +240,8 @@ describe('زنگوله با کلیک و ضربه باز می‌ماند', () => 
   })
 })
 
-describe('صفحه‌ی دعوت‌های داشبوردِ اولیه', () => {
-  it('جزئیاتِ واقعیِ هر دعوت با پیوستن و رد', async () => {
+describe('صفحه‌ی دعوت‌های داشبورد اولیه', () => {
+  it('جزئیات واقعی هر دعوت با پیوستن و رد', async () => {
     apiMock.mockImplementation((path: string) =>
       Promise.resolve(
         path === '/invitations'
@@ -271,10 +271,10 @@ describe('صفحه‌ی دعوت‌های داشبوردِ اولیه', () => {
     expect(within(card.parentElement!).getByRole('button', { name: /رد/ })).toBeInTheDocument()
   })
 
-  it('بی دعوت: حالتِ خالیِ روشن، نه صفحه‌ی سفید', async () => {
+  it('بدون دعوت: حالت خالی روشن، نه صفحه‌ی سفید', async () => {
     apiMock.mockImplementation(() => Promise.resolve({ data: [] }))
     show(<m.RegistrantInvitationsPage />, initial({ pendingInvitations: 0 }))
 
-    expect(await screen.findByText('دعوتِ در انتظاری ندارید.')).toBeInTheDocument()
+    expect(await screen.findByText('دعوت در انتظاری ندارید.')).toBeInTheDocument()
   })
 })

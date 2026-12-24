@@ -84,7 +84,7 @@ class MembershipLifecycleTest extends TestCase
         $this->as($this->manager)->deleteJson("/api/v1/residents/{$this->alice->id}")->assertOk();
 
         $alice = User::withoutGlobalScopes()->find($this->alice->id);
-        $this->assertNotNull($alice, 'حسابِ ساکن حذف شد.');
+        $this->assertNotNull($alice, 'حساب ساکن حذف شد.');
         $this->assertNull($alice->complex_id);
         $this->assertSame(UserRole::Owner, $alice->role);
         $this->assertTrue((bool) $alice->is_active);
@@ -124,7 +124,7 @@ class MembershipLifecycleTest extends TestCase
         foreach ([1, 2] as $round) {
             [$invitation] = app(Membership::class)->invite($this->complex, $alice->phone, UserRole::Tenant, $this->unit, $this->manager);
             app(Membership::class)->accept($invitation, $alice->fresh());
-            $this->assertSame($this->complex->id, $alice->fresh()->complex_id, "دورِ {$round}");
+            $this->assertSame($this->complex->id, $alice->fresh()->complex_id, "دور {$round}");
             app(Membership::class)->end($alice->fresh());
         }
 
@@ -170,7 +170,7 @@ class MembershipLifecycleTest extends TestCase
         $otherUnit = Unit::factory()->create(['complex_id' => $other->id]);
         $stranger = User::factory()->create([
             'complex_id' => $other->id, 'role' => UserRole::Owner, 'is_active' => true, 'can_message' => true,
-            'name' => 'ساکنِ مجتمعِ دیگر', 'email' => 'stranger@example.test',
+            'name' => 'ساکن مجتمع دیگر', 'email' => 'stranger@example.test',
         ]);
         $otherManager = User::factory()->create(['complex_id' => $other->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
         $before = $stranger->fresh()->getAttributes();
@@ -185,7 +185,7 @@ class MembershipLifecycleTest extends TestCase
         ];
         foreach ($attempts as $i => $attempt) {
             $this->as($this->manager);
-            $this->assertContains($attempt()->status(), [403, 404, 422], "تلاشِ {$i} به کاربرِ مجتمعِ دیگر رسید.");
+            $this->assertContains($attempt()->status(), [403, 404, 422], "تلاش {$i} به کاربر مجتمع دیگر رسید.");
         }
 
         $this->assertSame($before, $stranger->fresh()->getAttributes());
@@ -259,7 +259,7 @@ class MembershipLifecycleTest extends TestCase
         $this->travel(-60)->days();
         $old = Message::create([
             'complex_id' => $this->complex->id, 'conversation_id' => $thread->id, 'user_id' => $this->alice->id,
-            'body' => 'رازِ ساکنِ قبلی', 'client_id' => (string) Str::uuid(),
+            'body' => 'راز ساکن قبلی', 'client_id' => (string) Str::uuid(),
         ]);
         $thread->forceFill(['last_message_id' => $old->id, 'last_message_at' => now()])->save();
         $this->travelBack();
@@ -274,17 +274,17 @@ class MembershipLifecycleTest extends TestCase
         $messages = $this->as($bob)->getJson("/api/v1/messenger/conversations/{$thread->id}/messages")->assertOk();
         $this->assertFalse($messages->json('isAdmin'));
         $this->assertNotContains($old->id, collect($messages->json('messages'))->pluck('id')->all());
-        $this->assertStringNotContainsString('رازِ ساکنِ قبلی', $this->decoded($messages));
+        $this->assertStringNotContainsString('راز ساکن قبلی', $this->decoded($messages));
 
         $list = $this->as($bob)->getJson('/api/v1/messenger/conversations')->assertOk();
-        $this->assertStringNotContainsString('رازِ ساکنِ قبلی', $this->decoded($list));
+        $this->assertStringNotContainsString('راز ساکن قبلی', $this->decoded($list));
         $row = collect($list->json('data'))->firstWhere('id', $thread->id);
         if ($row !== null) {
             $this->assertSame(0, $row['unreadCount']);
             $this->assertNull($row['lastMessage']);
         }
 
-        $this->as($bob)->getJson("/api/v1/messenger/conversations/{$thread->id}/search?q=".urlencode('رازِ'))
+        $this->as($bob)->getJson("/api/v1/messenger/conversations/{$thread->id}/search?q=".urlencode('راز'))
             ->assertOk()->assertJsonCount(0, 'results');
 
         // واکنش روی شناسه‌ی پیامِ قدیمی متنش را برنمی‌گرداند
@@ -294,7 +294,7 @@ class MembershipLifecycleTest extends TestCase
         // مدیر همه‌ی سابقه را می‌بیند
         $admin = $this->as($this->manager)->getJson("/api/v1/messenger/conversations/{$thread->id}/messages")->assertOk();
         $this->assertContains($old->id, collect($admin->json('messages'))->pluck('id')->all());
-        $this->assertStringContainsString('رازِ ساکنِ قبلی', $this->decoded($admin));
+        $this->assertStringContainsString('راز ساکن قبلی', $this->decoded($admin));
     }
 
     /* ── ادمینِ کل: «حذف» = غیرفعال‌سازی ─────────────────────────────── */
@@ -309,7 +309,7 @@ class MembershipLifecycleTest extends TestCase
         $this->as($superAdmin)->withConfirmedPassword()->deleteJson("/api/v1/system/members/{$this->alice->id}")->assertOk();
 
         $alice = User::withoutGlobalScopes()->find($this->alice->id);
-        $this->assertNotNull($alice, 'حذفِ سخت.');
+        $this->assertNotNull($alice, 'حذف سخت.');
         $this->assertFalse((bool) $alice->is_active);
         // نه مجتمع، نه نقش، نه دوره، نه پرداخت عوض نشد
         $this->assertSame($this->complex->id, $alice->complex_id);
@@ -372,7 +372,7 @@ class MembershipLifecycleTest extends TestCase
 
         $this->assertNotSame($first->json('link'), $second->json('link'));
         $this->assertSame(ComplexInvitation::REVOKED, ComplexInvitation::find($first->json('invitation.id'))->status);
-        $this->assertNull(User::where('phone', $phone)->first(), 'پیش از پذیرش حسابی ساخته شد.');
+        $this->assertNull(User::where('phone', $phone)->first(), 'قبل از پذیرش حسابی ساخته شد.');
 
         $person = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => $phone]);
         app(Membership::class)->accept(ComplexInvitation::find($second->json('invitation.id')), $person);
@@ -386,14 +386,14 @@ class MembershipLifecycleTest extends TestCase
     {
         $superAdmin = $this->superAdmin();
 
-        $this->as($superAdmin)->postJson("/api/v1/system/complexes/{$this->complex->id}/suspend", ['reason' => 'بدهیِ اشتراک'])->assertOk();
+        $this->as($superAdmin)->postJson("/api/v1/system/complexes/{$this->complex->id}/suspend", ['reason' => 'بدهی اشتراک'])->assertOk();
         $this->as($superAdmin)->postJson("/api/v1/system/complexes/{$this->complex->id}/activate")->assertOk();
         $this->as($superAdmin)->withConfirmedPassword()->deleteJson("/api/v1/system/members/{$this->alice->id}")->assertOk();
         $this->as($superAdmin)->withConfirmedPassword()->patchJson("/api/v1/system/members/{$this->alice->id}", [
             'role' => UserRole::Owner->value, 'is_active' => true,
         ])->assertOk();
         $this->as($superAdmin)->postJson('/api/v1/system/complexes', [
-            'name' => 'مجتمعِ حسابرسی', 'type' => 'residential', 'admin_phone' => '09126660088',
+            'name' => 'مجتمع حسابرسی', 'type' => 'residential', 'admin_phone' => '09126660088',
         ])->assertCreated();
 
         foreach (['complex.suspended', 'complex.activated', 'member.deactivated', 'member.updated', 'invitation.sent'] as $action) {
@@ -426,7 +426,7 @@ class MembershipLifecycleTest extends TestCase
         $deletes = collect(app('router')->getRoutes()->getRoutes())
             ->filter(fn ($route) => in_array('DELETE', $route->methods(), true) && str_contains($route->uri(), 'complexes'))
             ->map(fn ($route) => $route->uri())->values()->all();
-        $this->assertSame([], $deletes, 'مسیرِ حذفِ مجتمع پیدا شد.');
+        $this->assertSame([], $deletes, 'مسیر حذف مجتمع پیدا شد.');
         $this->as($superAdmin)->postJson("/api/v1/system/complexes/{$this->complex->id}/activate")->assertOk();
 
         $this->assertSame($before, $counts());

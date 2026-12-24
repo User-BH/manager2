@@ -63,7 +63,7 @@ function Heavy() {
 }
 
 describe('LazyVisible', () => {
-  it('پیش از دیده‌شدن، ماژول را اصلاً نمی‌خواهد', () => {
+  it('قبل از دیده‌شدن، ماژول را اصلاً نمی‌خواهد', () => {
     installObserver()
     const load = vi.fn().mockResolvedValue({ default: Heavy })
 
@@ -77,7 +77,7 @@ describe('LazyVisible', () => {
     expect(screen.queryByText('محتوای سنگین')).toBeNull()
   })
 
-  it('جای‌گیر ارتفاعِ خواسته‌شده را رزرو می‌کند', () => {
+  it('جای‌گیر ارتفاع خواسته‌شده را رزرو می‌کند', () => {
     installObserver()
     const { container } = render(<LazyVisible load={vi.fn()} height={288} />)
 
@@ -100,7 +100,7 @@ describe('LazyVisible', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 
-  it('propها به کامپوننتِ تنبل می‌رسند', async () => {
+  it('propها به کامپوننت تنبل می‌رسند', async () => {
     const observers = installObserver()
 
     function Greeting({ name }: { name: string }) {
@@ -127,7 +127,7 @@ describe('LazyVisible', () => {
    * برای همیشه اسکلت بماند. بدونِ این شاخه، کاربرِ مرورگرِ قدیمی هرگز
    * چارت‌های داشبورد و گالریِ صفحه‌ی فرود را نمی‌دید.
    */
-  it('بدونِ IntersectionObserver محتوا بی‌درنگ می‌آید', async () => {
+  it('بدون IntersectionObserver محتوا بی‌درنگ می‌آید', async () => {
     vi.stubGlobal('IntersectionObserver', undefined)
 
     render(<LazyVisible load={() => Promise.resolve({ default: Heavy })} height={200} />)
@@ -135,7 +135,7 @@ describe('LazyVisible', () => {
     await waitFor(() => expect(screen.getByText('محتوای سنگین')).toBeInTheDocument())
   })
 
-  it('جای‌گیرِ اختصاصی جای اسکلتِ پیش‌فرض را می‌گیرد', () => {
+  it('جای‌گیر اختصاصی جای اسکلت پیش‌فرض را می‌گیرد', () => {
     installObserver()
 
     render(

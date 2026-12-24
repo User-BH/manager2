@@ -16,8 +16,8 @@ vi.mock('sweetalert2', () => {
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('پیش‌گرمِ هشدار', () => {
-  it('شکستِ پیش‌گرم بی‌صداست و هشدارِ بعدی دوباره بارگذاری می‌کند', async () => {
+describe('پیش‌گرم هشدار', () => {
+  it('شکست پیش‌گرم بی‌صداست و هشدار بعدی دوباره بارگذاری می‌کند', async () => {
     const unhandled: unknown[] = []
     const onUnhandled = (reason: unknown) => unhandled.push(reason)
     process.on('unhandledRejection', onUnhandled)
@@ -29,7 +29,7 @@ describe('پیش‌گرمِ هشدار', () => {
     expect(unhandled).toEqual([])
     vi.resetModules()
     await expect(confirmAction({ title: 'آزمون' })).resolves.toBe(true)
-    expect(attempts, 'بارگذاریِ ناموفق دوباره تلاش نشد').toBe(2)
+    expect(attempts, 'بارگذاری ناموفق دوباره تلاش نشد').toBe(2)
     process.off('unhandledRejection', onUnhandled)
   })
 })

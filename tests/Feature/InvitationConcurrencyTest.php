@@ -43,7 +43,7 @@ class InvitationConcurrencyTest extends TestCase
         }
 
         $migrate = $this->artisanProcess(['migrate', '--force']);
-        $this->assertTrue($migrate->successful(), 'مهاجرتِ پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
+        $this->assertTrue($migrate->successful(), 'مهاجرت پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
 
         $setup = $this->artisanProcess(['race:check', 'invite-setup']);
         $this->assertTrue($setup->successful(), $setup->errorOutput());
@@ -92,7 +92,7 @@ class InvitationConcurrencyTest extends TestCase
      */
     private function assertInvariants(array $outputs, array $state, int $expectedOnMysql): void
     {
-        $context = "\nخروجیِ پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state);
+        $context = "\nخروجی پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state);
         $ok = count(array_filter($outputs, fn (string $o) => str_contains($o, 'OK')));
 
         /*
@@ -101,27 +101,27 @@ class InvitationConcurrencyTest extends TestCase
          * ادعا می‌شود. «بیش از آن» در هر دو شکست است.
          */
         $expected = config('database.default') === 'sqlite' ? range(0, $expectedOnMysql) : [$expectedOnMysql];
-        $this->assertContains($ok, $expected, 'تعدادِ پذیرش‌های موفق نادرست است.'.$context);
+        $this->assertContains($ok, $expected, 'تعداد پذیرش‌های موفق نادرست است.'.$context);
 
         $accepted = $state['accepted'];
         sort($accepted);
         $this->assertSame(count(array_unique($accepted)), count($accepted), 'یک دعوت دو بار پذیرفته شد.'.$context);
-        $this->assertCount($ok, $accepted, 'هر پذیرشِ موفق دقیقاً یک دعوتِ پذیرفته نیست.'.$context);
+        $this->assertCount($ok, $accepted, 'هر پذیرش موفق دقیقاً یک دعوت پذیرفته نیست.'.$context);
 
         $memberships = $state['activeMemberships'];
         sort($memberships);
-        $this->assertSame($accepted, $memberships, 'عضویتِ فعال با دعوت‌های پذیرفته نمی‌خواند (تکراری یا جاافتاده).'.$context);
+        $this->assertSame($accepted, $memberships, 'عضویت فعال با دعوت‌های پذیرفته نمی‌خواند (تکراری یا جاافتاده).'.$context);
 
         $tenureComplexes = $state['tenureComplexes'];
         sort($tenureComplexes);
-        $this->assertSame([$ok, $ok], [$state['tenures'], $state['openTenures']], 'دوره‌ی سکونتِ تکراری یا جاافتاده.'.$context);
+        $this->assertSame([$ok, $ok], [$state['tenures'], $state['openTenures']], 'دوره‌ی سکونت تکراری یا جاافتاده.'.$context);
         $this->assertSame($accepted, $tenureComplexes, 'دوره‌ی سکونت در مجتمعی است که پذیرفته نشده.'.$context);
 
         // دعوتی که پذیرفته نشد زنده می‌ماند — مجتمعِ دیگر است و حساب را جابه‌جا نمی‌کند
-        $this->assertSame(2 - $ok, $state['live'], 'دعوتِ پذیرفته‌شده زنده ماند یا دعوتِ دیگر بی‌دلیل مُرد.'.$context);
+        $this->assertSame(2 - $ok, $state['live'], 'دعوت پذیرفته‌شده زنده ماند یا دعوت دیگر بی‌دلیل مرد.'.$context);
 
         if ($ok === 0) {
-            $this->assertNull($state['complex'], 'بی پذیرشِ موفق، حساب عضو شد.'.$context);
+            $this->assertNull($state['complex'], 'بدون پذیرش موفق، حساب عضو شد.'.$context);
         } else {
             $this->assertContains($state['complex'], $accepted, 'زمینه‌ی فعال در مجتمعی است که پذیرفته نشده.'.$context);
         }

@@ -16,7 +16,7 @@ const ACCOUNTS: Record<string, string> = {
   webkit: '09120000143',
 }
 const ASSISTANT_COMPLEX = 'مجتمع دستیار سرتاسری'
-const LAUNCHER = 'دستیارِ هوشمندِ ساکنا'
+const LAUNCHER = 'دستیار هوشمند ساکنا'
 
 async function signIn(page: Page, phone: string) {
   await page.goto('/auth')
@@ -44,7 +44,7 @@ async function signIn(page: Page, phone: string) {
           )
     return res.status
   }, phone)
-  expect(status, `ورودِ ${phone}`).toBe(200)
+  expect(status, `ورود ${phone}`).toBe(200)
 }
 
 /** حسابِ چندمجتمعی پس از ورود صفحه‌ی انتخاب می‌بیند (۱۳/۳)؛ «آفتاب» را برمی‌گزیند */
@@ -89,10 +89,8 @@ async function historyStatus(page: Page) {
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('دستیارِ داخلی', () => {
-  test('فقط در مجتمعِ پلنِ پیشرفته؛ پاسخ از داده‌ی واقعیِ همان مجتمع', async ({
-    page,
-  }, testInfo) => {
+test.describe('دستیار داخلی', () => {
+  test('فقط در مجتمع پلن پیشرفته؛ پاسخ از داده‌ی واقعی همان مجتمع', async ({ page }, testInfo) => {
     await signIn(page, ACCOUNTS[testInfo.project.name] ?? ACCOUNTS.chromium)
     await enterAftab(page)
 
@@ -109,8 +107,8 @@ test.describe('دستیارِ داخلی', () => {
     // دایره‌ای، پایینِ چپ، بیرون از منوی کناریِ سمتِ راست (بندِ ۴.۳)
     const box = (await launcher.boundingBox())!
     const viewport = page.viewportSize()!
-    expect(box.x, 'دکمه سمتِ چپ نیست').toBeLessThan(viewport.width / 3)
-    expect(box.y + box.height, 'دکمه پایینِ صفحه نیست').toBeGreaterThan(viewport.height - 120)
+    expect(box.x, 'دکمه سمت چپ نیست').toBeLessThan(viewport.width / 3)
+    expect(box.y + box.height, 'دکمه پایین صفحه نیست').toBeGreaterThan(viewport.height - 120)
     expect(Math.abs(box.width - box.height)).toBeLessThan(2)
 
     await launcher.click()
@@ -120,7 +118,7 @@ test.describe('دستیارِ داخلی', () => {
     await dialog.getByLabel('پرسش از دستیار').press('Enter')
 
     await expect(dialog.getByText('۴۲۰,۰۰۰ تومان').first()).toBeVisible()
-    await expect(dialog.getByText('هزینه‌ی آزمونِ دستیار')).toBeVisible()
+    await expect(dialog.getByText('هزینه‌ی آزمون دستیار')).toBeVisible()
     await expect(dialog.getByText(/^مبنا:/)).toBeVisible()
 
     // گفت‌وگو با بستن و بازکردن می‌ماند

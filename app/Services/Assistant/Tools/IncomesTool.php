@@ -28,12 +28,12 @@ final class IncomesTool extends Tool
             relations: ['complex'],
             filters: ['period'],
             operations: ['read', 'aggregate'],
-            derivation: 'درآمد = Σ پرداخت‌های موفقِ شارژ + Σ سایرِ درآمدها (همان عددِ داشبورد)',
-            access: 'فقط مدیرِ همین مجتمع',
+            derivation: 'درآمد = Σ پرداخت‌های موفق شارژ + Σ سایر درآمدها (همان عدد داشبورد)',
+            access: 'فقط مدیر همین مجتمع',
             privacy: 'پرداخت‌کننده‌ی هر شارژ برنمی‌گردد — فقط جمع',
-            time: 'ماه/سال: دوره‌ی مالی (period)؛ روز/هفته: تاریخِ پرداخت و دریافت؛ بی بازه = ماهِ جاری',
+            time: 'ماه/سال: دوره‌ی مالی (period)؛ روز/هفته: تاریخ پرداخت و دریافت؛ بدون بازه = ماه جاری',
             limit: 10,
-            presentation: 'دو جزء و جمع، به‌علاوه‌ی فهرستِ سایرِ درآمدها',
+            presentation: 'دو جزء و جمع، به‌علاوه‌ی فهرست سایر درآمدها',
             keywords: ['درآمد' => 4, 'درامد' => 4, 'درآمدها' => 4, 'دریافتی' => 3, 'عواید' => 3],
         );
     }
@@ -71,17 +71,17 @@ final class IncomesTool extends Tool
             ->all();
 
         return ToolResult::found(
-            "درآمدِ مجتمع در {$period->label}: جمعاً ".$this->money($context, $chargeSum + $otherSum).'.',
+            "درآمد مجتمع در {$period->label}: جمعاً ".$this->money($context, $chargeSum + $otherSum).'.',
             [
                 ToolResult::fact('پرداخت‌های شارژ', $this->count($chargeCount).' مورد، '.$this->money($context, $chargeSum)),
-                ToolResult::fact('سایرِ درآمدها', $this->count($otherCount).' مورد، '.$this->money($context, $otherSum)),
+                ToolResult::fact('سایر درآمدها', $this->count($otherCount).' مورد، '.$this->money($context, $otherSum)),
                 ToolResult::fact('جمع', $this->money($context, $chargeSum + $otherSum)),
             ],
             basis: $period->monthAligned()
-                ? 'همان فرمولِ داشبورد: پرداخت‌های موفقِ قبض‌های این دوره + درآمدهای ثبت‌شده‌ی این دوره'
-                : 'پرداخت‌های موفق با تاریخِ پرداخت و درآمدها با تاریخِ دریافت در بازه',
+                ? 'همان فرمول داشبورد: پرداخت‌های موفق قبض‌های این دوره + درآمدهای ثبت‌شده‌ی این دوره'
+                : 'پرداخت‌های موفق با تاریخ پرداخت و درآمدها با تاریخ دریافت در بازه',
             period: $period,
-            columns: $rows === [] ? [] : ['سایرِ درآمدها', 'تاریخ', 'مبلغ'],
+            columns: $rows === [] ? [] : ['سایر درآمدها', 'تاریخ', 'مبلغ'],
             rows: $rows,
             more: $otherCount > 10,
         );

@@ -14,7 +14,7 @@ enum FeedbackStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::New => 'تازه',
+            self::New => 'جدید',
             self::Read => 'خوانده‌شده',
             self::Archived => 'بایگانی',
         };

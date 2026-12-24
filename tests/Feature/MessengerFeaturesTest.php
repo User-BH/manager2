@@ -193,7 +193,7 @@ class MessengerFeaturesTest extends TestCase
         [$resident] = $this->resident();
         $message = $this->managerMessageToAll();
 
-        $this->actingAs($resident)->post('/api/v1/messenger', ['body' => 'پیامِ خودم']);
+        $this->actingAs($resident)->post('/api/v1/messenger', ['body' => 'پیام خودم']);
 
         // پیامِ خودِ کاربر نخوانده حساب نمی‌شود، پس عدد ۱ است نه ۲
         $this->assertSame(1, Notifications::messengerUnread($resident->fresh()));

@@ -21,9 +21,9 @@ const answer = (extra: Partial<AssistantAnswer> = {}): AssistantAnswer => ({
   columns: ['عنوان', 'تاریخ', 'مبلغ', 'دسته'],
   rows: [['آسانسور', '۱۴۰۵/۰۷/۱۰', '۳۰۰,۰۰۰ تومان', 'مالکانه']],
   more: false,
-  basis: 'هزینه‌های ثبت‌شده در دوره‌ی مالیِ همین بازه',
+  basis: 'هزینه‌های ثبت‌شده در دوره‌ی مالی همین بازه',
   period: 'مهر ۱۴۰۵ (۱ مهر ۱۴۰۵ تا ۳۰ مهر ۱۴۰۵)',
-  note: '«ماهِ قبل» یعنی ماهِ شمسیِ پیش از ماهِ جاری.',
+  note: '«ماه قبل» یعنی ماه شمسی قبل از ماه جاری.',
   options: [],
   tool: 'finance.expenses',
   source: 'expenses',
@@ -77,12 +77,12 @@ beforeEach(() => {
   state.calls = []
 })
 
-describe('دستیارِ داخلی', () => {
-  it('دکمه‌ی دایره‌ایِ شناورِ پایینِ چپ با نامِ دسترس‌پذیر؛ پنل فقط با کلیک', async () => {
+describe('دستیار داخلی', () => {
+  it('دکمه‌ی دایره‌ای شناور پایین چپ با نام دسترس‌پذیر؛ پنل فقط با کلیک', async () => {
     const user = userEvent.setup()
     show()
 
-    const launcher = screen.getByRole('button', { name: 'دستیارِ هوشمندِ ساکنا' })
+    const launcher = screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' })
     expect(launcher.className).toMatch(/\bfixed\b/)
     expect(launcher.className).toMatch(/\bbottom-4\b/)
     expect(launcher.className).toMatch(/\bleft-4\b/)
@@ -92,16 +92,16 @@ describe('دستیارِ داخلی', () => {
     expect(state.calls).toEqual([])
 
     await user.click(launcher)
-    const dialog = await screen.findByRole('dialog', { name: 'دستیارِ هوشمندِ ساکنا' })
+    const dialog = await screen.findByRole('dialog', { name: 'دستیار هوشمند ساکنا' })
     expect(await within(dialog).findByText(/مجتمع مسکونی آفتاب/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'بستنِ دستیار', expanded: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'بستن دستیار', expanded: true })).toBeInTheDocument()
     expect(within(dialog).getByLabelText('پرسش از دستیار')).toHaveFocus()
   })
 
-  it('پاسخِ یافته با عدد، جدول، بازه و مبنا؛ فقط متنِ پرسش فرستاده می‌شود', async () => {
+  it('پاسخ یافته با عدد، جدول، بازه و مبنا؛ فقط متن پرسش فرستاده می‌شود', async () => {
     const user = userEvent.setup()
     show()
-    await user.click(screen.getByRole('button', { name: 'دستیارِ هوشمندِ ساکنا' }))
+    await user.click(screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' }))
 
     await user.type(
       await screen.findByLabelText('پرسش از دستیار'),
@@ -119,15 +119,15 @@ describe('دستیارِ داخلی', () => {
     expect(screen.getByLabelText('پرسش از دستیار')).toHaveValue('')
   })
 
-  it('«اجازه نیست» و «پیدا نشد» از پاسخِ یافته جدا و روشن‌اند', async () => {
+  it('«اجازه نیست» و «پیدا نشد» از پاسخ یافته جدا و روشن‌اند', async () => {
     const user = userEvent.setup()
     show()
-    await user.click(screen.getByRole('button', { name: 'دستیارِ هوشمندِ ساکنا' }))
+    await user.click(screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' }))
     const field = await screen.findByLabelText('پرسش از دستیار')
 
     state.reply = answer({
       status: 'forbidden',
-      headline: 'این اطلاعات فقط در داشبوردِ مدیرِ مجتمع دیده می‌شود.',
+      headline: 'این اطلاعات فقط در داشبورد مدیر مجتمع دیده می‌شود.',
       facts: [],
       rows: [],
       columns: [],
@@ -140,7 +140,7 @@ describe('دستیارِ داخلی', () => {
 
     state.reply = answer({
       status: 'not_found',
-      headline: 'واحدِ ۹۹ در این مجتمع ثبت نشده است.',
+      headline: 'واحد ۹۹ در این مجتمع ثبت نشده است.',
       facts: [],
       rows: [],
       columns: [],
@@ -150,26 +150,26 @@ describe('دستیارِ داخلی', () => {
     })
     await user.type(field, 'مشخصات واحد ۹۹{Enter}')
     expect(await screen.findByText('داده‌ای پیدا نشد')).toBeInTheDocument()
-    expect(screen.getByText('واحدِ ۹۹ در این مجتمع ثبت نشده است.')).toBeInTheDocument()
+    expect(screen.getByText('واحد ۹۹ در این مجتمع ثبت نشده است.')).toBeInTheDocument()
   })
 
-  it('پرسشِ خالی فرستاده نمی‌شود؛ خطای سرور کنارِ ورودی', async () => {
+  it('پرسش خالی فرستاده نمی‌شود؛ خطای سرور کنار ورودی', async () => {
     const user = userEvent.setup()
     show()
-    await user.click(screen.getByRole('button', { name: 'دستیارِ هوشمندِ ساکنا' }))
+    await user.click(screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' }))
     const field = await screen.findByLabelText('پرسش از دستیار')
 
-    await user.click(screen.getByRole('button', { name: 'فرستادنِ پرسش' }))
+    await user.click(screen.getByRole('button', { name: 'فرستادن پرسش' }))
     expect(await screen.findByText('پرسش را بنویسید.')).toBeInTheDocument()
     expect(state.calls.some((c) => c.path === '/assistant/ask')).toBe(false)
 
-    state.fail = new Error('دستیارِ هوشمند قابلیتِ پلنِ پیشرفته‌ی مجتمع است.')
+    state.fail = new Error('دستیار هوشمند قابلیت پلن پیشرفته‌ی مجتمع است.')
     await user.type(field, 'وضعیت صندوق{Enter}')
-    expect(await screen.findByRole('alert')).toHaveTextContent('پلنِ پیشرفته')
+    expect(await screen.findByRole('alert')).toHaveTextContent('پلن پیشرفته')
     expect(field).toHaveValue('وضعیت صندوق')
   })
 
-  it('گفت‌وگوی قبلیِ همین زمینه با بستن و بازکردن می‌ماند؛ Escape می‌بندد و فوکوس برمی‌گردد', async () => {
+  it('گفت‌وگوی قبلی همین زمینه با بستن و بازکردن می‌ماند؛ Escape می‌بندد و فوکوس برمی‌گردد', async () => {
     state.history = {
       context: 'مجتمع مسکونی آفتاب',
       suggestions: [],
@@ -178,7 +178,7 @@ describe('دستیارِ داخلی', () => {
           id: 3,
           question: 'شماره تلفن مالک واحد ۳',
           status: 'found',
-          text: 'پاسخ شاملِ نام یا اطلاعاتِ تماسِ اشخاص بود و ذخیره نشد.',
+          text: 'پاسخ شامل نام یا اطلاعات تماس اشخاص بود و ذخیره نشد.',
           redacted: true,
           createdAt: '۱۴۰۵/۰۸/۰۵',
         },
@@ -186,7 +186,7 @@ describe('دستیارِ داخلی', () => {
     }
     const user = userEvent.setup()
     show()
-    const launcher = screen.getByRole('button', { name: 'دستیارِ هوشمندِ ساکنا' })
+    const launcher = screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' })
     await user.click(launcher)
     expect(await screen.findByText('شماره تلفن مالک واحد ۳')).toBeInTheDocument()
 
@@ -198,10 +198,10 @@ describe('دستیارِ داخلی', () => {
     expect(await screen.findByText(/ذخیره نشد/)).toBeInTheDocument()
   })
 
-  it('پرسشِ همین نشست هم پس از بستن و بازکردن می‌ماند (پنل unmount می‌شود، گفت‌وگو نه)', async () => {
+  it('پرسش همین نشست هم بعد از بستن و بازکردن می‌ماند (پنل unmount می‌شود، گفت‌وگو نه)', async () => {
     const user = userEvent.setup()
     show()
-    const launcher = screen.getByRole('button', { name: 'دستیارِ هوشمندِ ساکنا' })
+    const launcher = screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' })
     await user.click(launcher)
     await user.type(
       await screen.findByLabelText('پرسش از دستیار'),
@@ -209,20 +209,20 @@ describe('دستیارِ داخلی', () => {
     )
     expect(await screen.findByText('۴۲۰,۵۰۰ تومان')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'بستنِ دستیار', expanded: true }))
+    await user.click(screen.getByRole('button', { name: 'بستن دستیار', expanded: true }))
     await user.click(launcher)
     expect(await screen.findByText('مجموع هزینه‌های ماه گذشته')).toBeInTheDocument()
     expect(screen.getByText('۴۲۰,۵۰۰ تومان')).toBeInTheDocument()
   })
 
-  it('پاک‌کردنِ گفت‌وگو با تأییدِ دوم', async () => {
+  it('پاک‌کردن گفت‌وگو با تأیید دوم', async () => {
     const user = userEvent.setup()
     show()
-    await user.click(screen.getByRole('button', { name: 'دستیارِ هوشمندِ ساکنا' }))
+    await user.click(screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' }))
 
-    await user.click(await screen.findByRole('button', { name: 'پاک‌کردنِ گفت‌وگو' }))
+    await user.click(await screen.findByRole('button', { name: 'پاک‌کردن گفت‌وگو' }))
     expect(state.calls.some((c) => c.method === 'DELETE')).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'تأییدِ پاک‌کردنِ گفت‌وگو' }))
+    await user.click(screen.getByRole('button', { name: 'تأیید پاک‌کردن گفت‌وگو' }))
     await waitFor(() =>
       expect(state.calls).toContainEqual({
         path: '/assistant/history',

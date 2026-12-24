@@ -183,7 +183,7 @@ class MessengerEnrichmentTest extends TestCase
         $this->as($this->alice)->deleteJson($this->url($thread, "/messages/{$quoted}"))->assertOk();
 
         $changed = $poll();
-        $this->assertTrue($changed->has($reply), 'پاسخِ نقل‌کننده در «تغییرها» نیامد.');
+        $this->assertTrue($changed->has($reply), 'پاسخ نقل‌کننده در «تغییرها» نیامد.');
         $this->assertNull($changed[$reply]['replyTo']['excerpt']);
         $this->assertTrue($changed[$reply]['replyTo']['isDeleted']);
 
@@ -208,14 +208,14 @@ class MessengerEnrichmentTest extends TestCase
     /** 🔴 پاسخ راهِ دیدنِ پیامِ گفت‌وگوی دیگر یا پیامِ پنهان نیست. */
     public function test_a_reply_cannot_reach_outside_what_the_writer_can_see(): void
     {
-        $bobsSecret = $this->say($this->bob, $this->thread($this->unitB), ['body' => 'رازِ واحدِ ۱۰۲']);
+        $bobsSecret = $this->say($this->bob, $this->thread($this->unitB), ['body' => 'راز واحد ۱۰۲']);
 
         $leak = $this->as($this->alice)->postJson($this->url($this->thread($this->unitA), '/messages'), ['body' => 'x', 'reply_to_id' => $bobsSecret]);
         $leak->assertStatus(422)->assertJsonPath('code', 'messenger.reply_unavailable');
-        $this->assertStringNotContainsString('رازِ', $this->body($leak));
+        $this->assertStringNotContainsString('راز', $this->body($leak));
 
         $thread = $this->thread($this->unitA);
-        $rude = $this->say($this->admin, $thread, ['body' => 'متنِ نامناسب']);
+        $rude = $this->say($this->admin, $thread, ['body' => 'متن نامناسب']);
         Message::whereKey($rude)->update(['is_hidden' => true]);
 
         $this->as($this->alice)->postJson($this->url($thread, '/messages'), ['body' => 'x', 'reply_to_id' => $rude])
@@ -259,13 +259,13 @@ class MessengerEnrichmentTest extends TestCase
     public function test_nobody_edits_what_is_not_theirs_to_edit(): void
     {
         $thread = $this->thread($this->unitA);
-        $alices = $this->say($this->alice, $thread, ['body' => 'متنِ آلیس']);
+        $alices = $this->say($this->alice, $thread, ['body' => 'متن آلیس']);
 
         $this->as($this->admin)->patchJson($this->url($thread, "/messages/{$alices}"), ['body' => 'دست‌کاری'])
             ->assertForbidden()->assertJsonPath('code', 'messenger.not_yours');
 
         Message::whereKey($alices)->update(['is_hidden' => true]);
-        $this->as($this->alice)->patchJson($this->url($thread, "/messages/{$alices}"), ['body' => 'پاک‌کردنِ سابقه'])
+        $this->as($this->alice)->patchJson($this->url($thread, "/messages/{$alices}"), ['body' => 'پاک‌کردن سابقه'])
             ->assertForbidden()->assertJsonPath('code', 'messenger.moderated');
 
         $another = $this->say($this->alice, $thread, ['body' => 'دوم']);
@@ -273,7 +273,7 @@ class MessengerEnrichmentTest extends TestCase
         MessagingAccess::toggle($this->alice, $this->complex->id);
         $this->as($this->alice)->patchJson($this->url($thread, "/messages/{$another}"), ['body' => 'x'])->assertForbidden();
 
-        $this->assertSame('متنِ آلیس', Message::find($alices)->body);
+        $this->assertSame('متن آلیس', Message::find($alices)->body);
     }
 
     /* ─────────────────────────── حذف ─────────────────────────── */
@@ -285,7 +285,7 @@ class MessengerEnrichmentTest extends TestCase
         $thread = $this->thread($this->unitA);
 
         $this->as($this->alice)->post($this->url($thread, '/messages'), [
-            'body' => 'عکسِ نشتی', 'attachment' => UploadedFile::fake()->image('leak.jpg'),
+            'body' => 'عکس نشتی', 'attachment' => UploadedFile::fake()->image('leak.jpg'),
         ], ['Accept' => 'application/json'])->assertCreated();
         $message = Message::latest('id')->first();
         $path = $message->attachment_path;
@@ -305,24 +305,24 @@ class MessengerEnrichmentTest extends TestCase
 
         // مدیر هم محتوا را نمی‌بیند — واقعاً رفته
         $admin = $this->show($this->admin, $thread);
-        $this->assertStringNotContainsString('عکسِ نشتی', $this->body($admin));
+        $this->assertStringNotContainsString('عکس نشتی', $this->body($admin));
         $this->assertNull($admin->json('pinned'));
 
         $list = collect($this->as($this->admin)->getJson('/api/v1/messenger/conversations')->json('data'))->firstWhere('id', $thread->id);
         $this->assertSame('این پیام حذف شد', $list['lastMessage']['preview']);
-        $this->assertSame(0, $list['unreadCount'], 'پیامِ حذف‌شده «نخوانده» شمرده شد.');
+        $this->assertSame(0, $list['unreadCount'], 'پیام حذف‌شده «نخوانده» شمرده شد.');
     }
 
     public function test_only_the_author_deletes_and_never_a_poll_or_moderated_message(): void
     {
         $thread = $this->thread($this->unitA);
-        $alices = $this->say($this->alice, $thread, ['body' => 'متنِ آلیس']);
+        $alices = $this->say($this->alice, $thread, ['body' => 'متن آلیس']);
 
         $this->as($this->admin)->deleteJson($this->url($thread, "/messages/{$alices}"))
             ->assertForbidden()->assertJsonPath('code', 'messenger.not_yours');
 
         // ۱۰/۱۱ (بندِ ۶۱): نظرسنجی فقط در گروه — پس در گروهِ مجتمع
-        $poll = $this->say($this->admin, $this->channel(), ['poll_question' => 'رنگِ لابی؟', 'poll_options' => ['سفید', 'کرم']]);
+        $poll = $this->say($this->admin, $this->channel(), ['poll_question' => 'رنگ لابی؟', 'poll_options' => ['سفید', 'کرم']]);
         $this->as($this->admin)->deleteJson($this->url($this->channel(), "/messages/{$poll}"))
             ->assertStatus(409)->assertJsonPath('code', 'messenger.poll_message');
 
@@ -387,7 +387,7 @@ class MessengerEnrichmentTest extends TestCase
     public function test_management_pins_one_message_per_conversation(): void
     {
         $channel = $this->channel();
-        $id = $this->say($this->admin, $channel, ['body' => 'قوانینِ پارکینگ']);
+        $id = $this->say($this->admin, $channel, ['body' => 'قوانین پارکینگ']);
 
         $this->as($this->alice)->postJson($this->url($channel, '/pin'), ['message_id' => $id])->assertForbidden();
 
@@ -395,7 +395,7 @@ class MessengerEnrichmentTest extends TestCase
         $this->assertSame($id, $this->show($this->alice, $channel)->json('pinned.id'));
 
         // پیامِ گفت‌وگوی دیگر سنجاقِ این گفت‌وگو نمی‌شود
-        $elsewhere = $this->say($this->bob, $this->thread($this->unitB), ['body' => 'خصوصیِ باب']);
+        $elsewhere = $this->say($this->bob, $this->thread($this->unitB), ['body' => 'خصوصی باب']);
         $this->as($this->admin)->postJson($this->url($channel, '/pin'), ['message_id' => $elsewhere])->assertNotFound();
 
         // سنجاقی که پنهان شد، برای ساکن سنجاق نیست
@@ -428,7 +428,7 @@ class MessengerEnrichmentTest extends TestCase
         $queue = $this->as($this->admin)->getJson('/api/v1/messenger/reports')->assertOk();
         $this->assertSame(1, $queue->json('openCount'));
         $this->assertSame(['بی‌احترامی'], $queue->json('data.0.reasons'));
-        $this->assertStringNotContainsString('آلیس', $this->body($queue), 'نامِ گزارش‌دهنده به مدیر رسید.');
+        $this->assertStringNotContainsString('آلیس', $this->body($queue), 'نام گزارش‌دهنده به مدیر رسید.');
 
         $report = $queue->json('data.0.id');
         $this->as($this->alice)->postJson("/api/v1/messenger/reports/{$report}/resolve", ['resolution' => 'hidden'])->assertForbidden();
@@ -443,18 +443,18 @@ class MessengerEnrichmentTest extends TestCase
     public function test_search_in_a_conversation_respects_hiding_deleting_and_visibility(): void
     {
         $thread = $this->thread($this->unitA);
-        $this->say($this->alice, $thread, ['body' => 'کلیدِ انباری گم شد']);
-        $hidden = $this->say($this->admin, $thread, ['body' => 'کلیدِ پنهان']);
+        $this->say($this->alice, $thread, ['body' => 'کلید انباری گم شد']);
+        $hidden = $this->say($this->admin, $thread, ['body' => 'کلید پنهان']);
         Message::whereKey($hidden)->update(['is_hidden' => true]);
-        $gone = $this->say($this->alice, $thread, ['body' => 'کلیدِ حذفی']);
+        $gone = $this->say($this->alice, $thread, ['body' => 'کلید حذفی']);
         $this->as($this->alice)->deleteJson($this->url($thread, "/messages/{$gone}"))->assertOk();
 
-        $resident = $this->as($this->alice)->getJson($this->url($thread, '/search?q='.urlencode('کلیدِ')))->assertOk();
-        $this->assertSame(['کلیدِ انباری گم شد'], collect($resident->json('results'))->pluck('excerpt')->all());
+        $resident = $this->as($this->alice)->getJson($this->url($thread, '/search?q='.urlencode('کلید')))->assertOk();
+        $this->assertSame(['کلید انباری گم شد'], collect($resident->json('results'))->pluck('excerpt')->all());
 
-        $this->assertCount(2, $this->as($this->admin)->getJson($this->url($thread, '/search?q='.urlencode('کلیدِ')))->json('results'));
+        $this->assertCount(2, $this->as($this->admin)->getJson($this->url($thread, '/search?q='.urlencode('کلید')))->json('results'));
 
-        $this->as($this->bob)->getJson($this->url($thread, '/search?q='.urlencode('کلیدِ')))->assertNotFound();
+        $this->as($this->bob)->getJson($this->url($thread, '/search?q='.urlencode('کلید')))->assertNotFound();
         $this->assertSame([], $this->as($this->alice)->getJson($this->url($thread, '/search?q=%25'))->json('results'));
     }
 
@@ -476,7 +476,7 @@ class MessengerEnrichmentTest extends TestCase
         $this->assertSame('nosniff', $served->headers->get('X-Content-Type-Options'));
 
         $list = collect($this->as($this->admin)->getJson('/api/v1/messenger/conversations')->json('data'))->firstWhere('id', $thread->id);
-        $this->assertSame('پیامِ صوتی', $list['lastMessage']['preview']);
+        $this->assertSame('پیام صوتی', $list['lastMessage']['preview']);
     }
 
     public function test_a_voice_message_accepts_only_audio_of_bounded_size(): void

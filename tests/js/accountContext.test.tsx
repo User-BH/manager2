@@ -49,7 +49,7 @@ const user = (memberships: MembershipSummary[], extra: Partial<CurrentUser> = {}
   ...extra,
 })
 
-describe('تعویضِ مجتمع', () => {
+describe('تعویض مجتمع', () => {
   const replace = vi.fn()
   const posted: Array<{ path: string; body: unknown }> = []
   const announced: unknown[] = []
@@ -78,7 +78,7 @@ describe('تعویضِ مجتمع', () => {
     vi.doUnmock('@/shared/lib/api')
   })
 
-  it('اول سرور، بعد پاک‌کردنِ کش، خبر به تب‌ها و ناوبریِ کامل', async () => {
+  it('اول سرور، بعد پاک‌کردن کش، خبر به تب‌ها و ناوبری کامل', async () => {
     vi.doMock('@/shared/lib/api', () => ({
       api: (path: string, options: { body?: unknown }) => {
         posted.push({ path, body: options.body })
@@ -97,7 +97,7 @@ describe('تعویضِ مجتمع', () => {
 
   it('اگر سرور رد کند: نه پاک‌کردن، نه خبر، نه ناوبری', async () => {
     vi.doMock('@/shared/lib/api', () => ({
-      api: () => Promise.reject(new Error('عضویتِ فعالی در این مجتمع ندارید.')),
+      api: () => Promise.reject(new Error('عضویت فعالی در این مجتمع ندارید.')),
     }))
     const { switchContext } = await import('@/shared/lib/accountContext')
 
@@ -106,7 +106,7 @@ describe('تعویضِ مجتمع', () => {
     expect([cleared, announced.length, replace.mock.calls.length]).toEqual([0, 0, 0])
   })
 
-  it('«ایجادِ حسابِ جدید»: اول سرور (زمینه‌ی بی‌مجتمع)، بعد همان پاک‌سازی و ناوبریِ کامل', async () => {
+  it('«ایجاد حساب جدید»: اول سرور (زمینه‌ی بی‌مجتمع)، بعد همان پاک‌سازی و ناوبری کامل', async () => {
     vi.doMock('@/shared/lib/api', () => ({
       api: (path: string, options: { body?: unknown }) => {
         posted.push({ path, body: options.body })
@@ -122,7 +122,7 @@ describe('تعویضِ مجتمع', () => {
     expect(replace).toHaveBeenCalledWith('/dashboard')
   })
 
-  it('سربرگِ زمینه: دو حالتِ بی‌مجتمع نامِ خودشان را دارند', async () => {
+  it('سربرگ زمینه: دو حالت بی‌مجتمع نام خودشان را دارند', async () => {
     const { contextMismatch } = await import('@/shared/lib/accountContext')
     const base = { isSuperAdmin: false, role: 'owner', complex: null }
 
@@ -144,7 +144,7 @@ describe('تعویضِ مجتمع', () => {
     expect(contextMismatch('5:owner:guards,polls', sub)).toBe(true)
   })
 
-  it('تب‌های دیگر پیامِ «context» را می‌شناسند', async () => {
+  it('تب‌های دیگر پیام «context» را می‌شناسند', async () => {
     vi.doUnmock('@/shared/lib/authChannel')
     const { isAuthMessage } = await import('@/shared/lib/authChannel')
 
@@ -153,12 +153,12 @@ describe('تعویضِ مجتمع', () => {
   })
 })
 
-describe('کشِ وابسته به زمینه', () => {
+describe('کش وابسته به زمینه', () => {
   beforeEach(() => {
     vi.resetModules()
   })
 
-  it('همان کلید در دو مجتمع دو ورودیِ جدا است', async () => {
+  it('همان کلید در دو مجتمع دو ورودی جدا است', async () => {
     const { contextualHash, createQueryClient } = await import('@/shared/lib/queryClient')
     const { useAuthStore } = await import('@/shared/stores/authStore')
     const client = createQueryClient()
@@ -168,7 +168,7 @@ describe('کشِ وابسته به زمینه', () => {
       isLoading: false,
     })
     const inA = contextualHash(['units', 'list'])
-    client.setQueryData(['units', 'list'], ['واحدِ الف'])
+    client.setQueryData(['units', 'list'], ['واحد الف'])
 
     useAuthStore.setState({
       user: user([membership(1, false), membership(2, true)]),
@@ -184,10 +184,10 @@ describe('کشِ وابسته به زمینه', () => {
       user: user([membership(1, true), membership(2, false)]),
       isLoading: false,
     })
-    expect(client.getQueryData(['units', 'list'])).toEqual(['واحدِ الف'])
+    expect(client.getQueryData(['units', 'list'])).toEqual(['واحد الف'])
   })
 
-  it('حسابِ دیگر هم کلیدِ جدا دارد', async () => {
+  it('حساب دیگر هم کلید جدا دارد', async () => {
     const { contextualHash } = await import('@/shared/lib/queryClient')
     const { useAuthStore } = await import('@/shared/stores/authStore')
 
@@ -275,7 +275,7 @@ describe('منوی آدمک', () => {
       .slice(1)
       .map((b) => b.textContent?.trim())
 
-  it('تک‌مجتمعی: اطلاعاتِ کاربری، «ایجادِ حسابِ جدید» و خروج — بی فهرستِ تعویض', async () => {
+  it('تک‌مجتمعی: اطلاعات کاربری، «ایجاد حساب جدید» و خروج — بدون فهرست تعویض', async () => {
     renderMenu(user([membership(1, true)]))
 
     await screen.findByText('اطلاعات کاربری')
@@ -283,7 +283,7 @@ describe('منوی آدمک', () => {
     expect(screen.queryByRole('group')).toBeNull()
   })
 
-  it('چندمجتمعی: مجتمعِ همین زمینه در «مجتمع‌های دیگر» نیست و کلیک روی دیگری تعویض است', async () => {
+  it('چندمجتمعی: مجتمع همین زمینه در «مجتمع‌های دیگر» نیست و کلیک روی دیگری تعویض است', async () => {
     renderMenu(
       user([membership(1, true), membership(2, false, 'complex_admin'), membership(3, false)]),
     )
@@ -298,16 +298,16 @@ describe('منوی آدمک', () => {
     await waitFor(() => expect(switched).toEqual([2]))
   })
 
-  it('مجتمعِ فعال حتی بی پرچمِ `current` (فقط از `complex`) کنار گذاشته می‌شود', async () => {
+  it('مجتمع فعال حتی بدون پرچم `current` (فقط از `complex`) کنار گذاشته می‌شود', async () => {
     renderMenu(
-      user([{ ...membership(1, false), complexName: 'مجتمعِ همین‌جا' }, membership(2, false)]),
+      user([{ ...membership(1, false), complexName: 'مجتمع همین‌جا' }, membership(2, false)]),
     )
 
     const group = await screen.findByRole('group', { name: 'مجتمع‌های دیگر' })
-    expect(group.textContent).not.toContain('مجتمعِ همین‌جا')
+    expect(group.textContent).not.toContain('مجتمع همین‌جا')
   })
 
-  it('عضویتِ معلق در فهرستِ تعویض نیست — فقط دسترسیِ معتبر (بندِ ۵.۳)', async () => {
+  it('عضویت معلق در فهرست تعویض نیست — فقط دسترسی معتبر (بند ۵.۳)', async () => {
     renderMenu(user([membership(1, true), { ...membership(2, false), status: 'suspended' }]))
 
     await screen.findByText('اطلاعات کاربری')
@@ -315,7 +315,7 @@ describe('منوی آدمک', () => {
     expect(screen.queryByRole('group')).toBeNull()
   })
 
-  it('«ایجادِ حسابِ جدید» همان زمینه‌ی بی‌مجتمع است و بعد از استفاده هم سرِ جایش', async () => {
+  it('«ایجاد حساب جدید» همان زمینه‌ی بی‌مجتمع است و بعد از استفاده هم سر جایش', async () => {
     renderMenu(user([membership(1, true)]))
 
     fireEvent.click(await screen.findByText('ایجاد حساب جدید'))
@@ -323,7 +323,7 @@ describe('منوی آدمک', () => {
     expect(switched).toEqual([])
   })
 
-  it('داشبوردِ اولیه: بی «ایجادِ حسابِ جدید»، با مجتمع‌های قبلی برای بازگشتِ بی خروج', async () => {
+  it('داشبورد اولیه: بی «ایجاد حساب جدید»، با مجتمع‌های قبلی برای بازگشت بدون خروج', async () => {
     renderMenu(
       user([membership(1, false), membership(2, false)], {
         accountState: 'initial',
@@ -342,7 +342,7 @@ describe('منوی آدمک', () => {
     await waitFor(() => expect(switched).toEqual([1]))
   })
 
-  it('حسابِ اولیه‌ی بی‌عضویت: فقط اطلاعاتِ کاربری و خروج', async () => {
+  it('حساب اولیه‌ی بی‌عضویت: فقط اطلاعات کاربری و خروج', async () => {
     renderMenu(
       user([], { accountState: 'initial', dashboard: 'initial', complex: null, canWrite: false }),
     )
@@ -368,7 +368,7 @@ describe('منوی آدمک', () => {
     expect(screen.queryByText('تنظیمات حساب')).toBeNull()
   })
 
-  it('«دعوت‌ها» از داشبوردِ مجتمع به صفحه‌ی دعوت‌های داشبوردِ اولیه می‌برد (۱۳/۵)', async () => {
+  it('«دعوت‌ها» از داشبورد مجتمع به صفحه‌ی دعوت‌های داشبورد اولیه می‌برد (۱۳/۵)', async () => {
     renderMenu(user([membership(1, true)], { pendingInvitations: 2 }))
 
     fireEvent.click(await screen.findByText('دعوت‌ها (2)'))

@@ -53,7 +53,7 @@ function Detail({ box }: { box: CaseBox }) {
       { method: 'POST', body: form },
       {
         success: 'پیوست اضافه شد.',
-        errorFallback: 'افزودنِ پیوست ممکن نشد.',
+        errorFallback: 'افزودن پیوست ممکن نشد.',
         onDone: () => {
           setFile(null)
           void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
@@ -126,7 +126,7 @@ function Detail({ box }: { box: CaseBox }) {
         )}
         {incident.canAttach && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <FilePicker file={file} onChange={setFile} label="افزودنِ تصویر یا فایل" />
+            <FilePicker file={file} onChange={setFile} label="افزودن تصویر یا فایل" />
             {file && <ActionButton label="بارگذاری" busy={isBusy} onClick={() => void upload()} />}
           </div>
         )}

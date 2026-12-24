@@ -350,7 +350,7 @@ function GroupCard({
           className="mt-2 flex items-center justify-center gap-1 rounded-xl py-2 text-small font-semibold"
           style={{ color: 'var(--color-brand-600)', backgroundColor: 'var(--surface-sunken)' }}
         >
-          نمایشِ همه‌ی {group.title}
+          نمایش همه‌ی {group.title}
           <ChevronLeft size={13} />
         </Link>
       )}

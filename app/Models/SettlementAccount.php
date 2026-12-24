@@ -75,10 +75,10 @@ class SettlementAccount extends Model
     public function statusLabel(): string
     {
         return match ($this->status) {
-            self::ACTIVE => 'تأییدشده — پرداختِ اینترنتی فعال',
+            self::ACTIVE => 'تأییدشده — پرداخت اینترنتی فعال',
             self::REJECTED => 'رد شده',
             self::SUSPENDED => 'معلق',
-            default => 'در انتظارِ بررسی',
+            default => 'در انتظار بررسی',
         };
     }
 

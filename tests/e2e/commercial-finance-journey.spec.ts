@@ -87,11 +87,11 @@ test('اجاره‌بها، هزینه و درآمد، و گزارش‌ها در
   await manager.getByRole('button', { name: 'جزئیات سرویس پله‌برقی' }).first().click()
   const details = manager.getByRole('dialog')
   await details.getByLabel('هزینه‌ی ثبت‌شده').selectOption({ index: 1 })
-  await details.getByRole('button', { name: 'پیوند به این سرویس' }).click()
+  await details.getByRole('button', { name: 'لینک به این سرویس' }).click()
   await expect(
     details.getByRole('list', { name: 'هزینه‌های پیوندشده' }).getByRole('listitem'),
   ).toHaveCount(1)
-  await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('پیوند به هزینه')
+  await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('لینک به هزینه')
 
   // ── دفترِ واحد جداست: نه هزینه‌ی مدیر را می‌بیند، نه مدیر مالِ او را ──
   await tenant.goto('/my-expenses')

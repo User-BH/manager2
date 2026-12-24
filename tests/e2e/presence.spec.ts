@@ -56,13 +56,13 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
   return page
 }
 
-test('آنلاین در گروه دیده می‌شود و ترکِ صفحه پیش از پایانِ پنجره خاموشش می‌کند', async ({
+test('آنلاین در گروه دیده می‌شود و ترک صفحه قبل از پایان پنجره خاموشش می‌کند', async ({
   browser,
 }, testInfo) => {
   test.setTimeout(120_000)
   const project = testInfo.project.name
   const n = Object.keys(SUBJECTS).indexOf(project) + 1
-  test.skip(n === 0, 'حساب‌های حضور فقط برای سه موتورِ دسکتاپ ساخته شده‌اند.')
+  test.skip(n === 0, 'حساب‌های حضور فقط برای سه موتور دسکتاپ ساخته شده‌اند.')
 
   // ── دیده‌شونده: فقط داشبورد؛ اولین پرسشِ اعلان‌ها ضربان است ──
   const subject = await signedIn(browser, SUBJECTS[project])
@@ -78,11 +78,11 @@ test('آنلاین در گروه دیده می‌شود و ترکِ صفحه پ�
   await viewer.goto('/messenger')
   await viewer
     .getByRole('navigation', { name: 'گفت‌وگوها' })
-    .getByRole('button', { name: /^گروهِ / })
+    .getByRole('button', { name: /^گروه / })
     .click()
   await expect(viewer.locator('[data-presence="count"]').first()).toContainText('آنلاین')
 
-  await viewer.getByRole('button', { name: /^اطلاعاتِ گروهِ / }).click()
+  await viewer.getByRole('button', { name: /^اطلاعات گروه / }).click()
   const row = viewer
     .getByRole('list', { name: 'اعضای گروه' })
     .getByRole('listitem')
@@ -95,7 +95,7 @@ test('آنلاین در گروه دیده می‌شود و ترکِ صفحه پ�
 
   // پنلِ باز هر ۳۰ ثانیه تازه می‌شود؛ بی «آفلاین شدم» نقطه تا ۹۰ ثانیه پس از آخرین ضربان می‌ماند
   await expect(row.locator('[data-presence="online"]')).toHaveCount(0, { timeout: 45_000 })
-  expect(Date.now() - seenAt, 'خاموش شدن کارِ پنجره‌ی ۹۰ ثانیه بود، نه «آفلاین شدم».').toBeLessThan(
+  expect(Date.now() - seenAt, 'خاموش شدن کار پنجره‌ی ۹۰ ثانیه بود، نه «آفلاین شدم».').toBeLessThan(
     85_000,
   )
 

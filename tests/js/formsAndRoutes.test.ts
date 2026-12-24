@@ -61,7 +61,7 @@ describe('فرم‌ها و مسیرها', () => {
    * بازگشتِ مرورگر با refِ کهنه یعنی `verify` رد کند — پرداختِ موفق،
    * «ناموفق» ثبت شود.
    */
-  it('دکمهٔ انتقال به درگاه پس از ارسال قفل می‌شود', () => {
+  it('دکمهٔ انتقال به درگاه بعد از ارسال قفل می‌شود', () => {
     const page = files.find((f) => f.path.endsWith('billing/my-bills/GatewayForm.tsx'))
 
     expect(page, 'صفحهٔ پرداخت پیدا نشد؛ محافظ پوچ می‌شود.').toBeDefined()
@@ -102,7 +102,7 @@ describe('فرم‌ها و مسیرها', () => {
    * آدرس را کاربر می‌سازد و لینکش را می‌شود جای دیگری فرستاد؛ ادعای نوع
    * نه Type-safe است و نه Validated.
    */
-  it('هیچ پارامترِ آدرسی با ادعای نوع خوانده نمی‌شود', () => {
+  it('هیچ پارامتر آدرسی با ادعای نوع خوانده نمی‌شود', () => {
     const offenders: string[] = []
 
     for (const { path, code } of files) {
@@ -127,7 +127,7 @@ describe('فرم‌ها و مسیرها', () => {
     expect(reads).toBeGreaterThan(5)
   })
 
-  describe('نگهبانِ موضوعِ پشتیبانی', () => {
+  describe('نگهبان موضوع پشتیبانی', () => {
     it('شناسه‌های واقعی را می‌پذیرد', () => {
       for (const id of ['faq', 'terms', 'privacy', 'contact']) {
         expect(isSupportTopicId(id), `«${id}» باید معتبر باشد.`).toBe(true)
@@ -135,7 +135,7 @@ describe('فرم‌ها و مسیرها', () => {
     })
 
     /** 🔴 هر چیزِ دیگری یعنی «موضوعی خواسته نشده». */
-    it('هر چیزِ دیگری را رد می‌کند', () => {
+    it('هر چیز دیگری را رد می‌کند', () => {
       const invalid: Array<[string, unknown]> = [
         ['رشتهٔ ناشناخته', 'hack'],
         ['خالی', ''],
@@ -157,7 +157,7 @@ describe('فرم‌ها و مسیرها', () => {
    * پس با رفتن به صفحهٔ بعدی خودش را بازنشانی می‌کند. بدونِ `resetKey`،
    * یک خطا صفحه را تا رفرشِ کامل قفل نگه می‌داشت.
    */
-  it('هر مسیر مرزِ خطای خودش را دارد', () => {
+  it('هر مسیر مرز خطای خودش را دارد', () => {
     const layout = files.find((f) => f.path.endsWith('layout/DashboardLayout.tsx'))
 
     expect(layout).toBeDefined()
@@ -176,7 +176,7 @@ describe('فرم‌ها و مسیرها', () => {
    * به `/auth` پرت می‌شد — همان «Login → Flash → Dashboard» که فایلِ
    * توکن هم صریحاً ممنوعش کرده.
    */
-  it('رفرشِ صفحه کاربر را به ورود پرت نمی‌کند', () => {
+  it('رفرش صفحه کاربر را به ورود پرت نمی‌کند', () => {
     const guard = files.find((f) => f.path.endsWith('app/ProtectedRoute.tsx'))
 
     expect(guard).toBeDefined()
@@ -193,9 +193,9 @@ describe('فرم‌ها و مسیرها', () => {
     const loadingCheck = code.indexOf('if (isLoading)')
     const authCheck = code.indexOf('if (!isAuthenticated)')
 
-    expect(loadingCheck, 'شرطِ بارگذاری پیدا نشد.').toBeGreaterThan(-1)
-    expect(authCheck, 'شرطِ احراز هویت پیدا نشد.').toBeGreaterThan(-1)
-    expect(loadingCheck, 'تصمیمِ خروج پیش از پایانِ بارگذاری گرفته می‌شود.').toBeLessThan(authCheck)
+    expect(loadingCheck, 'شرط بارگذاری پیدا نشد.').toBeGreaterThan(-1)
+    expect(authCheck, 'شرط احراز هویت پیدا نشد.').toBeGreaterThan(-1)
+    expect(loadingCheck, 'تصمیم خروج قبل از پایان بارگذاری گرفته می‌شود.').toBeLessThan(authCheck)
   })
 })
 
@@ -207,7 +207,7 @@ describe('فرم‌ها و مسیرها', () => {
  * پر کرده بود، با یک بستنِ تبِ اشتباهی همه‌اش را از دست می‌داد — بی‌هیچ
  * پرسشی.
  */
-describe('هشدارِ تغییراتِ ذخیره‌نشده', () => {
+describe('هشدار تغییرات ذخیره‌نشده', () => {
   async function setup(isDirty: boolean) {
     const { renderHook } = await import('@testing-library/react')
     const { useUnsavedChanges } = await import('@/shared/hooks/useUnsavedChanges')
@@ -220,7 +220,7 @@ describe('هشدارِ تغییراتِ ذخیره‌نشده', () => {
     return { add, remove, view }
   }
 
-  it('با فرمِ دست‌نخورده هیچ شنونده‌ای ثبت نمی‌کند', async () => {
+  it('با فرم دست‌نخورده هیچ شنونده‌ای ثبت نمی‌کند', async () => {
     const { add } = await setup(false)
 
     expect(add.mock.calls.filter(([type]) => type === 'beforeunload')).toHaveLength(0)
@@ -229,7 +229,7 @@ describe('هشدارِ تغییراتِ ذخیره‌نشده', () => {
   })
 
   /** 🔴 فرمِ تغییرکرده باید پیش از بستنِ صفحه بپرسد. */
-  it('با تغییرِ ذخیره‌نشده شنونده ثبت می‌کند', async () => {
+  it('با تغییر ذخیره‌نشده شنونده ثبت می‌کند', async () => {
     const { add } = await setup(true)
 
     expect(add.mock.calls.filter(([type]) => type === 'beforeunload')).toHaveLength(1)
@@ -254,7 +254,7 @@ describe('هشدارِ تغییراتِ ذخیره‌نشده', () => {
    * 🔴 بدونِ این، هوک می‌توانست وجود داشته باشد و هیچ‌جا صدا زده نشود —
    * همان الگوی «محافظِ درست، در جای نادرست صدا زده نشده».
    */
-  it('بلندترین فرمِ پروژه از آن استفاده می‌کند', () => {
+  it('بلندترین فرم پروژه از آن استفاده می‌کند', () => {
     const settings = files.find((f) => f.path.endsWith('settings/ComplexSettingsPage.tsx'))
 
     expect(settings).toBeDefined()

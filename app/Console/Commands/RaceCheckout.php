@@ -39,12 +39,12 @@ class RaceCheckout extends Command
 {
     protected $signature = 'race:checkout
                             {operation : setup | complete | verify | cleanup}
-                            {--intent= : شناسه‌ی قصدِ خرید}
-                            {--tracking=RACE-TRK : کدِ رهگیریِ تأییدشده}
-                            {--at= : لحظه‌ی شروعِ مشترک (میلی‌ثانیه‌ی یونیکس)}
-                            {--member : خریدار از قبل مستأجرِ مجتمعِ دیگری است (مرحلهٔ ۱۰ · فاز ۵)}';
+                            {--intent= : شناسه‌ی قصد خرید}
+                            {--tracking=RACE-TRK : کد رهگیری تأییدشده}
+                            {--at= : لحظه‌ی شروع مشترک (میلی‌ثانیه‌ی یونیکس)}
+                            {--member : خریدار از قبل مستأجر مجتمع دیگری است (مرحلهٔ ۱۰ · فاز ۵)}';
 
-    protected $description = 'تکمیلِ خرید در پردازه‌های هم‌زمان: هرگز دو مجتمع، دو اشتراک یا دو مدیر';
+    protected $description = 'تکمیل خرید در پردازه‌های هم‌زمان: هرگز دو مجتمع، دو اشتراک یا دو مدیر';
 
     public function handle(ComplexPurchase $purchase): int
     {
@@ -53,7 +53,7 @@ class RaceCheckout extends Command
             'complete' => $this->doComplete($purchase),
             'verify' => $this->doVerify(),
             'cleanup' => $this->doCleanup(),
-            default => $this->fail('عملیاتِ ناشناخته. یکی از: setup، complete، verify، cleanup'),
+            default => $this->fail('عملیات ناشناخته. یکی از: setup، complete، verify، cleanup'),
         };
     }
 
@@ -62,7 +62,7 @@ class RaceCheckout extends Command
         $tag = Str::lower(Str::random(8));
 
         $plan = Plan::create([
-            'name' => 'آزمونِ همزمانی', 'slug' => "race-{$tag}", 'complex_type' => ComplexType::Residential,
+            'name' => 'آزمون همزمانی', 'slug' => "race-{$tag}", 'complex_type' => ComplexType::Residential,
             'tier' => PlanTier::Basic, 'price' => 100000, 'unit_price' => 10000, 'months' => 1, 'is_active' => true,
         ]);
         $user = User::create([

@@ -88,7 +88,7 @@ class SentInvitationController extends Controller
         $column = $request->query('kind') === 'requests' ? 'requests_history_cleared_at' : 'invites_history_cleared_at';
         $complex = Complex::query()->findOrFail($this->requireComplex()->id);
         $complex->forceFill([$column => now()])->save();
-        Audit::log('invitation.history_cleared', 'پاک‌کردنِ نمای تاریخچه‌ی دعوت', $complex, ['kind' => $column === 'requests_history_cleared_at' ? 'requests' : 'invites']);
+        Audit::log('invitation.history_cleared', 'پاک‌کردن نمای تاریخچه‌ی دعوت', $complex, ['kind' => $column === 'requests_history_cleared_at' ? 'requests' : 'invites']);
 
         return response()->json(['message' => 'تاریخچه پاک شد.']);
     }
@@ -149,8 +149,8 @@ class SentInvitationController extends Controller
 
         $this->membership->revoke($invitation);
 
-        Audit::log('invitation.revoked', 'ابطالِ دعوت', $invitation, ['phone' => $invitation->phone]);
+        Audit::log('invitation.revoked', 'ابطال دعوت', $invitation, ['phone' => $invitation->phone]);
 
-        return response()->json(['message' => 'دعوت باطل شد؛ پیوندش دیگر کار نمی‌کند.']);
+        return response()->json(['message' => 'دعوت باطل شد؛ لینکش دیگر کار نمی‌کند.']);
     }
 }

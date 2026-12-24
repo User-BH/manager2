@@ -45,7 +45,7 @@ function MyContracts() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="قراردادها"
-        text="پوشه‌ها و فایل‌های این بخش فقط برای خودِ شماست؛ مدیر مجتمع آن‌ها را نمی‌بیند."
+        text="پوشه‌ها و فایل‌های این بخش فقط برای خود شماست؛ مدیر مجتمع آن‌ها را نمی‌بیند."
       />
       <ShelfBrowser shelf="mine" title="پوشه‌های من" />
     </div>
@@ -198,7 +198,7 @@ export function GeneralContractsPage() {
       <div className="flex flex-col gap-5">
         <PageHeader
           title="قراردادهای دیگر"
-          text="بیمه، پیمانکاران و هر قراردادِ عمومیِ مجتمع. فقط مدیرِ اصلی این بخش را می‌بیند."
+          text="بیمه، پیمانکاران و هر قرارداد عمومی مجتمع. فقط مدیر اصلی این بخش را می‌بیند."
           back="/contracts"
         />
         <ShelfBrowser shelf="general" title="پوشه‌ها و فایل‌ها" />

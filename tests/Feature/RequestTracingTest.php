@@ -54,7 +54,7 @@ class RequestTracingTest extends TestCase
 
         $this->assertTrue(
             RequestId::acceptable($id),
-            "شناسه‌ی «{$id}» قالبِ درست ندارد.",
+            "شناسه‌ی «{$id}» قالب درست ندارد.",
         );
     }
 
@@ -164,7 +164,7 @@ class RequestTracingTest extends TestCase
             $this->assertDoesNotMatchRegularExpression(
                 '/[ILOU01]/',
                 RequestId::current(),
-                'شناسه نویسه‌ی مبهم دارد؛ خواندنش پای تلفن اشتباه می‌شود.',
+                'شناسه کاراکتر مبهم دارد؛ خواندنش پای تلفن اشتباه می‌شود.',
             );
         }
     }
@@ -196,7 +196,7 @@ class RequestTracingTest extends TestCase
 
         $id = RequestId::current();
 
-        Log::channel('tracing')->info('یک خطِ ساده، بدونِ هیچ context');
+        Log::channel('tracing')->info('یک خط ساده، بدون هیچ context');
 
         $contents = File::get($path);
         File::delete($path);
@@ -204,7 +204,7 @@ class RequestTracingTest extends TestCase
         $this->assertStringContainsString(
             $id,
             $contents,
-            'خطِ لاگ شناسه‌ی درخواست را ندارد.',
+            'خط لاگ شناسه‌ی درخواست را ندارد.',
         );
     }
 
@@ -267,7 +267,7 @@ class RequestTracingTest extends TestCase
 
         $id = RequestId::current();
 
-        Log::channel('single')->info('خطِ آزمایشی');
+        Log::channel('single')->info('خط آزمایشی');
 
         $contents = File::get($path);
         File::delete($path);
@@ -307,7 +307,7 @@ class RequestTracingTest extends TestCase
         $this->assertSame(
             $sent,
             $payload[RequestId::PAYLOAD_KEY] ?? null,
-            'شناسه در payloadِ کار نیست؛ لاگِ کارگر به درخواست وصل نمی‌شود.',
+            'شناسه در payload کار نیست؛ لاگ کارگر به درخواست وصل نمی‌شود.',
         );
     }
 
@@ -332,7 +332,7 @@ class RequestTracingTest extends TestCase
         $this->assertSame(
             $sent,
             RequestId::current(),
-            'کارگر شناسه‌ی درخواستِ سازنده را برنگرداند.',
+            'کارگر شناسه‌ی درخواست سازنده را برنگرداند.',
         );
     }
 
@@ -391,7 +391,7 @@ class RequestTracingTest extends TestCase
         $view = (string) File::get(resource_path('views/errors/500.blade.php'));
 
         $this->assertStringContainsString('RequestId::current()', $view);
-        $this->assertStringContainsString('کدِ پیگیری', $view);
+        $this->assertStringContainsString('کد پیگیری', $view);
     }
 
     protected function tearDown(): void

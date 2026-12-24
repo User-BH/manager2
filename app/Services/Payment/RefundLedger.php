@@ -34,7 +34,7 @@ class RefundLedger
             'bill_id' => $payment->bill_id,
             'amount' => round($amount, 2),
             'reason' => Refund::REASON_SURPLUS,
-            'note' => 'مازادِ پرداخت #'.$payment->id,
+            'note' => 'مازاد پرداخت #'.$payment->id,
         ]);
     }
 
@@ -108,7 +108,7 @@ class RefundLedger
         }
 
         if ($left > 0.009) {
-            report(new \RuntimeException("بازگشتِ {$left} از قبضِ #{$bill->id} صاحبِ قطعی نداشت."));
+            report(new \RuntimeException("بازگشت {$left} از قبض #{$bill->id} صاحب قطعی نداشت."));
         }
 
         return max(0.0, $left);
@@ -131,7 +131,7 @@ class RefundLedger
                 'paid_reference' => trim($reference),
             ])->save();
 
-            Audit::log('refund.paid', 'ثبتِ بازپرداخت به پرداخت‌کننده', $fresh, [
+            Audit::log('refund.paid', 'ثبت بازپرداخت به پرداخت‌کننده', $fresh, [
                 'amount' => (float) $fresh->amount,
                 'reason' => $fresh->reason,
                 'reference' => $fresh->paid_reference,
@@ -145,7 +145,7 @@ class RefundLedger
     private function owe(array $attributes): Refund
     {
         if ((float) $attributes['amount'] <= 0) {
-            throw DomainException::invalid('مبلغِ بازپرداخت باید بزرگ‌تر از صفر باشد.', 'refund.invalid_amount');
+            throw DomainException::invalid('مبلغ بازپرداخت باید بزرگ‌تر از صفر باشد.', 'refund.invalid_amount');
         }
 
         $refund = new Refund;

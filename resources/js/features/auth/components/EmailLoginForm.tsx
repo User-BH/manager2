@@ -98,7 +98,7 @@ export function EmailLoginForm() {
           </span>
           <p className="text-[13px] leading-6" style={{ color: 'var(--text-secondary)' }}>
             کد شش‌رقمی به <bdi dir="ltr">{pending.email}</bdi> فرستاده شد و پنج دقیقه معتبر است.
-            پوشه‌ی هرزنامه را هم ببینید.
+            پوشه‌ی اسپم را هم ببینید.
           </p>
         </div>
         <CodeEntry
@@ -120,7 +120,7 @@ export function EmailLoginForm() {
           className="text-center text-xs font-semibold"
           style={{ color: 'var(--text-secondary)' }}
         >
-          اصلاحِ ایمیل یا رمز
+          اصلاح ایمیل یا رمز
         </button>
       </div>
     )

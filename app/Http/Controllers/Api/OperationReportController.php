@@ -84,7 +84,7 @@ class OperationReportController extends Controller
         });
         $report = $file ? Uploads::keepIf($file, 'operations/'.$complex->id, $write) : $write(null);
 
-        $this->desk->notify($this->desk->managers($complex, $report->subject_type === OperationReport::SERVICE ? ManagerPermission::PeriodicServices : ManagerPermission::Guards), new OperationNotification($complex->id, 'report', 'گزارشِ مشکلِ تازه: '.$report->topic, $report->subject_type === OperationReport::SERVICE ? '/services/list' : '/guards/list'));
+        $this->desk->notify($this->desk->managers($complex, $report->subject_type === OperationReport::SERVICE ? ManagerPermission::PeriodicServices : ManagerPermission::Guards), new OperationNotification($complex->id, 'report', 'گزارش مشکل جدید: '.$report->topic, $report->subject_type === OperationReport::SERVICE ? '/services/list' : '/guards/list'));
 
         return response()->json(['message' => 'گزارش ثبت شد و برای مدیران رفت.', 'id' => $report->id], 201);
     }
@@ -98,7 +98,7 @@ class OperationReportController extends Controller
         $this->desk->log($complex, 'report', $report->id, $request->user(), 'وضعیت: '.$report->status->label(), $data['response'] ?? null, true);
 
         if ($report->reporter !== null) {
-            $this->desk->notify([$report->reporter], new OperationNotification($complex->id, 'report_status', 'گزارشِ شما «'.$report->status->label().'» شد: '.$report->topic, $report->subject_type === OperationReport::SERVICE ? '/services/list' : '/guards/list'));
+            $this->desk->notify([$report->reporter], new OperationNotification($complex->id, 'report_status', 'گزارش شما «'.$report->status->label().'» شد: '.$report->topic, $report->subject_type === OperationReport::SERVICE ? '/services/list' : '/guards/list'));
         }
 
         return response()->json(['message' => 'گزارش به‌روز شد.']);

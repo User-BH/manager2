@@ -132,7 +132,7 @@ export function RegisterForm({
         body: token ? { code: value, invitation_token: token } : { code: value },
       })
       // شماره همین حالا ثابت شد و رمزی نیست (۲۰۲۶-۱۰-۳۰): سرور همان‌جا وارد کرده؛ مستقیم به داشبورد
-      toastTopSuccess(joined ? `ثبت‌نام کامل شد و عضوِ «${joined}» شدید.` : 'ثبت‌نام شما کامل شد.')
+      toastTopSuccess(joined ? `ثبت‌نام کامل شد و عضو «${joined}» شدید.` : 'ثبت‌نام شما کامل شد.')
       window.location.replace(afterSignIn())
     } catch (err) {
       setOtpError(

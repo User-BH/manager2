@@ -41,6 +41,6 @@ class PhoneBookContactRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['category' => 'دسته', 'name' => 'نام و نام خانوادگی', 'phone' => 'شماره', 'title' => 'سمت', 'hours' => 'زمانِ فعالیت', 'note' => 'توضیح'];
+        return ['category' => 'دسته', 'name' => 'نام و نام خانوادگی', 'phone' => 'شماره', 'title' => 'سمت', 'hours' => 'زمان فعالیت', 'note' => 'توضیح'];
     }
 }

@@ -108,13 +108,13 @@ class AdversarialFinanceTest extends TestCase
         $this->assertNotSame(
             1.0,
             (float) $payment->amount,
-            '🔴 مبلغِ فرستاده‌شده از کلاینت روی پرداخت نشست.',
+            '🔴 مبلغ فرستاده‌شده از کلاینت روی پرداخت نشست.',
         );
 
         $this->assertSame(
             (float) $bill->fresh()->remaining(),
             (float) $payment->amount,
-            'مبلغِ پرداخت باید همان باقی‌ماندهٔ قبض باشد.',
+            'مبلغ پرداخت باید همان باقی‌ماندهٔ قبض باشد.',
         );
     }
 
@@ -145,7 +145,7 @@ class AdversarialFinanceTest extends TestCase
         $this->assertLessThanOrEqual(
             300000.0,
             (float) DB::table('bills')->where('id', $bill->id)->value('paid_amount'),
-            '🔴 دو پرداختِ هم‌زمان قبض را بیش از مبلغش تسویه کردند.',
+            '🔴 دو پرداخت هم‌زمان قبض را بیش از مبلغش تسویه کردند.',
         );
     }
 }

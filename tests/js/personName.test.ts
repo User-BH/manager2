@@ -8,7 +8,7 @@ import { PERSIAN_NAME_PATTERN, filterPersianName, personNamePart } from '@/share
  * فرمِ بازخورد به‌خاطرِ بودجه‌ی باندلِ صفحه‌ی پشتیبانی نسخه‌ی خودش را دارد؛ این
  * تست نمی‌گذارد دو نسخه از هم جدا شوند — همان کاری که سرور با یک `PersianName` می‌کند.
  */
-describe('نامِ فارسی: یک قاعده، دو نسخه', () => {
+describe('نام فارسی: یک قاعده، دو نسخه', () => {
   const samples = ['علي', 'كريمی', 'Ali', 'علی۲', 'علی،؟', '  مریم   حسینی‌نژاد ', '<b>نام</b>', '']
 
   it('الگوی هر دو نسخه یکی است', () => {
@@ -19,7 +19,7 @@ describe('نامِ فارسی: یک قاعده، دو نسخه', () => {
     expect(feedback.filterPersianName(value)).toEqual(filterPersianName(value))
   })
 
-  it('بخشِ نام: حرفِ فارسی، دست‌کم ۲ و حداکثر ۶۰', () => {
+  it('بخش نام: حرف فارسی، حداقل ۲ و حداکثر ۶۰', () => {
     const part = personNamePart('نام')
     expect(part.safeParse('مریم').success).toBe(true)
     expect(part.safeParse('حسینی‌نژاد').success).toBe(true)

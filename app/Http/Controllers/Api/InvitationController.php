@@ -90,7 +90,7 @@ class InvitationController extends Controller
 
         return response()->json([
             'otpRequired' => true,
-            'message' => 'کدِ تأیید به شماره‌ی '.$phone.' فرستاده شد.',
+            'message' => 'کد تأیید به شماره‌ی '.$phone.' فرستاده شد.',
             'devCode' => $result['dev_code'],
         ]);
     }
@@ -106,7 +106,7 @@ class InvitationController extends Controller
         $code = is_string($code) ? $code : '';
 
         if (! preg_match('/^\d{6}$/', $code) || ! $otp->verify($user->phone, $code)) {
-            throw ValidationException::withMessages(['code' => 'کدِ تأیید نادرست یا منقضی است.']);
+            throw ValidationException::withMessages(['code' => 'کد تأیید نادرست یا منقضی است.']);
         }
 
         $this->membership->accept($invitation, $user);

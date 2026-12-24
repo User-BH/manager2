@@ -46,7 +46,7 @@ class EnvironmentGuard
      * @var array<string, string> کلیدِ config ← دلیل
      */
     private const FORBIDDEN_IN_PRODUCTION = [
-        'app.debug' => 'صفحه‌ی خطای debug مقدارِ متغیرهای محیطی را چاپ می‌کند',
+        'app.debug' => 'صفحه‌ی خطای debug مقدار متغیرهای محیطی را چاپ می‌کند',
     ];
 
     /**
@@ -82,7 +82,7 @@ class EnvironmentGuard
             config([self::VIOLATIONS_KEY => $violations]);
 
             foreach ($violations as $violation) {
-                Log::channel('alerts')->critical('پیکربندیِ ناامنِ محصول: '.$violation);
+                Log::channel('alerts')->critical('پیکربندی ناامن محصول: '.$violation);
             }
         }
 

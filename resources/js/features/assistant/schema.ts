@@ -9,7 +9,7 @@ export const questionSchema = z.object({
     .string()
     .trim()
     .min(2, 'پرسش را بنویسید.')
-    .max(300, 'پرسش بیش از ۳۰۰ نویسه است؛ کوتاه‌ترش کنید.'),
+    .max(300, 'پرسش بیش از ۳۰۰ کاراکتر است؛ کوتاه‌ترش کنید.'),
 })
 
 export type QuestionValues = z.infer<typeof questionSchema>

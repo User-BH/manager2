@@ -48,7 +48,7 @@ function MemberForm({
       className="w-fit py-1 text-small font-semibold"
       style={{ color: 'var(--color-brand-600)' }}
     >
-      {byPassword ? 'تأیید با کدِ پیامکی' : 'به شماره‌ام دسترسی ندارم؛ تأیید با رمزِ ورود با ایمیل'}
+      {byPassword ? 'تأیید با کد پیامکی' : 'به شماره‌ام دسترسی ندارم؛ تأیید با رمز ورود با ایمیل'}
     </button>
   ) : null
 
@@ -171,7 +171,7 @@ function CodeForm({ settle, alternative }: FormProps) {
       {sent ? (
         <>
           <TextField
-            label="کدِ پیامک‌شده"
+            label="کد پیامک‌شده"
             inputMode="numeric"
             autoComplete="one-time-code"
             dir="ltr"
@@ -189,7 +189,7 @@ function CodeForm({ settle, alternative }: FormProps) {
           />
           {devCode && (
             <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              کدِ محیطِ آزمایشی: {devCode}
+              کد محیط آزمایشی: {devCode}
             </p>
           )}
         </>
@@ -235,7 +235,7 @@ function Shell({
   children: React.ReactNode
 }) {
   return (
-    <Modal open title="تأییدِ دوباره" onClose={() => settle(false)}>
+    <Modal open title="تأیید دوباره" onClose={() => settle(false)}>
       <form onSubmit={onSubmit} className="flex flex-col gap-4 p-5">
         {children}
         <div className="flex justify-end gap-2">

@@ -69,7 +69,7 @@ class AssistantController extends Controller
                 'id' => $m->id,
                 'question' => $m->question,
                 'status' => $m->status,
-                'text' => $m->redacted ? 'پاسخ شاملِ نام یا اطلاعاتِ تماسِ اشخاص بود و ذخیره نشد؛ برای دیدنِ دوباره، همان را بپرسید.' : (string) $m->answer,
+                'text' => $m->redacted ? 'پاسخ شامل نام یا اطلاعات تماس اشخاص بود و ذخیره نشد؛ برای دیدن دوباره، همان را بپرسید.' : (string) $m->answer,
                 'redacted' => $m->redacted,
                 'createdAt' => Jalali::dateTime($m->created_at),
             ])->all(),

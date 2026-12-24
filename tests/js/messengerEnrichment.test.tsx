@@ -76,9 +76,9 @@ function bubble(
   return { ...view, on, toggle }
 }
 
-describe('حبابِ پیام', () => {
+describe('حباب پیام', () => {
   /** 🔴 متنِ کاربر هرگز HTML نمی‌شود — نه در خودِ پیام، نه در تکه‌متنِ پاسخ. */
-  it('نشانه‌گذاریِ HTML به‌صورتِ متن نمایش داده می‌شود', () => {
+  it('نشانه‌گذاری HTML به‌صورت متن نمایش داده می‌شود', () => {
     const payload = '<img src=x onerror=alert(1)>'
     const { container } = bubble(
       message(1, {
@@ -92,13 +92,13 @@ describe('حبابِ پیام', () => {
   })
 
   /** ۱۲/۶ (بندِ ۳۷، «Message timestamps»): زمانِ شمسیِ سرور روی هر حباب. */
-  it('زمانِ ارسال همان رشته‌ی شمسیِ سرور است', () => {
+  it('زمان ارسال همان رشته‌ی شمسی سرور است', () => {
     bubble(message(1, { sentAt: '۱۴۰۵/۰۷/۲۵ ۱۴:۵۸' }))
 
     expect(screen.getByText('۱۴۰۵/۰۷/۲۵ ۱۴:۵۸')).toBeInTheDocument()
   })
 
-  it('پیامِ حذف‌شده بی‌متن و بی‌پیوست است', () => {
+  it('پیام حذف‌شده بی‌متن و بی‌پیوست است', () => {
     bubble(
       message(2, {
         body: null,
@@ -112,7 +112,7 @@ describe('حبابِ پیام', () => {
     expect(screen.queryByText(/پنهان شده/)).toBeNull()
   })
 
-  it('پیامِ صوتی با پخش‌کننده، نه لینکِ دانلود', () => {
+  it('پیام صوتی با پخش‌کننده، نه لینک دانلود', () => {
     const { container } = bubble(
       message(3, { body: '', attachment: { name: 'voice.webm', kind: 'audio', url: '/a/3' } }),
     )
@@ -121,7 +121,7 @@ describe('حبابِ پیام', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('واکنش‌ها: فقط شمار، و «مالِ من» با aria-pressed', () => {
+  it('واکنش‌ها: فقط شمار، و «مال من» با aria-pressed', () => {
     const { on } = bubble(
       message(4, {
         reactions: [
@@ -139,16 +139,16 @@ describe('حبابِ پیام', () => {
     expect(on.onReact).toHaveBeenCalledWith('👍')
   })
 
-  it('پاسخ به پیامِ پنهان‌شده متنش را نشان نمی‌دهد و کلیکش به هدف می‌پرد', () => {
+  it('پاسخ به پیام پنهان‌شده متنش را نشان نمی‌دهد و کلیکش به هدف می‌پرد', () => {
     const { on } = bubble(
       message(5, { replyTo: { id: 2, authorName: 'باب', excerpt: null, isDeleted: false } }),
     )
 
-    fireEvent.click(screen.getByText('پیامِ در دسترس نیست'))
+    fireEvent.click(screen.getByText('پیام در دسترس نیست'))
     expect(on.onJump).toHaveBeenCalledWith(2)
   })
 
-  it('کلیکِ راست منو را باز می‌کند؛ پیامِ در راه منو ندارد', () => {
+  it('کلیک راست منو را باز می‌کند؛ پیام در راه منو ندارد', () => {
     const { container, toggle } = bubble(message(6))
     fireEvent.contextMenu(container.firstElementChild!)
     expect(toggle).toHaveBeenCalledWith(true)
@@ -161,7 +161,7 @@ describe('حبابِ پیام', () => {
 describe('منوی پیام', () => {
   const labels = () => screen.queryAllByRole('menuitem').map((item) => item.textContent?.trim())
 
-  it('ساکن روی پیامِ دیگران: پاسخ، واکنش و گزارش — نه ویرایش، حذف، سنجاق یا پنهان', () => {
+  it('ساکن روی پیام دیگران: پاسخ، واکنش و گزارش — نه ویرایش، حذف، سنجاق یا پنهان', () => {
     bubble(message(10), { menuOpen: true })
 
     expect(labels()).toContain('پاسخ')
@@ -195,12 +195,12 @@ describe('منوی پیام', () => {
     expect(labels()).toContain('سنجاق')
   })
 
-  it('بی اجازه‌ی سرور «سنجاق» نیست، حتی برای مدیر', () => {
+  it('بدون اجازه‌ی سرور «سنجاق» نیست، حتی برای مدیر', () => {
     bubble(message(16, { canPin: false }), { menuOpen: true, isAdmin: true })
     expect(labels()).not.toContain('سنجاق')
   })
 
-  it('پیامِ حذف‌شده جز «پاسخ»ی هم ندارد — هیچ کاری', () => {
+  it('پیام حذف‌شده جز «پاسخ»ی هم ندارد — هیچ کاری', () => {
     bubble(message(13, { body: null, isDeleted: true }), { menuOpen: true })
 
     expect(labels()).toEqual([])
@@ -220,8 +220,8 @@ describe('منوی پیام', () => {
   })
 })
 
-describe('هم‌رسانیِ تغییرها', () => {
-  it('نسخه‌ی تازه‌ی پیام (ویرایش، حذف، واکنش) جای قدیمی را می‌گیرد، نه کنارش', () => {
+describe('هم‌رسانی تغییرها', () => {
+  it('نسخه‌ی جدید پیام (ویرایش، حذف، واکنش) جای قدیمی را می‌گیرد، نه کنارش', () => {
     const current = [message(1, { body: 'سلم' }), message(2)]
     const merged = mergeMessages(current, [
       message(1, { body: 'سلام', isEdited: true }),
@@ -262,7 +262,7 @@ describe('نوشتن', () => {
     conversation: {
       id: 7,
       type: 'unit',
-      title: 'مدیریتِ ساختمان',
+      title: 'مدیریت ساختمان',
       canPost: true,
       membersCanPost: true,
       unreadCount: 0,
@@ -280,7 +280,7 @@ describe('نوشتن', () => {
     )
   }
 
-  it('پاسخ: شناسه‌ی هدف با پیام می‌رود و پیش‌نمایشِ پاسخ پاک می‌شود', async () => {
+  it('پاسخ: شناسه‌ی هدف با پیام می‌رود و پیش‌نمایش پاسخ پاک می‌شود', async () => {
     const posts: Array<Record<string, unknown>> = []
     request.mockImplementation((config: { method?: string; data?: Record<string, unknown> }) => {
       if (config.method !== 'POST') {
@@ -298,7 +298,7 @@ describe('نوشتن', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'پاسخ' }))
     expect(screen.getByText(/پاسخ به آلیس/)).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText('متنِ پیام'), { target: { value: 'فردا' } })
+    fireEvent.change(screen.getByLabelText('متن پیام'), { target: { value: 'فردا' } })
     fireEvent.click(screen.getByRole('button', { name: 'ارسال پیام' }))
 
     await waitFor(() => expect(posts).toHaveLength(1))
@@ -312,7 +312,7 @@ describe('نوشتن', () => {
    * خرابکاری نشان داد اگر رشته `changed` را نادیده بگیرد هیچ تستی قرمز نمی‌شد:
    * فقط تابعِ خالصِ ادغام آزموده شده بود، نه اینکه رشته آن را به کار می‌برد.
    */
-  it('تغییرِ پیام‌های رسیده با پرسشِ بعدی روی صفحه می‌نشیند', async () => {
+  it('تغییر پیام‌های رسیده با پرسش بعدی روی صفحه می‌نشیند', async () => {
     const urls: string[] = []
     request.mockImplementation((config: { url?: string }) => {
       urls.push(config.url ?? '')
@@ -345,7 +345,7 @@ describe('نوشتن', () => {
     expect(urls.some((url) => url.includes('changed_after=998'))).toBe(true)
   })
 
-  it('ویرایش: متنِ همان پیام در کادر، و PATCH با متنِ تازه', async () => {
+  it('ویرایش: متن همان پیام در کادر، و PATCH با متن جدید', async () => {
     const patches: Array<{ url?: string; data?: unknown }> = []
     request.mockImplementation((config: { method?: string; url?: string; data?: unknown }) => {
       if (config.method === 'PATCH') {
@@ -367,7 +367,7 @@ describe('نوشتن', () => {
     fireEvent.contextMenu((await screen.findByText('سلم')).closest('.relative')!)
     fireEvent.click(await screen.findByRole('menuitem', { name: 'ویرایش' }))
 
-    const field = screen.getByLabelText<HTMLTextAreaElement>('متنِ پیام')
+    const field = screen.getByLabelText<HTMLTextAreaElement>('متن پیام')
     await waitFor(() => expect(field.value).toBe('سلم'))
 
     fireEvent.change(field, { target: { value: 'سلام' } })

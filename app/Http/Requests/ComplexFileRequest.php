@@ -19,9 +19,9 @@ class ComplexFileRequest extends BaseFormRequest
                 $kind = $value instanceof UploadedFile ? AttachmentPolicy::kindOf($value) : null;
                 $limit = ComplexFiles::LIMITS[$kind ?? ''] ?? null;
                 if ($limit === null) {
-                    $fail('این نوعِ فایل پذیرفته نیست؛ تصویر، ویدیو، PDF یا سندِ آفیس بفرستید.');
+                    $fail('این نوع فایل پذیرفته نیست؛ تصویر، ویدیو، PDF یا سند آفیس بفرستید.');
                 } elseif ($value instanceof UploadedFile && $value->getSize() > $limit * 1024) {
-                    $fail('حجمِ این فایل بیش از '.Jalali::digits((string) intdiv($limit, 1024)).' مگابایت است.');
+                    $fail('حجم این فایل بیش از '.Jalali::digits((string) intdiv($limit, 1024)).' مگابایت است.');
                 }
             }],
             'description' => ['nullable', 'string', 'max:255'],

@@ -58,7 +58,7 @@ class SubscriptionRenewal
 
         if (! $plan) {
             // قاعده‌ی کسب‌وکار است، نه نبودِ دسترسی
-            throw DomainException::invalid('پکیجِ انتخاب‌شده معتبر نیست.', 'subscription.invalid_plan');
+            throw DomainException::invalid('پکیج انتخاب‌شده معتبر نیست.', 'subscription.invalid_plan');
         }
 
         $quote = $this->pricing->quote($plan, $this->pricing->renewalUnits($complex), $months ?? 1);
@@ -100,7 +100,7 @@ class SubscriptionRenewal
 
         if ($kind === self::CHANGE && ! $confirmChange) {
             throw DomainException::invalid(
-                'شما در حالِ تغییرِ پلن هستید: پلنِ فعلی خاتمه پیدا می‌کند و مدتِ باقی‌مانده‌اش منتقل نمی‌شود. برای ادامه، تغییر را تأیید کنید.',
+                'شما در حال تغییر پلن هستید: پلن فعلی خاتمه پیدا می‌کند و مدت باقی‌مانده‌اش منتقل نمی‌شود. برای ادامه، تغییر را تأیید کنید.',
                 'subscription.change_unconfirmed',
             );
         }
@@ -139,7 +139,7 @@ class SubscriptionRenewal
             }
 
             if (TrackingCodes::claimedElsewhere($tracking, $fresh)) {
-                $fresh->update(['status' => 'failed', 'review_note' => 'کدِ رهگیری پیش‌تر مصرف شده است']);
+                $fresh->update(['status' => 'failed', 'review_note' => 'کد رهگیری پیش‌تر مصرف شده است']);
 
                 return $fresh;
             }
@@ -167,7 +167,7 @@ class SubscriptionRenewal
                     $old->update([
                         'status' => 'replaced',
                         'ends_at' => $old->starts_at !== null && Carbon::parse($old->starts_at)->isFuture() ? $old->ends_at : now(),
-                        'review_note' => 'خاتمه با تغییرِ پلن (اشتراکِ #'.$fresh->id.')',
+                        'review_note' => 'خاتمه با تغییر پلن (اشتراک #'.$fresh->id.')',
                     ]);
                 }
                 $starts = now();
@@ -186,7 +186,7 @@ class SubscriptionRenewal
             ]));
 
             Audit::log($fresh->purchase_kind === self::CHANGE ? 'subscription.changed' : 'subscription.renewed',
-                $fresh->purchase_kind === self::CHANGE ? 'تغییرِ پلن با پرداختِ آنلاین' : 'تمدیدِ آنلاینِ اشتراک', $fresh, [
+                $fresh->purchase_kind === self::CHANGE ? 'تغییر پلن با پرداخت آنلاین' : 'تمدید آنلاین اشتراک', $fresh, [
                     'amount' => (int) $fresh->amount,
                     'months' => $fresh->months,
                     'tracking_code' => $tracking,

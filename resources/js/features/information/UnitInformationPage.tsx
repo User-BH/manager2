@@ -46,7 +46,7 @@ function RegisteredInformation() {
       title={`اطلاعات واحد ${toPersianDigits(data.managed.unitNumber)}`}
       description={
         data.registeredAt === null
-          ? 'این مقدارها از نوشته‌ی ساکن آمده‌اند؛ با ذخیره، ثبت‌شده‌ی شما مبنا می‌شود.'
+          ? 'این اطلاعات را ساکن وارد کرده است؛ وقتی ذخیره کنید، اطلاعات شما ملاک قرار می‌گیرد.'
           : undefined
       }
       fields={data.fields}

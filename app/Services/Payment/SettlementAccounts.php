@@ -52,7 +52,7 @@ class SettlementAccounts
                 'review_note' => null,
             ])->save();
 
-            Audit::log('settlement.submitted', 'ثبتِ حسابِ تسویه‌ی تسهیم برای بررسی', $account, [
+            Audit::log('settlement.submitted', 'ثبت حساب تسویه‌ی تسهیم برای بررسی', $account, [
                 'iban' => $account->maskedIban(),
                 'previous_status' => $previous,
             ], $complex->id);
@@ -65,20 +65,20 @@ class SettlementAccounts
     public function approve(SettlementAccount $account, User $admin, ?string $note = null): SettlementAccount
     {
         return $this->transition($account, [SettlementAccount::PENDING, SettlementAccount::SUSPENDED],
-            SettlementAccount::ACTIVE, $admin, $note, 'settlement.approved', 'تأییدِ حسابِ تسویه‌ی تسهیم');
+            SettlementAccount::ACTIVE, $admin, $note, 'settlement.approved', 'تأیید حساب تسویه‌ی تسهیم');
     }
 
     public function reject(SettlementAccount $account, User $admin, string $note): SettlementAccount
     {
         return $this->transition($account, [SettlementAccount::PENDING],
-            SettlementAccount::REJECTED, $admin, $note, 'settlement.rejected', 'ردِ حسابِ تسویه‌ی تسهیم');
+            SettlementAccount::REJECTED, $admin, $note, 'settlement.rejected', 'رد حساب تسویه‌ی تسهیم');
     }
 
     /** تعلیقِ حسابِ فعال — درگاهِ قبض همان لحظه بسته می‌شود؛ پرداخت‌های در راه با ترمینال تأیید می‌شوند */
     public function suspend(SettlementAccount $account, User $admin, string $note): SettlementAccount
     {
         return $this->transition($account, [SettlementAccount::ACTIVE],
-            SettlementAccount::SUSPENDED, $admin, $note, 'settlement.suspended', 'تعلیقِ حسابِ تسویه‌ی تسهیم');
+            SettlementAccount::SUSPENDED, $admin, $note, 'settlement.suspended', 'تعلیق حساب تسویه‌ی تسهیم');
     }
 
     /** @param  list<string>  $from */
@@ -95,7 +95,7 @@ class SettlementAccounts
             $fresh = SettlementAccount::whereKey($account->id)->lockForUpdate()->firstOrFail();
 
             if (! in_array($fresh->status, $from, true)) {
-                throw DomainException::conflict('وضعیتِ این حساب در این فاصله عوض شده است. صفحه را تازه کنید.', 'settlement.state_changed');
+                throw DomainException::conflict('وضعیت این حساب در این فاصله عوض شده است. صفحه را دوباره بارگذاری کنید.', 'settlement.state_changed');
             }
 
             $previous = $fresh->status;

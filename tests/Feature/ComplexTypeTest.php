@@ -107,7 +107,7 @@ class ComplexTypeTest extends TestCase
         )->pluck('slug')->all();
 
         $this->assertContains('res', $slugs);
-        $this->assertContains('both', $slugs, 'پکیجِ بی‌نوع باید برای هر دو دیده شود.');
+        $this->assertContains('both', $slugs, 'پکیج بی‌نوع باید برای هر دو دیده شود.');
         $this->assertNotContains('com', $slugs);
     }
 
@@ -150,7 +150,7 @@ class ComplexTypeTest extends TestCase
             ])
             ->assertStatus(410);
 
-        $this->assertSame(0, Subscription::count(), 'اشتراکی با تعرفه‌ی نوعِ دیگر ساخته شد.');
+        $this->assertSame(0, Subscription::count(), 'اشتراکی با تعرفه‌ی نوع دیگر ساخته شد.');
     }
 
     /** و همان محافظ روی مسیرِ خریدِ آنلاین. */
@@ -169,7 +169,7 @@ class ComplexTypeTest extends TestCase
         $this->actingAs($this->admin(ComplexType::Commercial))
             ->post('/subscription/checkout', ['plan' => 'res']);
 
-        $this->assertSame(0, Subscription::count(), 'اشتراکی با تعرفه‌ی نوعِ دیگر ساخته شد.');
+        $this->assertSame(0, Subscription::count(), 'اشتراکی با تعرفه‌ی نوع دیگر ساخته شد.');
     }
 
     /** ⚠️ و همان مجتمع باید بتواند تعرفه‌ی **خودش** را بخرد، وگرنه محافظ زیادی سفت است. */
@@ -263,7 +263,7 @@ class ComplexTypeTest extends TestCase
         $this->assertSame(
             [],
             $offenders,
-            "این فایل‌ها پکیج را از روی slug پیدا می‌کنند بدونِ فیلترِ نوع:\n  ".implode("\n  ", $offenders),
+            "این فایل‌ها پکیج را از روی slug پیدا می‌کنند بدون فیلتر نوع:\n  ".implode("\n  ", $offenders),
         );
     }
 
@@ -315,7 +315,7 @@ class ComplexTypeTest extends TestCase
         $this->assertSame(
             ComplexType::Residential,
             $admin->complex->fresh()->type,
-            'نوع از مسیرِ تنظیمات عوض شد؛ آن مسیر نباید این ستون را بپذیرد.',
+            'نوع از مسیر تنظیمات عوض شد؛ آن مسیر نباید این ستون را بپذیرد.',
         );
     }
 
@@ -378,7 +378,7 @@ class ComplexTypeTest extends TestCase
 
         // مرحلهٔ ۹ · فاز ۵: ساختنِ مجتمع فقط با خریدِ آنلاینِ تأییدشده
         $purchase = app(ComplexPurchase::class);
-        $purchase->complete($purchase->begin($buyer, $plan, 'برجِ تجاری', ComplexType::Commercial, null, 1, 1), 'TRK-COM');
+        $purchase->complete($purchase->begin($buyer, $plan, 'برج تجاری', ComplexType::Commercial, null, 1, 1), 'TRK-COM');
 
         $this->assertSame(ComplexType::Commercial, $buyer->fresh()->complex->type);
     }
@@ -409,7 +409,7 @@ class ComplexTypeTest extends TestCase
         $this->actingAs($buyer)
             ->post('/subscription/checkout', [
                 'plan' => 'both',
-                'complex_name' => 'مجتمعِ بی‌نوع',
+                'complex_name' => 'مجتمع بی‌نوع',
             ])
             ->assertSessionHasErrors('complex_type');
 
@@ -417,7 +417,7 @@ class ComplexTypeTest extends TestCase
          * ⚠️ ادعای اصلی این است، نه خطای اعتبارسنجی: **هیچ مجتمعی ساخته نشده باشد.**
          * اعتبارسنجی‌ای که رد کند ولی رکورد بسازد، بدتر از نبودنش است.
          */
-        $this->assertNull($buyer->fresh()->complex_id, 'با وجودِ رد شدن، مجتمع ساخته شد.');
+        $this->assertNull($buyer->fresh()->complex_id, 'با وجود رد شدن، مجتمع ساخته شد.');
         $this->assertSame(0, CheckoutIntent::count());
     }
 
@@ -425,7 +425,7 @@ class ComplexTypeTest extends TestCase
     {
         $this->actingAs($this->superAdmin())
             ->postJson('/api/v1/system/complexes', [
-                'name' => 'پاساژِ مرکزی',
+                'name' => 'پاساژ مرکزی',
                 'type' => ComplexType::Commercial->value,
                 // مرحلهٔ ۹ · فاز ۶: مدیر با دعوت، نه با نام و رمزی که ادمین می‌نویسد
                 'admin_phone' => '09121112233',
@@ -434,7 +434,7 @@ class ComplexTypeTest extends TestCase
 
         $this->assertSame(
             ComplexType::Commercial,
-            Complex::where('name', 'پاساژِ مرکزی')->first()->type,
+            Complex::where('name', 'پاساژ مرکزی')->first()->type,
         );
     }
 
@@ -528,9 +528,9 @@ class ComplexTypeTest extends TestCase
             (new \ReflectionMethod(ComplexUpgrader::class, 'upgrade'))->getParameters()
         )->firstWhere(fn (\ReflectionParameter $p): bool => $p->getName() === 'type');
 
-        $this->assertNotNull($parameter, 'پارامترِ `type` از ارتقادهنده حذف شده است.');
+        $this->assertNotNull($parameter, 'پارامتر `type` از ارتقادهنده حذف شده است.');
         $this->assertFalse($parameter->allowsNull(), 'نوع دوباره nullable شد؛ نبودنش بی‌صدا مسکونی می‌شود.');
-        $this->assertFalse($parameter->isDefaultValueAvailable(), 'نوع پیش‌فرض گرفت؛ پیش‌فرضِ خطرناک برگشت.');
+        $this->assertFalse($parameter->isDefaultValueAvailable(), 'نوع پیش‌فرض گرفت؛ پیش‌فرض خطرناک برگشت.');
     }
 
     /** ⚠️ مقدارِ نامعتبر هم باید رد شود، نه اینکه به پیش‌فرض بیفتد. */
@@ -543,7 +543,7 @@ class ComplexTypeTest extends TestCase
         $this->actingAs($buyer)
             ->post('/subscription/checkout', [
                 'plan' => 'both',
-                'complex_name' => 'مجتمعِ جعلی',
+                'complex_name' => 'مجتمع جعلی',
                 'complex_type' => 'industrial',
             ])
             ->assertSessionHasErrors('complex_type');
@@ -557,7 +557,7 @@ class ComplexTypeTest extends TestCase
     {
         $this->actingAs($this->superAdmin())
             ->postJson('/api/v1/system/complexes', [
-                'name' => 'مجتمعِ بی‌نوع',
+                'name' => 'مجتمع بی‌نوع',
                 'admin_name' => 'مدیر',
                 'admin_phone' => '09121112244',
                 'admin_password' => 'abcd1234',
@@ -565,7 +565,7 @@ class ComplexTypeTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors('type');
 
-        $this->assertDatabaseMissing('complexes', ['name' => 'مجتمعِ بی‌نوع']);
+        $this->assertDatabaseMissing('complexes', ['name' => 'مجتمع بی‌نوع']);
     }
 
     /**
@@ -589,7 +589,7 @@ class ComplexTypeTest extends TestCase
         $this->expectException(QueryException::class);
 
         DB::table('complexes')->insert([
-            'name' => 'مجتمعِ بی‌نوع',
+            'name' => 'مجتمع بی‌نوع',
             'slug' => 'no-type-'.uniqid(),
             'currency' => 'toman',
             'charge_due_day' => 10,

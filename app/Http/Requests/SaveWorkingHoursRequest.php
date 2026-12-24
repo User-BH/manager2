@@ -19,7 +19,7 @@ class SaveWorkingHoursRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['days' => 'روزهای کاری', 'days.*.from' => 'ساعتِ شروع', 'days.*.to' => 'ساعتِ پایان', 'note' => 'توضیح'];
+        return ['days' => 'روزهای کاری', 'days.*.from' => 'ساعت شروع', 'days.*.to' => 'ساعت پایان', 'note' => 'توضیح'];
     }
 
     /** @return array<int, callable> */

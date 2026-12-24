@@ -57,8 +57,8 @@ class BillPaymentTest extends TestCase
         TestPlans::subscribe($this->complex, PlanTier::Professional);
         $this->manager = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
         $this->unit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '1']);
-        $this->tenant = $this->tenantOf($this->unit, 'مستأجرِ یک');
-        $this->neighbour = $this->tenantOf(Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '2']), 'مستأجرِ دو');
+        $this->tenant = $this->tenantOf($this->unit, 'مستأجر یک');
+        $this->neighbour = $this->tenantOf(Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '2']), 'مستأجر دو');
     }
 
     /* ── پرداختِ یکی، چند یا همه ────────────────────────────────────────── */
@@ -186,13 +186,13 @@ class BillPaymentTest extends TestCase
         $report = $this->as($this->manager)->getJson('/api/v1/reports/bills?from=1405-04&to=1405-04')->assertOk();
         $this->assertEquals(['count' => 4, 'billed' => 160000, 'paid' => 50000, 'remaining' => 110000, 'penalty' => 0], $report->json('totals'));
         $paid = collect($report->json('rows'))->firstWhere('id', $water->id);
-        $this->assertSame(['آب', '1', 'مستأجرِ یک', '۱۴۰۵/۰۴/۱۰ ۱۱:۳۰'], [$paid['name'], $paid['unit'], $paid['payer'], $paid['paidAt']]);
+        $this->assertSame(['آب', '1', 'مستأجر یک', '۱۴۰۵/۰۴/۱۰ ۱۱:۳۰'], [$paid['name'], $paid['unit'], $paid['payer'], $paid['paidAt']]);
         $this->assertEquals([['label' => 'واحد 1', 'total' => 80000, 'paid' => 50000], ['label' => 'واحد 2', 'total' => 80000, 'paid' => 0]], $report->json('units'));
         $this->assertSame(1, $this->as($this->manager)->getJson('/api/v1/reports/bills?state=paid')->json('totals.count'));
 
         $mine = $this->as($this->neighbour)->getJson('/api/v1/my-reports/bills')->assertOk();
         $this->assertSame(['2'], array_values(array_unique(array_column($mine->json('rows'), 'unit'))));
-        $this->assertStringNotContainsString('مستأجرِ یک', (string) json_encode($mine->json(), JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('مستأجر یک', (string) json_encode($mine->json(), JSON_UNESCAPED_UNICODE));
         $this->as($this->tenant)->getJson('/api/v1/reports/bills')->assertForbidden();
     }
 

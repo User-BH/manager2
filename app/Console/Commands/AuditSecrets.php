@@ -29,7 +29,7 @@ class AuditSecrets extends Command
 {
     protected $signature = 'secrets:audit';
 
-    protected $description = 'گزارش می‌دهد کدام رازِ ذخیره‌شده هنوز رمز نشده است';
+    protected $description = 'گزارش می‌دهد کدام راز ذخیره‌شده هنوز رمز نشده است';
 
     public function handle(): int
     {
@@ -48,21 +48,21 @@ class AuditSecrets extends Command
         }
 
         if ($plaintext === []) {
-            $this->info('✅ هیچ رازِ متنِ ساده‌ای پیدا نشد.');
+            $this->info('✅ هیچ راز متن ساده‌ای پیدا نشد.');
 
             return self::SUCCESS;
         }
 
-        $this->error('🔴 این رازها هنوز متنِ ساده‌اند:');
+        $this->error('🔴 این رازها هنوز متن ساده‌اند:');
 
         foreach ($plaintext as $where) {
             $this->line('   '.$where);
         }
 
         $this->newLine();
-        $this->warn('⚠️ `php artisan migrate --force` را اجرا کنید؛ مهاجرتِ');
+        $this->warn('⚠️ `php artisan migrate --force` را اجرا کنید؛ مهاجرت');
         $this->warn('   `encrypt_stored_credentials` تکرارپذیر است و همین‌ها را رمز می‌کند.');
-        $this->warn('   اگر پس از آن باز هم پیدا شدند، رویهٔ docs/SECRETS.md را دنبال کنید.');
+        $this->warn('   اگر بعد از آن باز هم پیدا شدند، رویهٔ docs/SECRETS.md را دنبال کنید.');
 
         return self::FAILURE;
     }

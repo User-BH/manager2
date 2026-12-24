@@ -80,7 +80,7 @@ export function GroupInfoPanel({
   }
 
   return (
-    <Modal open title="اطلاعاتِ گروه" onClose={onClose}>
+    <Modal open title="اطلاعات گروه" onClose={onClose}>
       {isLoading && <InlineSpinner />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
 
@@ -157,7 +157,7 @@ export function GroupInfoPanel({
                   </span>
                   <span className="block text-tiny" style={{ color: 'var(--text-tertiary)' }}>
                     {[member.roleLabel, member.unit].filter(Boolean).join(' · ')}
-                    {member.isModerator && ' · ناظرِ گروه'}
+                    {member.isModerator && ' · ناظر گروه'}
                   </span>
                 </span>
                 {data.conversation.canManage && member.role !== 'complex_admin' && (
@@ -167,7 +167,7 @@ export function GroupInfoPanel({
                     className="shrink-0 rounded-lg border px-2 py-1 text-tiny"
                     style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
                   >
-                    {member.isModerator ? 'برداشتنِ ناظر' : 'ناظر کن'}
+                    {member.isModerator ? 'برداشتن ناظر' : 'ناظر کن'}
                   </button>
                 )}
               </li>

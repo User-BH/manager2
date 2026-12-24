@@ -65,7 +65,7 @@ describe('useVirtualRows', () => {
     expect(screen.getByTestId('total').textContent).toBe(String(200 * ROW_HEIGHT))
   })
 
-  it('در بالای فهرست فقط قابِ دید به‌علاوه‌ی حاشیه را رندر می‌کند', () => {
+  it('در بالای فهرست فقط قاب دید به‌علاوه‌ی حاشیه را رندر می‌کند', () => {
     render(<Probe count={200} />)
 
     // قاب ۳۰۰px = ۶ ردیف، به‌علاوه‌ی ۲×۲ حاشیه

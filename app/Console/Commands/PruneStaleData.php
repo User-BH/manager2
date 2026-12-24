@@ -34,7 +34,7 @@ class PruneStaleData extends Command
                             {--dry-run : فقط بشمار، چیزی پاک نکن}
                             {--table= : فقط همین یک جدول}';
 
-    protected $description = 'اعمالِ سیاستِ نگه‌داری روی جدول‌های پرترافیک';
+    protected $description = 'اعمال سیاست نگه‌داری روی جدول‌های پرترافیک';
 
     public function handle(): int
     {
@@ -68,7 +68,7 @@ class PruneStaleData extends Command
              * جدول‌هایشان بی‌صدا شروع به رشد کنند.
              */
             if (! Schema::hasTable($rule['table'])) {
-                $this->warn("جدولِ «{$rule['table']}» وجود ندارد؛ رد شد.");
+                $this->warn("جدول «{$rule['table']}» وجود ندارد؛ رد شد.");
 
                 continue;
             }
@@ -85,7 +85,7 @@ class PruneStaleData extends Command
             ];
         }
 
-        $this->table(['جدول', 'شرح', 'نگه‌داری', $dry ? 'قابلِ حذف' : 'حذف‌شده'], $rows);
+        $this->table(['جدول', 'شرح', 'نگه‌داری', $dry ? 'قابل حذف' : 'حذف‌شده'], $rows);
 
         return self::SUCCESS;
     }

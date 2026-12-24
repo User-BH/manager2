@@ -47,8 +47,8 @@ abstract class RentTermsRequest extends BaseFormRequest
     public function messages(): array
     {
         return [
-            'unit_ids.required_if' => 'دستِ کم یک واحد را انتخاب کنید.',
-            'due_date.after_or_equal' => 'مهلت پرداخت نمی‌تواند پیش از امروز باشد.',
+            'unit_ids.required_if' => 'حداقل یک واحد را انتخاب کنید.',
+            'due_date.after_or_equal' => 'مهلت پرداخت نمی‌تواند قبل از امروز باشد.',
         ];
     }
 }

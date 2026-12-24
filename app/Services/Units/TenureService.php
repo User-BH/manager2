@@ -75,7 +75,7 @@ class TenureService
 
         if ($tenure->start_date && $end->lt($tenure->start_date)) {
             throw DomainException::invalid(
-                'تاریخ پایان نمی‌تواند پیش از تاریخ شروع باشد.',
+                'تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.',
                 'tenure.invalid_end_date',
             );
         }
@@ -100,7 +100,7 @@ class TenureService
     public function transferOwnership(Unit $unit, array $newOwners, ?Carbon $at = null): Collection
     {
         if ($newOwners === []) {
-            throw DomainException::invalid('دست‌کم یک مالک لازم است.', 'tenure.no_owner');
+            throw DomainException::invalid('حداقل یک مالک لازم است.', 'tenure.no_owner');
         }
 
         $total = array_sum(array_column($newOwners, 'share'));

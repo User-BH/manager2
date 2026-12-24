@@ -25,6 +25,6 @@ class UpdateTicketRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['status' => 'وضعیت', 'priority' => 'اولویت', 'assignee_id' => 'مسئولِ رسیدگی'];
+        return ['status' => 'وضعیت', 'priority' => 'اولویت', 'assignee_id' => 'مسئول رسیدگی'];
     }
 }

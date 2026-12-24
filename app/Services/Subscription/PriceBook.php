@@ -64,7 +64,7 @@ final class PriceBook
 
             $before = $this->current();
             if (! hash_equals(self::version($before), $version)) {
-                throw DomainException::conflict('قیمت‌ها پس از بازکردنِ این صفحه عوض شده‌اند. صفحه را تازه کنید و دوباره ذخیره کنید.', 'pricing.stale');
+                throw DomainException::conflict('قیمت‌ها بعد از بازکردن این صفحه عوض شده‌اند. صفحه را دوباره بارگذاری کنید و دوباره ذخیره کنید.', 'pricing.stale');
             }
 
             foreach (ComplexType::cases() as $type) {
@@ -81,7 +81,7 @@ final class PriceBook
                 return false;
             }
 
-            Audit::log('pricing.updated', 'تغییرِ قیمتِ واحد یا تخفیفِ اشتراک', null, ['before' => $before, 'after' => $after]);
+            Audit::log('pricing.updated', 'تغییر قیمت واحد یا تخفیف اشتراک', null, ['before' => $before, 'after' => $after]);
 
             return true;
         }, attempts: 3);
@@ -92,6 +92,6 @@ final class PriceBook
     {
         return Plan::query()->where('complex_type', $type)->where('tier', $tier)
             ->orderByDesc('is_active')->orderBy('sort_order')->orderBy('id')->first()
-            ?? throw DomainException::invalid("پلنِ «{$tier->label()}» ِ {$type->label()} تعریف نشده است.", 'pricing.plan_missing');
+            ?? throw DomainException::invalid("پلن «{$tier->label()}» {$type->label()} تعریف نشده است.", 'pricing.plan_missing');
     }
 }

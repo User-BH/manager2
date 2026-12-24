@@ -73,10 +73,10 @@ final class UnitPricing
     public function quote(Plan $plan, int $units, int $months, ?array $discounts = null): PriceQuote
     {
         if (! array_key_exists($months, self::DISCOUNTS)) {
-            throw DomainException::invalid('مدتِ اشتراک باید یکی از ۱، ۲، ۳، ۶، ۹ یا ۱۲ ماه باشد.', 'subscription.invalid_duration');
+            throw DomainException::invalid('مدت اشتراک باید یکی از ۱، ۲، ۳، ۶، ۹ یا ۱۲ ماه باشد.', 'subscription.invalid_duration');
         }
         if ($units < 1 || $units > self::MAX_UNITS) {
-            throw DomainException::invalid('تعدادِ واحد باید بینِ ۱ و '.self::MAX_UNITS.' باشد.', 'subscription.invalid_units');
+            throw DomainException::invalid('تعداد واحد باید بین ۱ و '.self::MAX_UNITS.' باشد.', 'subscription.invalid_units');
         }
         $unitPrice = (int) $plan->unit_price;
         if ($unitPrice <= 0 || $plan->tier === null) {

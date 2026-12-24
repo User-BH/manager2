@@ -40,7 +40,7 @@ class SettlementAccountController extends Controller
         $account = $accounts->approve($account, Auth::user(), $request->validated('note'));
 
         return response()->json([
-            'message' => 'حساب تأیید شد؛ پرداختِ اینترنتیِ قبضِ این مجتمع باز است.',
+            'message' => 'حساب تأیید شد؛ پرداخت اینترنتی قبض این مجتمع باز است.',
             'account' => $this->present($account),
         ]);
     }
@@ -57,7 +57,7 @@ class SettlementAccountController extends Controller
         $account = $accounts->suspend($account, Auth::user(), (string) $request->validated('note'));
 
         return response()->json([
-            'message' => 'حساب معلق شد؛ پرداختِ اینترنتیِ قبضِ این مجتمع بسته است.',
+            'message' => 'حساب معلق شد؛ پرداخت اینترنتی قبض برای این مجتمع غیرفعال است.',
             'account' => $this->present($account),
         ]);
     }

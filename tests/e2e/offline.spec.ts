@@ -10,11 +10,11 @@ import { signedIn } from './accounts'
  * فقط Chromium: `setOffline` در دو موتورِ دیگر درخواستِ خودِ service worker را قطع نمی‌کند. Safari و گوشیِ واقعی سنجیده نشده‌اند
  * (`docs/NOT_VERIFIED.md`).
  */
-test('داده‌ی خصوصی روی دیسک نمی‌ماند و عملِ آفلاین موفق نشان داده نمی‌شود', async ({
+test('داده‌ی خصوصی روی دیسک نمی‌ماند و عمل آفلاین موفق نشان داده نمی‌شود', async ({
   browser,
   browserName,
 }) => {
-  test.skip(browserName !== 'chromium', 'قطعیِ service worker فقط در Chromium شبیه‌سازی می‌شود')
+  test.skip(browserName !== 'chromium', 'قطعی service worker فقط در Chromium شبیه‌سازی می‌شود')
   test.slow()
   // مدیرِ مجتمعِ اسناد
   const page = await signedIn(browser, '09120000151')
@@ -60,7 +60,7 @@ test('داده‌ی خصوصی روی دیسک نمی‌ماند و عملِ آ�
     stored.filter(
       (url) => (url.startsWith('/api/') && !open.test(url)) || /\.(pdf|xlsx)$/.test(url),
     ),
-    'داده‌ی خصوصی در کشِ مرورگر',
+    'داده‌ی خصوصی در کش مرورگر',
   ).toEqual([])
 
   // ── قطعی: وضعیت گفته می‌شود و انتشارِ اطلاعیه نه موفق نشان داده می‌شود نه در صف می‌ماند ──

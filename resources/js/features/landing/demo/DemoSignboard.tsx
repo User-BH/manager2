@@ -114,7 +114,7 @@ function BuildingMascot() {
       viewBox="0 0 200 190"
       className="-mt-8 h-auto w-[10rem] shrink-0 sm:w-[13rem]"
       role="img"
-      aria-label="ساختمانِ راهنما که تابلو را بالای سر نگه داشته"
+      aria-label="ساختمان راهنما که تابلو را بالای سر نگه داشته"
       /*
         عمداً `whileInView` نیست: این شکل بالای صفحه است و همیشه در دید،
         و اگر IntersectionObserver کند شود (تبِ پس‌زمینه) با opacity صفر

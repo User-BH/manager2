@@ -36,7 +36,7 @@ class JoinRequests
             $retryAt = $last?->created_at?->copy()->addHours(self::COOLDOWN_HOURS);
             if ($retryAt !== null && $retryAt->isFuture()) {
                 throw DomainException::conflict(
-                    'برای این شماره قبلاً درخواست ارسال شده است. امکانِ ارسالِ دوباره از '.Jalali::dateTime($retryAt).' وجود دارد.',
+                    'برای این شماره قبلاً درخواست ارسال شده است. امکان ارسال دوباره از '.Jalali::dateTime($retryAt).' وجود دارد.',
                     'join_request.cooldown',
                 );
             }

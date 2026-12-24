@@ -98,7 +98,7 @@ export function AdvertisementsPage() {
             style={{ backgroundColor: 'var(--color-primary)' }}
           >
             <Plus size={16} />
-            بنر تازه
+            بنر جدید
           </button>
         }
       >

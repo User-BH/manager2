@@ -79,8 +79,8 @@ class AmenityController extends Controller
         $complex = $this->requireComplex();
         $amenity = new Amenity($request->fields());
         $amenity->forceFill(['complex_id' => $complex->id, 'created_by' => $request->user()->id])->save();
-        $this->desk->log($complex, 'amenity', $amenity->id, $request->user(), 'ایجادِ مشاع');
-        Audit::log('amenity.created', 'ایجادِ مشاع', $amenity);
+        $this->desk->log($complex, 'amenity', $amenity->id, $request->user(), 'ایجاد مشاع');
+        Audit::log('amenity.created', 'ایجاد مشاع', $amenity);
 
         return response()->json(['message' => 'مشاع ایجاد شد.', 'id' => $amenity->id], 201);
     }
@@ -91,8 +91,8 @@ class AmenityController extends Controller
         $complex = $this->requireComplex();
         $row = $this->find($complex, $amenity, true);
         $row->update($request->fields());
-        $this->desk->log($complex, 'amenity', $row->id, $request->user(), 'ویرایشِ مشاع');
-        Audit::log('amenity.updated', 'ویرایشِ مشاع', $row);
+        $this->desk->log($complex, 'amenity', $row->id, $request->user(), 'ویرایش مشاع');
+        Audit::log('amenity.updated', 'ویرایش مشاع', $row);
 
         return response()->json(['message' => 'مشاع به‌روز شد. رزروهای ثبت‌شده تغییری نکردند.']);
     }
@@ -102,9 +102,9 @@ class AmenityController extends Controller
         $complex = $this->requireComplex();
         $row = $this->find($complex, $amenity, true);
         $cancelled = $this->amenities->remove($complex, $row, $request->user());
-        Audit::log('amenity.removed', 'حذفِ مشاع', $row, ['cancelled' => $cancelled]);
+        Audit::log('amenity.removed', 'حذف مشاع', $row, ['cancelled' => $cancelled]);
 
-        return response()->json(['message' => $cancelled > 0 ? 'مشاع حذف شد و '.Jalali::digits((string) $cancelled).' رزروِ پیشِ رو لغو و به رزروکننده‌ها خبر داده شد.' : 'مشاع حذف شد.']);
+        return response()->json(['message' => $cancelled > 0 ? 'مشاع حذف شد و '.Jalali::digits((string) $cancelled).' رزرو پیش رو لغو و به رزروکننده‌ها خبر داده شد.' : 'مشاع حذف شد.']);
     }
 
     public function book(BookAmenityRequest $request, int $amenity): JsonResponse
@@ -141,7 +141,7 @@ class AmenityController extends Controller
         return response()->json([
             'data' => collect($page->items())->map(fn (AmenityBooking $b) => [
                 ...$this->booking($b),
-                'person' => $b->user->name ?? 'حسابِ حذف‌شده',
+                'person' => $b->user->name ?? 'حساب حذف‌شده',
                 'phone' => $b->user?->phone,
                 'unit' => $b->unit ? 'واحد '.$b->unit->unit_number : 'مدیریت',
             ])->values(),

@@ -27,7 +27,7 @@ async function follow(page: Page, link: string) {
     .click()
 }
 
-test('دادن و گرفتنِ دسترسی، و مدیرِ اصلی شدن، در داشبوردِ باز بلافاصله دیده می‌شود', async ({
+test('دادن و گرفتن دسترسی، و مدیر اصلی شدن، در داشبورد باز بلافاصله دیده می‌شود', async ({
   browser,
 }, testInfo) => {
   test.setTimeout(180_000)

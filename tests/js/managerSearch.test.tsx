@@ -110,8 +110,8 @@ beforeEach(() => {
   })
 })
 
-describe('جست‌وجوی سراسری: گروهِ بریده‌شده', () => {
-  it('نمای کلی «بیش از» می‌گوید و پیوندِ «نمایشِ همه» دارد', async () => {
+describe('جست‌وجوی سراسری: گروه بریده‌شده', () => {
+  it('نمای کلی «بیش از» می‌گوید و لینک «نمایش همه» دارد', async () => {
     useSearchStore.setState({
       query: 'پرویز',
       results: { query: 'پرویز', total: 8, groups: [group('residents', 8, { hasMore: true })] },
@@ -121,13 +121,13 @@ describe('جست‌وجوی سراسری: گروهِ بریده‌شده', () =>
 
     expect(await screen.findByText(/بیش از ۸ مورد یافت شد/)).toBeInTheDocument()
     // سربرگ از store پیش از فهرست می‌آید؛ پیوند با خودِ فهرست — منتظرِ خودش، نه همان لحظه (زیرِ بار شکست)
-    const all = await screen.findByRole('link', { name: /نمایشِ همه‌ی ساکنین/ })
+    const all = await screen.findByRole('link', { name: /نمایش همه‌ی ساکنین/ })
     expect(all.getAttribute('href')).toBe(
       `/search?q=${encodeURIComponent('پرویز')}&group=residents`,
     )
   })
 
-  it('گروهِ باز صفحه به صفحه از سرور می‌خواند تا صفحه‌ی بعدی نماند', async () => {
+  it('گروه باز صفحه به صفحه از سرور می‌خواند تا صفحه‌ی بعدی نماند', async () => {
     apiMock.mockImplementation((url: string): Promise<SearchResponse> => {
       const page = Number(new URL(url, 'http://x').searchParams.get('page'))
       const g =
@@ -174,7 +174,7 @@ describe('جست‌وجوی سراسری: گروهِ بریده‌شده', () =>
 })
 
 describe('تاریخچه‌ی جست‌وجو', () => {
-  it('مالِ همین حساب در همین مجتمع است', () => {
+  it('مال همین حساب در همین مجتمع است', () => {
     useSearchStore.getState().rememberSearch('علی احمدی', 3)
     expect(useSearchStore.getState().recent.map((r) => r.query)).toEqual(['علی احمدی'])
 
@@ -199,7 +199,7 @@ describe('تاریخچه‌ی جست‌وجو', () => {
     expect(useSearchStore.getState().recent.map((r) => r.query)).toEqual(['علی احمدی'])
   })
 
-  it('نتیجه‌ی جست‌وجوی حسابِ قبلی با خروج پاک می‌شود', () => {
+  it('نتیجه‌ی جست‌وجوی حساب قبلی با خروج پاک می‌شود', () => {
     useSearchStore.setState({ query: 'سارا', results: { query: 'سارا', total: 1, groups: [] } })
     useAuthStore.setState({ user: user(2, 10) })
 
@@ -207,7 +207,7 @@ describe('تاریخچه‌ی جست‌وجو', () => {
     expect(useSearchStore.getState().query).toBe('')
   })
 
-  it('عبارتِ نوشته‌شده پیش از خروج پس از خروج فرستاده نمی‌شود', () => {
+  it('عبارت نوشته‌شده قبل از خروج بعد از خروج فرستاده نمی‌شود', () => {
     // debounce ِ معلق مالِ حسابِ قبلی است: نه درخواستی با نشستِ تازه، نه نتیجه‌ای در store ِ حسابِ تازه
     apiMock.mockResolvedValue({ query: 'سارا', total: 1, groups: [] })
     vi.useFakeTimers()
@@ -225,7 +225,7 @@ describe('تاریخچه‌ی جست‌وجو', () => {
   })
 })
 
-describe('پیام‌رسان: فهرستِ گفت‌وگوها', () => {
+describe('پیام‌رسان: فهرست گفت‌وگوها', () => {
   function conversation(id: number): ConversationSummary {
     return {
       id,
@@ -281,7 +281,7 @@ describe('پیام‌رسان: فهرستِ گفت‌وگوها', () => {
     expect(new URL(searched!, 'http://x').searchParams.get('q')).toBe('مالک واحد ۱۰')
   })
 
-  it('ساکن کادرِ جست‌وجو نمی‌بیند (بندِ ۴۲)', async () => {
+  it('ساکن کادر جست‌وجو نمی‌بیند (بند ۴۲)', async () => {
     useAuthStore.setState({ user: user(3, 10, 'tenant') })
     apiMock.mockImplementation(() => Promise.resolve(page([1], null, false)))
 

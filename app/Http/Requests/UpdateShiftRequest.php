@@ -20,6 +20,6 @@ class UpdateShiftRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['date' => 'تاریخ', 'start_time' => 'ساعتِ شروع', 'end_time' => 'ساعتِ پایان', 'post' => 'پست', 'note' => 'توضیح'];
+        return ['date' => 'تاریخ', 'start_time' => 'ساعت شروع', 'end_time' => 'ساعت پایان', 'post' => 'پست', 'note' => 'توضیح'];
     }
 }

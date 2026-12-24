@@ -8,10 +8,10 @@ vi.mock('@/shared/lib/api', () => ({ api: vi.fn(), ApiError: class extends Error
 
 const TOPICS = [{ value: 'account', label: 'حساب کاربری' }]
 
-describe('پیش‌نویسِ تیکت', () => {
+describe('پیش‌نویس تیکت', () => {
   beforeEach(() => sessionStorage.clear())
 
-  it('عنوان و متنِ نیمه‌کاره پس از بستن و باز کردن می‌مانند', () => {
+  it('عنوان و متن نیمه‌کاره بعد از بستن و باز کردن می‌مانند', () => {
     const first = render(<NewTicketModal topics={TOPICS} onClose={vi.fn()} onCreated={vi.fn()} />)
     fireEvent.change(screen.getByLabelText('عنوان'), { target: { value: 'ورود ممکن نیست' } })
     first.unmount()

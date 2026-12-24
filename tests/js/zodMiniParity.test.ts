@@ -23,7 +23,7 @@ function legacyNamePart(label: 'نام' | 'نام خانوادگی') {
     .string()
     .trim()
     .min(1, `${label} را وارد کنید.`)
-    .min(2, `${label} دست‌کم ۲ حرف است.`)
+    .min(2, `${label} حداقل ۲ حرف است.`)
     .max(NAME_PART_MAX, `${label} بیش از ${NAME_PART_MAX} حرف است.`)
     .regex(PERSIAN_NAME_PATTERN, `${label} فقط با حروف فارسی نوشته شود.`)
 }
@@ -150,9 +150,9 @@ const PAIRS = [
   },
 ]
 
-describe('zod/mini همان رفتارِ zod ِ کامل را دارد', () => {
+describe('zod/mini همان رفتار zod کامل را دارد', () => {
   it.each(PAIRS)(
-    '$name: موفقیت، داده و هر پیامِ خطا برای کلِ پیکره یکی است',
+    '$name: موفقیت، داده و هر پیام خطا برای کل پیکره یکی است',
     ({ current, legacy: old, rows }) => {
       expect(rows.length).toBeGreaterThan(300)
       for (const row of rows) {
@@ -172,7 +172,7 @@ describe('zod/mini همان رفتارِ zod ِ کامل را دارد', () => {
     },
   )
 
-  it('پیکره واقعاً هر دو حالت را دارد (آزمون با ورودیِ همه‌معتبر یا همه‌نامعتبر پوچ است)', () => {
+  it('پیکره واقعاً هر دو حالت را دارد (آزمون با ورودی همه‌معتبر یا همه‌نامعتبر پوچ است)', () => {
     for (const { current, rows } of PAIRS) {
       const results = rows.map((row) => outcome(current, row).success)
       expect(results).toContain(true)
@@ -186,7 +186,7 @@ describe('zod/mini همان رفتارِ zod ِ کامل را دارد', () => {
       success: false,
       // پس از trim رشته‌ی خالی است: هر سه قاعده (همان رفتارِ نسخه‌ی پیشین)
       issues: [
-        ': نام دست‌کم ۲ حرف است.',
+        ': نام حداقل ۲ حرف است.',
         ': نام را وارد کنید.',
         ': نام فقط با حروف فارسی نوشته شود.',
       ],
@@ -208,7 +208,7 @@ describe('zod/mini همان رفتارِ zod ِ کامل را دارد', () => {
   })
 })
 
-describe('مصرف‌کننده‌ی واقعی: zodResolver ِ react-hook-form', () => {
+describe('مصرف‌کننده‌ی واقعی: zodResolver react-hook-form', () => {
   const options = { fields: {}, shouldUseNativeValidation: false } as never
 
   it.each(PAIRS)('$name: خطاها و مقدارهای فرم یکی است', async ({ current, legacy: old, rows }) => {

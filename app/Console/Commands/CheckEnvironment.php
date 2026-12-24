@@ -18,9 +18,9 @@ use Illuminate\Console\Command;
  */
 class CheckEnvironment extends Command
 {
-    protected $signature = 'env:check {--env= : محیطی که قاعده‌هایش سنجیده شود (پیش‌فرض: محیطِ فعلی)}';
+    protected $signature = 'env:check {--env= : محیطی که قاعده‌هایش سنجیده شود (پیش‌فرض: محیط فعلی)}';
 
-    protected $description = 'سنجشِ اینکه تنظیماتِ این محیط امن و کامل است';
+    protected $description = 'سنجش اینکه تنظیمات این محیط امن و کامل است';
 
     public function handle(): int
     {
@@ -32,12 +32,12 @@ class CheckEnvironment extends Command
         );
 
         if ($problems === []) {
-            $this->info("پیکربندیِ محیطِ «{$environment}» سالم است.");
+            $this->info("پیکربندی محیط «{$environment}» سالم است.");
 
             return self::SUCCESS;
         }
 
-        $this->error("پیکربندیِ محیطِ «{$environment}» مشکل دارد:");
+        $this->error("پیکربندی محیط «{$environment}» مشکل دارد:");
 
         foreach ($problems as $problem) {
             $this->line('  • '.$problem);
@@ -103,7 +103,7 @@ class CheckEnvironment extends Command
          * رمزنشده می‌فرستد و ربودنِ نشست ممکن می‌شود.
          */
         if (config('session.secure') !== true) {
-            $problems[] = 'SESSION_SECURE_COOKIE روشن نیست؛ کوکیِ نشست روی HTTP هم فرستاده می‌شود.';
+            $problems[] = 'SESSION_SECURE_COOKIE روشن نیست؛ کوکی نشست روی HTTP هم فرستاده می‌شود.';
         }
 
         // آدرسِ محلی در محصول یعنی هر لینکِ ساخته‌شده (ایمیل، سایت‌مپ، og:url) غلط است
@@ -113,7 +113,7 @@ class CheckEnvironment extends Command
 
         // لاگِ سطحِ debug در محصول، بدنه‌ی درخواست‌ها را روی دیسک می‌ریزد
         if (config('logging.channels.single.level') === 'debug' && config('app.env') === 'production') {
-            $problems[] = 'LOG_LEVEL روی debug است؛ در محصول باید دستِ‌کم `warning` باشد.';
+            $problems[] = 'LOG_LEVEL روی debug است؛ در محصول باید حداقل `warning` باشد.';
         }
 
         /*
@@ -123,7 +123,7 @@ class CheckEnvironment extends Command
         $stack = config('logging.channels.stack.channels', []);
 
         if (in_array('single', is_array($stack) ? $stack : [], true)) {
-            $problems[] = 'LOG_STACK شاملِ `single` است؛ لاگ نمی‌چرخد و دیسک پر می‌شود.';
+            $problems[] = 'LOG_STACK شامل `single` است؛ لاگ نمی‌چرخد و دیسک پر می‌شود.';
         }
 
         return $problems;

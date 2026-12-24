@@ -27,12 +27,12 @@ final class NotificationsTool extends Tool
             relations: ['user'],
             filters: ['period', 'خوانده‌نشده'],
             operations: ['read', 'aggregate'],
-            derivation: 'شمارِ خوانده‌نشده‌ها = اعلان‌های همین زمینه با read_at تهی',
-            access: 'فقط اعلان‌های خودِ حساب در همین زمینه',
-            privacy: 'اعلانِ مجتمعِ دیگرِ همین حساب نه',
-            time: 'زمانِ ایجادِ اعلان',
+            derivation: 'تعداد خوانده‌نشده‌ها = اعلان‌های همین زمینه با read_at تهی',
+            access: 'فقط اعلان‌های خود حساب در همین زمینه',
+            privacy: 'اعلان مجتمع دیگر همین حساب نه',
+            time: 'زمان ایجاد اعلان',
             limit: 10,
-            presentation: 'شمارِ خوانده‌نشده و فهرستِ آن‌ها (یا ده اعلانِ آخر)',
+            presentation: 'تعداد خوانده‌نشده و فهرست آن‌ها (یا ده اعلان آخر)',
             keywords: ['اعلان' => 4, 'اعلانها' => 4, 'نوتیف' => 4, 'خوانده نشده' => 2, 'نخوانده' => 2],
         );
     }
@@ -48,7 +48,7 @@ final class NotificationsTool extends Tool
         $unread = Notifications::inContext($user->notifications(), $user)->whereNull('read_at')->count();
         $count = (clone $query)->count();
         if ($count === 0) {
-            return ToolResult::notFound($unreadOnly ? 'اعلانِ خوانده‌نشده‌ای ندارید.' : 'اعلانی در این بازه ندارید.', $question->period);
+            return ToolResult::notFound($unreadOnly ? 'اعلان خوانده‌نشده‌ای ندارید.' : 'اعلانی در این بازه ندارید.', $question->period);
         }
 
         return ToolResult::found(

@@ -56,12 +56,12 @@ class SessionSecurityTest extends TestCase
         $name = config('session.cookie');
         $cookies = $this->cookiesOf('/api/v1/csrf-token');
 
-        $this->assertArrayHasKey($name, $cookies, "کوکیِ نشست «{$name}» در پاسخ نبود.");
+        $this->assertArrayHasKey($name, $cookies, "کوکی نشست «{$name}» در پاسخ نبود.");
 
         $session = $cookies[$name];
 
-        $this->assertTrue($session->isHttpOnly(), '🔴 کوکیِ نشست از جاوااسکریپت خواندنی است.');
-        $this->assertSame(Cookie::SAMESITE_LAX, $session->getSameSite(), 'کوکیِ نشست SameSite ندارد.');
+        $this->assertTrue($session->isHttpOnly(), '🔴 کوکی نشست از جاوااسکریپت خواندنی است.');
+        $this->assertSame(Cookie::SAMESITE_LAX, $session->getSameSite(), 'کوکی نشست SameSite ندارد.');
     }
 
     /**
@@ -81,7 +81,7 @@ class SessionSecurityTest extends TestCase
         $this->assertArrayHasKey('XSRF-TOKEN', $cookies);
         $this->assertFalse(
             $cookies['XSRF-TOKEN']->isHttpOnly(),
-            '⚠️ کوکیِ CSRF غیرقابلِ‌خواندن شد؛ فرانت دیگر نمی‌تواند توکن را برگرداند.',
+            '⚠️ کوکی CSRF غیرقابل‌خواندن شد؛ فرانت دیگر نمی‌تواند توکن را برگرداند.',
         );
     }
 
@@ -110,13 +110,13 @@ class SessionSecurityTest extends TestCase
         $this->assertMatchesRegularExpression(
             "/'secure'\s*=>\s*env\(/",
             $config,
-            '🔴 پرچمِ امنِ کوکی به محیط گره نخورده؛ در محصول هم روی HTTP می‌رود.',
+            '🔴 پرچم امن کوکی به محیط گره نخورده؛ در محصول هم روی HTTP می‌رود.',
         );
 
         $this->assertStringContainsString(
             "APP_ENV') === 'production'",
             $config,
-            'پیش‌فرضِ پرچمِ امن به محیطِ محصول گره نخورده است.',
+            'پیش‌فرض پرچم امن به محیط محصول گره نخورده است.',
         );
     }
 
@@ -163,7 +163,7 @@ class SessionSecurityTest extends TestCase
             'phone' => $user->phone, 'password' => 'secret123',
         ])->assertSuccessful()->json('dev_code');
 
-        $this->assertNotSame($first, $second, 'کدِ تازه با کدِ قبلی یکی است؛ تست معنا ندارد.');
+        $this->assertNotSame($first, $second, 'کد جدید با کد قبلی یکی است؛ تست معنا ندارد.');
 
         $this->postJson('/api/v1/login/verify', ['code' => $first])->assertStatus(422);
 
@@ -192,10 +192,10 @@ class SessionSecurityTest extends TestCase
         $issued = $otp->request($phone);
         $code = (string) ($issued['code'] ?? $issued['dev_code'] ?? '');
 
-        $this->assertNotEmpty($code, 'سرویس کدِ خام برنگرداند؛ این محافظ پوچ می‌شود.');
+        $this->assertNotEmpty($code, 'سرویس کد خام برنگرداند؛ این محافظ پوچ می‌شود.');
 
-        $this->assertTrue($otp->verify($phone, $code), 'بارِ اول باید بپذیرد.');
-        $this->assertFalse($otp->verify($phone, $code), '🔴 همان کد بارِ دوم هم پذیرفته شد.');
+        $this->assertTrue($otp->verify($phone, $code), 'بار اول باید بپذیرد.');
+        $this->assertFalse($otp->verify($phone, $code), '🔴 همان کد بار دوم هم پذیرفته شد.');
     }
 
     /** ⚠️ و کدِ تازه باید کار کند، وگرنه محافظ زیادی سفت است. */
@@ -249,7 +249,7 @@ class SessionSecurityTest extends TestCase
 
         $this->assertTrue(
             $blocked,
-            '🔴 بیست‌وپنج تلاش روی شماره‌های مختلف از یک IP بدونِ سقف رد شد.',
+            '🔴 بیست‌وپنج تلاش روی شماره‌های مختلف از یک IP بدون سقف رد شد.',
         );
     }
 }

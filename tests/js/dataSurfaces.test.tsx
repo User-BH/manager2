@@ -131,7 +131,7 @@ describe('صفحه‌ی واحدها با بیش از بیست واحد', () => 
 
 /* ── Error UXِ صفحه ────────────────────────────────────────────────────── */
 
-describe('خطای صفحه از نگاشتِ مرکزی', () => {
+describe('خطای صفحه از نگاشت مرکزی', () => {
   async function renderError(error: unknown) {
     const { ErrorState } = await import('@/shared/ui/PageState')
     const retry = vi.fn()
@@ -139,29 +139,29 @@ describe('خطای صفحه از نگاشتِ مرکزی', () => {
     return retry
   }
 
-  it('قطعیِ شبکه: راهنمای اینترنت و تلاشِ دوباره', async () => {
+  it('قطعی شبکه: راهنمای اینترنت و تلاش دوباره', async () => {
     await renderError(new ApiError('ارتباط با سرور برقرار نشد.', 0))
 
-    expect(screen.getByText(/اتصالِ اینترنت/)).toBeTruthy()
+    expect(screen.getByText(/اتصال اینترنت/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'تلاش دوباره' })).toBeTruthy()
   })
 
   /** 🔴 دسترسی نداشتن با تکرار درست نمی‌شود؛ دکمه‌ی تکرار گمراه‌کننده بود. */
-  it('۴۰۳: بی دکمه‌ی تکرار', async () => {
+  it('۴۰۳: بدون دکمه‌ی تکرار', async () => {
     await renderError(new ApiError('به این بخش دسترسی ندارید.', 403))
 
     expect(screen.getByText('به این بخش دسترسی ندارید.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'تلاش دوباره' })).toBeNull()
   })
 
-  it('۴۰۱: پیوندِ ورود، بی تکرار و بی ریدایرکتِ خودکار', async () => {
+  it('۴۰۱: لینک ورود، بدون تکرار و بدون ریدایرکت خودکار', async () => {
     await renderError(new ApiError('نشست تمام شده است.', 401))
 
     expect(screen.getByRole('link', { name: 'ورود دوباره' }).getAttribute('href')).toBe('/auth')
     expect(screen.queryByRole('button', { name: 'تلاش دوباره' })).toBeNull()
   })
 
-  it('۵۰۰: تلاشِ دوباره هست و کار می‌کند', async () => {
+  it('۵۰۰: تلاش دوباره هست و کار می‌کند', async () => {
     const retry = await renderError(new ApiError('خطای سرور.', 500))
 
     fireEvent.click(screen.getByRole('button', { name: 'تلاش دوباره' }))
@@ -169,7 +169,7 @@ describe('خطای صفحه از نگاشتِ مرکزی', () => {
   })
 
   /** ⚠️ باگِ خودِ کد پیامِ انگلیسیِ درونی دارد و به کاربر نمی‌رسد. */
-  it('خطای غیرِ API پیامِ درونی را نشان نمی‌دهد', async () => {
+  it('خطای غیر API پیام درونی را نشان نمی‌دهد', async () => {
     await renderError(new TypeError("Cannot read properties of undefined (reading 'map')"))
 
     expect(screen.queryByText(/Cannot read/)).toBeNull()
@@ -179,11 +179,11 @@ describe('خطای صفحه از نگاشتِ مرکزی', () => {
 
 /* ── آپلود ─────────────────────────────────────────────────────────────── */
 
-describe('سنجشِ فایل پیش از ارسال', () => {
+describe('سنجش فایل قبل از ارسال', () => {
   const file = (name: string, type: string, mb: number) =>
     new File([new Uint8Array(Math.round(mb * 1024 * 1024))], name, { type })
 
-  it('عکسِ ۸ مگابایتیِ دوربین پیش از ارسال رد می‌شود', async () => {
+  it('عکس ۸ مگابایتی دوربین قبل از ارسال رد می‌شود', async () => {
     const { RECEIPT_EXTENSIONS, uploadProblem } = await import('@/shared/lib/upload')
 
     expect(uploadProblem(file('photo.jpg', 'image/jpeg', 8), RECEIPT_EXTENSIONS)).toMatch(
@@ -208,8 +208,8 @@ describe('سنجشِ فایل پیش از ارسال', () => {
   })
 })
 
-describe('پیشرفت و لغوِ آپلود', () => {
-  it('پیشرفتِ واقعیِ لایه‌ی HTTP به نوار می‌رسد', async () => {
+describe('پیشرفت و لغو آپلود', () => {
+  it('پیشرفت واقعی لایه‌ی HTTP به نوار می‌رسد', async () => {
     let resolve: (value: unknown) => void = () => {}
     request.mockImplementation(
       (config: { onUploadProgress?: (e: { loaded: number; total: number }) => void }) => {
@@ -238,7 +238,7 @@ describe('پیشرفت و لغوِ آپلود', () => {
     expect(result.current.progress).toBeNull()
   })
 
-  it('لغو درخواست را واقعاً قطع می‌کند و «لغوِ کاربر» شناخته می‌شود', async () => {
+  it('لغو درخواست را واقعاً قطع می‌کند و «لغو کاربر» شناخته می‌شود', async () => {
     request.mockImplementation(
       (config: { signal: AbortSignal }) =>
         new Promise((_, reject) => {
@@ -281,7 +281,7 @@ describe('نمودارها', () => {
     await import('@/features/dashboard/components/PaymentStatusChart')
   }, 60_000)
 
-  it('روندِ تماماً صفر به‌جای دو خطِ صاف پیامِ «خالی» می‌دهد', async () => {
+  it('روند تماماً صفر به‌جای دو خط صاف پیام «خالی» می‌دهد', async () => {
     const { TrendChart } = await import('@/features/dashboard/components/TrendChart')
     render(<TrendChart data={[{ label: 'مهر', income: 0, expense: 0 }]} currency="تومان" />)
 
@@ -299,7 +299,7 @@ describe('نمودارها', () => {
     expect(caption).toContain('۱,۵۰۰,۰۰۰')
   })
 
-  it('وضعیتِ قبض‌ها برای صفحه‌خوان هم نوشته شده است', async () => {
+  it('وضعیت قبض‌ها برای صفحه‌خوان هم نوشته شده است', async () => {
     const { PaymentStatusChart } =
       await import('@/features/dashboard/components/PaymentStatusChart')
     const { container } = render(
@@ -316,7 +316,7 @@ describe('نمودارها', () => {
 
 describe('اعلان‌ها', () => {
   /** پس از قطعی یا بازگشت به تب، تا شصت ثانیه عددِ کهنه نمی‌ماند. */
-  it('وصل‌شدنِ دوباره همان لحظه تازه می‌کند', async () => {
+  it('وصل‌شدن دوباره همان لحظه جدید می‌کند', async () => {
     vi.resetModules()
     request.mockResolvedValue({ status: 200, data: { unreadCount: 2, items: [] } })
 

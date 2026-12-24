@@ -47,7 +47,7 @@ class BlogApiTest extends TestCase
             'title' => "مقاله‌ی شماره {$n}",
             'slug' => null,
             'excerpt' => "خلاصه‌ی مقاله‌ی {$n}",
-            'body' => "## بخش\n\nمتنِ مقاله‌ی {$n}.",
+            'body' => "## بخش\n\nمتن مقاله‌ی {$n}.",
             'status' => BlogPost::PUBLISHED,
             'published_at' => now()->subDays($n)->toDateTimeString(),
             ...$overrides,
@@ -77,7 +77,7 @@ class BlogApiTest extends TestCase
         $this->assertSame([], array_intersect(
             array_column($first->json('data.items'), 'id'),
             array_column($second->json('data.items'), 'id'),
-        ), 'صفحه‌ی دوم تکرارِ صفحه‌ی اول است');
+        ), 'صفحه‌ی دوم تکرار صفحه‌ی اول است');
 
         // آخرین صفحه: باقی‌مانده، نه ده تا
         $last = $this->getJson('/api/blog?page=3')->assertOk();
@@ -277,9 +277,9 @@ class BlogApiTest extends TestCase
 
     public function test_a_word_only_in_the_title_is_found_even_with_arabic_or_alef_madda(): void
     {
-        $this->article(['title' => 'آموزشِ کیف‌پول', 'body' => '## بخش
+        $this->article(['title' => 'آموزش کیف‌پول', 'body' => '## بخش
 
-متنِ بی‌ربط.']);
+متن بی‌ربط.']);
 
         // «آ» در عنوان، «ا» در جست‌وجو — و برعکس با «ي»ِ عربی
         $this->getJson('/api/blog?q='.rawurlencode('اموزش'))->assertOk()->assertJsonPath('data.total', 1);

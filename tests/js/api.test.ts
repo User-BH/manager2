@@ -40,22 +40,22 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('api — تلاشِ دوباره', () => {
-  it('خطای گذرا روی GET تلاشِ دوباره می‌شود و بار دوم موفق می‌شود', async () => {
+describe('api — تلاش دوباره', () => {
+  it('خطای گذرا روی GET تلاش دوباره می‌شود و بار دوم موفق می‌شود', async () => {
     request.mockRejectedValueOnce(httpError(503)).mockResolvedValueOnce(ok({ value: 42 }))
 
     await expect(api('/things')).resolves.toEqual({ value: 42 })
     expect(request).toHaveBeenCalledTimes(2)
   })
 
-  it('پس از سه تلاشِ ناموفق تسلیم می‌شود (بی‌پایان نمی‌چرخد)', async () => {
+  it('بعد از سه تلاش ناموفق تسلیم می‌شود (بی‌پایان نمی‌چرخد)', async () => {
     request.mockRejectedValue(httpError(503))
 
     await expect(api('/things')).rejects.toThrow()
     expect(request).toHaveBeenCalledTimes(3)
   })
 
-  it('خطای اعتبارسنجیِ ۴۲۲ هرگز تلاشِ دوباره نمی‌شود', async () => {
+  it('خطای اعتبارسنجی ۴۲۲ هرگز تلاش دوباره نمی‌شود', async () => {
     request.mockRejectedValue(httpError(422, { message: 'نادرست', errors: { phone: ['بد'] } }))
 
     await expect(api('/things')).rejects.toThrow('نادرست')
@@ -66,14 +66,14 @@ describe('api — تلاشِ دوباره', () => {
    * حساس‌ترین قید: یک POSTِ پرداخت که timeout شده ممکن است روی سرور انجام شده
    * باشد. تلاشِ دوباره‌ی خودکار پرداختِ دوم می‌سازد.
    */
-  it('POST با خطای گذرا هم تلاشِ دوباره نمی‌شود', async () => {
+  it('POST با خطای گذرا هم تلاش دوباره نمی‌شود', async () => {
     request.mockRejectedValue(httpError(503))
 
     await expect(api('/payments', { method: 'POST', body: { amount: 1000 } })).rejects.toThrow()
     expect(request).toHaveBeenCalledTimes(1)
   })
 
-  it('خطای فیلد از پاسخِ لاراول به ApiError می‌رسد', async () => {
+  it('خطای فیلد از پاسخ لاراول به ApiError می‌رسد', async () => {
     const { ApiError } = await import('@/shared/lib/api')
     request.mockRejectedValue(
       httpError(422, { message: 'خطای اعتبارسنجی', errors: { phone: ['شماره نادرست است'] } }),
@@ -86,7 +86,7 @@ describe('api — تلاشِ دوباره', () => {
   })
 })
 
-describe('api — توکنِ CSRF', () => {
+describe('api — توکن CSRF', () => {
   it('۴۱۹ یک‌بار توکن را نو می‌کند و درخواست را می‌فرستد', async () => {
     request.mockRejectedValueOnce(httpError(419)).mockResolvedValueOnce(ok())
 
@@ -95,7 +95,7 @@ describe('api — توکنِ CSRF', () => {
     expect(request).toHaveBeenCalledTimes(2)
   })
 
-  it('۴۱۹ِ مکرر حلقه نمی‌سازد', async () => {
+  it('۴۱۹ مکرر حلقه نمی‌سازد', async () => {
     request.mockRejectedValue(httpError(419))
 
     await expect(api('/things', { method: 'POST' })).rejects.toThrow()
@@ -105,8 +105,8 @@ describe('api — توکنِ CSRF', () => {
   })
 })
 
-describe('api — یکی‌کردنِ درخواست', () => {
-  it('دو GETِ هم‌زمانِ یکسان یک درخواستِ شبکه می‌شوند', async () => {
+describe('api — یکی‌کردن درخواست', () => {
+  it('دو GET هم‌زمان یکسان یک درخواست شبکه می‌شوند', async () => {
     let release!: (value: unknown) => void
     request.mockReturnValue(
       new Promise((resolve) => {
@@ -121,7 +121,7 @@ describe('api — یکی‌کردنِ درخواست', () => {
     await expect(both).resolves.toEqual([{ items: [] }, { items: [] }])
   })
 
-  it('دو POSTِ یکسان یکی نمی‌شوند — هر دو باید فرستاده شوند', async () => {
+  it('دو POST یکسان یکی نمی‌شوند — هر دو باید فرستاده شوند', async () => {
     let calls = 0
     request.mockImplementation(() => {
       calls += 1
@@ -142,8 +142,8 @@ describe('api — یکی‌کردنِ درخواست', () => {
   })
 })
 
-describe('api — جزئیاتِ درخواست', () => {
-  it('بدنه‌ی FormData را دست نمی‌زند و timeoutِ بلندِ آپلود می‌گیرد', async () => {
+describe('api — جزئیات درخواست', () => {
+  it('بدنه‌ی FormData را دست نمی‌زند و timeout بلند آپلود می‌گیرد', async () => {
     request.mockResolvedValue(ok())
     const body = new FormData()
 
@@ -155,7 +155,7 @@ describe('api — جزئیاتِ درخواست', () => {
     expect(config.timeout).toBe(120_000)
   })
 
-  it('بدنه‌ی JSON هدرِ Content-Type می‌گیرد', async () => {
+  it('بدنه‌ی JSON هدر Content-Type می‌گیرد', async () => {
     request.mockResolvedValue(ok())
 
     await api('/things', { method: 'POST', body: { a: 1 } })
@@ -164,7 +164,7 @@ describe('api — جزئیاتِ درخواست', () => {
     expect(config.headers?.['Content-Type']).toBe('application/json')
   })
 
-  it('پاسخِ ۲۰۴ به undefined تبدیل می‌شود، نه رشته‌ی خالی', async () => {
+  it('پاسخ ۲۰۴ به undefined تبدیل می‌شود، نه رشته‌ی خالی', async () => {
     request.mockResolvedValue({ status: 204, data: '' })
 
     await expect(api('/things', { method: 'DELETE' })).resolves.toBeUndefined()
@@ -175,7 +175,7 @@ describe('api — جزئیاتِ درخواست', () => {
    * خودمان که اینجا حدودِ ۳۰۰ میلی‌ثانیه است. این تفاوتِ یک کلاینتِ مؤدب با
    * کلاینتی است که سرورِ زیرِ فشار را بیشتر می‌کوبد.
    */
-  it('به هدرِ Retry-After سرور عمل می‌کند، نه backoffِ خودش', async () => {
+  it('به هدر Retry-After سرور عمل می‌کند، نه backoff خودش', async () => {
     vi.useFakeTimers()
     try {
       request
@@ -185,7 +185,7 @@ describe('api — جزئیاتِ درخواست', () => {
       const promise = api('/things')
 
       await vi.advanceTimersByTimeAsync(4_000)
-      expect(request, 'پیش از پایانِ ۵ ثانیه نباید دوباره تلاش کند').toHaveBeenCalledTimes(1)
+      expect(request, 'قبل از پایان ۵ ثانیه نباید دوباره تلاش کند').toHaveBeenCalledTimes(1)
 
       await vi.advanceTimersByTimeAsync(1_100)
       await expect(promise).resolves.toEqual({ ok: true })

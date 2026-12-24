@@ -27,15 +27,15 @@ final class ContractsTool extends Tool
             id: 'contracts',
             title: 'قراردادها',
             dashboards: ['manager'],
-            source: 'contracts (ماژولِ آزمایشی)',
+            source: 'contracts (ماژول آزمایشی)',
             fields: ['title' => 'string', 'ends_at' => 'date'],
             relations: [],
             filters: [],
             operations: self::$operations,
             derivation: '—',
             access: 'فقط مدیر',
-            privacy: 'مبلغِ قرارداد نه',
-            time: 'تاریخِ پایان',
+            privacy: 'مبلغ قرارداد نه',
+            time: 'تاریخ پایان',
             limit: 5,
             presentation: 'فهرست',
             keywords: ['قرارداد' => 6],
@@ -48,7 +48,7 @@ final class ContractsTool extends Tool
             throw self::$fail;
         }
 
-        return ToolResult::found('قراردادهای «'.$context->complex?->name.'»: ۲ قرارداد.', [ToolResult::fact('تعداد', '۲')], basis: 'ماژولِ آزمایشی');
+        return ToolResult::found('قراردادهای «'.$context->complex?->name.'»: ۲ قرارداد.', [ToolResult::fact('تعداد', '۲')], basis: 'ماژول آزمایشی');
     }
 
     public static function reset(): void

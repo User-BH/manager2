@@ -181,7 +181,7 @@ class QueuedBackupTest extends TestCase
 
         $this->assertTrue(
             $job->retryUntil() > now(),
-            'مهلتِ نهایی در گذشته است؛ کارگر Jobها را پیش از اجرا شکست‌خورده اعلام می‌کند.',
+            'مهلت نهایی در گذشته است؛ کارگر Jobها را قبل از اجرا شکست‌خورده اعلام می‌کند.',
         );
     }
 

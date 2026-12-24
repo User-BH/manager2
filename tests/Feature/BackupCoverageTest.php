@@ -81,8 +81,8 @@ class BackupCoverageTest extends TestCase
             $unclassified,
             'این جدول‌ها نه بکاپ می‌شوند نه صریح کنار گذاشته شده‌اند: '
             .implode('، ', $unclassified).'. '
-            .'یکی از دو فهرستِ BackupManifest را کامل کنید — سکوت یعنی '
-            .'روزِ بازیابی معلوم شود این داده هیچ‌وقت نسخه‌ی دومی نداشته.',
+            .'یکی از دو فهرست BackupManifest را کامل کنید — سکوت یعنی '
+            .'روز بازیابی معلوم شود این داده هیچ‌وقت نسخه‌ی دومی نداشته.',
         );
     }
 
@@ -108,7 +108,7 @@ class BackupCoverageTest extends TestCase
             $this->assertGreaterThan(
                 30,
                 mb_strlen($reason),
-                "دلیلِ کنارگذاشتنِ «{$table}» آن‌قدر کوتاه است که توضیح نیست.",
+                "دلیل کنارگذاشتن «{$table}» آن‌قدر کوتاه است که توضیح نیست.",
             );
         }
     }
@@ -139,7 +139,7 @@ class BackupCoverageTest extends TestCase
         $this->assertArrayHasKey(
             'wallet_transactions',
             $snapshot['tables'],
-            'دفترِ کیفِ پول در فایلِ بکاپ نیست. بازیابی موجودیِ همه را صفر می‌کند.',
+            'دفتر کیف پول در فایل بکاپ نیست. بازیابی موجودی همه را صفر می‌کند.',
         );
 
         $this->assertCount(
@@ -151,7 +151,7 @@ class BackupCoverageTest extends TestCase
         $this->assertEquals(
             250000,
             (float) $snapshot['tables']['wallet_transactions'][0]['amount'],
-            'مبلغِ ثبت‌شده در بکاپ با دفتر یکی نیست.',
+            'مبلغ ثبت‌شده در بکاپ با دفتر یکی نیست.',
         );
 
         unset($complex);
@@ -166,7 +166,7 @@ class BackupCoverageTest extends TestCase
         $this->assertContains(
             'payment_allocations',
             BackupManifest::TABLES,
-            'تخصیصِ پرداخت به قبض بکاپ نمی‌شود؛ پس از بازیابی هر قبضِ '
+            'تخصیص پرداخت به قبض بکاپ نمی‌شود؛ بعد از بازیابی هر قبض '
             .'پرداخت‌شده دوباره بدهکار به نظر می‌رسد.',
         );
 
@@ -195,7 +195,7 @@ class BackupCoverageTest extends TestCase
             $this->assertContains(
                 $column,
                 $declared,
-                "ستونِ «{$column}» شبیهِ مسیرِ فایل است ولی در BackupManifest "
+                "ستون «{$column}» شبیه مسیر فایل است ولی در BackupManifest "
                 .'طبقه‌بندی نشده. اگر فایل نگه می‌دارد باید بکاپ شود؛ اگر نه، '
                 .'در NON_FILE_PATH_COLUMNS با دلیلش بیاید.',
             );
@@ -222,8 +222,8 @@ class BackupCoverageTest extends TestCase
         $names = $this->entryNames($archive);
 
         $this->assertContains('receipts/7/rasid.jpg', $names);
-        $this->assertContains('messages/7/peyvast.png', $names, 'پیوستِ پیام آرشیو نشد.');
-        $this->assertContains('requests/7/darkhast.pdf', $names, 'پیوستِ درخواست آرشیو نشد.');
+        $this->assertContains('messages/7/peyvast.png', $names, 'پیوست پیام آرشیو نشد.');
+        $this->assertContains('requests/7/darkhast.pdf', $names, 'پیوست درخواست آرشیو نشد.');
     }
 
     /**
@@ -246,18 +246,18 @@ class BackupCoverageTest extends TestCase
         $this->assertSame(
             ZipArchive::EM_AES_256,
             $entry['encryption_method'],
-            'ورودیِ آرشیو با AES-256 رمز نشده است.',
+            'ورودی آرشیو با AES-256 رمز نشده است.',
         );
 
         $this->assertFalse(
             @$open->getFromName('receipts/7/rasid.jpg'),
-            'محتوا بدونِ رمز خوانده شد.',
+            'محتوا بدون رمز خوانده شد.',
         );
 
         $open->setPassword('ramz-e-eshtebah');
         $this->assertFalse(
             @$open->getFromName('receipts/7/rasid.jpg'),
-            'رمزِ اشتباه محتوا را باز کرد.',
+            'رمز اشتباه محتوا را باز کرد.',
         );
 
         $open->setPassword(FileArchive::password());
@@ -443,7 +443,7 @@ class BackupCoverageTest extends TestCase
 
         $this->assertTrue(
             OffsiteTarget::sameDeviceAsPrivate(),
-            'مقصدی روی همان مسیرِ داده‌ها «خارج از سرور» تشخیص داده شد.',
+            'مقصدی روی همان مسیر داده‌ها «خارج از سرور» تشخیص داده شد.',
         );
 
         $this->seedComplex();
@@ -475,13 +475,13 @@ class BackupCoverageTest extends TestCase
         foreach ($pairs as $command => $rpoHours) {
             $gap = $this->longestGapHours($command);
 
-            $this->assertNotNull($gap, "دستورِ «{$command}» در زمان‌بند نیست.");
+            $this->assertNotNull($gap, "دستور «{$command}» در زمان‌بند نیست.");
 
             $this->assertLessThanOrEqual(
                 $rpoHours,
                 $gap,
                 "«{$command}» هر {$gap} ساعت اجرا می‌شود ولی RPOی اعلام‌شده "
-                ."{$rpoHours} ساعت است. یا زمان‌بند را تندتر کنید یا عددِ "
+                ."{$rpoHours} ساعت است. یا زمان‌بند را تندتر کنید یا عدد "
                 .'config/backup.php را صادقانه بالا ببرید — ولی سند و رفتار '
                 .'نباید از هم جدا بمانند.',
             );
@@ -501,7 +501,7 @@ class BackupCoverageTest extends TestCase
         $this->assertLessThan(
             $prune,
             $backup,
-            'هرسِ بکاپ‌ها پیش از ساختِ نسخه‌ی تازه اجرا می‌شود؛ در بدترین '
+            'هرس بکاپ‌ها قبل از ساخت نسخه‌ی جدید اجرا می‌شود؛ در بدترین '
             .'لحظه یعنی نسخه‌ی جایگزین هنوز ساخته نشده و قدیمی‌ها رفته‌اند.',
         );
     }
@@ -557,7 +557,7 @@ class BackupCoverageTest extends TestCase
             $this->assertMatchesRegularExpression(
                 '/'.preg_quote($key, '/').'\s*=\s*'.((int) config("backup.{$key}")).'\b/u',
                 $document,
-                "عددِ «{$key}» در سندِ بازیابی نیامده یا با config یکی نیست.",
+                "عدد «{$key}» در سند بازیابی نیامده یا با config یکی نیست.",
             );
         }
     }
@@ -575,7 +575,7 @@ class BackupCoverageTest extends TestCase
         $this->assertStringContainsString(
             'BackupManifest::FILE_ROOTS',
             $code,
-            'هرسِ فایل‌های یتیم فهرستِ پوشه‌های خودش را دارد و با آرشیو واگرا می‌شود.',
+            'هرس فایل‌های یتیم فهرست پوشه‌های خودش را دارد و با آرشیو واگرا می‌شود.',
         );
     }
 

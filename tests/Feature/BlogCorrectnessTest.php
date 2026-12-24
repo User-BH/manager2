@@ -53,10 +53,10 @@ class BlogCorrectnessTest extends TestCase
         $n++;
 
         return app(BlogWriter::class)->save(null, [
-            'title' => "مقاله‌ی آزمایشیِ {$n}",
+            'title' => "مقاله‌ی آزمایشی {$n}",
             'slug' => null,
             'excerpt' => "خلاصه‌ی {$n}",
-            'body' => "## بخش\n\nمتنِ {$n}.",
+            'body' => "## بخش\n\nمتن {$n}.",
             'status' => BlogPost::PUBLISHED,
             'published_at' => now()->subDays($n)->toDateTimeString(),
             ...$overrides,
@@ -75,19 +75,19 @@ class BlogCorrectnessTest extends TestCase
             'title' => 'تست توسط علی',
             'cover_path' => 'blog/'.self::IMG_A,
             'body' => "متن\n\n![نمودار](/blog/media/".self::IMG_B.')',
-            'tags' => ['برچسبِ تنها', 'برچسبِ مشترک'],
+            'tags' => ['برچسب تنها', 'برچسب مشترک'],
         ]);
-        $keeper = $this->article(['body' => '![همان نمودار](/blog/media/'.self::IMG_B.')', 'tags' => ['برچسبِ مشترک']]);
+        $keeper = $this->article(['body' => '![همان نمودار](/blog/media/'.self::IMG_B.')', 'tags' => ['برچسب مشترک']]);
 
         $report = app(BlogDeleter::class)->delete($doomed);
 
         $this->assertModelMissing($doomed);
         $this->assertDatabaseMissing('blog_post_tag', ['blog_post_id' => $doomed->id]);
         $this->assertSame(['images' => 1, 'tags' => 1], $report);
-        $this->assertFalse($disk->exists('blog/'.self::IMG_A), 'جلدِ بی‌استفاده ماند.');
+        $this->assertFalse($disk->exists('blog/'.self::IMG_A), 'جلد بی‌استفاده ماند.');
         $this->assertTrue($disk->exists('blog/'.self::IMG_B), 'تصویری که مقاله‌ی دیگر هم دارد پاک شد.');
-        $this->assertNull(BlogTag::where('name', 'برچسبِ تنها')->first());
-        $this->assertNotNull(BlogTag::where('name', 'برچسبِ مشترک')->first());
+        $this->assertNull(BlogTag::where('name', 'برچسب تنها')->first());
+        $this->assertNotNull(BlogTag::where('name', 'برچسب مشترک')->first());
         $this->assertModelExists($keeper);
         $this->assertDatabaseHas('audit_logs', ['action' => 'blog.deleted']);
     }
@@ -181,12 +181,12 @@ class BlogCorrectnessTest extends TestCase
 
         try {
             app(BlogImporter::class)->import();
-            $this->fail('نوشتنِ ناموفقِ تصویر بی‌صدا گذشت.');
+            $this->fail('نوشتن ناموفق تصویر بی‌صدا گذشت.');
         } catch (RuntimeException $e) {
-            $this->assertStringContainsString('دسترسیِ storage/app/private/blog', $e->getMessage());
+            $this->assertStringContainsString('دسترسی storage/app/private/blog', $e->getMessage());
         }
 
-        $this->assertSame(0, BlogPost::count(), 'مقاله با جلدِ ناموجود ساخته شد.');
+        $this->assertSame(0, BlogPost::count(), 'مقاله با جلد ناموجود ساخته شد.');
     }
 
     public function test_health_sees_covers_the_web_process_cannot_read(): void
@@ -209,11 +209,11 @@ class BlogCorrectnessTest extends TestCase
             'title' => 'بی‌توضیح', 'body' => 'متن ![](/blog/media/'.self::IMG_A.')', 'status' => BlogPost::DRAFT,
         ])->assertUnprocessable()->assertJsonValidationErrors('body');
 
-        $post = $this->article(['title' => 'جلدِ گویا', 'cover_path' => 'blog/'.self::IMG_A]);
+        $post = $this->article(['title' => 'جلد گویا', 'cover_path' => 'blog/'.self::IMG_A]);
         $html = $this->get('/blog/'.rawurlencode($post->slug))->getContent();
-        $this->assertStringContainsString('alt="تصویرِ جلدِ مقاله: جلدِ گویا"', $html);
-        $this->assertStringContainsString('data-fallback="جلدِ گویا"', $html);
-        $this->assertStringContainsString('alt="جلدِ گویا"', $this->get('/blog')->getContent());
+        $this->assertStringContainsString('alt="تصویر جلد مقاله: جلد گویا"', $html);
+        $this->assertStringContainsString('data-fallback="جلد گویا"', $html);
+        $this->assertStringContainsString('alt="جلد گویا"', $this->get('/blog')->getContent());
     }
 
     public function test_the_shipped_articles_give_every_inline_image_an_alt(): void
@@ -290,7 +290,7 @@ class BlogCorrectnessTest extends TestCase
 
         $html = $this->get('/blog/'.rawurlencode($lonely->slug))->getContent();
 
-        $this->assertStringContainsString('تازه‌ترین مقاله‌ها', $html);
+        $this->assertStringContainsString('جدیدترین مقاله‌ها', $html);
         $this->assertStringNotContainsString('مقاله‌های مرتبط', $html);
         $this->assertStringContainsString('گزارش مالی', $html);
     }

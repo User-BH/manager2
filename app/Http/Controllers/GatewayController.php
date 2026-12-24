@@ -37,7 +37,7 @@ class GatewayController extends Controller
     {
         $label = $bill->responsibleLabel();
 
-        return 'سهمی از این قبض برای پرداختِ شما نمانده است'.($label ? '؛ مسئولِ پرداخت: '.$label.'.' : '.');
+        return 'سهمی از این قبض برای پرداخت شما نمانده است'.($label ? '؛ مسئول پرداخت: '.$label.'.' : '.');
     }
 
     public function start(Bill $bill)
@@ -66,7 +66,7 @@ class GatewayController extends Controller
         // قبضی که در این فاصله تسویه یا حذف شده بی‌صدا کنار می‌رود؛ مبلغ فقط از بقیه است
         $open = $bills->toBase()->filter(fn (Bill $bill) => $bill->dueFor(Auth::user()) > 0)->values();
         if ($open->isEmpty()) {
-            return redirect('/my-bills?error='.urlencode('صورت‌حساب‌های انتخاب‌شده دیگر مانده‌ای برای پرداختِ شما ندارند.'));
+            return redirect('/my-bills?error='.urlencode('صورت‌حساب‌های انتخاب‌شده دیگر مانده‌ای برای پرداخت شما ندارند.'));
         }
 
         return $this->begin($open, '/my-bills');

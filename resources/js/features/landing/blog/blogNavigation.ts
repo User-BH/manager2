@@ -265,10 +265,10 @@ export function initBlogNavigation(main: HTMLElement, options: BlogNavigationOpt
   function showError(view: BlogMeta['view'], tooMany: boolean, retry: () => void) {
     options.beforeSwap?.()
     const message = tooMany
-      ? 'درخواست‌ها پشتِ هم زیاد شد. چند لحظه صبر کنید و دوباره تلاش کنید.'
+      ? 'درخواست‌ها کمی زیاد شد. چند لحظه صبر کنید و دوباره امتحان کنید.'
       : view === 'article'
-        ? 'دریافتِ مقاله با مشکل مواجه شد. دوباره تلاش کنید.'
-        : 'دریافتِ مقالات با مشکل مواجه شد. دوباره تلاش کنید.'
+        ? 'دریافت مقاله با مشکل مواجه شد. دوباره تلاش کنید.'
+        : 'دریافت مقالات با مشکل مواجه شد. دوباره تلاش کنید.'
 
     main.innerHTML = `<div class="blog-error" role="alert">
       <p class="blog-empty-title"></p>
@@ -330,7 +330,7 @@ export function initBlogNavigation(main: HTMLElement, options: BlogNavigationOpt
     if ([...q].length < MIN_SEARCH) {
       hint(
         form,
-        `عبارتِ جست‌وجو دست‌کم ${new Intl.NumberFormat('fa-IR').format(MIN_SEARCH)} حرف باشد.`,
+        `عبارت جست‌وجو حداقل ${new Intl.NumberFormat('fa-IR').format(MIN_SEARCH)} حرف باشد.`,
       )
       return
     }
@@ -420,11 +420,11 @@ function listSkeleton(): string {
         <span class="blog-skeleton-line" style="width:70%"></span>
       </div>
     </div>`
-  return `<div class="blog-list" role="status" aria-label="در حالِ دریافتِ مقاله‌ها">${card.repeat(3)}</div>`
+  return `<div class="blog-list" role="status" aria-label="در حال دریافت مقاله‌ها">${card.repeat(3)}</div>`
 }
 
 function articleSkeleton(): string {
-  return `<div class="blog-article blog-skeleton" role="status" aria-label="در حالِ دریافتِ مقاله">
+  return `<div class="blog-article blog-skeleton" role="status" aria-label="در حال دریافت مقاله">
       <span class="blog-skeleton-line" style="width:20%"></span>
       <span class="blog-skeleton-line blog-skeleton-heading" style="width:80%"></span>
       <span class="blog-skeleton-line" style="width:35%"></span>

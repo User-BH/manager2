@@ -42,7 +42,7 @@ class BlogSearchTest extends TestCase
             'title' => "نوشته‌ی {$n}",
             'slug' => null,
             'excerpt' => "خلاصه‌ی {$n}",
-            'body' => "## بخش\n\nمتنِ ساده‌ی {$n}.",
+            'body' => "## بخش\n\nمتن ساده‌ی {$n}.",
             'status' => BlogPost::PUBLISHED,
             'published_at' => now()->subDays($n)->toDateTimeString(),
             ...$overrides,
@@ -59,7 +59,7 @@ class BlogSearchTest extends TestCase
 
     public function test_words_need_not_be_next_to_each_other(): void
     {
-        $both = $this->article(['title' => 'محاسبه‌ی شارژ ماهانه', 'body' => "## روش\n\nسهمِ آسانسور جداست."]);
+        $both = $this->article(['title' => 'محاسبه‌ی شارژ ماهانه', 'body' => "## روش\n\nسهم آسانسور جداست."]);
         $one = $this->article(['title' => 'شارژ پارکینگ']);
 
         $response = $this->getJson('/api/blog?q='.urlencode('شارژ آسانسور'))->assertOk();
@@ -148,7 +148,7 @@ class BlogSearchTest extends TestCase
 
         $this->assertSame(13, $first['total']);
         $this->assertSame(2, $first['lastPage']);
-        $this->assertSame($best->id, $first['items'][0]['id'], 'عنوانِ مرتبط، حتی قدیمی، باید اول باشد.');
+        $this->assertSame($best->id, $first['items'][0]['id'], 'عنوان مرتبط، حتی قدیمی، باید اول باشد.');
         $this->assertCount(3, $second['items']);
         $this->assertSame([], array_intersect(array_column($first['items'], 'id'), array_column($second['items'], 'id')));
     }
@@ -173,8 +173,8 @@ class BlogSearchTest extends TestCase
         $pages = ['/blog', '/blog?page=2', '/blog/category/'.rawurlencode('مالی'), '/blog/tag/'.rawurlencode('شارژ')];
         $seen = array_map($meta, $pages);
 
-        $this->assertCount(4, array_unique(array_column($seen, 0)), 'عنوانِ تکراری');
-        $this->assertCount(4, array_unique(array_column($seen, 1)), 'توضیحِ تکراری');
+        $this->assertCount(4, array_unique(array_column($seen, 0)), 'عنوان تکراری');
+        $this->assertCount(4, array_unique(array_column($seen, 1)), 'توضیح تکراری');
         $this->assertStringContainsString('مدیریت ساختمان', $seen[0][0]);
         $this->assertStringNotContainsString('بلاگ ساکنا | ساکنا', $seen[0][0]);
     }
@@ -183,7 +183,7 @@ class BlogSearchTest extends TestCase
     {
         $post = $this->article([
             'title' => 'راهنمای کیف پول',
-            'excerpt' => str_repeat('خلاصه‌ای بلند برای آزمودنِ کوتاه‌شدنِ توضیح ', 12),
+            'excerpt' => str_repeat('خلاصه‌ای بلند برای آزمودن کوتاه‌شدن توضیح ', 12),
             'cover_path' => 'blog/'.str_repeat('a', 40).'.webp',
         ]);
 
@@ -193,9 +193,9 @@ class BlogSearchTest extends TestCase
 
         $this->assertLessThanOrEqual(161, mb_strlen($description));
         $this->assertStringEndsWith('…', $description);
-        $this->assertStringNotContainsString('آزمود…', $description, 'وسطِ واژه بریده شد.');
-        $this->assertStringContainsString('property="og:image:alt" content="تصویرِ جلدِ مقاله: راهنمای کیف پول"', $html);
-        $this->assertStringContainsString('name="twitter:image:alt" content="تصویرِ جلدِ مقاله: راهنمای کیف پول"', $html);
+        $this->assertStringNotContainsString('آزمود…', $description, 'وسط واژه بریده شد.');
+        $this->assertStringContainsString('property="og:image:alt" content="تصویر جلد مقاله: راهنمای کیف پول"', $html);
+        $this->assertStringContainsString('name="twitter:image:alt" content="تصویر جلد مقاله: راهنمای کیف پول"', $html);
     }
 
     /**
@@ -219,12 +219,12 @@ class BlogSearchTest extends TestCase
 
     public function test_a_hash_heading_in_the_body_never_becomes_a_second_h1(): void
     {
-        $post = $this->article(['body' => "# عنوانِ اشتباه\n\nمتن.\n\n## بخشِ درست\n\nمتن."]);
+        $post = $this->article(['body' => "# عنوان اشتباه\n\nمتن.\n\n## بخش درست\n\nمتن."]);
 
         $html = $this->get('/blog/'.rawurlencode($post->slug))->getContent();
 
         $this->assertSame(1, substr_count($html, '<h1'), 'دو h1 روی یک صفحه.');
-        $this->assertContains('عنوانِ اشتباه', array_column($post->fresh()->toc, 'text'), 'عنوانِ پایین‌آمده در فهرستِ مطالب نیست.');
+        $this->assertContains('عنوان اشتباه', array_column($post->fresh()->toc, 'text'), 'عنوان پایین‌آمده در فهرست مطالب نیست.');
     }
 
     public function test_the_sitemap_lists_categories_and_a_real_blog_lastmod(): void

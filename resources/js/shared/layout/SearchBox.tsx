@@ -49,7 +49,7 @@ export function SearchBox() {
         type="submit"
         disabled={!canSubmit}
         aria-label="نمایش نتایج جستجو"
-        title={canSubmit ? 'نمایش نتایج جستجو' : 'برای جستجو حداقل دو نویسه وارد کنید'}
+        title={canSubmit ? 'نمایش نتایج جستجو' : 'برای جستجو حداقل دو کاراکتر وارد کنید'}
         className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg transition-colors enabled:hover:bg-(--surface-base) disabled:cursor-default"
         style={{ color: canSubmit ? 'var(--color-brand-500)' : 'var(--text-tertiary)' }}
       >

@@ -42,14 +42,14 @@ function message(id: number, extra: Partial<ChatMessage> = {}): ChatMessage {
   }
 }
 
-describe('ادغامِ پیام‌ها', () => {
+describe('ادغام پیام‌ها', () => {
   it('هیچ پیامی دو بار نیست و ترتیب شناسه‌ی سرور است', () => {
     const merged = mergeMessages([message(3), message(1)], [message(2), message(3)])
 
     expect(merged.map((m) => m.id)).toEqual([1, 2, 3])
   })
 
-  it('پاسخِ سرور جای نسخه‌ی خوش‌بینانه را می‌گیرد — نه کنارش', () => {
+  it('پاسخ سرور جای نسخه‌ی خوش‌بینانه را می‌گیرد — نه کنارش', () => {
     const optimistic = message(-5, { clientId: 'c1', isMine: true, status: 'pending' })
     const confirmed = message(10, { clientId: 'c1', isMine: true, status: 'sent' })
 
@@ -58,7 +58,7 @@ describe('ادغامِ پیام‌ها', () => {
     expect(merged.map((m) => m.id)).toEqual([9, 10])
   })
 
-  it('پیامِ در راه همیشه ته است، حتی وقتی پیامِ تازه‌ای از سرور برسد', () => {
+  it('پیام در راه همیشه ته است، حتی وقتی پیام جدیدی از سرور برسد', () => {
     const optimistic = message(-5, { clientId: 'c1', status: 'pending' })
 
     expect(mergeMessages([message(1), optimistic], [message(2)]).map((m) => m.id)).toEqual([
@@ -66,7 +66,7 @@ describe('ادغامِ پیام‌ها', () => {
     ])
   })
 
-  it('پیامی که پس از رسیدن پنهان شده، متنش برای ساکن پاک می‌شود', () => {
+  it('پیامی که بعد از رسیدن پنهان شده، متنش برای ساکن پاک می‌شود', () => {
     const [resident] = mergeMessages([message(1)], [], [1], false)
     const [admin] = mergeMessages([message(1)], [], [1], true)
 
@@ -75,7 +75,7 @@ describe('ادغامِ پیام‌ها', () => {
   })
 
   /** 🔴 پیامِ قبلاً‌رسیده هم «خوانده شد» می‌شود — پرسشِ since فقط پیامِ تازه می‌آورد. */
-  it('پیام‌های من تا readUpTo خوانده‌شده‌اند، نه بیشتر و نه پیامِ دیگران', () => {
+  it('پیام‌های من تا readUpTo خوانده‌شده‌اند، نه بیشتر و نه پیام دیگران', () => {
     const list = [
       message(1, { isMine: true, status: 'sent' }),
       message(2),
@@ -86,7 +86,7 @@ describe('ادغامِ پیام‌ها', () => {
     expect(applyReadUpTo(list, 0)).toBe(list)
   })
 
-  it('شکست، حذف و نقطه‌ی شروعِ since', () => {
+  it('شکست، حذف و نقطه‌ی شروع since', () => {
     const list = [message(1), message(-2, { clientId: 'c', status: 'pending' })]
 
     expect(markFailed(list, 'c')[1].status).toBe('failed')
@@ -96,7 +96,7 @@ describe('ادغامِ پیام‌ها', () => {
   })
 })
 
-describe('ارسالِ ناموفق و «دوباره»', () => {
+describe('ارسال ناموفق و «دوباره»', () => {
   let ConversationThread: typeof import('@/features/messaging/messenger/ConversationThread').ConversationThread
 
   beforeAll(async () => {
@@ -116,7 +116,7 @@ describe('ارسالِ ناموفق و «دوباره»', () => {
     conversation: {
       id: 7,
       type: 'unit',
-      title: 'مدیریتِ ساختمان',
+      title: 'مدیریت ساختمان',
       canPost: true,
       membersCanPost: true,
       unreadCount: 0,
@@ -160,7 +160,7 @@ describe('ارسالِ ناموفق و «دوباره»', () => {
       </QueryClientProvider>,
     )
 
-    fireEvent.change(await screen.findByLabelText('متنِ پیام'), {
+    fireEvent.change(await screen.findByLabelText('متن پیام'), {
       target: { value: 'سلام مدیریت' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'ارسال پیام' }))

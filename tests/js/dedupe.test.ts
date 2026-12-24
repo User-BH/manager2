@@ -24,7 +24,7 @@ function deferred<T>() {
 }
 
 describe('dedupe', () => {
-  it('دو درخواستِ هم‌زمانِ یکسان فقط یک بار به شبکه می‌روند', async () => {
+  it('دو درخواست هم‌زمان یکسان فقط یک بار به شبکه می‌روند', async () => {
     const d = deferred<string>()
     const run = vi.fn(() => d.promise)
 
@@ -46,7 +46,7 @@ describe('dedupe', () => {
     expect(run).toHaveBeenCalledTimes(2)
   })
 
-  it('پس از پایان، کلید آزاد می‌شود و درخواستِ بعدی تازه می‌رود', async () => {
+  it('بعد از پایان، کلید آزاد می‌شود و درخواست بعدی جدید می‌رود', async () => {
     const run = vi.fn(() => Promise.resolve('ok'))
 
     await dedupe('GET /x', run)
@@ -69,7 +69,7 @@ describe('dedupe', () => {
     await expect(b).rejects.toThrow('سرور خطا داد')
   })
 
-  it('پس از خطا هم کلید آزاد می‌شود (کلیدِ سوخته نمی‌ماند)', async () => {
+  it('بعد از خطا هم کلید آزاد می‌شود (کلید سوخته نمی‌ماند)', async () => {
     const failing = () => Promise.reject(new Error('خطا'))
 
     await expect(dedupe('GET /x', failing)).rejects.toThrow()
@@ -81,7 +81,7 @@ describe('dedupe', () => {
    * یک کامپوننت درخواستِ مشترک را می‌کشد و کامپوننتِ دیگری که هنوز روی صفحه است
    * بی‌دلیل خطای لغو می‌گیرد.
    */
-  it('لغوِ یک مصرف‌کننده، مصرف‌کننده‌ی دیگر را قطع نمی‌کند', async () => {
+  it('لغو یک مصرف‌کننده، مصرف‌کننده‌ی دیگر را قطع نمی‌کند', async () => {
     const d = deferred<string>()
     const innerSignals: AbortSignal[] = []
     const run = (signal: AbortSignal) => {
@@ -104,7 +104,7 @@ describe('dedupe', () => {
     await expect(b).resolves.toBe('نتیجه')
   })
 
-  it('با رفتنِ آخرین مصرف‌کننده، درخواستِ زیرین واقعاً لغو می‌شود', async () => {
+  it('با رفتن آخرین مصرف‌کننده، درخواست زیرین واقعاً لغو می‌شود', async () => {
     const d = deferred<string>()
     let inner: AbortSignal | undefined
     const run = (signal: AbortSignal) => {
@@ -135,7 +135,7 @@ describe('dedupe', () => {
    * microtask بعد) پاک می‌شد؛ پس درخواستِ تازه به همان درخواستِ مُرده می‌چسبید،
    * خطای لغوِ **او** را می‌گرفت و هرگز به شبکه نمی‌رفت ← صفحه‌ی خطای پیام‌رسان.
    */
-  it('درخواستی که همان لحظه پس از لغوِ آخرین مصرف‌کننده می‌آید، تازه به شبکه می‌رود', async () => {
+  it('درخواستی که همان لحظه بعد از لغو آخرین مصرف‌کننده می‌آید، جدید به شبکه می‌رود', async () => {
     const signals: AbortSignal[] = []
     const run = vi.fn(
       (signal: AbortSignal) =>

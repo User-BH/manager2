@@ -27,13 +27,13 @@ function setBrowserOnline(value: boolean): void {
   Object.defineProperty(navigator, 'onLine', { value, configurable: true })
 }
 
-describe('اعتماد به پرچمِ مرورگر', () => {
+describe('اعتماد به پرچم مرورگر', () => {
   beforeEach(() => {
     resetConnectionState()
     setBrowserOnline(true)
   })
 
-  it('«آفلاین»ِ مرورگر قطعی است', () => {
+  it('«آفلاین» مرورگر قطعی است', () => {
     setBrowserOnline(false)
 
     expect(definitelyOffline()).toBe(true)
@@ -46,7 +46,7 @@ describe('اعتماد به پرچمِ مرورگر', () => {
    * نشانگرِ سبز می‌دید و درخواست‌هایش یکی‌یکی می‌شکست — بدترین ترکیبِ
    * ممکن: نشانگری که دروغ می‌گوید.
    */
-  it('«آنلاین»ِ مرورگر چیزی را ثابت نمی‌کند', () => {
+  it('«آنلاین» مرورگر چیزی را ثابت نمی‌کند', () => {
     setBrowserOnline(true)
 
     expect(definitelyOffline()).toBe(false)
@@ -64,7 +64,7 @@ describe('حقیقت از روی درخواست‌های واقعی', () => {
     setBrowserOnline(true)
   })
 
-  it('پاسخِ رسیده یعنی قطعاً آنلاینیم', () => {
+  it('پاسخ رسیده یعنی قطعاً آنلاینیم', () => {
     markOffline()
     markOnline()
 
@@ -77,19 +77,19 @@ describe('حقیقت از روی درخواست‌های واقعی', () => {
    * خواندن یعنی «الان نمی‌بینی». نوشتن یعنی **کاری که کاربر خواسته انجام
    * نشده** — و او باید بداند، حتی پس از برگشتنِ اتصال.
    */
-  it('نوشتنِ ازدست‌رفته جدا نگه داشته می‌شود', () => {
+  it('نوشتن ازدست‌رفته جدا نگه داشته می‌شود', () => {
     markOffline(true)
 
     expect(useConnectionStore.getState().lastWriteFailed).toBe(true)
   })
 
-  it('خواندنِ ناموفق پرچمِ نوشتن را روشن نمی‌کند', () => {
+  it('خواندن ناموفق پرچم نوشتن را روشن نمی‌کند', () => {
     markOffline(false)
 
     expect(useConnectionStore.getState().lastWriteFailed).toBe(false)
   })
 
-  it('برگشتنِ اتصال، پرچمِ نوشتنِ ازدست‌رفته را هم پاک می‌کند', () => {
+  it('برگشتن اتصال، پرچم نوشتن ازدست‌رفته را هم پاک می‌کند', () => {
     markOffline(true)
     markOnline()
 
@@ -105,7 +105,7 @@ describe('حقیقت از روی درخواست‌های واقعی', () => {
    * اگر هر بار state را می‌نوشت، zustand هر مصرف‌کننده را دوباره رندر
    * می‌کرد — نشانگری که با هر درخواست چشمک بزند.
    */
-  it('وقتی چیزی عوض نشده، state تازه نمی‌نویسد', () => {
+  it('وقتی چیزی عوض نشده، state جدید نمی‌نویسد', () => {
     const before = useConnectionStore.getState()
 
     markOnline()
@@ -121,7 +121,7 @@ describe('رویدادهای مرورگر', () => {
     setBrowserOnline(true)
   })
 
-  it('رویدادِ offline بی‌درنگ اعمال می‌شود', () => {
+  it('رویداد offline بی‌درنگ اعمال می‌شود', () => {
     const stop = watchConnection()
 
     window.dispatchEvent(new Event('offline'))
@@ -136,7 +136,7 @@ describe('رویدادهای مرورگر', () => {
    * پس فقط حالتِ «شاید برگشته» می‌سازد و تأییدِ نهایی با اولین پاسخِ
    * واقعیِ سرور می‌آید.
    */
-  it('رویدادِ online فقط «در حال بررسی» می‌سازد، نه «آنلاین»', () => {
+  it('رویداد online فقط «در حال بررسی» می‌سازد، نه «آنلاین»', () => {
     const stop = watchConnection()
 
     window.dispatchEvent(new Event('offline'))
@@ -151,7 +151,7 @@ describe('رویدادهای مرورگر', () => {
     stop()
   })
 
-  it('پس از توقف، رویدادها دیگر اثری ندارند', () => {
+  it('بعد از توقف، رویدادها دیگر اثری ندارند', () => {
     const stop = watchConnection()
     stop()
 
@@ -182,7 +182,7 @@ describe('نوشتن وقتی قطعاً آفلاینیم', () => {
    * دوباره می‌زند (و بدترش می‌کند) یا صفحه را می‌بندد و متنش را از دست
    * می‌دهد.
    */
-  it('نوشتن بی‌درنگ و بدونِ تماسِ شبکه رد می‌شود', async () => {
+  it('نوشتن بی‌درنگ و بدون تماس شبکه رد می‌شود', async () => {
     setBrowserOnline(false)
 
     const { api, ApiError } = await import('@/shared/lib/api')
@@ -239,7 +239,7 @@ describe('نوشتن وقتی قطعاً آفلاینیم', () => {
  * یعنی «وضعیت از روی درخواست‌های واقعی حساب می‌شود» ادعایی بود که
  * اثباتش نمی‌شد.
  */
-describe('شکستِ شبکه‌ای از میانِ رهگیر', () => {
+describe('شکست شبکه‌ای از میان رهگیر', () => {
   beforeEach(() => {
     resetConnectionState()
     setBrowserOnline(true)
@@ -262,7 +262,7 @@ describe('شکستِ شبکه‌ای از میانِ رهگیر', () => {
     })
   })
 
-  it('نوشتنی که نرسد، «تغییرِ ذخیره‌نشده» را هم علامت می‌زند', async () => {
+  it('نوشتنی که نرسد، «تغییر ذخیره‌نشده» را هم علامت می‌زند', async () => {
     const { http } = await import('@/shared/lib/http')
 
     http.defaults.adapter = networkFailure
@@ -278,7 +278,7 @@ describe('شکستِ شبکه‌ای از میانِ رهگیر', () => {
    * در پیام‌رسانِ مدیر روی WebKit، «خواندم» و «ارسال» پشتِ هم درخواستِ فهرست
    * را لغو می‌کردند و صفحه با نوارِ «اتصال برقرار نیست» به حالتِ خطا می‌رفت.
    */
-  it('درخواستِ لغوشده وضعیت را آفلاین نمی‌کند', async () => {
+  it('درخواست لغوشده وضعیت را آفلاین نمی‌کند', async () => {
     const { http } = await import('@/shared/lib/http')
 
     const controller = new AbortController()

@@ -178,7 +178,7 @@ class ConversationDirectory
 
         if ($search !== null) {
             // مجتمع صریح است، نه `users.complex_id`: ادمینِ کل مجتمعش را از نشست می‌گیرد
-            $this->narrow($query, $viewer, $search, $within ?? throw new \LogicException('جست‌وجوی گفت‌وگو مجتمعِ صریح می‌خواهد.'));
+            $this->narrow($query, $viewer, $search, $within ?? throw new \LogicException('جست‌وجوی گفت‌وگو مجتمع صریح می‌خواهد.'));
         }
 
         if ($cursor !== null && preg_match('/^(\d+):(\d+)$/', $cursor, $m)) {
@@ -226,13 +226,13 @@ class ConversationDirectory
         $complexId = $complex->id;
         $text = $search->text;
 
-        $groupName = 'گروهِ '.$complex->name;
+        $groupName = 'گروه '.$complex->name;
 
         $query->where(function (Builder $q) use ($viewer, $search, $complexId, $text, $groupName): void {
             $q->where(fn (Builder $g) => $g->where('type', Conversation::GROUP)->where('title', 'like', "%{$text}%"));
 
             // گروهِ مجتمع با نامِ خودش (و نامِ پیش از ۱۰/۹)؛ «ذخیره‌شده» با نامش — `visibleTo` فقط مالِ خودِ بیننده را دارد
-            if (str_contains($groupName, $text) || str_contains(str_replace('گروهِ', 'گروه', $groupName), $text) || str_contains('همه‌ی اهالی', $text)) {
+            if (str_contains($groupName, $text) || str_contains(str_replace('گروه', 'گروه', $groupName), $text) || str_contains('همه‌ی اهالی', $text)) {
                 $q->orWhere('type', Conversation::CHANNEL);
             }
             if (str_contains('پیام‌های ذخیره‌شده', $text) || str_contains('پیام های ذخیره شده', $text)) {
@@ -324,7 +324,7 @@ class ConversationDirectory
                 'preview' => match (true) {
                     $hiddenForViewer => null,
                     $last->isDeleted() => 'این پیام حذف شد',
-                    $last->attachment_kind === 'audio' && ! $last->body => 'پیامِ صوتی',
+                    $last->attachment_kind === 'audio' && ! $last->body => 'پیام صوتی',
                     default => Str::limit((string) ($last->body ?: $last->attachment_name ?: 'نظرسنجی'), 80),
                 },
                 'authorName' => $last->author_name,

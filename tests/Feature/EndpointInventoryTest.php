@@ -85,7 +85,7 @@ class EndpointInventoryTest extends TestCase
             }
         }
 
-        $this->assertNotEmpty($rows, 'هیچ مسیرِ APIای پیدا نشد؛ محافظ پوچ می‌شود.');
+        $this->assertNotEmpty($rows, 'هیچ مسیر APIای پیدا نشد؛ محافظ پوچ می‌شود.');
 
         return $rows;
     }
@@ -195,7 +195,7 @@ class EndpointInventoryTest extends TestCase
          */
         $this->assertTrue(
             app(TenantContext::class)->deniesAll(),
-            '🔴 پس از درخواستِ مهمان، زمینهٔ مستأجری «محروم» نشد — یعنی فیلتری اعمال نمی‌شود.',
+            '🔴 بعد از درخواست مهمان، زمینهٔ مستأجری «محروم» نشد — یعنی فیلتری اعمال نمی‌شود.',
         );
     }
 
@@ -280,7 +280,7 @@ class EndpointInventoryTest extends TestCase
         $this->assertSame(
             [],
             $uncovered,
-            "این مسیرها مدلِ مستأجری می‌گیرند ولی تستِ حملهٔ بینامجتمعی ندارند:\n  "
+            "این مسیرها مدل مستأجری می‌گیرند ولی تست حملهٔ بینامجتمعی ندارند:\n  "
             .implode("\n  ", $uncovered)
             ."\n⚠️ به `TenantIsolationTest::crossTenantRoutes()` اضافه کنید.",
         );

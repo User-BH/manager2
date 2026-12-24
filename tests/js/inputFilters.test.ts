@@ -21,7 +21,7 @@ describe('toAsciiDigits', () => {
     expect(toAsciiDigits('٠١٢٣٤٥٦٧٨٩')).toBe('0123456789')
   })
 
-  it('نویسه‌های غیررقمی را دست‌نخورده می‌گذارد', () => {
+  it('کاراکتر‌های غیررقمی را دست‌نخورده می‌گذارد', () => {
     expect(toAsciiDigits('کد: ۱۲۳')).toBe('کد: 123')
   })
 })
@@ -47,7 +47,7 @@ describe('filterMobile', () => {
     expect(result.hint).toBe('فقط عدد وارد کنید.')
   })
 
-  it('بیش از ۱۱ رقم را می‌بُرد و پیامِ مخصوصِ طول می‌دهد', () => {
+  it('بیش از ۱۱ رقم را می‌برد و پیام مخصوص طول می‌دهد', () => {
     const result = filterMobile('0912345678999')
     expect(result.value).toBe('09123456789')
     expect(result.value).toHaveLength(11)
@@ -93,7 +93,7 @@ describe('filterOtp', () => {
     expect(result.value).toHaveLength(6)
   })
 
-  it('کدِ فارسی‌رقم را می‌پذیرد', () => {
+  it('کد فارسی‌رقم را می‌پذیرد', () => {
     expect(filterOtp('۱۲۳۴۵۶').value).toBe('123456')
   })
 })

@@ -30,8 +30,8 @@ export interface UnitTerms {
 
 const amount = z
   .string()
-  .regex(/^\d*$/, 'عددِ صحیح بنویسید')
-  .refine((value) => value === '' || Number(value) >= 10_000, 'دستِ کم ۱۰٬۰۰۰ ریال')
+  .regex(/^\d*$/, 'عدد صحیح بنویسید')
+  .refine((value) => value === '' || Number(value) >= 10_000, 'حداقل ۱۰٬۰۰۰ ریال')
 
 const schema = z
   .object({
@@ -45,11 +45,11 @@ const schema = z
     ),
     starts_on: z.string(),
     ends_on: z.string(),
-    note: z.string().max(1000, 'حداکثر ۱۰۰۰ نویسه'),
+    note: z.string().max(1000, 'حداکثر ۱۰۰۰ کاراکتر'),
   })
   .refine((v) => !v.starts_on || !v.ends_on || v.ends_on > v.starts_on, {
     path: ['ends_on'],
-    message: 'پایان قرارداد باید پس از شروع آن باشد.',
+    message: 'پایان قرارداد باید بعد از شروع آن باشد.',
   })
 
 type Values = z.infer<typeof schema>
@@ -65,7 +65,7 @@ export function TermsCard({ person, unit }: { person: number; unit: UnitTerms })
         unit.current ? (
           unit.relation && <ToneBadge label={unit.relation} color="sky" />
         ) : (
-          <ToneBadge label="واحد پیشین" />
+          <ToneBadge label="واحد قبلی" />
         )
       }
     >

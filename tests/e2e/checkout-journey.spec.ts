@@ -48,7 +48,7 @@ async function signIn(page: Page, phone: string) {
           )
     return res.status
   }, phone)
-  expect(status, `ورودِ ${phone}`).toBe(200)
+  expect(status, `ورود ${phone}`).toBe(200)
 }
 
 async function me(page: Page) {
@@ -86,29 +86,29 @@ async function submitCheckout(page: Page, complexName: string) {
     .getByRole('link', { name: 'ایجاد مجتمع' })
     .click()
   await expect(
-    page.getByRole('heading', { level: 1, name: 'ساختِ مجتمع و خریدِ اشتراک' }),
+    page.getByRole('heading', { level: 1, name: 'ساخت مجتمع و خرید اشتراک' }),
   ).toBeVisible()
   await expect(page.getByText('مرحله‌ی ۱ از ۵')).toBeVisible()
   await expect(page.getByRole('button', { name: /بازگشت/ })).toHaveCount(0)
   await page.getByRole('button', { name: /^مسکونی/ }).click()
 
   await page.getByLabel('نام مجتمع').fill(complexName)
-  await page.getByLabel('تعداد واحدهای مجتمع').fill('۱۰')
+  await page.getByLabel('تعداد واحدهای مجتمع', { exact: true }).fill('۱۰')
   await page.getByRole('button', { name: 'تأیید' }).click()
 
   // سه پلن با قیمتِ هر واحد در ماه (سند: مسکونیِ پایه ۵۰٬۰۰۰)
-  const basic = page.getByRole('article', { name: 'پلنِ پایه' })
+  const basic = page.getByRole('article', { name: 'پلن پایه' })
   await expect(basic).toContainText('۵۰,۰۰۰')
   await expect(page.getByRole('article')).toHaveCount(3)
   // «بازگشت» یک مرحله عقب می‌برد و نام می‌ماند
   await page.getByRole('button', { name: /بازگشت/ }).click()
   await expect(page.getByLabel('نام مجتمع')).toHaveValue(complexName)
   await page.getByRole('button', { name: 'تأیید' }).click()
-  await page.getByRole('button', { name: 'انتخابِ پلنِ پایه' }).click()
+  await page.getByRole('button', { name: 'انتخاب پلن پایه' }).click()
 
   // شش مدت؛ ۱۰ واحد × ۱۲ ماه × ۵۰٬۰۰۰ = ۶٬۰۰۰٬۰۰۰ ← با ۵۰٪ تخفیف ۳٬۰۰۰٬۰۰۰
   await expect(page.getByRole('button', { name: /۱۲ ماهه: ۳,۰۰۰,۰۰۰ تومان/ })).toBeVisible()
-  await page.getByRole('button', { name: /^اشتراکِ ۱ ماهه/ }).click()
+  await page.getByRole('button', { name: /^اشتراک ۱ ماهه/ }).click()
   await expect(page.getByText('مرحله‌ی ۵ از ۵')).toBeVisible()
   await expect(page.getByText('۵۰۰,۰۰۰ تومان')).toBeVisible()
 
@@ -118,7 +118,7 @@ async function submitCheckout(page: Page, complexName: string) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
-  expect(overflow, 'صفحه‌ی خرید در عرضِ گوشی افقی سرریز کرد').toBeLessThanOrEqual(0)
+  expect(overflow, 'صفحه‌ی خرید در عرض گوشی افقی سرریز کرد').toBeLessThanOrEqual(0)
   if (viewport) await page.setViewportSize(viewport)
 
   // رسید هیچ نقشی در مدیر شدن ندارد (F1، F2): نه فایلی، نه دکمه‌ی رسیدی
@@ -145,8 +145,8 @@ const SUCCESS_RETURN = /\/dashboard\?checkout=success/
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('خریدِ آنلاینِ اشتراک', () => {
-  test('بازگشتِ دست‌کاری‌شده هیچ مجتمع یا مدیری نمی‌سازد', async ({ page }, testInfo) => {
+test.describe('خرید آنلاین اشتراک', () => {
+  test('بازگشت دست‌کاری‌شده هیچ مجتمع یا مدیری نمی‌سازد', async ({ page }, testInfo) => {
     const phone = BUYERS[testInfo.project.name] ?? BUYERS.chromium
     await signIn(page, phone)
 
@@ -188,7 +188,7 @@ test.describe('خریدِ آنلاینِ اشتراک', () => {
     expect(user.complex).toBeNull()
   })
 
-  test('پرداختِ تأییدشده: مجتمع، اشتراک و مدیر با هم؛ بازگشتِ دوباره بی‌اثر', async ({
+  test('پرداخت تأییدشده: مجتمع، اشتراک و مدیر با هم؛ بازگشت دوباره بی‌اثر', async ({
     page,
   }, testInfo) => {
     const phone = BUYERS[testInfo.project.name] ?? BUYERS.chromium

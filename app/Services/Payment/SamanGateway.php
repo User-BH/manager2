@@ -107,7 +107,7 @@ class SamanGateway implements PaymentGateway, Reverifiable
 
         // ۲۱: محدودیت‌های مدلِ چندحسابی (ترمینال تسهیم ندارد یا شبا/سهم پذیرفته نشد)
         throw new \RuntimeException((int) $response->json('errorCode') === 21
-            ? 'درگاه سامان تقسیمِ مبلغ میانِ حساب‌ها را نپذیرفت. با پشتیبانیِ ساکنا تماس بگیرید.'
+            ? 'درگاه سامان تقسیم مبلغ میان حساب‌ها را نپذیرفت. با پشتیبانی ساکنا تماس بگیرید.'
             : 'اتصال به درگاه سامان ناموفق بود.');
     }
 
@@ -176,7 +176,7 @@ class SamanGateway implements PaymentGateway, Reverifiable
                 return null;
             }
 
-            throw GatewayUnreachable::transport('saman', 'reverify', 'بازگشتِ مرورگر هنوز نرسیده');
+            throw GatewayUnreachable::transport('saman', 'reverify', 'بازگشت مرورگر هنوز نرسیده');
         }
 
         return $this->confirm($order, $refNum);
@@ -224,7 +224,7 @@ class SamanGateway implements PaymentGateway, Reverifiable
          */
         Log::error('[Saman] verify rejected the merchant', ['order' => $order->gatewayOrderId(), 'code' => $code]);
 
-        throw GatewayUnreachable::transport('saman', 'verify', 'کدِ '.$code.': '.(string) $response->json('ResultDescription'));
+        throw GatewayUnreachable::transport('saman', 'verify', 'کد '.$code.': '.(string) $response->json('ResultDescription'));
     }
 
     /** اصلاحیه (`ReverseTransaction`)؛ `true` یعنی بانک برگشتِ وجه را پذیرفت */
@@ -253,20 +253,20 @@ class SamanGateway implements PaymentGateway, Reverifiable
          */
         $amount = $detail['OrginalAmount'] ?? $detail['AffectiveAmount'] ?? null;
         if ($amount === null) {
-            throw GatewayUnreachable::unmatched('saman', 'مبلغ در پاسخِ تأییدِ بانک نیامد');
+            throw GatewayUnreachable::unmatched('saman', 'مبلغ در پاسخ تأیید بانک نیامد');
         }
 
         $expected = $this->toRial($order->gatewayAmount());
         if ((int) $amount !== $expected) {
-            return sprintf('مبلغِ تأییدشده %d ریال، مبلغِ سفارش %d ریال', (int) $amount, $expected);
+            return sprintf('مبلغ تأییدشده %d ریال، مبلغ سفارش %d ریال', (int) $amount, $expected);
         }
 
         if (isset($detail['TerminalNumber']) && (string) $detail['TerminalNumber'] !== (string) $this->terminal()) {
-            return 'ترمینالِ تراکنش ترمینالِ این پذیرنده نیست';
+            return 'ترمینال تراکنش ترمینال این پذیرنده نیست';
         }
 
         if (isset($detail['RefNum']) && (string) $detail['RefNum'] !== $refNum) {
-            return 'رسیدِ دیجیتالِ پاسخ با رسیدِ بازگشت یکی نیست';
+            return 'رسید دیجیتال پاسخ با رسید بازگشت یکی نیست';
         }
 
         return null;
@@ -314,7 +314,7 @@ class SamanGateway implements PaymentGateway, Reverifiable
         }
 
         if (count($this->settlement) > self::MAX_SETTLEMENTS) {
-            throw new \RuntimeException('درگاه سامان بیش از '.self::MAX_SETTLEMENTS.' حسابِ تسویه نمی‌پذیرد.');
+            throw new \RuntimeException('درگاه سامان بیش از '.self::MAX_SETTLEMENTS.' حساب تسویه نمی‌پذیرد.');
         }
 
         $fixed = 0;
@@ -327,14 +327,14 @@ class SamanGateway implements PaymentGateway, Reverifiable
             $share = $row['amount'] === null ? $total - $fixed : $this->toRial($row['amount']);
 
             if ($share <= 0) {
-                throw new \RuntimeException('سهمِ حسابِ تسویه معتبر نیست.');
+                throw new \RuntimeException('سهم حساب تسویه معتبر نیست.');
             }
 
             $rows[] = ['IBAN' => $row['iban'], 'Amount' => $share, 'PurchaseId' => self::NON_GOVERNMENT_PURCHASE_ID];
         }
 
         if (array_sum(array_column($rows, 'Amount')) !== $total) {
-            throw new \RuntimeException('جمعِ سهم‌های تسویه با مبلغِ پرداخت برابر نیست.');
+            throw new \RuntimeException('جمع سهم‌های تسویه با مبلغ پرداخت برابر نیست.');
         }
 
         return $rows;

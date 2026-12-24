@@ -134,7 +134,7 @@ class PersonNameTest extends TestCase
         $this->actingAs($user)->putJson('/api/profile', [
             'first_name' => 'سارا',
             'last_name' => 'امینی',
-            'name' => 'نامِ دلخواهِ دیگر',
+            'name' => 'نام دلخواه دیگر',
         ])->assertOk()->assertJsonPath('profile.name', 'سارا امینی');
 
         // و نه از راهِ کدِ داخلی
@@ -170,7 +170,7 @@ class PersonNameTest extends TestCase
             'role' => UserRole::Owner, 'complex_id' => $complex->id, 'is_active' => true,
         ]);
         $legacy = User::factory()->create([
-            'name' => 'ساکنِ قدیمی', 'first_name' => null, 'last_name' => null, 'phone' => '09125552222',
+            'name' => 'ساکن قدیمی', 'first_name' => null, 'last_name' => null, 'phone' => '09125552222',
             'role' => UserRole::Owner, 'complex_id' => $complex->id, 'is_active' => true,
         ]);
 
@@ -178,7 +178,7 @@ class PersonNameTest extends TestCase
         [$unitA, $unitB] = Unit::factory()->count(2)->create(['complex_id' => $complex->id])->all();
 
         $this->actingAs($manager)->putJson("/api/v1/residents/{$selfNamed->id}", [
-            'name' => 'نامِ دیگر', 'role' => 'owner', 'unit_id' => $unitA->id,
+            'name' => 'نام دیگر', 'role' => 'owner', 'unit_id' => $unitA->id,
         ])->assertStatus(422)->assertJsonValidationErrors('name');
         $this->assertSame('سارا امینی', $selfNamed->fresh()->name);
 
@@ -189,8 +189,8 @@ class PersonNameTest extends TestCase
         $this->assertSame(UserRole::Tenant, $selfNamed->fresh()->role);
 
         $this->actingAs($manager)->putJson("/api/v1/residents/{$legacy->id}", [
-            'name' => 'ساکنِ تازه‌نام', 'role' => 'owner', 'unit_id' => $unitB->id,
+            'name' => 'ساکن تازه‌نام', 'role' => 'owner', 'unit_id' => $unitB->id,
         ])->assertOk();
-        $this->assertSame('ساکنِ تازه‌نام', $legacy->fresh()->name);
+        $this->assertSame('ساکن تازه‌نام', $legacy->fresh()->name);
     }
 }

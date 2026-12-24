@@ -133,7 +133,7 @@ class PreviewEnvironmentTest extends TestCase
         $this->get('/?preview_access=wrong-key')->assertForbidden();
 
         $entry = $this->get('/support?preview_access='.self::KEY)->assertRedirect();
-        $this->assertStringNotContainsString(self::KEY, (string) $entry->headers->get('Location'), 'کلید در نشانیِ مقصد ماند.');
+        $this->assertStringNotContainsString(self::KEY, (string) $entry->headers->get('Location'), 'کلید در آدرس مقصد ماند.');
         $cookie = collect($entry->headers->getCookies())->first(fn ($c) => $c->getName() === Preview::ACCESS_COOKIE);
         $this->assertNotNull($cookie);
 
@@ -160,7 +160,7 @@ class PreviewEnvironmentTest extends TestCase
 
         $this->assertTrue($result['ok']);
         $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $result['dev_code']);
-        $this->assertStringNotContainsString((string) $result['dev_code'], implode("\n", $logged), 'کد در لاگِ Preview نشست.');
+        $this->assertStringNotContainsString((string) $result['dev_code'], implode("\n", $logged), 'کد در لاگ Preview نشست.');
 
         // و روی محصول هرگز
         $this->app['env'] = 'production';
@@ -245,7 +245,7 @@ class PreviewEnvironmentTest extends TestCase
      */
     public function test_preview_has_one_login_door_by_username(): void
     {
-        $demo = (new User)->forceFill(['name' => 'حسابِ نمونه', 'username' => 'demo.single', 'phone' => null, 'role' => UserRole::Owner,
+        $demo = (new User)->forceFill(['name' => 'حساب نمونه', 'username' => 'demo.single', 'phone' => null, 'role' => UserRole::Owner,
             'password' => bcrypt('secret123'), 'is_active' => true, 'is_demo' => true]);
         $demo->save();
         $real = User::factory()->create(['phone' => '09121234567', 'password' => bcrypt('secret123')]);
@@ -268,7 +268,7 @@ class PreviewEnvironmentTest extends TestCase
             ->assertStatus(422)->assertJsonPath('errors.username.0', AuthController::PREVIEW_USERNAME_ONLY);
         $this->assertGuest();
         $this->assertSame(0, OtpCode::count(), 'Preview برای شماره کد ساخت.');
-        $this->assertSame(1, User::withoutGlobalScopes()->where('is_demo', false)->count(), 'Preview حسابِ واقعی ساخت.');
+        $this->assertSame(1, User::withoutGlobalScopes()->where('is_demo', false)->count(), 'Preview حساب واقعی ساخت.');
 
         $access()->postJson('/api/v1/login', ['identifier_type' => 'username', 'username' => 'demo.single', 'password' => 'secret123'])
             ->assertOk()->assertJsonPath('user.id', $demo->id);

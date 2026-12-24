@@ -39,7 +39,7 @@ vi.mock('@/shared/lib/api', () => ({
     if (path.startsWith('/subscription/history')) return Promise.resolve(state.history)
     if (path.startsWith('/subscription/units/quote')) return Promise.resolve(state.quote)
     if (path === '/subscription/units')
-      return Promise.resolve({ message: 'تعدادِ واحدهای اشتراک ۵ شد.', units: 5 })
+      return Promise.resolve({ message: 'تعداد واحدهای اشتراک ۵ شد.', units: 5 })
     return Promise.resolve(state.manage)
   }),
 }))
@@ -147,29 +147,29 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-describe('تنظیماتِ اشتراکِ مدیر', () => {
-  it('بخشِ «الف»: پلنِ فعلی، روزهای مانده و سه دکمه‌ی سند', async () => {
+describe('تنظیمات اشتراک مدیر', () => {
+  it('بخش «الف»: پلن فعلی، روزهای مانده و سه دکمه‌ی سند', async () => {
     renderPage()
 
-    const current = await screen.findByRole('article', { name: 'پلنِ فعلی' })
-    expect(current).toHaveTextContent('پلنِ پایه')
+    const current = await screen.findByRole('article', { name: 'پلن فعلی' })
+    expect(current).toHaveTextContent('پلن پایه')
     expect(current).toHaveTextContent('۲۰')
-    expect(current).toHaveTextContent('روزِ باقی‌مانده')
+    expect(current).toHaveTextContent('روز باقی‌مانده')
     expect(current).toHaveTextContent('تا ۱۴۰۵/۱۰/۰۱')
-    for (const name of ['تمدیدِ پلنِ فعلی', 'ویرایشِ تعدادِ واحدها', 'خریدِ پلنِ جدید']) {
+    for (const name of ['تمدید پلن فعلی', 'ویرایش تعداد واحدها', 'خرید پلن جدید']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('heading', { level: 1, name: 'تنظیمات اشتراک' })).toBeInTheDocument()
   })
 
-  it('بخشِ «ب»: تمدید ← کارت‌های مدت ← پرداخت؛ به درگاه فقط پلن و مدت، نه مبلغ', async () => {
+  it('بخش «ب»: تمدید ← کارت‌های مدت ← پرداخت؛ به درگاه فقط پلن و مدت، نه مبلغ', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'تمدیدِ پلنِ فعلی' }))
-    expect(screen.getByRole('heading', { name: 'تمدیدِ پلنِ فعلی' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'تمدید پلن فعلی' }))
+    expect(screen.getByRole('heading', { name: 'تمدید پلن فعلی' })).toBeInTheDocument()
     // ۱۰ واحد × ۵۰٬۰۰۰ × ۱۲ = ۶٬۰۰۰٬۰۰۰ ← ۵۰٪
-    await user.click(screen.getByRole('button', { name: 'اشتراکِ ۱۲ ماهه: ۳,۰۰۰,۰۰۰ تومان' }))
+    await user.click(screen.getByRole('button', { name: 'اشتراک ۱۲ ماهه: ۳,۰۰۰,۰۰۰ تومان' }))
     await user.click(screen.getByRole('button', { name: 'پرداخت' }))
 
     expect(submitted).toHaveLength(1)
@@ -178,15 +178,15 @@ describe('تنظیماتِ اشتراکِ مدیر', () => {
     expect(submitted[0]).not.toHaveProperty('confirm_change')
 
     await user.click(screen.getByRole('button', { name: 'بازگشت' }))
-    expect(screen.getByRole('article', { name: 'پلنِ فعلی' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'پلن فعلی' })).toBeInTheDocument()
   })
 
-  it('بخشِ «پ»: افزایش با توضیحِ دقیقِ محاسبه و پرداخت؛ فقط تعدادِ تازه به درگاه', async () => {
+  it('بخش «پ»: افزایش با توضیح دقیق محاسبه و پرداخت؛ فقط تعداد جدید به درگاه', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'ویرایشِ تعدادِ واحدها' }))
-    const input = screen.getByRole('textbox', { name: /تعدادِ تازه‌ی واحدها/ })
+    await user.click(await screen.findByRole('button', { name: 'ویرایش تعداد واحدها' }))
+    const input = screen.getByRole('textbox', { name: /تعداد جدید واحدها/ })
     await user.clear(input)
     await user.type(input, 'ده')
     await user.click(screen.getByRole('button', { name: 'محاسبه‌ی مبلغ' }))
@@ -198,9 +198,9 @@ describe('تنظیماتِ اشتراکِ مدیر', () => {
 
     const note = await screen.findByRole('note')
     expect(note).toHaveTextContent('تا امروز برای ۱۰ واحد پرداخت کرده‌اید')
-    expect(note).toHaveTextContent('۱۰ واحدِ افزوده')
-    expect(note).toHaveTextContent('۳۰ روزِ مانده')
-    expect(note).toHaveTextContent('مدتِ اشتراک عوض نمی‌شود')
+    expect(note).toHaveTextContent('۱۰ واحد افزوده')
+    expect(note).toHaveTextContent('۳۰ روز مانده')
+    expect(note).toHaveTextContent('مدت اشتراک عوض نمی‌شود')
     expect(state.requested.map((r) => r.path)).toContain('/subscription/units/quote?units=20')
 
     await user.click(screen.getByRole('button', { name: 'پرداخت' }))
@@ -208,7 +208,7 @@ describe('تنظیماتِ اشتراکِ مدیر', () => {
     expect(submitted[0]).not.toHaveProperty('amount')
   })
 
-  it('بخشِ «پ»: کاهش بی پرداخت ثبت می‌شود و هشدارِ واحدهای ثبت‌شده‌ی اضافه را می‌دهد', async () => {
+  it('بخش «پ»: کاهش بدون پرداخت ثبت می‌شود و هشدار واحدهای ثبت‌شده‌ی اضافه را می‌دهد', async () => {
     const user = userEvent.setup()
     state.quote = {
       ...state.quote,
@@ -222,8 +222,8 @@ describe('تنظیماتِ اشتراکِ مدیر', () => {
     }
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'ویرایشِ تعدادِ واحدها' }))
-    const input = screen.getByRole('textbox', { name: /تعدادِ تازه‌ی واحدها/ })
+    await user.click(await screen.findByRole('button', { name: 'ویرایش تعداد واحدها' }))
+    const input = screen.getByRole('textbox', { name: /تعداد جدید واحدها/ })
     await user.clear(input)
     await user.type(input, '5')
     await user.click(screen.getByRole('button', { name: 'محاسبه‌ی مبلغ' }))
@@ -233,52 +233,52 @@ describe('تنظیماتِ اشتراکِ مدیر', () => {
     expect(note).toHaveTextContent('۸ واحد در داشبورد ثبت شده است')
     expect(screen.queryByRole('button', { name: 'پرداخت' })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'ثبتِ ۵ واحد' }))
+    await user.click(screen.getByRole('button', { name: 'ثبت ۵ واحد' }))
     await waitFor(() =>
       expect(state.requested).toContainEqual({ path: '/subscription/units', body: { units: 5 } }),
     )
     expect(submitted).toHaveLength(0)
   })
 
-  it('بخشِ «ت»: دو کارتِ دیگر (نه پلنِ فعلی)، متنِ جایگزینی سرِ جایش، و تأییدِ تغییر به درگاه', async () => {
+  it('بخش «ت»: دو کارت دیگر (نه پلن فعلی)، متن جایگزینی سر جایش، و تأیید تغییر به درگاه', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'خریدِ پلنِ جدید' }))
-    expect(screen.getByText(/پلنِ فعلی و مدتِ باقی‌مانده‌اش از بین می‌رود/)).toBeInTheDocument()
-    expect(screen.queryByRole('article', { name: 'پلنِ پایه' })).toBeNull()
-    expect(screen.getByRole('article', { name: 'پلنِ حرفه‌ای' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'خرید پلن جدید' }))
+    expect(screen.getByText(/پلن فعلی و مدت باقی‌مانده‌اش از بین می‌رود/)).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'پلن پایه' })).toBeNull()
+    expect(screen.getByRole('article', { name: 'پلن حرفه‌ای' })).toBeInTheDocument()
 
     await user.click(
-      within(screen.getByRole('article', { name: 'پلنِ پیشرفته' })).getByRole('button', {
-        name: 'انتخابِ پلنِ پیشرفته',
+      within(screen.getByRole('article', { name: 'پلن پیشرفته' })).getByRole('button', {
+        name: 'انتخاب پلن پیشرفته',
       }),
     )
-    expect(screen.getByText(/پلنِ فعلی و مدتِ باقی‌مانده‌اش از بین می‌رود/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'اشتراکِ ۱ ماهه: ۱,۰۰۰,۰۰۰ تومان' }))
+    expect(screen.getByText(/پلن فعلی و مدت باقی‌مانده‌اش از بین می‌رود/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'اشتراک ۱ ماهه: ۱,۰۰۰,۰۰۰ تومان' }))
     await user.click(screen.getByRole('button', { name: 'پرداخت' }))
 
     expect(submitted[0]).toMatchObject({ plan: 'business', months: '1', confirm_change: '1' })
     expect(submitted[0]).not.toHaveProperty('amount')
   })
 
-  it('پیوندِ صفحه‌ی بلورینِ پلن (`?view=upgrade`) مستقیم به «خریدِ پلنِ جدید» می‌آید', async () => {
+  it('لینک صفحه‌ی بلورین پلن (`?view=upgrade`) مستقیم به «خرید پلن جدید» می‌آید', async () => {
     renderPage('/account?view=upgrade')
 
-    expect(await screen.findByRole('heading', { name: 'خریدِ پلنِ جدید' })).toBeInTheDocument()
-    expect(screen.getByRole('article', { name: 'پلنِ حرفه‌ای' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'خرید پلن جدید' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'پلن حرفه‌ای' })).toBeInTheDocument()
   })
 
-  it('مدیرِ فرعی فقط پلن و مانده را می‌بیند؛ دکمه‌ی خرید ندارد', async () => {
+  it('مدیر فرعی فقط پلن و مانده را می‌بیند؛ دکمه‌ی خرید ندارد', async () => {
     state.manage = { ...state.manage, canManage: false }
     renderPage('/account?view=upgrade')
 
-    expect(await screen.findByRole('article', { name: 'پلنِ فعلی' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'خریدِ پلنِ جدید' })).toBeNull()
-    expect(screen.getByRole('note')).toHaveTextContent('فقط با مدیرِ اصلیِ مجتمع است')
+    expect(await screen.findByRole('article', { name: 'پلن فعلی' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'خرید پلن جدید' })).toBeNull()
+    expect(screen.getByRole('note')).toHaveTextContent('فقط مدیر اصلی مجتمع')
   })
 
-  it('پرداختِ افزایشِ واحدی که اعمال نشد: نه «مجتمع ساخته نشد» و نه «مبلغی کسر نشد»', async () => {
+  it('پرداخت افزایش واحدی که اعمال نشد: نه «مجتمع ساخته نشد» و نه «مبلغی کسر نشد»', async () => {
     renderPage('/account?checkout=review&kind=units')
 
     await waitFor(() => expect(alertInfo).toHaveBeenCalledTimes(1))
@@ -288,7 +288,7 @@ describe('تنظیماتِ اشتراکِ مدیر', () => {
     )
   })
 
-  it('«تاریخچه‌ی پرداخت‌ها» نوعِ خرید و تعدادِ واحد را دارد و صفحه‌بندی دارد', async () => {
+  it('«تاریخچه‌ی پرداخت‌ها» نوع خرید و تعداد واحد را دارد و صفحه‌بندی دارد', async () => {
     const user = userEvent.setup()
     state.history = {
       data: [
@@ -298,7 +298,7 @@ describe('تنظیماتِ اشتراکِ مدیر', () => {
           tierLabel: 'پایه',
           complexTypeLabel: 'مسکونی',
           complexName: 'مجتمع مسکونی آفتاب',
-          kindLabel: 'افزایشِ تعدادِ واحد',
+          kindLabel: 'افزایش تعداد واحد',
           units: 20,
           months: 0,
           amountLabel: '۵۰۰,۰۰۰',
@@ -330,7 +330,7 @@ describe('تنظیماتِ اشتراکِ مدیر', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'تاریخچه پرداخت‌ها' }),
     ).toBeInTheDocument()
-    expect(await screen.findByText('افزایشِ تعدادِ واحد · پایه — ۲۰ واحد')).toBeInTheDocument()
+    expect(await screen.findByText('افزایش تعداد واحد · پایه — ۲۰ واحد')).toBeInTheDocument()
     expect(screen.getByText('حرفه‌ای — ۳ ماهه')).toBeInTheDocument()
     expect(screen.getByText(/۲۵ مهر ۱۴۰۵ ساعت 14:35/)).toBeInTheDocument()
     expect(screen.getByText('اعمال شد')).toBeInTheDocument()

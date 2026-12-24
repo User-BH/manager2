@@ -25,17 +25,17 @@ final class CalendarTool extends Tool
             id: 'calendar',
             title: 'تاریخ و یادآورها',
             dashboards: ['unit', 'manager', 'platform'],
-            source: 'reminders — Reminder::occurrencesBetween (تقویمِ ۱۳/۷)',
+            source: 'reminders — Reminder::occurrencesBetween (تقویم ۱۳/۷)',
             fields: ['title' => 'string', 'date' => 'date', 'remind_time' => 'HH:MM', 'repeat' => 'string'],
             relations: ['skips'],
             filters: ['period'],
             operations: ['read'],
             derivation: 'نمونه‌های یادآورهای تکرارشونده از قاعده محاسبه می‌شوند',
-            access: 'فقط یادآورهای خودِ حساب در همین زمینه',
-            privacy: 'یادآورِ زمینه‌ی دیگر نه',
-            time: 'وقتِ تهران؛ بی بازه = هفت روزِ آینده',
+            access: 'فقط یادآورهای خود حساب در همین زمینه',
+            privacy: 'یادآور زمینه‌ی دیگر نه',
+            time: 'وقت تهران؛ بدون بازه = هفت روز آینده',
             limit: 10,
-            presentation: 'تاریخِ امروز و فهرستِ یادآورها',
+            presentation: 'تاریخ امروز و فهرست یادآورها',
             keywords: ['یادآور' => 5, 'یاداور' => 5, 'تقویم' => 4, 'چندم' => 4, 'امروز' => 2, 'تاریخ امروز' => 4, 'چه روزی' => 3],
         );
     }
@@ -46,12 +46,12 @@ final class CalendarTool extends Tool
         $today = 'امروز '.Period::jalali($now, 'l j F Y').' است.';
 
         if (! $question->mentions('یادآور', 'یاداور', 'تقویم')) {
-            return ToolResult::found($today, [ToolResult::fact('امروز', Period::jalali($now, 'l j F Y'))], basis: 'ساعتِ سرور به وقتِ تهران');
+            return ToolResult::found($today, [ToolResult::fact('امروز', Period::jalali($now, 'l j F Y'))], basis: 'ساعت سرور به وقت تهران');
         }
 
         $from = $question->period->start ?? $now->startOfDay();
         $to = $question->period->end ?? $now->startOfDay()->addDays(7);
-        $label = $question->period->label ?? 'هفت روزِ آینده';
+        $label = $question->period->label ?? 'هفت روز آینده';
 
         $occurrences = [];
         $reminders = Reminder::with('skips')->where('user_id', $context->user->id)

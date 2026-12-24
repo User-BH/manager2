@@ -176,7 +176,7 @@ export function NotificationBell() {
               <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                 <BellOff size={22} style={{ color: 'var(--text-tertiary)' }} />
                 <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>
-                  اعلان تازه‌ای ندارید.
+                  اعلان جدیدی ندارید.
                 </p>
               </div>
             ) : (

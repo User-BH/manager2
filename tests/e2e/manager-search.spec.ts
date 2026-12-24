@@ -49,7 +49,7 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
   return page
 }
 
-test('«مستأجر واحد ۴» در جست‌وجوی کلی و در پیام‌رسانِ مدیر', async ({ browser }) => {
+test('«مستأجر واحد ۴» در جست‌وجوی کلی و در پیام‌رسان مدیر', async ({ browser }) => {
   test.setTimeout(90_000)
   const manager = await signedIn(browser, MANAGER)
 

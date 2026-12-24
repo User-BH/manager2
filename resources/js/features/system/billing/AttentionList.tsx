@@ -29,7 +29,7 @@ export function AttentionList({ rows, onDone }: { rows: Attention[]; onDone: () 
   async function refund(row: Attention) {
     const reference = await promptText({
       title: `بازپرداخت ${row.amountLabel} تومان به ${row.buyerName ?? 'خریدار'}`,
-      text: 'پس از برگرداندن پول در بانک، مرجع بازپرداخت را وارد کنید. این کار فقط ثبت است و برگشت‌پذیر نیست.',
+      text: 'بعد از برگرداندن پول در بانک، مرجع بازپرداخت را وارد کنید. این کار فقط ثبت است و برگشت‌پذیر نیست.',
       defaultValue: '',
       confirmLabel: 'ثبت بازپرداخت',
     })

@@ -17,7 +17,7 @@ final class UnitInfoTool extends Tool
     {
         return new ToolDescriptor(
             id: 'unit.info',
-            title: 'مشخصاتِ واحد',
+            title: 'مشخصات واحد',
             dashboards: ['unit', 'manager'],
             source: 'units (+ building) — UnitController / UnitInformationController',
             fields: ['unit_number' => 'string', 'building' => 'string', 'floor' => 'int', 'area' => 'decimal(m²)', 'occupancy' => 'enum',
@@ -25,12 +25,12 @@ final class UnitInfoTool extends Tool
             relations: ['building', 'residents', 'bills'],
             filters: ['unit'],
             operations: ['read'],
-            derivation: 'مانده‌ی بدهی = Σ(مبلغ − پرداخت‌شده) ِ قبض‌های واحد (کشِ units.balance)',
-            access: 'مدیر: هر واحدِ همین مجتمع؛ ساکن: فقط واحدهای فعلیِ خودش',
-            privacy: 'ضریب و مانده‌ی کلِ واحد فقط برای مدیر',
-            time: 'وضعیتِ فعلی',
+            derivation: 'مانده‌ی بدهی = Σ(مبلغ − پرداخت‌شده) قبض‌های واحد (کش units.balance)',
+            access: 'مدیر: هر واحد همین مجتمع؛ ساکن: فقط واحدهای فعلی خودش',
+            privacy: 'ضریب و مانده‌ی کل واحد فقط برای مدیر',
+            time: 'وضعیت فعلی',
             limit: 1,
-            presentation: 'فهرستِ مشخصات؛ فیلدِ خالی «ثبت نشده»',
+            presentation: 'فهرست مشخصات؛ فیلد خالی «ثبت نشده»',
             keywords: ['مشخصات واحد' => 6, 'اطلاعات واحد' => 6, 'متراژ' => 5, 'مساحت' => 5, 'طبقه واحد' => 4, 'پارکینگ' => 4, 'انباری' => 4,
                 'وضعیت واحد' => 4, 'اتاق' => 3, 'واحد' => 1],
             cacheable: true,
@@ -54,7 +54,7 @@ final class UnitInfoTool extends Tool
             ToolResult::fact('بلوک', $optional($unit->block)),
             ToolResult::fact('طبقه', Jalali::digits($unit->floor)),
             ToolResult::fact('متراژ', (float) $unit->area > 0 ? Jalali::digits(rtrim(rtrim((string) $unit->area, '0'), '.')).' متر مربع' : 'ثبت نشده'),
-            ToolResult::fact('وضعیتِ سکونت', $unit->occupancy_status?->label() ?? 'ثبت نشده'),
+            ToolResult::fact('وضعیت سکونت', $unit->occupancy_status?->label() ?? 'ثبت نشده'),
             ToolResult::fact('پارکینگ', Jalali::digits((int) $unit->parking_count).($unit->parking_numbers ? ' (شماره: '.Jalali::digits($unit->parking_numbers).')' : '')),
             ToolResult::fact('انباری', Jalali::digits((int) $unit->storage_count).($unit->storage_numbers ? ' (شماره: '.Jalali::digits($unit->storage_numbers).')' : '')),
             ToolResult::fact('اتاق / خواب', $unit->rooms_count === null ? 'ثبت نشده' : Jalali::digits($unit->rooms_count).' / '.($unit->bedrooms_count === null ? 'ثبت نشده' : Jalali::digits($unit->bedrooms_count))),
@@ -63,9 +63,9 @@ final class UnitInfoTool extends Tool
         ];
 
         if ($context->isManager()) {
-            $facts[] = ToolResult::fact('مانده‌ی بدهیِ واحد', $this->money($context, $unit->balance));
+            $facts[] = ToolResult::fact('مانده‌ی بدهی واحد', $this->money($context, $unit->balance));
         }
 
-        return ToolResult::found('مشخصاتِ واحدِ '.Jalali::digits($unit->unit_number).':', $facts, basis: 'ردیفِ واحد و «اطلاعاتِ واحد» در همین مجتمع');
+        return ToolResult::found('مشخصات واحد '.Jalali::digits($unit->unit_number).':', $facts, basis: 'ردیف واحد و «اطلاعات واحد» در همین مجتمع');
     }
 }

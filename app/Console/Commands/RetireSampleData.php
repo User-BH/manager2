@@ -37,10 +37,10 @@ use Illuminate\Support\Str;
 class RetireSampleData extends Command
 {
     protected $signature = 'sample-data:retire
-        {--force : اجرا (بی آن فقط فهرست چاپ می‌شود)}
-        {--keep=* : شماره‌ای که با وجودِ اثرانگشت نباید دست بخورد}';
+        {--force : اجرا (بدون آن فقط فهرست چاپ می‌شود)}
+        {--keep=* : شماره‌ای که با وجود اثرانگشت نباید دست بخورد}';
 
-    protected $description = 'حساب‌ها و مجتمعِ نمونه‌ی DemoSeeder را روی محصول از ورود و فهرست‌ها کنار می‌گذارد';
+    protected $description = 'حساب‌ها و مجتمع نمونه‌ی DemoSeeder را روی محصول از ورود و فهرست‌ها کنار می‌گذارد';
 
     /** مجتمعِ نمونه — همان نام و تلفنِ `DemoSeeder` */
     private const SAMPLE_COMPLEX = ['name' => 'مجتمع مسکونی آفتاب', 'phone' => '02112345678'];
@@ -64,7 +64,7 @@ class RetireSampleData extends Command
     public function handle(): int
     {
         if (Preview::active()) {
-            $this->error('Preview دادهٔ نمونه‌ی خودش را دارد (preview:reset)؛ این فرمان مالِ محصول است.');
+            $this->error('Preview دادهٔ نمونه‌ی خودش را دارد (preview:reset)؛ این فرمان مال محصول است.');
 
             return self::FAILURE;
         }
@@ -82,11 +82,11 @@ class RetireSampleData extends Command
             $u->id, $u->name, $u->phone, $u->role->label(), $u->is_active ? 'بله' : 'خیر',
         ])->all());
         foreach ($complexes as $complex) {
-            $this->line("مجتمعِ نمونه: #{$complex->id} {$complex->name}");
+            $this->line("مجتمع نمونه: #{$complex->id} {$complex->name}");
         }
 
         if (! $this->option('force')) {
-            $this->warn('فقط گزارش. برای اجرا (پس از پشتیبان‌گیری): php artisan sample-data:retire --force');
+            $this->warn('فقط گزارش. برای اجرا (بعد از پشتیبان‌گیری): php artisan sample-data:retire --force');
 
             return self::SUCCESS;
         }
@@ -114,13 +114,13 @@ class RetireSampleData extends Command
                 $complex->forceFill(['is_demo' => true])->save();
             }
 
-            Audit::log('sample_data.retired', 'کنار گذاشتنِ حساب‌ها و مجتمعِ نمونه از محصول', null, [
+            Audit::log('sample_data.retired', 'کنار گذاشتن حساب‌ها و مجتمع نمونه از محصول', null, [
                 'users' => $users->pluck('id')->all(),
                 'complexes' => $complexes->pluck('id')->all(),
             ], null);
         });
 
-        $this->info(sprintf('%d حساب و %d مجتمعِ نمونه کنار گذاشته شد: ورود بسته، شماره‌ها آزاد، از فهرست‌ها بیرون.', $users->count(), $complexes->count()));
+        $this->info(sprintf('%d حساب و %d مجتمع نمونه کنار گذاشته شد: ورود بسته، شماره‌ها آزاد، از فهرست‌ها بیرون.', $users->count(), $complexes->count()));
 
         return self::SUCCESS;
     }
@@ -162,7 +162,7 @@ class RetireSampleData extends Command
                 ]);
                 $real = array_diff($members, $ids);
                 if ($real !== []) {
-                    $this->warn("مجتمعِ «{$complex->name}» عضوِ واقعی دارد (".count($real).' نفر) و دست نمی‌خورد.');
+                    $this->warn("مجتمع «{$complex->name}» عضو واقعی دارد (".count($real).' نفر) و دست نمی‌خورد.');
 
                     return false;
                 }

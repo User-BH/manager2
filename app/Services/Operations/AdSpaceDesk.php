@@ -112,7 +112,7 @@ final class AdSpaceDesk
             $row->forceFill(['removed_at' => now()])->save();
 
             return AdBooking::query()->where('ad_space_id', $row->id)->whereNull('cancelled_at')
-                ->whereDate('ends_on', '>=', ServiceSchedule::today()->toDateString())->update(['cancelled_at' => now(), 'cancel_reason' => 'حذفِ فضا']);
+                ->whereDate('ends_on', '>=', ServiceSchedule::today()->toDateString())->update(['cancelled_at' => now(), 'cancel_reason' => 'حذف فضا']);
         }, attempts: 3);
     }
 }

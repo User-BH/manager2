@@ -33,7 +33,7 @@ export const infoSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(3, 'نام مجتمع دست‌کم ۳ حرف است.')
+    .min(3, 'نام مجتمع حداقل ۳ حرف است.')
     .max(150, 'نام مجتمع حداکثر ۱۵۰ حرف است.'),
   units: z
     .string()
@@ -69,13 +69,13 @@ const TYPES: { key: ComplexTypeKey; title: string; text: string; icon: typeof Bu
   {
     key: 'residential',
     title: 'مسکونی',
-    text: 'آپارتمان، برج یا مجتمعِ مسکونی با مالکان و مستأجرانِ ساکن.',
+    text: 'آپارتمان، برج یا مجتمع مسکونی با مالکان و مستأجران ساکن.',
     icon: Building2,
   },
   {
     key: 'commercial',
     title: 'تجاری',
-    text: 'پاساژ، مجتمعِ اداری یا تجاری با واحدهای کسب‌وکار و اجاره‌بها.',
+    text: 'پاساژ، مجتمع اداری یا تجاری با واحدهای کسب‌وکار و اجاره‌بها.',
     icon: Store,
   },
 ]
@@ -200,22 +200,22 @@ export function NewComplexWizard({
   const back = () => setStep(STEPS[Math.max(0, STEPS.indexOf(step) - 1)])
 
   const title: Record<Step, string> = {
-    type: 'نوعِ مجتمع را انتخاب کنید',
-    info: 'نام و تعدادِ واحدهای مجتمع',
-    plan: 'پلنِ مناسبِ مجتمعتان را انتخاب کنید',
-    duration: 'مدتِ اشتراک',
+    type: 'نوع مجتمع را انتخاب کنید',
+    info: 'نام و تعداد واحدهای مجتمع',
+    plan: 'پلن مناسب مجتمعتان را انتخاب کنید',
+    duration: 'مدت اشتراک',
     pay: 'تأیید و پرداخت',
   }
 
   const description: Record<Step, string> = {
-    type: 'بسته به نوعِ مجتمعی که دارید، یکی از دو کارت را انتخاب کنید. امکانات و قیمتِ پلن‌ها برای هر نوع جداست.',
-    info: 'تعدادِ واحدها را دقیق وارد کنید: قیمتِ اشتراک بر اساسِ همین عدد است و ظرفیتِ مجتمع هم از آن می‌آید — به ازای هر واحد دو نفر (یک مالک و یک مستأجر) می‌توانند عضو شوند، به‌جز مدیرانِ اصلی، و هر شماره‌ی واحد حداکثر دو بار ثبت می‌شود. تعداد را بعداً از تنظیماتِ اشتراک هم می‌توانید تغییر دهید.',
+    type: 'بسته به نوع مجتمعی که دارید، یکی از دو کارت را انتخاب کنید. امکانات و قیمت پلن‌ها برای هر نوع جداست.',
+    info: 'تعداد واحدها را دقیق وارد کنید: قیمت اشتراک بر اساس همین عدد است و ظرفیت مجتمع هم از آن می‌آید — به ازای هر واحد دو نفر (یک مالک و یک مستأجر) می‌توانند عضو شوند، به‌جز مدیران اصلی، و هر شماره‌ی واحد حداکثر دو بار ثبت می‌شود. تعداد را بعداً از تنظیمات اشتراک هم می‌توانید تغییر دهید.',
     plan: info
-      ? `قیمتِ هر پلن به ازای هر واحد برای یک ماه است؛ برای ${formatNumber(info.units)} واحدِ «${info.name}» در مرحله‌ی بعد مبلغِ هر مدت را می‌بینید.`
+      ? `قیمت هر پلن به ازای هر واحد برای یک ماه است؛ برای ${formatNumber(info.units)} واحد «${info.name}» در مرحله‌ی بعد مبلغ هر مدت را می‌بینید.`
       : '',
     duration:
-      'هر چه مدتِ اشتراک بلندتر باشد، تخفیفِ بیشتری می‌گیرید. مبلغِ هر کارت برای همه‌ی واحدها و همه‌ی ماه‌های آن مدت است.',
-    pay: 'پس از پرداختِ موفق، مجتمع بلافاصله ساخته می‌شود و داشبوردِ مدیر برایتان باز می‌شود. اگر پرداخت ناتمام بماند، چیزی ساخته نمی‌شود و مبلغی کسر نمی‌شود.',
+      'هر چه مدت اشتراک بلندتر باشد، تخفیف بیشتری می‌گیرید. مبلغ هر کارت برای همه‌ی واحدها و همه‌ی ماه‌های آن مدت است.',
+    pay: 'بعد از پرداخت موفق، مجتمع بلافاصله ساخته می‌شود و داشبورد مدیر برایتان باز می‌شود. اگر پرداخت ناتمام بماند، چیزی ساخته نمی‌شود و مبلغی کسر نمی‌شود.',
   }
 
   return (
@@ -353,7 +353,7 @@ export function NewComplexWizard({
 
       {(step === 'plan' || step === 'duration') && quotes.isLoading && (
         <p className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
-          <Loader2 size={16} className="animate-spin" /> در حالِ محاسبه‌ی قیمت‌ها…
+          <Loader2 size={16} className="animate-spin" /> در حال محاسبه‌ی قیمت‌ها…
         </p>
       )}
       {(step === 'plan' || step === 'duration') && quotes.error && (
@@ -397,7 +397,7 @@ export function NewComplexWizard({
             <dd style={{ color: 'var(--text-primary)' }}>
               {info.name} ({type === 'residential' ? 'مسکونی' : 'تجاری'})
             </dd>
-            <dt>تعدادِ واحد</dt>
+            <dt>تعداد واحد</dt>
             <dd style={{ color: 'var(--text-primary)' }}>{formatNumber(info.units)}</dd>
             <dt>پلن</dt>
             <dd style={{ color: 'var(--text-primary)' }}>{plan.name}</dd>
@@ -409,7 +409,7 @@ export function NewComplexWizard({
             style={{ borderColor: 'var(--border-subtle)' }}
           >
             <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-              مبلغِ پرداختی:{' '}
+              مبلغ پرداختی:{' '}
               <strong className="text-lg tabular-nums" style={{ color: 'var(--text-primary)' }}>
                 {formatMoney(quote.amount)} تومان
               </strong>
@@ -430,7 +430,7 @@ export function NewComplexWizard({
           </div>
           {!checkoutEnabled && (
             <p role="note" className="text-[12.5px]" style={{ color: 'var(--color-danger-600)' }}>
-              پرداختِ آنلاین فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.
+              پرداخت آنلاین فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.
             </p>
           )}
           <form ref={gatewayForm} method="POST" action={checkoutAction} className="hidden">

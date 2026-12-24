@@ -78,8 +78,8 @@ async function freshBrowser(browser: Browser, phone: string): Promise<Page> {
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('امنیتِ نشست', () => {
-  test('خروج از همه‌ی دستگاه‌های دیگر، با تأییدِ کدِ پیامکی', async ({ browser }, testInfo) => {
+test.describe('امنیت نشست', () => {
+  test('خروج از همه‌ی دستگاه‌های دیگر، با تأیید کد پیامکی', async ({ browser }, testInfo) => {
     const phone = TENANTS[testInfo.project.name] ?? '09122222202'
 
     const laptop = await freshBrowser(browser, phone)
@@ -94,7 +94,7 @@ test.describe('امنیتِ نشست', () => {
     await laptop.getByRole('button', { name: 'خروج از همه‌ی دستگاه‌های دیگر' }).click()
     await laptop.getByRole('button', { name: 'خارج کن' }).click()
 
-    const dialog = laptop.getByRole('dialog', { name: 'تأییدِ دوباره' })
+    const dialog = laptop.getByRole('dialog', { name: 'تأیید دوباره' })
     await expect(
       dialog,
       'پنجره‌ی تأیید باز نشد؛ AUTH_PASSWORD_TIMEOUT=5 برای این آزمون لازم است.',
@@ -102,9 +102,9 @@ test.describe('امنیتِ نشست', () => {
 
     // کاربر رمز ندارد (۲۰۲۶-۱۰-۳۰): کدی به شماره‌ی خودش؛ با درایورِ log کد در همان پنجره است
     await dialog.getByRole('button', { name: 'ارسال کد' }).click()
-    const hint = dialog.getByText(/کدِ محیطِ آزمایشی:/)
+    const hint = dialog.getByText(/کد محیط آزمایشی:/)
     const code = ((await hint.innerText()).match(/\d{6}/) ?? [''])[0]
-    await dialog.getByLabel('کدِ پیامک‌شده').fill(code)
+    await dialog.getByLabel('کد پیامک‌شده').fill(code)
 
     const ended = laptop.waitForResponse(
       (r) => r.url().includes('/profile/sessions/end-others') && r.status() === 200,
@@ -115,14 +115,14 @@ test.describe('امنیتِ نشست', () => {
     await ended
     await expect(dialog).toBeHidden()
 
-    expect(await status(stolen, '/api/v1/profile'), '🔴 مرورگرِ دیگر هنوز وارد است.').toBe(401)
-    expect(await status(laptop, '/api/v1/profile'), 'خودِ این دستگاه نباید بیرون بیفتد.').toBe(200)
+    expect(await status(stolen, '/api/v1/profile'), '🔴 مرورگر دیگر هنوز وارد است.').toBe(401)
+    expect(await status(laptop, '/api/v1/profile'), 'خود این دستگاه نباید بیرون بیفتد.').toBe(200)
 
     await stolen.context().close()
     await laptop.context().close()
   })
 
-  test('خروج در یک تب، تبِ دیگر را هم بیرون می‌برد', async ({ browser }, testInfo) => {
+  test('خروج در یک تب، تب دیگر را هم بیرون می‌برد', async ({ browser }, testInfo) => {
     const phone = TENANTS[testInfo.project.name] ?? '09122222202'
 
     const first = await freshBrowser(browser, phone)

@@ -93,7 +93,7 @@ class EmailLoginTest extends TestCase
         $this->travel(2)->minutes();
 
         $code = $this->register('new@example.com', 'Another#77x')->assertOk()->json('devCode');
-        $this->assertSame(self::EMAIL, $this->user->fresh()->email, 'پیش از کد عوض شد');
+        $this->assertSame(self::EMAIL, $this->user->fresh()->email, 'قبل از کد عوض شد');
         $this->asUser()->postJson('/api/v1/profile/email-login/verify', ['code' => $code])->assertOk();
 
         $this->guest();
@@ -114,17 +114,17 @@ class EmailLoginTest extends TestCase
     public static function badInput(): array
     {
         return [
-            'ایمیلِ بی دامنه' => [['email' => 'ali@example'], 'email'],
-            'ایمیلِ فارسی' => [['email' => 'علی@example.com'], 'email'],
-            'ایمیلِ خالی' => [['email' => ''], 'email'],
-            'رمزِ کوتاه' => [['password' => 'Sa#2026'], 'password'],
-            'بی حرفِ بزرگ' => [['password' => 'sakena#2026'], 'password'],
-            'بی حرفِ کوچک' => [['password' => 'SAKENA#2026'], 'password'],
-            'بی رقم' => [['password' => 'Sakena#Sakena'], 'password'],
-            'بی نماد' => [['password' => 'Sakena2026'], 'password'],
-            'رمز با حرفِ فارسی' => [['password' => 'Sakena#2026رمز'], 'password'],
-            'رمزِ بلندتر از bcrypt' => [['password' => 'Aa1#'.str_repeat('x', 69)], 'password'],
-            'شناسه‌ی حسابِ دیگر' => [['user_id' => 1], 'user_id'],
+            'ایمیل بدون دامنه' => [['email' => 'ali@example'], 'email'],
+            'ایمیل فارسی' => [['email' => 'علی@example.com'], 'email'],
+            'ایمیل خالی' => [['email' => ''], 'email'],
+            'رمز کوتاه' => [['password' => 'Sa#2026'], 'password'],
+            'بدون حرف بزرگ' => [['password' => 'sakena#2026'], 'password'],
+            'بدون حرف کوچک' => [['password' => 'SAKENA#2026'], 'password'],
+            'بدون رقم' => [['password' => 'Sakena#Sakena'], 'password'],
+            'بدون نماد' => [['password' => 'Sakena2026'], 'password'],
+            'رمز با حرف فارسی' => [['password' => 'Sakena#2026رمز'], 'password'],
+            'رمز بلندتر از bcrypt' => [['password' => 'Aa1#'.str_repeat('x', 69)], 'password'],
+            'شناسه‌ی حساب دیگر' => [['user_id' => 1], 'user_id'],
         ];
     }
 
@@ -344,7 +344,7 @@ class EmailLoginTest extends TestCase
         try {
             $this->attempt()->assertStatus(422)->assertJsonPath('errors.email.0', EmailCodes::NOT_CONFIGURED);
             config(['mail.default' => 'smtp']);
-            $this->assertNull($this->attempt()->assertOk()->json('dev_code'), '🔴 کد از API ِ Production بیرون رفت');
+            $this->assertNull($this->attempt()->assertOk()->json('dev_code'), '🔴 کد از API Production بیرون رفت');
         } finally {
             $this->app['env'] = 'testing';
         }

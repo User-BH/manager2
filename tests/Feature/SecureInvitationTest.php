@@ -75,7 +75,7 @@ class SecureInvitationTest extends TestCase
         $row = (array) DB::table('complex_invitations')->where('id', $first)->first();
         $this->assertSame(hash('sha256', $token), $row['token_hash']);
         foreach ($row as $column => $value) {
-            $this->assertStringNotContainsString($token, (string) $value, "توکنِ خام در ستونِ {$column} ذخیره شد.");
+            $this->assertStringNotContainsString($token, (string) $value, "توکن خام در ستون {$column} ذخیره شد.");
         }
     }
 
@@ -117,7 +117,7 @@ class SecureInvitationTest extends TestCase
         $this->acceptWithCode($recipient, $id)->assertOk();
         ErrorRecorder::fromClient(['type' => 'Error', 'message' => 'آزمون', 'stack' => '', 'url' => $link]);
 
-        $this->assertSame(1, ErrorEvent::count(), 'گزارشِ خطا ثبت نشد؛ آزمون بی‌اثر است.');
+        $this->assertSame(1, ErrorEvent::count(), 'گزارش خطا ثبت نشد؛ آزمون بی‌اثر است.');
         $stored = json_encode([
             DB::table('audit_logs')->get(),
             DB::table('error_events')->get(),
@@ -425,7 +425,7 @@ class SecureInvitationTest extends TestCase
         $this->as($recipient->fresh())->postJson("/api/v1/invitations/{$id}/accept", ['code' => $code])->assertOk();
 
         $active = ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $recipient->id)->pluck('complex_id')->sort()->values()->all();
-        $this->assertSame(collect([$elsewhere->id, $this->complex->id])->sort()->values()->all(), $active, 'عضویتِ قبلی با پذیرش پایان یافت.');
+        $this->assertSame(collect([$elsewhere->id, $this->complex->id])->sort()->values()->all(), $active, 'عضویت قبلی با پذیرش پایان یافت.');
     }
 
     /**
@@ -442,7 +442,7 @@ class SecureInvitationTest extends TestCase
         $recipient = $this->registrant();
 
         $this->acceptWithCode($recipient, $id)->assertOk();
-        $this->assertSame(ComplexInvitation::PENDING, $foreign->fresh()->status, 'دعوتِ مجتمعِ دیگر با پیوستن مُرد.');
+        $this->assertSame(ComplexInvitation::PENDING, $foreign->fresh()->status, 'دعوت مجتمع دیگر با پیوستن مرد.');
 
         // کدِ تازه برای همان شماره پس از فاصله‌ی ارسالِ دوباره
         $this->travel(OtpService::RESEND_COOLDOWN + 1)->seconds();
@@ -450,7 +450,7 @@ class SecureInvitationTest extends TestCase
 
         $active = ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $recipient->id)->pluck('complex_id')->sort()->values()->all();
         $this->assertSame(collect([$this->complex->id, $other->id])->sort()->values()->all(), $active);
-        $this->assertSame(2, UnitTenure::where('user_id', $recipient->id)->current()->count(), 'دوره‌ی واحدِ مجتمعِ اول با پیوستن به دوم بسته شد.');
+        $this->assertSame(2, UnitTenure::where('user_id', $recipient->id)->current()->count(), 'دوره‌ی واحد مجتمع اول با پیوستن به دوم بسته شد.');
         $this->assertSame(ComplexInvitation::ACCEPTED, $foreign->fresh()->status);
         $this->assertNull($foreign->fresh()->live_key);
     }
@@ -464,7 +464,7 @@ class SecureInvitationTest extends TestCase
 
         try {
             app(Membership::class)->accept($invitation, $recipient);
-            $this->fail('عضویتِ تکراری رد نشد.');
+            $this->fail('عضویت تکراری رد نشد.');
         } catch (DomainException $e) {
             $this->assertSame('account.already_member', $e->errorCode);
         }
@@ -487,7 +487,7 @@ class SecureInvitationTest extends TestCase
 
         try {
             app(Membership::class)->accept($invitation, $this->registrant('09127779999'));
-            $this->fail('پذیرش از حسابِ شماره‌ی دیگر رد نشد.');
+            $this->fail('پذیرش از حساب شماره‌ی دیگر رد نشد.');
         } catch (DomainException $e) {
             $this->assertSame('invitation.wrong_phone', $e->errorCode);
         }
@@ -533,10 +533,10 @@ class SecureInvitationTest extends TestCase
         $superAdmin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
 
         $response = $this->as($superAdmin)->postJson('/api/v1/system/complexes', [
-            'name' => 'مجتمعِ دعوتی', 'type' => 'residential', 'admin_phone' => self::TARGET,
+            'name' => 'مجتمع دعوتی', 'type' => 'residential', 'admin_phone' => self::TARGET,
         ])->assertCreated();
 
-        $complex = Complex::where('name', 'مجتمعِ دعوتی')->firstOrFail();
+        $complex = Complex::where('name', 'مجتمع دعوتی')->firstOrFail();
         $this->assertDatabaseMissing('users', ['phone' => self::TARGET]);
         $this->assertStringContainsString('/invite#', $response->json('link'));
 
@@ -553,10 +553,10 @@ class SecureInvitationTest extends TestCase
 
         // شماره‌ی معتبری که **خودِ دعوت** رد می‌کند (ادمینِ سامانه) — تا ۱۶/۴ این‌جا شماره‌ی خالی می‌رفت و فقط قالب سنجیده می‌شد
         $this->as($superAdmin)->postJson('/api/v1/system/complexes', [
-            'name' => 'مجتمعِ نیمه‌کاره', 'type' => 'residential', 'admin_phone' => $superAdmin->phone,
+            'name' => 'مجتمع نیمه‌کاره', 'type' => 'residential', 'admin_phone' => $superAdmin->phone,
         ])->assertStatus(422)->assertJsonPath('code', 'invitation.platform_account');
 
-        $this->assertDatabaseMissing('complexes', ['name' => 'مجتمعِ نیمه‌کاره']);
+        $this->assertDatabaseMissing('complexes', ['name' => 'مجتمع نیمه‌کاره']);
         $this->assertSame(0, ComplexInvitation::count());
     }
 

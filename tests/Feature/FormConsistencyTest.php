@@ -94,7 +94,7 @@ class FormConsistencyTest extends TestCase
         $this->assertSame(
             [],
             $offenders,
-            'این فرم‌ها بدونِ React Hook Form نوشته شده‌اند: '.implode(', ', $offenders),
+            'این فرم‌ها بدون React Hook Form نوشته شده‌اند: '.implode(', ', $offenders),
         );
     }
 
@@ -167,7 +167,7 @@ class FormConsistencyTest extends TestCase
         $this->assertSame(
             [],
             $offenders,
-            'دکمه‌ای که با طولِ ورودی خاموش می‌شود: '.implode(', ', $offenders),
+            'دکمه‌ای که با طول ورودی خاموش می‌شود: '.implode(', ', $offenders),
         );
     }
 
@@ -197,7 +197,7 @@ class FormConsistencyTest extends TestCase
                 $this->assertMatchesRegularExpression(
                     '/[\x{0600}-\x{06FF}]/u',
                     $match[2],
-                    basename($path)." — قاعده‌ی «{$match[1]}» پیامِ فارسی ندارد: {$match[0]}",
+                    basename($path)." — قاعده‌ی «{$match[1]}» پیام فارسی ندارد: {$match[0]}",
                 );
             }
         }

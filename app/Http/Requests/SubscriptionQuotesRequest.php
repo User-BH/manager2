@@ -21,7 +21,7 @@ class SubscriptionQuotesRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['complex_type' => 'نوع مجتمع', 'units' => 'تعدادِ واحد'];
+        return ['complex_type' => 'نوع مجتمع', 'units' => 'تعداد واحد'];
     }
 
     public function complexType(): ComplexType

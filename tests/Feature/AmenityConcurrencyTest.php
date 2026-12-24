@@ -38,7 +38,7 @@ class AmenityConcurrencyTest extends TestCase
         }
 
         $migrate = $this->runArtisan(['migrate', '--force']);
-        $this->assertTrue($migrate->successful(), 'مهاجرتِ پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
+        $this->assertTrue($migrate->successful(), 'مهاجرت پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
     }
 
     protected function tearDown(): void
@@ -78,10 +78,10 @@ class AmenityConcurrencyTest extends TestCase
         $outputs = collect($pool->wait()->collect())->map(fn ($r) => trim($r->output().' '.$r->errorOutput()))->values()->all();
 
         $state = json_decode(trim($this->runArtisan(['race:amenity', 'verify', '--amenity='.$amenity])->output()), true);
-        $context = "\nخروجیِ پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state);
+        $context = "\nخروجی پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state);
         $booked = count(array_filter($outputs, fn (string $o) => str_contains($o, 'RESULT:booked')));
 
-        $this->assertSame($state['rows'], $booked, 'پاسخِ «رزرو شد» با ردیف‌های ثبت‌شده برابر نیست.'.$context);
+        $this->assertSame($state['rows'], $booked, 'پاسخ «رزرو شد» با ردیف‌های ثبت‌شده برابر نیست.'.$context);
         $this->assertSame([$booked, $booked], [$state['people'], $state['seats']], $context);
         // روی SQLite ِ فایلی قفلِ کلِ پایگاه‌داده گاهی رزروی را پس می‌زند؛ بیش از ظرفیت هرگز، و روی MySQL دقیقاً ظرفیت
         $this->assertLessThanOrEqual(self::CAPACITY, $booked, $context);
@@ -92,7 +92,7 @@ class AmenityConcurrencyTest extends TestCase
         foreach ($outputs as $output) {
             $this->assertTrue(
                 str_contains($output, 'RESULT:') || str_contains($output, 'database is locked'),
-                'خروجیِ ناشناخته: '.$output.$context,
+                'خروجی ناشناخته: '.$output.$context,
             );
         }
     }

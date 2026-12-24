@@ -152,8 +152,8 @@ class AuthorizationChainTest extends TestCase
         $missing = $this->switchTo($this->ali, 999999)->assertStatus(422);
 
         $this->assertSame('membership.not_member', $other->json('code'));
-        $this->assertSame($other->json('message'), $missing->json('message'), 'پاسخ وجودِ مجتمع را لو داد.');
-        $this->assertSame($this->b->id, User::withoutGlobalScopes()->find($this->ali->id)->complex_id, 'زمینه با تعویضِ ناموفق عوض شد.');
+        $this->assertSame($other->json('message'), $missing->json('message'), 'پاسخ وجود مجتمع را لو داد.');
+        $this->assertSame($this->b->id, User::withoutGlobalScopes()->find($this->ali->id)->complex_id, 'زمینه با تعویض ناموفق عوض شد.');
 
         // شناسه‌ی حسابِ دیگر در بدنه هیچ اثری ندارد
         $this->as($this->ali)->postJson('/api/v1/account/context', ['complex_id' => $this->a->id, 'user_id' => $this->managerB->id])->assertOk();
@@ -204,7 +204,7 @@ class AuthorizationChainTest extends TestCase
 
         $ali = User::withoutGlobalScopes()->find($this->ali->id);
         $this->assertSame([$this->a->id, UserRole::Owner], [$ali->complex_id, $ali->role]);
-        $this->assertSame(1, UnitTenure::where('user_id', $ali->id)->where('unit_id', $this->unitA->id)->current()->count(), 'دوره‌ی واحدِ الف بسته شد.');
+        $this->assertSame(1, UnitTenure::where('user_id', $ali->id)->where('unit_id', $this->unitA->id)->current()->count(), 'دوره‌ی واحد الف بسته شد.');
         $this->assertSame(0, UnitTenure::where('user_id', $ali->id)->where('unit_id', $this->unitB->id)->current()->count());
         $this->switchTo($this->ali, $this->b->id)->assertStatus(422);
         $this->assertSame([], app(MembershipLedger::class)->violations());
@@ -262,8 +262,8 @@ class AuthorizationChainTest extends TestCase
 
         $this->getJson('/api/v1/notifications')->assertOk();
 
-        $this->assertCount(1, $queries, 'مجتمعِ جاری بیش از یک بار خوانده شد: '.implode(' | ', $queries));
-        $this->assertStringContainsString('complex_memberships', $queries[0], 'تنها خواندنِ مجتمع عضویت را نمی‌سنجد.');
+        $this->assertCount(1, $queries, 'مجتمع جاری بیش از یک بار خوانده شد: '.implode(' | ', $queries));
+        $this->assertStringContainsString('complex_memberships', $queries[0], 'تنها خواندن مجتمع عضویت را نمی‌سنجد.');
     }
 
     /* ── خواننده‌ها از عضویت ─────────────────────────────────────────────── */
@@ -275,11 +275,11 @@ class AuthorizationChainTest extends TestCase
 
         $residents = $this->as($this->managerB)->getJson('/api/v1/residents')->assertOk()->json('data');
         $row = collect($residents)->firstWhere('id', $this->ali->id);
-        $this->assertNotNull($row, 'عضوِ ب از فهرستِ ساکنانِ ب افتاد چون الان در الف است.');
-        $this->assertSame('tenant', $row['role'], 'نقشِ زمینه‌ی الف به جای نقشِ عضویتِ ب نشان داده شد.');
+        $this->assertNotNull($row, 'عضو ب از فهرست ساکنان ب افتاد چون الان در الف است.');
+        $this->assertSame('tenant', $row['role'], 'نقش زمینه‌ی الف به جای نقش عضویت ب نشان داده شد.');
 
         $groups = collect($this->as($this->managerB)->getJson('/api/search?q='.urlencode('دوعضوی'))->assertOk()->json('groups'));
-        $this->assertTrue($groups->contains('id', 'residents'), 'جست‌وجوی مدیرِ ب عضوِ ب را پیدا نکرد.');
+        $this->assertTrue($groups->contains('id', 'residents'), 'جست‌وجوی مدیر ب عضو ب را پیدا نکرد.');
         $this->assertStringContainsString('دوعضوی', json_encode($groups->firstWhere('id', 'residents'), JSON_UNESCAPED_UNICODE));
 
         // و مدیرِ الف که ساکنِ ب نیست او را در ب نمی‌بیند
@@ -313,7 +313,7 @@ class AuthorizationChainTest extends TestCase
 
         $roles = ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $mina->id)->pluck('role', 'complex_id');
         $this->assertSame([UserRole::ComplexAdmin, UserRole::Tenant], [$roles[$this->a->id], $roles[$this->b->id]]);
-        $this->assertSame(UserRole::ComplexAdmin, User::withoutGlobalScopes()->find($mina->id)->role, 'نقشِ زمینه‌ی الف عوض شد.');
+        $this->assertSame(UserRole::ComplexAdmin, User::withoutGlobalScopes()->find($mina->id)->role, 'نقش زمینه‌ی الف عوض شد.');
         $this->as($mina)->getJson('/api/v1/managers')->assertOk()->assertHeader('X-Sakena-Context', $this->a->id.':complex_admin');
     }
 
@@ -349,7 +349,7 @@ class AuthorizationChainTest extends TestCase
 
         $this->assertEqualsCanonicalizing([$this->a->id, $this->b->id, $c->id],
             ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $this->ali->id)->pluck('complex_id')->all());
-        $this->assertSame($c->id, User::withoutGlobalScopes()->find($this->ali->id)->complex_id, 'پذیرش به زمینه‌ی مجتمعِ تازه نرفت.');
+        $this->assertSame($c->id, User::withoutGlobalScopes()->find($this->ali->id)->complex_id, 'پذیرش به زمینه‌ی مجتمع جدید نرفت.');
         $this->assertSame([], app(MembershipLedger::class)->violations());
 
         $this->expectException(DomainException::class);

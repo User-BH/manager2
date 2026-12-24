@@ -106,7 +106,7 @@ function InformationPrompt({ data }: { data: DashboardData }) {
     return (
       <CompletionPrompt
         title="اطلاعات مجتمع خود را تکمیل کنید"
-        text={`تا تکمیل، صدورِ قبض، دعوت و QR و پیامکِ یادآوری بسته است. مانده: ${(data.complexInformationMissing ?? []).join('، ')}.`}
+        text={`تا اطلاعات مجتمع کامل نشود، نمی‌توانید قبض صادر کنید، دعوت بفرستید یا پیامک یادآوری بدهید. موارد باقی‌مانده: ${(data.complexInformationMissing ?? []).join('، ')}.`}
         to="/settings/information"
       />
     )
@@ -115,7 +115,7 @@ function InformationPrompt({ data }: { data: DashboardData }) {
     return (
       <CompletionPrompt
         title="اطلاعات واحد خود را تکمیل کنید"
-        text={`${formatNumber(data.informationPercent ?? 0)}٪ تکمیل است و تا تکمیل، بقیه‌ی داشبورد بسته است. مانده: ${(data.informationMissing ?? []).join('، ')}.`}
+        text={`${formatNumber(data.informationPercent ?? 0)}٪ کامل شده. بقیه‌ی بخش‌های داشبورد بعد از تکمیل اطلاعات باز می‌شوند. موارد باقی‌مانده: ${(data.informationMissing ?? []).join('، ')}.`}
         to="/my-unit"
       />
     )
@@ -134,7 +134,7 @@ function Widgets({ data }: { data: DashboardData }) {
   return (
     <section
       aria-label="نمای کلی"
-      className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      className="grid grid-flow-dense grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:h-full [&>div>section]:h-full"
     >
       {data.widgets.map((key) => {
         const own = BUILT_IN[key]?.(data)
@@ -232,7 +232,7 @@ const BUILT_IN: Record<string, ((data: DashboardData) => BuiltIn | null) | undef
 function Summary({ data }: { data: DashboardData }) {
   const tiles = summaryTiles(data)
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-4">
       {tiles.map((tile, index) => (
         <StatCard key={tile.label} {...tile} delay={index * 0.05} />
       ))}

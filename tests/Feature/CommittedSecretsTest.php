@@ -41,12 +41,12 @@ class CommittedSecretsTest extends TestCase
     public static function forbiddenPaths(): array
     {
         return [
-            'فایلِ محیطیِ واقعی' => ['#(^|/)\.env(\.|$)(?!.*example)#', 'رمزِ دیتابیس و APP_KEY در آن است'],
-            'کلیدِ خصوصی' => ['#\.(pem|key|p12|pfx|jks|keystore)$#i', 'کلیدِ خصوصی یا گواهی'],
-            'کلیدِ SSH' => ['#(^|/)id_(rsa|dsa|ecdsa|ed25519)$#', 'کلیدِ خصوصیِ SSH'],
-            'دامپِ دیتابیس' => ['#\.(sql|sql\.gz|dump)$#i', 'دادهٔ واقعیِ ساکنین'],
-            'دیتابیسِ محلی' => ['#\.sqlite3?$#i', 'دادهٔ واقعی یا آزمایشی'],
-            'فایلِ اعتبارنامهٔ ابری' => ['#(^|/)(gcloud|aws|azure)[-_]?credentials?\.json$#i', 'اعتبارنامهٔ سرویسِ ابری'],
+            'فایل محیطی واقعی' => ['#(^|/)\.env(\.|$)(?!.*example)#', 'رمز دیتابیس و APP_KEY در آن است'],
+            'کلید خصوصی' => ['#\.(pem|key|p12|pfx|jks|keystore)$#i', 'کلید خصوصی یا گواهی'],
+            'کلید SSH' => ['#(^|/)id_(rsa|dsa|ecdsa|ed25519)$#', 'کلید خصوصی SSH'],
+            'دامپ دیتابیس' => ['#\.(sql|sql\.gz|dump)$#i', 'دادهٔ واقعی ساکنین'],
+            'دیتابیس محلی' => ['#\.sqlite3?$#i', 'دادهٔ واقعی یا آزمایشی'],
+            'فایل اعتبارنامهٔ ابری' => ['#(^|/)(gcloud|aws|azure)[-_]?credentials?\.json$#i', 'اعتبارنامهٔ سرویس ابری'],
         ];
     }
 
@@ -62,10 +62,10 @@ class CommittedSecretsTest extends TestCase
     public static function forbiddenContent(): array
     {
         return [
-            'سرآیندِ کلیدِ خصوصی' => ['/-----BEGIN [A-Z ]*PRIVATE KEY-----/', 'کلیدِ خصوصی در متنِ فایل'],
-            'شناسهٔ کلیدِ AWS' => ['/\bAKIA[0-9A-Z]{16}\b/', 'شناسهٔ کلیدِ دسترسیِ AWS'],
-            'APP_KEY پرشده' => ['/APP_KEY=base64:[A-Za-z0-9+\/]{40,}/', 'کلیدِ رمزنگاریِ واقعیِ برنامه'],
-            'توکنِ گیت‌هاب' => ['/\bgh[pousr]_[A-Za-z0-9]{36,}\b/', 'توکنِ دسترسیِ گیت‌هاب'],
+            'سرآیند کلید خصوصی' => ['/-----BEGIN [A-Z ]*PRIVATE KEY-----/', 'کلید خصوصی در متن فایل'],
+            'شناسهٔ کلید AWS' => ['/\bAKIA[0-9A-Z]{16}\b/', 'شناسهٔ کلید دسترسی AWS'],
+            'APP_KEY پرشده' => ['/APP_KEY=base64:[A-Za-z0-9+\/]{40,}/', 'کلید رمزنگاری واقعی برنامه'],
+            'توکن گیت‌هاب' => ['/\bgh[pousr]_[A-Za-z0-9]{36,}\b/', 'توکن دسترسی گیت‌هاب'],
         ];
     }
 
@@ -85,7 +85,7 @@ class CommittedSecretsTest extends TestCase
 
         exec('git -C '.escapeshellarg(base_path()).' ls-files 2>&1', $output, $status);
 
-        $this->assertSame(0, $status, 'فهرستِ فایل‌های گیت خوانده نشد.');
+        $this->assertSame(0, $status, 'فهرست فایل‌های گیت خوانده نشد.');
         $this->assertNotEmpty($output, 'گیت هیچ فایلی برنگرداند؛ محافظ پوچ می‌شود.');
 
         return $output;
@@ -158,25 +158,25 @@ class CommittedSecretsTest extends TestCase
          * استثنایی** باقی می‌ماند.
          */
         $samples = [
-            'سرآیندِ کلیدِ خصوصی' => '-----BEGIN RSA '."PRIVATE KEY-----\nMIIE...",
-            'شناسهٔ کلیدِ AWS' => 'aws_access_key_id = AKIA'.'IOSFODNN7EXAMPLE',
+            'سرآیند کلید خصوصی' => '-----BEGIN RSA '."PRIVATE KEY-----\nMIIE...",
+            'شناسهٔ کلید AWS' => 'aws_access_key_id = AKIA'.'IOSFODNN7EXAMPLE',
             'APP_KEY پرشده' => 'APP_KEY=base64:'.str_repeat('A', 43),
-            'توکنِ گیت‌هاب' => 'token: ghp_'.str_repeat('a', 36),
+            'توکن گیت‌هاب' => 'token: ghp_'.str_repeat('a', 36),
         ];
 
         foreach (self::forbiddenContent() as $name => [$pattern]) {
             $this->assertMatchesRegularExpression(
                 $pattern,
                 $samples[$name],
-                "الگوی «{$name}» نمونه‌ی واقعیِ همان راز را نمی‌گیرد.",
+                "الگوی «{$name}» نمونه‌ی واقعی همان راز را نمی‌گیرد.",
             );
         }
 
-        foreach ([['.env', 'فایلِ محیطیِ واقعی'], ['deploy/server.pem', 'کلیدِ خصوصی'], ['dump.sql', 'دامپِ دیتابیس']] as [$path, $name]) {
+        foreach ([['.env', 'فایل محیطی واقعی'], ['deploy/server.pem', 'کلید خصوصی'], ['dump.sql', 'دامپ دیتابیس']] as [$path, $name]) {
             $this->assertSame(
                 1,
                 preg_match(self::forbiddenPaths()[$name][0], $path),
-                "الگوی «{$name}» مسیرِ «{$path}» را نمی‌گیرد.",
+                "الگوی «{$name}» مسیر «{$path}» را نمی‌گیرد.",
             );
         }
     }
@@ -196,7 +196,7 @@ class CommittedSecretsTest extends TestCase
                 $this->assertSame(
                     0,
                     preg_match($pattern, $path),
-                    "الگوی «{$name}» فایلِ سالمِ «{$path}» را متهم کرد.",
+                    "الگوی «{$name}» فایل سالم «{$path}» را متهم کرد.",
                 );
             }
         }

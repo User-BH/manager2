@@ -11,7 +11,7 @@ import { markOffline, markOnline, resetConnectionState } from '@/shared/pwa/conn
  * که حالا هست — و مهم‌تر، که **دروغ نمی‌گوید**.
  */
 
-describe('نشانگرِ اتصال', () => {
+describe('نشانگر اتصال', () => {
   beforeEach(() => {
     resetConnectionState()
     vi.useFakeTimers()
@@ -33,7 +33,7 @@ describe('نشانگرِ اتصال', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('قطعی را با نقشِ status اعلام می‌کند', () => {
+  it('قطعی را با نقش status اعلام می‌کند', () => {
     render(<ConnectionBanner />)
 
     act(() => markOffline())
@@ -51,7 +51,7 @@ describe('نشانگرِ اتصال', () => {
    * ۱۳۶ می‌گوید به کاربر دروغ نگو که ذخیره شد؛ سکوت هم نوعی از همان
    * دروغ است.
    */
-  it('نوشتنِ ازدست‌رفته را جدا اعلام می‌کند', () => {
+  it('نوشتن ازدست‌رفته را جدا اعلام می‌کند', () => {
     render(<ConnectionBanner />)
 
     act(() => markOffline(true))
@@ -59,7 +59,7 @@ describe('نشانگرِ اتصال', () => {
     expect(screen.getByRole('status')).toHaveTextContent('آخرین تغییر ذخیره نشد')
   })
 
-  it('پس از برگشتنِ اتصال خبر می‌دهد و بعد خودش می‌رود', () => {
+  it('بعد از برگشتن اتصال خبر می‌دهد و بعد خودش می‌رود', () => {
     render(<ConnectionBanner />)
 
     act(() => markOffline())

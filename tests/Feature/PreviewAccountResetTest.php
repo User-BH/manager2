@@ -62,7 +62,7 @@ class PreviewAccountResetTest extends TestCase
             'live_key' => 'request:'.$requested->id.':'.$initial->id,
         ]);
         $request->save();
-        $bought = app(ComplexUpgrader::class)->upgrade($this->account(PreviewSeeder::INITIAL), 'مجتمعِ خریدِ بازبین', null, ComplexType::Residential);
+        $bought = app(ComplexUpgrader::class)->upgrade($this->account(PreviewSeeder::INITIAL), 'مجتمع خرید بازبین', null, ComplexType::Residential);
         $others = $this->snapshotOthers(PreviewSeeder::INITIAL);
 
         $this->assertSame(0, Artisan::call('preview:reset-account', ['username' => PreviewSeeder::INITIAL]), Artisan::output());
@@ -76,8 +76,8 @@ class PreviewAccountResetTest extends TestCase
         $this->assertSame(0, UnitTenure::where('user_id', $fresh->id)->where('is_current', true)->count());
         $this->assertSame(1, UnitTenure::where('user_id', $fresh->id)->count());
         $this->assertSame(ComplexInvitation::REVOKED, $request->fresh()->status);
-        $this->assertTrue(Complex::whereKey($bought->id)->exists(), 'مجتمعِ خریده‌ی آزمایشی حذف شد.');
-        $this->assertTrue(Hash::check('Changed123', $fresh->password), 'رمزِ تغییرکرده بی‌اجازه برگشت.');
+        $this->assertTrue(Complex::whereKey($bought->id)->exists(), 'مجتمع خریده‌ی آزمایشی حذف شد.');
+        $this->assertTrue(Hash::check('Changed123', $fresh->password), 'رمز تغییرکرده بی‌اجازه برگشت.');
         $this->assertSame($others, $this->snapshotOthers(PreviewSeeder::INITIAL), 'بازگرداندن به حساب‌های دیگر دست زد.');
         $this->assertTrue(AuditLog::where('action', 'preview.account_restored')->exists());
 
@@ -117,7 +117,7 @@ class PreviewAccountResetTest extends TestCase
             $expected[$s] = [$spec['role'], ComplexMembership::ACTIVE];
         }
         $this->assertEquals($expected, $live);
-        $this->assertSame($slug('demo-res-basic'), $fresh->complex_id, 'زمینه‌ی پیش‌فرض اولین سطرِ جدول نشد.');
+        $this->assertSame($slug('demo-res-basic'), $fresh->complex_id, 'زمینه‌ی پیش‌فرض اولین سطر جدول نشد.');
         $this->assertSame(UserRole::ComplexAdmin, $fresh->role);
         // زمینه‌ی واحدِ پایان‌یافته دوباره دوره‌ی جاریِ واحدِ ۱ را دارد
         $this->assertSame(1, UnitTenure::where('user_id', $fresh->id)->where('complex_id', $slug('demo-com-basic'))->where('is_current', true)->count());
@@ -148,7 +148,7 @@ class PreviewAccountResetTest extends TestCase
         $this->assertTrue(Hash::check($result['password'], $fresh->password));
         $this->assertFalse(Hash::check('Old12345', $fresh->password));
         $this->assertStringNotContainsString($result['password'], (string) $fresh->getRawOriginal('password'));
-        $this->assertSame(['other'], DB::table('sessions')->pluck('id')->all(), 'نشستِ حسابِ دیگری بسته شد یا نشستی از همین حساب ماند.');
+        $this->assertSame(['other'], DB::table('sessions')->pluck('id')->all(), 'نشست حساب دیگری بسته شد یا نشستی از همین حساب ماند.');
         $this->assertContains('2 نشست پایان یافت', $result['actions']);
         // رمز در audit log نمی‌رود
         $this->assertStringNotContainsString($result['password'], (string) json_encode(AuditLog::where('action', 'preview.account_restored')->value('properties')));
@@ -178,7 +178,7 @@ class PreviewAccountResetTest extends TestCase
      */
     public function test_real_accounts_unknown_names_and_other_environments_are_refused(): void
     {
-        $real = (new User)->forceFill(['name' => 'سوپر ادمینِ اصلی', 'username' => 'sakena.admin', 'phone' => '09120000009',
+        $real = (new User)->forceFill(['name' => 'سوپر ادمین اصلی', 'username' => 'sakena.admin', 'phone' => '09120000009',
             'role' => UserRole::SuperAdmin, 'password' => Hash::make('Real12345'), 'is_active' => false]);
         $real->save();
         $this->assertSame(1, Artisan::call('preview:reset-account', ['username' => 'sakena.admin', '--password' => true]));

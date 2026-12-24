@@ -103,14 +103,14 @@ final class ManagerAuthority
     {
         $this->change($by, $member, $complex, function (ComplexMembership $membership) use ($by, $member, $complex): string {
             if ($membership->role === UserRole::ComplexAdmin) {
-                throw DomainException::conflict('این فرد همین حالا مدیرِ اصلی است.', 'manager.already_primary');
+                throw DomainException::conflict('این فرد همین حالا مدیر اصلی است.', 'manager.already_primary');
             }
             if ($membership->status !== ComplexMembership::ACTIVE || ! $member->is_active) {
-                throw DomainException::invalid('عضوِ غیرفعال مدیر نمی‌شود؛ اول از «ساکنین» فعالش کنید.', 'manager.member_inactive');
+                throw DomainException::invalid('عضو غیرفعال مدیر نمی‌شود؛ اول از «ساکنین» فعالش کنید.', 'manager.member_inactive');
             }
 
             $this->ledger->changeRole($member, UserRole::ComplexAdmin, $by, $complex->id);
-            Audit::log('manager.promoted', 'افزودنِ مدیرِ اصلی', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
+            Audit::log('manager.promoted', 'افزودن مدیر اصلی', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
 
             return ManagerRoleNotification::PROMOTED;
         });
@@ -123,12 +123,12 @@ final class ManagerAuthority
     {
         $this->change($by, $member, $complex, function (ComplexMembership $membership) use ($by, $member, $complex): string {
             if ($membership->role !== UserRole::ComplexAdmin) {
-                throw DomainException::conflict('این فرد مدیرِ اصلی نیست.', 'manager.not_primary');
+                throw DomainException::conflict('این فرد مدیر اصلی نیست.', 'manager.not_primary');
             }
             $this->assertNotLast($member, $complex->id);
 
             $this->ledger->changeRole($member, $this->unitRoleOf($member, $complex->id), $by, $complex->id);
-            Audit::log('manager.demoted', 'خارج کردن از مدیریتِ اصلی', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
+            Audit::log('manager.demoted', 'خارج کردن از مدیریت اصلی', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
 
             return ManagerRoleNotification::DEMOTED;
         });
@@ -143,7 +143,7 @@ final class ManagerAuthority
     {
         $this->change($by, $member, $complex, function (ComplexMembership $membership) use ($by, $member, $complex, $permissions): ?string {
             if ($membership->role === UserRole::ComplexAdmin) {
-                throw DomainException::invalid('مدیرِ اصلی همه‌ی دسترسی‌ها را دارد و مجوزش تغییر نمی‌کند.', 'manager.primary_permissions');
+                throw DomainException::invalid('مدیر اصلی همه‌ی دسترسی‌ها را دارد و مجوزش تغییر نمی‌کند.', 'manager.primary_permissions');
             }
 
             $before = self::granted($membership->role, $membership->permissions);
@@ -158,7 +158,7 @@ final class ManagerAuthority
                 ...($after === [] ? ['manager_duties' => null] : []),
             ])->save();
 
-            Audit::log('manager.permissions_changed', 'تغییرِ مجوزهای مدیرِ فرعی', $member, [
+            Audit::log('manager.permissions_changed', 'تغییر مجوزهای مدیر فرعی', $member, [
                 'complex_id' => $complex->id,
                 'by' => $by->id,
                 'added' => array_values(array_diff($after, $before)),
@@ -174,11 +174,11 @@ final class ManagerAuthority
     {
         $this->change($by, $member, $complex, function (ComplexMembership $membership) use ($by, $member, $complex, $duties): null {
             if (self::granted($membership->role, $membership->permissions) === []) {
-                throw DomainException::invalid('این فرد مدیرِ این مجتمع نیست.', 'manager.not_manager');
+                throw DomainException::invalid('این فرد مدیر این مجتمع نیست.', 'manager.not_manager');
             }
 
             $membership->forceFill(['manager_duties' => $duties])->save();
-            Audit::log('manager.duties_changed', 'ویرایشِ شرحِ وظایفِ مدیر', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
+            Audit::log('manager.duties_changed', 'ویرایش شرح وظایف مدیر', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
 
             return null;
         });
@@ -192,7 +192,7 @@ final class ManagerAuthority
             ->whereHas('user', fn ($q) => $q->withoutGlobalScopes()->where('is_active', true))->exists();
 
         if (! $others) {
-            throw DomainException::invalid('مجتمع باید دستِ‌کم یک مدیرِ اصلی داشته باشد؛ اول یک نفرِ دیگر را مدیرِ اصلی کنید.', 'manager.last_primary');
+            throw DomainException::invalid('مجتمع باید حداقل یک مدیر اصلی داشته باشد؛ اول یک نفر دیگر را مدیر اصلی کنید.', 'manager.last_primary');
         }
     }
 
@@ -204,13 +204,13 @@ final class ManagerAuthority
 
             // زیرِ قفل دوباره: شاید همین لحظه خودش از مدیریت خارج شده باشد
             if (! $by->isSuperAdmin() && ! $this->isPrimary($by, $complex->id)) {
-                throw new DomainException('فقط مدیرِ اصلیِ مجتمع مدیران را تعیین می‌کند.', 'manager.primary_only', 403);
+                throw new DomainException('فقط مدیر اصلی مجتمع مدیران را تعیین می‌کند.', 'manager.primary_only', 403);
             }
 
             $membership = ComplexMembership::withoutGlobalScopes()->live()
                 ->where('user_id', $member->id)->where('complex_id', $complex->id)->lockForUpdate()->first();
             if ($membership === null) {
-                throw new DomainException('این فرد عضوِ این مجتمع نیست.', 'manager.not_member', 404);
+                throw new DomainException('این فرد عضو این مجتمع نیست.', 'manager.not_member', 404);
             }
 
             return $apply($membership);

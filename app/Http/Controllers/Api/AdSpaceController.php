@@ -63,8 +63,8 @@ class AdSpaceController extends Controller
         $complex = $this->requireComplex();
         $space = new AdSpace($request->validated());
         $space->forceFill(['complex_id' => $complex->id, 'created_by' => $request->user()->id])->save();
-        $this->desk->log($complex, 'ad_space', $space->id, $request->user(), 'ایجادِ فضا');
-        Audit::log('ad_space.created', 'ایجادِ فضای تبلیغاتی', $space);
+        $this->desk->log($complex, 'ad_space', $space->id, $request->user(), 'ایجاد فضا');
+        Audit::log('ad_space.created', 'ایجاد فضای تبلیغاتی', $space);
 
         return response()->json(['message' => 'فضای تبلیغاتی ایجاد شد.', 'id' => $space->id], 201);
     }
@@ -74,8 +74,8 @@ class AdSpaceController extends Controller
         $complex = $this->requireComplex();
         $row = $this->find($complex, $space);
         $row->update($request->validated());
-        $this->desk->log($complex, 'ad_space', $row->id, $request->user(), 'ویرایشِ مشخصات');
-        Audit::log('ad_space.updated', 'ویرایشِ فضای تبلیغاتی', $row);
+        $this->desk->log($complex, 'ad_space', $row->id, $request->user(), 'ویرایش مشخصات');
+        Audit::log('ad_space.updated', 'ویرایش فضای تبلیغاتی', $row);
 
         return response()->json(['message' => 'تغییرات ذخیره شد.']);
     }
@@ -85,8 +85,8 @@ class AdSpaceController extends Controller
         $complex = $this->requireComplex();
         $row = $this->find($complex, $space);
         $cancelled = $this->ads->remove($row);
-        $this->desk->log($complex, 'ad_space', $row->id, $request->user(), 'حذفِ فضا');
-        Audit::log('ad_space.removed', 'حذفِ فضای تبلیغاتی', $row, ['cancelled' => $cancelled]);
+        $this->desk->log($complex, 'ad_space', $row->id, $request->user(), 'حذف فضا');
+        Audit::log('ad_space.removed', 'حذف فضای تبلیغاتی', $row, ['cancelled' => $cancelled]);
 
         return response()->json(['message' => $cancelled > 0 ? 'فضا حذف شد و '.Jalali::digits((string) $cancelled).' رزروش لغو شد.' : 'فضا حذف شد.']);
     }
@@ -97,7 +97,7 @@ class AdSpaceController extends Controller
         $row = $this->find($complex, $space);
         $booking = $this->ads->book($row, $request->validated(), $request->user());
         $this->desk->log($complex, 'ad_space', $row->id, $request->user(), 'رزرو برای «'.$booking->brand.'»', $this->range($booking));
-        Audit::log('ad_space.booked', 'رزروِ فضای تبلیغاتی', $row, ['booking' => $booking->id]);
+        Audit::log('ad_space.booked', 'رزرو فضای تبلیغاتی', $row, ['booking' => $booking->id]);
 
         return response()->json(['message' => 'فضا رزرو شد: '.$this->range($booking), 'id' => $booking->id], 201);
     }
@@ -108,7 +108,7 @@ class AdSpaceController extends Controller
         $row = $this->findBooking($complex, $booking);
         $before = $row->brand.' · '.$this->range($row);
         $saved = $this->ads->book($this->find($complex, $row->ad_space_id), $request->validated(), $request->user(), $row->id);
-        $this->desk->log($complex, 'ad_space', $row->ad_space_id, $request->user(), 'ویرایشِ رزروِ «'.$saved->brand.'»', 'پیش از این: '.$before);
+        $this->desk->log($complex, 'ad_space', $row->ad_space_id, $request->user(), 'ویرایش رزرو «'.$saved->brand.'»', 'قبل از این: '.$before);
 
         return response()->json(['message' => 'رزرو به‌روز شد.']);
     }
@@ -119,11 +119,11 @@ class AdSpaceController extends Controller
         $row = $this->findBooking($complex, $booking);
         $reason = trim((string) $request->validated('reason'));
         if ($reason === '') {
-            throw DomainException::invalid('دلیلِ لغو را بنویسید.', 'ads.reason', ['reason' => ['دلیلِ لغو را بنویسید.']]);
+            throw DomainException::invalid('دلیل لغو را بنویسید.', 'ads.reason', ['reason' => ['دلیل لغو را بنویسید.']]);
         }
         $this->ads->cancel($row, $reason);
-        $this->desk->log($complex, 'ad_space', $row->ad_space_id, $request->user(), 'لغوِ رزروِ «'.$row->brand.'»', $reason);
-        Audit::log('ad_space.cancelled', 'لغوِ رزروِ فضای تبلیغاتی', $row);
+        $this->desk->log($complex, 'ad_space', $row->ad_space_id, $request->user(), 'لغو رزرو «'.$row->brand.'»', $reason);
+        Audit::log('ad_space.cancelled', 'لغو رزرو فضای تبلیغاتی', $row);
 
         return response()->json(['message' => 'رزرو لغو شد.']);
     }
@@ -151,7 +151,7 @@ class AdSpaceController extends Controller
         $row = $this->findFile($complex, $file);
         ComplexFiles::remove($row);
         $space = $row->owner_type === ComplexFile::AD_SPACE ? $row->owner_id : $this->findBooking($complex, $row->owner_id)->ad_space_id;
-        $this->desk->log($complex, 'ad_space', $space, $request->user(), 'حذفِ فایلِ «'.$row->name.'»');
+        $this->desk->log($complex, 'ad_space', $space, $request->user(), 'حذف فایل «'.$row->name.'»');
 
         return response()->json(['message' => 'فایل حذف شد.']);
     }
@@ -167,7 +167,7 @@ class AdSpaceController extends Controller
             throw DomainException::invalid('هر مورد حداکثر '.Jalali::digits((string) ComplexFiles::PER_RECORD).' فایل دارد.', 'files.limit');
         }
         $file = ComplexFiles::add($complex, $type, $owner, $request->file('file'), $request->validated('description'), $request->user());
-        $this->desk->log($complex, 'ad_space', $space, $request->user(), 'افزودنِ فایلِ «'.$file->name.'»');
+        $this->desk->log($complex, 'ad_space', $space, $request->user(), 'افزودن فایل «'.$file->name.'»');
 
         return response()->json(['message' => 'فایل اضافه شد.'], 201);
     }

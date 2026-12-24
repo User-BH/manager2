@@ -53,7 +53,7 @@ class ContactChannelsTest extends TestCase
                 'phone' => '۰۲۱-۱۱۱۱۱۱۱۱',
                 'email' => 'info@sakena.app',
                 'showEmail' => true,
-                'address' => 'نشانیِ نمونه',
+                'address' => 'آدرس نمونه',
                 'showAddress' => true,
                 'mapEmbedUrl' => 'https://maps.example',
                 'showMap' => true,

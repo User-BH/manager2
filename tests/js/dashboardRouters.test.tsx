@@ -33,7 +33,7 @@ vi.mock('@/features/system/PlatformStatsPage', () => ({
 vi.mock('@/features/error/ForbiddenPage', () => ({ ForbiddenPage: () => <p>دسترسی ندارید</p> }))
 vi.mock('@/features/error/NotFoundPage', () => ({ NotFoundPage: () => <p>یافت نشد</p> }))
 vi.mock('@/features/assistant/AssistantDock', () => ({
-  AssistantDock: () => <button type="button">دستیارِ هوشمندِ ساکنا</button>,
+  AssistantDock: () => <button type="button">دستیار هوشمند ساکنا</button>,
 }))
 
 type Modules = {
@@ -93,32 +93,32 @@ function visit(path: string, who: CurrentUser | null) {
   )
 }
 
-describe('هر نقش روترِ داشبوردِ خودش را می‌گیرد', () => {
-  it('ساکن: مسیرِ مدیر و ادمینِ کل «دسترسی ندارید»، نه صفحه', async () => {
+describe('هر نقش روتر داشبورد خودش را می‌گیرد', () => {
+  it('ساکن: مسیر مدیر و ادمین کل «دسترسی ندارید»، نه صفحه', async () => {
     visit('/units', user('tenant'))
     expect(await screen.findByText('دسترسی ندارید')).toBeInTheDocument()
     expect(currentPath).toBe('/forbidden')
     expect(screen.queryByText('واحدها')).toBeNull()
   })
 
-  it('مدیر: مسیرِ مدیریت در پوسته باز است، مسیرِ سکو نه', async () => {
+  it('مدیر: مسیر مدیریت در پوسته باز است، مسیر سکو نه', async () => {
     visit('/units', user('complex_admin'))
     expect(await screen.findByText('واحدها')).toBeInTheDocument()
     expect(screen.getByTestId('shell')).toBeInTheDocument()
   })
 
-  it('مدیر روی مسیرِ ادمینِ کل', async () => {
+  it('مدیر روی مسیر ادمین کل', async () => {
     visit('/system/stats', user('complex_admin'))
     expect(await screen.findByText('دسترسی ندارید')).toBeInTheDocument()
     expect(currentPath).toBe('/forbidden')
   })
 
-  it('ادمینِ کل: مسیرِ سکو و مدیریتِ مجتمعِ برگزیده', async () => {
+  it('ادمین کل: مسیر سکو و مدیریت مجتمع انتخاب‌شده', async () => {
     visit('/system/stats', user('super_admin'))
     expect(await screen.findByText('آمار پلتفرم')).toBeInTheDocument()
   })
 
-  it('نشانیِ ناشناخته ۴۰۴ است، نه ۴۰۳', async () => {
+  it('آدرس ناشناخته ۴۰۴ است، نه ۴۰۳', async () => {
     visit('/no-such-page', user('owner'))
     expect(await screen.findByText('یافت نشد')).toBeInTheDocument()
     expect(currentPath).toBe('/no-such-page')
@@ -127,23 +127,23 @@ describe('هر نقش روترِ داشبوردِ خودش را می‌گیرد'
   it('دستیار (۱۳/۸) فقط وقتی سرور گفته — نه با نقش و نه برای همه', async () => {
     visit('/units', user('complex_admin'))
     expect(await screen.findByText('واحدها')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'دستیارِ هوشمندِ ساکنا' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'دستیار هوشمند ساکنا' })).toBeNull()
   })
 
-  it('دستیار با `user.assistant` ِ سرور بار می‌شود', async () => {
+  it('دستیار با `user.assistant` سرور بار می‌شود', async () => {
     visit('/units', { ...user('complex_admin'), assistant: true })
-    expect(await screen.findByRole('button', { name: 'دستیارِ هوشمندِ ساکنا' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'دستیار هوشمند ساکنا' })).toBeInTheDocument()
   })
 
-  it('بیرون از نشست، مسیرِ هر داشبورد به ورود می‌رود', async () => {
+  it('بیرون از نشست، مسیر هر داشبورد به ورود می‌رود', async () => {
     visit('/units', null)
     await waitFor(() => expect(leaveToAuth).toHaveBeenCalled())
     expect(screen.queryByText('دسترسی ندارید')).toBeNull()
   })
 })
 
-describe('مرزِ ساختاریِ سه روتر', () => {
-  it('روترِ واحد هیچ مسیرِ مدیر یا سکو ندارد؛ روترِ مدیر هیچ مسیرِ سکو', () => {
+describe('مرز ساختاری سه روتر', () => {
+  it('روتر واحد هیچ مسیر مدیر یا سکو ندارد؛ روتر مدیر هیچ مسیر سکو', () => {
     const paths = (dashboard: 'unit' | 'manager' | 'platform') =>
       m.routes.DASHBOARD_ROUTES[dashboard].map((route) => route.path)
     const manager = m.routes.MANAGER_ROUTES.map((route) => route.path)
@@ -154,7 +154,7 @@ describe('مرزِ ساختاریِ سه روتر', () => {
     expect(new Set(paths('platform')).size).toBe(paths('platform').length)
   })
 
-  it('هر آیتمِ منوی واحد در سرور مسیرش در روترِ واحد هست، نه فقط در روترِ مدیر', () => {
+  it('هر آیتم منوی واحد در سرور مسیرش در روتر واحد هست، نه فقط در روتر مدیر', () => {
     const php = readFileSync('app/Support/Dashboard/DashboardMenu.php', 'utf8')
     const layout = php.slice(
       php.indexOf('private const UNIT = ['),
@@ -171,7 +171,7 @@ describe('مرزِ ساختاریِ سه روتر', () => {
     expect(missing).toEqual([])
   })
 
-  it('نقشِ زمینه‌ی فعال داشبورد را تعیین می‌کند', () => {
+  it('نقش زمینه‌ی فعال داشبورد را تعیین می‌کند', () => {
     expect(ROLES.map((role) => m.routes.dashboardFor(role))).toEqual([
       'unit',
       'unit',

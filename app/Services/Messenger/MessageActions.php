@@ -42,13 +42,13 @@ class MessageActions
         $this->ensureCanWrite($complex, $conversation, $user);
 
         if ($message->user_id !== $user->id) {
-            throw new DomainException('فقط پیامِ خودتان را می‌توانید ویرایش کنید.', 'messenger.not_yours', 403);
+            throw new DomainException('فقط پیام خودتان را می‌توانید ویرایش کنید.', 'messenger.not_yours', 403);
         }
 
         $this->ensureNotModerated($message);
 
         if (! $message->isEditableBy($user)) {
-            throw new DomainException('زمانِ ویرایشِ این پیام گذشته است.', 'messenger.edit_window', 403);
+            throw new DomainException('زمان ویرایش این پیام گذشته است.', 'messenger.edit_window', 403);
         }
 
         $body = trim($body);
@@ -79,7 +79,7 @@ class MessageActions
         $own = $message->user_id === $user->id;
 
         if (! $own && ! ConversationRights::for($conversation, $user)->canDeleteOthers) {
-            throw new DomainException('فقط پیامِ خودتان را می‌توانید حذف کنید.', 'messenger.not_yours', 403);
+            throw new DomainException('فقط پیام خودتان را می‌توانید حذف کنید.', 'messenger.not_yours', 403);
         }
 
         if ($message->isDeleted()) {
@@ -92,7 +92,7 @@ class MessageActions
         }
 
         if ($message->poll !== null) {
-            throw DomainException::conflict('پیامِ نظرسنجی حذف نمی‌شود؛ می‌توانید نظرسنجی را ببندید.', 'messenger.poll_message');
+            throw DomainException::conflict('پیام نظرسنجی حذف نمی‌شود؛ می‌توانید نظرسنجی را ببندید.', 'messenger.poll_message');
         }
 
         $path = $message->attachment_path;
@@ -113,7 +113,7 @@ class MessageActions
         });
 
         if (! $own) {
-            Audit::log('messenger.message_removed', 'حذفِ پیامِ عضو در گروه', $message, [
+            Audit::log('messenger.message_removed', 'حذف پیام عضو در گروه', $message, [
                 'conversation_id' => $conversation->id, 'author_id' => $message->user_id,
             ]);
         }
@@ -130,7 +130,7 @@ class MessageActions
     public function react(Complex $complex, Message $message, User $user, string $emoji): void
     {
         if (! $complex->messenger_enabled || MessagingAccess::blocked($user, $complex->id)) {
-            abort(403, 'امکانِ واکنش برای شما فعال نیست.');
+            abort(403, 'امکان واکنش برای شما فعال نیست.');
         }
 
         $this->ensureLive($message);
@@ -193,7 +193,7 @@ class MessageActions
         }
 
         if ($message->user_id === $user->id) {
-            throw DomainException::invalid('پیامِ خودتان را نمی‌توانید گزارش کنید.', 'messenger.report_own');
+            throw DomainException::invalid('پیام خودتان را نمی‌توانید گزارش کنید.', 'messenger.report_own');
         }
 
         $this->ensureLive($message);

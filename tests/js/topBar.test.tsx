@@ -43,8 +43,8 @@ beforeAll(async () => {
 function user(role: CurrentUser['role'], dashboard: CurrentUser['dashboard']): CurrentUser {
   return {
     id: 3,
-    name: 'کاربرِ نوار',
-    firstName: 'کاربرِ',
+    name: 'کاربر نوار',
+    firstName: 'کاربر',
     lastName: 'نوار',
     needsName: false,
     phone: '09120000003',
@@ -104,8 +104,8 @@ const TOOL = {
   theme: /حالت (تاریک|روشن)/,
 }
 
-describe('ماتریسِ آیکون‌ها (پیکربندی)', () => {
-  it('اولیه: آدمک، اعلان، تم — بی جست‌وجو، ماشین‌حساب و تقویم؛ سه داشبوردِ عضو همه‌ی ابزارها', () => {
+describe('ماتریس آیکون‌ها (پیکربندی)', () => {
+  it('اولیه: آدمک، اعلان، تم — بدون جست‌وجو، ماشین‌حساب و تقویم؛ سه داشبورد عضو همه‌ی ابزارها', () => {
     const { TOP_BAR } = m.topBar
 
     expect(TOP_BAR.initial).toEqual(['notifications', 'theme', 'account'])
@@ -122,7 +122,7 @@ describe('ماتریسِ آیکون‌ها (پیکربندی)', () => {
     }
   })
 
-  it('دستیار (۱۳/۸) در نوار نیست — دکمه‌ی شناورِ پایینِ چپ است (ایرادات ۱۱، بندِ ۴.۳)؛ تقویم (۱۳/۷) هست', () => {
+  it('دستیار (۱۳/۸) در نوار نیست — دکمه‌ی شناور پایین چپ است (ایرادات ۱۱، بند ۴.۳)؛ تقویم (۱۳/۷) هست', () => {
     const all = Object.values(m.topBar.TOP_BAR).flat() as string[]
 
     expect(all).not.toContain('assistant')
@@ -130,7 +130,7 @@ describe('ماتریسِ آیکون‌ها (پیکربندی)', () => {
     expect('PLANNED_TOP_BAR' in m.topBar).toBe(false)
   })
 
-  it('داشبوردِ نوار از پاسخِ سرور، نه از حدس', () => {
+  it('داشبورد نوار از پاسخ سرور، نه از حدس', () => {
     const of = m.topBar.topBarDashboardOf
 
     expect(of(user('owner', 'initial'))).toBe('initial')
@@ -158,7 +158,7 @@ describe('هر چهار داشبورد در رابط', () => {
       expect(within(bar).getByRole('link', { name: TOOL.calculator })).toBeInTheDocument()
       expect(within(bar).getByRole('button', { name: TOOL.notifications })).toBeInTheDocument()
       expect(within(bar).getByRole('button', { name: TOOL.theme })).toBeInTheDocument()
-      expect(within(bar).getByRole('button', { name: /کاربرِ نوار/ })).toBeInTheDocument()
+      expect(within(bar).getByRole('button', { name: /کاربر نوار/ })).toBeInTheDocument()
     })
   }
 
@@ -168,7 +168,7 @@ describe('هر چهار داشبورد در رابط', () => {
 
     expect(within(bar).getByRole('button', { name: TOOL.notifications })).toBeInTheDocument()
     expect(within(bar).getByRole('button', { name: TOOL.theme })).toBeInTheDocument()
-    expect(within(bar).getByRole('button', { name: /کاربرِ نوار/ })).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: /کاربر نوار/ })).toBeInTheDocument()
     expect(within(bar).queryByRole('button', { name: TOOL.search })).toBeNull()
     expect(within(bar).queryByRole('searchbox')).toBeNull()
     expect(within(bar).queryByRole('link', { name: TOOL.recent })).toBeNull()
@@ -177,21 +177,21 @@ describe('هر چهار داشبورد در رابط', () => {
     expect(within(bar).queryByRole('link', { name: TOOL.calendar })).toBeNull()
   })
 
-  it('آیکونِ تقویم در هر داشبوردِ عضو و همیشه — تقویم در محتوای اصلی', () => {
+  it('آیکون تقویم در هر داشبورد عضو و همیشه — تقویم در محتوای اصلی', () => {
     show(<m.Header />, user('owner', 'unit'))
 
     fireEvent.click(screen.getByRole('link', { name: TOOL.calendar }))
     expect(where).toBe('/calendar')
   })
 
-  it('کلیک روی ماشین‌حساب کارِ واقعی است: همان صفحه در محتوای اصلی', () => {
+  it('کلیک روی ماشین‌حساب کار واقعی است: همان صفحه در محتوای اصلی', () => {
     show(<m.Header />, user('owner', 'unit'))
 
     fireEvent.click(screen.getByRole('link', { name: TOOL.calculator }))
     expect(where).toBe('/calculator')
   })
 
-  it('آیکونِ جست‌وجو tooltip ِ «جستجو» دارد و وضعیتش را می‌گوید', async () => {
+  it('آیکون جست‌وجو tooltip «جستجو» دارد و وضعیتش را می‌گوید', async () => {
     show(<m.Header />, user('owner', 'unit'))
     const toggle = screen.getByRole('button', { name: TOOL.search })
 
@@ -202,13 +202,13 @@ describe('هر چهار داشبورد در رابط', () => {
   })
 })
 
-describe('پنلِ جست‌وجوی عرضِ کم', () => {
+describe('پنل جست‌وجوی عرض کم', () => {
   async function openPanel() {
     fireEvent.click(screen.getByRole('button', { name: TOOL.search }))
     return screen.findByRole('region', { name: 'جستجو' })
   }
 
-  it('زیرِ سربرگ باز می‌شود — درونِ همان نوار، نه Modal — با ورودیِ فوکوس‌دار، «جستجو» و ×', async () => {
+  it('زیر سربرگ باز می‌شود — درون همان نوار، نه Modal — با ورودی فوکوس‌دار، «جستجو» و ×', async () => {
     show(<m.Header />, user('owner', 'unit'))
     const panel = await openPanel()
 
@@ -236,7 +236,7 @@ describe('پنلِ جست‌وجوی عرضِ کم', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'جستجو' })).toBeNull())
   })
 
-  it('چند جست‌وجوی آخر (پنج تا) قابلِ انتخاب‌اند، و پیوندِ مدیریتِ همه', async () => {
+  it('چند جست‌وجوی آخر (پنج تا) قابل انتخاب‌اند، و لینک مدیریت همه', async () => {
     for (const q of ['الف۱', 'الف۲', 'الف۳', 'الف۴', 'الف۵', 'الف۶']) {
       m.useSearchStore.getState().rememberSearch(q, 1)
     }
@@ -248,7 +248,7 @@ describe('پنلِ جست‌وجوی عرضِ کم', () => {
     expect(within(recent).queryByText('الف۱')).toBeNull()
     expect(
       within(panel)
-        .getByRole('link', { name: /مدیریتِ جستجوهای اخیر/ })
+        .getByRole('link', { name: /مدیریت جستجوهای اخیر/ })
         .getAttribute('href'),
     ).toBe('/search')
 
@@ -256,7 +256,7 @@ describe('پنلِ جست‌وجوی عرضِ کم', () => {
     expect(where).toBe(`/search?q=${encodeURIComponent('الف۶')}`)
   })
 
-  it('بستن با ×، با دوباره‌کلیکِ آیکون، با کلیکِ بیرون و با Escape', async () => {
+  it('بستن با ×، با دوباره‌کلیک آیکون، با کلیک بیرون و با Escape', async () => {
     show(<m.Header />, user('owner', 'unit'))
     const toggle = screen.getByRole('button', { name: TOOL.search })
     const gone = () =>

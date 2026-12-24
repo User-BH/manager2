@@ -107,7 +107,7 @@ export function FeedbackSection() {
         if (!placed) setFailure({ text: error.message, retry: false })
       } else if (error instanceof ApiError && error.status === 429) {
         setFailure({
-          text: 'چند پیام پشتِ سرِ هم فرستاده‌اید؛ چند دقیقه‌ی دیگر دوباره امتحان کنید.',
+          text: 'چند پیام پشت سر هم فرستاده‌اید؛ چند دقیقه‌ی دیگر دوباره امتحان کنید.',
           retry: true,
         })
       } else {
@@ -115,7 +115,7 @@ export function FeedbackSection() {
           text:
             error instanceof ApiError && error.status < 500
               ? error.message
-              : 'پیام فرستاده نشد — ارتباط با سرور برقرار نشد. نوشته‌تان سرِ جایش است؛ دوباره امتحان کنید.',
+              : 'پیام فرستاده نشد — ارتباط با سرور برقرار نشد. نوشته‌تان سر جایش است؛ دوباره امتحان کنید.',
           retry: true,
         })
       }
@@ -148,7 +148,7 @@ export function FeedbackSection() {
             حرفتان را بشنویم
           </h2>
           <p className="max-w-md text-small leading-7" style={{ color: 'var(--text-secondary)' }}>
-            پیشنهاد، انتقاد، گزارشِ مشکل یا هر بازخوردی — مستقیم به تیمِ ساکنا می‌رسد.
+            پیشنهاد، انتقاد، گزارش مشکل یا هر بازخوردی — مستقیم به تیم ساکنا می‌رسد.
           </p>
         </div>
 
@@ -165,7 +165,7 @@ export function FeedbackSection() {
                 className="mt-1 text-small font-semibold underline"
                 style={{ color: 'var(--color-brand-600)' }}
               >
-                ارسالِ پیامِ دیگر
+                ارسال پیام دیگر
               </button>
             </div>
           ) : (
@@ -180,7 +180,7 @@ export function FeedbackSection() {
                 render={({ field }) => (
                   <SelectMenu
                     ref={field.ref}
-                    label="نوعِ پیام"
+                    label="نوع پیام"
                     placeholder="یکی را انتخاب کنید"
                     options={FEEDBACK_CATEGORIES}
                     value={field.value}
@@ -193,7 +193,7 @@ export function FeedbackSection() {
 
               <div>
                 <TextAreaField
-                  label="متنِ پیام"
+                  label="متن پیام"
                   rows={5}
                   // سقف هم هنگامِ تایپ و هم چسباندن؛ سرور هم همین را می‌سنجد
                   maxLength={MESSAGE_MAX}
@@ -217,9 +217,9 @@ export function FeedbackSection() {
                 >
                   <span>
                     {remaining === 0
-                      ? 'به سقفِ متن رسیدید'
+                      ? 'به سقف متن رسیدید'
                       : remaining <= NEAR_LIMIT
-                        ? `${formatNumber(remaining)} نویسه مانده`
+                        ? `${formatNumber(remaining)} کاراکتر مانده`
                         : ''}
                   </span>
                   <span dir="ltr">
@@ -318,7 +318,7 @@ export function FeedbackSection() {
                 ) : (
                   <Send size={16} aria-hidden="true" />
                 )}
-                {submitting ? 'در حالِ ارسال…' : 'ارسالِ پیام'}
+                {submitting ? 'در حال ارسال…' : 'ارسال پیام'}
               </button>
             </form>
           )}

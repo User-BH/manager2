@@ -32,7 +32,7 @@ final class DeviceLabel
     public static function from(?string $userAgent): string
     {
         if (! $userAgent) {
-            return 'دستگاهِ ناشناس';
+            return 'دستگاه ناشناس';
         }
 
         $browser = self::first(self::BROWSERS, $userAgent);
@@ -40,7 +40,7 @@ final class DeviceLabel
 
         $parts = array_filter([$browser, $system]);
 
-        return $parts ? implode(' · ', $parts) : 'دستگاهِ ناشناس';
+        return $parts ? implode(' · ', $parts) : 'دستگاه ناشناس';
     }
 
     /** @param  array<string, string>  $patterns */

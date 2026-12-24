@@ -48,7 +48,7 @@ class LoadReadinessTest extends TestCase
             $this->assertStringNotContainsString(
                 $dependency,
                 $source,
-                "ابزارِ سنجشِ بار به «{$dependency}» وابسته شد؛ دیگر نمی‌شود روی ماشینِ دیگری اجرایش کرد.",
+                "ابزار سنجش بار به «{$dependency}» وابسته شد؛ دیگر نمی‌شود روی ماشین دیگری اجرایش کرد.",
             );
         }
     }
@@ -74,13 +74,13 @@ class LoadReadinessTest extends TestCase
 
         $report = json_decode(implode("\n", $output), true);
 
-        $this->assertIsArray($report, 'خروجیِ ابزار JSONِ معتبر نبود.');
+        $this->assertIsArray($report, 'خروجی ابزار JSON معتبر نبود.');
         $this->assertSame('http://127.0.0.1:1/nothing', $report['url']);
 
         $step = $report['steps'][0];
 
         $this->assertSame(2, $step['concurrency']);
-        $this->assertGreaterThan(0, $step['transport_errors'], 'اتصالِ ردشده باید خطای حمل‌ونقل شمرده شود.');
+        $this->assertGreaterThan(0, $step['transport_errors'], 'اتصال ردشده باید خطای حمل‌ونقل شمرده شود.');
         $this->assertSame(0, $step['ok']);
 
         // ⚠️ شکستِ واقعی باید کدِ خروجیِ ناموفق بدهد، وگرنه در اسکریپت دیده نمی‌شود
@@ -105,9 +105,9 @@ class LoadReadinessTest extends TestCase
          */
         $throttled = $this->probeAgainstStatus(429);
 
-        $this->assertGreaterThan(0, $throttled['throttled'], '۴۲۹ در سطلِ خودش شمرده نشد.');
+        $this->assertGreaterThan(0, $throttled['throttled'], '۴۲۹ در سطل خودش شمرده نشد.');
         $this->assertSame(0, $throttled['ok'], '۴۲۹ نباید موفق شمرده شود؛ کاربر خطا گرفته است.');
-        $this->assertSame(0, $throttled['client_errors'], '۴۲۹ نباید داخلِ سطلِ عمومیِ ۴xx بیفتد.');
+        $this->assertSame(0, $throttled['client_errors'], '۴۲۹ نباید داخل سطل عمومی ۴xx بیفتد.');
         $this->assertSame(0, $throttled['server_errors']);
     }
 
@@ -122,7 +122,7 @@ class LoadReadinessTest extends TestCase
 
         $broken = $this->probeAgainstStatus(500);
 
-        $this->assertGreaterThan(0, $broken['server_errors'], '۵xx باید شکستِ واقعی شمرده شود.');
+        $this->assertGreaterThan(0, $broken['server_errors'], '۵xx باید شکست واقعی شمرده شود.');
         $this->assertSame(0, $broken['ok']);
     }
 
@@ -171,7 +171,7 @@ class LoadReadinessTest extends TestCase
 
         preg_match_all('/^\| `([a-z][a-z-]+)`/m', $table, $matches);
 
-        $this->assertNotEmpty($matches[1], 'جدولِ سقف‌ها در سند پیدا نشد؛ عنوانش عوض شده.');
+        $this->assertNotEmpty($matches[1], 'جدول سقف‌ها در سند پیدا نشد؛ عنوانش عوض شده.');
 
         $stale = array_values(array_diff(array_unique($matches[1]), $defined));
 
@@ -197,7 +197,7 @@ class LoadReadinessTest extends TestCase
         ];
 
         foreach ($flows as $uri) {
-            $this->assertContains($uri, $uris, "سندِ سنجشِ بار مسیرِ «{$uri}» را پیشنهاد می‌کند که وجود ندارد.");
+            $this->assertContains($uri, $uris, "سند سنجش بار مسیر «{$uri}» را پیشنهاد می‌کند که وجود ندارد.");
         }
     }
 
@@ -207,7 +207,7 @@ class LoadReadinessTest extends TestCase
         $available = array_keys(app(Kernel::class)->all());
 
         foreach (['perf:baseline', 'alerts:scan', 'health:check', 'config:cache', 'route:cache'] as $command) {
-            $this->assertContains($command, $available, "دستورِ «{$command}» در سند آمده ولی وجود ندارد.");
+            $this->assertContains($command, $available, "دستور «{$command}» در سند آمده ولی وجود ندارد.");
         }
     }
 
@@ -227,7 +227,7 @@ class LoadReadinessTest extends TestCase
         $route = collect(Route::getRoutes()->getRoutes())
             ->first(fn ($candidate): bool => $candidate->uri() === 'api/v1/dashboard');
 
-        $this->assertNotNull($route, 'مسیرِ داشبورد پیدا نشد.');
+        $this->assertNotNull($route, 'مسیر داشبورد پیدا نشد.');
         $this->assertContains('throttle:dashboard', $route->gatherMiddleware());
     }
 
@@ -236,7 +236,7 @@ class LoadReadinessTest extends TestCase
     {
         $limiter = RateLimiter::limiter('dashboard');
 
-        $this->assertNotNull($limiter, 'سقفِ داشبورد ثبت نشده است.');
+        $this->assertNotNull($limiter, 'سقف داشبورد ثبت نشده است.');
 
         $limits = $limiter(request());
         $limit = is_array($limits) ? $limits[0] : $limits;
@@ -245,7 +245,7 @@ class LoadReadinessTest extends TestCase
          * فرانت `staleTime` سی‌ثانیه‌ای دارد و `refetchOnWindowFocus` خاموش
          * است، پس مصرفِ واقعی حداکثر دو بار در دقیقه است.
          */
-        $this->assertGreaterThanOrEqual(30, $limit->maxAttempts, 'سقف آن‌قدر پایین است که کاربرِ واقعی به آن می‌خورد.');
+        $this->assertGreaterThanOrEqual(30, $limit->maxAttempts, 'سقف آن‌قدر پایین است که کاربر واقعی به آن می‌خورد.');
         $this->assertLessThanOrEqual(120, $limit->maxAttempts, 'سقف آن‌قدر بالاست که جلوی حلقه را نمی‌گیرد.');
     }
 
@@ -294,7 +294,7 @@ class LoadReadinessTest extends TestCase
             $pipes,
         );
 
-        $this->assertIsResource($server, 'سرورِ آزمایشی بالا نیامد.');
+        $this->assertIsResource($server, 'سرور آزمایشی بالا نیامد.');
 
         try {
             $this->waitForPort($port);
@@ -309,7 +309,7 @@ class LoadReadinessTest extends TestCase
 
             $report = json_decode(implode("\n", $output), true);
 
-            $this->assertIsArray($report, 'خروجیِ ابزار JSONِ معتبر نبود.');
+            $this->assertIsArray($report, 'خروجی ابزار JSON معتبر نبود.');
 
             return $report['steps'][0];
         } finally {
@@ -322,7 +322,7 @@ class LoadReadinessTest extends TestCase
     {
         $socket = stream_socket_server('tcp://127.0.0.1:0', $code, $message);
 
-        $this->assertIsResource($socket, 'پورتِ آزاد پیدا نشد.');
+        $this->assertIsResource($socket, 'پورت آزاد پیدا نشد.');
 
         $name = (string) stream_socket_get_name($socket, false);
         fclose($socket);
@@ -344,7 +344,7 @@ class LoadReadinessTest extends TestCase
             usleep(100_000);
         }
 
-        $this->fail("سرورِ آزمایشی روی پورتِ {$port} بالا نیامد.");
+        $this->fail("سرور آزمایشی روی پورت {$port} بالا نیامد.");
     }
 
     private function devNull(): string
@@ -358,7 +358,7 @@ class LoadReadinessTest extends TestCase
         $runbook = (string) file_get_contents(base_path(self::RUNBOOK));
         $start = strpos($runbook, '### همه‌ی');
 
-        $this->assertNotFalse($start, 'عنوانِ جدولِ سقف‌ها پیدا نشد.');
+        $this->assertNotFalse($start, 'عنوان جدول سقف‌ها پیدا نشد.');
 
         $end = strpos($runbook, '🔴 **سقف‌ها را', (int) $start);
 

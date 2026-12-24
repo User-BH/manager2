@@ -53,7 +53,7 @@ async function home(page: Page) {
   await page.waitForLoadState('networkidle')
 }
 
-test.describe('پیشنهادِ نصب', () => {
+test.describe('پیشنهاد نصب', () => {
   test('روی خرید و پرداخت نمی‌نشیند و دکمه‌ی پرداخت را نمی‌پوشاند', async ({ page }) => {
     await home(page)
     await offerUntilShown(page)
@@ -76,7 +76,7 @@ test.describe('پیشنهادِ نصب', () => {
     await home(page)
     await offerUntilShown(page)
 
-    await expect(card(page)).toContainText('نصبِ اپلیکیشنِ ساکنا')
+    await expect(card(page)).toContainText('نصب اپلیکیشن ساکنا')
     await card(page).getByRole('button', { name: 'نصب', exact: true }).click()
     expect(
       await page.evaluate(() => (window as unknown as { __prompted?: boolean }).__prompted),
@@ -84,7 +84,7 @@ test.describe('پیشنهادِ نصب', () => {
   })
 
   /** ۱۶/۱۳: دکمه‌ی «حذف پوشه» ته‌ی صفحه تا بستنِ کارت زیرش می‌ماند و هیچ اسکرولی بیرونش نمی‌آورد (WebKit ِ CI) */
-  test('در داشبورد ته‌ی صفحه از زیرِ کارت بیرون می‌آید', async ({ browser, browserName }) => {
+  test('در داشبورد ته‌ی صفحه از زیر کارت بیرون می‌آید', async ({ browser, browserName }) => {
     test.skip(browserName !== 'chromium', 'چیدمان است؛ یک موتور بس است')
     const page = await signedIn(browser, '09120000151')
     await page.setViewportSize({ width: 320, height: 640 })
@@ -105,11 +105,11 @@ test.describe('پیشنهادِ نصب', () => {
       const prompt = document.querySelector('[data-testid="install-prompt"]')!
       return prompt.getBoundingClientRect().top - last
     })
-    expect(gap, 'آخرین عنصرِ صفحه زیرِ کارتِ نصب مانده است').toBeGreaterThanOrEqual(0)
+    expect(gap, 'آخرین عنصر صفحه زیر کارت نصب مانده است').toBeGreaterThanOrEqual(0)
     await page.context().close()
   })
 
-  test('بی‌بستن هم با بارگذاریِ دوباره برنمی‌گردد', async ({ page }) => {
+  test('بی‌بستن هم با بارگذاری دوباره برنمی‌گردد', async ({ page }) => {
     await home(page)
     await offerUntilShown(page)
 
@@ -123,7 +123,7 @@ test.describe('پیشنهادِ نصب', () => {
   test('بستن به صفحه‌های دیگر هم می‌رسد', async ({ page }) => {
     await home(page)
     await offerUntilShown(page)
-    await card(page).getByRole('button', { name: 'بستنِ پیشنهادِ نصب' }).click()
+    await card(page).getByRole('button', { name: 'بستن پیشنهاد نصب' }).click()
     await expect(card(page)).toHaveCount(0)
 
     // روزها بعد: فاصله‌ی تکرار گذشته — فقط «بستن» باید جلویش را بگیرد
@@ -138,11 +138,11 @@ test.describe('پیشنهادِ نصب', () => {
     await expect(card(page)).toHaveCount(0)
   })
 
-  test('سافاریِ مک: راهنمای مشروطِ «Add to Dock»، بی‌دکمه‌ی ساختگیِ نصب', async ({
+  test('سافاری مک: راهنمای مشروط «Add to Dock»، بی‌دکمه‌ی ساختگی نصب', async ({
     page,
     browserName,
   }) => {
-    test.skip(browserName !== 'webkit', 'فقط WebKit با UA ِ سافاریِ مک')
+    test.skip(browserName !== 'webkit', 'فقط WebKit با UA سافاری مک')
 
     await home(page)
     await expect(card(page)).toBeVisible({ timeout: 8000 })
@@ -161,10 +161,7 @@ test.describe('پیشنهادِ نصب', () => {
     const { userAgent, viewport, deviceScaleFactor, isMobile, hasTouch } = devices['iPhone 13']
     test.use({ userAgent, viewport, deviceScaleFactor, isMobile, hasTouch })
 
-    test('سافاریِ iOS: راهنمای «Add to Home Screen»؛ داخلِ اپ هیچ', async ({
-      page,
-      browserName,
-    }) => {
+    test('سافاری iOS: راهنمای «Add to Home Screen»؛ داخل اپ هیچ', async ({ page, browserName }) => {
       test.skip(browserName !== 'webkit', 'نمایه‌ی آیفون فقط در WebKit')
 
       await page.addInitScript(() => {

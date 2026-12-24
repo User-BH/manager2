@@ -29,6 +29,6 @@ class SaveUnitRentRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['amount_rial.multiple_of' => 'مبلغ به ریال باید مضربِ ۱۰ باشد.', 'ends_on.after' => 'پایان اجاره باید پس از شروع آن باشد.'];
+        return ['amount_rial.multiple_of' => 'مبلغ به ریال باید مضرب ۱۰ باشد.', 'ends_on.after' => 'پایان اجاره باید بعد از شروع آن باشد.'];
     }
 }

@@ -18,20 +18,20 @@ class ImportBlogArticles extends Command
     protected $signature = 'blog:import
         {--force : مقاله‌های موجود را هم با نسخه‌ی فایل بازنویسی کن}';
 
-    protected $description = 'واردکردنِ مقاله‌های بلاگ از resources/content/blog';
+    protected $description = 'واردکردن مقاله‌های بلاگ از resources/content/blog';
 
     public function handle(BlogImporter $importer): int
     {
         try {
             $report = $importer->import((bool) $this->option('force'));
         } catch (Throwable $e) {
-            $this->error('واردکردنِ مقاله‌ها ناموفق بود: '.$e->getMessage());
+            $this->error('واردکردن مقاله‌ها ناموفق بود: '.$e->getMessage());
 
             return self::FAILURE;
         }
 
         $this->info(sprintf(
-            'مقاله‌های بلاگ: %d تازه، %d بازنویسی، %d از قبل بود، %d عمداً حذف‌شده؛ %d تصویر ترمیم شد.',
+            'مقاله‌های بلاگ: %d جدید، %d بازنویسی، %d از قبل بود، %d عمداً حذف‌شده؛ %d تصویر ترمیم شد.',
             count($report['created']),
             count($report['updated']),
             count($report['skipped']),

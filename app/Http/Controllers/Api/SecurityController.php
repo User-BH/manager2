@@ -95,8 +95,8 @@ class SecurityController extends Controller
 
         return response()->json([
             'message' => $ended > 0
-                ? "از {$ended} نشستِ دیگر خارج شدید."
-                : 'نشستِ بازِ دیگری نبود؛ اعتمادِ دستگاه‌های دیگر هم لغو شد.',
+                ? "از {$ended} نشست دیگر خارج شدید."
+                : 'نشست باز دیگری نبود؛ اعتماد دستگاه‌های دیگر هم لغو شد.',
             'ended' => $ended,
         ]);
     }

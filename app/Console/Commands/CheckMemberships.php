@@ -16,7 +16,7 @@ class CheckMemberships extends Command
 {
     protected $signature = 'memberships:check';
 
-    protected $description = 'هم‌خوانیِ عضویت‌های مجتمع با مجتمع و نقشِ فعالِ هر حساب را می‌سنجد';
+    protected $description = 'هم‌خوانی عضویت‌های مجتمع با مجتمع و نقش فعال هر حساب را می‌سنجد';
 
     public function handle(MembershipLedger $ledger): int
     {

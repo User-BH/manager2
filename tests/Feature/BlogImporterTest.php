@@ -30,7 +30,7 @@ class BlogImporterTest extends TestCase
 
         Storage::fake(PrivateFiles::name());
         User::create([
-            'name' => 'نامِ نویسنده‌ای که نباید دیده شود', 'phone' => '09120000081',
+            'name' => 'نام نویسنده‌ای که نباید دیده شود', 'phone' => '09120000081',
             'role' => UserRole::SuperAdmin, 'password' => Hash::make('secret123'), 'is_active' => true,
         ]);
     }
@@ -68,7 +68,7 @@ class BlogImporterTest extends TestCase
         $dates = BlogPost::pluck('published_at');
 
         $this->assertSame($dates->count(), $dates->map->toDateString()->unique()->count(), 'دو مقاله یک تاریخ دارند');
-        $this->assertTrue($dates->every(fn ($d) => $d->isPast()), 'تاریخِ آینده');
+        $this->assertTrue($dates->every(fn ($d) => $d->isPast()), 'تاریخ آینده');
         // امسال و پارسالِ شمسی: ۱۴۰۴ از ‎۲۱ مارس ۲۰۲۵ شروع می‌شود
         $this->assertTrue($dates->every(fn ($d) => $d->gte('2025-03-21')));
         $this->assertTrue($dates->contains(fn ($d) => $d->gte('2026-03-21')), 'مقاله‌ای از امسال نیست');
@@ -81,7 +81,7 @@ class BlogImporterTest extends TestCase
 
         $posts = BlogPost::all();
 
-        $this->assertGreaterThan(1, $posts->pluck('reading_minutes')->unique()->count(), 'زمانِ مطالعه برای همه یکی است');
+        $this->assertGreaterThan(1, $posts->pluck('reading_minutes')->unique()->count(), 'زمان مطالعه برای همه یکی است');
 
         $longest = $posts->sortByDesc(fn ($p) => mb_strlen($p->search_text))->first();
         $shortest = $posts->sortBy(fn ($p) => mb_strlen($p->search_text))->first();
@@ -94,14 +94,14 @@ class BlogImporterTest extends TestCase
         $disk = Storage::disk(PrivateFiles::name());
 
         $covers = BlogPost::pluck('cover_path');
-        $this->assertSame($covers->count(), $covers->unique()->count(), 'دو مقاله یک تصویرِ جلد دارند');
+        $this->assertSame($covers->count(), $covers->unique()->count(), 'دو مقاله یک تصویر جلد دارند');
 
         foreach (BlogPost::all() as $post) {
             $this->assertMatchesRegularExpression('#^blog/[0-9a-f]{40}\.webp$#', $post->cover_path);
-            $this->assertTrue($disk->exists($post->cover_path), "جلدِ {$post->slug} روی دیسک نیست");
+            $this->assertTrue($disk->exists($post->cover_path), "جلد {$post->slug} روی دیسک نیست");
 
             preg_match_all('#<img[^>]*\ssrc="/blog/media/([0-9a-f]{40}\.webp)"#', $post->body_html, $m);
-            $this->assertNotEmpty($m[1], "مقاله‌ی {$post->slug} تصویرِ داخلِ متن ندارد");
+            $this->assertNotEmpty($m[1], "مقاله‌ی {$post->slug} تصویر داخل متن ندارد");
             foreach ($m[1] as $file) {
                 $this->assertTrue($disk->exists('blog/'.$file));
             }
@@ -124,9 +124,9 @@ class BlogImporterTest extends TestCase
                 $path = rawurldecode(parse_url($href, PHP_URL_PATH) ?? '');
 
                 if (str_starts_with($path, '/blog/')) {
-                    $this->assertContains(substr($path, 6), $slugs, "پیوندِ شکسته در {$post->slug}: {$href}");
+                    $this->assertContains(substr($path, 6), $slugs, "لینک شکسته در {$post->slug}: {$href}");
                 } else {
-                    $this->assertContains($path, ['/demo', '/support', '/auth'], "مقصدِ ناشناخته در {$post->slug}: {$href}");
+                    $this->assertContains($path, ['/demo', '/support', '/auth'], "مقصد ناشناخته در {$post->slug}: {$href}");
                 }
             }
         }
@@ -139,7 +139,7 @@ class BlogImporterTest extends TestCase
 
         $this->get('/blog/'.rawurlencode($post->slug))
             ->assertOk()
-            ->assertDontSee('نامِ نویسنده‌ای که نباید دیده شود')
+            ->assertDontSee('نام نویسنده‌ای که نباید دیده شود')
             ->assertSee('مشاهده‌ی دمو')
             ->assertSee('مقاله‌های مرتبط');
     }
@@ -159,9 +159,9 @@ class BlogImporterTest extends TestCase
         $this->artisan('uploads:prune-orphans', ['--delete' => true])->assertSuccessful();
 
         foreach ($images as $file) {
-            $this->assertTrue($disk->exists($file), "تصویرِ بلاگ پاک شد: {$file}");
+            $this->assertTrue($disk->exists($file), "تصویر بلاگ پاک شد: {$file}");
         }
-        $this->assertFalse($disk->exists('blog/'.str_repeat('a', 40).'.webp'), 'یتیمِ واقعی پاک نشد');
+        $this->assertFalse($disk->exists('blog/'.str_repeat('a', 40).'.webp'), 'یتیم واقعی پاک نشد');
     }
 
     public function test_the_listing_shows_ten_articles_and_a_second_page(): void

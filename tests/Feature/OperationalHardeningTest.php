@@ -262,7 +262,7 @@ class OperationalHardeningTest extends TestCase
     {
         // وگرنه لاگ با ذخیره‌های بی‌اثر پر می‌شود و خواندنش سخت می‌گردد
         $this->actingAs($this->admin)->putJson('/api/settings', [
-            'name' => 'نام تازه', 'currency' => 'toman',
+            'name' => 'نام جدید', 'currency' => 'toman',
             'payment_gateway' => 'none',
         ])->assertOk();
 
@@ -276,7 +276,7 @@ class OperationalHardeningTest extends TestCase
         $this->actingAs($this->superAdmin)->getJson('/api/system/audit-logs')
             ->assertOk()
             ->assertJsonPath('data.0.action', 'resident.removed')
-            ->assertJsonPath('data.0.actionLabel', 'پایانِ عضویتِ ساکن');
+            ->assertJsonPath('data.0.actionLabel', 'پایان عضویت ساکن');
     }
 
     public function test_a_complex_admin_cannot_read_the_audit_log(): void

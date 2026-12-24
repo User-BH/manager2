@@ -73,7 +73,7 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'serviceWorker')
 })
 
-describe('پشتیبانیِ service worker', () => {
+describe('پشتیبانی service worker', () => {
   it('روی مبدأ ناامن ثبت نمی‌کند', () => {
     const register = installNavigator({ secure: false })
 
@@ -94,7 +94,7 @@ describe('پشتیبانیِ service worker', () => {
    * می‌خواند. امروز importی نداریم؛ روزی که داشته باشیم، پیش‌فرض یعنی
    * نسخهٔ تازهٔ SW با تکه‌های **کهنه** بالا بیاید.
    */
-  it('خواندنِ SW از کشِ HTTP صریح خاموش است', () => {
+  it('خواندن SW از کش HTTP صریح خاموش است', () => {
     const register = vi.fn().mockResolvedValue({ addEventListener: vi.fn() })
     installNavigator({ register })
 
@@ -121,8 +121,8 @@ describe('پشتیبانیِ service worker', () => {
   })
 })
 
-describe('اعلانِ نسخه‌ی تازه', () => {
-  it('برای نصبِ اولِ کاربر پیام نمی‌دهد', async () => {
+describe('اعلان نسخه‌ی جدید', () => {
+  it('برای نصب اول کاربر پیام نمی‌دهد', async () => {
     /*
      * ⚠️ `controller` تهی یعنی این اولین نصب است. بدونِ این شرط، هر
      * بازدیدکننده‌ی تازه بلافاصله «نسخه‌ی جدید آماده است» می‌گرفت — پیامی
@@ -207,7 +207,7 @@ describe('اعلانِ نسخه‌ی تازه', () => {
     return onReady
   }
 
-  it('نصبِ اولِ کاربر از مسیرِ updatefound هم پیام نمی‌گیرد', async () => {
+  it('نصب اول کاربر از مسیر updatefound هم پیام نمی‌گیرد', async () => {
     expect(await driveUpdateFound(null)).not.toHaveBeenCalled()
   })
 
@@ -217,15 +217,15 @@ describe('اعلانِ نسخه‌ی تازه', () => {
    * WebKit رویدادِ «installed» را پس از `clients.claim()` می‌رساند و آن لحظه
    * `controller` دیگر تهی نیست؛ ملاک باید لحظه‌ی `updatefound` باشد.
    */
-  it('نصبِ اول در ترتیبِ WebKit (کنترل پیش از «installed») هم پیام نمی‌گیرد', async () => {
+  it('نصب اول در ترتیب WebKit (کنترل قبل از «installed») هم پیام نمی‌گیرد', async () => {
     expect(await driveUpdateFound(null, true)).not.toHaveBeenCalled()
   })
 
-  it('به‌روزرسانیِ واقعی از مسیرِ updatefound پیام می‌دهد', async () => {
+  it('به‌روزرسانی واقعی از مسیر updatefound پیام می‌دهد', async () => {
     expect(await driveUpdateFound({ scriptURL: '/sw.js' })).toHaveBeenCalled()
   })
 
-  it('به‌روزرسانی فقط با خواستِ کاربر اعمال می‌شود', async () => {
+  it('به‌روزرسانی فقط با خواست کاربر اعمال می‌شود', async () => {
     const waiting: FakeWorker = { postMessage: vi.fn() }
     const register = vi.fn().mockResolvedValue(fakeRegistration({ waiting }))
 
@@ -255,7 +255,7 @@ describe('اعلانِ نسخه‌ی تازه', () => {
  * هم `controllerchange` می‌گیرد. آزمونِ مرورگر نشان داد داشبوردِ کاربرِ تازه
  * چند لحظه پس از باز شدن دوباره بار می‌شد.
  */
-describe('بارگذاریِ دوباره پس از تغییرِ کنترل‌کننده', () => {
+describe('بارگذاری دوباره بعد از تغییر کنترل‌کننده', () => {
   function fireControllerChange(controller: unknown) {
     const reload = vi.fn()
     installNavigator({ controller })
@@ -267,7 +267,7 @@ describe('بارگذاریِ دوباره پس از تغییرِ کنترل‌ک
     return { reload, onChange }
   }
 
-  it('نصبِ اول (بی‌کنترل‌کننده) صفحه را بار نمی‌کند', () => {
+  it('نصب اول (بی‌کنترل‌کننده) صفحه را بار نمی‌کند', () => {
     const { reload, onChange } = fireControllerChange(null)
     onChange()
     expect(reload).not.toHaveBeenCalled()
@@ -285,24 +285,24 @@ describe('بارگذاریِ دوباره پس از تغییرِ کنترل‌ک
   })
 })
 
-describe('تشخیصِ نصب‌بودن', () => {
+describe('تشخیص نصب‌بودن', () => {
   beforeEach(() => {
     Reflect.deleteProperty(window.navigator, 'standalone')
   })
 
-  it('در تبِ معمولیِ مرورگر نصب‌شده حساب نمی‌شود', () => {
+  it('در تب معمولی مرورگر نصب‌شده حساب نمی‌شود', () => {
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList)
 
     expect(isInstalled()).toBe(false)
   })
 
-  it('حالتِ standalone یعنی نصب‌شده', () => {
+  it('حالت standalone یعنی نصب‌شده', () => {
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
 
     expect(isInstalled()).toBe(true)
   })
 
-  it('⚠️ سافاریِ iOS را هم می‌شناسد', () => {
+  it('⚠️ سافاری iOS را هم می‌شناسد', () => {
     /*
      * سافاری برای برنامه‌ی نصب‌شده هم `display-mode: browser` گزارش می‌کند
      * و به‌جایش `navigator.standalone` دارد. با یکی از این دو، روی iOS
@@ -315,8 +315,8 @@ describe('تشخیصِ نصب‌بودن', () => {
   })
 })
 
-describe('پاک‌کردنِ کشِ API هنگامِ خروج', () => {
-  it('فقط کشِ پاسخ‌های کاربر را پاک می‌کند، نه دارایی‌ها را', async () => {
+describe('پاک‌کردن کش API هنگام خروج', () => {
+  it('فقط کش پاسخ‌های کاربر را پاک می‌کند، نه دارایی‌ها را', async () => {
     const deleted: string[] = []
 
     vi.stubGlobal('caches', {
@@ -358,7 +358,7 @@ describe('پاک‌کردنِ کشِ API هنگامِ خروج', () => {
    * ⚠️ بدونِ این ادعا، برگرداندنِ تابع به نسخه‌ی «فقط pages» از تور رد
    * می‌شد — و سطلی که در R60 ساخته شد هرگز پاک نمی‌شد.
    */
-  it('سطلِ تازه‌ی API را هم پاک می‌کند', async () => {
+  it('سطل جدید API را هم پاک می‌کند', async () => {
     const deleted: string[] = []
 
     vi.stubGlobal('caches', {
@@ -385,7 +385,7 @@ describe('پاک‌کردنِ کشِ API هنگامِ خروج', () => {
   })
 })
 
-describe('کلیدِ خاموشیِ service worker (R61)', () => {
+describe('کلید خاموشی service worker (R61)', () => {
   /**
    * 🔴 راهِ بازگشت وقتی خودِ SW خراب است.
    *

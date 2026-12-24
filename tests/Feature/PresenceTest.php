@@ -72,7 +72,7 @@ class PresenceTest extends TestCase
         $this->travel(Presence::WINDOW + 1)->seconds();
         $info = $this->info($this->manager, $channel);
         $this->assertNull(collect($info->json('members'))->firstWhere('id', $this->owner->id)['onlineUntil']);
-        $this->assertSame(1, $info->json('counts.online'), 'فقط خودِ مدیر که همین حالا پرسید.');
+        $this->assertSame(1, $info->json('counts.online'), 'فقط خود مدیر که همین حالا پرسید.');
     }
 
     /** ضربان بارِ نوشتنِ تازه نمی‌سازد: در هر ۳۰ ثانیه حداکثر یک UPDATE برای هر حساب، و هیچ درخواستِ تازه‌ای. */
@@ -92,7 +92,7 @@ class PresenceTest extends TestCase
         $request();
         $this->travel(Presence::THROTTLE - 5)->seconds();
         $request();
-        $this->assertSame(1, $writes, 'درونِ پنجره‌ی ۳۰ ثانیه فقط یک نوشتن.');
+        $this->assertSame(1, $writes, 'درون پنجره‌ی ۳۰ ثانیه فقط یک نوشتن.');
 
         $this->travel(10)->seconds();
         $request();
@@ -156,7 +156,7 @@ class PresenceTest extends TestCase
         DB::table('users')->update(['last_seen_at' => now()]);
 
         $ownerList = collect($this->list($this->owner))->keyBy('type');
-        $this->assertNotNull($ownerList['pair']['peerOnlineUntil'], 'مالک مستأجرِ آنلاین را می‌بیند.');
+        $this->assertNotNull($ownerList['pair']['peerOnlineUntil'], 'مالک مستأجر آنلاین را می‌بیند.');
         // ساکن در گفت‌وگوی خصوصی «مدیریتِ ساختمان» می‌بیند — یک نقش، نه یک نفر
         $this->assertNull($ownerList['user']['peerOnlineUntil']);
         $this->assertNull($ownerList['saved']['peerOnlineUntil']);
@@ -171,7 +171,7 @@ class PresenceTest extends TestCase
         // و در خودِ رشته (پرسشِ ۸ ثانیه‌ای)
         $thread = $this->as($this->manager)->getJson("/api/v1/messenger/conversations/{$ownerList['user']['id']}/messages")->assertOk();
         $this->assertNotNull($thread->json('conversation.peerOnlineUntil'));
-        $this->assertNull($thread->json('onlineCount'), 'گفت‌وگوی یک‌به‌یک شمارِ گروه ندارد.');
+        $this->assertNull($thread->json('onlineCount'), 'گفت‌وگوی یک‌به‌یک تعداد گروه ندارد.');
 
         // مستأجرِ معلق‌شده، هرچند همین حالا دیده شده، دیگر آنلاین نیست
         app(MembershipLedger::class)->suspend($this->tenant, $this->complex->id, $this->manager);
@@ -191,13 +191,13 @@ class PresenceTest extends TestCase
 
         $denied = $this->as($this->owner->fresh())->getJson("/api/v1/messenger/conversations/{$channel->id}/messages");
         $this->assertContains($denied->status(), [403, 404]);
-        $this->assertNull($this->owner->fresh()->last_seen_at, 'درخواستِ ردشده ضربان نیست.');
+        $this->assertNull($this->owner->fresh()->last_seen_at, 'درخواست ردشده ضربان نیست.');
 
         DB::table('users')->where('id', $this->owner->id)->update(['last_seen_at' => now()]);
         $again = $this->as($this->owner->fresh())->getJson("/api/v1/messenger/conversations/{$channel->id}/messages");
         $this->assertSame($denied->status(), $again->status(), 'آنلاین بودن دری باز نمی‌کند.');
         DB::table('users')->update(['last_seen_at' => now()]);
-        $this->assertSame(2, Presence::onlineCount($channel), 'عضوِ رفته در شمار نیست.');
+        $this->assertSame(2, Presence::onlineCount($channel), 'عضو رفته در تعداد نیست.');
     }
 
     /** حضور مالِ عضویتِ فعال است: حسابِ بی‌مجتمع («حالتِ اولیه») و ادمینِ کل ضربان نمی‌زنند. */

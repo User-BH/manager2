@@ -84,7 +84,7 @@ export function InvitationHistoryPanel({ kind }: { kind: 'invites' | 'requests' 
             void run(() => api(`/sent-invitations/history?kind=${kind}`, { method: 'DELETE' }), {
               confirm: {
                 title: 'تاریخچه پاک شود؟',
-                text: 'ردیف‌های بسته‌شده دیگر در این فهرست دیده نمی‌شوند. آن‌چه هنوز در انتظار است می‌ماند.',
+                text: 'موارد تمام‌شده از این فهرست پاک می‌شوند و موارد در انتظار باقی می‌مانند.',
                 confirmLabel: 'پاک کن',
                 danger: true,
               },

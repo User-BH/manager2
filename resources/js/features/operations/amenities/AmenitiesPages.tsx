@@ -61,8 +61,8 @@ function Amenities({ manage }: { manage: boolean }) {
           title: `«${amenity.name}» حذف شود؟`,
           text:
             upcoming > 0
-              ? `${formatNumber(upcoming)} رزروِ پیشِ رو لغو می‌شود و به رزروکننده‌ها خبر می‌رسد.`
-              : 'رزرو پیشِ رویی ندارد.',
+              ? `${formatNumber(upcoming)} رزرو پیش رو لغو می‌شود و به رزروکننده‌ها خبر می‌رسد.`
+              : 'رزرو پیش رویی ندارد.',
           confirmLabel: 'حذف کن',
           danger: true,
         },
@@ -79,7 +79,7 @@ function Amenities({ manage }: { manage: boolean }) {
         back="/amenities"
         text={
           manage
-            ? 'تعریف، ویرایش و دیدنِ رزروکننده‌ها.'
+            ? 'تعریف، ویرایش و دیدن رزروکننده‌ها.'
             : 'روی هر مشاع بزنید تا نوبت‌های خالی‌اش را ببینید.'
         }
       >

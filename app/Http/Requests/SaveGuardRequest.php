@@ -24,7 +24,7 @@ class SaveGuardRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['name' => 'نام', 'phone' => 'شماره‌ی کاری', 'show_phone' => 'نمایشِ شماره', 'company' => 'شرکت', 'title' => 'سمت', 'note' => 'توضیح', 'photo' => 'تصویر'];
+        return ['name' => 'نام', 'phone' => 'شماره‌ی کاری', 'show_phone' => 'نمایش شماره', 'company' => 'شرکت', 'title' => 'سمت', 'note' => 'توضیح', 'photo' => 'تصویر'];
     }
 
     protected function prepareForValidation(): void

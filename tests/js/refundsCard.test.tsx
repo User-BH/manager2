@@ -28,7 +28,7 @@ const pending: RefundRow = {
   id: 4,
   amount: 30000,
   reason: 'surplus',
-  reasonLabel: 'مازادِ پرداخت',
+  reasonLabel: 'مازاد پرداخت',
   status: 'pending',
   note: null,
   unitLabel: 'واحد ۱',
@@ -69,11 +69,11 @@ afterEach(() => {
 })
 
 describe('RefundsCard', () => {
-  it('طلبِ معوق را با پرداخت‌کننده، علت و جمع نشان می‌دهد', async () => {
+  it('طلب معوق را با پرداخت‌کننده، علت و جمع نشان می‌دهد', async () => {
     renderCard()
 
     expect(await screen.findByText(/سارا/)).toBeInTheDocument()
-    expect(screen.getByText(/مازادِ پرداخت · واحد ۱/)).toBeInTheDocument()
+    expect(screen.getByText(/مازاد پرداخت · واحد ۱/)).toBeInTheDocument()
     expect(screen.getByText(/باید به پرداخت‌کنندگان برگردد/)).toBeInTheDocument()
   })
 
@@ -103,11 +103,11 @@ describe('RefundsCard', () => {
     expect(call).not.toHaveBeenCalledWith('/refunds/4/paid', expect.anything())
   })
 
-  it('بی‌طلب، حالتِ خالی', async () => {
+  it('بی‌طلب، حالت خالی', async () => {
     call.mockResolvedValue({ currency: 'تومان', refunds: [], refundsTotal: 0, refunded: [] })
     renderCard()
 
-    expect(await screen.findByText('بازپرداختِ معوقی نیست.')).toBeInTheDocument()
+    expect(await screen.findByText('بازپرداخت معوقی نیست.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /بازپرداخت شد/ })).toBeNull()
   })
 })

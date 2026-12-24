@@ -10,12 +10,12 @@ class PruneAssistantHistory extends Command
 {
     protected $signature = 'assistant:prune';
 
-    protected $description = 'پاک‌کردنِ تاریخچه‌ی کهنه‌ی دستیار';
+    protected $description = 'پاک‌کردن تاریخچه‌ی کهنه‌ی دستیار';
 
     public function handle(): int
     {
         $deleted = AssistantMessage::where('created_at', '<', now()->subDays((int) config('assistant.history.keep_days', 30)))->delete();
-        $this->info("{$deleted} پیامِ کهنه‌ی دستیار پاک شد.");
+        $this->info("{$deleted} پیام کهنه‌ی دستیار پاک شد.");
 
         return self::SUCCESS;
     }

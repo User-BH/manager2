@@ -46,7 +46,7 @@ class ArchitectureEvidenceMapTest extends TestCase
                 continue;
             }
             $id = (int) strtr($m[1], self::PERSIAN_DIGITS);
-            $this->assertArrayNotHasKey($id, $items, "بندِ {$id} دو بار در نقشه آمده است.");
+            $this->assertArrayNotHasKey($id, $items, "بند {$id} دو بار در نقشه آمده است.");
             $items[$id] = ['status' => trim($m[2]), 'phase' => trim($m[3]), 'evidence' => trim($m[4])];
         }
 
@@ -79,7 +79,7 @@ class ArchitectureEvidenceMapTest extends TestCase
     public function test_every_item_carries_one_of_the_project_statuses(): void
     {
         foreach ($this->items() as $id => $item) {
-            $this->assertNotNull($this->statusOf($item['status']), "برچسبِ بندِ {$id} («{$item['status']}») از taxonomy ِ پروژه نیست.");
+            $this->assertNotNull($this->statusOf($item['status']), "برچسب بند {$id} («{$item['status']}») از taxonomy پروژه نیست.");
         }
     }
 
@@ -93,7 +93,7 @@ class ArchitectureEvidenceMapTest extends TestCase
             $this->assertMatchesRegularExpression(
                 '/`(?:[A-Z]\w*Test(?:::test_\w+)?|tests\/[^`]+)`/',
                 $item['evidence'],
-                "بندِ {$id} VERIFIED است ولی هیچ آزمونی نام نمی‌برد.",
+                "بند {$id} VERIFIED است ولی هیچ آزمونی نام نمی‌برد.",
             );
         }
     }
@@ -106,7 +106,7 @@ class ArchitectureEvidenceMapTest extends TestCase
             }
 
             $phase = strtr($item['phase'], self::PERSIAN_DIGITS);
-            $this->assertMatchesRegularExpression('/^10\/(?:[2-9]|1[0-6])\b/u', $phase, "بندِ باز {$id} فازِ مرحلهٔ ۱۰ ندارد.");
+            $this->assertMatchesRegularExpression('/^10\/(?:[2-9]|1[0-6])\b/u', $phase, "بند باز {$id} فاز مرحلهٔ ۱۰ ندارد.");
         }
     }
 
@@ -117,10 +117,10 @@ class ArchitectureEvidenceMapTest extends TestCase
 
         foreach ($matches as $m) {
             $class = $this->resolveTestClass($m[1]);
-            $this->assertNotNull($class, "آزمونِ «{$m[1]}» در مخزن نیست.");
+            $this->assertNotNull($class, "آزمون «{$m[1]}» در مخزن نیست.");
 
             if (! empty($m[2])) {
-                $this->assertTrue(method_exists($class, $m[2]), "متدِ «{$m[1]}::{$m[2]}» در مخزن نیست.");
+                $this->assertTrue(method_exists($class, $m[2]), "متد «{$m[1]}::{$m[2]}» در مخزن نیست.");
             }
         }
     }
@@ -131,7 +131,7 @@ class ArchitectureEvidenceMapTest extends TestCase
         $this->assertNotEmpty($matches[1]);
 
         foreach (array_unique($matches[1]) as $path) {
-            $this->assertFileExists(base_path($path), "مسیرِ «{$path}» ِ نقشه در مخزن نیست.");
+            $this->assertFileExists(base_path($path), "مسیر «{$path}» نقشه در مخزن نیست.");
         }
     }
 
@@ -150,7 +150,7 @@ class ArchitectureEvidenceMapTest extends TestCase
 
         ksort($counted);
         ksort($declared);
-        $this->assertSame($counted, $declared, 'جدولِ خلاصه با شمارشِ ماتریس نمی‌خواند.');
+        $this->assertSame($counted, $declared, 'جدول خلاصه با شمارش ماتریس نمی‌خواند.');
         $this->assertSame(144, array_sum($declared));
     }
 

@@ -55,7 +55,7 @@ async function openTour(page: Page, theme: 'light' | 'dark' = 'light') {
 
 const canHover = (page: Page) => page.evaluate(() => matchMedia('(hover: hover)').matches)
 
-test('حالتِ عادی: قاب هم‌نسبتِ تصویر، `contain`، بی هیچ بزرگ‌نمایی', async ({ page }) => {
+test('حالت عادی: قاب هم‌نسبت تصویر، `contain`، بدون هیچ بزرگ‌نمایی', async ({ page }) => {
   const tile = await openTour(page)
   // نشانگر بیرون از گالری؛ وگرنه هاورِ مجاز را با «زوم در حالتِ عادی» اشتباه می‌گیریم
   await page.mouse.move(0, 0)
@@ -87,7 +87,7 @@ test('حالتِ عادی: قاب هم‌نسبتِ تصویر، `contain`، ب�
   expect(state.zoom).toBe(1)
 })
 
-test('حالتِ توضیح: کلِ تصویر دیده می‌شود و تا نشانگر نیاید ذره‌بین نیست', async ({ page }) => {
+test('حالت توضیح: کل تصویر دیده می‌شود و تا نشانگر نیاید ذره‌بین نیست', async ({ page }) => {
   const tile = await openTour(page)
   // با کیبورد باز می‌شود تا هیچ هاوری در کار نباشد
   await tile.focus()
@@ -116,9 +116,9 @@ test('حالتِ توضیح: کلِ تصویر دیده می‌شود و تا ن
   expect(state).toEqual({ fit: 'contain', zoom: 1, opacity: '1', lens: false, fills: true })
 })
 
-test('زوم فقط با هاور: قابِ گالری و ذره‌بینِ حالتِ توضیح همان قبلی‌اند', async ({ page }) => {
+test('زوم فقط با هاور: قاب گالری و ذره‌بین حالت توضیح همان قبلی‌اند', async ({ page }) => {
   const tile = await openTour(page)
-  test.skip(!(await canHover(page)), 'دستگاهِ لمسی هاور ندارد')
+  test.skip(!(await canHover(page)), 'دستگاه لمسی هاور ندارد')
 
   await tile.hover()
   await expect
@@ -188,7 +188,7 @@ async function captionContrast(page: Page, theme: 'light' | 'dark' = 'light') {
   })
 }
 
-test('عنوانِ زیرِ تصویر روی سفیدِ کامل هم دست‌کم ۴٫۵:۱ است و نوار سنگین نیست', async ({ page }) => {
+test('عنوان زیر تصویر روی سفید کامل هم حداقل ۴٫۵:۱ است و نوار سنگین نیست', async ({ page }) => {
   const lines = await captionContrast(page)
   expect(lines.length).toBeGreaterThanOrEqual(8)
   for (const line of lines) {
@@ -197,8 +197,8 @@ test('عنوانِ زیرِ تصویر روی سفیدِ کامل هم دست‌
   }
 })
 
-test.describe('حالتِ تیره', () => {
-  test('همان کنتراست و همان حالتِ بی‌زوم', async ({ page }) => {
+test.describe('حالت تیره', () => {
+  test('همان کنتراست و همان حالت بی‌زوم', async ({ page }) => {
     const lines = await captionContrast(page, 'dark')
     expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(
       true,
@@ -226,7 +226,7 @@ for (const [width, height] of [
   [1280, 720],
   [1440, 900],
 ]) {
-  test(`${width}×${height}: قاب و حالتِ توضیح بی‌زوم و عنوان خوانا`, async ({ page }) => {
+  test(`${width}×${height}: قاب و حالت توضیح بی‌زوم و عنوان خوانا`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const lines = await captionContrast(page)
     for (const line of lines) {

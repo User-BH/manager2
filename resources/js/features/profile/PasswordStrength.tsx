@@ -23,7 +23,7 @@ export function PasswordStrength({ value }: { value: string }) {
       <div className="flex items-center gap-3">
         <div
           role="meter"
-          aria-label="قدرتِ رمز"
+          aria-label="قدرت رمز"
           aria-valuemin={0}
           aria-valuemax={PASSWORD_RULES.length}
           aria-valuenow={value === '' ? 0 : passed}

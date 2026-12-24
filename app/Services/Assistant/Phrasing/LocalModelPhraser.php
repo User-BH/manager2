@@ -23,7 +23,7 @@ final class LocalModelPhraser implements Phraser
         private readonly int $timeout,
     ) {
         if (! self::isLocal($url)) {
-            throw new InvalidArgumentException('نشانیِ مدلِ دستیار باید محلی باشد (loopback یا شبکه‌ی خصوصی، با IP).');
+            throw new InvalidArgumentException('آدرس مدل دستیار باید محلی باشد (loopback یا شبکه‌ی خصوصی، با IP).');
         }
     }
 
@@ -35,8 +35,8 @@ final class LocalModelPhraser implements Phraser
                 ->post(rtrim($this->url, '/').'/api/generate', [
                     'model' => $this->model,
                     'stream' => false,
-                    'prompt' => "متنِ زیر پاسخِ یک سامانه‌ی مدیریتِ مجتمع است. آن را به فارسیِ روان و کوتاه بازنویسی کن.\n"
-                        ."هیچ عدد، تاریخ، نام یا اطلاعاتِ تازه‌ای اضافه نکن و هیچ عددی را تغییر نده.\n\n".$answer,
+                    'prompt' => "متن زیر پاسخ یک سامانه‌ی مدیریت مجتمع است. آن را به فارسی روان و کوتاه بازنویسی کن.\n"
+                        ."هیچ عدد، تاریخ، نام یا اطلاعات جدیدی اضافه نکن و هیچ عددی را تغییر نده.\n\n".$answer,
                 ]);
 
             $text = $response->successful() ? $response->json('response') : null;

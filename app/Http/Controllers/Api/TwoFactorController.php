@@ -60,11 +60,11 @@ class TwoFactorController extends Controller
 
         $codes = $this->twoFactor->confirm($user, $data['code']);
         if ($codes === null) {
-            throw ValidationException::withMessages(['code' => 'کد نادرست است یا مهلتِ راه‌اندازی گذشته؛ دوباره از اول شروع کنید.']);
+            throw ValidationException::withMessages(['code' => 'کد نادرست است یا مهلت راه‌اندازی گذشته؛ دوباره از اول شروع کنید.']);
         }
 
         return response()->json([
-            'message' => 'ورودِ دومرحله‌ای فعال شد. کدهای بازیابی را همین حالا جایی امن نگه دارید؛ دیگر نشان داده نمی‌شوند.',
+            'message' => 'ورود دومرحله‌ای فعال شد. کدهای بازیابی را همین حالا جایی امن نگه دارید؛ دیگر نشان داده نمی‌شوند.',
             'recoveryCodes' => $codes,
         ]);
     }
@@ -74,12 +74,12 @@ class TwoFactorController extends Controller
         $user = $this->admin($request);
 
         if (! $this->twoFactor->enabled($user)) {
-            throw DomainException::invalid('ورودِ دومرحله‌ای هنوز فعال نیست.', 'two_factor.not_enabled');
+            throw DomainException::invalid('ورود دومرحله‌ای هنوز فعال نیست.', 'two_factor.not_enabled');
         }
         $this->requireCurrentCode($user, $request->validated()['code']);
 
         return response()->json([
-            'message' => 'کدهای بازیابیِ تازه ساخته شد و همه‌ی کدهای قبلی باطل شدند.',
+            'message' => 'کدهای بازیابی تازه ساخته شد و همه‌ی کدهای قبلی باطل شدند.',
             'recoveryCodes' => $this->twoFactor->regenerateRecoveryCodes($user),
         ]);
     }
@@ -89,7 +89,7 @@ class TwoFactorController extends Controller
     {
         $user = $request->user();
         if (! $user instanceof User || ! $user->isSuperAdmin()) {
-            throw new AuthorizationException('ورودِ دومرحله‌ای با Authenticator ویژه‌ی سوپر ادمین است.');
+            throw new AuthorizationException('ورود دومرحله‌ای با Authenticator ویژه‌ی سوپر ادمین است.');
         }
 
         return $user;
@@ -98,11 +98,11 @@ class TwoFactorController extends Controller
     private function requireCurrentCode(User $user, ?string $code): void
     {
         if ($code === null || $code === '') {
-            throw ValidationException::withMessages(['code' => 'کدِ فعلیِ برنامه را وارد کنید.']);
+            throw ValidationException::withMessages(['code' => 'کد فعلی برنامه را وارد کنید.']);
         }
 
         if (! $this->twoFactor->verifyCode($user, $code)) {
-            throw ValidationException::withMessages(['code' => 'کدِ فعلیِ برنامه نادرست یا منقضی است.']);
+            throw ValidationException::withMessages(['code' => 'کد فعلی برنامه نادرست یا منقضی است.']);
         }
     }
 }

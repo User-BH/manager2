@@ -71,7 +71,7 @@ class SessionContextTest extends TestCase
         // لپ‌تاپ به «ب» می‌رود
         $laptop = $this->device($this->sara, null)->postJson('/api/v1/account/context', ['complex_id' => $this->b->id])->assertOk();
         $this->assertSame($this->b->id, $this->pinOf($laptop)['complex']);
-        $this->assertSame($this->b->id, User::find($this->sara->id)->complex_id, 'پیش‌فرضِ حساب همان انتخابِ آخر است.');
+        $this->assertSame($this->b->id, User::find($this->sara->id)->complex_id, 'پیش‌فرض حساب همان انتخاب آخر است.');
 
         // گوشی هنوز در «الف» و هنوز مدیر
         $again = $this->device($this->sara, $phoneSession)->getJson('/api/v1/me')->assertOk();
@@ -119,7 +119,7 @@ class SessionContextTest extends TestCase
     /** 🔴 سنجاقِ دست‌کاری‌شده یا شناسه‌ی مجتمع در درخواست هیچ اختیاری نمی‌سازد. */
     public function test_a_forged_pin_or_community_parameter_grants_nothing(): void
     {
-        $stranger = Complex::factory()->create(['name' => 'مجتمعِ بیگانه']);
+        $stranger = Complex::factory()->create(['name' => 'مجتمع بیگانه']);
         $strangerUnit = Unit::factory()->create(['complex_id' => $stranger->id, 'unit_number' => 'بیگانه-۱']);
 
         // سنجاق به مجتمعی که عضوش نیست ← پیش‌فرض
@@ -150,7 +150,7 @@ class SessionContextTest extends TestCase
         $communities = [];
 
         foreach ($roles as $i => $role) {
-            $complex = Complex::factory()->create(['name' => 'مجتمعِ '.($i + 1)]);
+            $complex = Complex::factory()->create(['name' => 'مجتمع '.($i + 1)]);
             app(MembershipLedger::class)->start($person, $complex, $role, ComplexMembership::SOURCE_DIRECT, activate: false);
             $unit = Unit::factory()->create(['complex_id' => $complex->id, 'unit_number' => 'U'.($i + 1)]);
             if ($role !== UserRole::ComplexAdmin) {
@@ -166,7 +166,7 @@ class SessionContextTest extends TestCase
             $session = ['user' => $person->id, 'complex' => $complex->id];
             $me = $this->device($person, $session)->getJson('/api/v1/me')->assertOk();
 
-            $this->assertSame([$complex->id, $role->value], [$me->json('user.complex.id'), $me->json('user.role')], "مجتمعِ {$i}");
+            $this->assertSame([$complex->id, $role->value], [$me->json('user.complex.id'), $me->json('user.role')], "مجتمع {$i}");
             $this->assertSame($role === UserRole::ComplexAdmin ? 'manager' : 'unit', $me->json('user.dashboard'));
             $this->assertCount(10, $me->json('user.memberships'));
 
@@ -189,7 +189,7 @@ class SessionContextTest extends TestCase
     {
         $person = User::factory()->create([
             'complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true, 'phone' => '09127770150',
-            'first_name' => 'مریم', 'last_name' => 'کاظمی', 'national_id' => '0012345679', 'bio' => 'ساکنِ تازه',
+            'first_name' => 'مریم', 'last_name' => 'کاظمی', 'national_id' => '0012345679', 'bio' => 'ساکن جدید',
         ]);
         $identity = fn () => User::withoutGlobalScopes()->findOrFail($person->id)->only(['id', 'phone', 'first_name', 'last_name', 'national_id', 'bio', 'name']);
         $before = $identity();
@@ -206,11 +206,11 @@ class SessionContextTest extends TestCase
         // و همان حساب ← مدیرِ مجتمعِ تازه با خرید
         $plan = TestPlans::create(['name' => 'پایه', 'slug' => 'basic-test', 'price' => 100_000, 'months' => 1, 'is_active' => true, 'complex_type' => ComplexType::Residential->value]);
         $purchase = app(ComplexPurchase::class);
-        $intent = $purchase->begin(User::find($person->id), $plan, 'مجتمعِ مریم', ComplexType::Residential, null, 1, 1);
+        $intent = $purchase->begin(User::find($person->id), $plan, 'مجتمع مریم', ComplexType::Residential, null, 1, 1);
         $done = $purchase->complete($intent, 'TRK-12-1');
         $this->assertSame('completed', $done->status);
 
-        $this->assertSame($before, $identity(), 'هویت پس از مدیر شدن همان است.');
+        $this->assertSame($before, $identity(), 'هویت بعد از مدیر شدن همان است.');
         $this->assertSame(1, User::where('phone', $person->phone)->count());
         $this->assertSame(2, ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $person->id)->count());
 

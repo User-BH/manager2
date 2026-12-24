@@ -51,7 +51,7 @@ const base = { to: null, message: null, lines: [], items: [] }
 describe('کارت‌های نمای کلی', () => {
   beforeEach(() => vi.mocked(api).mockReset())
 
-  it('هر حالتِ کارت متنِ سرور را نشان می‌دهد و بی مجوز پیوند ندارد', async () => {
+  it('هر حالت کارت متن سرور را نشان می‌دهد و بدون مجوز لینک ندارد', async () => {
     serve({}, [
       {
         ...base,
@@ -59,7 +59,7 @@ describe('کارت‌های نمای کلی', () => {
         title: 'بررسی پرداخت‌ها',
         state: 'ready',
         to: '/payments',
-        lines: [{ label: 'در انتظارِ بررسی', value: '۳' }],
+        lines: [{ label: 'در انتظار بررسی', value: '۳' }],
       },
       { ...base, key: 'sms', title: 'پیامک', state: 'denied', message: 'دسترسی ندارید' },
       {
@@ -96,7 +96,7 @@ describe('کارت‌های نمای کلی', () => {
     expect(screen.getByRole('link', { name: 'صندوق' }).getAttribute('href')).toBe('/account')
   })
 
-  it('پیوندِ ردیف و آیتم جدا از پیوندِ کارت است و نمودار از سرور می‌آید', async () => {
+  it('لینک ردیف و آیتم جدا از لینک کارت است و نمودار از سرور می‌آید', async () => {
     serve({}, [
       {
         ...base,
@@ -124,7 +124,7 @@ describe('کارت‌های نمای کلی', () => {
     expect(screen.getByText('بدهکاران')).toBeInTheDocument()
   })
 
-  it('واحدِ ناقص راهِ تکمیل را می‌بیند', async () => {
+  it('واحد ناقص راه تکمیل را می‌بیند', async () => {
     serve(
       {
         type: 'resident',
@@ -146,10 +146,10 @@ describe('کارت‌های نمای کلی', () => {
   })
 })
 
-describe('چینشِ داشبورد (۱۶/۵)', () => {
+describe('چینش داشبورد (۱۶/۵)', () => {
   beforeEach(() => vi.mocked(api).mockReset())
 
-  it('نماها به ترتیبِ کاربرند؛ نمای پنهان و کارتی که سرور نداده جایی نمی‌گیرد', async () => {
+  it('نماها به ترتیب کاربرند؛ نمای پنهان و کارتی که سرور نداده جایی نمی‌گیرد', async () => {
     serve(
       {
         widgets: ['services', 'finance-summary', 'bills', 'debtors', 'polls'],
@@ -173,7 +173,7 @@ describe('چینشِ داشبورد (۱۶/۵)', () => {
     expect(text).not.toContain('درآمد این ماه')
   })
 
-  it('همه پنهان: راهِ برگرداندن گفته می‌شود', async () => {
+  it('همه پنهان: راه برگرداندن گفته می‌شود', async () => {
     serve({ widgets: [] }, [])
     show()
     expect(await screen.findByText(/تنظیمات داشبورد/)).toBeInTheDocument()

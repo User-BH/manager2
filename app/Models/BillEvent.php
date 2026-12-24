@@ -69,9 +69,9 @@ class BillEvent extends Model
     {
         return match ($this->type) {
             self::ISSUED => 'صدور',
-            self::REISSUED => 'صدورِ دوباره با مبلغِ تازه',
-            self::ATTACHED => 'پیوستِ سند',
-            self::VOIDED => 'حذفِ قبض',
+            self::REISSUED => 'صدور دوباره با مبلغ جدید',
+            self::ATTACHED => 'پیوست سند',
+            self::VOIDED => 'حذف قبض',
             self::EDITED => 'ویرایش',
             self::PENALIZED => 'جریمه‌ی دیرکرد',
             default => $this->type,

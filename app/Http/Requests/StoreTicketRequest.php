@@ -34,6 +34,6 @@ class StoreTicketRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['title' => 'عنوان', 'topic' => 'موضوع', 'body' => 'متنِ درخواست', 'attachment' => 'تصویرِ پیوست'];
+        return ['title' => 'عنوان', 'topic' => 'موضوع', 'body' => 'متن درخواست', 'attachment' => 'تصویر پیوست'];
     }
 }

@@ -23,7 +23,7 @@ final class UnitPeopleTool extends Tool
     {
         return new ToolDescriptor(
             id: 'unit.people',
-            title: 'مالک و مستأجرِ واحد',
+            title: 'مالک و مستأجر واحد',
             dashboards: ['unit', 'manager'],
             source: 'unit_user (is_current) + users — Unit::owners / Unit::tenants',
             fields: ['owner' => 'string', 'tenant' => 'string', 'phone' => 'string (حساس، فقط مدیر)', 'since' => 'date'],
@@ -31,11 +31,11 @@ final class UnitPeopleTool extends Tool
             filters: ['unit', 'relation (مالک/مستأجر)'],
             operations: ['read'],
             derivation: '—',
-            access: 'مدیر: هر واحدِ همین مجتمع؛ ساکن: واحدِ خودش، بی شماره‌ی تماس',
+            access: 'مدیر: هر واحد همین مجتمع؛ ساکن: واحد خودش، بدون شماره‌ی تماس',
             privacy: 'شماره‌ی تماس فقط برای مدیر؛ دوره‌ی پایان‌یافته نه',
-            time: 'سکونتِ فعلی (is_current)',
+            time: 'سکونت فعلی (is_current)',
             limit: 10,
-            presentation: 'جدولِ نام، نسبت، از تاریخ، و برای مدیر تلفن',
+            presentation: 'جدول نام، نسبت، از تاریخ، و برای مدیر تلفن',
             keywords: ['مالک' => 4, 'مستاجر' => 4, 'مستاجرین' => 4, 'ساکن واحد' => 4, 'ساکنین واحد' => 4, 'ساکنان واحد' => 4, 'صاحب واحد' => 4, 'چه کسی' => 1, 'کیست' => 1],
             sensitive: true,
         );
@@ -44,7 +44,7 @@ final class UnitPeopleTool extends Tool
     public function answer(AssistantContext $context, Question $question): ToolResult
     {
         if ($context->isResident() && $question->wantsContact) {
-            return ToolResult::forbidden('شماره‌ی تماسِ ساکنان فقط در داشبوردِ مدیرِ مجتمع دیده می‌شود.');
+            return ToolResult::forbidden('شماره‌ی تماس ساکنان فقط در داشبورد مدیر مجتمع دیده می‌شود.');
         }
 
         $unit = $this->unitFor($context, $question);
@@ -65,10 +65,10 @@ final class UnitPeopleTool extends Tool
         }
         $people = $residents->orderBy('users.name')->limit(10)->get(['users.id', 'users.name', 'users.phone']);
 
-        $label = 'واحدِ '.Jalali::digits($unit->unit_number);
+        $label = 'واحد '.Jalali::digits($unit->unit_number);
         $who = $relation?->label() ?? 'ساکن';
         if ($people->isEmpty()) {
-            return ToolResult::notFound("برای {$label} {$who}ِ فعلی‌ای ثبت نشده است.");
+            return ToolResult::notFound("برای {$label} {$who} فعلی‌ای ثبت نشده است.");
         }
 
         $withPhone = $context->isManager();
@@ -84,10 +84,10 @@ final class UnitPeopleTool extends Tool
         })->all();
 
         return ToolResult::found(
-            "{$who}ِ فعلیِ {$label}:",
+            "{$who} فعلی {$label}:",
             columns: $withPhone ? ['نام', 'نسبت', 'از', 'تلفن'] : ['نام', 'نسبت', 'از'],
             rows: $rows,
-            basis: 'دوره‌های سکونت و مالکیتِ جاریِ همان واحد',
+            basis: 'دوره‌های سکونت و مالکیت جاری همان واحد',
         );
     }
 }

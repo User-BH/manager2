@@ -56,8 +56,8 @@ export function CaseManagement({ box, data }: { box: CaseBox; data: CaseDetail }
 
   async function changeStatus(status: string) {
     const note = await promptText({
-      title: 'تغییرِ وضعیت',
-      text: 'توضیحِ اختیاری؛ در تاریخچه می‌ماند و ثبت‌کننده می‌بیند.',
+      title: 'تغییر وضعیت',
+      text: 'توضیح اختیاری؛ در تاریخچه می‌ماند و ثبت‌کننده می‌بیند.',
       confirmLabel: 'ثبت',
     })
     if (note !== null) await change({ status, public_note: note || null })
@@ -65,7 +65,7 @@ export function CaseManagement({ box, data }: { box: CaseBox; data: CaseDetail }
 
   async function addNote() {
     const note = await promptText({
-      title: 'یادداشتِ مدیر',
+      title: 'یادداشت مدیر',
       text: 'فقط مدیران می‌بینند.',
       defaultValue: incident.adminNote ?? '',
       confirmLabel: 'ثبت',
@@ -84,8 +84,8 @@ export function CaseManagement({ box, data }: { box: CaseBox; data: CaseDetail }
           onChange={(e) => void changeStatus(e.target.value)}
         />
         <SelectField
-          label="مسئولِ پیگیری"
-          placeholder="بی مسئول"
+          label="مسئول پیگیری"
+          placeholder="بدون مسئول"
           options={managers}
           value={incident.assigneeId ?? ''}
           disabled={isBusy}
@@ -109,7 +109,7 @@ export function CaseManagement({ box, data }: { box: CaseBox; data: CaseDetail }
         {incident.canLinkExpense && (
           <SelectField
             label="هزینه‌ی ثبت‌شده‌ی مرتبط"
-            placeholder="بی هزینه"
+            placeholder="بدون هزینه"
             options={(expenses.data?.data ?? []).map((e) => ({
               value: e.id,
               label: `${e.title} (${formatMoney(e.amount)})`,
@@ -127,7 +127,7 @@ export function CaseManagement({ box, data }: { box: CaseBox; data: CaseDetail }
         style={{ color: 'var(--text-secondary)' }}
       >
         {incident.adminNote && <span>یادداشت: {incident.adminNote}</span>}
-        <ActionButton label="یادداشتِ مدیر" onClick={() => void addNote()} />
+        <ActionButton label="یادداشت مدیر" onClick={() => void addNote()} />
       </div>
 
       {scope !== null && (

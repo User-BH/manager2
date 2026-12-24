@@ -89,7 +89,7 @@ function response(status: number, headers: Record<string, string> = {}, type = '
   return { status, type, headers: { get: (key: string) => map.get(key.toLowerCase()) ?? null } }
 }
 
-describe('منعِ پیش‌فرض برای مسیرهای API', () => {
+describe('منع پیش‌فرض برای مسیرهای API', () => {
   /**
    * 🔴 مهم‌ترین ادعای این مرحله.
    *
@@ -119,7 +119,7 @@ describe('منعِ پیش‌فرض برای مسیرهای API', () => {
    * قاعده‌ی قبلی «همه‌ی /api را کش کن» بود، پس هر endpointِ تازه‌ای
    * خودبه‌خود نشت می‌کرد. حالا برعکس است.
    */
-  it('مسیرِ APIی که هنوز ساخته نشده هم پیش‌فرضش منع است', () => {
+  it('مسیر APIی که هنوز ساخته نشده هم پیش‌فرضش منع است', () => {
     expect(strategyFor('/api/v1/چیزی-که-فردا-اضافه-می‌شود')).toBe('networkOnly')
     expect(strategyFor('/api/v1/a/b/c/d/e')).toBe('networkOnly')
   })
@@ -144,7 +144,7 @@ describe('مسیرهای عمومی', () => {
    * اگر با `startsWith` نوشته می‌شد، `/api/v1/ads/7/image` هم «عمومی»
    * می‌شد — و بدتر، مسیرهای زیرِ `/api/v1/features/...`ِ فرضی هم.
    */
-  it('زیرمسیرِ یک مسیرِ عمومی، عمومی حساب نمی‌شود', () => {
+  it('زیرمسیر یک مسیر عمومی، عمومی حساب نمی‌شود', () => {
     expect(strategyFor('/api/v1/ads/7/image')).toBe('networkOnly')
     expect(strategyFor('/api/v1/site-settings/secret')).toBe('networkOnly')
   })
@@ -170,7 +170,7 @@ describe('بقیه‌ی مسیرها همچنان آفلاین کار می‌ک�
     expect(strategyFor('/fonts/vazir.woff2')).toBe('cacheFirst')
   })
 
-  it('تصویرِ آگهی عمومی است و در سطلِ تصاویر می‌نشیند', () => {
+  it('تصویر آگهی عمومی است و در سطل تصاویر می‌نشیند', () => {
     expect(ruleFor('/ads/7/image')).toBe('ad-image')
   })
 
@@ -180,8 +180,8 @@ describe('بقیه‌ی مسیرها همچنان آفلاین کار می‌ک�
   })
 })
 
-describe('لایه‌ی دوم: خودِ پاسخ هم باید اجازه بدهد', () => {
-  it('پاسخِ سالمِ هم‌مبدأ کش می‌شود', () => {
+describe('لایه‌ی دوم: خود پاسخ هم باید اجازه بدهد', () => {
+  it('پاسخ سالم هم‌مبدأ کش می‌شود', () => {
     expect(sw.__cacheable(response(200))).toBe(true)
   })
 
@@ -196,11 +196,11 @@ describe('لایه‌ی دوم: خودِ پاسخ هم باید اجازه بد�
   })
 
   /** پاسخی که به کوکی وابسته است یعنی جوابِ یک نفرِ مشخص. */
-  it('پاسخِ وابسته به کوکی ذخیره نمی‌شود', () => {
+  it('پاسخ وابسته به کوکی ذخیره نمی‌شود', () => {
     expect(sw.__cacheable(response(200, { Vary: 'Accept-Encoding, Cookie' }))).toBe(false)
   })
 
-  it('پاسخِ ناموفق یا از مبدأ دیگر ذخیره نمی‌شود', () => {
+  it('پاسخ ناموفق یا از مبدأ دیگر ذخیره نمی‌شود', () => {
     expect(sw.__cacheable(response(404))).toBe(false)
     expect(sw.__cacheable(response(200, {}, 'opaque'))).toBe(false)
   })
@@ -214,7 +214,7 @@ describe('نسخه‌ی کش', () => {
    * هر سطلی را که در `CACHE` نباشد پاک می‌کند، پس همین عدد باعث می‌شود آن
    * داده با فعال‌شدنِ نسخه‌ی تازه برود.
    */
-  it('نسخه از v3 جلوتر رفته تا سطلِ نشتیِ قدیمی پاک شود', () => {
+  it('نسخه از v3 جلوتر رفته تا سطل نشتی قدیمی پاک شود', () => {
     const source = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8')
     const match = source.match(/const VERSION = 'v(\d+)'/)
 
@@ -226,21 +226,21 @@ describe('نسخه‌ی کش', () => {
    * «چند نکته»، بندهای ۲ و ۷: آیکون‌ها و manifest با همان نشانی عوض شدند و تصویر `cacheFirst` است؛ فقط پاک‌شدنِ
    * سطل‌های v4 آیکونِ قدیمِ زمینه‌سفید را از مرورگرهایی که سایت را دیده‌اند بیرون می‌برد.
    */
-  it('نسخه از v4 جلوتر رفته تا آیکونِ قدیمیِ نصب از کش برود', () => {
+  it('نسخه از v4 جلوتر رفته تا آیکون قدیمی نصب از کش برود', () => {
     const source = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8')
     const match = source.match(/const VERSION = 'v(\d+)'/)
 
     expect(Number(match?.[1])).toBeGreaterThan(4)
   })
 
-  it('سطلِ API از سطلِ صفحه‌ها جداست', () => {
+  it('سطل API از سطل صفحه‌ها جداست', () => {
     const source = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8')
 
     expect(source).toContain('api: `sakena-api-${VERSION}`')
   })
 })
 
-describe('نرمال‌سازیِ کلیدِ کش', () => {
+describe('نرمال‌سازی کلید کش', () => {
   const keyFor = (path: string, normalize?: boolean) =>
     sw.__cacheKeyFor(
       { url: new URL(path, 'https://sakena.test').toString(), headers: new Headers() },
@@ -297,7 +297,7 @@ describe('نرمال‌سازیِ کلیدِ کش', () => {
  * دانلود با پیوند یک «پیمایش» است و شاخه‌ی پیمایش هر پاسخِ ۲۰۰ را در سطلِ صفحه‌ها می‌گذاشت؛ قبضِ یک نفر پس از خروجش هم
  * روی همان دستگاه، آفلاین، باز می‌شد.
  */
-describe('فایل‌های خصوصی در سطلِ صفحه‌ها نمی‌نشینند', () => {
+describe('فایل‌های خصوصی در سطل صفحه‌ها نمی‌نشینند', () => {
   const at = (path: string) => new URL(path, 'https://sakena.test')
   const html = { 'content-type': 'text/html; charset=UTF-8', 'cache-control': 'no-cache, private' }
 
@@ -316,7 +316,7 @@ describe('فایل‌های خصوصی در سطلِ صفحه‌ها نمی‌ن
     expect(sw.__storablePage(at(path), response(200, html))).toBe(false)
   })
 
-  it('فایلِ بی‌پسوند را نوعِ محتوا رد می‌کند و پوسته‌ی صفحه همچنان می‌ماند', () => {
+  it('فایل بی‌پسوند را نوع محتوا رد می‌کند و پوسته‌ی صفحه همچنان می‌ماند', () => {
     const file = response(200, { 'content-type': 'application/octet-stream' })
     expect(sw.__storablePage(at('/bills'), file)).toBe(false)
     expect(sw.__storablePage(at('/bills'), response(200, html))).toBe(true)

@@ -115,7 +115,7 @@ class CommunityContactsTest extends TestCase
         $this->assertSame(['مستاجر دوازده'], $names('مستأجر واحد ۱۲'));
         $this->assertSame(['مستاجر دوازده'], $names('مستأجر'));
         $this->assertSame(['مالک یازده'], $names('+98 912 000 0203'));
-        $this->assertSame(['مدیر فرعی'], $names('فرعي'), '«ي» ِ عربی');
+        $this->assertSame(['مدیر فرعی'], $names('فرعي'), '«ي» عربی');
         $this->assertSame([], $names('%'.'__'.'zz'));
     }
 
@@ -132,7 +132,7 @@ class CommunityContactsTest extends TestCase
     public function test_a_number_a_unit_adds_is_seen_by_nobody_else(): void
     {
         $id = (int) $this->as($this->owner)->postJson('/api/v1/phone-book/contacts', [...$this->contactBody('پزشک خانواده', '02111112222'), 'owner_user_id' => $this->tenant->id])->assertCreated()->json('id');
-        $this->assertSame($this->owner->id, PhoneBookContact::findOrFail($id)->owner_user_id, 'صاحبِ ردیف از بدنه خوانده نمی‌شود.');
+        $this->assertSame($this->owner->id, PhoneBookContact::findOrFail($id)->owner_user_id, 'صاحب ردیف از بدنه خوانده نمی‌شود.');
 
         $this->assertContains('پزشک خانواده', array_column($this->book($this->owner)->json('items'), 'name'));
         foreach ([$this->primary, $this->sub, $this->tenant] as $viewer) {
@@ -171,7 +171,7 @@ class CommunityContactsTest extends TestCase
         $this->as($this->primary)->postJson('/api/v1/phone-book/contacts', ['name' => 'بی‌سمت', 'phone' => '125'])->assertStatus(422)->assertJsonValidationErrors('title');
 
         $id = $this->contact('آتش‌نشانی', '۱۲۵', ['category' => 'emergency']);
-        $this->assertSame('125', PhoneBookContact::findOrFail($id)->phone, 'رقمِ فارسی نرمال می‌شود.');
+        $this->assertSame('125', PhoneBookContact::findOrFail($id)->phone, 'رقم فارسی نرمال می‌شود.');
 
         $this->as($this->primary)->postJson("/api/v1/phone-book/contacts/{$id}/deactivate")->assertOk();
         $this->assertNotContains('آتش‌نشانی', array_column($this->book($this->primary)->json('items'), 'name'));
@@ -193,8 +193,8 @@ class CommunityContactsTest extends TestCase
         $this->assertNotContains('مستاجر دوازده', $names);
 
         $row = collect($this->as($this->primary)->getJson('/api/v1/phone-book/history')->json('items'))->firstWhere('name', 'مستاجر دوازده');
-        $this->assertSame('09120000204', $row['phone'], 'سابقه به شماره‌ی تازه‌ی حساب نچسبد.');
-        $this->assertSame('پایانِ عضویت', $row['statusLabel']);
+        $this->assertSame('09120000204', $row['phone'], 'سابقه به شماره‌ی جدید حساب نچسبد.');
+        $this->assertSame('پایان عضویت', $row['statusLabel']);
         $this->assertSame(['واحد 12'], $row['units']);
         $this->assertFalse($row['canReactivate']);
     }
@@ -204,18 +204,18 @@ class CommunityContactsTest extends TestCase
     public function test_a_resident_reads_managers_with_real_permissions_and_cannot_change_anything(): void
     {
         $this->grant([ManagerPermission::Guards->value]);
-        $this->as($this->primary)->putJson("/api/v1/managers/{$this->sub->id}/duties", ['duties' => 'شیفتِ شب'])->assertOk();
+        $this->as($this->primary)->putJson("/api/v1/managers/{$this->sub->id}/duties", ['duties' => 'شیفت شب'])->assertOk();
 
         $response = $this->as($this->owner)->getJson('/api/v1/managers')->assertOk()->assertJsonPath('canManage', false);
         $rows = collect($response->json('data'));
         $primary = $rows->firstWhere('name', 'مدیر اصلی');
         $sub = $rows->firstWhere('name', 'مدیر فرعی');
-        $this->assertCount(2, $rows, 'عضوِ بی مجوز در فهرستِ مدیران نیست.');
+        $this->assertCount(2, $rows, 'عضو بدون مجوز در فهرست مدیران نیست.');
         $this->assertSame('مدیر اصلی', $primary['roleLabel']);
         $this->assertCount(count(ManagerPermission::cases()), $primary['permissions']);
         $this->assertSame('مدیر فرعی', $sub['roleLabel']);
-        $this->assertSame([ManagerPermission::Guards->label()], array_column($sub['permissions'], 'label'), 'مدیرِ فرعی معادلِ مدیرِ اصلی نیست.');
-        $this->assertSame('شیفتِ شب', $sub['duties']);
+        $this->assertSame([ManagerPermission::Guards->label()], array_column($sub['permissions'], 'label'), 'مدیر فرعی معادل مدیر اصلی نیست.');
+        $this->assertSame('شیفت شب', $sub['duties']);
         $this->assertSame('09120000201', $primary['phone']);
 
         $this->as($this->owner)->withConfirmedPassword()->putJson("/api/v1/managers/{$this->sub->id}/permissions", ['permissions' => ManagerPermission::values()])->assertForbidden();
@@ -299,7 +299,7 @@ class CommunityContactsTest extends TestCase
 
         $this->assertSame(1, ComplexInvitation::where('phone', '09120000401')->count());
         $this->assertSame(0, User::where('phone', '09120000401')->count(), 'دعوت حساب نمی‌سازد.');
-        $this->assertSame(0, SmsCampaign::count(), 'بی درخواستِ پیامک، سهمیه مصرف نمی‌شود.');
+        $this->assertSame(0, SmsCampaign::count(), 'بدون درخواست پیامک، سهمیه مصرف نمی‌شود.');
     }
 
     public function test_the_row_limit_and_permission_are_enforced_on_the_server(): void
@@ -325,7 +325,7 @@ class CommunityContactsTest extends TestCase
         $response = $this->invite([$this->row('09120000401', $this->unitC), $this->row('09120000402', $this->unitB), $this->row('bad', $this->unitC)], true)->assertOk();
 
         $this->assertSame(['sent', 'failed', 'not_requested'], array_column($response->json('results'), 'sms'));
-        $this->assertSame(2, $response->json('invited'), 'شکستِ پیامک دعوت را باطل نمی‌کند.');
+        $this->assertSame(2, $response->json('invited'), 'شکست پیامک دعوت را باطل نمی‌کند.');
         $this->assertSame(1, SmsCampaign::count(), 'یک ارسال به این گروه یک واحد سهمیه است.');
         $this->assertSame(1, SmsCampaign::sole()->delivered);
         $this->assertSame(1, SmsCampaign::sole()->failed);

@@ -25,9 +25,9 @@ trait HasWeekSchedule
     {
         foreach ((array) $this->input($field) as $day => $hours) {
             if (! in_array((string) $day, ['0', '1', '2', '3', '4', '5', '6'], true)) {
-                $validator->errors()->add($field, 'روزِ هفته معتبر نیست.');
+                $validator->errors()->add($field, 'روز هفته معتبر نیست.');
             } elseif (is_array($hours) && ($hours['to'] ?? '') <= ($hours['from'] ?? '')) {
-                $validator->errors()->add($field, 'ساعتِ پایانِ هر روز باید پس از شروعش باشد.');
+                $validator->errors()->add($field, 'ساعت پایان هر روز باید بعد از شروعش باشد.');
             }
         }
     }

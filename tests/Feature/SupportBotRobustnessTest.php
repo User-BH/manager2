@@ -88,8 +88,8 @@ class SupportBotRobustnessTest extends TestCase
     {
         $reply = app(SupportBot::class)->reply($question);
 
-        $this->assertSame($expected, $reply['intent'], "پرسشِ «{$question}» باید به «{$expected}» برود.");
-        $this->assertTrue($reply['confident'], "پاسخِ «{$question}» باید قطعی باشد.");
+        $this->assertSame($expected, $reply['intent'], "پرسش «{$question}» باید به «{$expected}» برود.");
+        $this->assertTrue($reply['confident'], "پاسخ «{$question}» باید قطعی باشد.");
     }
 
     #[DataProvider('synonymous')]
@@ -97,7 +97,7 @@ class SupportBotRobustnessTest extends TestCase
     {
         $reply = app(SupportBot::class)->reply($question);
 
-        $this->assertSame($expected, $reply['intent'], "پرسشِ «{$question}» باید به «{$expected}» برود.");
+        $this->assertSame($expected, $reply['intent'], "پرسش «{$question}» باید به «{$expected}» برود.");
         $this->assertTrue($reply['confident']);
     }
 
@@ -106,7 +106,7 @@ class SupportBotRobustnessTest extends TestCase
     {
         $reply = app(SupportBot::class)->reply($question);
 
-        $this->assertSame('unknown', $reply['intent'], "پرسشِ پرتِ «{$question}» نباید پاسخِ موضوعی بگیرد.");
+        $this->assertSame('unknown', $reply['intent'], "پرسش پرت «{$question}» نباید پاسخ موضوعی بگیرد.");
         $this->assertFalse($reply['confident']);
 
         // پاسخِ پیش‌فرض باید راهِ ادامه بدهد، نه بن‌بست
@@ -177,7 +177,7 @@ class SupportBotRobustnessTest extends TestCase
             $this->assertArrayHasKey(
                 $canonical,
                 $keywords,
-                "مترادفِ «{$source}» به «{$canonical}» اشاره می‌کند که کلیدواژه نیست، پس بی‌اثر است.",
+                "مترادف «{$source}» به «{$canonical}» اشاره می‌کند که کلیدواژه نیست، پس بی‌اثر است.",
             );
         }
     }
@@ -204,7 +204,7 @@ class SupportBotRobustnessTest extends TestCase
                 $this->assertSame(
                     0.0,
                     PersianText::similarity((string) $source, $keyword),
-                    "مترادفِ «{$source}» خودش با کلیدواژه‌ی «{$keyword}» تطبیق می‌خورد، پس امتیاز دوبار شمرده می‌شود.",
+                    "مترادف «{$source}» خودش با کلیدواژه‌ی «{$keyword}» تطبیق می‌خورد، پس امتیاز دوبار شمرده می‌شود.",
                 );
             }
         }

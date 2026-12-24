@@ -65,14 +65,14 @@ final class CaseDesk
     {
         $unitId = $data['unit_id'] ?? null;
         if ($unitId !== null && ! $this->canManage($kind, $complex, $user) && ! in_array((int) $unitId, $this->unitsOf($complex, $user), true)) {
-            throw ValidationException::withMessages(['unit_id' => 'فقط برای واحدِ خودتان یا فضای مشترک می‌توانید ثبت کنید.']);
+            throw ValidationException::withMessages(['unit_id' => 'فقط برای واحد خودتان یا فضای مشترک می‌توانید ثبت کنید.']);
         }
 
         $case = $this->create($kind, $complex, $user, $data, Incident::MANAGERS, false);
-        $this->desk->log($complex, 'incident', $case->id, $user, 'ثبتِ '.$kind->noun(), null, true);
+        $this->desk->log($complex, 'incident', $case->id, $user, 'ثبت '.$kind->noun(), null, true);
         $this->desk->notify(
             $this->desk->managers($complex, $kind->permission())->reject(fn (User $m) => $m->id === $user->id),
-            new OperationNotification($complex->id, $kind->value, $kind->noun().'ِ تازه: '.$case->title, $kind->path().'/'.$case->id),
+            new OperationNotification($complex->id, $kind->value, $kind->noun().' جدید: '.$case->title, $kind->path().'/'.$case->id),
         );
 
         return $case;
@@ -92,7 +92,7 @@ final class CaseDesk
             $case = $this->create($kind, $complex, $manager, $data, $data['visibility'], true);
             $case->visibleUnits()->sync($units);
             $case->people()->sync($people);
-            $this->desk->log($complex, 'incident', $case->id, $manager, 'ارسالِ '.$kind->noun().' به '.Incident::visibilityLabel($data['visibility']), null, true);
+            $this->desk->log($complex, 'incident', $case->id, $manager, 'ارسال '.$kind->noun().' به '.Incident::visibilityLabel($data['visibility']), null, true);
 
             return $case;
         });
@@ -118,13 +118,13 @@ final class CaseDesk
                 $case->status = $to;
                 $case->resolved_at = $to === IncidentStatus::Resolved ? now() : null;
             } elseif ($publicNote !== null) {
-                $this->desk->log($complex, 'incident', $case->id, $user, 'توضیحِ مدیر', $publicNote, true);
+                $this->desk->log($complex, 'incident', $case->id, $user, 'توضیح مدیر', $publicNote, true);
             }
 
             if (($data['visibility'] ?? null) !== null) {
                 // گیرندگانِ چیزی که فرستاده شده تاریخ است؛ عوض‌کردنش یعنی پیامی را از صندوقِ کسی برداشتن
                 if ($case->from_manager) {
-                    throw ValidationException::withMessages(['visibility' => 'گیرندگانِ آنچه فرستاده‌اید تغییر نمی‌کنند؛ موردِ تازه بفرستید.']);
+                    throw ValidationException::withMessages(['visibility' => 'گیرندگان آنچه فرستاده‌اید تغییر نمی‌کنند؛ مورد جدید بفرستید.']);
                 }
                 $case->visibleUnits()->sync($data['visibility'] === Incident::UNITS ? Audience::units($complex, $data['unit_ids'] ?? []) : []);
                 $case->people()->sync($data['visibility'] === Incident::PEOPLE ? Audience::people($complex, $data['user_ids'] ?? []) : []);
@@ -137,20 +137,20 @@ final class CaseDesk
             if (array_key_exists('assignee_id', $data) && $data['assignee_id'] !== $case->assignee_id) {
                 $assignee = $data['assignee_id'] === null ? null : $this->desk->managers($complex, $kind->permission())->firstWhere('id', $data['assignee_id']);
                 if ($data['assignee_id'] !== null && $assignee === null) {
-                    throw ValidationException::withMessages(['assignee_id' => 'مسئولِ پیگیری باید مدیرِ همین مجتمع باشد.']);
+                    throw ValidationException::withMessages(['assignee_id' => 'مسئول پیگیری باید مدیر همین مجتمع باشد.']);
                 }
-                $this->desk->log($complex, 'incident', $case->id, $user, 'مسئولِ پیگیری: '.($assignee->name ?? 'بی مسئول'));
+                $this->desk->log($complex, 'incident', $case->id, $user, 'مسئول پیگیری: '.($assignee->name ?? 'بدون مسئول'));
                 $case->assignee_id = $assignee?->id;
             }
 
             if (array_key_exists('admin_note', $data) && $data['admin_note'] !== $case->admin_note) {
-                $this->desk->log($complex, 'incident', $case->id, $user, 'ویرایشِ یادداشتِ مدیر');
+                $this->desk->log($complex, 'incident', $case->id, $user, 'ویرایش یادداشت مدیر');
                 $case->admin_note = $data['admin_note'];
             }
 
             if (array_key_exists('expense_id', $data) && $data['expense_id'] !== $case->expense_id) {
                 if (! $mayLinkExpense) {
-                    throw ValidationException::withMessages(['expense_id' => 'پیوندِ هزینه فقط با مدیرِ اصلیِ مجتمعِ تجاری است.']);
+                    throw ValidationException::withMessages(['expense_id' => 'لینک هزینه فقط با مدیر اصلی مجتمع تجاری است.']);
                 }
                 $this->linkExpense($complex, $user, $case, $data['expense_id']);
             }
@@ -197,7 +197,7 @@ final class CaseDesk
         $receivers = $byManager
             ? User::query()->whereKey($memberId)->get()
             : $this->desk->managers($complex, $kind->permission())->reject(fn (User $m) => $m->id === $user->id);
-        $this->desk->notify($receivers, new OperationNotification($complex->id, $kind->value.'_message', ($byManager ? 'پاسخِ مدیریت: ' : 'پیامِ تازه درباره‌ی ').$case->title, $kind->path().'/'.$case->id));
+        $this->desk->notify($receivers, new OperationNotification($complex->id, $kind->value.'_message', ($byManager ? 'پاسخ مدیریت: ' : 'پیام جدید درباره‌ی ').$case->title, $kind->path().'/'.$case->id));
 
         return $message;
     }
@@ -232,9 +232,9 @@ final class CaseDesk
     {
         $expense = $expenseId === null ? null : $this->desk->validExpense($expenseId);
         if ($expense instanceof Expense && Incident::query()->where('expense_id', $expense->id)->whereKeyNot($case->id)->exists()) {
-            throw ValidationException::withMessages(['expense_id' => 'این هزینه پیش‌تر به موردِ دیگری پیوند خورده است.']);
+            throw ValidationException::withMessages(['expense_id' => 'این هزینه پیش‌تر به مورد دیگری پیوند خورده است.']);
         }
-        $this->desk->log($complex, 'incident', $case->id, $user, $expense ? 'پیوند به هزینه‌ی «'.$expense->title.'»' : 'برداشتنِ پیوندِ هزینه');
+        $this->desk->log($complex, 'incident', $case->id, $user, $expense ? 'لینک به هزینه‌ی «'.$expense->title.'»' : 'برداشتن لینک هزینه');
         $case->expense_id = $expense?->id;
     }
 

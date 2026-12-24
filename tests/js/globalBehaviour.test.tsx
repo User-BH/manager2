@@ -43,7 +43,7 @@ function filesUnder(dir: string, ext: RegExp): string[] {
 
 // ─── تم ───────────────────────────────────────────────────────────────────
 
-describe('تمِ پیش‌فرض', () => {
+describe('تم پیش‌فرض', () => {
   beforeEach(() => {
     vi.resetModules()
     localStorage.clear()
@@ -69,14 +69,14 @@ describe('تمِ پیش‌فرض', () => {
     return import('@/shared/stores/themeStore')
   }
 
-  it('بی‌انتخابِ کاربر روشن است، حتی با سیستم‌عاملِ تیره', async () => {
+  it('بی‌انتخاب کاربر روشن است، حتی با سیستم‌عامل تیره', async () => {
     const { useThemeStore } = await loadStore()
 
     expect(useThemeStore.getState().theme).toBe('light')
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
-  it('حدس ذخیره نمی‌شود؛ فقط انتخابِ کاربر', async () => {
+  it('حدس ذخیره نمی‌شود؛ فقط انتخاب کاربر', async () => {
     const { useThemeStore, THEME_KEY } = await loadStore()
     expect(localStorage.getItem(THEME_KEY)).toBeNull()
 
@@ -89,7 +89,7 @@ describe('تمِ پیش‌فرض', () => {
     )
   })
 
-  it('انتخابِ ذخیره‌شده در بازدیدِ بعدی می‌ماند', async () => {
+  it('انتخاب ذخیره‌شده در بازدید بعدی می‌ماند', async () => {
     localStorage.setItem('sakena:theme', 'dark')
     const { useThemeStore } = await loadStore()
 
@@ -97,7 +97,7 @@ describe('تمِ پیش‌فرض', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
 
-  it('کلیدِ قدیمِ آلوده نادیده گرفته و پاک می‌شود', async () => {
+  it('کلید قدیم آلوده نادیده گرفته و پاک می‌شود', async () => {
     // مقدارِ کلیدِ قدیم را خودِ کد از سیستم‌عامل حدس زده و نوشته بود
     localStorage.setItem('theme', 'dark')
     const { useThemeStore } = await loadStore()
@@ -106,7 +106,7 @@ describe('تمِ پیش‌فرض', () => {
     expect(localStorage.getItem('theme')).toBeNull()
   })
 
-  it('اسکریپتِ ضدِپرشِ <head> همان کلید و همان قاعده را دارد', async () => {
+  it('اسکریپت ضدپرش <head> همان کلید و همان قاعده را دارد', async () => {
     const { THEME_KEY } = await loadStore()
     const init = codeOf('resources/views/partials/theme-init.blade.php')
 
@@ -131,7 +131,7 @@ describe('تمِ پیش‌فرض', () => {
 
 // ─── فیلدهای فرم ───────────────────────────────────────────────────────────
 
-describe('فیلدِ فرم', () => {
+describe('فیلد فرم', () => {
   it('خطا و «معتبر» هرگز با هم نمی‌نشینند — خطا برنده است', async () => {
     const { TextField } = await import('@/shared/ui/Field')
     render(<TextField label="نام" error="لازم است" valid />)
@@ -160,10 +160,10 @@ describe('فیلدِ فرم', () => {
    * حلقه‌ی خودش را نمی‌سازد. پیش از این بیش از بیست ورودی هرکدام نسخه‌ی خودشان
    * را داشتند و یک فرم‌ِ تازه با `focus:ring-2` همان حاشیه‌ی ضخیم را برمی‌گرداند.
    */
-  it('هر ورودی، انتخاب‌گر و متنِ چندخطی از `.field` می‌آید', () => {
+  it('هر ورودی، انتخاب‌گر و متن چندخطی از `.field` می‌آید', () => {
     // ورودی‌های بی‌حاشیه‌ای که قابِ بیرونی‌شان حالت را نشان می‌دهد
     const exempt: Record<string, string> = {
-      'features/tools/calculator/Display.tsx': 'نمایشگرِ ماشین‌حساب، نه فیلدِ فرم',
+      'features/tools/calculator/Display.tsx': 'نمایشگر ماشین‌حساب، نه فیلد فرم',
       'features/messaging/messenger/ThreadSearch.tsx': 'قاب `.field` دارد (`:focus-within`)',
       // ۱۲/۷: کادرِ نوشتن در یک ردیف — اموجی، متن و دکمه‌ها درونِ همان قابِ `.field`
       'features/messaging/messenger/Composer.tsx': 'قاب `.field` دارد (`:focus-within`)',
@@ -193,7 +193,7 @@ describe('فیلدِ فرم', () => {
     expect(offenders).toEqual([])
   })
 
-  it('CSS: فوکوسِ سراسری زیرِ لایه است و فیلدِ نامعتبر فقط قرمز می‌شود', () => {
+  it('CSS: فوکوس سراسری زیر لایه است و فیلد نامعتبر فقط قرمز می‌شود', () => {
     const css = codeOf('resources/css/app.css')
 
     // 🔴 بیرون از لایه، `border-radius: 4px`ش گوشه‌ی گردِ هر فیلد و دکمه را می‌خورد
@@ -213,13 +213,13 @@ describe('فیلدِ فرم', () => {
 
 // ─── تاریخچه‌ی مرورگر ───────────────────────────────────────────────────────
 
-describe('تاریخچه پس از ورود', () => {
+describe('تاریخچه بعد از ورود', () => {
   /**
    * ⚠️ رفتنِ واقعی به داشبورد در jsdom سنجیدنی نیست (ناوبریِ سند)؛ آن را
    * آزمونِ مرورگرِ `critical-flows` با «بازگشت» می‌سنجد. اینجا فقط قفل
    * می‌شود که هیچ گامی از جریانِ ورود دوباره `assign` نشود.
    */
-  it('هیچ گامی از جریانِ ورود به داشبورد `assign` نمی‌کند', () => {
+  it('هیچ گامی از جریان ورود به داشبورد `assign` نمی‌کند', () => {
     const auth = filesUnder('resources/js/features/auth', /\.tsx?$/)
 
     expect(auth.filter((path) => /location\.assign\(/.test(codeOf(path)))).toEqual([])
@@ -242,7 +242,7 @@ describe('تاریخچه پس از ورود', () => {
     )
   })
 
-  it('داشبورد با روترِ خودش به `/auth` نمی‌رود — آن سندِ جداست', () => {
+  it('داشبورد با روتر خودش به `/auth` نمی‌رود — آن سند جداست', () => {
     /*
      * 🔴 بازیابیِ پشتیبان پس از بستنِ نشست `navigate('/auth')` می‌کرد؛ `/auth`
      * روتِ داشبورد نیست و کاربر صفحه‌ی «پیدا نشد» می‌دید. راهِ درست
@@ -255,7 +255,7 @@ describe('تاریخچه پس از ورود', () => {
     expect(outsideAuth.filter((path) => /navigate\(\s*['"`]\/auth/.test(codeOf(path)))).toEqual([])
   })
 
-  it('پیوندهای میانِ گام‌های ورود هم جایگزین می‌کنند', () => {
+  it('لینکهای میان گام‌های ورود هم جایگزین می‌کنند', () => {
     expect(codeOf('resources/js/features/auth/components/AuthScreen.tsx')).toMatch(
       /to=\{backTo\}[\s\S]{0,120}\breplace\b/,
     )
@@ -268,7 +268,7 @@ describe('تاریخچه پس از ورود', () => {
 
 describe('صفحه‌ی «پیدا نشد» داشبورد', () => {
   function NavigationType() {
-    return <p>نوعِ ناوبری: {useNavigationType()}</p>
+    return <p>نوع ناوبری: {useNavigationType()}</p>
   }
 
   async function renderAt(entries: string[]) {
@@ -295,13 +295,13 @@ describe('صفحه‌ی «پیدا نشد» داشبورد', () => {
     expect(screen.queryByText(/دسترسی/)).toBeNull()
   })
 
-  it('با آدرسِ مستقیم «صفحه‌ی قبل» ندارد — قبلِ داخلی‌ای نیست', async () => {
+  it('با آدرس مستقیم «صفحه‌ی قبل» ندارد — قبل داخلی‌ای نیست', async () => {
     await renderAt(['/no-such-page'])
 
     expect(screen.queryByRole('button', { name: 'صفحه‌ی قبل' })).toBeNull()
   })
 
-  it('با ناوبریِ داخلی «صفحه‌ی قبل» همان صفحه را برمی‌گرداند', async () => {
+  it('با ناوبری داخلی «صفحه‌ی قبل» همان صفحه را برمی‌گرداند', async () => {
     const user = userEvent.setup()
     await renderAt(['/units', '/no-such-page'])
 
@@ -317,6 +317,6 @@ describe('صفحه‌ی «پیدا نشد» داشبورد', () => {
 
     await user.click(screen.getByRole('button', { name: 'داشبورد' }))
 
-    expect(await screen.findByText('نوعِ ناوبری: REPLACE')).toBeInTheDocument()
+    expect(await screen.findByText('نوع ناوبری: REPLACE')).toBeInTheDocument()
   })
 })

@@ -92,7 +92,7 @@ class PaymentStateMachineTest extends TestCase
 
         try {
             $payment->update(['status' => $to]);
-            $this->fail("گذارِ {$from->value} → {$to->value} پذیرفته شد.");
+            $this->fail("گذار {$from->value} → {$to->value} پذیرفته شد.");
         } catch (\Throwable $e) {
             $this->assertNotInstanceOf(AssertionFailedError::class, $e);
         }
@@ -101,7 +101,7 @@ class PaymentStateMachineTest extends TestCase
         $this->assertSame(
             $from->value,
             DB::table('payments')->where('id', $payment->id)->value('status'),
-            "وضعیت با وجودِ ممنوع بودن به {$to->value} رفت.",
+            "وضعیت با وجود ممنوع بودن به {$to->value} رفت.",
         );
     }
 
@@ -160,7 +160,7 @@ class PaymentStateMachineTest extends TestCase
         $this->assertSame(
             $before,
             (float) $this->bill->fresh()->paid_amount,
-            '🔴 پرداختِ ردشده روی بدهی نشست.',
+            '🔴 پرداخت ردشده روی بدهی نشست.',
         );
     }
 
@@ -177,7 +177,7 @@ class PaymentStateMachineTest extends TestCase
         $this->assertSame(
             PaymentStatus::Success->value,
             DB::table('payments')->where('id', $payment->id)->value('status'),
-            '🔴 پرداختِ تسویه‌شده رد شد، بی‌آنکه پولش برگردد.',
+            '🔴 پرداخت تسویه‌شده رد شد، بی‌آنکه پولش برگردد.',
         );
     }
 

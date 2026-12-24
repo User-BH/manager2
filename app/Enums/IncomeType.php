@@ -19,11 +19,11 @@ enum IncomeType: string
     {
         return match ($this) {
             self::Rent => 'اجاره‌ی فضای مشاع',
-            self::Parking => 'پارکینگِ مهمان',
+            self::Parking => 'پارکینگ مهمان',
             self::Advertising => 'تبلیغات',
             self::Antenna => 'آنتن و دکل',
-            self::Interest => 'سودِ سپرده',
-            self::Donation => 'کمکِ داوطلبانه',
+            self::Interest => 'سود سپرده',
+            self::Donation => 'کمک داوطلبانه',
             self::Other => 'سایر',
         };
     }

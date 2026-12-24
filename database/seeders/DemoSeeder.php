@@ -38,7 +38,7 @@ class DemoSeeder extends Seeder
         // رمزِ همه‌ی حساب‌های این‌جا «password» است؛ روی سایتِ واقعی یعنی
         // سوپرادمینی که هر کسی می‌تواند واردش شود (مرحلهٔ ۸ · فاز ۱)
         if (app()->environment('production')) {
-            throw new RuntimeException('DemoSeeder روی محصول اجرا نمی‌شود: رمزِ همه‌ی حساب‌هایش «password» است.');
+            throw new RuntimeException('DemoSeeder روی محصول اجرا نمی‌شود: رمز همه‌ی حساب‌هایش «password» است.');
         }
 
         // اجرای دوباره روی همان پایگاه‌داده چیزی نمی‌سازد و نمی‌شکند (۱۳/۹-ج: پیش از این با UNIQUE ِ `users.phone` می‌افتاد)

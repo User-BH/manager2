@@ -56,7 +56,7 @@ class SlowRequestMonitoringTest extends TestCase
 
         $this->assertSame(1, SlowRequests::lastHour());
         Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context): bool {
-            return $message === 'درخواستِ کند'
+            return $message === 'درخواست کند'
                 && ! str_contains(json_encode($context, JSON_UNESCAPED_UNICODE), 'private-term-4821')
                 && isset($context['ms'], $context['route']);
         })->once();

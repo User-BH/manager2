@@ -62,8 +62,8 @@ class MessengerStructureTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['channel', 'user', 'saved'], array_column($list, 'type'));
         $titles = array_column($list, 'title', 'type');
-        $this->assertSame('گروهِ مجتمع مسکونی آفتاب', $titles['channel']);
-        $this->assertSame('مدیریتِ ساختمان', $titles['user']);
+        $this->assertSame('گروه مجتمع مسکونی آفتاب', $titles['channel']);
+        $this->assertSame('مدیریت ساختمان', $titles['user']);
         $this->assertSame('پیام‌های ذخیره‌شده', $titles['saved']);
         $this->assertSame(0, Conversation::withoutGlobalScopes()->where('type', Conversation::PAIR)->count(), 'گفت‌وگوی جعلی با مستأجری که نیست.');
     }
@@ -73,7 +73,7 @@ class MessengerStructureTest extends TestCase
         $this->list($this->owner);
         $this->complex->forceFill(['name' => 'مجتمع تجاری پردیس'])->save();
 
-        $this->assertSame('گروهِ مجتمع تجاری پردیس', collect($this->list($this->owner))->firstWhere('type', 'channel')['title']);
+        $this->assertSame('گروه مجتمع تجاری پردیس', collect($this->list($this->owner))->firstWhere('type', 'channel')['title']);
         $this->assertSame(1, Conversation::withoutGlobalScopes()->where('type', Conversation::CHANNEL)->count());
     }
 
@@ -99,9 +99,9 @@ class MessengerStructureTest extends TestCase
 
         // هر دو در گفت‌وگوی مشترک می‌نویسند
         $pair = $ownerList->firstWhere('type', 'pair')['id'];
-        $this->send($this->owner, $pair, 'کلیدِ انباری کجاست؟')->assertCreated();
-        $this->send($tenant, $pair, 'زیرِ پادری')->assertCreated();
-        $this->assertSame(['کلیدِ انباری کجاست؟', 'زیرِ پادری'], collect($this->read($tenant, $pair)->json('messages'))->pluck('body')->all());
+        $this->send($this->owner, $pair, 'کلید انباری کجاست؟')->assertCreated();
+        $this->send($tenant, $pair, 'زیر پادری')->assertCreated();
+        $this->assertSame(['کلید انباری کجاست؟', 'زیر پادری'], collect($this->read($tenant, $pair)->json('messages'))->pluck('body')->all());
     }
 
     /** 🔴 بندهای ۳۸ و ۳۹: مدیر «مالک ↔ مستأجر» و «ذخیره‌شده»ِ دیگران را از هیچ راهی نمی‌بیند. */
@@ -113,15 +113,15 @@ class MessengerStructureTest extends TestCase
         $pair = $list->firstWhere('type', 'pair')['id'];
         $saved = $list->firstWhere('type', 'saved')['id'];
 
-        $inPair = $this->send($this->owner, $pair, 'رمزِ وای‌فای: ستاره')->json('message.id');
+        $inPair = $this->send($this->owner, $pair, 'رمز وای‌فای: ستاره')->json('message.id');
         $note = $this->as($this->owner)->post("/api/v1/messenger/conversations/{$saved}/messages", [
-            'body' => 'یادداشتِ شخصی', 'attachment' => UploadedFile::fake()->image('note.jpg'),
+            'body' => 'یادداشت شخصی', 'attachment' => UploadedFile::fake()->image('note.jpg'),
         ], ['Accept' => 'application/json'])->assertCreated()->json('message.id');
 
         $managerList = collect($this->list($this->manager));
         $this->assertNotContains($pair, $managerList->pluck('id'));
         $this->assertNotContains($saved, $managerList->pluck('id'));
-        $this->assertSame(1, $managerList->where('type', 'saved')->count(), 'مدیر «ذخیره‌شده»ِ خودش را دارد.');
+        $this->assertSame(1, $managerList->where('type', 'saved')->count(), 'مدیر «ذخیره‌شده» خودش را دارد.');
 
         $this->read($this->manager, $pair)->assertNotFound();
         $this->read($this->manager, $saved)->assertNotFound();
@@ -130,13 +130,13 @@ class MessengerStructureTest extends TestCase
         $this->as($this->manager)->patchJson("/api/v1/messenger/{$inPair}/toggle-hide")->assertNotFound();
         $this->assertFalse((bool) Message::withoutGlobalScopes()->whereKey($inPair)->value('is_hidden'));
 
-        foreach (['ستاره', 'یادداشتِ شخصی'] as $term) {
+        foreach (['ستاره', 'یادداشت شخصی'] as $term) {
             $this->assertSame(0, $this->as($this->manager)->getJson('/api/v1/search?q='.urlencode($term))->json('total'), $term);
         }
         // API قدیم هم
         $legacy = json_encode($this->as($this->manager)->getJson('/api/v1/messenger')->assertOk()->json(), JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('ستاره', (string) $legacy);
-        $this->assertStringNotContainsString('یادداشتِ شخصی', (string) $legacy);
+        $this->assertStringNotContainsString('یادداشت شخصی', (string) $legacy);
 
         // سیاستِ پنهان‌کردن خودش هم پیامِ نادیده را رد می‌کند — نه فقط ۴۰۴ ِ کنترلر (خرابکاریِ ۱۰/۹)
         app(TenantContext::class)->set(null);
@@ -168,11 +168,11 @@ class MessengerStructureTest extends TestCase
         $this->assertEqualsCanonicalizing(['channel', 'user', 'saved'], array_column($this->list($this->owner), 'type'));
 
         // مستأجر می‌آید ← مالک گفت‌وگوی مستأجر را می‌گیرد
-        $old = $this->tenant('مستأجرِ قدیم', '09129990003');
+        $old = $this->tenant('مستأجر قدیم', '09129990003');
         $oldPair = collect($this->list($this->owner))->firstWhere('type', 'pair')['id'];
         $oldManagerChat = collect($this->list($old))->firstWhere('type', 'user')['id'];
         $this->send($old, $oldPair, 'آبگرمکن صدا می‌دهد')->assertCreated();
-        $this->send($old, $oldManagerChat, 'قبضِ آب را کجا بدهم؟')->assertCreated();
+        $this->send($old, $oldManagerChat, 'قبض آب را کجا بدهم؟')->assertCreated();
 
         // مستأجر می‌رود ← دسترسیِ او بسته، تاریخچه سرِ جایش
         app(Membership::class)->end($old, $this->manager, $this->complex->id);
@@ -188,7 +188,7 @@ class MessengerStructureTest extends TestCase
         $this->send($this->owner, $oldPair, 'هنوز آن‌جایی؟')->assertForbidden()->assertJsonPath('code', 'messenger.read_only');
 
         // مستأجرِ تازه می‌آید ← گفت‌وگوهای خصوصیِ تازه؛ تاریخچه‌ی قبلی جدا
-        $new = $this->tenant('مستأجرِ تازه', '09129990004');
+        $new = $this->tenant('مستأجر جدید', '09129990004');
         $newList = collect($this->list($new));
         $newPair = $newList->firstWhere('type', 'pair')['id'];
         $this->assertNotSame($oldPair, $newPair);
@@ -203,7 +203,7 @@ class MessengerStructureTest extends TestCase
         $this->assertTrue($ownerPairs[$newPair]['canPost']);
 
         // و مدیر گفت‌وگوی خودش با مستأجرِ رفته را هنوز دارد (تاریخچه‌ی مدیریت)
-        $this->assertSame(['قبضِ آب را کجا بدهم؟'], collect($this->read($this->manager, $oldManagerChat)->json('messages'))->pluck('body')->all());
+        $this->assertSame(['قبض آب را کجا بدهم؟'], collect($this->read($this->manager, $oldManagerChat)->json('messages'))->pluck('body')->all());
     }
 
     /* ── بایگانیِ رشته‌ی مشترکِ واحد (تصمیمِ کارفرما) ──────────────────── */
@@ -215,16 +215,16 @@ class MessengerStructureTest extends TestCase
         $archive = app(ConversationDirectory::class)->unitThread($this->complex, $this->unit);
         $id = DB::table('messages')->insertGetId([
             'complex_id' => $this->complex->id, 'conversation_id' => $archive->id, 'user_id' => $this->owner->id,
-            'body' => 'پیامِ پیش از ۱۰/۹', 'audience' => 'management', 'unit_id' => $this->unit->id,
+            'body' => 'پیام قبل از ۱۰/۹', 'audience' => 'management', 'unit_id' => $this->unit->id,
             'author_name' => 'مالک ده', 'is_hidden' => false, 'created_at' => now()->subMonth(), 'updated_at' => now()->subMonth(),
         ]);
         $archive->forceFill(['last_message_id' => $id])->save();
 
-        $this->assertSame('بایگانیِ گفت‌وگوی واحد با مدیریت', collect($this->list($this->owner))->firstWhere('type', 'unit')['title']);
-        $this->assertSame(['پیامِ پیش از ۱۰/۹'], collect($this->read($this->owner, $archive->id)->json('messages'))->pluck('body')->all());
+        $this->assertSame('بایگانی گفت‌وگوی واحد با مدیریت', collect($this->list($this->owner))->firstWhere('type', 'unit')['title']);
+        $this->assertSame(['پیام قبل از ۱۰/۹'], collect($this->read($this->owner, $archive->id)->json('messages'))->pluck('body')->all());
 
         foreach ([$this->owner, $this->manager] as $writer) {
-            $this->send($writer, $archive->id, 'تازه')->assertForbidden()->assertJsonPath('code', 'messenger.read_only');
+            $this->send($writer, $archive->id, 'جدید')->assertForbidden()->assertJsonPath('code', 'messenger.read_only');
         }
         $this->assertSame(1, Message::withoutGlobalScopes()->where('conversation_id', $archive->id)->count());
         // مستأجری که پیش از آن پیام ساکن نبود همان قاعده‌ی دوره را دارد (مرحلهٔ ۹ · فاز ۶)

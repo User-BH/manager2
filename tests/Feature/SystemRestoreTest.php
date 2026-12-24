@@ -205,7 +205,7 @@ class SystemRestoreTest extends TestCase
         // بکاپ ایمنی هم رکورد دارد و هم فایلش روی دیسک هست
         $this->assertSame($before + 1, Backup::count());
         Storage::disk('local')->assertExists($response->json('safetyBackup'));
-        $this->assertSame('بکاپ خودکار پیش از بازیابی', Backup::latest('id')->first()->note);
+        $this->assertSame('بکاپ خودکار قبل از بازیابی', Backup::latest('id')->first()->note);
     }
 
     public function test_the_restore_is_recorded_in_the_audit_log(): void
@@ -227,7 +227,7 @@ class SystemRestoreTest extends TestCase
          */
         AuditLog::create([
             'complex_id' => null, 'user_id' => $this->superAdmin->id,
-            'action' => 'test.earlier', 'description' => 'رویداد پیش از بازیابی',
+            'action' => 'test.earlier', 'description' => 'رویداد قبل از بازیابی',
             'created_at' => now(),
         ]);
 
@@ -327,6 +327,6 @@ class SystemRestoreTest extends TestCase
             ? (bool) DB::selectOne('PRAGMA foreign_keys')->foreign_keys
             : true;
 
-        $this->assertTrue($enabled, 'بررسی کلید خارجی باید پس از بازیابی دوباره روشن شود.');
+        $this->assertTrue($enabled, 'بررسی کلید خارجی باید بعد از بازیابی دوباره روشن شود.');
     }
 }

@@ -36,7 +36,7 @@ class PerformanceBaseline extends Command
     protected $signature = 'perf:baseline
                             {--days=28 : پنجره‌ی گزارش}';
 
-    protected $description = 'گزارشِ سنجه‌های کاراییِ جمع‌شده از کاربرانِ واقعی';
+    protected $description = 'گزارش سنجه‌های کارایی جمع‌شده از کاربران واقعی';
 
     /** جدول‌هایی که بی‌مرز رشد می‌کنند و اندازه‌شان روی کارایی اثر دارد. */
     private const GROWING_TABLES = [
@@ -63,7 +63,7 @@ class PerformanceBaseline extends Command
 
     private function vitals(int $days): void
     {
-        $this->info("Core Web Vitals — صدکِ ۷۵، {$days} روزِ گذشته");
+        $this->info("Core Web Vitals — صدک ۷۵، {$days} روز گذشته");
 
         $good = (array) config('performance.vitals.good', []);
         $minimum = max(1, (int) config('performance.vitals.min_samples', 30));
@@ -97,7 +97,7 @@ class PerformanceBaseline extends Command
             }
         }
 
-        $this->table(['سنجه', 'دستگاه', 'صدکِ ۷۵', 'سقفِ «خوب»', 'نمونه', 'وضعیت'], $rows);
+        $this->table(['سنجه', 'دستگاه', 'صدک ۷۵', 'سقف «خوب»', 'نمونه', 'وضعیت'], $rows);
 
         /*
          * ⚠️ نبودِ داده باید **صریح** گفته شود، نه با جدولِ خالی رد شود.
@@ -108,7 +108,7 @@ class PerformanceBaseline extends Command
         if (WebVital::query()->where('created_at', '>=', now()->subDays($days))->count() === 0) {
             $this->warn(
                 '⚠️  هیچ سنجه‌ای در این پنجره ثبت نشده است. '
-                .'یا سایت هنوز بازدیدکننده‌ی واقعی نداشته، یا ارسالِ سنجه از مرورگر نمی‌رسد.'
+                .'یا سایت هنوز بازدیدکننده‌ی واقعی نداشته، یا ارسال سنجه از مرورگر نمی‌رسد.'
             );
         }
     }
@@ -116,7 +116,7 @@ class PerformanceBaseline extends Command
     private function tables(): void
     {
         $this->newLine();
-        $this->info('حجمِ جدول‌های رشدی');
+        $this->info('حجم جدول‌های رشدی');
 
         $rows = [];
 

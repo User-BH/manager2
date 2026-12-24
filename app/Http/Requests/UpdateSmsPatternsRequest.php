@@ -27,6 +27,6 @@ class UpdateSmsPatternsRequest extends BaseFormRequest
      */
     public function messages(): array
     {
-        return ['templates.*.variables.*.regex' => 'نامِ متغیر فقط حروفِ لاتین، رقم و _ دارد.'];
+        return ['templates.*.variables.*.regex' => 'نام متغیر فقط حروف لاتین، رقم و _ دارد.'];
     }
 }

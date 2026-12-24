@@ -42,16 +42,16 @@ final class PlatformEvents
     {
         Complex::created(function (Complex $c): void {
             if (! $c->is_demo) {
-                self::record('complex.created', PlatformEvent::INFO, 'مجتمعِ تازه: '.$c->name, null, '/system/complexes/'.$c->id, 'complex', $c->id, 'complex.created:'.$c->id);
+                self::record('complex.created', PlatformEvent::INFO, 'مجتمع جدید: '.$c->name, null, '/system/complexes/'.$c->id, 'complex', $c->id, 'complex.created:'.$c->id);
             }
         });
         User::created(function (User $u): void {
             if (! $u->isSuperAdmin() && ! $u->is_demo) {
-                self::record('user.registered', PlatformEvent::INFO, 'ثبت‌نامِ کاربرِ تازه', null, '/system/members/'.$u->id, 'user', $u->id, 'user.registered:'.$u->id);
+                self::record('user.registered', PlatformEvent::INFO, 'ثبت‌نام کاربر جدید', null, '/system/members/'.$u->id, 'user', $u->id, 'user.registered:'.$u->id);
             }
         });
-        Feedback::created(fn (Feedback $f) => self::record('feedback.received', PlatformEvent::INFO, 'بازخوردِ تازه', null, '/system/feedback', 'feedback', $f->id, 'feedback.received:'.$f->id));
-        SupportTicket::created(fn (SupportTicket $t) => self::record('ticket.created', PlatformEvent::INFO, 'تیکتِ تازه: '.$t->title, null, '/system/tickets/'.$t->id, 'ticket', $t->id, 'ticket.created:'.$t->id));
+        Feedback::created(fn (Feedback $f) => self::record('feedback.received', PlatformEvent::INFO, 'بازخورد جدید', null, '/system/feedback', 'feedback', $f->id, 'feedback.received:'.$f->id));
+        SupportTicket::created(fn (SupportTicket $t) => self::record('ticket.created', PlatformEvent::INFO, 'تیکت جدید: '.$t->title, null, '/system/tickets/'.$t->id, 'ticket', $t->id, 'ticket.created:'.$t->id));
         Subscription::saved(function (Subscription $s): void {
             if ($s->wasChanged('status') || $s->wasRecentlyCreated) {
                 $failed = $s->status === 'failed';
@@ -60,7 +60,7 @@ final class PlatformEvents
         });
         Backup::saved(function (Backup $b): void {
             if ($b->status === 'failed' && $b->wasChanged('status')) {
-                self::record('backup.failed', PlatformEvent::CRITICAL, 'شکستِ بکاپ', null, '/system/backup', 'backup', $b->id, 'backup.failed:'.$b->id);
+                self::record('backup.failed', PlatformEvent::CRITICAL, 'شکست بکاپ', null, '/system/backup', 'backup', $b->id, 'backup.failed:'.$b->id);
             }
         });
     }

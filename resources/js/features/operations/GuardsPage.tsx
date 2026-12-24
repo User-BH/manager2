@@ -67,9 +67,9 @@ function Guards({ manage }: { manage: boolean }) {
 
   async function cancel(shift: Shift) {
     const reason = await promptText({
-      title: 'لغوِ شیفت',
+      title: 'لغو شیفت',
       text: 'شیفت از تقویم بیرون می‌رود و سابقه‌اش می‌ماند.',
-      placeholder: 'دلیلِ لغو',
+      placeholder: 'دلیل لغو',
       confirmLabel: 'لغو کن',
       required: true,
     })
@@ -84,7 +84,7 @@ function Guards({ manage }: { manage: boolean }) {
       {
         key: `shift-${shift.id}`,
         success: 'شیفت لغو شد.',
-        errorFallback: 'لغوِ شیفت ممکن نشد.',
+        errorFallback: 'لغو شیفت ممکن نشد.',
         invalidate,
       },
     )
@@ -95,7 +95,7 @@ function Guards({ manage }: { manage: boolean }) {
       <PageHeader title={title} back="/guards">
         {!manage && data?.can.report && (
           <ActionButton
-            label="گزارشِ مشکل"
+            label="گزارش مشکل"
             icon={<MessageSquareWarning size={15} />}
             onClick={() => setReporting(true)}
           />
@@ -154,7 +154,7 @@ function Guards({ manage }: { manage: boolean }) {
                   {
                     key: guard.id,
                     success: 'امتیاز شما ثبت شد.',
-                    errorFallback: 'ثبتِ امتیاز ممکن نشد.',
+                    errorFallback: 'ثبت امتیاز ممکن نشد.',
                     invalidate,
                   },
                 )
@@ -214,7 +214,7 @@ function Guards({ manage }: { manage: boolean }) {
                         key: `remove-${guard.id}`,
                         confirm: {
                           title: `«${guard.name}» حذف شود؟`,
-                          text: 'شیفت‌های پیشِ رویش هم لغو می‌شود.',
+                          text: 'شیفت‌های پیش رویش هم لغو می‌شود.',
                           confirmLabel: 'حذف کن',
                           danger: true,
                         },
@@ -304,7 +304,7 @@ function Guards({ manage }: { manage: boolean }) {
         <ReportModal
           type="guard"
           subjectId={null}
-          title="گزارشِ مشکلِ نگهبانی"
+          title="گزارش مشکل نگهبانی"
           onClose={() => setReporting(false)}
         />
       )}
@@ -351,7 +351,7 @@ function GuardFace({ guard, next }: { guard: Guard; next: Shift | undefined }) {
       {next && (
         <p className="flex items-center gap-1.5">
           <Clock size={13} />
-          شیفتِ بعد: {next.dateLabel}، {next.startTime} تا {next.endTime}
+          شیفت بعد: {next.dateLabel}، {next.startTime} تا {next.endTime}
         </p>
       )}
     </>
@@ -376,7 +376,7 @@ function GuardDetails({ guard, onClose }: { guard: Guard; onClose: () => void })
     queryFn: ({ signal }) => api<GuardDetailsData>(`/guards/${guard.id}/details`, { signal }),
   })
   return (
-    <Modal open title={`جزئیاتِ ${guard.name}`} onClose={onClose}>
+    <Modal open title={`جزئیات ${guard.name}`} onClose={onClose}>
       {isLoading && <TableSkeleton />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {data && (

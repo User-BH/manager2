@@ -114,7 +114,7 @@ class HealthAlerter
      */
     private function toLog(string $status, array $problems): void
     {
-        Log::channel('alerts')->critical('سلامتِ سامانه: '.$status, $problems);
+        Log::channel('alerts')->critical('سلامت سامانه: '.$status, $problems);
     }
 
     /**
@@ -134,7 +134,7 @@ class HealthAlerter
                     $admin->notify(new SystemHealthNotification($status, $problems));
                 });
         } catch (Throwable $e) {
-            Log::channel('alerts')->warning('اعلانِ سلامت به سوپرادمین نرسید: '.$e->getMessage());
+            Log::channel('alerts')->warning('اعلان سلامت به سوپرادمین نرسید: '.$e->getMessage());
         }
     }
 
@@ -161,7 +161,7 @@ class HealthAlerter
          */
         if (! preg_match('#^https?://#i', $url)) {
             Log::channel('alerts')->warning(
-                'آدرسِ وب‌هوکِ هشدار با http:// یا https:// شروع نمی‌شود؛ نادیده گرفته شد.'
+                'آدرس وب‌هوک هشدار با http:// یا https:// شروع نمی‌شود؛ نادیده گرفته شد.'
             );
 
             return;
@@ -181,7 +181,7 @@ class HealthAlerter
                 'at' => now()->toIso8601String(),
             ]);
         } catch (Throwable $e) {
-            Log::channel('alerts')->warning('وب‌هوکِ هشدار پاسخ نداد: '.$e->getMessage());
+            Log::channel('alerts')->warning('وب‌هوک هشدار پاسخ نداد: '.$e->getMessage());
         }
     }
 }

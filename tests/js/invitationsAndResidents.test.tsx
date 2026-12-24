@@ -112,7 +112,7 @@ describe('ارسال دعوت', () => {
     expect(sent('POST', '/sent-invitations/bulk')).toHaveLength(0)
   })
 
-  it('اکسل: خوانده می‌شود، مدیر می‌تواند شماره‌ای را بردارد، و بی تأییدش چیزی نمی‌رود', async () => {
+  it('اکسل: خوانده می‌شود، مدیر می‌تواند شماره‌ای را بردارد، و بدون تأییدش چیزی نمی‌رود', async () => {
     const user = userEvent.setup()
     routes.map['POST /sent-invitations/import'] = {
       phones: ['09121111111', '09122222222'],
@@ -147,7 +147,7 @@ describe('ارسال دعوت', () => {
 })
 
 describe('دعوت‌های دریافتی', () => {
-  it('نام و شماره دیده می‌شود و تأیید بی پرسیدنِ واحد می‌رود', async () => {
+  it('نام و شماره دیده می‌شود و تأیید بدون پرسیدن واحد می‌رود', async () => {
     const user = userEvent.setup()
     routes.map['GET /join-requests'] = {
       data: [{ id: 9, name: 'سارا احمدی', phone: '09121112233', createdAt: null }],
@@ -209,7 +209,7 @@ describe('ساکنین', () => {
     }
   })
 
-  it('جستجو با دکمه می‌رود، «بازگشت» جدول را به حالتِ اول برمی‌گرداند', async () => {
+  it('جستجو با دکمه می‌رود، «بازگشت» جدول را به حالت اول برمی‌گرداند', async () => {
     const user = userEvent.setup()
     show(<ResidentsPage />)
     expect(await screen.findByText('آرش')).toBeTruthy()
@@ -229,7 +229,7 @@ describe('ساکنین', () => {
     await waitFor(() => expect(screen.queryByLabelText('نام، شماره تلفن یا شماره واحد')).toBeNull())
   })
 
-  it('فیلتر در مودال: فقط مستأجرها به ترتیبِ واحد', async () => {
+  it('فیلتر در مودال: فقط مستأجرها به ترتیب واحد', async () => {
     const user = userEvent.setup()
     show(<ResidentsPage />)
     await screen.findByText('آرش')
@@ -241,7 +241,7 @@ describe('ساکنین', () => {
     await waitFor(() => expect(calls.list.at(-1)?.path).toMatch(/role=tenant&sort=unit/))
   })
 
-  it('حذف نامِ شخص را می‌پرسد و بی تأیید چیزی نمی‌رود', async () => {
+  it('حذف نام شخص را می‌پرسد و بدون تأیید چیزی نمی‌رود', async () => {
     const user = userEvent.setup()
     show(<ResidentsPage />)
     await screen.findByText('آرش')
@@ -257,7 +257,7 @@ describe('ساکنین', () => {
   })
 })
 
-describe('نمای کلیِ ساکن', () => {
+describe('نمای کلی ساکن', () => {
   const field = {
     name: 'area',
     label: 'متراژ',
@@ -334,7 +334,7 @@ describe('دفترچه تلفن', () => {
       'href',
       'tel:09120000000',
     )
-    expect(screen.queryByRole('button', { name: 'شماره‌های پیشین' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'شماره‌های قبلی' })).toBeNull()
     expect(screen.queryByRole('button', { name: /ویرایش/ })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'اضافه کردن شماره تماس' }))

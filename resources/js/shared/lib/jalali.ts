@@ -55,7 +55,7 @@ function jalCal(jy: number): { leap: number; gy: number; march: number } {
   let jump = 0
 
   if (jy < jp || jy >= BREAKS[BREAKS.length - 1])
-    throw new RangeError(`سالِ ${jy} بیرون از بازه‌ی تقویم است`)
+    throw new RangeError(`سال ${jy} بیرون از بازه‌ی تقویم است`)
 
   for (let i = 1; i < BREAKS.length; i++) {
     const jm = BREAKS[i]

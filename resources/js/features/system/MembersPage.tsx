@@ -91,12 +91,12 @@ export function MembersPage() {
       {
         key: member.id,
         confirm: {
-          title: 'تغییر نقشِ کاربر',
-          text: `نقشِ «${member.name || member.phone}» به «${roleLabel}» تغییر کند؟`,
+          title: 'تغییر نقش کاربر',
+          text: `نقش «${member.name || member.phone}» به «${roleLabel}» تغییر کند؟`,
           confirmLabel: 'بله، تغییر بده',
           danger: role === 'super_admin',
         },
-        success: 'نقشِ کاربر به‌روزرسانی شد.',
+        success: 'نقش کاربر به‌روزرسانی شد.',
         errorFallback: 'تغییر نقش ممکن نشد.',
         invalidate: [queryKeys.members.all()],
       },
@@ -129,7 +129,7 @@ export function MembersPage() {
       {
         key: member.id,
         success: member.isActive ? 'حساب غیرفعال شد.' : 'حساب فعال شد.',
-        errorFallback: 'تغییرِ وضعیت ممکن نشد.',
+        errorFallback: 'تغییر وضعیت ممکن نشد.',
         invalidate: [queryKeys.members.all()],
       },
     )
@@ -142,7 +142,7 @@ export function MembersPage() {
           اعضای سامانه
         </h1>
         <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          همه‌ی کاربرانِ ثبت‌نام‌شده — حتی آن‌هایی که هنوز به مجتمعی وصل نشده‌اند.
+          همه‌ی کاربران ثبت‌نام‌شده — حتی آن‌هایی که هنوز به مجتمعی وصل نشده‌اند.
         </p>
       </header>
 
@@ -163,7 +163,7 @@ export function MembersPage() {
             حساب‌های آزمایشی
           </h2>
           <p className="mt-1 text-[12px]" style={{ color: 'var(--text-tertiary)' }}>
-            برای بررسیِ داشبوردها؛ داده‌شان ساختگی است و در آمار و فهرستِ عادی شمرده نمی‌شود.
+            برای بررسی داشبوردها؛ داده‌شان ساختگی است و در آمار و فهرست عادی شمرده نمی‌شود.
           </p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-3">
             {data.demoAccounts.map((account) => (
@@ -185,7 +185,7 @@ export function MembersPage() {
                   <span dir="ltr">{account.username}</span>
                   {' · '}
                   {account.communities === 0
-                    ? 'بی مجتمع'
+                    ? 'بدون مجتمع'
                     : `${formatNumber(account.communities)} مجتمع`}
                 </span>
               </li>

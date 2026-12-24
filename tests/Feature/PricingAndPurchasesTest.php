@@ -95,14 +95,14 @@ class PricingAndPurchasesTest extends TestCase
     public function test_a_wrong_or_incomplete_form_saves_nothing(): void
     {
         $cases = [
-            'قیمتِ منفی' => [['residential' => ['basic' => -1]], []],
-            'قیمتِ صفر' => [['residential' => ['basic' => 0]], []],
-            'قیمتِ اعشاری' => [['residential' => ['basic' => 1500.5]], []],
-            'قیمتِ متنی' => [['commercial' => ['advanced' => 'زیاد']], []],
-            'تخفیفِ صد' => [[], [12 => 100]],
-            'تخفیفِ منفی' => [[], [1 => -5]],
-            'سطحِ ناشناخته' => [['residential' => ['gold' => 5000]], []],
-            'مدتِ ناشناخته' => [[], [18 => 10]],
+            'قیمت منفی' => [['residential' => ['basic' => -1]], []],
+            'قیمت صفر' => [['residential' => ['basic' => 0]], []],
+            'قیمت اعشاری' => [['residential' => ['basic' => 1500.5]], []],
+            'قیمت متنی' => [['commercial' => ['advanced' => 'زیاد']], []],
+            'تخفیف صد' => [[], [12 => 100]],
+            'تخفیف منفی' => [[], [1 => -5]],
+            'سطح ناشناخته' => [['residential' => ['gold' => 5000]], []],
+            'مدت ناشناخته' => [[], [18 => 10]],
         ];
         foreach ($cases as $label => [$prices, $discounts]) {
             $status = $this->save(array_replace_recursive(self::PRICES, $prices), array_replace(self::DISCOUNTS, $discounts))->status();
@@ -186,7 +186,7 @@ class PricingAndPurchasesTest extends TestCase
         $azar = $this->report('1405-09')->json();
         $this->assertSame([1, 1_000_000], [$azar['summary']['count'], $azar['summary']['total']]);
         $dey = $this->report('1405-10')->json();
-        $this->assertSame([2, 230_000, 3], [$dey['summary']['count'], $dey['summary']['total'], $dey['meta']['total']], 'خریدِ ناموفق دیده می‌شود ولی جمع نمی‌شود.');
+        $this->assertSame([2, 230_000, 3], [$dey['summary']['count'], $dey['summary']['total'], $dey['meta']['total']], 'خرید ناموفق دیده می‌شود ولی جمع نمی‌شود.');
         $year = $this->report('1405')->assertJsonPath('periodLabel', 'سال ۱۴۰۵')->json();
         $this->assertSame([3, 1_230_000], [$year['summary']['count'], $year['summary']['total']]);
 
@@ -229,7 +229,7 @@ class PricingAndPurchasesTest extends TestCase
 
         $first = $this->report()->json();
         $this->assertSame([20, 23, 2], [count($first['data']), $first['meta']['total'], $first['meta']['lastPage']]);
-        $this->assertSame(27_000, $first['summary']['total'], 'جمع باید مالِ کلِ ماه باشد، نه صفحه.');
+        $this->assertSame(27_000, $first['summary']['total'], 'جمع باید مال کل ماه باشد، نه صفحه.');
         $this->assertCount(3, $this->report('', ['page' => 2])->json('data'));
 
         $units = $this->report('', ['kind' => 'units'])->json();
@@ -322,7 +322,7 @@ class PricingAndPurchasesTest extends TestCase
     private function intent(array $attributes, string $status = CheckoutIntent::PENDING, array $forced = []): CheckoutIntent
     {
         $intent = CheckoutIntent::query()->create(['user_id' => $this->buyer->id, 'plan_id' => Plan::query()->where('complex_type', 'residential')->firstOrFail()->id,
-            'plan_name' => 'پایه', 'months' => 1, 'complex_name' => 'مجتمع تازه', 'complex_type' => ComplexType::Residential, ...$attributes]);
+            'plan_name' => 'پایه', 'months' => 1, 'complex_name' => 'مجتمع جدید', 'complex_type' => ComplexType::Residential, ...$attributes]);
         DB::table('checkout_intents')->where('id', $intent->id)->update(['status' => $status, ...$forced]);
 
         return $intent->fresh();

@@ -193,8 +193,8 @@ class ResidentController extends Controller
             'invited' => true,
             'invitation' => InvitationPresenter::forSender($invitation->load('unit')),
             'link' => InvitationPresenter::link($token),
-            'message' => 'دعوت ساخته شد. پیوند را برای صاحبِ این شماره بفرستید؛ '
-                .'با همان شماره وارد یا ثبت‌نام می‌کند و با کدِ پیامکی می‌پذیرد.',
+            'message' => 'دعوت ساخته شد. لینک را برای صاحب این شماره بفرستید؛ '
+                .'با همان شماره وارد می‌شود یا ثبت‌نام می‌کند و با کد پیامکی دعوت را می‌پذیرد.',
         ], 201);
     }
 
@@ -211,7 +211,7 @@ class ResidentController extends Controller
          */
         if (isset($data['name']) && ! $resident->needsNameCompletion() && $data['name'] !== $resident->name) {
             throw ValidationException::withMessages([
-                'name' => 'نامِ این حساب را خودِ کاربر در پروفایلش تعیین می‌کند.',
+                'name' => 'نام این حساب را خود کاربر در پروفایلش تعیین می‌کند.',
             ]);
         }
 
@@ -248,7 +248,7 @@ class ResidentController extends Controller
     {
         $this->guard($resident);
 
-        Audit::log('resident.removed', 'پایانِ عضویتِ ساکن', $resident, [
+        Audit::log('resident.removed', 'پایان عضویت ساکن', $resident, [
             'name' => $resident->name,
             'phone' => $resident->phone,
             'complex_id' => $resident->complex_id,
@@ -257,7 +257,7 @@ class ResidentController extends Controller
         $this->membership->end($resident, Auth::user(), $this->requireComplex()->id);
 
         return response()->json([
-            'message' => 'عضویتِ ساکن در مجتمع پایان یافت. حساب و سابقه‌اش حفظ شد.',
+            'message' => 'عضویت ساکن در مجتمع پایان یافت. حساب و سابقه‌اش حفظ شد.',
         ]);
     }
 
@@ -282,7 +282,7 @@ class ResidentController extends Controller
 
         Audit::log(
             $suspended ? 'membership.resumed' : 'membership.suspended',
-            $suspended ? 'برداشتنِ تعلیقِ عضویتِ ساکن' : 'تعلیقِ عضویتِ ساکن در این مجتمع',
+            $suspended ? 'برداشتن تعلیق عضویت ساکن' : 'تعلیق عضویت ساکن در این مجتمع',
             $resident,
             ['name' => $resident->name, 'complex_id' => $complexId],
         );

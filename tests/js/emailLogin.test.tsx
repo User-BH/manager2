@@ -76,7 +76,7 @@ describe('ورود با ایمیل', () => {
     await userEvent.click(first(screen.getAllByRole('button', { name: 'دریافت کد ایمیلی' })))
   }
 
-  it('از فرمِ شماره با یک کلیک باز می‌شود، در آدرس می‌ماند و برمی‌گردد', async () => {
+  it('از فرم شماره با یک کلیک باز می‌شود، در آدرس می‌ماند و برمی‌گردد', async () => {
     open()
     await userEvent.click(first(screen.getAllByRole('button', { name: 'ورود با ایمیل' })))
     expect(await screen.findAllByLabelText('ایمیل')).not.toHaveLength(0)
@@ -93,7 +93,7 @@ describe('ورود با ایمیل', () => {
     expect(screen.queryByLabelText('ایمیل')).toBeNull()
   })
 
-  it('ایمیل و رمزِ درست ← کد در همان صفحه ← ورود', async () => {
+  it('ایمیل و رمز درست ← کد در همان صفحه ← ورود', async () => {
     apiMock.mockImplementation((path: string) =>
       Promise.resolve(
         path === '/login/email' ? { email: 'ali@example.com', dev_code: '654321' } : { user: {} },
@@ -119,7 +119,7 @@ describe('ورود با ایمیل', () => {
     ])
   })
 
-  it('ایمیل یا رمزِ نادرست: پیام، بی رفتن به گامِ کد', async () => {
+  it('ایمیل یا رمز نادرست: پیام، بدون رفتن به گام کد', async () => {
     apiMock.mockRejectedValue(
       new ApiError('نامعتبر', 422, { email: ['ایمیل یا رمز عبور نادرست است.'] }),
     )
@@ -131,7 +131,7 @@ describe('ورود با ایمیل', () => {
     expect(first(screen.getAllByLabelText('ایمیل'))).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('کدِ نادرست زیرِ همان خانه‌ها می‌آید و کاربر وارد نمی‌شود', async () => {
+  it('کد نادرست زیر همان خانه‌ها می‌آید و کاربر وارد نمی‌شود', async () => {
     apiMock.mockImplementation((path: string) =>
       path === '/login/email'
         ? Promise.resolve({ email: 'ali@example.com', dev_code: null })

@@ -44,7 +44,7 @@ async function signIn(page: Page, phone: string) {
           )
     return res.status
   }, phone)
-  expect(status, `ورودِ ${phone}`).toBe(200)
+  expect(status, `ورود ${phone}`).toBe(200)
 }
 
 async function me(page: Page) {
@@ -68,10 +68,10 @@ async function me(page: Page) {
 
 test.describe.configure({ mode: 'serial' })
 
-test('نشانِ دعوت ← داشبوردِ اولیه ← جزئیات ← خواندن ≠ عضویت ← رد', async ({ page }, testInfo) => {
+test('نشان دعوت ← داشبورد اولیه ← جزئیات ← خواندن ≠ عضویت ← رد', async ({ page }, testInfo) => {
   test.setTimeout(90_000)
   const phone = INVITEES[testInfo.project.name]
-  test.skip(phone === undefined, 'حسابِ دعوت‌شده فقط برای سه موتورِ دسکتاپ ساخته شده است.')
+  test.skip(phone === undefined, 'حساب دعوت‌شده فقط برای سه موتور دسکتاپ ساخته شده است.')
   const errors = pageErrors(page)
 
   await signIn(page, phone)
@@ -81,7 +81,7 @@ test('نشانِ دعوت ← داشبوردِ اولیه ← جزئیات ← �
   // ── داشبوردِ آفتاب: نشان روی آدمک از عددِ سرور، در دو عرض ──
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 800 })
-    await expect(account).toHaveAccessibleName(/۱ دعوتِ تازه$/)
+    await expect(account).toHaveAccessibleName(/۱ دعوت جدید$/)
     const badge = account.getByTestId('invitation-badge')
     await expect(badge).toHaveText('۱')
     const [b, a] = [(await badge.boundingBox())!, (await account.boundingBox())!]
@@ -115,7 +115,7 @@ test('نشانِ دعوت ← داشبوردِ اولیه ← جزئیات ← �
 
   // ── رد ← حالتِ خالی؛ عضویتی ساخته نشد ──
   await page.getByRole('button', { name: /^رد$/ }).click()
-  await expect(page.getByText('دعوتِ در انتظاری ندارید.')).toBeVisible()
+  await expect(page.getByText('دعوت در انتظاری ندارید.')).toBeVisible()
   const done = await me(page)
   expect([done.pendingInvitations, done.memberships.length]).toEqual([0, 1])
 

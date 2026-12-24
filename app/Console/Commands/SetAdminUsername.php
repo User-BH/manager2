@@ -17,27 +17,27 @@ use Illuminate\Console\Command;
 class SetAdminUsername extends Command
 {
     protected $signature = 'admin:username
-        {phone : شماره‌ی موبایلِ سوپر ادمین}
-        {username : نام کاربری: حرفِ لاتین در آغاز، سپس حرف، رقم، نقطه یا زیرخط (۳ تا ۳۲)}';
+        {phone : شماره‌ی موبایل سوپر ادمین}
+        {username : نام کاربری: حرف لاتین در آغاز، سپس حرف، رقم، نقطه یا زیرخط (۳ تا ۳۲)}';
 
-    protected $description = 'نام کاربریِ ورودِ یک مدیرِ سامانه (/auth/admin) را می‌گذارد یا عوض می‌کند';
+    protected $description = 'نام کاربری ورود یک مدیر سامانه (/auth/admin) را می‌گذارد یا عوض می‌کند';
 
     /** چرا این نام کاربری پذیرفتنی نیست؛ `null` یعنی پذیرفتنی */
     public static function problem(string $username, ?int $exceptId = null): ?string
     {
         if (! Username::isValid($username)) {
-            return 'نام کاربری باید با حرفِ لاتین شروع شود و فقط حرف، رقم، نقطه یا زیرخط داشته باشد (۳ تا ۳۲ نویسه).';
+            return 'نام کاربری باید با حرف لاتین شروع شود و فقط حرف، رقم، نقطه یا زیرخط داشته باشد (۳ تا ۳۲ کاراکتر).';
         }
 
         // پیشوندِ حساب‌های نمونه‌ی Preview مالِ آن‌هاست
         if (str_starts_with(Username::normalize($username), 'demo.')) {
-            return 'پیشوندِ «demo.» مالِ حساب‌های آزمایشیِ Preview است.';
+            return 'پیشوند «demo.» مال حساب‌های آزمایشی Preview است.';
         }
 
         $taken = User::withoutGlobalScopes()->where('username', Username::normalize($username))
             ->when($exceptId !== null, fn ($q) => $q->whereKeyNot($exceptId))->exists();
 
-        return $taken ? 'نام کاربریِ «'.$username.'» از پیش گرفته شده است.' : null;
+        return $taken ? 'نام کاربری «'.$username.'» از پیش گرفته شده است.' : null;
     }
 
     public function handle(): int
@@ -46,7 +46,7 @@ class SetAdminUsername extends Command
         $user = User::withoutGlobalScopes()->where('phone', $phone)->first();
 
         if (! $user || ! $user->isSuperAdmin() || $user->is_demo) {
-            $this->error("سوپر ادمینِ واقعی‌ای با شمارهٔ {$phone} پیدا نشد.");
+            $this->error("سوپر ادمین واقعی‌ای با شمارهٔ {$phone} پیدا نشد.");
 
             return self::FAILURE;
         }
@@ -61,10 +61,10 @@ class SetAdminUsername extends Command
         $previous = $user->username;
         $user->forceFill(['username' => Username::normalize($username)])->save();
 
-        Audit::log('admin.username_set', 'تعیینِ نام کاربریِ مدیرِ سامانه', $user, ['from' => $previous, 'to' => $user->username], null);
+        Audit::log('admin.username_set', 'تعیین نام کاربری مدیر سامانه', $user, ['from' => $previous, 'to' => $user->username], null);
 
-        $this->info("نام کاربریِ «{$user->name}» شد «{$username}» (بی‌حساسیت به حروفِ بزرگ و کوچک).");
-        $this->line('ورود: /auth/admin با همین نام کاربری و رمز، سپس کدِ Authenticator.');
+        $this->info("نام کاربری «{$user->name}» شد «{$username}» (بی‌حساسیت به حروف بزرگ و کوچک).");
+        $this->line('ورود: /auth/admin با همین نام کاربری و رمز، سپس کد Authenticator.');
 
         return self::SUCCESS;
     }

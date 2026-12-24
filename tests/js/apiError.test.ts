@@ -17,7 +17,7 @@ describe('ApiError', () => {
     expect(new ApiError('x', 500)).toBeInstanceOf(Error)
   })
 
-  it('اولین پیامِ خطای یک فیلد را برمی‌گرداند', () => {
+  it('اولین پیام خطای یک فیلد را برمی‌گرداند', () => {
     const error = new ApiError('خطا', 422, {
       phone: ['شماره تلفن یا رمز عبور نادرست است.', 'پیام دوم'],
     })
@@ -29,7 +29,7 @@ describe('ApiError', () => {
     expect(error.fieldError('password')).toBeUndefined()
   })
 
-  it('وقتی هیچ خطای فیلدی نیست، ساختار خالیِ امن دارد', () => {
+  it('وقتی هیچ خطای فیلدی نیست، ساختار خالی امن دارد', () => {
     const error = new ApiError('خطای سرور', 500)
     expect(error.errors).toEqual({})
     expect(error.fieldError('anything')).toBeUndefined()

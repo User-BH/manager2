@@ -60,7 +60,7 @@ describe('سرویس‌های تحلیلی', () => {
   const injected = () =>
     Array.from(document.head.querySelectorAll('script[src]'), (s) => s.getAttribute('src') ?? '')
 
-  it('داشبورد و صفحه‌ی ورود: نه ضبطِ جلسه، نه GTM — فقط GA4', async () => {
+  it('داشبورد و صفحه‌ی ورود: نه ضبط جلسه، نه GTM — فقط GA4', async () => {
     const { initAnalytics } = await import('@/shared/lib/observability/analytics')
 
     initAnalytics()
@@ -82,7 +82,7 @@ describe('سرویس‌های تحلیلی', () => {
     expect(srcs.some((s) => s.includes('gtm.js'))).toBe(true)
   })
 
-  it('بازدیدِ صفحه بدونِ کوئری و hash می‌رود — حتی اگر فراخوان کوئری بدهد', async () => {
+  it('بازدید صفحه بدون کوئری و hash می‌رود — حتی اگر فراخوان کوئری بدهد', async () => {
     const { initAnalytics, trackPageView } = await import('@/shared/lib/observability/analytics')
     window.history.replaceState(null, '', '/pay/7?error=secret-message#frag')
 
@@ -95,7 +95,7 @@ describe('سرویس‌های تحلیلی', () => {
     expect(sent).not.toContain('frag')
   })
 
-  it('بی‌GTM، رویداد به dataLayerِ GTM نمی‌رود', async () => {
+  it('بی‌GTM، رویداد به dataLayer GTM نمی‌رود', async () => {
     const { initAnalytics, trackPageView } = await import('@/shared/lib/observability/analytics')
 
     initAnalytics()
@@ -105,13 +105,13 @@ describe('سرویس‌های تحلیلی', () => {
   })
 })
 
-describe('گزارشِ خطا', () => {
+describe('گزارش خطا', () => {
   afterEach(() => {
     window.history.replaceState(null, '', '/')
     vi.restoreAllMocks()
   })
 
-  it('آدرسِ خطا بدونِ کوئری از مرورگر بیرون می‌رود', async () => {
+  it('آدرس خطا بدون کوئری از مرورگر بیرون می‌رود', async () => {
     const { reportError } = await import('@/shared/lib/observability/errorReporting')
     const beacon = vi.fn<(url: string, data?: BodyInit | null) => boolean>(() => true)
     Object.defineProperty(navigator, 'sendBeacon', { value: beacon, configurable: true })
@@ -126,7 +126,7 @@ describe('گزارشِ خطا', () => {
     expect(body).not.toContain('private-term')
   })
 
-  it('withoutQuery هم کوئری و هم hash را می‌بُرد، و آدرسِ بی‌کوئری را دست نمی‌زند', async () => {
+  it('withoutQuery هم کوئری و هم hash را می‌برد، و آدرس بی‌کوئری را دست نمی‌زند', async () => {
     const { withoutQuery } = await import('@/shared/lib/observability/errorReporting')
 
     expect(withoutQuery('https://a.test/x?phone=0912#h')).toBe('https://a.test/x')
@@ -176,13 +176,13 @@ describe('نقطه‌های ورود', () => {
  */
 const RAW_HTML_ALLOWED: Record<string, string> = {
   [join('features', 'landing', 'blog', 'blogNavigation.ts')]:
-    'بدنه‌ی سرورِ خودمان، همان HTML ِ صفحه‌ی کامل',
+    'بدنه‌ی سرور خودمان، همان HTML صفحه‌ی کامل',
 }
 
 const RAW_HTML =
   /dangerouslySetInnerHTML|\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write\(/
 
-describe('HTMLِ خام', () => {
+describe('HTML خام', () => {
   it('هیچ کدی HTML را مستقیم در DOM نمی‌نویسد', () => {
     const offenders = SOURCES.filter((f) => RAW_HTML.test(code(f)))
       .map((f) => relative(JS, f))
@@ -192,14 +192,14 @@ describe('HTMLِ خام', () => {
     expect(offenders).toEqual([])
   })
 
-  it('هر معافیتِ HTML ِ خام هنوز واقعی است', () => {
+  it('هر معافیت HTML خام هنوز واقعی است', () => {
     for (const file of Object.keys(RAW_HTML_ALLOWED)) {
       expect(RAW_HTML.test(code(join(JS, file))), file).toBe(true)
     }
   })
 })
 
-describe('لینکِ پنجره‌ی تازه', () => {
+describe('لینک پنجره‌ی جدید', () => {
   /** تگِ کاملِ JSX که `target="_blank"` در آن است — با آکولادهای تودرتو. */
   function blankTargets(source: string): string[] {
     const tags: string[] = []
@@ -224,7 +224,7 @@ describe('لینکِ پنجره‌ی تازه', () => {
     }
   }
 
-  it('هر لینکِ بیرونیِ _blank با noopener یا noreferrer است', () => {
+  it('هر لینک بیرونی _blank با noopener یا noreferrer است', () => {
     const tags = SOURCES.flatMap((f) =>
       blankTargets(code(f)).map((tag) => ({ file: relative(JS, f), tag })),
     )
@@ -249,7 +249,7 @@ describe('لینکِ پنجره‌ی تازه', () => {
   })
 })
 
-describe('چه چیزی به باندلِ مرورگر می‌رود', () => {
+describe('چه چیزی به باندل مرورگر می‌رود', () => {
   /*
    * ⚠️ Vite هر متغیرِ `VITE_*` را **در متنِ باندل** می‌نویسد؛ هر کسی
    * می‌خواندش. پیکربندیِ زمانِ اجرا (شناسه‌های تحلیل، CSRF، نسخه‌ی ساخت) از
@@ -275,7 +275,7 @@ describe('چه چیزی به باندلِ مرورگر می‌رود', () => {
       .filter((name) => readFileSync(join(buildDir, name), 'utf8').includes('sourceMappingURL='))
   }, 30_000)
 
-  it('کد فقط پرچم‌های داخلیِ Vite را از import.meta.env می‌خواند', () => {
+  it('کد فقط پرچم‌های داخلی Vite را از import.meta.env می‌خواند', () => {
     const used = new Set(
       SOURCES.flatMap((f) => [...code(f).matchAll(/import\.meta\.env\.(\w+)/g)].map((m) => m[1])),
     )
@@ -284,7 +284,7 @@ describe('چه چیزی به باندلِ مرورگر می‌رود', () => {
     expect([...used].filter((name) => !ALLOWED_META.has(name))).toEqual([])
   })
 
-  it('هیچ متغیرِ VITE_ در نمونه‌های محیط، شبیهِ راز نیست', () => {
+  it('هیچ متغیر VITE_ در نمونه‌های محیط، شبیه راز نیست', () => {
     const examples = readdirSync(ROOT).filter(
       (f) => /^\.env\..*example$/.test(f) || f === '.env.example',
     )
@@ -297,7 +297,7 @@ describe('چه چیزی به باندلِ مرورگر می‌رود', () => {
     expect(vite.filter((name) => /SECRET|KEY|TOKEN|PASSWORD|DSN|PRIVATE/i.test(name))).toEqual([])
   })
 
-  it('پیشوندِ Vite عوض نشده و process.env به باندل تزریق نمی‌شود', () => {
+  it('پیشوند Vite عوض نشده و process.env به باندل تزریق نمی‌شود', () => {
     const config = readFileSync(join(ROOT, 'vite.config.js'), 'utf8')
 
     expect(config).not.toMatch(/envPrefix/)
@@ -313,7 +313,7 @@ describe('چه چیزی به باندلِ مرورگر می‌رود', () => {
    * ⚠️ `hidden` هم پذیرفته نیست: فایل را می‌سازد و استقرار (rsync) همه‌ی
    * `public/build` را بالا می‌برد.
    */
-  it('بیلدِ محصول Source Map نمی‌سازد و منتشر نمی‌کند', () => {
+  it('بیلد محصول Source Map نمی‌سازد و منتشر نمی‌کند', () => {
     const config = readFileSync(join(ROOT, 'vite.config.js'), 'utf8')
     expect(config).not.toMatch(/sourcemap\s*:\s*(true|['"](hidden|inline)['"])/)
 

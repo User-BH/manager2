@@ -47,7 +47,7 @@ class PhoneChange
         $phone = Phone::normalize($phone);
 
         if ($phone === $user->phone) {
-            throw ValidationException::withMessages(['phone' => 'این همان شماره‌ی فعلیِ حسابِ شماست.']);
+            throw ValidationException::withMessages(['phone' => 'این همان شماره‌ی فعلی حساب شماست.']);
         }
 
         $taken = $this->taken($phone, $user);
@@ -63,7 +63,7 @@ class PhoneChange
             throw ValidationException::withMessages(['phone' => (string) $result['error']]);
         }
 
-        Audit::log('account.phone_change_requested', 'درخواستِ تغییرِ شماره‌ی حساب', $user, [
+        Audit::log('account.phone_change_requested', 'درخواست تغییر شماره‌ی حساب', $user, [
             'new_phone_tail' => substr($phone, -4),
         ], $user->complex_id);
 
@@ -121,7 +121,7 @@ class PhoneChange
         $fresh = User::withoutGlobalScopes()->findOrFail($user->id);
         $fresh->trustedDevices()->delete();
 
-        Audit::log('account.phone_changed', 'تغییرِ شماره‌ی حساب توسطِ خودِ کاربر', $fresh, [
+        Audit::log('account.phone_changed', 'تغییر شماره‌ی حساب توسط خود کاربر', $fresh, [
             'old_phone' => $old,
             'new_phone' => $new,
         ], $fresh->complex_id);
@@ -144,7 +144,7 @@ class PhoneChange
 
     private function expired(): DomainException
     {
-        return DomainException::invalid('درخواستِ تغییرِ شماره منقضی شده است؛ دوباره شروع کنید.', 'phone_change.expired');
+        return DomainException::invalid('درخواست تغییر شماره منقضی شده است؛ دوباره شروع کنید.', 'phone_change.expired');
     }
 
     private function taken(string $phone, User $except): bool
@@ -154,6 +154,6 @@ class PhoneChange
 
     private function unavailable(): DomainException
     {
-        return DomainException::invalid('این شماره برای حسابِ شما قابلِ استفاده نیست.', 'phone_change.unavailable');
+        return DomainException::invalid('این شماره برای حساب شما قابل استفاده نیست.', 'phone_change.unavailable');
     }
 }

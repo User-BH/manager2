@@ -86,13 +86,13 @@ final class InformationForms
         $provinces = array_combine(self::PROVINCES, self::PROVINCES);
 
         return [
-            self::text('name', 'نام مجتمع', true, 'هویت و نشانی', max: 150),
-            self::select('building_type', 'نوع ساختمان', true, 'هویت و نشانی', $commercial
+            self::text('name', 'نام مجتمع', true, 'هویت و آدرس', max: 150),
+            self::select('building_type', 'نوع ساختمان', true, 'هویت و آدرس', $commercial
                 ? ['mall' => 'مرکز خرید', 'passage' => 'پاساژ', 'office_tower' => 'برج اداری-تجاری', 'bazaar' => 'بازارچه', 'medical' => 'ساختمان پزشکان', 'warehouse' => 'مجموعه انبار و کارگاه', 'other' => 'سایر']
                 : ['apartment' => 'آپارتمان', 'tower' => 'برج', 'townhouse' => 'شهرک یا مجموعه چند بلوک', 'villa' => 'مجموعه ویلایی', 'other' => 'سایر']),
-            self::select('province', 'استان', true, 'هویت و نشانی', $provinces),
-            self::text('city', 'شهر', true, 'هویت و نشانی', max: 60),
-            self::textarea('address', 'نشانی کامل', true, 'هویت و نشانی', max: 255),
+            self::select('province', 'استان', true, 'هویت و آدرس', $provinces),
+            self::text('city', 'شهر', true, 'هویت و آدرس', max: 60),
+            self::textarea('address', 'آدرس کامل', true, 'هویت و آدرس', max: 255),
             self::integer('floors_count', 'تعداد طبقات', true, 'ساختار', 1, 200),
 
             self::integer('blocks_count', 'تعداد بلوک', false, 'ساختار', 1, 200),
@@ -137,7 +137,7 @@ final class InformationForms
 
         $common = [
             self::text('block', 'بلوک', false, 'موقعیت و ساختار', max: 20),
-            self::text('address', 'نشانی واحد', false, 'موقعیت و ساختار', max: 255, hint: 'اگر با نشانی مجتمع فرق دارد'),
+            self::text('address', 'آدرس واحد', false, 'موقعیت و ساختار', max: 255, hint: 'اگر با آدرس مجتمع فرق دارد'),
             self::integer('parking_count', 'تعداد پارکینگ', false, 'پارکینگ و انباری', 0, 50),
             self::text('parking_numbers', 'شماره پارکینگ', false, 'پارکینگ و انباری', max: 100),
             self::integer('storage_count', $commercial ? 'تعداد انبار' : 'تعداد انباری', false, 'پارکینگ و انباری', 0, 50),

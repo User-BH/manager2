@@ -53,8 +53,8 @@ export default function TwoFactorLoginPage() {
       title="ورود دومرحله‌ای"
       subtitle={
         useRecovery
-          ? 'یکی از کدهای بازیابیِ یک‌بارمصرف را وارد کنید.'
-          : 'کد شش‌رقمیِ برنامه‌ی Authenticator را وارد کنید.'
+          ? 'یکی از کدهای بازیابی یک‌بارمصرف را وارد کنید.'
+          : 'کد شش‌رقمی برنامه‌ی Authenticator را وارد کنید.'
       }
     >
       <div className="flex flex-col gap-5">

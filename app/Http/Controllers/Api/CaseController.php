@@ -106,7 +106,7 @@ abstract class CaseController extends Controller
     public function store(StoreIncidentRequest $request): JsonResponse
     {
         $case = $this->cases->file($this->kind(), $this->requireComplex(), $request->user(), $request->validated());
-        Audit::log($this->kind()->value.'.created', 'ثبتِ '.$this->kind()->noun(), $case);
+        Audit::log($this->kind()->value.'.created', 'ثبت '.$this->kind()->noun(), $case);
 
         return response()->json(['message' => $this->kind()->noun().' ثبت شد و مدیران خبردار شدند.', 'id' => $case->id], 201);
     }
@@ -115,7 +115,7 @@ abstract class CaseController extends Controller
     public function send(SendCaseRequest $request): JsonResponse
     {
         $case = $this->cases->send($this->kind(), $this->requireComplex(), $request->user(), $request->validated());
-        Audit::log($this->kind()->value.'.sent', 'ارسالِ '.$this->kind()->noun(), $case, ['visibility' => $case->visibility]);
+        Audit::log($this->kind()->value.'.sent', 'ارسال '.$this->kind()->noun(), $case, ['visibility' => $case->visibility]);
 
         return response()->json(['message' => $this->kind()->noun().' ثبت و برای گیرندگان فرستاده شد.', 'id' => $case->id], 201);
     }
@@ -151,7 +151,7 @@ abstract class CaseController extends Controller
         Uploads::keepIf($file, 'operations/'.$complex->id, function (string $path) use ($row, $file, $request): void {
             $row->attachments()->create(['attachment_path' => $path, 'attachment_name' => Uploads::safeOriginalName($file), 'uploaded_by' => $request->user()->id]);
         });
-        $this->desk->log($complex, 'incident', $row->id, $request->user(), 'افزودنِ پیوست', null, true);
+        $this->desk->log($complex, 'incident', $row->id, $request->user(), 'افزودن پیوست', null, true);
 
         return response()->json(['message' => 'پیوست اضافه شد.'], 201);
     }
@@ -163,7 +163,7 @@ abstract class CaseController extends Controller
         $row = $this->managed($complex, $request->user(), $case);
         $item = $row->attachments()->whereKey($attachment)->firstOrFail();
         $item->forceFill(['hidden_at' => now(), 'hidden_by' => $request->user()->id])->save();
-        $this->desk->log($complex, 'incident', $row->id, $request->user(), 'پنهان‌کردنِ پیوست «'.$item->attachment_name.'»');
+        $this->desk->log($complex, 'incident', $row->id, $request->user(), 'پنهان‌کردن پیوست «'.$item->attachment_name.'»');
 
         return response()->json(['message' => 'پیوست از نمایش برداشته شد؛ سابقه‌اش می‌ماند.']);
     }
@@ -199,9 +199,9 @@ abstract class CaseController extends Controller
             ->map(fn (IncidentMessage $m) => [
                 'id' => $m->id,
                 'memberId' => $m->member_id,
-                'member' => $m->member->name ?? 'حسابِ حذف‌شده',
+                'member' => $m->member->name ?? 'حساب حذف‌شده',
                 'byManager' => $m->by_manager,
-                'author' => $m->by_manager && ! $manage ? 'مدیریت' : ($m->author->name ?? 'حسابِ حذف‌شده'),
+                'author' => $m->by_manager && ! $manage ? 'مدیریت' : ($m->author->name ?? 'حساب حذف‌شده'),
                 'mine' => $m->author_id === $viewer->id,
                 'body' => $m->body,
                 'tags' => $m->tags ?? [],

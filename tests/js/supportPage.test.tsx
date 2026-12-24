@@ -54,30 +54,30 @@ const PHONE_LABEL = 'شماره موبایل'
 
 /** «نوعِ پیام» حالا فهرستِ انتخابی است (مرحلهٔ ۸ · فاز ۵)، نه دکمه‌های کنارِ هم */
 async function pickCategory(user: ReturnType<typeof userEvent.setup>, label: string) {
-  await user.click(screen.getByRole('combobox', { name: 'نوعِ پیام' }))
+  await user.click(screen.getByRole('combobox', { name: 'نوع پیام' }))
   await user.click(await screen.findByRole('option', { name: new RegExp(`^${label}`) }))
 }
 
 async function fillValid(user: ReturnType<typeof userEvent.setup>) {
-  await pickCategory(user, 'گزارشِ مشکل')
-  await user.type(screen.getByLabelText('متنِ پیام'), 'دکمه‌ی صدور قبض گاهی جواب نمی‌دهد.')
+  await pickCategory(user, 'گزارش مشکل')
+  await user.type(screen.getByLabelText('متن پیام'), 'دکمه‌ی صدور قبض گاهی جواب نمی‌دهد.')
   await user.type(screen.getByLabelText(PHONE_LABEL), '09121234567')
 }
 
 // ─── فرمِ بازخورد ──────────────────────────────────────────────────────────
 
-describe('فرمِ بازخورد', () => {
-  it('فرمِ خالی به سرور نمی‌رود، خطای هر فیلد زیرِ خودش، و فوکوس روی اولین خطا', async () => {
+describe('فرم بازخورد', () => {
+  it('فرم خالی به سرور نمی‌رود، خطای هر فیلد زیر خودش، و فوکوس روی اولین خطا', async () => {
     const user = userEvent.setup()
     render(<FeedbackSection />)
 
-    await user.click(screen.getByRole('button', { name: 'ارسالِ پیام' }))
+    await user.click(screen.getByRole('button', { name: 'ارسال پیام' }))
 
-    expect(await screen.findByText('نوعِ پیام را انتخاب کنید.')).toBeInTheDocument()
-    expect(screen.getByText('متنِ پیام دستِ‌کم ۱۰ نویسه باشد.')).toBeInTheDocument()
+    expect(await screen.findByText('نوع پیام را انتخاب کنید.')).toBeInTheDocument()
+    expect(screen.getByText('متن پیام حداقل ۱۰ کاراکتر باشد.')).toBeInTheDocument()
     // مرحلهٔ ۸ · فاز ۵: موبایل اجباری است
     expect(screen.getByText('شماره موبایل را وارد کنید.')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'نوعِ پیام' })).toHaveFocus()
+    expect(screen.getByRole('combobox', { name: 'نوع پیام' })).toHaveFocus()
     expect(apiMock).not.toHaveBeenCalled()
   })
 
@@ -86,8 +86,8 @@ describe('فرمِ بازخورد', () => {
     render(<FeedbackSection />)
 
     await pickCategory(user, 'انتقاد')
-    await user.type(screen.getByLabelText('متنِ پیام'), 'متنی به‌اندازه‌ی کافی بلند برای آزمون.')
-    await user.click(screen.getByRole('button', { name: 'ارسالِ پیام' }))
+    await user.type(screen.getByLabelText('متن پیام'), 'متنی به‌اندازه‌ی کافی بلند برای آزمون.')
+    await user.click(screen.getByRole('button', { name: 'ارسال پیام' }))
 
     expect(await screen.findByText('شماره موبایل را وارد کنید.')).toBeInTheDocument()
     expect(screen.getByLabelText(PHONE_LABEL)).toHaveFocus()
@@ -95,21 +95,21 @@ describe('فرمِ بازخورد', () => {
     expect(apiMock).not.toHaveBeenCalled()
   })
 
-  it('شماره‌ی نامعتبر و پیوندِ زیاد پیش از ارسال گرفته می‌شوند', async () => {
+  it('شماره‌ی نامعتبر و لینک زیاد قبل از ارسال گرفته می‌شوند', async () => {
     const user = userEvent.setup()
     render(<FeedbackSection />)
 
     await pickCategory(user, 'سایر')
-    await user.type(screen.getByLabelText('متنِ پیام'), 'http://a.ir و http://b.ir و www.c.ir')
+    await user.type(screen.getByLabelText('متن پیام'), 'http://a.ir و http://b.ir و www.c.ir')
     await user.type(screen.getByLabelText(PHONE_LABEL), '0212')
-    await user.click(screen.getByRole('button', { name: 'ارسالِ پیام' }))
+    await user.click(screen.getByRole('button', { name: 'ارسال پیام' }))
 
-    expect(await screen.findByText('حداکثر ۲ پیوند در پیام مجاز است.')).toBeInTheDocument()
+    expect(await screen.findByText('حداکثر ۲ لینک در پیام مجاز است.')).toBeInTheDocument()
     expect(screen.getByText('شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.')).toBeInTheDocument()
     expect(apiMock).not.toHaveBeenCalled()
   })
 
-  it('موبایل: حرف و نماد هنگامِ تایپ و چسباندن وارد نمی‌شوند؛ رقمِ فارسی لاتین می‌شود', async () => {
+  it('موبایل: حرف و نماد هنگام تایپ و چسباندن وارد نمی‌شوند؛ رقم فارسی لاتین می‌شود', async () => {
     const user = userEvent.setup()
     render(<FeedbackSection />)
     const phone = screen.getByLabelText<HTMLInputElement>(PHONE_LABEL)
@@ -124,7 +124,7 @@ describe('فرمِ بازخورد', () => {
     expect(phone.value).toBe('09121234567')
   })
 
-  it('نام: فقط حرفِ فارسی — انگلیسی، عدد و نماد هنگامِ تایپ و چسباندن حذف می‌شوند', async () => {
+  it('نام: فقط حرف فارسی — انگلیسی، عدد و نماد هنگام تایپ و چسباندن حذف می‌شوند', async () => {
     const user = userEvent.setup()
     render(<FeedbackSection />)
     const name = screen.getByLabelText<HTMLInputElement>('نام (اختیاری)')
@@ -140,62 +140,62 @@ describe('فرمِ بازخورد', () => {
     expect(name.value.trim()).toBe('مریم رضایی')
   })
 
-  it('ارسالِ درست، رقم‌های لاتین می‌فرستد و حالتِ موفق را نشان می‌دهد', async () => {
+  it('ارسال درست، رقم‌های لاتین می‌فرستد و حالت موفق را نشان می‌دهد', async () => {
     const user = userEvent.setup()
-    apiMock.mockResolvedValue({ message: 'پیامِ شما رسید. ممنون که وقت گذاشتید.' })
+    apiMock.mockResolvedValue({ message: 'پیام شما رسید. ممنون که وقت گذاشتید.' })
     render(<FeedbackSection />)
 
-    await pickCategory(user, 'گزارشِ مشکل')
-    await user.type(screen.getByLabelText('متنِ پیام'), 'دکمه‌ی صدور قبض گاهی جواب نمی‌دهد.')
+    await pickCategory(user, 'گزارش مشکل')
+    await user.type(screen.getByLabelText('متن پیام'), 'دکمه‌ی صدور قبض گاهی جواب نمی‌دهد.')
     await user.type(screen.getByLabelText(PHONE_LABEL), '۰۹۱۲۱۲۳۴۵۶۷')
-    await user.click(screen.getByRole('button', { name: 'ارسالِ پیام' }))
+    await user.click(screen.getByRole('button', { name: 'ارسال پیام' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('پیامِ شما رسید')
+    expect(await screen.findByRole('status')).toHaveTextContent('پیام شما رسید')
     expect(apiMock).toHaveBeenCalledWith('/feedback', {
       method: 'POST',
       body: expect.objectContaining({ category: 'bug', phone: '09121234567', website: '' }),
     })
   })
 
-  it('در حالِ ارسال، دکمه بسته است — دوبار-کلیک یک درخواست', async () => {
+  it('در حال ارسال، دکمه بسته است — دوبار-کلیک یک درخواست', async () => {
     const user = userEvent.setup()
     let release: (value: unknown) => void = () => {}
     apiMock.mockReturnValue(new Promise((resolve) => (release = resolve)))
     render(<FeedbackSection />)
 
     await fillValid(user)
-    const button = screen.getByRole('button', { name: 'ارسالِ پیام' })
+    const button = screen.getByRole('button', { name: 'ارسال پیام' })
     await user.click(button)
 
-    expect(await screen.findByRole('button', { name: 'در حالِ ارسال…' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'در حالِ ارسال…' }))
+    expect(await screen.findByRole('button', { name: 'در حال ارسال…' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'در حال ارسال…' }))
     expect(apiMock).toHaveBeenCalledTimes(1)
 
     release({ message: 'رسید' })
   })
 
-  it('خطای فیلدیِ سرور زیرِ همان فیلد می‌نشیند', async () => {
+  it('خطای فیلدی سرور زیر همان فیلد می‌نشیند', async () => {
     const user = userEvent.setup()
     apiMock.mockRejectedValue(
-      new FakeApiError('داده نامعتبر', 422, { message: ['حداکثر ۲ پیوند در پیام مجاز است.'] }),
+      new FakeApiError('داده نامعتبر', 422, { message: ['حداکثر ۲ لینک در پیام مجاز است.'] }),
     )
     render(<FeedbackSection />)
 
     await fillValid(user)
-    await user.click(screen.getByRole('button', { name: 'ارسالِ پیام' }))
+    await user.click(screen.getByRole('button', { name: 'ارسال پیام' }))
 
-    const field = screen.getByLabelText('متنِ پیام')
+    const field = screen.getByLabelText('متن پیام')
     await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'))
-    expect(screen.getByText('حداکثر ۲ پیوند در پیام مجاز است.')).toBeInTheDocument()
+    expect(screen.getByText('حداکثر ۲ لینک در پیام مجاز است.')).toBeInTheDocument()
   })
 
-  it('سقفِ نرخ پیامِ روشن می‌دهد، نه خطای خام', async () => {
+  it('سقف نرخ پیام روشن می‌دهد، نه خطای خام', async () => {
     const user = userEvent.setup()
     apiMock.mockRejectedValue(new FakeApiError('Too Many Attempts.', 429))
     render(<FeedbackSection />)
 
     await fillValid(user)
-    await user.click(screen.getByRole('button', { name: 'ارسالِ پیام' }))
+    await user.click(screen.getByRole('button', { name: 'ارسال پیام' }))
 
     expect(await screen.findByText(/چند دقیقه‌ی دیگر دوباره امتحان کنید/)).toBeInTheDocument()
   })
@@ -204,39 +204,39 @@ describe('فرمِ بازخورد', () => {
     const user = userEvent.setup()
     apiMock
       .mockRejectedValueOnce(new FakeApiError('Server Error', 500))
-      .mockResolvedValueOnce({ message: 'پیامِ شما رسید. ممنون که وقت گذاشتید.' })
+      .mockResolvedValueOnce({ message: 'پیام شما رسید. ممنون که وقت گذاشتید.' })
     render(<FeedbackSection />)
 
     await fillValid(user)
-    await user.click(screen.getByRole('button', { name: 'ارسالِ پیام' }))
+    await user.click(screen.getByRole('button', { name: 'ارسال پیام' }))
 
     expect(await screen.findByText(/پیام فرستاده نشد/)).toBeInTheDocument()
-    expect(screen.queryByText(/پیامِ شما رسید/)).toBeNull()
-    expect(screen.getByLabelText<HTMLTextAreaElement>('متنِ پیام').value).toContain('صدور قبض')
+    expect(screen.queryByText(/پیام شما رسید/)).toBeNull()
+    expect(screen.getByLabelText<HTMLTextAreaElement>('متن پیام').value).toContain('صدور قبض')
 
     await user.click(screen.getByRole('button', { name: 'تلاش مجدد' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('پیامِ شما رسید')
+    expect(await screen.findByRole('status')).toHaveTextContent('پیام شما رسید')
     expect(apiMock).toHaveBeenCalledTimes(2)
     expect(apiMock.mock.calls[1][1]).toEqual(apiMock.mock.calls[0][1])
   })
 
-  it('شمارنده‌ی متن: سقف در خودِ فیلد، و نزدیکِ سقف هشدار', async () => {
+  it('شمارنده‌ی متن: سقف در خود فیلد، و نزدیک سقف هشدار', async () => {
     const user = userEvent.setup()
     render(<FeedbackSection />)
-    const message = screen.getByLabelText<HTMLTextAreaElement>('متنِ پیام')
+    const message = screen.getByLabelText<HTMLTextAreaElement>('متن پیام')
 
     expect(message).toHaveAttribute('maxlength', '2000')
     await user.click(message)
     await user.paste('ا'.repeat(1950))
-    expect(screen.getByTestId('feedback-counter')).toHaveTextContent('۵۰ نویسه مانده')
+    expect(screen.getByTestId('feedback-counter')).toHaveTextContent('۵۰ کاراکتر مانده')
 
     await user.paste('ب'.repeat(80))
     expect(message.value).toHaveLength(2000)
-    expect(screen.getByTestId('feedback-counter')).toHaveTextContent('به سقفِ متن رسیدید')
+    expect(screen.getByTestId('feedback-counter')).toHaveTextContent('به سقف متن رسیدید')
   })
 
-  it('تله‌ی ربات برای انسان نادیدنی و بیرون از ترتیبِ Tab است', () => {
+  it('تله‌ی ربات برای انسان نادیدنی و بیرون از ترتیب Tab است', () => {
     const { container } = render(<FeedbackSection />)
     const trap = container.querySelector('input[name="website"]')!
 
@@ -249,7 +249,7 @@ describe('فرمِ بازخورد', () => {
 
 // ─── چرخ ───────────────────────────────────────────────────────────────────
 
-describe('چرخِ پشتیبانی', () => {
+describe('چرخ پشتیبانی', () => {
   it('Enter و Space ربع را انتخاب می‌کنند', () => {
     const onSelect = vi.fn()
     render(<SupportWheel topics={supportTopics} activeId={null} onSelect={onSelect} />)
@@ -262,7 +262,7 @@ describe('چرخِ پشتیبانی', () => {
     expect(onSelect).toHaveBeenCalledWith(supportTopics[2].id)
   })
 
-  it('کلیک حاشیه‌ی مشکیِ مرورگر نمی‌گذارد', () => {
+  it('کلیک حاشیه‌ی مشکی مرورگر نمی‌گذارد', () => {
     render(<SupportWheel topics={supportTopics} activeId={null} onSelect={vi.fn()} />)
 
     for (const topic of supportTopics) {
@@ -284,16 +284,16 @@ describe('محتوای پشتیبانی', () => {
    * ⚠️ هر ادعا با کد سنجیده شد (STAGE7_ROADMAP). این‌ها همان ادعاهای نادرستِ
    * پیشین‌اند که نباید برگردند.
    */
-  it('راهِ تماسی که وجود ندارد معرفی نمی‌شود', () => {
+  it('راه تماسی که وجود ندارد معرفی نمی‌شود', () => {
     const text = all.join(' ')
 
     expect(text).not.toMatch(/ایمیل[^ ]* (با ما|پشتیبانی)|از طریق ایمیل/)
-    expect(text).not.toMatch(/ساعت ۹ تا ۱۷|ساعاتِ پاسخ/)
+    expect(text).not.toMatch(/ساعت ۹ تا ۱۷|ساعات پاسخ/)
     // ساکن چیزی را مستقیم «شارژ» نمی‌کند (کیفِ پول از ۲۰۲۶-۱۰-۳۱ برداشته شد)
     expect(text).not.toMatch(/ساکن (می‌تواند )?(آن را )?شارژ(ش)? (می‌کند|کند)/)
   })
 
-  it('بخشِ تماس، تلفن و شبکه‌ها را از تنظیماتِ سایت نشان می‌دهد', () => {
+  it('بخش تماس، تلفن و شبکه‌ها را از تنظیمات سایت نشان می‌دهد', () => {
     const contact = supportTopics.find((topic) => topic.id === 'contact')!
     const channels = contact.entries.map((e) => e.channel).filter(Boolean)
 
@@ -314,7 +314,7 @@ describe('محتوای پشتیبانی', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
-  it('FAQِ گوگل از همان فایلی می‌آید که صفحه نشان می‌دهد', () => {
+  it('FAQ گوگل از همان فایلی می‌آید که صفحه نشان می‌دهد', () => {
     const blade = readFileSync('resources/views/public/support.blade.php', 'utf8')
 
     expect(blade).toContain("resource_path('content/support-topics.json')")
@@ -325,17 +325,17 @@ describe('محتوای پشتیبانی', () => {
 
 // ─── صفِ ادمین ─────────────────────────────────────────────────────────────
 
-describe('بازخورد کاربران (صفِ ادمینِ کل)', () => {
+describe('بازخورد کاربران (صف ادمین کل)', () => {
   function row(overrides: Record<string, unknown> = {}) {
     return {
       id: 1,
       category: 'feedback',
       categoryLabel: 'بازخورد درباره‌ی تجربه‌ی کاربری',
-      message: 'متنِ پیام',
+      message: 'متن پیام',
       name: null,
       phone: '09121234567',
       status: 'new',
-      statusLabel: 'تازه',
+      statusLabel: 'جدید',
       createdAt: '2026-10-02T10:00:00+03:30',
       date: '۱۴۰۵/۰۷/۱۰',
       time: '۱۰:۰۰',
@@ -365,7 +365,7 @@ describe('بازخورد کاربران (صفِ ادمینِ کل)', () => {
     )
   }
 
-  it('متنِ پیام و پاسخ متن رندر می‌شوند، نه HTML', async () => {
+  it('متن پیام و پاسخ متن رندر می‌شوند، نه HTML', async () => {
     const { container } = renderInbox([
       row({
         message: '<img src=x onerror="window.__xss=1"> متن',
@@ -398,24 +398,24 @@ describe('بازخورد کاربران (صفِ ادمینِ کل)', () => {
     expect(screen.getByText('عضو سایت نیست')).toBeInTheDocument()
   })
 
-  it('پاسخ فقط برای عضو؛ غیرعضو راهِ تماس می‌گیرد', async () => {
+  it('پاسخ فقط برای عضو؛ غیرعضو راه تماس می‌گیرد', async () => {
     renderInbox([row({ id: 1, member: { name: 'نگین', via: 'phone' } }), row({ id: 2 })])
 
     expect(await screen.findByLabelText('پاسخ به نگین')).toBeInTheDocument()
     expect(screen.getAllByRole('textbox')).toHaveLength(1)
-    expect(screen.getByText(/پاسخ داخلِ سایت ممکن نیست/)).toBeInTheDocument()
+    expect(screen.getByText(/پاسخ داخل سایت ممکن نیست/)).toBeInTheDocument()
   })
 
-  it('ارسالِ پاسخ همان متن را به همان بازخورد می‌فرستد و جعبه را پاک می‌کند', async () => {
+  it('ارسال پاسخ همان متن را به همان بازخورد می‌فرستد و جعبه را پاک می‌کند', async () => {
     const user = userEvent.setup()
     renderInbox([row({ id: 7, member: { name: 'نگین', via: 'phone' } })])
 
     const box = await screen.findByLabelText('پاسخ به نگین')
-    const send = screen.getByRole('button', { name: 'ارسالِ پاسخ' })
+    const send = screen.getByRole('button', { name: 'ارسال پاسخ' })
     // دکمه با طولِ متن خاموش نمی‌شود؛ کلیکِ خالی پیام می‌دهد و چیزی نمی‌فرستد
     expect(send).toBeEnabled()
     await user.click(send)
-    expect(await screen.findByRole('alert')).toHaveTextContent('دست‌کم ۲ نویسه')
+    expect(await screen.findByRole('alert')).toHaveTextContent('حداقل ۲ کاراکتر')
     expect(box).toHaveAttribute('aria-invalid', 'true')
     expect(apiMock).not.toHaveBeenCalledWith('/system/feedback/7/replies', expect.anything())
 

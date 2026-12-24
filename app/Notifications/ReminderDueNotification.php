@@ -30,7 +30,7 @@ class ReminderDueNotification extends Notification
         $when = Jalali::date($this->occurrence, 'j F Y');
         $lead = $this->reminder->lead_days === 0
             ? 'امروز'
-            : Jalali::digits($this->reminder->lead_days).' روزِ دیگر';
+            : Jalali::digits($this->reminder->lead_days).' روز دیگر';
 
         return [
             'type' => 'reminder.due',

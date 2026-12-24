@@ -66,7 +66,7 @@ export function NotFoundPage() {
       </h1>
 
       <p className="mt-2 max-w-sm text-sm leading-7" style={{ color: 'var(--text-tertiary)' }}>
-        نشانی‌ای که باز کرده‌اید وجود ندارد یا جابه‌جا شده است.
+        صفحه‌ای که دنبالش هستید پیدا نشد؛ شاید جابه‌جا شده باشد.
       </p>
 
       <div className="mt-9 flex flex-wrap items-center justify-center gap-3">

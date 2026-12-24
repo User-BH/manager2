@@ -22,7 +22,7 @@ import { toAsciiDigits, type FilterResult } from '@/shared/lib/inputFilters'
  */
 export const PERSIAN_NAME_PATTERN = /^[ء-غف-يپچژکگی‌ ]+$/
 
-export const PERSIAN_NAME_HINT = 'نام فقط با حروف فارسی؛ عدد، حرفِ انگلیسی و نماد پذیرفته نیست.'
+export const PERSIAN_NAME_HINT = 'نام فقط با حروف فارسی؛ عدد، حرف انگلیسی و نماد پذیرفته نیست.'
 
 export function filterPersianName(value: string): FilterResult {
   const normalized = value.replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
@@ -46,16 +46,16 @@ export function filterPersianName(value: string): FilterResult {
  * دو گزینه‌ای هم‌معنا نیستند.
  */
 export const FEEDBACK_CATEGORIES = [
-  { value: 'improvement', label: 'پیشنهاد', description: 'ایده‌ای برای بهتر شدنِ ساکنا' },
+  { value: 'improvement', label: 'پیشنهاد', description: 'ایده‌ای برای بهتر شدن ساکنا' },
   { value: 'criticism', label: 'انتقاد', description: 'چیزی که از آن راضی نیستید' },
-  { value: 'bug', label: 'گزارشِ مشکل', description: 'خطا یا چیزی که درست کار نمی‌کند' },
-  { value: 'feature', label: 'درخواستِ قابلیت', description: 'امکانی که در ساکنا نیست' },
+  { value: 'bug', label: 'گزارش مشکل', description: 'خطا یا چیزی که درست کار نمی‌کند' },
+  { value: 'feature', label: 'درخواست قابلیت', description: 'امکانی که در ساکنا نیست' },
   {
     value: 'feedback',
     label: 'بازخورد درباره‌ی تجربه‌ی کاربری',
     description: 'کار با پنل، صفحه‌ها و طراحی',
   },
-  { value: 'other', label: 'سایر', description: 'هر چیزِ دیگر' },
+  { value: 'other', label: 'سایر', description: 'هر چیز دیگر' },
 ] as const
 
 export const MESSAGE_MIN = 10
@@ -66,21 +66,21 @@ export const MAX_LINKS = 2
 const categoryValues = FEEDBACK_CATEGORIES.map((c) => c.value) as [string, ...string[]]
 
 export const feedbackSchema = z.object({
-  category: z.enum(categoryValues, { message: 'نوعِ پیام را انتخاب کنید.' }),
+  category: z.enum(categoryValues, { message: 'نوع پیام را انتخاب کنید.' }),
   message: z
     .string()
     .trim()
-    .min(MESSAGE_MIN, `متنِ پیام دستِ‌کم ${formatNumber(MESSAGE_MIN)} نویسه باشد.`)
-    .max(MESSAGE_MAX, `متنِ پیام حداکثر ${formatNumber(MESSAGE_MAX)} نویسه باشد.`)
+    .min(MESSAGE_MIN, `متن پیام حداقل ${formatNumber(MESSAGE_MIN)} کاراکتر باشد.`)
+    .max(MESSAGE_MAX, `متن پیام حداکثر ${formatNumber(MESSAGE_MAX)} کاراکتر باشد.`)
     .refine(
       (value) => (value.match(/https?:\/\/|www\./gi) ?? []).length <= MAX_LINKS,
-      `حداکثر ${formatNumber(MAX_LINKS)} پیوند در پیام مجاز است.`,
+      `حداکثر ${formatNumber(MAX_LINKS)} لینک در پیام مجاز است.`,
     ),
   // اختیاری: خالی خطا نیست
   name: z
     .string()
     .trim()
-    .max(NAME_MAX, `نام حداکثر ${formatNumber(NAME_MAX)} نویسه باشد.`)
+    .max(NAME_MAX, `نام حداکثر ${formatNumber(NAME_MAX)} کاراکتر باشد.`)
     .refine(
       (value) => value === '' || PERSIAN_NAME_PATTERN.test(value),
       'نام فقط با حروف فارسی نوشته شود.',

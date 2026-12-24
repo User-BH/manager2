@@ -49,7 +49,7 @@ class FinancialInvariantTest extends TestCase
         parent::setUp();
 
         $this->complex = Complex::factory()->create([
-            'name' => 'مجتمعِ دفتر', 'charge_due_day' => 10, 'penalty_enabled' => false, 'payment_gateway' => 'fake',
+            'name' => 'مجتمع دفتر', 'charge_due_day' => 10, 'penalty_enabled' => false, 'payment_gateway' => 'fake',
         ]);
         $this->manager = User::factory()->create([
             'complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true,
@@ -72,18 +72,18 @@ class FinancialInvariantTest extends TestCase
         $this->assertConsistent('صدور', 300000);
 
         $this->settle($bill, 100000);
-        $this->assertConsistent('پرداختِ جزئی از درگاه', 200000);
+        $this->assertConsistent('پرداخت جزئی از درگاه', 200000);
 
         $this->settle($bill, 50000);
-        $this->assertConsistent('پرداختِ جزئیِ دوم', 150000);
+        $this->assertConsistent('پرداخت جزئی دوم', 150000);
 
         $this->settle($bill, 400000);
-        $this->assertConsistent('پرداختِ بیش از بدهی (مازاد ← بازپرداختِ معوق)', 0);
+        $this->assertConsistent('پرداخت بیش از بدهی (مازاد ← بازپرداخت معوق)', 0);
 
         // کاهشِ قبضِ پرداخت‌شده: مازاد به پرداخت‌کننده برمی‌گردد و پرداخت‌شده پایین می‌آید
         app(BillIssuer::class)->update($batch, ['total_amount' => 120000, 'acknowledge_payments' => true] + $this->billForm(), User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin]));
         $this->assertSame(120000.0, (float) $bill->fresh()->paid_amount);
-        $this->assertConsistent('کاهشِ قبض پس از پرداخت', 0);
+        $this->assertConsistent('کاهش قبض بعد از پرداخت', 0);
     }
 
     /** 🔴 هیچ مسیرِ عادی مانده‌ی واحد را بی قبض عوض نمی‌کند: نه ذخیره‌ی مستقیم، نه پرشدنِ گروهی، نه فرمِ مدیر. */
@@ -93,12 +93,12 @@ class FinancialInvariantTest extends TestCase
 
         try {
             $this->unit->fresh()->forceFill(['balance' => 0])->save();
-            $this->fail('ذخیره‌ی مستقیمِ مانده پذیرفته شد.');
+            $this->fail('ذخیره‌ی مستقیم مانده پذیرفته شد.');
         } catch (LogicException $e) {
             $this->assertStringContainsString('recalculateBalance', $e->getMessage());
         }
 
-        $this->unit->fresh()->update(['balance' => 0, 'notes' => 'پرشدنِ گروهی']);
+        $this->unit->fresh()->update(['balance' => 0, 'notes' => 'پرشدن گروهی']);
         $this->as($this->manager)->putJson("/api/v1/units/{$this->unit->id}", [
             'unit_number' => '7', 'floor' => 1, 'area' => 120, 'residents_count' => 2, 'coefficient' => 1,
             'occupancy_status' => 'rented', 'uses_elevator' => true, 'balance' => 0,
@@ -126,7 +126,7 @@ class FinancialInvariantTest extends TestCase
             }
         }
 
-        $this->assertSame(['Models'.DIRECTORY_SEPARATOR.'Unit.php'], $writers, 'نوشتنِ مستقیمِ مانده‌ی واحد بیرون از Unit.');
+        $this->assertSame(['Models'.DIRECTORY_SEPARATOR.'Unit.php'], $writers, 'نوشتن مستقیم مانده‌ی واحد بیرون از Unit.');
     }
 
     /** بازشماری یک دستور است — جمع و نوشتن جدا نیستند تا پرداختِ هم‌زمان جمعِ کهنه را آخر بنویسد. */
@@ -241,8 +241,8 @@ class FinancialInvariantTest extends TestCase
 
     private function assertConsistent(string $step, float $debt): void
     {
-        $this->assertSame([], app(FinancialInvariants::class)->violations(), "ناوردایی پس از «{$step}» شکست.");
-        $this->assertSame($debt, (float) $this->unit->fresh()->balance, "مانده پس از «{$step}».");
+        $this->assertSame([], app(FinancialInvariants::class)->violations(), "ناوردایی بعد از «{$step}» شکست.");
+        $this->assertSame($debt, (float) $this->unit->fresh()->balance, "مانده بعد از «{$step}».");
     }
 
     private function bill(float $total, ?string $period = null): Bill

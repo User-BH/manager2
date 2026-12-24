@@ -56,12 +56,12 @@ class SeoTest extends TestCase
          */
         $forged = Request::create('http://evil.example.com/demo');
 
-        $this->assertSame('evil.example.com', $forged->getHost(), 'خودِ ابزارِ تست میزبان را عوض نکرد.');
+        $this->assertSame('evil.example.com', $forged->getHost(), 'خود ابزار تست میزبان را عوض نکرد.');
 
         $this->assertSame(
             CanonicalUrl::base().'/demo',
             CanonicalUrl::forRequest($forged),
-            'آدرسِ متعارف از هدرِ درخواست ساخته شده است.',
+            'آدرس متعارف از هدر درخواست ساخته شده است.',
         );
     }
 
@@ -90,7 +90,7 @@ class SeoTest extends TestCase
             $this->assertStringNotContainsString(
                 $forbidden,
                 $code,
-                "پوسته‌ی عمومی «{$forbidden}» دارد؛ میزبان از هدرِ درخواست می‌آید.",
+                "پوسته‌ی عمومی «{$forbidden}» دارد؛ میزبان از هدر درخواست می‌آید.",
             );
         }
     }
@@ -148,13 +148,13 @@ class SeoTest extends TestCase
             $this->assertMatchesRegularExpression(
                 '/<meta[^>]+property="'.preg_quote($property, '/').'"[^>]+content="[^"]+"/',
                 $html,
-                "«{$url}» تگِ «{$property}» ندارد.",
+                "«{$url}» تگ «{$property}» ندارد.",
             );
         }
 
         preg_match('/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/', $html, $image);
 
-        $this->assertStringStartsWith('http', $image[1], 'آدرسِ og:image باید مطلق باشد.');
+        $this->assertStringStartsWith('http', $image[1], 'آدرس og:image باید مطلق باشد.');
     }
 
     /**
@@ -171,11 +171,11 @@ class SeoTest extends TestCase
 
         $size = getimagesize($path);
 
-        $this->assertSame([1200, 630], [$size[0], $size[1]], 'ابعادِ اعلام‌شده با فایل نمی‌خواند.');
+        $this->assertSame([1200, 630], [$size[0], $size[1]], 'ابعاد اعلام‌شده با فایل نمی‌خواند.');
         $this->assertLessThan(
             300 * 1024,
             filesize($path),
-            'تصویرِ پیش‌نمایش از سقفِ واتساپ گذشته؛ پیش‌نمایش بی‌صدا خالی می‌شود.',
+            'تصویر پیش‌نمایش از سقف واتساپ گذشته؛ پیش‌نمایش بی‌صدا خالی می‌شود.',
         );
     }
 
@@ -260,11 +260,11 @@ class SeoTest extends TestCase
         $titleLength = mb_strlen(html_entity_decode($title[1]));
         $descriptionLength = mb_strlen(html_entity_decode($description[1]));
 
-        $this->assertGreaterThan(20, $titleLength, "عنوانِ «{$url}» خیلی کوتاه است.");
-        $this->assertLessThanOrEqual(60, $titleLength, "عنوانِ «{$url}» در نتایج بریده می‌شود.");
+        $this->assertGreaterThan(20, $titleLength, "عنوان «{$url}» خیلی کوتاه است.");
+        $this->assertLessThanOrEqual(60, $titleLength, "عنوان «{$url}» در نتایج بریده می‌شود.");
 
-        $this->assertGreaterThan(70, $descriptionLength, "توضیحِ «{$url}» خیلی کوتاه است.");
-        $this->assertLessThanOrEqual(160, $descriptionLength, "توضیحِ «{$url}» بریده می‌شود.");
+        $this->assertGreaterThan(70, $descriptionLength, "توضیح «{$url}» خیلی کوتاه است.");
+        $this->assertLessThanOrEqual(160, $descriptionLength, "توضیح «{$url}» بریده می‌شود.");
     }
 
     /**
@@ -306,7 +306,7 @@ class SeoTest extends TestCase
             $this->assertSame(
                 rtrim($location, '/') ?: $location,
                 rtrim($canonical[1], '/') ?: $canonical[1],
-                "آدرسِ نقشه با canonicalِ خودِ صفحه‌ی «{$path}» نمی‌خواند.",
+                "آدرس نقشه با canonical خود صفحه‌ی «{$path}» نمی‌خواند.",
             );
         }
     }

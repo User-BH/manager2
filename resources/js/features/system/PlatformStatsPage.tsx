@@ -154,7 +154,7 @@ export function PlatformStatsPage() {
 
           {/* تفکیکی که نبودش گزارش را بی‌معنا می‌کرد */}
           <p className="mt-3 text-[11.5px] leading-6" style={{ color: 'var(--text-tertiary)' }}>
-            اعداد بالا پول ساختمان‌هاست که از سامانه رد می‌شود. درآمد خودِ پلتفرم فقط اشتراک‌هاست که
+            اعداد بالا پول ساختمان‌هاست که از سامانه رد می‌شود. درآمد خود پلتفرم فقط اشتراک‌هاست که
             در کارت بالا آمده.
           </p>
         </Card>
@@ -206,7 +206,7 @@ export function PlatformStatsPage() {
         </Card>
       </div>
 
-      <Card title="رشد شش‌ماهه" subtitle="مجتمع‌ها و کاربران تازه در هر ماه شمسی">
+      <Card title="رشد شش‌ماهه" subtitle="مجتمع‌ها و کاربران جدید در هر ماه شمسی">
         <ul className="flex flex-col gap-2.5">
           {data.trend.map((month) => (
             <li key={month.period} className="flex items-center gap-3 text-[12px]">

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
  * پیشنهادِ نصب روی خرید و پرداخت پنهان است (`app.css`). این نشان در خودِ صفحه‌ها می‌ماند؛ بی آن کارتِ شناور دوباره دکمه‌ی
  * پرداخت را می‌پوشاند و چون به زمان‌بندی وابسته است، فقط گاهی دیده می‌شود. رفتارِ CSS را `install-prompt.spec.ts` می‌سنجد.
  */
-describe('نشانِ جریانِ پول', () => {
+describe('نشان جریان پول', () => {
   it.each([
     'resources/js/features/account/SubscriptionSettings.tsx',
     'resources/js/features/registrant/NewComplexWizard.tsx',

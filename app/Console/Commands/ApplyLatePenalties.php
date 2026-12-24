@@ -10,7 +10,7 @@ class ApplyLatePenalties extends Command
 {
     protected $signature = 'bills:penalize';
 
-    protected $description = 'جریمه‌ی دیرکردِ قبض‌هایی را که مهلتشان گذشته حساب می‌کند';
+    protected $description = 'جریمه‌ی دیرکرد قبض‌هایی را که مهلتشان گذشته حساب می‌کند';
 
     public function handle(LatePenalty $penalty): int
     {

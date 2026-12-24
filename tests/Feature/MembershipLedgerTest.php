@@ -151,7 +151,7 @@ class MembershipLedgerTest extends TestCase
             [[$this->complex->id, 'ended'], [$other->id, 'ended'], [$this->complex->id, 'active']],
             $history->map(fn (ComplexMembership $m) => [$m->complex_id, $m->status])->all(),
         );
-        $this->assertSame(1, User::withoutGlobalScopes()->where('phone', $user->phone)->count(), 'برای هر عضویت حسابِ تازه‌ای ساخته شد.');
+        $this->assertSame(1, User::withoutGlobalScopes()->where('phone', $user->phone)->count(), 'برای هر عضویت حساب جدیدی ساخته شد.');
         $this->assertSame([], $ledger->violations());
     }
 
@@ -197,7 +197,7 @@ class MembershipLedgerTest extends TestCase
         foreach ([['complex_id' => $other->id], ['complex_id' => null], ['role' => UserRole::ComplexAdmin]] as $change) {
             try {
                 $resident->fresh()->forceFill($change)->save();
-                $this->fail('تغییرِ مستقیمِ '.json_encode(array_keys($change)).' پذیرفته شد.');
+                $this->fail('تغییر مستقیم '.json_encode(array_keys($change)).' پذیرفته شد.');
             } catch (LogicException) {
                 // درست
             }
@@ -205,8 +205,8 @@ class MembershipLedgerTest extends TestCase
 
         $this->assertSame([$this->complex->id, UserRole::Owner], [$resident->fresh()->complex_id, $resident->fresh()->role]);
         // بقیه‌ی ستون‌ها آزادند
-        $resident->fresh()->forceFill(['bio' => 'تغییرِ عادی'])->save();
-        $this->assertSame('تغییرِ عادی', $resident->fresh()->bio);
+        $resident->fresh()->forceFill(['bio' => 'تغییر عادی'])->save();
+        $this->assertSame('تغییر عادی', $resident->fresh()->bio);
     }
 
     /** حسابی که از ابتدا درونِ مجتمع ساخته می‌شود (دادهٔ نمونه) عضوِ همان است؛ ثبت‌نام و ادمینِ کل نه. */
@@ -262,7 +262,7 @@ class MembershipLedgerTest extends TestCase
         foreach ([fn () => DB::table('users')->where('id', $user->id)->delete(), fn () => DB::table('complexes')->where('id', $this->complex->id)->delete()] as $delete) {
             try {
                 $delete();
-                $this->fail('حذفِ والد تاریخچه‌ی عضویت را پاک کرد.');
+                $this->fail('حذف والد تاریخچه‌ی عضویت را پاک کرد.');
             } catch (QueryException) {
                 // restrictOnDelete
             }
@@ -309,7 +309,7 @@ class MembershipLedgerTest extends TestCase
         $ids = [];
         foreach ([['owner', $this->complex->id], ['complex_admin', $this->complex->id], ['owner', null], ['super_admin', null]] as $i => [$role, $complexId]) {
             $ids[] = DB::table('users')->insertGetId([
-                'name' => "حسابِ قدیمی {$i}", 'phone' => '0912555000'.$i, 'password' => 'x', 'role' => $role,
+                'name' => "حساب قدیمی {$i}", 'phone' => '0912555000'.$i, 'password' => 'x', 'role' => $role,
                 'complex_id' => $complexId, 'is_active' => true, 'created_at' => $now->copy()->subYears(2), 'updated_at' => $now,
             ]);
         }
@@ -321,7 +321,7 @@ class MembershipLedgerTest extends TestCase
         $migration->up();
 
         $rows = DB::table('complex_memberships')->whereIn('user_id', $ids)->orderBy('user_id')->get();
-        $this->assertSame([$ids[0], $ids[1]], $rows->pluck('user_id')->all(), 'حسابِ بی‌مجتمع یا ادمینِ کل عضویت گرفت.');
+        $this->assertSame([$ids[0], $ids[1]], $rows->pluck('user_id')->all(), 'حساب بی‌مجتمع یا ادمین کل عضویت گرفت.');
         $this->assertSame(['active', 'active'], $rows->pluck('status')->all());
         $this->assertSame(['backfill', 'backfill'], $rows->pluck('source')->all());
         $this->assertStringStartsWith('2025-03-01', (string) $rows[0]->started_at, 'شروع از دوره‌ی واحد خوانده نشد.');

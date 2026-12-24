@@ -61,7 +61,7 @@ export function EmailLoginCard({
         })
         return
       }
-      alertError(error, 'ثبتِ ایمیل ممکن نشد.')
+      alertError(error, 'ثبت ایمیل ممکن نشد.')
     }
   })
 
@@ -70,7 +70,7 @@ export function EmailLoginCard({
       <p className="mb-4 text-[13px] leading-7" style={{ color: 'var(--text-secondary)' }}>
         با ثبت ایمیل و رمز عبور می‌توانید علاوه بر ورود با شماره موبایل، از طریق ایمیل نیز وارد حساب
         کاربری خود شوید. این روش کمک می‌کند در صورت تغییر شماره موبایل همچنان به حساب خود دسترسی
-        داشته باشید و پس از ورود، شماره‌ی تازه‌تان را ثبت کنید.
+        داشته باشید و بعد از ورود، شماره‌ی تازه‌تان را ثبت کنید.
       </p>
       {active && email && (
         <p
@@ -78,7 +78,7 @@ export function EmailLoginCard({
           style={{ color: 'var(--state-success)' }}
         >
           <BadgeCheck size={16} />
-          ورود با <bdi dir="ltr">{email}</bdi> فعال است. برای تغییرِ ایمیل یا رمز، هر دو را دوباره
+          ورود با <bdi dir="ltr">{email}</bdi> فعال است. برای تغییر ایمیل یا رمز، هر دو را دوباره
           بنویسید.
         </p>
       )}
@@ -112,7 +112,7 @@ export function EmailLoginCard({
               style={{ color: 'var(--text-secondary)' }}
             >
               {visible ? <EyeOff size={14} /> : <Eye size={14} />}
-              {visible ? 'پنهان‌کردنِ رمز' : 'دیدنِ رمز'}
+              {visible ? 'پنهان‌کردن رمز' : 'دیدن رمز'}
             </button>
           </div>
         </div>
@@ -126,7 +126,7 @@ export function EmailLoginCard({
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
             {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Mail size={15} />}
-            دریافتِ کدِ ایمیلی
+            دریافت کد ایمیلی
           </button>
         )}
       </form>
@@ -134,7 +134,7 @@ export function EmailLoginCard({
       {pending && (
         <div className="mt-4 max-w-md">
           <InlineCode
-            label={`کدِ فرستاده‌شده به ${pending.email}`}
+            label={`کد فرستاده‌شده به ${pending.email}`}
             devCode={pending.devCode}
             onConfirm={async (code) => {
               const result = await api<{ message: string }>('/profile/email-login/verify', {

@@ -81,7 +81,7 @@ final class Entitlements
 
         if ($tier === null) {
             return [
-                'message' => "«{$feature->label()}» در داشبوردِ مجتمع‌های {$type->label()} وجود ندارد.",
+                'message' => "«{$feature->label()}» در داشبورد مجتمع‌های {$type->label()} وجود ندارد.",
                 'code' => 'plan.feature_unavailable',
                 'upgradeRequired' => false,
                 'feature' => $feature->value,
@@ -89,7 +89,7 @@ final class Entitlements
         }
 
         return [
-            'message' => "این آیتم برای مجتمعِ شما فعال نیست و برای استفاده نیاز به پلنِ {$tier->label()} دارد.",
+            'message' => "این آیتم برای مجتمع شما فعال نیست و برای استفاده نیاز به پلن {$tier->label()} دارد.",
             'code' => 'plan.feature_required',
             'upgradeRequired' => true,
             'feature' => $feature->value,

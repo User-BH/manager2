@@ -57,7 +57,7 @@ function forms(): { path: string; source: string }[] {
     )
 }
 
-describe('قراردادِ فرم‌ها', () => {
+describe('قرارداد فرم‌ها', () => {
   it('فرم‌ها پیدا می‌شوند', () => {
     // ⚠️ بدونِ این، خرابی در پیمایشِ پوشه‌ها محافظ را بی‌صدا پوچ می‌کند
     expect(forms().length).toBeGreaterThanOrEqual(20)
@@ -69,12 +69,12 @@ describe('قراردادِ فرم‌ها', () => {
    * بدونِ این پرچم، هیچ راهی برای جلوگیری از دابل‌کلیک نیست — و دابل‌کلیک
    * روی فرمِ پرداخت یا صدورِ قبض یعنی دو عملیاتِ مالیِ واقعی.
    */
-  it('هر فرم پرچمِ «در حالِ ارسال» دارد', () => {
+  it('هر فرم پرچم «در حال ارسال» دارد', () => {
     const missing = forms()
       .filter(({ source }) => !BUSY_FLAGS.some((flag) => new RegExp(`\\b${flag}\\b`).test(source)))
       .map(({ path }) => path)
 
-    expect(missing, `این فرم‌ها پرچمِ ارسال ندارند:\n${missing.join('\n')}`).toEqual([])
+    expect(missing, `این فرم‌ها پرچم ارسال ندارند:\n${missing.join('\n')}`).toEqual([])
   })
 
   /**
@@ -84,7 +84,7 @@ describe('قراردادِ فرم‌ها', () => {
    * نظر می‌رسد («که `isSubmitting` دارد») ولی دکمه همچنان دو بار کلیک
    * می‌شود.
    */
-  it('پرچمِ ارسال به دکمه وصل است', () => {
+  it('پرچم ارسال به دکمه وصل است', () => {
     const ungated = forms()
       .filter(({ source }) => {
         const flags = BUSY_FLAGS.filter((flag) => new RegExp(`\\b${flag}\\b`).test(source))
@@ -93,9 +93,7 @@ describe('قراردادِ فرم‌ها', () => {
       })
       .map(({ path }) => path)
 
-    expect(ungated, `پرچمِ ارسال در این فرم‌ها به دکمه وصل نیست:\n${ungated.join('\n')}`).toEqual(
-      [],
-    )
+    expect(ungated, `پرچم ارسال در این فرم‌ها به دکمه وصل نیست:\n${ungated.join('\n')}`).toEqual([])
   })
 
   /**

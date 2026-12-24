@@ -92,7 +92,7 @@ class CachePolicyTest extends TestCase
             $this->assertStringContainsString(
                 'no-store',
                 (string) $response->headers->get('Cache-Control'),
-                "«{$path}» هدرِ no-store ندارد؛ کشِ مرورگر می‌تواند نگهش دارد.",
+                "«{$path}» هدر no-store ندارد؛ کش مرورگر می‌تواند نگهش دارد.",
             );
 
             $this->assertStringContainsString(
@@ -121,13 +121,13 @@ class CachePolicyTest extends TestCase
         $this->assertStringContainsString(
             'no-store',
             (string) $response->headers->get('Cache-Control'),
-            'پاسخِ خطای API هدرِ no-store ندارد.',
+            'پاسخ خطای API هدر no-store ندارد.',
         );
 
         $this->assertSame(
             'nosniff',
             $response->headers->get('X-Content-Type-Options'),
-            'پاسخِ خطا هدرهای امنیتی را از دست داده است.',
+            'پاسخ خطا هدرهای امنیتی را از دست داده است.',
         );
     }
 
@@ -141,7 +141,7 @@ class CachePolicyTest extends TestCase
         $this->assertStringContainsString(
             'max-age='.config('pwa.public_api_ttl'),
             $control,
-            'مدتِ تازگی با config نمی‌خواند.',
+            'مدت تازگی با config نمی‌خواند.',
         );
     }
 
@@ -200,14 +200,14 @@ class CachePolicyTest extends TestCase
 
         preg_match("/const PUBLIC_API = \[(.*?)\]/s", $source, $match);
 
-        $this->assertNotEmpty($match, 'فهرستِ PUBLIC_API در sw.js پیدا نشد؛ الگو خراب است.');
+        $this->assertNotEmpty($match, 'فهرست PUBLIC_API در sw.js پیدا نشد؛ الگو خراب است.');
 
         preg_match_all("/'([^']+)'/", $match[1], $entries);
 
         $this->assertSame(
             array_values((array) config('pwa.public_api')),
             $entries[1],
-            'فهرستِ مسیرهای عمومی در sw.js با config/pwa.php یکی نیست.',
+            'فهرست مسیرهای عمومی در sw.js با config/pwa.php یکی نیست.',
         );
     }
 
@@ -226,7 +226,7 @@ class CachePolicyTest extends TestCase
             $route = collect(Route::getRoutes()->getRoutes())
                 ->first(fn ($r) => $r->uri() === 'api/v1/'.$path && in_array('GET', $r->methods(), true));
 
-            $this->assertNotNull($route, "مسیرِ عمومیِ «{$path}» اصلاً وجود ندارد.");
+            $this->assertNotNull($route, "مسیر عمومی «{$path}» اصلاً وجود ندارد.");
 
             $guarded = collect($route->gatherMiddleware())
                 ->filter(fn ($m) => is_string($m) && str_starts_with($m, 'auth'))
@@ -236,8 +236,8 @@ class CachePolicyTest extends TestCase
             $this->assertSame(
                 [],
                 $guarded,
-                "مسیرِ «{$path}» احراز هویت می‌خواهد ولی «عمومی» اعلام شده — ".
-                'یعنی پاسخِ یک کاربرِ مشخص روی دیسک می‌نشیند.',
+                "مسیر «{$path}» احراز هویت می‌خواهد ولی «عمومی» اعلام شده — ".
+                'یعنی پاسخ یک کاربر مشخص روی دیسک می‌نشیند.',
             );
         }
     }
@@ -257,12 +257,12 @@ class CachePolicyTest extends TestCase
             ->filter(fn (string $uri) => str_contains($uri, 'receipt') || str_contains($uri, 'attachment'))
             ->values();
 
-        $this->assertNotEmpty($paths, 'هیچ مسیرِ فایلِ شخصی پیدا نشد؛ الگو خراب است.');
+        $this->assertNotEmpty($paths, 'هیچ مسیر فایل شخصی پیدا نشد؛ الگو خراب است.');
 
         foreach ($paths as $uri) {
             $this->assertTrue(
                 str_starts_with($uri, 'api/') || str_ends_with($uri, '.pdf'),
-                "مسیرِ فایلِ شخصیِ «{$uri}» بیرون از پیشوندِ api است و سیاستِ کش شاملش نمی‌شود.",
+                "مسیر فایل شخصی «{$uri}» بیرون از پیشوند api است و سیاست کش شاملش نمی‌شود.",
             );
         }
     }

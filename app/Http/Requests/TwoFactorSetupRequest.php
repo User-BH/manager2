@@ -23,6 +23,6 @@ class TwoFactorSetupRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['code' => 'کدِ برنامه'];
+        return ['code' => 'کد برنامه'];
     }
 }

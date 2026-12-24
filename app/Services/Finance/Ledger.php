@@ -82,7 +82,7 @@ final class Ledger
             }
 
             $row->forceFill(['revisions' => Revisions::append($row->getAttribute('revisions'), $by, $changes)])->save();
-            $this->audit($book, $row, 'edited', 'ویرایشِ', ['changes' => $changes]);
+            $this->audit($book, $row, 'edited', 'ویرایش', ['changes' => $changes]);
 
             return $row;
         }, attempts: 3);
@@ -97,7 +97,7 @@ final class Ledger
                 'revisions' => Revisions::append($row->getAttribute('revisions'), $by, ['حذف شد: '.$reason]),
                 ...($book->member === null ? ['voided_by' => $by->id] : []),
             ])->save();
-            $this->audit($book, $row, 'voided', 'حذفِ', ['reason' => $reason]);
+            $this->audit($book, $row, 'voided', 'حذف', ['reason' => $reason]);
         }, attempts: 3);
     }
 

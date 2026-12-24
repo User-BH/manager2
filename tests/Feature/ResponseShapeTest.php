@@ -140,14 +140,14 @@ class ResponseShapeTest extends TestCase
          */
         Announcement::withoutGlobalScopes()->create([
             'complex_id' => $complex->id, 'title' => 'اطلاعیهٔ قرارداد',
-            'body' => 'متنِ آزمایشی برای ثبتِ شکلِ پاسخ.',
+            'body' => 'متن آزمایشی برای ثبت شکل پاسخ.',
             'audience' => AnnouncementAudience::All, 'is_active' => true,
             'is_pinned' => false, 'published_at' => now(), 'created_by' => $this->admin->id,
         ]);
 
         $message = Message::withoutGlobalScopes()->create([
             'complex_id' => $complex->id, 'user_id' => $this->admin->id,
-            'body' => 'پیامِ آزمایشی برای ثبتِ شکلِ پاسخ.',
+            'body' => 'پیام آزمایشی برای ثبت شکل پاسخ.',
             'audience' => MessageAudience::All,
             'author_name' => $this->admin->name, 'author_role' => UserRole::ComplexAdmin->value,
         ]);
@@ -190,7 +190,7 @@ class ResponseShapeTest extends TestCase
         ]);
 
         Income::withoutGlobalScopes()->create([
-            'complex_id' => $complex->id, 'title' => 'درآمدِ آزمایشی',
+            'complex_id' => $complex->id, 'title' => 'درآمد آزمایشی',
             'amount' => 120000, 'source' => 'اجارهٔ بام',
             'period' => Jalali::currentPeriod(), 'received_date' => now(),
             'created_by' => $this->admin->id,
@@ -200,7 +200,7 @@ class ResponseShapeTest extends TestCase
             'complex_id' => $complex->id, 'unit_id' => $unit->id,
             'user_id' => $resident->id, 'category' => ServiceRequestCategory::Facilities,
             'priority' => ServiceRequestPriority::Normal, 'status' => ServiceRequestStatus::New,
-            'title' => 'درخواستِ آزمایشی', 'description' => 'شرحِ آزمایشی.',
+            'title' => 'درخواست آزمایشی', 'description' => 'شرح آزمایشی.',
         ]);
 
         Subscription::withoutGlobalScopes()->create([
@@ -243,7 +243,7 @@ class ResponseShapeTest extends TestCase
         // نظرسنجیِ باز — `dashboard.openPolls`
         $poll = MessagePoll::create([
             'message_id' => $message->id,
-            'question' => 'پرسشِ آزمایشی؟',
+            'question' => 'پرسش آزمایشی؟',
             'closes_at' => now()->addWeek(),
         ]);
 
@@ -318,9 +318,9 @@ class ResponseShapeTest extends TestCase
          * ضمناً وقتی مدیر هیچ پیامی پنهان نکرده باشد **باید** خالی باشد و
          * پر کردنش یعنی ساختنِ حالتی که کاربرِ عادی نمی‌بیند.
          */
-        '/api/v1/messenger → hiddenIds' => 'فهرستِ شناسه است نه شیء؛ خالی‌بودنش حالتِ عادی است.',
+        '/api/v1/messenger → hiddenIds' => 'فهرست شناسه است نه شیء؛ خالی‌بودنش حالت عادی است.',
         // ۱۴/۱ (د-۵): فهرستِ نامِ فیلدهای خالی (رشته)، نه شیء؛ مجتمعِ کامل همین را باید خالی برگرداند
-        '/api/v1/dashboard → complexInformationMissing' => 'فهرستِ برچسب است نه شیء؛ برای مجتمعِ کامل خالی‌بودنش حالتِ عادی است.',
+        '/api/v1/dashboard → complexInformationMissing' => 'فهرست برچسب است نه شیء؛ برای مجتمع کامل خالی‌بودنش حالت عادی است.',
     ];
 
     /**
@@ -378,7 +378,7 @@ class ResponseShapeTest extends TestCase
         foreach ($this->criticalEndpoints() as $endpoint) {
             $response = $this->fetch($endpoint);
 
-            $this->assertSame(200, $response->status(), "مسیرِ «{$endpoint}» ۲۰۰ نداد.");
+            $this->assertSame(200, $response->status(), "مسیر «{$endpoint}» ۲۰۰ نداد.");
 
             $shape = $this->shapeOf($response->json());
 
@@ -404,7 +404,7 @@ class ResponseShapeTest extends TestCase
         $this->assertSame(
             [],
             $vacuous,
-            "این کلیدها خالی ثبت می‌شوند، پس شکلِ ردیفشان محافظت نمی‌شود:\n  "
+            "این کلیدها خالی ثبت می‌شوند، پس شکل ردیفشان محافظت نمی‌شود:\n  "
             .implode("\n  ", $vacuous)
             ."\n⚠️ یا در `setUp()` داده بسازید، یا با دلیل به `EMPTY_ALLOWED` اضافه کنید.",
         );
@@ -450,7 +450,7 @@ class ResponseShapeTest extends TestCase
 
         $this->assertFileExists(
             $path,
-            'اسنپ‌شاتِ شکلِ پاسخ‌ها وجود ندارد. با `SHAPE_SNAPSHOT=1` تست را اجرا کنید، '
+            'اسنپ‌شات شکل پاسخ‌ها وجود ندارد. با `SHAPE_SNAPSHOT=1` تست را اجرا کنید، '
             .'خروجی را **بازبینی** کنید، و بعد کامیتش کنید.',
         );
 
@@ -464,7 +464,7 @@ class ResponseShapeTest extends TestCase
         foreach ($this->criticalEndpoints() as $endpoint) {
             $response = $this->fetch($endpoint);
 
-            $this->assertSame(200, $response->status(), "مسیرِ «{$endpoint}» ۲۰۰ نداد.");
+            $this->assertSame(200, $response->status(), "مسیر «{$endpoint}» ۲۰۰ نداد.");
 
             $actual = $this->shapeOf($response->json());
 
@@ -476,8 +476,8 @@ class ResponseShapeTest extends TestCase
         $this->assertSame(
             [],
             $broken,
-            "شکلِ پاسخ عوض شده و کلاینتِ قدیمی می‌شکند:\n  ".implode("\n  ", $broken)
-            ."\n⚠️ افزودنِ فیلد مجاز است؛ حذف و تغییرِ نوع نه.",
+            "شکل پاسخ عوض شده و کلاینت قدیمی می‌شکند:\n  ".implode("\n  ", $broken)
+            ."\n⚠️ افزودن فیلد مجاز است؛ حذف و تغییر نوع نه.",
         );
     }
 
@@ -561,7 +561,7 @@ class ResponseShapeTest extends TestCase
     {
         $before = ['id' => 'int', 'name' => 'string', 'unit' => ['area' => 'int']];
 
-        $this->assertSame([], $this->missingFrom($before, $before), 'شکلِ یکسان نباید مشکل بدهد.');
+        $this->assertSame([], $this->missingFrom($before, $before), 'شکل یکسان نباید مشکل بدهد.');
 
         $this->assertNotSame([], $this->missingFrom($before, ['id' => 'int', 'name' => 'string']));
         $this->assertNotSame([], $this->missingFrom($before, ['id' => 'string', 'name' => 'string', 'unit' => ['area' => 'int']]));
@@ -571,7 +571,7 @@ class ResponseShapeTest extends TestCase
         $this->assertSame(
             [],
             $this->missingFrom($before, [...$before, 'extra' => 'string']),
-            'افزودنِ فیلد نباید شکست باشد؛ کلاینتِ قدیمی نادیده‌اش می‌گیرد.',
+            'افزودن فیلد نباید شکست باشد؛ کلاینت قدیمی نادیده‌اش می‌گیرد.',
         );
     }
 }

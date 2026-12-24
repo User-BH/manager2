@@ -19,11 +19,11 @@ final class PlatformRange
 
         return match ($key) {
             'today' => new self($key, $now->startOfDay(), $now, 'امروز'),
-            '7d' => new self($key, $now->subDays(6)->startOfDay(), $now, '۷ روزِ اخیر'),
-            'month' => new self($key, self::startOfJalaliMonth($now), $now, 'ماهِ جاری'),
-            'year' => new self($key, self::startOfJalaliYear($now), $now, 'سالِ جاری'),
+            '7d' => new self($key, $now->subDays(6)->startOfDay(), $now, '۷ روز اخیر'),
+            'month' => new self($key, self::startOfJalaliMonth($now), $now, 'ماه جاری'),
+            'year' => new self($key, self::startOfJalaliYear($now), $now, 'سال جاری'),
             'custom' => new self($key, CarbonImmutable::parse((string) $from, Jalali::zone())->startOfDay(), CarbonImmutable::parse((string) $to, Jalali::zone())->endOfDay(), Jalali::date((string) $from).' تا '.Jalali::date((string) $to)),
-            default => new self('30d', $now->subDays(29)->startOfDay(), $now, '۳۰ روزِ اخیر'),
+            default => new self('30d', $now->subDays(29)->startOfDay(), $now, '۳۰ روز اخیر'),
         };
     }
 

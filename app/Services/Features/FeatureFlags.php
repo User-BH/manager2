@@ -123,7 +123,7 @@ class FeatureFlags
              * می‌شد، هم یک غلطِ تایپیِ ساده بی‌صدا ذخیره می‌شد و کسی
              * نمی‌فهمید چرا پرچم اثر ندارد.
              */
-            throw new InvalidArgumentException("پرچمِ «{$flag}» تعریف نشده است.");
+            throw new InvalidArgumentException("پرچم «{$flag}» تعریف نشده است.");
         }
 
         Setting::query()->updateOrCreate(

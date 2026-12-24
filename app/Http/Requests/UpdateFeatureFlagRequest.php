@@ -32,7 +32,7 @@ class UpdateFeatureFlagRequest extends BaseFormRequest
     public function messages(): array
     {
         return [
-            'enabled.present' => 'وضعیتِ روشن یا خاموش مشخص نشده است.',
+            'enabled.present' => 'وضعیت روشن یا خاموش مشخص نشده است.',
             'enabled.boolean' => 'وضعیت باید روشن یا خاموش باشد.',
         ];
     }

@@ -93,7 +93,7 @@ describe('تنظیمات حساب', () => {
       return Promise.resolve({ plans: [], complexes: [] })
     })
 
-  it('هر دوازده عدد را با نسخه‌ی دیده‌شده می‌فرستد؛ رقمِ فارسی و جداکننده هم پذیرفته می‌شود', async () => {
+  it('هر دوازده عدد را با نسخه‌ی دیده‌شده می‌فرستد؛ رقم فارسی و جداکننده هم پذیرفته می‌شود', async () => {
     serve(() => Promise.resolve({ ...pricing, version: 'v2', message: 'ذخیره شد' }))
     renderWithQuery(<PricingPage />)
 
@@ -112,7 +112,7 @@ describe('تنظیمات حساب', () => {
     })
   })
 
-  it('عددِ نادرست پیش از فرستادن گفته می‌شود و دکمه تا تغییر خاموش است', async () => {
+  it('عدد نادرست قبل از فرستادن گفته می‌شود و دکمه تا تغییر خاموش است', async () => {
     serve(() => Promise.reject(new Error('نباید فرستاده شود')))
     renderWithQuery(<PricingPage />)
 
@@ -122,11 +122,11 @@ describe('تنظیمات حساب', () => {
     await waitFor(() => expect(save).toHaveProperty('disabled', false))
     fireEvent.click(save)
 
-    expect(await screen.findByText('عددِ صحیح از ۰ تا ۹۵')).toBeTruthy()
+    expect(await screen.findByText('عدد صحیح از ۰ تا ۹۵')).toBeTruthy()
     expect(api.mock.calls.every(([, init]) => !(init as { method?: string }).method)).toBe(true)
   })
 
-  it('خطای سرور زیرِ همان فیلد می‌نشیند و نسخه‌ی کهنه صفحه را تازه می‌کند', async () => {
+  it('خطای سرور زیر همان فیلد می‌نشیند و نسخه‌ی کهنه صفحه را جدید می‌کند', async () => {
     let reply = () =>
       Promise.reject(new ApiError('نادرست', 422, { 'discounts.12': ['تخفیف زیاد است'] }))
     serve(() => reply())
@@ -162,7 +162,7 @@ describe('خریدها', () => {
       return Promise.resolve({})
     })
 
-  it('از ماهِ جاری شروع می‌کند و با انتخابِ هر ماه یا کلِ سال همان بازه را می‌خواند', async () => {
+  it('از ماه جاری شروع می‌کند و با انتخاب هر ماه یا کل سال همان بازه را می‌خواند', async () => {
     serve()
     renderWithQuery(<PurchasesPage />)
 
@@ -205,13 +205,13 @@ describe('خریدها', () => {
     await waitFor(() => expect(calls('page=1&kind=renewal').length).toBe(1))
   })
 
-  it('پولِ بی‌نتیجه بالای صفحه است و بازپرداختش با مرجعِ بانکی ثبت می‌شود', async () => {
+  it('پول بی‌نتیجه بالای صفحه است و بازپرداختش با مرجع بانکی ثبت می‌شود', async () => {
     serve([
       {
         id: 'abc',
         refundable: true,
         problem: 'پرداخت شد ولی مجتمع ساخته نشد',
-        title: 'مجتمع تازه · پایه',
+        title: 'مجتمع جدید · پایه',
         buyerName: 'سارا',
         buyerPhone: null,
         amountLabel: '۷۰٬۰۰۰',

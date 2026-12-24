@@ -92,13 +92,13 @@ class SubscriptionActivationTest extends TestCase
 
         $attempts = [
             'وضعیت' => fn () => $pending->fresh()->update(['status' => 'active']),
-            'کدِ رهگیریِ دستی' => fn () => $pending->fresh()->update(['status' => 'active', 'tracking_code' => 'MAN-XYZ', 'paid_at' => now(), 'ends_at' => now()->addMonth()]),
-            'دستی کردنِ روش' => fn () => $pending->fresh()->update(['method' => 'manual', 'status' => 'active']),
-            'ساختنِ آنلاینِ فعال' => fn () => Subscription::create([
+            'کد رهگیری دستی' => fn () => $pending->fresh()->update(['status' => 'active', 'tracking_code' => 'MAN-XYZ', 'paid_at' => now(), 'ends_at' => now()->addMonth()]),
+            'دستی کردن روش' => fn () => $pending->fresh()->update(['method' => 'manual', 'status' => 'active']),
+            'ساختن آنلاین فعال' => fn () => Subscription::create([
                 'complex_id' => $this->complex->id, 'plan' => SubscriptionPlan::Pro, 'status' => 'active', 'method' => 'online',
                 'amount' => 1, 'months' => 1, 'starts_at' => now(), 'ends_at' => now()->addMonth(), 'tracking_code' => 'X',
             ]),
-            'رسیدِ در انتظار ← فعال' => fn () => Subscription::create([
+            'رسید در انتظار ← فعال' => fn () => Subscription::create([
                 'complex_id' => $this->complex->id, 'plan' => SubscriptionPlan::Pro, 'status' => 'pending', 'method' => 'receipt', 'amount' => 1, 'months' => 1,
             ])->update(['status' => 'active']),
         ];
@@ -156,7 +156,7 @@ class SubscriptionActivationTest extends TestCase
             }
         }
 
-        $this->assertSame([], $offenders, 'کدی بیرون از مسیرِ پرداختِ تأییدشده اشتراکی را فعال می‌کند.');
+        $this->assertSame([], $offenders, 'کدی بیرون از مسیر پرداخت تأییدشده اشتراکی را فعال می‌کند.');
 
         // و صفحه‌ی ادمینِ کل هیچ فراخوانیِ تأیید یا رد ندارد
         $page = (string) file_get_contents(resource_path('js/features/system/billing/PurchasesPage.tsx'));

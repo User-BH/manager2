@@ -107,7 +107,7 @@ class AccountPlansTest extends TestCase
         $manager = User::factory()->create(['complex_id' => $commercial->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
         $offered = fn () => array_column($this->actingAs($manager)->getJson('/api/v1/subscription/manage')->assertOk()->json('upgrade.plans'), 'slug');
 
-        $this->assertSame(['shared-pro'], $offered(), 'تا پلنِ تجاری نیست، همان مشترک');
+        $this->assertSame(['shared-pro'], $offered(), 'تا پلن تجاری نیست، همان مشترک');
 
         $this->plan('com-pro', PlanTier::Professional, ComplexType::Commercial);
         $this->assertSame(['com-pro'], $offered());
@@ -188,7 +188,7 @@ class AccountPlansTest extends TestCase
         $leftUntil = $current->fresh()->ends_at;
 
         $data = $this->actingAs($this->manager)->getJson('/api/v1/subscription/manage')->assertOk()->json();
-        $this->assertSame('res-pro', $data['renewal']['slug'], '«تمدیدِ پلنِ فعلی» پیشنهاد نشد.');
+        $this->assertSame('res-pro', $data['renewal']['slug'], '«تمدید پلن فعلی» پیشنهاد نشد.');
         $this->assertSame('حرفه‌ای', $data['current']['tierLabel']);
 
         // بی تأییدِ تغییر — چون تغییر نیست — و با مدتِ دیگرِ همان پلن
@@ -197,8 +197,8 @@ class AccountPlansTest extends TestCase
         $this->pay($renewal);
 
         $renewal->refresh();
-        $this->assertSame('active', $current->fresh()->status, 'پلنِ فعلی با تمدید باطل شد.');
-        $this->assertEquals($leftUntil, $renewal->starts_at, 'دوره‌ی تازه پس از باقی‌مانده شروع نشد.');
+        $this->assertSame('active', $current->fresh()->status, 'پلن فعلی با تمدید باطل شد.');
+        $this->assertEquals($leftUntil, $renewal->starts_at, 'دوره‌ی جدید بعد از باقی‌مانده شروع نشد.');
         $this->assertEquals($leftUntil->copy()->addMonths(6), $renewal->ends_at);
         $this->assertGreaterThan(45 + 170, $this->actingAs($this->manager)->getJson('/api/v1/subscription')->json('current.daysLeftTotal'));
     }
@@ -218,8 +218,8 @@ class AccountPlansTest extends TestCase
             'complex_id' => $other->id, 'complex' => $other->id, 'community_id' => $other->id, 'amount' => 1,
         ]);
 
-        $this->assertSame($this->complex->id, $renewal->complex_id, 'تمدید به مجتمعِ نام‌برده در درخواست رفت.');
-        $this->assertEquals(120_000, (float) $renewal->amount, 'مبلغِ درخواست جای قیمتِ سرور نشست.');
+        $this->assertSame($this->complex->id, $renewal->complex_id, 'تمدید به مجتمع نام‌برده در درخواست رفت.');
+        $this->assertEquals(120_000, (float) $renewal->amount, 'مبلغ درخواست جای قیمت سرور نشست.');
         $this->pay($renewal);
         $this->assertSame(0, Subscription::withoutGlobalScopes()->where('complex_id', $other->id)->count());
     }
@@ -235,7 +235,7 @@ class AccountPlansTest extends TestCase
         $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'res-adv', 'months' => 1, 'confirm_change' => '0'])
             ->assertRedirectContains('checkout=error');
 
-        $this->assertSame(1, Subscription::count(), 'بی تأیید ردیفی ثبت شد.');
+        $this->assertSame(1, Subscription::count(), 'بدون تأیید ردیفی ثبت شد.');
         $this->assertSame('active', Subscription::sole()->status);
     }
 
@@ -249,7 +249,7 @@ class AccountPlansTest extends TestCase
         $failing = $this->checkout(['plan' => 'res-adv', 'months' => 1, 'confirm_change' => '1']);
         $this->assertSame(SubscriptionRenewal::CHANGE, $failing->purchase_kind);
         $this->get("/subscription/callback/{$failing->id}?ref=NOT-THE-REF")->assertRedirectContains('checkout=failed');
-        $this->assertSame(['active', 'active'], [$current->fresh()->status, $queued->fresh()->status], 'پرداختِ ناموفق پلنِ قبلی را خاتمه داد.');
+        $this->assertSame(['active', 'active'], [$current->fresh()->status, $queued->fresh()->status], 'پرداخت ناموفق پلن قبلی را خاتمه داد.');
 
         $change = $this->checkout(['plan' => 'res-adv', 'months' => 1, 'confirm_change' => '1']);
         $this->pay($change);
@@ -258,8 +258,8 @@ class AccountPlansTest extends TestCase
         $this->assertTrue($current->fresh()->ends_at->lte(now()), 'دوره‌ی جاری با تغییر بسته نشد.');
         $change->refresh();
         $this->assertSame('active', $change->status);
-        $this->assertTrue($change->starts_at->lte(now()->addSecond()), 'پلنِ تازه از همین لحظه شروع نشد.');
-        $this->assertEquals($change->starts_at->copy()->addMonth(), $change->ends_at, 'باقی‌مانده به پلنِ تازه منتقل شد.');
+        $this->assertTrue($change->starts_at->lte(now()->addSecond()), 'پلن جدید از همین لحظه شروع نشد.');
+        $this->assertEquals($change->starts_at->copy()->addMonth(), $change->ends_at, 'باقی‌مانده به پلن جدید منتقل شد.');
         $this->assertSame('res-adv', $this->actingAs($this->manager)->getJson('/api/v1/subscription')->json('currentPlan'));
         $this->assertSame(1, AuditLog::where('action', 'subscription.changed')->count());
     }
@@ -289,7 +289,7 @@ class AccountPlansTest extends TestCase
         $second = $this->actingAs($this->manager)->getJson('/api/v1/subscription/history?page=2')->assertOk();
         $this->assertCount(2, $second->json('data'));
         $amounts = collect([...$first->json('data'), ...$second->json('data')])->pluck('amountLabel')->unique()->all();
-        $this->assertCount(1, $amounts, 'پرداختِ مجتمعِ دیگری در تاریخچه آمد.');
+        $this->assertCount(1, $amounts, 'پرداخت مجتمع دیگری در تاریخچه آمد.');
 
         // `complex_id` ِ دستکاری‌شده بی‌اثر است: مجتمع از زمینه‌ی سرور
         $this->assertSame(17, $this->actingAs($this->manager)->getJson('/api/v1/subscription/history?complex_id='.$other->id)->json('meta.total'));
@@ -321,7 +321,7 @@ class AccountPlansTest extends TestCase
             'name' => $tier->label(), 'slug' => $slug, 'tier' => $tier, 'complex_type' => $type, 'is_active' => true,
             'price' => 1, 'months' => 1, 'unit_price' => 50_000,
             'unit_limit' => $unitLimit, 'real_gateway' => $everything || $tier !== PlanTier::Basic, 'excel_export' => $everything,
-            'features' => ['متنِ کارت'],
+            'features' => ['متن کارت'],
         ]);
     }
 

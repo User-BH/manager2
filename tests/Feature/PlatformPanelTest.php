@@ -213,7 +213,7 @@ class PlatformPanelTest extends TestCase
 
     public function test_real_actions_create_one_event_each_and_demo_data_creates_none(): void
     {
-        $complex = Complex::factory()->create(['name' => 'تازه']);
+        $complex = Complex::factory()->create(['name' => 'جدید']);
         Complex::factory()->create(['is_demo' => true, 'name' => 'آزمایشی']);
         $this->assertSame(1, PlatformEvent::query()->where('type', 'complex.created')->where('subject_id', $complex->id)->count());
         $this->assertSame(0, PlatformEvent::query()->where('title', 'like', '%آزمایشی%')->count());
@@ -229,15 +229,15 @@ class PlatformPanelTest extends TestCase
         $other = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true, 'phone' => '09120000954']);
         PlatformEvent::query()->delete();
         PlatformEvents::record('backup.failed', PlatformEvent::CRITICAL, 'بکاپ شکست خورد', null, '/system/backup');
-        PlatformEvents::record('feedback.received', PlatformEvent::INFO, 'بازخورد تازه', null, '/system/feedback');
+        PlatformEvents::record('feedback.received', PlatformEvent::INFO, 'بازخورد جدید', null, '/system/feedback');
         $critical = PlatformEvent::query()->where('severity', PlatformEvent::CRITICAL)->sole();
 
         $this->assertSame(['بکاپ شکست خورد'], array_column($this->as($this->admin)->getJson('/api/v1/system/events?severity=critical')->assertOk()->json('data'), 'title'));
-        $this->assertSame(['بازخورد تازه'], array_column($this->as($this->admin)->getJson('/api/v1/system/events?type=feedback.received')->json('data'), 'title'));
-        $this->assertSame(['بازخورد تازه'], array_column($this->as($this->admin)->getJson('/api/v1/system/events?q='.urlencode('بازخورد'))->json('data'), 'title'));
+        $this->assertSame(['بازخورد جدید'], array_column($this->as($this->admin)->getJson('/api/v1/system/events?type=feedback.received')->json('data'), 'title'));
+        $this->assertSame(['بازخورد جدید'], array_column($this->as($this->admin)->getJson('/api/v1/system/events?q='.urlencode('بازخورد'))->json('data'), 'title'));
 
         $this->as($this->admin)->postJson("/api/v1/system/events/{$critical->id}/read")->assertOk();
-        $this->assertSame(['بازخورد تازه'], array_column($this->as($this->admin)->getJson('/api/v1/system/events?unread=1')->json('data'), 'title'));
+        $this->assertSame(['بازخورد جدید'], array_column($this->as($this->admin)->getJson('/api/v1/system/events?unread=1')->json('data'), 'title'));
 
         $this->as($this->admin)->postJson("/api/v1/system/events/{$critical->id}/hide")->assertOk();
         $this->assertCount(1, $this->as($this->admin)->getJson('/api/v1/system/events')->json('data'));

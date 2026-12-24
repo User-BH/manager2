@@ -30,7 +30,7 @@ function response(view: 'listing' | 'article', url: string, marker: string): Blo
       view,
       url,
       title: `${marker} | ساکنا`,
-      description: `توضیحِ ${marker}`,
+      description: `توضیح ${marker}`,
       canonical: ORIGIN + url,
       robots: url.includes('q=') ? 'noindex,follow' : null,
       ogImage: null,
@@ -80,7 +80,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('نگاشتِ آدرس به API', () => {
+describe('نگاشت آدرس به API', () => {
   it('فهرست، صفحه، جست‌وجو، دسته، برچسب و مقاله', () => {
     expect(apiUrlFor('/blog', ORIGIN)).toBe('/api/blog')
     expect(apiUrlFor('/blog?page=2', ORIGIN)).toBe('/api/blog?page=2')
@@ -96,13 +96,13 @@ describe('نگاشتِ آدرس به API', () => {
     )
   })
 
-  it('تصویر، بیرون از بلاگ و مبدأِ دیگر مالِ ما نیستند', () => {
+  it('تصویر، بیرون از بلاگ و مبدأ دیگر مال ما نیستند', () => {
     expect(apiUrlFor('/blog/media/' + 'a'.repeat(40) + '.webp', ORIGIN)).toBeNull()
     expect(apiUrlFor('/demo', ORIGIN)).toBeNull()
     expect(apiUrlFor('https://example.com/blog', ORIGIN)).toBeNull()
   })
 
-  it('عبارت مثلِ سرور تمیز می‌شود', () => {
+  it('عبارت مثل سرور تمیز می‌شود', () => {
     expect(normalizeQuery('   پرداخت    آنلاین  ')).toBe('پرداخت آنلاین')
   })
 })
@@ -143,7 +143,7 @@ describe('کلیک', () => {
     )
   })
 
-  it('مسیرِ راهنما (بیرونِ main) هم با صفحه عوض می‌شود', async () => {
+  it('مسیر راهنما (بیرون main) هم با صفحه عوض می‌شود', async () => {
     const bar = document.createElement('nav')
     bar.className = 'breadcrumb-bar'
     bar.innerHTML =
@@ -166,7 +166,7 @@ describe('کلیک', () => {
     }
   })
 
-  it('Ctrl، کلیکِ میانی، پنجره‌ی تازه و پیوندِ درون‌صفحه گرفته نمی‌شوند', () => {
+  it('Ctrl، کلیک میانی، پنجره‌ی جدید و لینک درون‌صفحه گرفته نمی‌شوند', () => {
     const fetchImpl = vi.fn()
     setup(fetchImpl)
     main.insertAdjacentHTML(
@@ -181,7 +181,7 @@ describe('کلیک', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it('رقابت: پاسخِ دیررسیده‌ی کلیکِ اول روی کلیکِ دوم نمی‌نشیند', async () => {
+  it('رقابت: پاسخ دیررسیده‌ی کلیک اول روی کلیک دوم نمی‌نشیند', async () => {
     /*
      * ⚠️ پاسخِ اول **لغو را نادیده می‌گیرد** و پس از دومی، با یک بدنه‌ی معتبر
      * می‌رسد — مثلِ کشی که لغو را نمی‌فهمد. نسخه‌ی اولِ این تست پاسخِ اول را
@@ -213,7 +213,7 @@ describe('کلیک', () => {
     expect(window.location.search).toBe('?page=2')
   })
 
-  it('خطا: پیامِ فارسی و «تلاش مجدد» که همان درخواست را دوباره می‌فرستد', async () => {
+  it('خطا: پیام فارسی و «تلاش مجدد» که همان درخواست را دوباره می‌فرستد', async () => {
     const fetchImpl = vi
       .fn()
       .mockImplementationOnce(() => json({}, 500))
@@ -223,14 +223,14 @@ describe('کلیک', () => {
     click('.blog-pager a')
 
     await waitFor(() => expect(main.querySelector('[role="alert"]')).not.toBeNull())
-    expect(main.textContent).toContain('دریافتِ مقالات با مشکل مواجه شد. دوباره تلاش کنید.')
+    expect(main.textContent).toContain('دریافت مقالات با مشکل مواجه شد. دوباره تلاش کنید.')
 
     main.querySelector<HTMLButtonElement>('.blog-retry')!.click()
     await waitFor(() => expect(main.querySelector('h1')?.textContent).toBe('صفحه‌ی دو'))
     expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 
-  it('سقفِ نرخ پیامِ جدا دارد', async () => {
+  it('سقف نرخ پیام جدا دارد', async () => {
     setup(vi.fn(() => json({}, 429)))
 
     click('.blog-pager a')
@@ -259,11 +259,11 @@ describe('جست‌وجو', () => {
     )
 
     submit('ش')
-    expect(main.querySelector('[data-blog-search-hint]')?.textContent).toContain('دست‌کم')
+    expect(main.querySelector('[data-blog-search-hint]')?.textContent).toContain('حداقل')
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it('عبارتِ تمیزشده در آدرس می‌ماند و robots ِ noindex اعمال می‌شود', async () => {
+  it('عبارت تمیزشده در آدرس می‌ماند و robots noindex اعمال می‌شود', async () => {
     const fetchImpl = vi.fn(() => json(response('listing', '/blog?q=شارژ', 'نتیجه')))
     setup(fetchImpl)
 
@@ -290,7 +290,7 @@ describe('جست‌وجو', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it('robots ِ جست‌وجو روی صفحه‌ی بعدی نمی‌ماند', async () => {
+  it('robots جست‌وجو روی صفحه‌ی بعدی نمی‌ماند', async () => {
     const fetchImpl = vi
       .fn()
       .mockImplementationOnce(() => json(response('listing', '/blog?q=شارژ', 'نتیجه')))
@@ -307,7 +307,7 @@ describe('جست‌وجو', () => {
 })
 
 describe('تاریخچه', () => {
-  it('پیوندِ درون‌صفحه (# ِ فهرستِ مطالب) صفحه را دوباره نمی‌کشد و به بالا نمی‌برد', () => {
+  it('لینک درون‌صفحه (# فهرست مطالب) صفحه را دوباره نمی‌کشد و به بالا نمی‌برد', () => {
     const fetchImpl = vi.fn(() => json(response('listing', '/blog', 'فهرست')))
     setup(fetchImpl)
 
@@ -320,7 +320,7 @@ describe('تاریخچه', () => {
     expect(main.querySelector('h1')?.textContent).toBe('فهرست')
   })
 
-  it('«بازگشت» از کش می‌خواند و درخواستِ تکراری نمی‌فرستد', async () => {
+  it('«بازگشت» از کش می‌خواند و درخواست تکراری نمی‌فرستد', async () => {
     const fetchImpl = vi
       .fn()
       .mockImplementationOnce(() => json(response('listing', '/blog?page=2', 'صفحه‌ی دو')))

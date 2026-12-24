@@ -56,11 +56,11 @@ class SchemaIntegrityTest extends TestCase
 
         $this->assertTrue(
             Bill::withoutGlobalScopes()->whereKey($bill->id)->exists(),
-            'قبضِ واحدِ حذف‌شده نباید پاک شود',
+            'قبض واحد حذف‌شده نباید پاک شود',
         );
         $this->assertTrue(
             Payment::withoutGlobalScopes()->whereKey($payment->id)->exists(),
-            'پرداختِ واحدِ حذف‌شده نباید پاک شود',
+            'پرداخت واحد حذف‌شده نباید پاک شود',
         );
     }
 
@@ -150,7 +150,7 @@ class SchemaIntegrityTest extends TestCase
          * 0.3 نمی‌شود، و در یک سامانه‌ی مالی این تفاوت‌ها روی هم انباشته
          * می‌شوند تا ترازها بخوانند.
          */
-        $this->assertSame([], $offenders, 'ستون پولی با نوع اعشاریِ شناور: '.implode('، ', $offenders));
+        $this->assertSame([], $offenders, 'ستون پولی با نوع اعشاری شناور: '.implode('، ', $offenders));
     }
 
     /* ── قابلیت بازگشت مهاجرت‌ها ───────────────────────────────────────── */
@@ -201,7 +201,7 @@ class SchemaIntegrityTest extends TestCase
             }
         }
 
-        $this->assertSame([], $missing, 'ایندکسِ ترکیبیِ لازم وجود ندارد: '.implode('، ', $missing));
+        $this->assertSame([], $missing, 'ایندکس ترکیبی لازم وجود ندارد: '.implode('، ', $missing));
     }
 
     /**

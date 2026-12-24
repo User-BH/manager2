@@ -106,7 +106,7 @@ export function UserMenu() {
          * نامِ دسترس‌پذیرِ ثابت (۱۳/۴، ایرادات ۱۱ بندِ ۲.۹): زیرِ `sm` نام و نقش پنهان‌اند و دکمه فقط آواتار بود — صفحه‌خوان
          * «دکمه» ِ بی‌نام می‌خواند.
          */
-        aria-label={`حساب کاربری: ${user?.name ?? 'کاربر'}${freshInvitations > 0 ? `، ${formatNumber(freshInvitations)} دعوتِ تازه` : ''}`}
+        aria-label={`حساب کاربری: ${user?.name ?? 'کاربر'}${freshInvitations > 0 ? `، ${formatNumber(freshInvitations)} دعوت جدید` : ''}`}
         aria-expanded={open}
         aria-haspopup="true"
         // زیرِ ‎۶۴۰px همان قاعده‌ی ابزارهای نوار (`top-bar-tool`): بی حداقلِ ۴۴px ِ لمسی، تا هفت ابزار در ‎۳۲۰px جا شوند

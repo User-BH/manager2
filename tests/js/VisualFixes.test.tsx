@@ -18,7 +18,7 @@ import { panelTourItems } from '@/shared/constants/images'
  * می‌انداخت. چیزی که خطا نمی‌دهد، بدونِ تست خیلی راحت برمی‌گردد.
  */
 describe('صفحه‌ی ۴۰۳', () => {
-  it('فقط یک راهِ خروج دارد و آن صفحه‌ی اصلی است', () => {
+  it('فقط یک راه خروج دارد و آن صفحه‌ی اصلی است', () => {
     render(<ForbiddenPage />)
 
     expect(screen.getByRole('button', { name: /صفحه اصلی/ })).toBeInTheDocument()
@@ -31,7 +31,7 @@ describe('صفحه‌ی ۴۰۳', () => {
     expect(screen.queryByRole('button', { name: /بازگشت به صفحه قبل/ })).toBeNull()
   })
 
-  it('دکمه در ظرفِ وسط‌چین می‌نشیند', () => {
+  it('دکمه در ظرف وسط‌چین می‌نشیند', () => {
     render(<ForbiddenPage />)
 
     const row = screen.getByRole('button', { name: /صفحه اصلی/ }).parentElement
@@ -40,15 +40,15 @@ describe('صفحه‌ی ۴۰۳', () => {
   })
 })
 
-describe('آواتارِ نظرات', () => {
-  it('SVG است، نه عکسِ آدمِ واقعی', () => {
+describe('آواتار نظرات', () => {
+  it('SVG است، نه عکس آدم واقعی', () => {
     const { container } = render(<ContactAvatar name="مهندس رضایی" />)
 
     expect(container.querySelector('svg')).toBeInTheDocument()
     expect(container.querySelector('img')).toBeNull()
   })
 
-  it('نامِ شخص برای صفحه‌خوان می‌ماند', () => {
+  it('نام شخص برای صفحه‌خوان می‌ماند', () => {
     render(<ContactAvatar name="خانم احمدی" />)
 
     expect(screen.getByRole('img', { name: 'خانم احمدی' })).toBeInTheDocument()
@@ -74,8 +74,8 @@ describe('آواتارِ نظرات', () => {
   })
 })
 
-describe('چرخِ پشتیبانی', () => {
-  it('تولتیپِ بومیِ مرورگر ندارد', () => {
+describe('چرخ پشتیبانی', () => {
+  it('تولتیپ بومی مرورگر ندارد', () => {
     const { container } = render(
       <SupportWheel topics={supportTopics} activeId={null} onSelect={vi.fn()} />,
     )
@@ -95,7 +95,7 @@ describe('چرخِ پشتیبانی', () => {
     }
   })
 
-  it('هاور تأخیرِ پله‌ای ندارد', () => {
+  it('هاور تأخیر پله‌ای ندارد', () => {
     const { container } = render(
       <SupportWheel topics={supportTopics} activeId={null} onSelect={vi.fn()} />,
     )
@@ -121,7 +121,7 @@ describe('چرخِ پشتیبانی', () => {
   })
 })
 
-describe('لایت‌باکسِ گالری', () => {
+describe('لایت‌باکس گالری', () => {
   /**
    * ⚠️ باگِ اندازه‌گیری‌شده: در ۳۹۰×۵۶۰ پنلِ متن تا `y=831` می‌رفت — ۲۷۱
    * پیکسل بیرون از صفحه — و چون ظرف `overflow-hidden` داشت، متن بریده
@@ -130,7 +130,7 @@ describe('لایت‌باکسِ گالری', () => {
    * jsdom چیدمان را حساب نمی‌کند، پس اینجا **قرارداد** سنجیده می‌شود:
    * پنل باید بتواند کوچک شود (`min-h-0`) و خودش اسکرول داشته باشد.
    */
-  it('پنلِ متن اسکرولِ داخلی دارد و می‌تواند کوچک شود', () => {
+  it('پنل متن اسکرول داخلی دارد و می‌تواند کوچک شود', () => {
     const { container } = render(
       <GalleryLightbox items={panelTourItems} index={0} onClose={vi.fn()} onNavigate={vi.fn()} />,
     )
@@ -141,7 +141,7 @@ describe('لایت‌باکسِ گالری', () => {
     expect(panel?.className).toContain('min-h-0')
   })
 
-  it('ارتفاع‌ها با واحدِ dvh بسته می‌شوند، نه vh', () => {
+  it('ارتفاع‌ها با واحد dvh بسته می‌شوند، نه vh', () => {
     const { container } = render(
       <GalleryLightbox items={panelTourItems} index={0} onClose={vi.fn()} onNavigate={vi.fn()} />,
     )
@@ -156,7 +156,7 @@ describe('لایت‌باکسِ گالری', () => {
     expect(html).toMatch(/dvh/)
   })
 
-  it('محتوای تصویرِ انتخابی نشان داده می‌شود', () => {
+  it('محتوای تصویر انتخابی نشان داده می‌شود', () => {
     render(
       <GalleryLightbox items={panelTourItems} index={0} onClose={vi.fn()} onNavigate={vi.fn()} />,
     )

@@ -18,7 +18,7 @@ const occurrence = (date: string, extra: Partial<ReminderOccurrence> = {}): Remi
   reminderId: 1,
   date,
   dateLabel: 'روز',
-  remindDateLabel: 'روزِ یادآوری',
+  remindDateLabel: 'روز یادآوری',
   remindTime: '09:00',
   title: 'جلسه هیئت‌مدیره',
   description: null,
@@ -105,8 +105,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('تقویمِ شمسی', () => {
-  it('ماهِ جاری، روزهای هفته از شنبه و امروز مشخص', async () => {
+describe('تقویم شمسی', () => {
+  it('ماه جاری، روزهای هفته از شنبه و امروز مشخص', async () => {
     show()
 
     expect(await screen.findByRole('heading', { level: 2, name: 'آبان ۱۴۰۵' })).toBeInTheDocument()
@@ -124,7 +124,7 @@ describe('تقویمِ شمسی', () => {
     expect(cell(/^۵ آبان ۱۴۰۵/)).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('ماه و سالِ قبل و بعد؛ گذشته و آینده‌ی دور؛ اسفندِ کبیسه ۳۰ روز', async () => {
+  it('ماه و سال قبل و بعد؛ گذشته و آینده‌ی دور؛ اسفند کبیسه ۳۰ روز', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     show()
     await screen.findByRole('heading', { level: 2, name: 'آبان ۱۴۰۵' })
@@ -151,7 +151,7 @@ describe('تقویمِ شمسی', () => {
     )
   })
 
-  it('روزی که یادآور دارد نشانگر دارد و فهرستِ همان روز را نشان می‌دهد', async () => {
+  it('روزی که یادآور دارد نشانگر دارد و فهرست همان روز را نشان می‌دهد', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     state.occurrences = [occurrence('2026-11-01')]
     show()
@@ -163,23 +163,23 @@ describe('تقویمِ شمسی', () => {
 })
 
 describe('یادآور', () => {
-  it('ساختن: موضوع، زمانِ یادآوری، پیش‌نمایشِ جدا از تاریخِ رویداد، سپس ثبت', async () => {
+  it('ساختن: موضوع، زمان یادآوری، پیش‌نمایش جدا از تاریخ رویداد، سپس ثبت', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     show()
     await user.click(await screen.findByRole('gridcell', { name: /^۲۹ آبان ۱۴۰۵/ }))
-    await user.click(screen.getByRole('button', { name: 'یادآورِ تازه برای این روز' }))
+    await user.click(screen.getByRole('button', { name: 'یادآور جدید برای این روز' }))
 
     await user.type(screen.getByLabelText('موضوع'), 'جلسه هیئت‌مدیره')
     await user.type(screen.getByLabelText('توضیحات (اختیاری)'), 'بررسی گزارش مالی')
-    await user.selectOptions(screen.getByLabelText('زمانِ یادآوری'), '3')
+    await user.selectOptions(screen.getByLabelText('زمان یادآوری'), '3')
     await user.click(screen.getByRole('button', { name: 'پیش‌نمایش' }))
 
     // بندِ ۸۰: خلاصه پیش از ثبت
-    const summary = within(screen.getByText('تاریخِ رویداد').closest('dl') as HTMLElement)
+    const summary = within(screen.getByText('تاریخ رویداد').closest('dl') as HTMLElement)
     for (const text of [
       '۲۹ آبان ۱۴۰۵',
       '۳ روز قبل',
-      '۲۶ آبان ۱۴۰۵ ساعتِ ۰۹:۰۰',
+      '۲۶ آبان ۱۴۰۵ ساعت ۰۹:۰۰',
       'یک‌باره',
       'بررسی گزارش مالی',
     ]) {
@@ -205,19 +205,19 @@ describe('یادآور', () => {
     })
   })
 
-  it('بی موضوع چیزی فرستاده نمی‌شود؛ تکرارشونده با فاصله و تعداد', async () => {
+  it('بدون موضوع چیزی فرستاده نمی‌شود؛ تکرارشونده با فاصله و تعداد', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     show()
-    await user.click(await screen.findByRole('button', { name: 'یادآورِ تازه برای این روز' }))
+    await user.click(await screen.findByRole('button', { name: 'یادآور جدید برای این روز' }))
 
     await user.click(screen.getByRole('button', { name: 'پیش‌نمایش' }))
-    expect(await screen.findByText('موضوعِ یادآور را بنویسید.')).toBeInTheDocument()
+    expect(await screen.findByText('موضوع یادآور را بنویسید.')).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText('موضوع'), 'بازدیدِ آسانسور')
+    await user.type(screen.getByLabelText('موضوع'), 'بازدید آسانسور')
     await user.selectOptions(screen.getByLabelText('تکرار'), 'every')
     await user.clear(screen.getByLabelText('هر چند روز'))
     await user.type(screen.getByLabelText('هر چند روز'), '2')
-    await user.selectOptions(screen.getByLabelText('پایانِ تکرار'), 'count')
+    await user.selectOptions(screen.getByLabelText('پایان تکرار'), 'count')
     await user.type(screen.getByLabelText('چند بار'), '5')
     await user.click(screen.getByRole('button', { name: 'پیش‌نمایش' }))
     expect(screen.getByText('هر ۲ روز، ۵ بار')).toBeInTheDocument()
@@ -231,34 +231,34 @@ describe('یادآور', () => {
     })
   })
 
-  it('یک‌باره‌ای که لحظه‌اش رفته به پیش‌نمایش نمی‌رسد (ساعتِ تهران)', async () => {
+  it('یک‌باره‌ای که لحظه‌اش رفته به پیش‌نمایش نمی‌رسد (ساعت تهران)', async () => {
     // اکنون ۱۳:۳۰ ِ تهران، ۵ آبان؛ رویدادِ امروز
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     show()
-    await user.click(await screen.findByRole('button', { name: 'یادآورِ تازه برای این روز' }))
-    await user.type(screen.getByLabelText('موضوع'), 'قبضِ گاز')
-    await user.selectOptions(screen.getByLabelText('زمانِ یادآوری'), '0')
+    await user.click(await screen.findByRole('button', { name: 'یادآور جدید برای این روز' }))
+    await user.type(screen.getByLabelText('موضوع'), 'قبض گاز')
+    await user.selectOptions(screen.getByLabelText('زمان یادآوری'), '0')
     await user.click(screen.getByRole('button', { name: 'پیش‌نمایش' }))
-    expect(await screen.findByText(/این زمانِ یادآوری گذشته است/)).toBeInTheDocument()
+    expect(await screen.findByText(/این زمان یادآوری گذشته است/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'ثبت یادآور' })).not.toBeInTheDocument()
 
     // ساعتِ دیرترِ همان روز پذیرفته است
-    await user.clear(screen.getByLabelText('ساعتِ یادآوری'))
-    await user.type(screen.getByLabelText('ساعتِ یادآوری'), '18:00')
+    await user.clear(screen.getByLabelText('ساعت یادآوری'))
+    await user.type(screen.getByLabelText('ساعت یادآوری'), '18:00')
     await user.click(screen.getByRole('button', { name: 'پیش‌نمایش' }))
     expect(await screen.findByRole('button', { name: 'ثبت یادآور' })).toBeInTheDocument()
   })
 
-  it('روزِ گذشته: یادآورِ تازه ساخته نمی‌شود', async () => {
+  it('روز گذشته: یادآور تازه ساخته نمی‌شود', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     show()
     await user.click(await screen.findByRole('gridcell', { name: /^۴ آبان ۱۴۰۵/ }))
 
-    expect(screen.queryByRole('button', { name: 'یادآورِ تازه برای این روز' })).toBeNull()
-    expect(screen.getByText(/روزِ گذشته است/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'یادآور جدید برای این روز' })).toBeNull()
+    expect(screen.getByText(/روز گذشته است/)).toBeInTheDocument()
   })
 
-  it('ویرایشِ تکرارشونده می‌پرسد «فقط همین / همین و بعدی‌ها / همه» و همان را می‌فرستد', async () => {
+  it('ویرایش تکرارشونده می‌پرسد «فقط همین / همین و بعدی‌ها / همه» و همان را می‌فرستد', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     state.occurrences = [
       occurrence('2026-11-01', { recurring: true, repeatLabel: 'هر ۷ روز، بی‌پایان' }),
@@ -274,12 +274,12 @@ describe('یادآور', () => {
     await user.click(cell(/^۱۰ آبان ۱۴۰۵/))
     await user.click(screen.getByRole('button', { name: /جلسه هیئت‌مدیره/ }))
     expect(await screen.findByText('هر ۷ روز، بی‌پایان')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /حذفِ همین و بعدی‌ها/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /حذف همین و بعدی‌ها/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'ویرایش' }))
     await user.click(screen.getByRole('button', { name: 'پیش‌نمایش' }))
     await user.click(screen.getByRole('radio', { name: 'همین و همه‌ی تکرارهای بعدی' }))
-    await user.click(screen.getByRole('button', { name: 'ثبتِ تغییرات' }))
+    await user.click(screen.getByRole('button', { name: 'ثبت تغییرات' }))
 
     await waitFor(() => expect(state.calls.find((c) => c.method === 'PUT')).toBeDefined())
     expect(state.calls.find((c) => c.method === 'PUT')).toMatchObject({
@@ -288,7 +288,7 @@ describe('یادآور', () => {
     })
   })
 
-  it('حذفِ فقط همین نمونه از سری', async () => {
+  it('حذف فقط همین نمونه از سری', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     state.occurrences = [occurrence('2026-11-01', { recurring: true })]
     state.detail = detail({ repeatEveryDays: 7, repeatEnd: 'none' })
@@ -297,7 +297,7 @@ describe('یادآور', () => {
     await waitFor(() => expect(cell(/^۱۰ آبان ۱۴۰۵، ۱ یادآور/)).toBeInTheDocument())
     await user.click(cell(/^۱۰ آبان ۱۴۰۵/))
     await user.click(screen.getByRole('button', { name: /جلسه هیئت‌مدیره/ }))
-    await user.click(await screen.findByRole('button', { name: /^حذفِ همین$/ }))
+    await user.click(await screen.findByRole('button', { name: /^حذف همین$/ }))
 
     await waitFor(() =>
       expect(state.calls).toContainEqual({
@@ -310,11 +310,11 @@ describe('یادآور', () => {
 })
 
 describe('تاریخچه', () => {
-  it('همه‌ی فیلدها شمسی؛ حذفِ تکی و «حذفِ همه» با تأیید', async () => {
+  it('همه‌ی فیلدها شمسی؛ حذف تکی و «حذف همه» با تأیید', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     state.history = [
       detail(),
-      detail({ id: 2, title: 'قبضِ گاز', status: 'done', statusLabel: 'یادآوری شد' }),
+      detail({ id: 2, title: 'قبض گاز', status: 'done', statusLabel: 'یادآوری شد' }),
     ]
     show('/calendar/history')
 
@@ -323,11 +323,11 @@ describe('تاریخچه', () => {
     ).toBeInTheDocument()
     expect(await screen.findAllByText('بررسی گزارش مالی')).toHaveLength(2)
     expect(
-      screen.getAllByText(/رویداد: ۱۰ آبان ۱۴۰۵ · یادآوری: ۹ آبان ۱۴۰۵ ساعتِ ۰۹:۰۰/),
+      screen.getAllByText(/رویداد: ۱۰ آبان ۱۴۰۵ · یادآوری: ۹ آبان ۱۴۰۵ ساعت ۰۹:۰۰/),
     ).toHaveLength(2)
     expect(screen.getByText('یادآوری شد')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'حذفِ «قبضِ گاز»' }))
+    await user.click(screen.getByRole('button', { name: 'حذف «قبض گاز»' }))
     await waitFor(() =>
       expect(state.calls).toContainEqual({
         path: '/reminders/2',
@@ -335,7 +335,7 @@ describe('تاریخچه', () => {
         body: undefined,
       }),
     )
-    await user.click(screen.getByRole('button', { name: /حذفِ همه/ }))
+    await user.click(screen.getByRole('button', { name: /حذف همه/ }))
     await waitFor(() =>
       expect(state.calls).toContainEqual({ path: '/reminders', method: 'DELETE', body: undefined }),
     )

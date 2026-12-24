@@ -67,10 +67,10 @@ class CheckRaceConditions extends Command
                             {--complex= : شناسه‌ی مجتمع}
                             {--amount=10000 : مبلغ}
                             {--invitation= : شناسه‌ی دعوت (accept)}
-                            {--phone= : شماره‌ی هدفِ تغییرِ شماره (phone-verify، phone-cleanup)}
-                            {--at=0 : لحظه‌ی شروعِ مشترک به میلی‌ثانیه (برای هم‌زمانیِ واقعی)}';
+                            {--phone= : شماره‌ی هدف تغییر شماره (phone-verify، phone-cleanup)}
+                            {--at=0 : لحظه‌ی شروع مشترک به میلی‌ثانیه (برای هم‌زمانی واقعی)}';
 
-    protected $description = 'اجرای یک عملیاتِ مالیِ تکی برای آزمونِ همزمانی (چند پردازه‌ای)';
+    protected $description = 'اجرای یک عملیات مالی تکی برای آزمون همزمانی (چند پردازه‌ای)';
 
     public function handle(PaymentService $payments): int
     {
@@ -85,7 +85,7 @@ class CheckRaceConditions extends Command
             'phone-confirm' => $this->phoneConfirm(),
             'phone-verify' => $this->phoneVerify(),
             'phone-cleanup' => $this->phoneCleanup(),
-            default => $this->fail('عملیاتِ ناشناخته. یکی از: settle، verify، invite-setup، accept، invite-verify، invite-cleanup، phone-setup، phone-confirm، phone-verify، phone-cleanup'),
+            default => $this->fail('عملیات ناشناخته. یکی از: settle، verify، invite-setup، accept، invite-verify، invite-cleanup، phone-setup، phone-confirm، phone-verify، phone-cleanup'),
         };
     }
 
@@ -103,7 +103,7 @@ class CheckRaceConditions extends Command
         $invitations = [];
         foreach (['a', 'b'] as $side) {
             $complex = Complex::create([
-                'name' => "مجتمعِ همزمانیِ دعوت {$tag}-{$side}", 'slug' => "race-invite-{$tag}-{$side}",
+                'name' => "مجتمع همزمانی دعوت {$tag}-{$side}", 'slug' => "race-invite-{$tag}-{$side}",
                 'type' => ComplexType::Residential, 'payment_gateway' => 'none',
             ]);
             $unit = Unit::withoutGlobalScopes()->create([
@@ -352,18 +352,18 @@ class CheckRaceConditions extends Command
             ->pluck('total', 'bill_id');
 
         foreach ($duplicates as $billId => $total) {
-            $problems[] = "قبض #{$billId}: {$total} پرداختِ در انتظار (باید یکی باشد)";
+            $problems[] = "قبض #{$billId}: {$total} پرداخت در انتظار (باید یکی باشد)";
         }
 
         if ($problems === []) {
             $this->info('همه‌ی ناوردایی‌ها برقرارند.');
             $this->line('  درایور: '.DB::getDriverName().
-                (DB::getDriverName() === 'sqlite' ? '  ⚠️ روی SQLite قفلِ ردیفی اعمال نمی‌شود' : ''));
+                (DB::getDriverName() === 'sqlite' ? '  ⚠️ روی SQLite قفل ردیفی اعمال نمی‌شود' : ''));
 
             return self::SUCCESS;
         }
 
-        $this->error('یکپارچگیِ داده شکسته است:');
+        $this->error('یکپارچگی داده شکسته است:');
 
         foreach ($problems as $problem) {
             $this->line('  • '.$problem);

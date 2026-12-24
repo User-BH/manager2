@@ -1,0 +1,68 @@
+# محیط زنده برای آزمون واقعی روی همین کامپیوتر (۲۰۲۶-۱۲-۲۴) — با `bash scripts/live.sh up` بالا می‌آید.
+#
+#   http://localhost:8088   سایت اصلی (APP_ENV=production) روی پایگاه‌داده‌ی live_site
+#   http://localhost:8089   پیش‌نمایش (APP_ENV=preview) روی پایگاه‌داده‌ی live_preview
+#
+# همان چیزی که روی سرور هست: nginx، PHP-FPM 8.4، MySQL 8.4، کارگر صف و زمان‌بند. داده‌اش فقط آزمایشی است و به
+# هیچ سرویس بیرونی (پیامک، درگاه، ایمیل) وصل نیست. فقط روی 127.0.0.1 باز است.
+name: sakena-live
+
+x-php: &php
+  image: sakena-live-php
+  pull_policy: never
+  depends_on: { database: { condition: service_healthy } }
+
+services:
+  database:
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: '${LIVE_DB_PASSWORD}' }
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    volumes: [database:/var/lib/mysql]
+    ports: ['127.0.0.1:33071:3306']
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 3s
+      retries: 40
+
+  site:
+    <<: *php
+    build: { context: ., dockerfile: docker/live/Dockerfile, target: php } # بقیه همین ایمیج را به کار می‌برند
+    volumes:
+      &site ['./docker/live/site.env:/var/www/html/.env:ro', 'site-storage:/var/www/html/storage']
+  site-worker:
+    <<: *php
+    user: www-data
+    command: [php, artisan, 'queue:work', --tries=3, --timeout=900, --sleep=1]
+    restart: unless-stopped
+    volumes: *site
+  site-scheduler:
+    <<: *php
+    user: www-data
+    command: [php, artisan, 'schedule:work']
+    restart: unless-stopped
+    volumes: *site
+
+  preview:
+    <<: *php
+    volumes:
+      &preview [
+        './docker/live/preview.env:/var/www/html/.env:ro',
+        'preview-storage:/var/www/html/storage',
+      ]
+  preview-worker:
+    <<: *php
+    user: www-data
+    command: [php, artisan, 'queue:work', --tries=3, --timeout=900, --sleep=1]
+    restart: unless-stopped
+    volumes: *preview
+
+  web:
+    image: sakena-live-web
+    build: { context: ., dockerfile: docker/live/Dockerfile, target: web }
+    depends_on: [site, preview]
+    ports: ['127.0.0.1:8088:8088', '127.0.0.1:8089:8089']
+
+volumes:
+  database:
+  site-storage:
+  preview-storage:

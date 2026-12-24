@@ -33,7 +33,7 @@ export function PendingInvitations({ kind }: { kind: 'residents' | 'managers' })
       key: invitation.id,
       confirm: {
         title: 'دعوت باطل شود؟',
-        text: 'پیوندِ این دعوت دیگر کار نمی‌کند. برای دعوتِ دوباره، همان شماره را از نو اضافه کنید.',
+        text: 'لینک این دعوت دیگر کار نمی‌کند. برای دعوت دوباره، همان شماره را دوباره اضافه کنید.',
         confirmLabel: 'باطل کن',
         danger: true,
       },
@@ -57,7 +57,7 @@ export function PendingInvitations({ kind }: { kind: 'residents' | 'managers' })
       </p>
       {/* تفاوتِ دو مسیرِ ورود در رابطِ مدیر (مرحلهٔ ۱۰ · فاز ۵؛ بندِ ۲۵) */}
       <p className="-mt-1 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-        پیوندِ شخصی به یک شماره؛ با پذیرش، بی تأییدِ دوباره عضو می‌شوند.
+        لینک شخصی به یک شماره؛ با پذیرش، بدون تأیید دوباره عضو می‌شوند.
       </p>
 
       {data.data.map((invitation) => (

@@ -33,8 +33,8 @@ final class GroupModeration
             && ConversationParticipants::query($conversation)->where('users.id', $member->id)->exists();
 
         if (! $participant) {
-            throw DomainException::invalid('ناظر باید عضوِ فعالِ همین گروه باشد.', 'messenger.moderator_not_member', [
-                'user_id' => ['ناظر باید عضوِ فعالِ همین گروه باشد.'],
+            throw DomainException::invalid('ناظر باید عضو فعال همین گروه باشد.', 'messenger.moderator_not_member', [
+                'user_id' => ['ناظر باید عضو فعال همین گروه باشد.'],
             ]);
         }
 
@@ -47,7 +47,7 @@ final class GroupModeration
             // تعیینِ هم‌زمانِ همان ناظر — یکی کافی است
         }
 
-        Audit::log('messenger.moderator_appointed', 'تعیینِ ناظرِ گروه', $member, ['conversation_id' => $conversation->id]);
+        Audit::log('messenger.moderator_appointed', 'تعیین ناظر گروه', $member, ['conversation_id' => $conversation->id]);
     }
 
     public function dismiss(Conversation $conversation, User $member): void
@@ -60,7 +60,7 @@ final class GroupModeration
             ->delete();
 
         if ($removed > 0) {
-            Audit::log('messenger.moderator_dismissed', 'برداشتنِ ناظرِ گروه', $member, ['conversation_id' => $conversation->id]);
+            Audit::log('messenger.moderator_dismissed', 'برداشتن ناظر گروه', $member, ['conversation_id' => $conversation->id]);
         }
     }
 

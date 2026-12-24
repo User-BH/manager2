@@ -19,10 +19,10 @@ use Throwable;
 class OffsiteBackup extends Command
 {
     protected $signature = 'backups:offsite
-                            {--no-hash : فقط اندازه سنجیده شود، نه اثرِ انگشتِ محتوا}
+                            {--no-hash : فقط اندازه سنجیده شود، نه اثر انگشت محتوا}
                             {--dry-run : فقط بگو چه چیزی منتقل می‌شد}';
 
-    protected $description = 'انتقالِ تازه‌ترین بکاپ‌ها به ذخیره‌سازِ خارج از سرور';
+    protected $description = 'انتقال جدیدترین بکاپ‌ها به ذخیره‌ساز خارج از سرور';
 
     public function handle(): int
     {
@@ -36,8 +36,8 @@ class OffsiteBackup extends Command
              *
              * جایش `backups:verify` هفتگی این را برجسته گزارش می‌کند.
              */
-            $this->warn('مقصدِ خارج از سرور تنظیم نشده است (BACKUP_OFFSITE_DISK).');
-            $this->line('⚠️  تا آن زمان، مرگِ دیسکِ سرور یعنی از دست رفتنِ داده و همه‌ی بکاپ‌ها با هم.');
+            $this->warn('مقصد خارج از سرور تنظیم نشده است (BACKUP_OFFSITE_DISK).');
+            $this->line('⚠️  تا آن زمان، مرگ دیسک سرور یعنی از دست رفتن داده و همه‌ی بکاپ‌ها با هم.');
             $this->line('   رویه: docs/DISASTER_RECOVERY.md');
 
             return self::SUCCESS;
@@ -63,13 +63,13 @@ class OffsiteBackup extends Command
                 ->first();
 
             if ($backup === null) {
-                $this->warn("هیچ بکاپِ کاملِ «{$type}» برای انتقال پیدا نشد.");
+                $this->warn("هیچ بکاپ کامل «{$type}» برای انتقال پیدا نشد.");
 
                 continue;
             }
 
             if (! $source->exists((string) $backup->path)) {
-                $this->error("فایلِ «{$backup->path}» روی دیسکِ سرور نیست.");
+                $this->error("فایل «{$backup->path}» روی دیسک سرور نیست.");
 
                 return self::FAILURE;
             }
@@ -114,7 +114,7 @@ class OffsiteBackup extends Command
         $this->prune($target);
 
         if (! $this->option('dry-run')) {
-            $this->info("{$moved} فایل به مقصدِ خارجی رفت.");
+            $this->info("{$moved} فایل به مقصد خارجی رفت.");
         }
 
         return self::SUCCESS;
@@ -132,14 +132,14 @@ class OffsiteBackup extends Command
         string $to,
     ): ?string {
         if (! $target->exists($to)) {
-            return "فایل پس از انتقال در مقصد پیدا نشد: {$to}";
+            return "فایل بعد از انتقال در مقصد پیدا نشد: {$to}";
         }
 
         $expected = (int) $source->size($from);
         $actual = (int) $target->size($to);
 
         if ($expected !== $actual) {
-            return "اندازه‌ی «{$to}» با مبدأ فرق دارد ({$actual} در برابرِ {$expected} بایت).";
+            return "اندازه‌ی «{$to}» با مبدأ فرق دارد ({$actual} در برابر {$expected} بایت).";
         }
 
         if ($this->option('no-hash')) {

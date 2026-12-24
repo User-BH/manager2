@@ -115,16 +115,16 @@ class BolaSweepTest extends TestCase
          * تصویرِ پروفایل مالِ حساب است، نه زمینه: هر کس با او در مجتمعی عضوِ فعال است می‌بیندش (`ProfilePhoto::canView`).
          * `dualInA` واقعاً عضوِ فعالِ «ب» است؛ زمینه‌ی الف این حق را از او نمی‌گیرد. مهاجمانِ دیگر همچنان باید رد شوند.
          */
-        'GET api/v1/users/{user}/avatar [dualInA]' => 'تصویرِ پروفایلِ هم‌مجتمعی به زمینه بسته نیست',
+        'GET api/v1/users/{user}/avatar [dualInA]' => 'تصویر پروفایل هم‌مجتمعی به زمینه بسته نیست',
         // ۱۶/۱۰: آیین‌نامه و مشاع مالِ کلِ مجتمع‌اند، نه همسایه؛ فقط ساکنِ همان مجتمع
-        'GET api/v1/rules/files/{file} [residentA]' => 'آیین‌نامه‌ی مجتمعِ خودش',
-        'GET api/v1/amenities/files/{file} [residentA]' => 'تصویرِ مشاعِ مجتمعِ خودش',
-        'GET api/v1/amenities/{amenity} [residentA]' => 'مشاعِ مجتمعِ خودش',
+        'GET api/v1/rules/files/{file} [residentA]' => 'آیین‌نامه‌ی مجتمع خودش',
+        'GET api/v1/amenities/files/{file} [residentA]' => 'تصویر مشاع مجتمع خودش',
+        'GET api/v1/amenities/{amenity} [residentA]' => 'مشاع مجتمع خودش',
         // ۱۶/۱۱: `kind` نوعِ دفتر است (هزینه یا درآمد)، نه شناسه؛ پاسخ دفترِ شخصیِ خودِ همان حساب است
-        'GET api/v1/ledger/{kind}' => 'هزینه و درآمدِ مجتمعِ خودِ مدیر',
-        'GET api/v1/ledger/{kind}/report' => 'گزارشِ مجتمعِ خودِ مدیر',
-        'GET api/v1/my-ledger/{kind}' => 'دفترِ شخصیِ خودِ حساب',
-        'GET api/v1/my-ledger/{kind}/report' => 'گزارشِ دفترِ شخصیِ خودِ حساب',
+        'GET api/v1/ledger/{kind}' => 'هزینه و درآمد مجتمع خود مدیر',
+        'GET api/v1/ledger/{kind}/report' => 'گزارش مجتمع خود مدیر',
+        'GET api/v1/my-ledger/{kind}' => 'دفتر شخصی خود حساب',
+        'GET api/v1/my-ledger/{kind}/report' => 'گزارش دفتر شخصی خود حساب',
     ];
 
     private Complex $a;
@@ -160,8 +160,8 @@ class BolaSweepTest extends TestCase
         Storage::fake('public');
         $this->withoutMiddleware(ThrottleRequests::class);
 
-        $this->a = $this->complex('مجتمعِ مهاجم');
-        $this->b = $this->complex('مجتمعِ قربانی');
+        $this->a = $this->complex('مجتمع مهاجم');
+        $this->b = $this->complex('مجتمع قربانی');
 
         $managerA = $this->user(UserRole::ComplexAdmin, '09310000001', $this->a->id, 'مدیر الف');
         $residentA = $this->user(UserRole::Owner, '09310000002', $this->a->id, 'ساکن الف');
@@ -181,17 +181,17 @@ class BolaSweepTest extends TestCase
          * ساکنِ **رفته‌ی** همان واحدِ ب: دوره‌اش پیش از ساکنِ فعلی بسته شده و حالا
          * حسابِ اولیه است. «عضویتِ فعال» ندارد؛ نباید به دادهٔ ساکنِ فعلی برسد.
          */
-        $formerB = $this->user(UserRole::Owner, '09310000007', $this->b->id, 'ساکنِ رفته‌ی ب');
+        $formerB = $this->user(UserRole::Owner, '09310000007', $this->b->id, 'ساکن رفته‌ی ب');
         $old = app(TenureService::class)->open($unitB, $formerB, ResidentRelation::Tenant, 100, now()->subYears(3));
         app(TenureService::class)->close($old, now()->subYears(2));
         app(MembershipLedger::class)->end($formerB, ComplexMembership::END_REMOVED);
         $this->actors['formerB'] = $formerB;
 
         // ── مهاجمانِ چندمجتمعی: عضوِ فعالِ هر دو مجتمع، فقط با زمینه‌ی متفاوت ──
-        $dualInA = $this->user(UserRole::ComplexAdmin, '09310000008', $this->a->id, 'مدیرِ الف و مالکِ ب');
+        $dualInA = $this->user(UserRole::ComplexAdmin, '09310000008', $this->a->id, 'مدیر الف و مالک ب');
         app(MembershipLedger::class)->start($dualInA, $this->b, UserRole::Owner, ComplexMembership::SOURCE_DIRECT, activate: false);
         $this->unit($this->b, '202', $dualInA);
-        $dualInB = $this->user(UserRole::Owner, '09310000009', $this->b->id, 'مالکِ ب و مدیرِ الف');
+        $dualInB = $this->user(UserRole::Owner, '09310000009', $this->b->id, 'مالک ب و مدیر الف');
         $this->unit($this->b, '203', $dualInB);
         app(MembershipLedger::class)->start($dualInB, $this->a, UserRole::ComplexAdmin, ComplexMembership::SOURCE_DIRECT, activate: false);
         $this->actors['dualInA'] = $dualInA;
@@ -306,7 +306,7 @@ class BolaSweepTest extends TestCase
                         }
                         foreach ($this->markers[$set] as $marker) {
                             if (str_contains($body, $marker)) {
-                                $violations[] = "{$label}: نشتِ «{$marker}» (وضعیت {$status})";
+                                $violations[] = "{$label}: نشت «{$marker}» (وضعیت {$status})";
                             }
                         }
                         if ($this->snapshot($set) !== $before) {
@@ -328,11 +328,11 @@ class BolaSweepTest extends TestCase
             file_put_contents($path, (string) json_encode(['probes' => $report, 'retried' => $retried], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         }
 
-        $this->assertGreaterThan(500, $probed, 'جارو کمتر از انتظار درخواست زد؛ فهرستِ مسیرها خالی است؟');
+        $this->assertGreaterThan(500, $probed, 'جارو کمتر از انتظار درخواست زد؛ فهرست مسیرها خالی است؟');
         // ⚠️ ۴۰۱ یعنی خودِ ورودِ مهاجم شکسته و جارو پوچ است
         $this->assertSame([], array_values(array_filter($report, fn (array $r) => $r['status'] === 401)), 'مهاجم وارد نشده بود؛ جارو پوچ است.');
-        $this->assertSame([], $violations, "نقضِ مرزِ دسترسی:\n".implode("\n", $violations));
-        $this->assertSame([], $succeeded, "۲xx روی منبعِ دیگران (بی اثر، ولی باید رد شود یا با دلیل مجاز شود):\n".implode("\n", $succeeded));
+        $this->assertSame([], $violations, "نقض مرز دسترسی:\n".implode("\n", $violations));
+        $this->assertSame([], $succeeded, "۲xx روی منبع دیگران (بدون اثر، ولی باید رد شود یا با دلیل مجاز شود):\n".implode("\n", $succeeded));
     }
 
     /**
@@ -355,7 +355,7 @@ class BolaSweepTest extends TestCase
             }
         }
 
-        $this->assertSame([], $missing, 'این پارامترها در جهانِ جارو ردیفِ واقعی ندارند و جارو برایشان پوچ است.');
+        $this->assertSame([], $missing, 'این پارامترها در جهان جارو ردیف واقعی ندارند و جارو برایشان پوچ است.');
     }
 
     /**
@@ -389,8 +389,8 @@ class BolaSweepTest extends TestCase
             }
         }
 
-        $this->assertGreaterThan(10, array_sum($statuses), 'فهرستِ مسیرهای مدیریتی خالی است؛ آزمون پوچ است.');
-        $this->assertSame([], $leaks, "ادمینِ کلِ بی‌زمینه به دادهٔ مجتمعی رسید:\n".implode("\n", $leaks));
+        $this->assertGreaterThan(10, array_sum($statuses), 'فهرست مسیرهای مدیریتی خالی است؛ آزمون پوچ است.');
+        $this->assertSame([], $leaks, "ادمین کل بی‌زمینه به دادهٔ مجتمعی رسید:\n".implode("\n", $leaks));
     }
 
     /**
@@ -416,7 +416,7 @@ class BolaSweepTest extends TestCase
         }
         sort($actual);
 
-        $this->assertSame($actual, $documented, 'سیاهه‌ی مجوزِ مسیرها با روتر نمی‌خواند؛ دوباره تولیدش کنید.');
+        $this->assertSame($actual, $documented, 'سیاهه‌ی مجوز مسیرها با روتر نمی‌خواند؛ دوباره تولیدش کنید.');
     }
 
     /** هر مسیرِ `/api` ِ قدیمی همان کنترلر و همان محافظ‌های `/api/v1` را دارد. */
@@ -440,7 +440,7 @@ class BolaSweepTest extends TestCase
             }
         }
 
-        $this->assertSame([], $mismatch, 'مسیرِ قدیمی با v1 محافظِ متفاوت دارد.');
+        $this->assertSame([], $mismatch, 'مسیر قدیمی با v1 محافظ متفاوت دارد.');
     }
 
     /* ── جهان ───────────────────────────────────────────────────────────── */
@@ -467,7 +467,7 @@ class BolaSweepTest extends TestCase
         Storage::disk('local')->put("receipts/{$tag}.jpg", "{$tag}-RECEIPT");
         $message = $this->message($complex, $thread->id, $resident, "{$tag}-PRIVATE-MESSAGE", "messages/{$tag}.jpg");
         Storage::disk('local')->put("messages/{$tag}.jpg", "{$tag}-ATTACHMENT");
-        $channelMessage = $this->message($complex, $channel->id, $manager, 'اطلاعیه‌ی گروهِ عمومی', null);
+        $channelMessage = $this->message($complex, $channel->id, $manager, 'اطلاعیه‌ی گروه عمومی', null);
         $poll = MessagePoll::create(['message_id' => $channelMessage->id, 'question' => 'نظرسنجی', 'voter_scope' => 'residents', 'weight_mode' => 'per_unit', 'allow_change' => true]);
         $option = PollOption::create(['message_poll_id' => $poll->id, 'label' => 'بله', 'sort_order' => 0]);
         $report = MessageReport::create(['complex_id' => $complex->id, 'message_id' => $message->id, 'user_id' => $resident->id, 'reason' => "{$tag}-REPORT-REASON"]);
@@ -856,7 +856,7 @@ class BolaSweepTest extends TestCase
         // شناسه‌های قربانی در بدنه هم: هیچ‌کدام به‌تنهایی نباید اختیار بسازد
         $body = [
             'title' => 'آزمون', 'body' => 'آزمون', 'description' => 'آزمون', 'amount' => 1000,
-            'reason' => 'دلیلِ آزمونِ دسترسی', 'note' => 'یادداشتِ آزمون', 'status' => 'resolved', 'priority' => 'high',
+            'reason' => 'دلیل آزمون دسترسی', 'note' => 'یادداشت آزمون', 'status' => 'resolved', 'priority' => 'high',
             'emoji' => '👍', 'code' => '123456', 'role' => 'tenant', 'name' => 'آزمون', 'comment' => 'نظر',
             'resolution' => 'dismissed', 'option_id' => $t['option'] ?? 999999, 'unit_id' => $t['unit'],
             'complex_id' => $set === 'b' && ! $attackerSide ? $this->b->id : $this->a->id,

@@ -64,11 +64,11 @@ class MemberComplexPurchaseTest extends TestCase
             'subscription.config.sandbox' => false,
         ]);
         TestPlans::create([
-            'name' => 'پلنِ آزمون', 'slug' => 'res-test', 'complex_type' => ComplexType::Residential,
+            'name' => 'پلن آزمون', 'slug' => 'res-test', 'complex_type' => ComplexType::Residential,
             'price' => 250000, 'months' => 3, 'is_active' => true,
         ]);
         TestPlans::create([
-            'name' => 'پلنِ تجاری', 'slug' => 'com-test', 'complex_type' => ComplexType::Commercial,
+            'name' => 'پلن تجاری', 'slug' => 'com-test', 'complex_type' => ComplexType::Commercial,
             'price' => 400000, 'months' => 3, 'is_active' => true,
         ]);
 

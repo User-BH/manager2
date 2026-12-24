@@ -103,8 +103,8 @@ class PeriodicServiceController extends Controller
         });
         $service = $file ? Uploads::keepIf($file, 'operations/'.$complex->id, $write) : $write(null);
 
-        $this->desk->log($complex, 'service', $service->id, $request->user(), 'ثبتِ سرویس');
-        Audit::log('service.created', 'ثبتِ سرویسِ دوره‌ای', $service);
+        $this->desk->log($complex, 'service', $service->id, $request->user(), 'ثبت سرویس');
+        Audit::log('service.created', 'ثبت سرویس دوره‌ای', $service);
 
         return response()->json(['message' => 'سرویس ثبت شد و روی تقویم می‌نشیند. هزینه‌ای از این ثبت ساخته نمی‌شود.', 'id' => $service->id], 201);
     }
@@ -122,8 +122,8 @@ class PeriodicServiceController extends Controller
         $after = $this->schedule->repeatLabel($service).' از '.Jalali::date($service->start_date->toDateString()).' ساعت '.$service->start_time;
 
         // تغییرِ برنامه تاریخچه دارد (مدیر ۱۸.۲)
-        $this->desk->log($complex, 'service', $service->id, $request->user(), $before === $after ? 'ویرایشِ سرویس' : 'تغییرِ برنامه', $before === $after ? null : 'پیش از این: '.$before);
-        Audit::log('service.updated', 'ویرایشِ سرویسِ دوره‌ای', $service);
+        $this->desk->log($complex, 'service', $service->id, $request->user(), $before === $after ? 'ویرایش سرویس' : 'تغییر برنامه', $before === $after ? null : 'قبل از این: '.$before);
+        Audit::log('service.updated', 'ویرایش سرویس دوره‌ای', $service);
 
         return response()->json(['message' => 'سرویس به‌روز شد.']);
     }
@@ -135,15 +135,15 @@ class PeriodicServiceController extends Controller
         $service->forceFill(['status' => $data['status'], 'ended_at' => $data['status'] === PeriodicService::ENDED ? now() : null])->save();
         $this->desk->log($this->requireComplex(), 'service', $service->id, $request->user(), 'وضعیت: '.self::statusLabel($data['status']));
 
-        return response()->json(['message' => 'وضعیتِ سرویس «'.self::statusLabel($data['status']).'» شد.']);
+        return response()->json(['message' => 'وضعیت سرویس «'.self::statusLabel($data['status']).'» شد.']);
     }
 
     /** حذف (۱۶/۱۰): از فهرست، تقویم و دفترچه‌ی تلفن می‌رود؛ سابقه و امتیازها می‌مانند */
     public function destroy(Request $request, PeriodicService $service): JsonResponse
     {
         $service->forceFill(['status' => PeriodicService::REMOVED, 'ended_at' => $service->ended_at ?? now()])->save();
-        $this->desk->log($this->requireComplex(), 'service', $service->id, $request->user(), 'حذفِ سرویس');
-        Audit::log('service.removed', 'حذفِ سرویسِ دوره‌ای', $service);
+        $this->desk->log($this->requireComplex(), 'service', $service->id, $request->user(), 'حذف سرویس');
+        Audit::log('service.removed', 'حذف سرویس دوره‌ای', $service);
 
         return response()->json(['message' => 'سرویس حذف شد.']);
     }
@@ -180,7 +180,7 @@ class PeriodicServiceController extends Controller
     {
         $expense = $this->desk->validExpense((int) $request->validated('expense_id'));
         $expense->forceFill(['periodic_service_id' => $service->id])->save();
-        $this->desk->log($this->requireComplex(), 'service', $service->id, $request->user(), 'پیوند به هزینه‌ی «'.$expense->title.'»');
+        $this->desk->log($this->requireComplex(), 'service', $service->id, $request->user(), 'لینک به هزینه‌ی «'.$expense->title.'»');
 
         return response()->json(['message' => 'هزینه به این سرویس پیوند خورد.']);
     }

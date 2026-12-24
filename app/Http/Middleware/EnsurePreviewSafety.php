@@ -26,9 +26,9 @@ class EnsurePreviewSafety
         $violations = Preview::violations();
 
         if ($violations !== []) {
-            Log::channel('alerts')->critical('[preview] نمونه به‌خاطرِ مرزِ Preview/محصول سرویس نمی‌دهد', ['problems' => $violations]);
+            Log::channel('alerts')->critical('[preview] نمونه به‌خاطر مرز Preview/محصول سرویس نمی‌دهد', ['problems' => $violations]);
 
-            return $this->refuse($request, 503, 'این نمونه به‌خاطرِ پیکربندیِ ناامن سرویس نمی‌دهد: '.implode(' ', $violations));
+            return $this->refuse($request, 503, 'این نمونه به‌خاطر پیکربندی ناامن سرویس نمی‌دهد: '.implode(' ', $violations));
         }
 
         if (! Preview::active()) {
@@ -47,7 +47,7 @@ class EnsurePreviewSafety
 
         $cookie = $request->cookie(Preview::ACCESS_COOKIE);
         if (! is_string($cookie) || ! hash_equals(Preview::accessToken(), $cookie)) {
-            return $this->refuse($request, 403, 'دسترسی به Preview محدود است. نشانیِ ورودِ Preview را از تیم بگیرید.');
+            return $this->refuse($request, 403, 'دسترسی به Preview محدود است. آدرس ورود Preview را از تیم بگیرید.');
         }
 
         return $next($request);

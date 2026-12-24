@@ -10,8 +10,8 @@ import type { ServerMenu } from '@/shared/types'
  * منوی سرور در رابط (مرحلهٔ ۱۶ · فاز ۱). ساختار را `DashboardMenuTest` (PHP) با متنِ اسناد می‌سنجد؛ این‌جا فقط این‌که رابط
  * هر کلید را می‌شناسد و سه وضعیت را درست می‌کشد.
  */
-describe('منوی نوارِ سمتِ راست از سرور', () => {
-  it('هر کلیدِ آیتمِ سرور آیکون دارد و آیکونِ بی‌آیتم نمانده', () => {
+describe('منوی نوار سمت راست از سرور', () => {
+  it('هر کلید آیتم سرور آیکون دارد و آیکون بی‌آیتم نمانده', () => {
     const php = readFileSync('app/Support/Dashboard/DashboardMenu.php', 'utf8')
     const block = php.slice(
       php.indexOf('private const ITEMS = ['),
@@ -23,7 +23,7 @@ describe('منوی نوارِ سمتِ راست از سرور', () => {
     expect(Object.keys(MENU_ICONS).sort()).toEqual(serverKeys)
   })
 
-  it('هر مسیرِ منوی سرور در روترِ داشبوردِ خودش هست', async () => {
+  it('هر مسیر منوی سرور در روتر داشبورد خودش هست', async () => {
     const { MANAGER_ROUTES, PLATFORM_ROUTES, SHARED_ROUTES } = await import('@/app/dashboardRoutes')
     const php = readFileSync('app/Support/Dashboard/DashboardMenu.php', 'utf8')
     const block = php.slice(
@@ -45,7 +45,7 @@ describe('منوی نوارِ سمتِ راست از سرور', () => {
     expect(missing).toEqual([])
   })
 
-  it('«به‌زودی» و قفلِ داشبورد پیوند نیستند، «بسته‌ی پلن» پیوند است و پلنِ لازم را می‌گوید', () => {
+  it('«به‌زودی» و قفل داشبورد لینک نیستند، «بسته‌ی پلن» لینک است و پلن لازم را می‌گوید', () => {
     const menu: ServerMenu = {
       kind: 'commercial_manager',
       sections: [
@@ -107,6 +107,6 @@ describe('منوی نوارِ سمتِ راست از سرور', () => {
     expect(screen.getByText('قبوض و شارژ').closest('a')).toHaveAttribute('href', '/bills')
     const locked = screen.getByText('درآمدها').closest('a')
     expect(locked).toHaveAttribute('data-locked', 'true')
-    expect(locked).toHaveAttribute('title', 'نیاز به پلنِ حرفه‌ای')
+    expect(locked).toHaveAttribute('title', 'نیاز به پلن حرفه‌ای')
   })
 })

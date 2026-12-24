@@ -124,7 +124,7 @@ describe('منوی پیام', () => {
 
     fireEvent.contextMenu(screen.getByText('پیام 7'))
     fireEvent.click(screen.getByRole('menuitem', { name: 'هدایت' }))
-    const targets = await screen.findByRole('list', { name: 'مقصدِ هدایت' })
+    const targets = await screen.findByRole('list', { name: 'مقصد هدایت' })
     expect(targets.textContent).toContain('ذخیره‌شده')
     expect(targets.textContent).not.toContain('همین گفت‌وگو')
     expect(targets.textContent).not.toContain('بایگانی')
@@ -138,19 +138,19 @@ describe('منوی پیام', () => {
     )
   })
 
-  it('پیامِ هدایت‌شده و حذف‌شده به دستِ مدیریت خودشان را می‌گویند', async () => {
+  it('پیام هدایت‌شده و حذف‌شده به دست مدیریت خودشان را می‌گویند', async () => {
     apiMock.mockResolvedValue(
       thread([
-        message(1, { forwardedFrom: { authorName: 'مالکِ ده' } }),
+        message(1, { forwardedFrom: { authorName: 'مالک ده' } }),
         message(2, { body: null, isDeleted: true, removedByModeration: true }),
       ]),
     )
 
     wrap(<ConversationThread conversationId={5} />)
 
-    expect(await screen.findByText('هدایت‌شده از مالکِ ده')).toBeInTheDocument()
+    expect(await screen.findByText('هدایت‌شده از مالک ده')).toBeInTheDocument()
     expect(
-      screen.getByText('این پیام به دستِ مدیریتِ گروه حذف شد.', { exact: false }),
+      screen.getByText('این پیام به دست مدیریت گروه حذف شد.', { exact: false }),
     ).toBeInTheDocument()
   })
 
@@ -165,7 +165,7 @@ describe('منوی پیام', () => {
   })
 })
 
-describe('ناظرِ گروه', () => {
+describe('ناظر گروه', () => {
   function info(canManage: boolean): GroupInfo {
     return {
       conversation: { id: 5, type: 'channel', title: 'گروه', membersCanPost: true, canManage },

@@ -112,7 +112,7 @@ class AdvertisementTest extends TestCase
         Storage::fake('local');
 
         $this->actingAs($this->superAdmin)->post('/api/system/ads', [
-            'title' => 'بنر تازه',
+            'title' => 'بنر جدید',
             'subtitle' => 'توضیح کوتاه',
             'href' => 'https://nitropanel.ir/',
             'sort_order' => 2,
@@ -120,7 +120,7 @@ class AdvertisementTest extends TestCase
             'image' => UploadedFile::fake()->image('banner.jpg', 1600, 520),
         ])->assertStatus(201);
 
-        $ad = Advertisement::firstWhere('title', 'بنر تازه');
+        $ad = Advertisement::firstWhere('title', 'بنر جدید');
 
         $this->assertNotNull($ad->image_path);
         Storage::disk('local')->assertExists($ad->image_path);
@@ -161,7 +161,7 @@ class AdvertisementTest extends TestCase
         $old = $ad->image_path;
 
         $this->actingAs($this->superAdmin)->post("/api/system/ads/{$ad->id}", [
-            'title' => 'عنوان تازه',
+            'title' => 'عنوان جدید',
             'href' => 'https://example.com',
             'is_active' => '1',
             'image' => UploadedFile::fake()->image('new.jpg'),
@@ -172,7 +172,7 @@ class AdvertisementTest extends TestCase
         $this->assertNotSame($old, $ad->image_path);
         Storage::disk('local')->assertMissing($old);
         Storage::disk('local')->assertExists($ad->image_path);
-        $this->assertSame('عنوان تازه', $ad->title);
+        $this->assertSame('عنوان جدید', $ad->title);
     }
 
     public function test_updating_without_a_new_image_keeps_the_current_one(): void

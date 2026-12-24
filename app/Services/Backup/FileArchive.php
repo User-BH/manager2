@@ -52,7 +52,7 @@ class FileArchive
 
         if ($key === '') {
             throw new RuntimeException(
-                'APP_KEY تنظیم نشده است؛ آرشیوِ فایل‌ها بدونِ آن رمز نمی‌شود.',
+                'APP_KEY تنظیم نشده است؛ آرشیو فایل‌ها بدون آن رمز نمی‌شود.',
             );
         }
 
@@ -70,14 +70,14 @@ class FileArchive
         $temporary = tempnam(sys_get_temp_dir(), 'sakena-files-');
 
         if ($temporary === false) {
-            throw new RuntimeException('ساختِ فایلِ موقتِ آرشیو ممکن نشد.');
+            throw new RuntimeException('ساخت فایل موقت آرشیو ممکن نشد.');
         }
 
         $zip = new ZipArchive;
 
         if ($zip->open($temporary, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             @unlink($temporary);
-            throw new RuntimeException('بازکردنِ فایلِ زیپ برای نوشتن ممکن نشد.');
+            throw new RuntimeException('بازکردن فایل زیپ برای نوشتن ممکن نشد.');
         }
 
         $zip->setPassword(self::password());
@@ -105,7 +105,7 @@ class FileArchive
                     $source = $this->localPath($file, $scratch);
 
                     if (! $zip->addFile($source, $file)) {
-                        throw new RuntimeException("افزودنِ «{$file}» به آرشیو ناموفق بود.");
+                        throw new RuntimeException("افزودن «{$file}» به آرشیو ناموفق بود.");
                     }
 
                     $this->encrypt($zip, $file);
@@ -132,11 +132,11 @@ class FileArchive
              * رسیدهای مردم خوانده شود.
              */
             if (! $zip->addFromString('manifest.json', $manifest)) {
-                throw new RuntimeException('نوشتنِ فهرستِ آرشیو ناموفق بود.');
+                throw new RuntimeException('نوشتن فهرست آرشیو ناموفق بود.');
             }
 
             if (! $zip->close()) {
-                throw new RuntimeException('بستنِ فایلِ آرشیو ناموفق بود.');
+                throw new RuntimeException('بستن فایل آرشیو ناموفق بود.');
             }
         } catch (\Throwable $e) {
             @$zip->close();
@@ -160,7 +160,7 @@ class FileArchive
             'disk' => PrivateFiles::name(),
             'path' => $path,
             'size' => $disk->size($path),
-            'note' => trim(($backup->note ?: 'آرشیوِ فایل‌ها').' — '.array_sum($counts).' فایل'
+            'note' => trim(($backup->note ?: 'آرشیو فایل‌ها').' — '.array_sum($counts).' فایل'
                 .($skipped === [] ? '' : '، '.count($skipped).' جامانده')),
         ]);
 
@@ -174,9 +174,9 @@ class FileArchive
     {
         if (! $zip->setEncryptionName($entry, ZipArchive::EM_AES_256)) {
             throw new RuntimeException(
-                'کتابخانه‌ی libzip این سرور از رمزگذاریِ AES-256 پشتیبانی نمی‌کند. '
-                .'آرشیوِ بی‌رمز ساخته نمی‌شود؛ رسیدهای بانکیِ ساکنین نباید '
-                .'بدونِ رمز از سرور بیرون بروند.',
+                'کتابخانه‌ی libzip این سرور از رمزگذاری AES-256 پشتیبانی نمی‌کند. '
+                .'آرشیو بی‌رمز ساخته نمی‌شود؛ رسیدهای بانکی ساکنین نباید '
+                .'بدون رمز از سرور بیرون بروند.',
             );
         }
     }
@@ -202,7 +202,7 @@ class FileArchive
         $temporary = tempnam(sys_get_temp_dir(), 'sakena-entry-');
 
         if ($temporary === false) {
-            throw new RuntimeException('ساختِ فایلِ موقت برای ورودیِ آرشیو ممکن نشد.');
+            throw new RuntimeException('ساخت فایل موقت برای ورودی آرشیو ممکن نشد.');
         }
 
         file_put_contents($temporary, PrivateFiles::disk()->get($file));

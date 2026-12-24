@@ -48,14 +48,14 @@ class FrontendApiContractTest extends TestCase
     {
         $routes = $this->apiRoutePatterns();
 
-        $this->assertNotEmpty($routes, 'هیچ مسیرِ APIی پیدا نشد؛ خودِ تست خراب است.');
+        $this->assertNotEmpty($routes, 'هیچ مسیر APIی پیدا نشد؛ خود تست خراب است.');
 
         $calls = $this->frontendCalls();
 
         $this->assertGreaterThan(
             50,
             count($calls),
-            'الگوی استخراج فراخوانی‌های فرانت را پیدا نکرد؛ خودِ تست خراب است.',
+            'الگوی استخراج فراخوانی‌های فرانت را پیدا نکرد؛ خود تست خراب است.',
         );
 
         $missing = [];
@@ -78,8 +78,8 @@ class FrontendApiContractTest extends TestCase
             [],
             $missing,
             "فرانت مسیرهایی را صدا می‌زند که در API نیستند:\n".implode("\n", $missing)
-            ."\n\nیا مسیر را برگردانید، یا فراخوانیِ فرانت را اصلاح کنید. "
-            .'رفتنِ این تغییر به محصول یعنی ۴۰۴ برای کاربر.',
+            ."\n\nیا مسیر را برگردانید، یا فراخوانی فرانت را اصلاح کنید. "
+            .'رفتن این تغییر به محصول یعنی ۴۰۴ برای کاربر.',
         );
     }
 
@@ -97,7 +97,7 @@ class FrontendApiContractTest extends TestCase
             foreach ($routes as $pattern) {
                 $this->assertFalse(
                     $this->pathMatches($fake, $pattern),
-                    "مسیرِ ساختگیِ «{$fake}» با «{$pattern}» جور شد؛ الگو بیش از حد باز است.",
+                    "مسیر ساختگی «{$fake}» با «{$pattern}» جور شد؛ الگو بیش از حد باز است.",
                 );
             }
         }

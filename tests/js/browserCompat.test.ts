@@ -37,7 +37,7 @@ describe('کپی در کلیپ‌بورد', () => {
     expect(writeText).toHaveBeenCalledWith('6037-9975')
   })
 
-  it('وقتی API نیست، راهِ قدیمی را امتحان می‌کند', async () => {
+  it('وقتی API نیست، راه قدیمی را امتحان می‌کند', async () => {
     setClipboard(undefined)
     const exec = vi.fn(() => true)
     Object.defineProperty(document, 'execCommand', { value: exec, configurable: true })
@@ -84,7 +84,7 @@ describe('هیچ کدی کلیپ‌بورد را مستقیم صدا نمی‌ز
  * مودالِ بلند زیرِ نوار می‌رفت. `dvh` فقط جایی که پشتیبانی می‌شود؛ `vh`
  * برای مرورگرِ قدیمی باید بماند.
  */
-describe('ارتفاعِ مودال روی موبایل', () => {
+describe('ارتفاع مودال روی موبایل', () => {
   it('dvh با پشتوانه‌ی vh', () => {
     render(createElement(Modal, { open: true, title: 'آزمون', onClose: () => {}, children: 'متن' }))
     const panel = screen.getByRole('dialog').className
@@ -101,7 +101,7 @@ describe('ارتفاعِ مودال روی موبایل', () => {
 describe('رفتن به صفحه‌ی ورود', () => {
   afterEach(() => resetLeaveToAuth())
 
-  it('چند درخواستِ هم‌زمان فقط یک ناوبری می‌سازند', () => {
+  it('چند درخواست هم‌زمان فقط یک ناوبری می‌سازند', () => {
     const navigate = vi.fn()
     leaveToAuth(undefined, navigate)
     leaveToAuth(undefined, navigate)
@@ -110,7 +110,7 @@ describe('رفتن به صفحه‌ی ورود', () => {
     expect(navigate).toHaveBeenCalledWith('/auth')
   })
 
-  it('ناوبریِ اول برنده است و دلیلِ خروج گم نمی‌شود', () => {
+  it('ناوبری اول برنده است و دلیل خروج گم نمی‌شود', () => {
     const navigate = vi.fn()
     leaveToAuth('account_disabled', navigate)
     leaveToAuth(undefined, navigate)
@@ -125,8 +125,8 @@ describe('رفتن به صفحه‌ی ورود', () => {
    * پیش از این `/auth?reason=<هر متنی>` پیامِ مهاجم را با نشانِ هشدار روی
    * دامنه‌ی خودمان نشان می‌داد.
    */
-  it('صفحه‌ی ورود فقط پیامِ کدهای شناخته را نشان می‌دهد', () => {
-    expect(authLeaveMessage('session_expired')).toContain('زمانِ نشست')
+  it('صفحه‌ی ورود فقط پیام کدهای شناخته را نشان می‌دهد', () => {
+    expect(authLeaveMessage('session_expired')).toContain('زمان نشست')
     expect(authLeaveMessage('حساب مسدود شد، با ۰۹۱۲۰۰۰۰۰۰۰ تماس بگیرید')).toBeNull()
     expect(authLeaveMessage('toString')).toBeNull()
     expect(authLeaveMessage(null)).toBeNull()

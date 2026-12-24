@@ -141,7 +141,7 @@ class ReminderController extends Controller
     public function destroyAll(): JsonResponse
     {
         $count = $this->owned()->delete();
-        Audit::log('reminders.cleared', 'حذفِ همه‌ی یادآورها', null, ['count' => $count], $this->context());
+        Audit::log('reminders.cleared', 'حذف همه‌ی یادآورها', null, ['count' => $count], $this->context());
 
         return response()->json(['message' => 'همه‌ی یادآورها حذف شدند.', 'deleted' => $count]);
     }
@@ -159,7 +159,7 @@ class ReminderController extends Controller
         if (AccountState::of($user) === AccountState::Initial) {
             abort(response()->json([
                 'success' => false,
-                'message' => 'تقویم و یادآور در داشبوردِ ثبت‌نامِ اولیه نیست؛ پس از پیوستن به یک مجتمع در دسترس است.',
+                'message' => 'تقویم و یادآور در داشبورد ثبت‌نام اولیه نیست؛ بعد از پیوستن به یک مجتمع در دسترس است.',
                 'code' => 'calendar.initial_account',
             ], 403));
         }

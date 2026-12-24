@@ -62,9 +62,9 @@ async function signIn(page: Page, phone: string) {
   await page.context().clearCookies()
   await page.goto('/auth')
   const start = await call(page, 'POST', '/api/login', { phone })
-  expect(start.status, `ورودِ ${phone}`).toBe(200)
+  expect(start.status, `ورود ${phone}`).toBe(200)
   const { status } = await call(page, 'POST', '/api/login/verify', { code: start.json.dev_code })
-  expect(status, `کدِ ورودِ ${phone}`).toBe(200)
+  expect(status, `کد ورود ${phone}`).toBe(200)
 }
 
 /**
@@ -80,8 +80,8 @@ async function acceptWithCode(page: Page) {
   await page.getByRole('button', { name: 'پیوستن' }).click()
   const step = (await (await sent).json()) as { otpRequired?: boolean; devCode?: string | null }
   expect(step.otpRequired).toBe(true)
-  expect(step.devCode, 'کدِ آزمایشی در این محیط برنگشت').toMatch(/^\d{6}$/)
-  await page.getByLabel('کدِ تأیید').fill(step.devCode!)
+  expect(step.devCode, 'کد آزمایشی در این محیط برنگشت').toMatch(/^\d{6}$/)
+  await page.getByLabel('کد تأیید').fill(step.devCode!)
   await page.getByRole('button', { name: 'تأیید و پیوستن' }).click()
 }
 
@@ -92,16 +92,16 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
    * نام و نام خانوادگیِ جدا (مرحلهٔ ۹ · فاز ۳): حسابِ قبلی نامش با حدس شکسته نمی‌شود؛ خودش در پروفایل جدا می‌کند.
    * از ۱۶/۱ تا آن موقع هیچ امکانی از داشبورد باز نیست (قفلِ «اطلاعاتِ شخصی»، فایلِ اجرایی ۵۳) — پس این سفر اول است.
    */
-  test('حسابِ ناقص قفل است، از همان پیام به «اطلاعات کاربری» می‌رود و با تکمیل باز می‌شود', async ({
+  test('حساب ناقص قفل است، از همان پیام به «اطلاعات کاربری» می‌رود و با تکمیل باز می‌شود', async ({
     page,
   }, testInfo) => {
     await signIn(page, phoneFor(testInfo.project.name))
     await page.goto('/dashboard')
 
-    const lock = page.getByRole('alert').filter({ hasText: 'ابتدا اطلاعاتِ شخصی را تکمیل کنید' })
+    const lock = page.getByRole('alert').filter({ hasText: 'ابتدا اطلاعات شخصی را تکمیل کنید' })
     await expect(lock).toBeVisible()
     await expect(page.getByRole('region', { name: 'راهنما' })).toHaveCount(0)
-    await lock.getByRole('link', { name: 'تکمیلِ اطلاعاتِ شخصی' }).click()
+    await lock.getByRole('link', { name: 'تکمیل اطلاعات شخصی' }).click()
     await expect(page).toHaveURL(/\/profile$/)
 
     await expect(
@@ -118,7 +118,7 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await expect(lock).toHaveCount(0)
   })
 
-  test('داشبوردِ جدای خودش را می‌گیرد، نه پوسته‌ی ساکن', async ({ page }, testInfo) => {
+  test('داشبورد جدای خودش را می‌گیرد، نه پوسته‌ی ساکن', async ({ page }, testInfo) => {
     const phone = phoneFor(testInfo.project.name)
 
     await signIn(page, phone)
@@ -155,7 +155,7 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       )
-      expect(overflow, `${width}px: سرریزِ افقی`).toBeLessThanOrEqual(0)
+      expect(overflow, `${width}px: سرریز افقی`).toBeLessThanOrEqual(0)
     }
     await page.setViewportSize({ width: 1280, height: 800 })
 
@@ -166,13 +166,13 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
   })
 
   /* راهنما (۱۵/۲؛ سندِ داشبوردِ اولیه ۳ تا ۶ و ۲۰.۱): دو مسیر در همان ناحیه، بازگشت، Accordion و موبایل */
-  test('راهنما: دو مسیر بی بارگذاریِ دوباره، بازگشت، Accordion و بی سرریز در موبایل', async ({
+  test('راهنما: دو مسیر بدون بارگذاری دوباره، بازگشت، Accordion و بدون سرریز در موبایل', async ({
     page,
   }, testInfo) => {
     await signIn(page, phoneFor(testInfo.project.name))
     await page.goto('/dashboard')
     const guide = page.getByRole('region', { name: 'راهنما' })
-    await expect(guide.getByRole('img', { name: /ویدئوی معرفیِ ساکنا/ })).toBeVisible()
+    await expect(guide.getByRole('img', { name: /ویدئوی معرفی ساکنا/ })).toBeVisible()
 
     await page.evaluate(() => {
       document.documentElement.dataset.sameDocument = 'yes'
@@ -180,20 +180,20 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await guide.getByRole('button', { name: /مدیریت مجتمع/ }).click()
     await expect(page).toHaveURL(/\?guide=manager$/)
     await expect(
-      guide.getByRole('list', { name: 'مراحلِ مدیر شدن' }).getByRole('listitem'),
+      guide.getByRole('list', { name: 'مراحل مدیر شدن' }).getByRole('listitem'),
     ).toHaveCount(11) // ۱۶/۲: «نام و تعدادِ واحدها» پیش از پلن
     await guide.getByRole('button', { name: 'بازگشت' }).click()
     await guide.getByRole('button', { name: /عضویت در مجتمع/ }).click()
-    await expect(guide.getByText('اسکنِ QR به‌تنهایی عضویت نیست.')).toBeVisible()
+    await expect(guide.getByText('اسکن QR به‌تنهایی عضویت نیست.')).toBeVisible()
     await page.goBack()
     await expect(guide.getByRole('button', { name: /مدیریت مجتمع/ })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-same-document', 'yes')
 
-    const faq = guide.getByRole('button', { name: 'QR ِ عمومیِ مجتمع چطور کار می‌کند؟' })
+    const faq = guide.getByRole('button', { name: 'QR عمومی مجتمع چطور کار می‌کند؟' })
     await faq.click()
     await expect(faq).toHaveAttribute('aria-expanded', 'true')
     await expect(
-      guide.getByRole('region', { name: 'QR ِ عمومیِ مجتمع چطور کار می‌کند؟' }),
+      guide.getByRole('region', { name: 'QR عمومی مجتمع چطور کار می‌کند؟' }),
     ).toBeVisible()
 
     for (const width of [320, 375, 768]) {
@@ -201,12 +201,12 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       )
-      expect(overflow, `${width}px: سرریزِ افقی`).toBeLessThanOrEqual(0)
+      expect(overflow, `${width}px: سرریز افقی`).toBeLessThanOrEqual(0)
     }
     await page.setViewportSize({ width: 1280, height: 800 })
   })
 
-  test('مدیر او را به واحد اضافه می‌کند؛ با پذیرش، داشبوردِ واحد باز می‌شود', async ({
+  test('مدیر او را به واحد اضافه می‌کند؛ با پذیرش، داشبورد واحد باز می‌شود', async ({
     page,
   }, testInfo) => {
     const phone = phoneFor(testInfo.project.name)
@@ -216,7 +216,7 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     const units = await call(page, 'GET', '/api/v1/units?per_page=50')
     const list = (units.json.data ?? []) as { id: number; unitNumber: string }[]
     const unit = list.find((u) => u.unitNumber === '5')
-    expect(unit, 'واحدِ ۵ ِ دمو پیدا نشد').toBeTruthy()
+    expect(unit, 'واحد ۵ دمو پیدا نشد').toBeTruthy()
 
     // مرحلهٔ ۹ · فاز ۶: فقط شماره، نقش و واحد — نه نام و نه رمز؛ دعوت، نه وصلِ بی‌اجازه
     const added = await call(page, 'POST', '/api/v1/residents', {
@@ -232,7 +232,7 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await page.goto('/dashboard')
     await expect(page.getByText(NOT_A_MEMBER)).toBeVisible()
     // دعوت در «درخواست عضویت» است (۱۵/۱)؛ راهنما فقط خبرش را می‌دهد
-    await page.getByRole('link', { name: /دعوتِ مدیرِ مجتمع در انتظارِ پاسخِ شماست/ }).click()
+    await page.getByRole('link', { name: /دعوت مدیر مجتمع در انتظار پاسخ شماست/ }).click()
     await expect(page).toHaveURL(/\/membership$/)
     await expect(page.getByText('مجتمع مسکونی آفتاب')).toBeVisible()
 

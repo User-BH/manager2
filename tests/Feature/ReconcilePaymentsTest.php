@@ -71,7 +71,7 @@ class ReconcilePaymentsTest extends TestCase
 
     private function strandedIntent(User $buyer, int $minutesAgo = 20): CheckoutIntent
     {
-        $intent = app(ComplexPurchase::class)->begin($buyer, $this->plan, 'مجتمعِ بازیابی', ComplexType::Residential, null, 1, 1);
+        $intent = app(ComplexPurchase::class)->begin($buyer, $this->plan, 'مجتمع بازیابی', ComplexType::Residential, null, 1, 1);
         $intent->markGatewayRequested('zarinpal', self::AUTHORITY);
         $intent->forceFill(['created_at' => now()->subMinutes($minutesAgo)])->save();
 
@@ -110,7 +110,7 @@ class ReconcilePaymentsTest extends TestCase
         $this->artisan('payments:reconcile')->assertSuccessful();
 
         $this->assertSame('failed', $unpaid->fresh()->status);
-        $this->assertSame('pending', $fresh->fresh()->status, 'پرداختِ تازه به فرصتِ بازگشتِ خودِ کاربر نیاز دارد.');
+        $this->assertSame('pending', $fresh->fresh()->status, 'پرداخت جدید به فرصت بازگشت خود کاربر نیاز دارد.');
         Http::assertSentCount(1);
     }
 
@@ -135,7 +135,7 @@ class ReconcilePaymentsTest extends TestCase
         $this->artisan('payments:reconcile')->assertSuccessful();
 
         $this->assertSame(CheckoutIntent::COMPLETED, $intent->fresh()->status);
-        $this->assertSame(1, Complex::where('name', 'مجتمعِ بازیابی')->count());
+        $this->assertSame(1, Complex::where('name', 'مجتمع بازیابی')->count());
         $this->assertSame(UserRole::ComplexAdmin, $buyer->fresh()->role);
     }
 
@@ -201,7 +201,7 @@ class ReconcilePaymentsTest extends TestCase
         $buyer->forceFill(['is_active' => true])->save();
         $this->artisan('payments:reconcile', ['--after' => 60])->assertSuccessful();
         $this->assertSame(CheckoutIntent::REFUNDED, $intent->fresh()->status);
-        $this->assertSame(0, Complex::where('name', 'مجتمعِ بازیابی')->count());
+        $this->assertSame(0, Complex::where('name', 'مجتمع بازیابی')->count());
     }
 
     /** درگاهی که دوباره‌پرسیدن ندارد (ملت) دست نمی‌خورد؛ فقط `payments:stale` گزارشش می‌کند. */
@@ -229,7 +229,7 @@ class ReconcilePaymentsTest extends TestCase
 
         $this->artisan('subscriptions:maintain')->assertSuccessful();
 
-        $this->assertSame('pending', $reached->fresh()->status, 'پرداختی که شاید انجام شده بی پرسیدن از درگاه ناموفق شد.');
+        $this->assertSame('pending', $reached->fresh()->status, 'پرداختی که شاید انجام شده بدون پرسیدن از درگاه ناموفق شد.');
         $this->assertSame('failed', $never->fresh()->status);
     }
 }

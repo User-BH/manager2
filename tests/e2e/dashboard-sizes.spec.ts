@@ -96,16 +96,16 @@ async function inspect(page: Page, minimum: number) {
 }
 
 test.describe('داشبوردها در شش اندازه', () => {
-  test.skip(({ browserName }) => browserName !== 'chromium', 'گشتِ چیدمان فقط در Chromium')
+  test.skip(({ browserName }) => browserName !== 'chromium', 'گشت چیدمان فقط در Chromium')
   test.beforeEach(() => {
     test.setTimeout(300_000)
   })
 
   const DASHBOARDS = [
-    { name: 'مدیرِ مسکونی', phone: '09120000191', minimum: 15 },
-    { name: 'واحدِ مسکونی', phone: '09120000194', minimum: 12 },
-    { name: 'مدیرِ تجاری', phone: '09120000151', minimum: 20 },
-    { name: 'واحدِ تجاری', phone: '09120000152', minimum: 12 },
+    { name: 'مدیر مسکونی', phone: '09120000191', minimum: 15 },
+    { name: 'واحد مسکونی', phone: '09120000194', minimum: 12 },
+    { name: 'مدیر تجاری', phone: '09120000151', minimum: 20 },
+    { name: 'واحد تجاری', phone: '09120000152', minimum: 12 },
   ]
   for (const { name, phone, minimum } of DASHBOARDS) {
     test(name, async ({ browser }) => {

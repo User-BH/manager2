@@ -199,7 +199,7 @@ class MaintenanceModeTest extends TestCase
         foreach (EnsureNotInMaintenance::OPEN_ROUTES as $name) {
             $this->assertTrue(
                 Route::has($name) || Route::has('api.'.$name),
-                "مسیرِ «{$name}» وجود ندارد؛ فهرستِ بازِ حالتِ تعمیر کهنه است.",
+                "مسیر «{$name}» وجود ندارد؛ فهرست باز حالت تعمیر کهنه است.",
             );
         }
     }

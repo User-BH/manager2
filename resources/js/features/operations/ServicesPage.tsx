@@ -107,7 +107,7 @@ function Services({ manage }: { manage: boolean }) {
                   {
                     key: service.id,
                     success: 'امتیاز شما ثبت شد.',
-                    errorFallback: 'ثبتِ امتیاز ممکن نشد.',
+                    errorFallback: 'ثبت امتیاز ممکن نشد.',
                     invalidate,
                   },
                 )
@@ -115,7 +115,7 @@ function Services({ manage }: { manage: boolean }) {
             />
             {!manage && data?.can.rate && (
               <ActionButton
-                label="گزارشِ مشکل"
+                label="گزارش مشکل"
                 ariaLabel={`گزارش مشکل ${service.title}`}
                 icon={<MessageSquareWarning size={13} />}
                 onClick={() => setReporting(service)}
@@ -173,7 +173,7 @@ function Services({ manage }: { manage: boolean }) {
                         key: service.id,
                         confirm: {
                           title: `سرویس «${service.title}» حذف شود؟`,
-                          text: 'از فهرست، تقویم و دفترچه‌ی تلفن برداشته می‌شود.',
+                          text: 'از فهرست، تقویم و دفترچه‌ی تلفن حذف می‌شود.',
                           confirmLabel: 'حذف کن',
                           danger: true,
                         },
@@ -216,7 +216,7 @@ function Services({ manage }: { manage: boolean }) {
         <ReportModal
           type="service"
           subjectId={reporting.id}
-          title={`گزارشِ مشکل: ${reporting.title}`}
+          title={`گزارش مشکل: ${reporting.title}`}
           onClose={() => setReporting(null)}
         />
       )}
@@ -267,10 +267,10 @@ function ServiceFace({ service }: { service: Service }) {
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="flex items-center gap-1.5">
           <CalendarDays size={13} />
-          {service.repeatLabel} · ساعتِ {service.startTime}
+          {service.repeatLabel} · ساعت {service.startTime}
         </span>
         {service.next && (
-          <strong style={{ color: 'var(--color-brand-600)' }}>نوبتِ بعد: {service.next}</strong>
+          <strong style={{ color: 'var(--color-brand-600)' }}>نوبت بعد: {service.next}</strong>
         )}
         {service.location && (
           <span className="flex items-center gap-1.5">

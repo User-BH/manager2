@@ -93,7 +93,7 @@ abstract class TestCase extends BaseTestCase
                 $complex->forceFill([
                     'province' => $complex->province ?? 'تهران',
                     'city' => $complex->city ?? 'تهران',
-                    'address' => $complex->address ?? 'نشانیِ آزمون',
+                    'address' => $complex->address ?? 'آدرس آزمون',
                     'details' => $complex->isDirty('details') ? $complex->details : ['building_type' => 'apartment', 'floors_count' => 5],
                 ]);
             });

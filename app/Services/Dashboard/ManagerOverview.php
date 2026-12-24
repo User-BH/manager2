@@ -82,7 +82,7 @@ class ManagerOverview extends OverviewBuilder
             ]), Feature::Incomes, $complex, $primary),
             $this->section('payments', 'بررسی پرداخت‌ها', $primary, fn () => $this->payments($complex)),
             $this->section('services', 'سرویس‌های دوره‌ای', true, fn () => $this->servicesCard($complex)),
-            $this->section('guards', 'نگهبانی روزِ جاری', true, fn () => ['title' => 'نگهبانی روزِ جاری'] + $this->guardCard($complex, true)),
+            $this->section('guards', 'نگهبانی روز جاری', true, fn () => ['title' => 'نگهبانی روز جاری'] + $this->guardCard($complex, true)),
             $this->section('incidents', 'خسارات و حوادث', true, fn () => $this->casesCard(CaseKind::Incident, $complex, $user, true), Feature::Incidents, $complex, $primary),
             $this->section('complaints', 'شکایات', true, fn () => $this->casesCard(CaseKind::Complaint, $complex, $user, true), Feature::Complaints, $complex, $primary),
             $this->section('amenities', 'رزرو مشاعات', true, fn () => $this->amenitiesCard($complex, $user, true), Feature::Amenities, $complex, $primary),
@@ -93,7 +93,7 @@ class ManagerOverview extends OverviewBuilder
             $this->section('bank', 'اطلاعات بانکی', $primary, fn () => $this->bank($complex)),
             $this->section('sms', 'سهمیه‌ی پیامک', $primary, fn () => $this->sms($complex)),
             $this->section('messenger', 'پیام‌رسان', true, fn () => $this->card('messenger', 'پیام‌رسان', '/messenger', [
-                ['label' => 'پیامِ خوانده‌نشده', 'value' => $this->count(Notifications::messengerUnread($user))],
+                ['label' => 'پیام خوانده‌نشده', 'value' => $this->count(Notifications::messengerUnread($user))],
             ])),
         ]));
     }
@@ -111,7 +111,7 @@ class ManagerOverview extends OverviewBuilder
             return $this->notice($key, $title, self::DENIED, 'دسترسی به این بخش به شما داده نشده است.');
         }
         if ($feature !== null && ! $this->entitlements->allows($complex, $feature)) {
-            return $this->notice($key, $title, self::PLAN, 'این بخش در پلنِ فعلیِ مجتمع نیست.', $primary ? '/account' : null);
+            return $this->notice($key, $title, self::PLAN, 'پلن فعلی مجتمع این بخش را ندارد.', $primary ? '/account' : null);
         }
 
         return $this->guarded($key, $title, $build);
@@ -137,8 +137,8 @@ class ManagerOverview extends OverviewBuilder
             ->whereDate('ends_on', '>=', $today->toDateString())->whereDate('ends_on', '<=', $today->addDays(30)->toDateString());
 
         return $this->card('contracts', 'قراردادها', '/contracts', [
-            ['label' => 'قراردادِ ثبت‌شده', 'value' => $this->count(ContractTerm::query()->where('complex_id', $complex->id)->count())],
-            ['label' => 'پایان تا ۳۰ روزِ دیگر', 'value' => $this->count((clone $ending)->count())],
+            ['label' => 'قرارداد ثبت‌شده', 'value' => $this->count(ContractTerm::query()->where('complex_id', $complex->id)->count())],
+            ['label' => 'پایان تا ۳۰ روز دیگر', 'value' => $this->count((clone $ending)->count())],
         ], $ending->with('user:id,name')->orderBy('ends_on')->limit(2)->get()->map(fn (ContractTerm $t) => [
             'title' => $t->user->name ?? '—',
             'meta' => 'پایان: '.($t->ends_on ? Jalali::date($t->ends_on->toDateString()) : '—'),
@@ -168,7 +168,7 @@ class ManagerOverview extends OverviewBuilder
     {
         $active = $this->plans->activeSubscription($complex);
         if ($active === null) {
-            return $this->notice('plan', 'پلن و اشتراک', self::SETUP, 'اشتراکِ فعالی برای این مجتمع نیست.', '/account');
+            return $this->notice('plan', 'پلن و اشتراک', self::SETUP, 'اشتراک فعالی برای این مجتمع نیست.', '/account');
         }
 
         return $this->card('plan', 'پلن و اشتراک', '/account', [
@@ -185,9 +185,9 @@ class ManagerOverview extends OverviewBuilder
         $primaries = $managers->filter(fn (string $role): bool => $role === UserRole::ComplexAdmin->value)->count();
 
         return $this->card('managers', 'مدیران مجتمع', '/managers', [
-            ['label' => 'مدیرِ اصلی', 'value' => $this->authority->primaryOf($complex->id)->name ?? '—'],
-            ...($primaries > 1 ? [['label' => 'مدیرانِ اصلی', 'value' => $this->count($primaries)]] : []),
-            ['label' => 'مدیرانِ فرعی', 'value' => $this->count($managers->count() - $primaries)],
+            ['label' => 'مدیر اصلی', 'value' => $this->authority->primaryOf($complex->id)->name ?? '—'],
+            ...($primaries > 1 ? [['label' => 'مدیران اصلی', 'value' => $this->count($primaries)]] : []),
+            ['label' => 'مدیران فرعی', 'value' => $this->count($managers->count() - $primaries)],
         ]);
     }
 
@@ -199,8 +199,8 @@ class ManagerOverview extends OverviewBuilder
             ->whereDate('due_date', '<', ServiceSchedule::today()->toDateString())->count();
 
         return $this->card('bills', 'قبوض و شارژهای باز', '/bills', [
-            ['label' => 'مبلغِ کل', 'value' => $this->money($complex, $report->totalDebt()), 'tone' => 'danger'],
-            ['label' => 'واحدِ بدهکار', 'value' => $this->count(Unit::query()->where('complex_id', $complex->id)->where('balance', '>', 0)->count())],
+            ['label' => 'مبلغ کل', 'value' => $this->money($complex, $report->totalDebt()), 'tone' => 'danger'],
+            ['label' => 'واحد بدهکار', 'value' => $this->count(Unit::query()->where('complex_id', $complex->id)->where('balance', '>', 0)->count())],
             ['label' => 'سررسیدگذشته', 'value' => $this->count($overdue)],
         ]);
     }
@@ -217,7 +217,7 @@ class ManagerOverview extends OverviewBuilder
         return $this->card('rent', 'اجاره‌بها', '/rent', [
             ['label' => 'صادرشده‌ی '.Jalali::periodLabel($period), 'value' => $this->money($complex, (float) ($row->billed ?? 0))],
             ['label' => 'دریافت‌شده', 'value' => $this->money($complex, (float) ($row->paid ?? 0))],
-            ['label' => 'واحدِ بی مبلغِ اجاره', 'value' => $this->count(max(0, $units - $priced))],
+            ['label' => 'واحد بدون مبلغ اجاره', 'value' => $this->count(max(0, $units - $priced))],
         ]);
     }
 
@@ -228,7 +228,7 @@ class ManagerOverview extends OverviewBuilder
             ->selectRaw('count(*) as total, coalesce(sum(amount), 0) as amount')->first();
 
         return $this->card('payments', 'بررسی پرداخت‌ها', '/payments', [
-            ['label' => 'در انتظارِ بررسی', 'value' => $this->count((int) $row?->getAttribute('total'))],
+            ['label' => 'در انتظار بررسی', 'value' => $this->count((int) $row?->getAttribute('total'))],
             ['label' => 'مبلغ', 'value' => $this->money($complex, (float) $row?->getAttribute('amount'))],
         ]);
     }
@@ -237,7 +237,7 @@ class ManagerOverview extends OverviewBuilder
     private function joinRequests(Complex $complex): array
     {
         return $this->card('join-requests', 'درخواست‌های عضویت', '/invitations/received', [
-            ['label' => 'منتظرِ تصمیم', 'value' => $this->count(ComplexInvitation::query()->where('complex_id', $complex->id)->requests()->pending()->count())],
+            ['label' => 'منتظر پاسخ شما', 'value' => $this->count(ComplexInvitation::query()->where('complex_id', $complex->id)->requests()->pending()->count())],
         ]);
     }
 
@@ -258,11 +258,11 @@ class ManagerOverview extends OverviewBuilder
         $account = $complex->settlementAccount;
         $state = $this->gateways->onlineBillsState($complex);
         if ($account === null && ! $state['enabled']) {
-            return $this->notice('bank', 'اطلاعات بانکی', self::SETUP, $state['blocker'] ?? 'حسابِ بانکی ثبت نشده است.', '/settings/complex');
+            return $this->notice('bank', 'اطلاعات بانکی', self::SETUP, $state['blocker'] ?? 'حساب بانکی ثبت نشده است.', '/settings/complex');
         }
 
         return $this->card('bank', 'اطلاعات بانکی', '/settings/complex', [
-            ['label' => 'پرداختِ اینترنتیِ قبض', 'value' => $state['enabled'] ? 'فعال' : 'بسته'],
+            ['label' => 'پرداخت اینترنتی قبض', 'value' => $state['enabled'] ? 'فعال' : 'بسته'],
             ...($state['blocker'] ? [['label' => 'دلیل', 'value' => (string) $state['blocker']]] : []),
         ]);
     }
@@ -273,7 +273,7 @@ class ManagerOverview extends OverviewBuilder
         $quota = $this->campaign->quotaSummary($complex);
 
         return $this->card('sms', 'سهمیه‌ی پیامک', '/sms-campaign', [
-            ['label' => 'مصرفِ این ماه', 'value' => $this->count($quota['used'])],
+            ['label' => 'مصرف این ماه', 'value' => $this->count($quota['used'])],
             ['label' => 'سهمیه', 'value' => $quota['label']],
         ]);
     }

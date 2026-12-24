@@ -21,7 +21,7 @@ function paste(target: HTMLElement, text: string) {
   fireEvent.paste(target, { clipboardData: { getData: () => text } })
 }
 
-describe('چسباندنِ کد', () => {
+describe('چسباندن کد', () => {
   it.each([
     ['123456', '123456'],
     ['۱۲۳۴۵۶', '123456'],
@@ -38,7 +38,7 @@ describe('چسباندنِ کد', () => {
     expect(screen.getByLabelText('رقم 6 کد')).toHaveValue(code[5])
   })
 
-  it('از خانه‌ی وسط هم ادامه‌ی کد را پر می‌کند و متنِ بی‌رقم را نادیده می‌گیرد', () => {
+  it('از خانه‌ی وسط هم ادامه‌ی کد را پر می‌کند و متن بی‌رقم را نادیده می‌گیرد', () => {
     const onComplete = vi.fn()
     render(<Harness onComplete={onComplete} />)
 

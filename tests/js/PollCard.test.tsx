@@ -61,7 +61,7 @@ afterEach(() => {
 })
 
 describe('PollCard', () => {
-  it('نتیجه و درصد مشارکت را پیش از رأی‌دادن هم نشان می‌دهد', () => {
+  it('نتیجه و درصد مشارکت را قبل از رأی‌دادن هم نشان می‌دهد', () => {
     render(<PollCard poll={poll} isMine={false} onVoted={vi.fn()} />)
 
     expect(screen.getAllByText('50٪')).toHaveLength(2)
@@ -89,7 +89,7 @@ describe('PollCard', () => {
     expect(onVoted).toHaveBeenLastCalledWith(poll)
   })
 
-  it('تعویضِ رأی مجموع را بالا نمی‌برد و گزینه‌ی قبلی را کم می‌کند', async () => {
+  it('تعویض رأی مجموع را بالا نمی‌برد و گزینه‌ی قبلی را کم می‌کند', async () => {
     const onVoted = vi.fn()
     render(<PollCard poll={{ ...poll, myOptionId: 1 }} isMine={false} onVoted={onVoted} />)
 
@@ -123,7 +123,7 @@ describe('PollCard', () => {
     expect(post).not.toHaveBeenCalled()
   })
 
-  it('حد نصابِ نرسیده را با علامتِ منفی نشان می‌دهد', () => {
+  it('حد نصاب نرسیده را با علامت منفی نشان می‌دهد', () => {
     render(
       <PollCard
         poll={{ ...poll, quorumPercent: 75, quorumMet: false }}
@@ -136,7 +136,7 @@ describe('PollCard', () => {
     expect(screen.getByText('✗')).toBeInTheDocument()
   })
 
-  it('نظرسنجیِ وزنی بدونِ متراژ هشدار می‌دهد', () => {
+  it('نظرسنجی وزنی بدون متراژ هشدار می‌دهد', () => {
     render(
       <PollCard
         poll={{ ...poll, weightMode: 'by_area', weightUnavailable: true }}
@@ -156,7 +156,7 @@ describe('PollCard', () => {
     expect(screen.getByText(/بستن نظرسنجی/)).toBeInTheDocument()
   })
 
-  it('نظرسنجیِ بسته رأی نمی‌گیرد و دکمه‌ی بستن هم ندارد', async () => {
+  it('نظرسنجی بسته رأی نمی‌گیرد و دکمه‌ی بستن هم ندارد', async () => {
     render(
       <PollCard
         poll={{ ...poll, isClosed: true, blockReason: 'این نظرسنجی بسته شده است.' }}
@@ -173,7 +173,7 @@ describe('PollCard', () => {
     expect(post).not.toHaveBeenCalled()
   })
 
-  it('نظرسنجیِ بی‌رأی صفر درصد نشان می‌دهد و تقسیم بر صفر نمی‌کند', () => {
+  it('نظرسنجی بی‌رأی صفر درصد نشان می‌دهد و تقسیم بر صفر نمی‌کند', () => {
     render(
       <PollCard
         poll={{
@@ -202,7 +202,7 @@ describe('EmojiPicker', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument()
   })
 
-  it('با انتخابِ اموجی، آن را برمی‌گرداند و پنل را می‌بندد', async () => {
+  it('با انتخاب اموجی، آن را برمی‌گرداند و پنل را می‌بندد', async () => {
     const onPick = vi.fn()
     render(<EmojiPicker onPick={onPick} />)
 
@@ -213,7 +213,7 @@ describe('EmojiPicker', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
-  it('با Escape بسته می‌شود تا روی فرمِ ارسال نماند', async () => {
+  it('با Escape بسته می‌شود تا روی فرم ارسال نماند', async () => {
     render(<EmojiPicker onPick={vi.fn()} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'افزودن اموجی' }))

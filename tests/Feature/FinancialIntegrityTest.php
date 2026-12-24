@@ -201,7 +201,7 @@ class FinancialIntegrityTest extends TestCase
         $this->assertSame(
             0,
             Refund::withoutGlobalScopes()->where('unit_id', $this->unit->id)->count(),
-            'برای پرداختِ دقیق، ردیفِ مازادِ بی‌مورد ساخته شد.',
+            'برای پرداخت دقیق، ردیف مازاد بی‌مورد ساخته شد.',
         );
     }
 
@@ -245,7 +245,7 @@ class FinancialIntegrityTest extends TestCase
         $this->assertSame(
             1,
             $total,
-            "دو کلیک {$total} ردیفِ پرداخت ساخت؛ هر کدام یک تراکنشِ بانکیِ مستقل است.",
+            "دو کلیک {$total} ردیف پرداخت ساخت؛ هر کدام یک تراکنش بانکی مستقل است.",
         );
 
         // و همان یک ردیف باید هنوز در انتظار باشد، نه شکست‌خورده
@@ -409,7 +409,7 @@ class FinancialIntegrityTest extends TestCase
             1000,
             $total,
             0.01,
-            'هزینه‌ی حذف‌شده هنوز در جمعِ گزارش می‌آید.',
+            'هزینه‌ی حذف‌شده هنوز در جمع گزارش می‌آید.',
         );
 
         $this->assertNotNull($keep->fresh());

@@ -77,10 +77,10 @@ async function toPlans(user: ReturnType<typeof userEvent.setup>, units = '25') {
   await user.type(screen.getByLabelText('نام مجتمع'), 'مجتمع آفتاب')
   await user.type(screen.getByLabelText('تعداد واحدهای مجتمع'), units)
   await user.click(screen.getByRole('button', { name: 'تأیید' }))
-  await screen.findByRole('article', { name: 'پلنِ پایه' })
+  await screen.findByRole('article', { name: 'پلن پایه' })
 }
 
-describe('خریدِ حسابِ اولیه: نوع، نام و واحد، پلن، مدت، پرداخت', () => {
+describe('خرید حساب اولیه: نوع، نام و واحد، پلن، مدت، پرداخت', () => {
   beforeEach(() => {
     // پیش‌نویسِ خرید (۱۵/۴) میانِ آزمون‌ها نماند
     sessionStorage.clear()
@@ -100,7 +100,7 @@ describe('خریدِ حسابِ اولیه: نوع، نام و واحد، پلن
   })
   afterEach(() => vi.restoreAllMocks())
 
-  it('اول دو کارتِ مسکونی و تجاری؛ قیمتِ هر پلن به ازای واحد و ماه، و کارت‌های همان نوع', async () => {
+  it('اول دو کارت مسکونی و تجاری؛ قیمت هر پلن به ازای واحد و ماه، و کارت‌های همان نوع', async () => {
     const user = userEvent.setup()
     renderPage()
     expect(await screen.findByRole('button', { name: /مسکونی/ })).toBeInTheDocument()
@@ -111,13 +111,13 @@ describe('خریدِ حسابِ اولیه: نوع، نام و واحد، پلن
     await user.type(screen.getByLabelText('تعداد واحدهای مجتمع'), '۱۲')
     await user.click(screen.getByRole('button', { name: 'تأیید' }))
 
-    const advanced = await screen.findByRole('article', { name: 'پلنِ پیشرفته' })
+    const advanced = await screen.findByRole('article', { name: 'پلن پیشرفته' })
     expect(calls.at(-1)).toBe('/subscription/quotes?complex_type=commercial&units=12')
     expect(advanced).toHaveTextContent('۲۰۰,۰۰۰')
     expect(advanced).toHaveTextContent('فضاهای تبلیغاتی')
   })
 
-  it('نام فقط حرفِ فارسی و رقم می‌گیرد و بی نام یا واحدِ معتبر جلو نمی‌رود', async () => {
+  it('نام فقط حرف فارسی و رقم می‌گیرد و بدون نام یا واحد معتبر جلو نمی‌رود', async () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(await screen.findByRole('button', { name: /مسکونی/ }))
@@ -135,11 +135,9 @@ describe('خریدِ حسابِ اولیه: نوع، نام و واحد، پلن
     const user = userEvent.setup()
     renderPage()
     await toPlans(user)
-    await user.click(screen.getByRole('button', { name: 'انتخابِ پلنِ حرفه‌ای' }))
+    await user.click(screen.getByRole('button', { name: 'انتخاب پلن حرفه‌ای' }))
     // ۲۵ واحد × ۶ ماه × ۸۰٬۰۰۰ = ۱۲٬۰۰۰٬۰۰۰ ← ۳۰٪ تخفیف ۸٬۴۰۰٬۰۰۰
-    await user.click(
-      await screen.findByRole('button', { name: /^اشتراکِ ۶ ماهه: ۸,۴۰۰,۰۰۰ تومان/ }),
-    )
+    await user.click(await screen.findByRole('button', { name: /^اشتراک ۶ ماهه: ۸,۴۰۰,۰۰۰ تومان/ }))
     await user.click(screen.getByRole('button', { name: 'پرداخت' }))
 
     expect(submitted).toEqual([
@@ -154,20 +152,20 @@ describe('خریدِ حسابِ اولیه: نوع، نام و واحد، پلن
     ])
   })
 
-  it('درگاهِ خاموش گفته می‌شود و فرمی نمی‌رود', async () => {
+  it('درگاه خاموش گفته می‌شود و فرمی نمی‌رود', async () => {
     settings.value = { ...settings.value, checkoutEnabled: false }
     const user = userEvent.setup()
     renderPage()
     await toPlans(user)
-    await user.click(screen.getByRole('button', { name: 'انتخابِ پلنِ پایه' }))
-    await user.click(await screen.findByRole('button', { name: /^اشتراکِ ۱ ماهه/ }))
+    await user.click(screen.getByRole('button', { name: 'انتخاب پلن پایه' }))
+    await user.click(await screen.findByRole('button', { name: /^اشتراک ۱ ماهه/ }))
 
-    expect(screen.getByRole('note')).toHaveTextContent('پرداختِ آنلاین فعلاً در دسترس نیست')
+    expect(screen.getByRole('note')).toHaveTextContent('پرداخت آنلاین فعلاً در دسترس نیست')
     expect(screen.getByRole('button', { name: 'پرداخت' })).toBeDisabled()
     expect(submitted).toHaveLength(0)
   })
 
-  it('بازگشتِ ناموفق از درگاه پیامِ روشن می‌دهد', async () => {
+  it('بازگشت ناموفق از درگاه پیام روشن می‌دهد', async () => {
     renderPage('/create-complex?checkout=failed')
     await waitFor(() =>
       expect(alertInfo).toHaveBeenCalledWith(
@@ -177,12 +175,12 @@ describe('خریدِ حسابِ اولیه: نوع، نام و واحد، پلن
     )
   })
 
-  it('رفتن به بخشِ دیگر و برگشتن پیش‌نویس را نگه می‌دارد؛ پیش‌نویسِ نامعتبر کنار می‌رود', async () => {
+  it('رفتن به بخش دیگر و برگشتن پیش‌نویس را نگه می‌دارد؛ پیش‌نویس نامعتبر کنار می‌رود', async () => {
     const user = userEvent.setup()
     renderPage()
     await toPlans(user, '40')
-    await user.click(screen.getByRole('button', { name: 'انتخابِ پلنِ پیشرفته' }))
-    await user.click(await screen.findByRole('button', { name: /^اشتراکِ ۱۲ ماهه/ }))
+    await user.click(screen.getByRole('button', { name: 'انتخاب پلن پیشرفته' }))
+    await user.click(await screen.findByRole('button', { name: /^اشتراک ۱۲ ماهه/ }))
     cleanup()
 
     // همان جا برمی‌گردد: ۴۰ واحد × ۱۲ ماه × ۱۰۰٬۰۰۰ = ۴۸٬۰۰۰٬۰۰۰ ← ۲۴٬۰۰۰٬۰۰۰
@@ -204,7 +202,7 @@ describe('خریدِ حسابِ اولیه: نوع، نام و واحد، پلن
       }),
     )
     renderPage()
-    expect(await screen.findByRole('article', { name: 'پلنِ پایه' })).toBeInTheDocument()
+    expect(await screen.findByRole('article', { name: 'پلن پایه' })).toBeInTheDocument()
     expect(screen.getByText('مرحله‌ی ۳ از ۵')).toBeInTheDocument()
     cleanup()
 
@@ -228,7 +226,7 @@ describe('خریدِ حسابِ اولیه: نوع، نام و واحد، پلن
     expect(await screen.findByText('مرحله‌ی ۱ از ۵')).toBeInTheDocument()
   })
 
-  it('پیوندِ کارتِ پلن از داشبورد نوع را از پیش می‌گذارد و از «نام و تعدادِ واحد» شروع می‌کند', async () => {
+  it('لینک کارت پلن از داشبورد نوع را از پیش می‌گذارد و از «نام و تعداد واحد» شروع می‌کند', async () => {
     renderPage('/create-complex?type=commercial&plan=commercial-basic')
     expect(await screen.findByText('مرحله‌ی ۲ از ۵')).toBeInTheDocument()
     expect(screen.getByLabelText('تعداد واحدهای مجتمع')).toBeInTheDocument()

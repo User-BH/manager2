@@ -99,12 +99,12 @@ export function SlidePuzzle({
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
         <span className="text-[12px] font-medium" style={{ color: 'var(--text-secondary)' }}>
-          {solved ? 'تایید شد، شما ربات نیستید ✓' : 'آخرین تکه پازل را کامل نمایید'}
+          {solved ? 'تایید شد، شما ربات نیستید ✓' : 'آخرین تکه پازل را کامل کنید'}
         </span>
         <button
           type="button"
           onClick={reset}
-          aria-label="تصویر تازه"
+          aria-label="تصویر جدید"
           className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-(--surface-sunken)"
           style={{ color: 'var(--text-tertiary)' }}
         >

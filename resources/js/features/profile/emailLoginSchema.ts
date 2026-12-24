@@ -20,7 +20,7 @@ export const loginEmail = z
  * می‌شود.
  */
 export const PASSWORD_RULES = [
-  { label: 'دست‌کم ۸ نویسه', test: (value: string) => value.length >= 8 },
+  { label: 'حداقل ۸ کاراکتر', test: (value: string) => value.length >= 8 },
   { label: 'حرف کوچک انگلیسی', test: (value: string) => /[a-z]/.test(value) },
   { label: 'حرف بزرگ انگلیسی', test: (value: string) => /[A-Z]/.test(value) },
   { label: 'عدد', test: (value: string) => /\d/.test(value) },
@@ -30,8 +30,8 @@ export const PASSWORD_RULES = [
 export const emailPassword = z
   .string()
   .min(1, 'رمز عبور را وارد کنید.')
-  .max(72, 'رمز عبور بیش از ۷۲ نویسه است.')
-  .regex(/^[!-~]*$/, 'رمز عبور فقط با حروفِ انگلیسی، رقم و نماد نوشته شود.')
+  .max(72, 'رمز عبور بیش از ۷۲ کاراکتر است.')
+  .regex(/^[!-~]*$/, 'رمز عبور فقط با حروف انگلیسی، رقم و نماد نوشته شود.')
   .superRefine((value, ctx) => {
     const missing = PASSWORD_RULES.filter((rule) => !rule.test(value)).map((rule) => rule.label)
     if (missing.length > 0) {

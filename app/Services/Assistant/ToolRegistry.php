@@ -32,14 +32,14 @@ final class ToolRegistry
     public function register(mixed $tool): void
     {
         if (! $tool instanceof AssistantTool) {
-            throw new InvalidArgumentException('ماژولِ دستیار باید قراردادِ AssistantTool را پیاده کند.');
+            throw new InvalidArgumentException('ماژول دستیار باید قرارداد AssistantTool را پیاده کند.');
         }
 
         $descriptor = $tool->descriptor();
         $descriptor->validate();
 
         if (isset($this->tools[$descriptor->id])) {
-            throw new InvalidArgumentException("ماژولِ دستیار «{$descriptor->id}» دو بار ثبت شد.");
+            throw new InvalidArgumentException("ماژول دستیار «{$descriptor->id}» دو بار ثبت شد.");
         }
 
         $this->tools[$descriptor->id] = $tool;

@@ -337,14 +337,14 @@ class ConversationController extends Controller
         $this->ensureVisible($conversation, $user);
 
         if (! in_array($conversation->type, [Conversation::CHANNEL, Conversation::GROUP], true)) {
-            throw DomainException::invalid('نوشتنِ اعضا فقط برای گروه‌ها تنظیم می‌شود.', 'messenger.not_a_group');
+            throw DomainException::invalid('نوشتن اعضا فقط برای گروه‌ها تنظیم می‌شود.', 'messenger.not_a_group');
         }
 
         $conversation->update(['members_can_post' => $request->boolean('members_can_post')]);
 
         Audit::log(
             'messenger.posting_changed',
-            $conversation->members_can_post ? 'نوشتنِ اعضا در گروه آزاد شد' : 'نوشتن در گروه فقط برای مدیریت شد',
+            $conversation->members_can_post ? 'نوشتن اعضا در گروه آزاد شد' : 'نوشتن در گروه فقط برای مدیریت شد',
             $conversation,
             ['members_can_post' => $conversation->members_can_post],
         );

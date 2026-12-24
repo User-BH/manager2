@@ -34,7 +34,7 @@ vi.mock('@/shared/layout/DashboardLayout', () => ({
   ),
 }))
 vi.mock('@/features/dashboard/DashboardPage', () => ({
-  DashboardPage: () => <p>داشبوردِ مجتمع</p>,
+  DashboardPage: () => <p>داشبورد مجتمع</p>,
 }))
 
 const membership = (
@@ -123,8 +123,8 @@ function show(node: React.ReactNode, who: CurrentUser, path = '/dashboard') {
   )
 }
 
-describe('صفحه‌ی انتخابِ مجتمع', () => {
-  it('هر مجتمعِ معتبر یک کارت با نوع و نقش؛ معلق نه', async () => {
+describe('صفحه‌ی انتخاب مجتمع', () => {
+  it('هر مجتمع معتبر یک کارت با نوع و نقش؛ معلق نه', async () => {
     show(
       <m.CommunitySelectPage />,
       user({
@@ -145,7 +145,7 @@ describe('صفحه‌ی انتخابِ مجتمع', () => {
     expect(screen.getByRole('heading', { name: 'انتخاب مجتمع' })).toBeInTheDocument()
   })
 
-  it('«ایجادِ حسابِ جدید» این‌جا نیست (بندِ ۵.۵)', async () => {
+  it('«ایجاد حساب جدید» اینجا نیست (بند ۵.۵)', async () => {
     show(<m.CommunitySelectPage />, user())
 
     await screen.findByRole('list', { name: 'مجتمع‌های شما' })
@@ -153,7 +153,7 @@ describe('صفحه‌ی انتخابِ مجتمع', () => {
     expect(screen.queryByText(/خرید/)).toBeNull()
   })
 
-  it('کلیک روی کارت همان تعویضِ واقعیِ زمینه است', async () => {
+  it('کلیک روی کارت همان تعویض واقعی زمینه است', async () => {
     show(<m.CommunitySelectPage />, user())
 
     fireEvent.click(await screen.findByText('مجتمع 2'))
@@ -169,21 +169,21 @@ describe('صفحه‌ی انتخابِ مجتمع', () => {
   })
 })
 
-describe('روتر برای نشستِ «انتخاب»', () => {
-  it('هر نشانی‌ای فقط صفحه‌ی انتخاب است — نه داشبوردِ مجتمع، نه داشبوردِ اولیه', async () => {
+describe('روتر برای نشست «انتخاب»', () => {
+  it('هر آدرسی فقط صفحه‌ی انتخاب است — نه داشبورد مجتمع، نه داشبورد اولیه', async () => {
     for (const path of ['/dashboard', '/units', '/account', '/messenger']) {
       const { unmount } = show(<m.AppRouter />, user(), path)
 
       expect(await screen.findByRole('heading', { name: 'انتخاب مجتمع' })).toBeInTheDocument()
       expect(screen.queryByTestId('shell')).toBeNull()
-      expect(screen.queryByText('داشبوردِ مجتمع')).toBeNull()
+      expect(screen.queryByText('داشبورد مجتمع')).toBeNull()
       unmount()
     }
   })
 })
 
-describe('نامِ مجتمعِ فعال بالای نوار', () => {
-  it('نامِ کاملِ مجتمعِ همین نشست و نقش؛ با تعویض، نامِ تازه', () => {
+describe('نام مجتمع فعال بالای نوار', () => {
+  it('نام کامل مجتمع همین نشست و نقش؛ با تعویض، نام جدید', () => {
     const inA = user({
       dashboard: 'manager',
       accountState: 'member',
@@ -193,7 +193,7 @@ describe('نامِ مجتمعِ فعال بالای نوار', () => {
     })
     show(<m.ActiveCommunityBar />, inA)
 
-    expect(screen.getByRole('note', { name: 'مجتمعِ فعال' }).textContent).toBe(
+    expect(screen.getByRole('note', { name: 'مجتمع فعال' }).textContent).toBe(
       'مجتمع مسکونی آفتاب· مدیر',
     )
 
@@ -212,21 +212,21 @@ describe('نامِ مجتمعِ فعال بالای نوار', () => {
       }),
     )
     expect(screen.getByTestId('active-community').textContent).toBe('مجتمع تجاری نفیس')
-    expect(screen.getByRole('note', { name: 'مجتمعِ فعال' }).textContent).toContain('مالک')
+    expect(screen.getByRole('note', { name: 'مجتمع فعال' }).textContent).toContain('مالک')
   })
 
-  it('بی مجتمع (سوپر ادمینِ بی‌انتخاب) چیزی نیست', () => {
+  it('بدون مجتمع (سوپر ادمین بی‌انتخاب) چیزی نیست', () => {
     show(<m.ActiveCommunityBar />, user({ dashboard: 'platform', isSuperAdmin: true }))
 
-    expect(screen.queryByRole('note', { name: 'مجتمعِ فعال' })).toBeNull()
+    expect(screen.queryByRole('note', { name: 'مجتمع فعال' })).toBeNull()
   })
 })
 
-describe('داشبوردِ اولیه‌ی عضو («ایجادِ حسابِ جدید»)', () => {
-  it('می‌گوید کجا عضو است و راهِ بازگشت را، نه «هنوز عضو هیچ مجتمعی نیستید»', async () => {
+describe('داشبورد اولیه‌ی عضو («ایجاد حساب جدید»)', () => {
+  it('می‌گوید کجا عضو است و راه بازگشت را، نه «هنوز عضو هیچ مجتمعی نیستید»', async () => {
     show(<m.RegistrantDashboardPage />, user({ dashboard: 'initial' }))
 
-    expect(await screen.findByText('مجتمعِ تازه با همین حساب')).toBeInTheDocument()
+    expect(await screen.findByText('مجتمع جدید با همین حساب')).toBeInTheDocument()
     expect(screen.getByText(/«مجتمع 1»، «مجتمع 2» عضو هستید/)).toBeInTheDocument()
     expect(screen.queryByText('ثبت‌نام شما کامل است؛ هنوز عضو هیچ مجتمعی نیستید')).toBeNull()
   })
@@ -236,7 +236,7 @@ describe('داشبوردِ اولیه‌ی عضو («ایجادِ حسابِ ج�
    * بازگشتِ بانک در داشبوردِ اولیه می‌ماند و مجتمعِ تازه‌اش را خودش باید پیدا می‌کرد — آزمون‌های هوک فقط خودِ هوک را
    * می‌سنجیدند، نه این‌که صفحه صدایش می‌زند.
    */
-  it('بازگشتِ موفق از خرید، از همین داشبورد به مجتمعِ تازه می‌رود', async () => {
+  it('بازگشت موفق از خرید، از همین داشبورد به مجتمع جدید می‌رود', async () => {
     show(
       <m.RegistrantDashboardPage />,
       user({
@@ -249,7 +249,7 @@ describe('داشبوردِ اولیه‌ی عضو («ایجادِ حسابِ ج�
     await waitFor(() => expect(switched).toEqual([3]))
   })
 
-  it('حسابِ اولیه‌ی واقعی (بی عضویت) همان پیامِ پیشین', async () => {
+  it('حساب اولیه‌ی واقعی (بدون عضویت) همان پیام قبلی', async () => {
     show(<m.RegistrantDashboardPage />, user({ dashboard: 'initial', memberships: [] }))
 
     expect(

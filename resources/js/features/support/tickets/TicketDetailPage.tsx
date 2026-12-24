@@ -49,7 +49,7 @@ export function TicketDetailPage() {
       toastSuccess(res.message)
       refresh()
     } catch (err) {
-      alertError(err, 'بستنِ تیکت ممکن نشد.')
+      alertError(err, 'بستن تیکت ممکن نشد.')
     }
   }
 
@@ -90,7 +90,7 @@ export function TicketDetailPage() {
                   style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
                 >
                   <CheckCircle2 size={13} />
-                  بستنِ تیکت
+                  بستن تیکت
                 </button>
               )}
             </div>
@@ -109,9 +109,9 @@ export function TicketDetailPage() {
             </Card>
           ) : (
             <p className="text-body" style={{ color: 'var(--text-tertiary)' }}>
-              این تیکت بسته شده است. برای پرسشِ تازه{' '}
+              این تیکت بسته شده است. برای پرسش جدید{' '}
               <Link to="/tickets" style={{ color: 'var(--color-brand-600)' }}>
-                تیکتِ تازه
+                تیکت جدید
               </Link>{' '}
               ثبت کنید.
             </p>

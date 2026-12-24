@@ -29,13 +29,13 @@ class SaveContractTermsRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['unit_id' => 'واحد', 'rent_rial' => 'مبلغ اجاره‌بها', 'increase_rial' => 'مبلغ افزایش سالانه', 'extras' => 'مبالغ دیگر', 'extras.*.label' => 'عنوانِ مبلغ', 'extras.*.amount' => 'مبلغ', 'starts_on' => 'شروع قرارداد', 'ends_on' => 'پایان قرارداد', 'note' => 'توضیحات'];
+        return ['unit_id' => 'واحد', 'rent_rial' => 'مبلغ اجاره‌بها', 'increase_rial' => 'مبلغ افزایش سالانه', 'extras' => 'مبالغ دیگر', 'extras.*.label' => 'عنوان مبلغ', 'extras.*.amount' => 'مبلغ', 'starts_on' => 'شروع قرارداد', 'ends_on' => 'پایان قرارداد', 'note' => 'توضیحات'];
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['*.multiple_of' => 'مبلغ به ریال باید مضربِ ۱۰ باشد.', 'ends_on.after' => 'پایان قرارداد باید پس از شروع آن باشد.'];
+        return ['*.multiple_of' => 'مبلغ به ریال باید مضرب ۱۰ باشد.', 'ends_on.after' => 'پایان قرارداد باید بعد از شروع آن باشد.'];
     }
 
     /** @return array{rent_rial: int|null, increase_rial: int|null, extras: list<array{label: string, amount: int}>, starts_on: string|null, ends_on: string|null, note: string|null} */

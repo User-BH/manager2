@@ -59,19 +59,19 @@ class MembershipLedger
     public function start(User $user, Complex $complex, UserRole $role, string $source, ?ComplexInvitation $via = null, bool $activate = true): ComplexMembership
     {
         if (! in_array($role, ComplexMembership::ROLES, true)) {
-            throw DomainException::invalid('این نقش عضویتِ مجتمع نیست.', 'membership.invalid_role');
+            throw DomainException::invalid('این نقش عضویت مجتمع نیست.', 'membership.invalid_role');
         }
 
         return DB::transaction(function () use ($user, $complex, $role, $source, $via, $activate): ComplexMembership {
             $account = $this->lock($user);
 
             if ($account->isSuperAdmin()) {
-                throw DomainException::invalid('ادمینِ کل عضوِ مجتمع نمی‌شود.', 'membership.platform_account');
+                throw DomainException::invalid('ادمین کل عضو مجتمع نمی‌شود.', 'membership.platform_account');
             }
 
             // عضویتِ معلق هم عضویت است: دعوت، درخواست یا خرید دورش نمی‌زند (۱۰/۶)
             if ($this->liveOf($account)->where('complex_id', $complex->id)->exists()) {
-                throw DomainException::invalid('شما از قبل عضوِ همین مجتمع هستید.', 'account.already_member');
+                throw DomainException::invalid('شما از قبل عضو همین مجتمع هستید.', 'account.already_member');
             }
 
             $membership = (new ComplexMembership)->forceFill([
@@ -107,7 +107,7 @@ class MembershipLedger
             $target = $complexId ?? $account->complex_id;
 
             if ($target === null) {
-                throw DomainException::invalid('این کاربر عضوِ مجتمعی نیست.', 'membership.not_member');
+                throw DomainException::invalid('این کاربر عضو مجتمعی نیست.', 'membership.not_member');
             }
 
             $this->close($account, $reason, $by, $target);
@@ -143,7 +143,7 @@ class MembershipLedger
                     ->update(['role' => $role->value, ...($crossing ? ['permissions' => null, 'manager_duties' => null] : []), 'updated_at' => now()]);
 
                 if ($updated === 0) {
-                    throw DomainException::invalid('این کاربر عضوِ فعالِ این مجتمع نیست.', 'membership.not_member');
+                    throw DomainException::invalid('این کاربر عضو فعال این مجتمع نیست.', 'membership.not_member');
                 }
                 if ($account->complex_id === $target) {
                     $this->writeAccount($account, ['role' => $role]);
@@ -170,7 +170,7 @@ class MembershipLedger
 
             if ($membership === null) {
                 // همان پاسخ برای «مجتمعِ ناموجود» و «مجتمعِ دیگران»: وجودِ مجتمع لو نمی‌رود
-                throw DomainException::invalid('عضویتِ فعالی در این مجتمع ندارید.', 'membership.not_member');
+                throw DomainException::invalid('عضویت فعالی در این مجتمع ندارید.', 'membership.not_member');
             }
 
             $this->writeAccount($account, ['complex_id' => $membership->complex_id, 'role' => $membership->role]);
@@ -194,7 +194,7 @@ class MembershipLedger
             $membership = $this->activeOf($account)->where('complex_id', $complexId)->lockForUpdate()->first();
 
             if ($membership === null) {
-                throw DomainException::invalid('عضویتِ فعالی در این مجتمع نیست که معلق شود.', 'membership.not_active');
+                throw DomainException::invalid('عضویت فعالی در این مجتمع نیست که معلق شود.', 'membership.not_active');
             }
 
             $membership->forceFill([
@@ -224,7 +224,7 @@ class MembershipLedger
                 ->where('status', ComplexMembership::SUSPENDED)->lockForUpdate()->first();
 
             if ($membership === null) {
-                throw DomainException::invalid('عضویتِ معلقی در این مجتمع نیست.', 'membership.not_suspended');
+                throw DomainException::invalid('عضویت معلقی در این مجتمع نیست.', 'membership.not_suspended');
             }
 
             $membership->forceFill(['status' => ComplexMembership::ACTIVE, 'suspended_at' => null, 'suspended_by' => null])->save();
@@ -285,10 +285,10 @@ class MembershipLedger
 
             if ($account->isSuperAdmin()) {
                 if ($mine->isNotEmpty()) {
-                    $problems[] = "ادمینِ کل {$account->id} عضویتِ فعال دارد.";
+                    $problems[] = "ادمین کل {$account->id} عضویت فعال دارد.";
                 }
                 if ($account->complex_id !== null) {
-                    $problems[] = "ادمینِ کل {$account->id} زمینه‌ی مجتمعی روی حساب دارد.";
+                    $problems[] = "ادمین کل {$account->id} زمینه‌ی مجتمعی روی حساب دارد.";
                 }
 
                 continue;
@@ -296,7 +296,7 @@ class MembershipLedger
 
             if ($account->complex_id === null) {
                 if ($mine->isNotEmpty()) {
-                    $problems[] = "حسابِ {$account->id} عضویتِ فعال دارد ولی زمینه‌ی فعالش خالی است.";
+                    $problems[] = "حساب {$account->id} عضویت فعال دارد ولی زمینه‌ی فعالش خالی است.";
                 }
 
                 continue;
@@ -304,7 +304,7 @@ class MembershipLedger
 
             $match = $mine->first(fn (ComplexMembership $m) => $m->complex_id === $account->complex_id && $m->role === $account->role);
             if ($match === null) {
-                $problems[] = "حسابِ {$account->id} در زمینه‌ی مجتمعِ {$account->complex_id} با نقشِ {$account->role->value} است ولی عضویتِ فعالِ هم‌خوان ندارد.";
+                $problems[] = "حساب {$account->id} در زمینه‌ی مجتمع {$account->complex_id} با نقش {$account->role->value} است ولی عضویت فعال هم‌خوان ندارد.";
             }
         }
 

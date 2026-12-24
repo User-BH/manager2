@@ -40,3 +40,7 @@ playwright-report/
 # پایگاهِ موقتِ آزمونِ همزمانی (R50) — با `race:check` ساخته می‌شود
 /storage/race
 /storage/probe
+
+# محیط زنده‌ی محلی (scripts/live.sh): رمزها و حساب‌های آزمایشی
+/docker/live/*.env
+/docker/live/accounts.txt

@@ -73,7 +73,7 @@ class SchemaConstraintTest extends TestCase
             }
         }
 
-        $this->assertSame([], $long, 'نام‌های بلندتر از سقفِ ۶۴ نویسه‌ی MySQL');
+        $this->assertSame([], $long, 'نام‌های بلندتر از سقف ۶۴ کاراکتر MySQL');
     }
 
     protected function setUp(): void
@@ -139,15 +139,15 @@ class SchemaConstraintTest extends TestCase
         if (getenv('REQUIRE_DB_CONSTRAINTS') === '1') {
             $this->fail(
                 "قیدهای CHECK روی «{$engine}» نصب نشده‌اند، ولی "
-                .'REQUIRE_DB_CONSTRAINTS=1 است. مهاجرتِ قیدها اجرا نشده '
+                .'REQUIRE_DB_CONSTRAINTS=1 است. مهاجرت قیدها اجرا نشده '
                 .'یا موتور ALTER TABLE ... ADD CONSTRAINT را نپذیرفته.',
             );
         }
 
         $this->markTestSkipped(
-            "موتورِ «{$engine}» دستورِ ALTER TABLE ... ADD CONSTRAINT را "
+            "موتور «{$engine}» دستور ALTER TABLE ... ADD CONSTRAINT را "
             .'نپذیرفت، پس قیدی نصب نشده و این تست چیزی برای سنجیدن ندارد. '
-            .'سنجشِ واقعی در jobِ «قیدهای دیتابیس روی MySQL» انجام می‌شود.',
+            .'سنجش واقعی در job «قیدهای دیتابیس روی MySQL» انجام می‌شود.',
         );
     }
 
@@ -188,7 +188,7 @@ class SchemaConstraintTest extends TestCase
             $this->assertStringContainsStringIgnoringCase(
                 'check constraint',
                 $e->getMessage(),
-                "درج رد شد ولی نه به‌خاطرِ قیدِ CHECK: {$e->getMessage()}",
+                "درج رد شد ولی نه به‌خاطر قید CHECK: {$e->getMessage()}",
             );
         }
     }
@@ -197,55 +197,55 @@ class SchemaConstraintTest extends TestCase
     public static function forbiddenRows(): array
     {
         return [
-            'پرداختِ منفی' => ['payments',
-                ['amount' => -500, 'method' => 'cash', 'status' => 'success'], 'پرداختِ منفی'],
-            'پرداختِ صفر' => ['payments',
-                ['amount' => 0, 'method' => 'cash', 'status' => 'success'], 'پرداختِ صفر'],
-            'قبضِ منفی' => ['bills',
-                ['period' => '1405-06', 'total_amount' => -1, 'paid_amount' => 0], 'قبضِ با مبلغِ منفی'],
-            'پرداختیِ منفیِ قبض' => ['bills',
-                ['period' => '1405-07', 'total_amount' => 100, 'paid_amount' => -1], 'قبضِ با پرداختیِ منفی'],
+            'پرداخت منفی' => ['payments',
+                ['amount' => -500, 'method' => 'cash', 'status' => 'success'], 'پرداخت منفی'],
+            'پرداخت صفر' => ['payments',
+                ['amount' => 0, 'method' => 'cash', 'status' => 'success'], 'پرداخت صفر'],
+            'قبض منفی' => ['bills',
+                ['period' => '1405-06', 'total_amount' => -1, 'paid_amount' => 0], 'قبض با مبلغ منفی'],
+            'پرداختی منفی قبض' => ['bills',
+                ['period' => '1405-07', 'total_amount' => 100, 'paid_amount' => -1], 'قبض با پرداختی منفی'],
             'جریمهٔ منفی' => ['bills',
                 ['period' => '1405-08', 'total_amount' => 100, 'paid_amount' => 0, 'penalty_amount' => -1],
                 'جریمهٔ منفی'],
-            'تخفیفِ منفی' => ['bills',
+            'تخفیف منفی' => ['bills',
                 ['period' => '1405-09', 'total_amount' => 100, 'paid_amount' => 0, 'discount_amount' => -1],
-                'تخفیفِ منفی'],
+                'تخفیف منفی'],
             'هزینهٔ منفی' => ['expenses',
                 ['title' => 'x', 'amount' => -1, 'category' => 'owner', 'period' => '1405-06',
                     'spend_date' => '2026-08-01'], 'هزینهٔ منفی'],
-            'درآمدِ منفی' => ['incomes',
+            'درآمد منفی' => ['incomes',
                 ['title' => 'x', 'amount' => -1, 'period' => '1405-06',
-                    'received_date' => '2026-08-01'], 'درآمدِ منفی'],
-            'ردیفِ دفتر با مبلغِ صفر' => ['wallet_transactions',
+                    'received_date' => '2026-08-01'], 'درآمد منفی'],
+            'ردیف دفتر با مبلغ صفر' => ['wallet_transactions',
                 ['direction' => 'credit', 'amount' => 0, 'balance_after' => 0, 'source' => 'manual'],
-                'ردیفِ دفتر با مبلغِ صفر'],
-            'مانده‌ی منفیِ دفتر' => ['wallet_transactions',
+                'ردیف دفتر با مبلغ صفر'],
+            'مانده‌ی منفی دفتر' => ['wallet_transactions',
                 ['direction' => 'debit', 'amount' => 10, 'balance_after' => -10, 'source' => 'manual'],
                 'مانده‌ی منفی در دفتر'],
             // مرحلهٔ ۱۰ · فاز ۲: چرخه‌ی عمرِ عضویت در خودِ پایگاه‌داده
-            'وضعیتِ ناشناخته‌ی عضویت' => ['complex_memberships',
+            'وضعیت ناشناخته‌ی عضویت' => ['complex_memberships',
                 ['role' => 'owner', 'status' => 'paused', 'source' => 'direct', 'started_at' => '2026-10-01 00:00:00',
-                    'ended_at' => '2026-10-02 00:00:00'], 'عضویت با وضعیتِ بیرون از active/suspended/ended'],
+                    'ended_at' => '2026-10-02 00:00:00'], 'عضویت با وضعیت بیرون از active/suspended/ended'],
             // مرحلهٔ ۱۰ · فاز ۶: تعلیق یعنی زمانِ تعلیق، و فعال یعنی بی آن
-            'عضویتِ معلق بی زمانِ تعلیق' => ['complex_memberships',
+            'عضویت معلق بدون زمان تعلیق' => ['complex_memberships',
                 ['role' => 'owner', 'status' => 'suspended', 'source' => 'direct', 'started_at' => '2026-10-01 00:00:00',
-                    'active_key' => '999997:999997'], 'عضویتِ معلق بی زمانِ تعلیق'],
-            'عضویتِ فعال با زمانِ تعلیق' => ['complex_memberships',
+                    'active_key' => '999997:999997'], 'عضویت معلق بدون زمان تعلیق'],
+            'عضویت فعال با زمان تعلیق' => ['complex_memberships',
                 ['role' => 'owner', 'status' => 'active', 'source' => 'direct', 'started_at' => '2026-10-01 00:00:00',
-                    'suspended_at' => '2026-10-02 00:00:00', 'active_key' => '999996:999996'], 'عضویتِ فعال که زمانِ تعلیق دارد'],
-            'عضویتِ معلق بی کلیدِ یکتا' => ['complex_memberships',
+                    'suspended_at' => '2026-10-02 00:00:00', 'active_key' => '999996:999996'], 'عضویت فعال که زمان تعلیق دارد'],
+            'عضویت معلق بدون کلید یکتا' => ['complex_memberships',
                 ['role' => 'owner', 'status' => 'suspended', 'source' => 'direct', 'started_at' => '2026-10-01 00:00:00',
-                    'suspended_at' => '2026-10-02 00:00:00'], 'عضویتِ معلق که جای «عضویتِ زنده» را نگرفته'],
-            'عضویتِ فعال با زمانِ پایان' => ['complex_memberships',
+                    'suspended_at' => '2026-10-02 00:00:00'], 'عضویت معلق که جای «عضویت زنده» را نگرفته'],
+            'عضویت فعال با زمان پایان' => ['complex_memberships',
                 ['role' => 'owner', 'status' => 'active', 'source' => 'direct', 'started_at' => '2026-10-01 00:00:00',
-                    'ended_at' => '2026-10-02 00:00:00', 'active_key' => '999999:999999'], 'عضویتِ فعال که پایان هم دارد'],
-            'عضویتِ پایان‌یافته با کلیدِ فعال' => ['complex_memberships',
+                    'ended_at' => '2026-10-02 00:00:00', 'active_key' => '999999:999999'], 'عضویت فعال که پایان هم دارد'],
+            'عضویت پایان‌یافته با کلید فعال' => ['complex_memberships',
                 ['role' => 'owner', 'status' => 'ended', 'source' => 'direct', 'started_at' => '2026-10-01 00:00:00',
-                    'ended_at' => '2026-10-02 00:00:00', 'active_key' => '999998:999998'], 'عضویتِ پایان‌یافته که هنوز کلیدِ یکتای فعال را گرفته'],
-            'نقشِ سکو در عضویت' => ['complex_memberships',
+                    'ended_at' => '2026-10-02 00:00:00', 'active_key' => '999998:999998'], 'عضویت پایان‌یافته که هنوز کلید یکتای فعال را گرفته'],
+            'نقش سکو در عضویت' => ['complex_memberships',
                 ['role' => 'super_admin', 'status' => 'ended', 'source' => 'direct', 'started_at' => '2026-10-01 00:00:00',
-                    'ended_at' => '2026-10-02 00:00:00'], 'عضویتِ مجتمع با نقشِ ادمینِ کل'],
+                    'ended_at' => '2026-10-02 00:00:00'], 'عضویت مجتمع با نقش ادمین کل'],
         ];
     }
 
@@ -400,18 +400,18 @@ class SchemaConstraintTest extends TestCase
         $owed = (float) Refund::withoutGlobalScopes()->where('user_id', $payer->id)->where('reason', Refund::REASON_BILL_REDUCTION)->sum('amount');
 
         // ⚠️ ناوردایی: هر ریالی که پرداخت شده یا روی قبض است یا بازپرداختِ معوق
-        $this->assertGreaterThan(0, $owed, 'کاهشِ قبض بازپرداختی ثبت نکرد.');
+        $this->assertGreaterThan(0, $owed, 'کاهش قبض بازپرداختی ثبت نکرد.');
         $this->assertEqualsWithDelta(
             100000,
             (float) $fresh->paid_amount + $owed,
             0.01,
-            'پولِ پرداخت‌شده پس از کاهشِ قبض گم شد.',
+            'پول پرداخت‌شده بعد از کاهش قبض گم شد.',
         );
 
         $this->assertLessThanOrEqual(
             (float) $fresh->total_amount + 0.01,
             (float) $fresh->paid_amount,
-            'قبض بیش از مبلغِ کلش پرداخت‌شده ماند.',
+            'قبض بیش از مبلغ کلش پرداخت‌شده ماند.',
         );
     }
 
@@ -433,7 +433,7 @@ class SchemaConstraintTest extends TestCase
         $source = collect(File::files(base_path('database/migrations')))
             ->first(fn ($f) => str_contains($f->getFilename(), 'check_constraints'));
 
-        $this->assertNotNull($source, 'مهاجرتِ قیدها پیدا نشد.');
+        $this->assertNotNull($source, 'مهاجرت قیدها پیدا نشد.');
 
         $code = (string) file_get_contents($source->getPathname());
 
@@ -454,7 +454,7 @@ class SchemaConstraintTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/\$violations\s*=\s*\$this->violations\(\)\s*;/',
             $code,
-            'مهاجرت پیش از افزودنِ قید، داده‌ی موجود را نمی‌سنجد.',
+            'مهاجرت قبل از افزودن قید، داده‌ی موجود را نمی‌سنجد.',
         );
 
         // و نتیجه‌اش باید واقعاً جلوی اجرا را بگیرد، نه فقط محاسبه شود
@@ -496,12 +496,12 @@ class SchemaConstraintTest extends TestCase
                     [$table],
                 );
 
-                $this->assertNotNull($definition, "جدولِ «{$table}» پیدا نشد.");
+                $this->assertNotNull($definition, "جدول «{$table}» پیدا نشد.");
 
                 $this->assertStringContainsStringIgnoringCase(
                     'check',
                     (string) $definition->sql,
-                    "جدولِ «{$table}» هیچ قیدِ CHECK ندارد.",
+                    "جدول «{$table}» هیچ قید CHECK ندارد.",
                 );
 
                 continue;
@@ -513,7 +513,7 @@ class SchemaConstraintTest extends TestCase
                     ->where('table_name', $table)
                     ->where('constraint_type', 'CHECK')
                     ->exists(),
-                "جدولِ «{$table}» هیچ قیدِ CHECK ندارد.",
+                "جدول «{$table}» هیچ قید CHECK ندارد.",
             );
         }
     }
@@ -532,7 +532,7 @@ class SchemaConstraintTest extends TestCase
 
         if (DB::connection()->getDriverName() === 'mysql') {
             // آزمون فقط وقتی معنا دارد که خودِ پایگاه‌داده حروف را یکی بگیرد
-            $this->assertTrue(Complex::where('join_code', $flipped)->exists(), 'هم‌ترازیِ ستون حساس به حروف است؛ این آزمون چیزی نمی‌سنجد.');
+            $this->assertTrue(Complex::where('join_code', $flipped)->exists(), 'هم‌ترازی ستون حساس به حروف است؛ این آزمون چیزی نمی‌سنجد.');
         }
 
         $this->assertNull(app(PublicJoinLink::class)->resolve($flipped));

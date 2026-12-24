@@ -24,6 +24,6 @@ class SaveBlogCategoryRequest extends FormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['name' => 'نامِ دسته', 'description' => 'توضیح'];
+        return ['name' => 'نام دسته', 'description' => 'توضیح'];
     }
 }

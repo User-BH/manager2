@@ -1,0 +1,15 @@
+.git
+.env*
+node_modules
+tests
+docs
+test-results
+playwright-report
+coverage
+storage/app
+storage/logs
+storage/framework
+bootstrap/cache/*.php
+database/*.sqlite*
+database/*.bak
+public/hot

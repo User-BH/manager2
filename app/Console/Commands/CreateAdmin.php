@@ -99,8 +99,8 @@ class CreateAdmin extends Command
         $this->line('  نقش:   '.$user->role->label());
         $this->newLine();
         // ورودِ سوپر ادمین روی Production بی Authenticator بسته است (۲۰۲۶-۱۰-۲۹، بندِ ۲) — گامِ بعدی همین است
-        $this->line('گامِ بعد (پیش از نخستین ورود): php artisan admin:two-factor '.$user->phone.' — docs/ADMIN_TWO_FACTOR.md');
-        $this->line('ورود: صفحه‌ی /auth با همین شماره و رمز، سپس کدِ شش‌رقمیِ برنامه‌ی Authenticator (بی پیامک).');
+        $this->line('گام بعد (قبل از نخستین ورود): php artisan admin:two-factor '.$user->phone.' — docs/ADMIN_TWO_FACTOR.md');
+        $this->line('ورود: صفحه‌ی /auth با همین شماره و رمز، سپس کد شش‌رقمی برنامه‌ی Authenticator (بدون پیامک).');
 
         return self::SUCCESS;
     }

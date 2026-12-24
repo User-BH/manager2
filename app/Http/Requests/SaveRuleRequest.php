@@ -27,6 +27,6 @@ class SaveRuleRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['body.required_if' => 'متنِ قانون را بنویسید.'];
+        return ['body.required_if' => 'متن قانون را بنویسید.'];
     }
 }

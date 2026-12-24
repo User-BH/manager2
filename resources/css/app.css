@@ -1115,6 +1115,15 @@ body:has(main form, [role='dialog'] form) [data-placement='dashboard'] {
 body:has([data-placement='dashboard']) .dashboard-surface {
     padding-bottom: 15rem;
 }
+/* نوار یک‌خطی (بی راهنما): فقط به اندازه‌ی خودش جا می‌گیرد (۲۰۲۶-۱۲-۲۴) */
+body:has([data-placement='dashboard'][data-slim]) .dashboard-surface {
+    padding-bottom: 6rem;
+}
+
+/* داشبورد خودش اسکرول می‌کند؛ جای رزروشده‌ی نوار صفحه این‌جا فقط یک باریکه‌ی خالی کنار منو بود (۲۰۲۶-۱۲-۲۴) */
+html:has(.dashboard-surface) {
+    scrollbar-gutter: auto;
+}
 
 /* پوسترِ QR (۱۴/۵) در هر تمی سیاه روی سفید است، مثلِ خودِ `QrCode` */
 .print-poster {
@@ -1222,6 +1231,17 @@ body:has([data-placement='dashboard']) .dashboard-surface {
         outline: 2px solid var(--ring-focus);
         outline-offset: 2px;
         border-radius: 4px;
+    }
+
+    /* متن بلند هیچ ستونی را از عرض گوشی بیرون نمی‌زند («مدیران مجتمع» در ۳۶۰px، ۲۰۲۶-۱۲-۲۴) */
+    :where(.grid) > :where(*) {
+        min-width: 0;
+    }
+
+    /* کمینه‌ی هدف لمسی ۲۴×۲۴ (WCAG 2.5.8)؛ در لایه‌ی پایه است و هر کلاس اندازه‌ای بر آن می‌چربد */
+    .dashboard-surface :where(button, a.flex, a.inline-flex) {
+        min-width: 1.5rem;
+        min-height: 1.5rem;
     }
 }
 

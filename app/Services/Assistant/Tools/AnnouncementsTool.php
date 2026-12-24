@@ -24,12 +24,12 @@ final class AnnouncementsTool extends Tool
             relations: ['reads'],
             filters: ['period'],
             operations: ['read', 'aggregate'],
-            derivation: 'خوانده‌نشده = اطلاعیه‌های قابلِ دید بی ردیفِ خواندن',
-            access: 'همان مخاطبانِ هر اطلاعیه',
+            derivation: 'خوانده‌نشده = اطلاعیه‌های قابل دید بدون ردیف خواندن',
+            access: 'همان مخاطبان هر اطلاعیه',
             privacy: '—',
-            time: 'زمانِ انتشار؛ بی بازه = ده اطلاعیه‌ی آخر',
+            time: 'زمان انتشار؛ بدون بازه = ده اطلاعیه‌ی آخر',
             limit: 10,
-            presentation: 'فهرستِ عنوان و تاریخ',
+            presentation: 'فهرست عنوان و تاریخ',
             keywords: ['اطلاعیه' => 5, 'اطلاعیهها' => 5, 'آگهی' => 2, 'اطلاع رسانی' => 3],
         );
     }
@@ -49,7 +49,7 @@ final class AnnouncementsTool extends Tool
             [ToolResult::fact('تعداد', $this->count($count))],
             basis: 'اطلاعیه‌هایی که در صفحه‌ی «اطلاعیه‌ها» می‌بینید',
             period: $question->period,
-            columns: ['عنوان', 'تاریخِ انتشار'],
+            columns: ['عنوان', 'تاریخ انتشار'],
             rows: (clone $visible)->orderByDesc('published_at')->limit(10)->get()
                 ->map(fn (Announcement $a) => [$a->title, Jalali::date($a->published_at)])->all(),
             more: $count > 10,

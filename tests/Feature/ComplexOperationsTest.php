@@ -121,7 +121,7 @@ class ComplexOperationsTest extends TestCase
         $this->as($this->owner)->postJson('/api/v1/services', $this->serviceBody())->assertForbidden();
 
         $this->grant([ManagerPermission::PeriodicServices->value]);
-        $this->as($this->sub)->postJson('/api/v1/services', $this->serviceBody(['admin_note' => 'یادداشتِ محرمانه', 'estimated_cost' => 5000000]))->assertCreated();
+        $this->as($this->sub)->postJson('/api/v1/services', $this->serviceBody(['admin_note' => 'یادداشت محرمانه', 'estimated_cost' => 5000000]))->assertCreated();
 
         $view = $this->as($this->owner)->getJson('/api/v1/services')->assertOk();
         $text = (string) json_encode($view->json(), JSON_UNESCAPED_UNICODE);
@@ -145,7 +145,7 @@ class ComplexOperationsTest extends TestCase
         $this->as($this->primary)->postJson("/api/v1/services/{$id}", $this->serviceBody(['start_time' => '14:30']))->assertOk();
 
         $history = $this->as($this->primary)->getJson("/api/v1/services/{$id}/details")->assertOk()->json('history');
-        $this->assertContains('تغییرِ برنامه', array_column($history, 'summary'));
+        $this->assertContains('تغییر برنامه', array_column($history, 'summary'));
     }
 
     public function test_recording_a_schedule_creates_no_expense_and_a_linked_expense_is_not_counted_twice(): void
@@ -159,7 +159,7 @@ class ComplexOperationsTest extends TestCase
         $this->as($this->primary)->postJson("/api/v1/services/{$id}/expense", ['expense_id' => $expense->id])->assertOk();
 
         $this->assertEquals(700000, $this->as($this->primary)->getJson('/api/v1/services')->json('data.0.expensesTotal'));
-        $this->assertSame(700000.0, (new ReportService($this->complex))->monthlyExpense($period), 'پیوند هزینه را دوبار نشمرد.');
+        $this->assertSame(700000.0, (new ReportService($this->complex))->monthlyExpense($period), 'لینک هزینه را دوبار نشمرد.');
 
         // فرمِ پیوند می‌داند هزینه به کدام سرویس وصل است؛ جزئیات همان را نشان می‌دهد
         $this->assertSame($id, $this->as($this->primary)->getJson('/api/v1/services/expense-options')->json('data.0.serviceId'));
@@ -175,7 +175,7 @@ class ComplexOperationsTest extends TestCase
         $this->as($this->owner)->postJson("/api/v1/services/{$service->id}/rate", ['score' => 6])->assertStatus(422);
         $this->as($this->primary)->postJson("/api/v1/services/{$service->id}/rate", ['score' => 5])->assertForbidden();
 
-        $this->as($this->owner)->postJson("/api/v1/services/{$service->id}/rate", ['score' => 2, 'comment' => 'نظرِ من'])->assertOk();
+        $this->as($this->owner)->postJson("/api/v1/services/{$service->id}/rate", ['score' => 2, 'comment' => 'نظر من'])->assertOk();
         $this->as($this->owner)->postJson("/api/v1/services/{$service->id}/rate", ['score' => 4])->assertOk();
         $this->as($this->neighbor)->postJson("/api/v1/services/{$service->id}/rate", ['score' => 2])->assertOk();
 
@@ -236,9 +236,9 @@ class ComplexOperationsTest extends TestCase
 
     public function test_a_removed_service_leaves_every_view_and_its_history_stays(): void
     {
-        $service = $this->service(['category' => 'other', 'category_other' => 'لایروبیِ فاضلاب', 'contact_name' => 'پیمانکار', 'contact_phone' => '02155559999']);
+        $service = $this->service(['category' => 'other', 'category_other' => 'لایروبی فاضلاب', 'contact_name' => 'پیمانکار', 'contact_phone' => '02155559999']);
         $this->as($this->primary)->postJson('/api/v1/services', $this->serviceBody(['category' => 'other']))->assertStatus(422)->assertJsonValidationErrors('category_other');
-        $this->assertSame('لایروبیِ فاضلاب', $this->as($this->owner)->getJson('/api/v1/services')->json('data.0.categoryLabel'));
+        $this->assertSame('لایروبی فاضلاب', $this->as($this->owner)->getJson('/api/v1/services')->json('data.0.categoryLabel'));
         $this->as($this->owner)->postJson("/api/v1/services/{$service->id}/rate", ['score' => 4])->assertOk();
         $this->assertSame(80, $this->as($this->owner)->getJson('/api/v1/services')->json('data.0.ratingPercent'));
 
@@ -320,7 +320,7 @@ class ComplexOperationsTest extends TestCase
         $this->as($this->owner)->putJson("/api/v1/guard-shifts/{$shift->id}", ['date' => $day, 'start_time' => '09:00', 'end_time' => '17:00'])->assertForbidden();
         $this->as($this->primary)->putJson("/api/v1/guard-shifts/{$shift->id}", ['date' => $day, 'start_time' => '09:00', 'end_time' => '17:00'])->assertOk();
         $this->assertSame('09:00', $this->as($this->owner)->getJson('/api/v1/guards')->json('shifts.0.startTime'));
-        $this->assertSame(1, OperationEvent::where('subject_type', 'shift')->where('summary', 'تغییرِ شیفت')->count());
+        $this->assertSame(1, OperationEvent::where('subject_type', 'shift')->where('summary', 'تغییر شیفت')->count());
 
         $events = fn () => $this->as($this->owner)->getJson("/api/v1/community-calendar?from={$day}&to={$day}")->json('data');
         $this->assertCount(1, $events());
@@ -407,7 +407,7 @@ class ComplexOperationsTest extends TestCase
         $this->as($this->neighbor)->get("/api/v1/incidents/{$id}/attachments/{$attachment}")->assertOk();
 
         // همه؛ ولی یادداشت و گزینه‌های مدیر به ساکن نمی‌رسد
-        $this->as($this->primary)->patchJson("/api/v1/incidents/{$id}", ['visibility' => 'all', 'admin_note' => 'یادداشتِ محرمانه'])->assertOk();
+        $this->as($this->primary)->patchJson("/api/v1/incidents/{$id}", ['visibility' => 'all', 'admin_note' => 'یادداشت محرمانه'])->assertOk();
         $tenant = $this->resident('09120000705', 'سوم', Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '23']));
         $detail = $this->as($tenant)->getJson("/api/v1/incidents/{$id}")->assertOk();
         $this->assertStringNotContainsString('محرمانه', (string) json_encode($detail->json(), JSON_UNESCAPED_UNICODE));
@@ -439,7 +439,7 @@ class ComplexOperationsTest extends TestCase
 
         $this->as($this->owner)->patchJson("/api/v1/incidents/{$id}", ['status' => 'resolved'])->assertForbidden();
         $this->as($this->owner)->postJson('/api/v1/incidents', [...$body, 'status' => 'resolved', 'visibility' => 'all'])->assertCreated();
-        $this->assertSame('managers', Incident::latest('id')->first()->visibility, 'ساکن سیاستِ نمایش را تعیین نمی‌کند.');
+        $this->assertSame('managers', Incident::latest('id')->first()->visibility, 'ساکن سیاست نمایش را تعیین نمی‌کند.');
     }
 
     public function test_status_changes_notify_the_reporter_and_history_survives_hidden_attachments(): void
@@ -465,9 +465,9 @@ class ComplexOperationsTest extends TestCase
         $this->assertSame([], $owner->json('incident.attachments'));
         $history = $owner->json('history');
         $this->assertContains('تعمیر شد', array_column($history, 'note'));
-        $this->assertNull($history[0]['actor'], 'ساکن نامِ انجام‌دهنده را نمی‌گیرد.');
-        $this->assertNotContains('پنهان‌کردنِ پیوست «d.jpg»', array_column($history, 'summary'));
-        $this->assertContains('پنهان‌کردنِ پیوست «d.jpg»', array_column($this->as($this->primary)->getJson("/api/v1/incidents/{$id}")->json('history'), 'summary'));
+        $this->assertNull($history[0]['actor'], 'ساکن نام انجام‌دهنده را نمی‌گیرد.');
+        $this->assertNotContains('پنهان‌کردن پیوست «d.jpg»', array_column($history, 'summary'));
+        $this->assertContains('پنهان‌کردن پیوست «d.jpg»', array_column($this->as($this->primary)->getJson("/api/v1/incidents/{$id}")->json('history'), 'summary'));
     }
 
     public function test_an_incident_never_creates_an_expense_and_one_expense_links_to_one_incident(): void
@@ -527,7 +527,7 @@ class ComplexOperationsTest extends TestCase
 
     private function incident(User $by, string $title = 'خسارت سقف'): int
     {
-        return (int) $this->as($by)->postJson('/api/v1/incidents', ['title' => $title, 'category' => 'water', 'description' => 'شرحِ کامل', 'occurred_on' => now()->toDateString()])->assertCreated()->json('id');
+        return (int) $this->as($by)->postJson('/api/v1/incidents', ['title' => $title, 'category' => 'water', 'description' => 'شرح کامل', 'occurred_on' => now()->toDateString()])->assertCreated()->json('id');
     }
 
     /** @param  list<string>  $permissions */

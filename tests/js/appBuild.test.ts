@@ -34,7 +34,7 @@ function setPageBuild(value: string | null): void {
   document.head.append(meta)
 }
 
-describe('شناسهٔ ساختِ این صفحه', () => {
+describe('شناسهٔ ساخت این صفحه', () => {
   beforeEach(() => {
     resetAppBuildState()
     setPageBuild('aaa111')
@@ -44,7 +44,7 @@ describe('شناسهٔ ساختِ این صفحه', () => {
     expect(pageBuild()).toBe('aaa111')
   })
 
-  it('نبودِ متاتگ خطا نمی‌دهد', () => {
+  it('نبود متاتگ خطا نمی‌دهد', () => {
     setPageBuild(null)
 
     expect(pageBuild()).toBeNull()
@@ -71,7 +71,7 @@ describe('مقایسه با نسخه‌ای که سرور اعلام می‌کن
   })
 
   /** پاسخ از کش یا مسیری بیرون از API؛ هدری نیامده که مقایسه شود. */
-  it('نبودِ هدر ساکت است', () => {
+  it('نبود هدر ساکت است', () => {
     observeServerBuild(undefined)
     observeServerBuild(null)
     observeServerBuild('   ')
@@ -80,7 +80,7 @@ describe('مقایسه با نسخه‌ای که سرور اعلام می‌کن
   })
 
   /** HTMLِ قدیمی‌تر از این قابلیت؛ چیزی برای مقایسه نیست. */
-  it('نبودِ متاتگ ساکت است', () => {
+  it('نبود متاتگ ساکت است', () => {
     setPageBuild(null)
 
     observeServerBuild('bbb222')
@@ -94,7 +94,7 @@ describe('مقایسه با نسخه‌ای که سرور اعلام می‌کن
    * بدونِ این شرط، هر توسعه‌دهنده‌ای که با `npm run dev` کار می‌کند و
    * HTMLش از یک buildِ قدیمی آمده، نوارِ «نسخهٔ تازه» را دائم می‌دید.
    */
-  it('حالتِ توسعه هشدار نمی‌دهد', () => {
+  it('حالت توسعه هشدار نمی‌دهد', () => {
     observeServerBuild('dev')
     expect(useAppBuildStore.getState().serverBuild).toBeNull()
 
@@ -131,13 +131,13 @@ describe('مقایسه با نسخه‌ای که سرور اعلام می‌کن
  * یعنی ادعای «پاسخِ خطا هم شناسه را گزارش می‌کند» فقط سمتِ سرور اثبات
  * شده بود، نه سمتِ کلاینت.
  */
-describe('رهگیرِ نمونهٔ واقعیِ axios', () => {
+describe('رهگیر نمونهٔ واقعی axios', () => {
   beforeEach(() => {
     resetAppBuildState()
     setPageBuild('aaa111')
   })
 
-  it('از پاسخِ موفق شناسه را برمی‌دارد', async () => {
+  it('از پاسخ موفق شناسه را برمی‌دارد', async () => {
     const { http } = await import('@/shared/lib/http')
 
     http.defaults.adapter = (config) =>
@@ -162,7 +162,7 @@ describe('رهگیرِ نمونهٔ واقعیِ axios', () => {
    * اگر فقط مسیرِ موفق خوانده می‌شد، دقیقاً همان موردی که این سازوکار
    * برایش هست از تور رد می‌شد.
    */
-  it('از پاسخِ خطا هم شناسه را برمی‌دارد', async () => {
+  it('از پاسخ خطا هم شناسه را برمی‌دارد', async () => {
     const { http } = await import('@/shared/lib/http')
 
     /*

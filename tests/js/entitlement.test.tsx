@@ -20,41 +20,41 @@ function withEntitlements(entitlements: string[] | undefined) {
 describe('useEntitlement', () => {
   beforeEach(() => withEntitlements(undefined))
 
-  it('کلیدِ آمده از سرور باز است و نیامده بسته', () => {
+  it('کلید آمده از سرور باز است و نیامده بسته', () => {
     withEntitlements(['residents', 'calendar_reminders'])
 
     expect(renderHook(() => useEntitlement('calendar_reminders')).result.current).toBe(true)
     expect(renderHook(() => useEntitlement('ai_assistant')).result.current).toBe(false)
   })
 
-  it('فهرستِ خالی یعنی «ندارد»، نه «نمی‌دانم»', () => {
+  it('فهرست خالی یعنی «ندارد»، نه «نمی‌دانم»', () => {
     withEntitlements([])
 
     expect(renderHook(() => useEntitlement('incomes')).result.current).toBe(false)
   })
 
-  it('پاسخِ پیش از ۱۴/۱ (بی کلید) چیزی را پنهان نمی‌کند؛ سرور با ۴۰۲ جواب می‌دهد', () => {
+  it('پاسخ قبل از ۱۴/۱ (بدون کلید) چیزی را پنهان نمی‌کند؛ سرور با ۴۰۲ جواب می‌دهد', () => {
     expect(renderHook(() => useEntitlement('amenities')).result.current).toBe(true)
   })
 })
 
 describe('UpgradeNotice', () => {
-  it('پلنِ لازم را می‌گوید و فقط به مدیر راهِ خرید می‌دهد', () => {
+  it('پلن لازم را می‌گوید و فقط به مدیر راه خرید می‌دهد', () => {
     const { rerender } = render(
       <MemoryRouter>
-        <UpgradeNotice feature="amenities" label="رزروِ مشاعات" />
+        <UpgradeNotice feature="amenities" label="رزرو مشاعات" />
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('note')).toHaveTextContent('پلنِ پیشرفته')
-    expect(screen.queryByRole('link', { name: 'دیدنِ پلن‌ها' })).toBeNull()
+    expect(screen.getByRole('note')).toHaveTextContent('پلن پیشرفته')
+    expect(screen.queryByRole('link', { name: 'دیدن پلن‌ها' })).toBeNull()
 
     rerender(
       <MemoryRouter>
         <UpgradeNotice feature="reports" label="گزارش‌گیری" canUpgrade />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('note')).toHaveTextContent('پلنِ حرفه‌ای')
-    expect(screen.getByRole('link', { name: 'دیدنِ پلن‌ها' })).toHaveAttribute('href', '/account')
+    expect(screen.getByRole('note')).toHaveTextContent('پلن حرفه‌ای')
+    expect(screen.getByRole('link', { name: 'دیدن پلن‌ها' })).toHaveAttribute('href', '/account')
   })
 })

@@ -31,7 +31,7 @@ class RemindSubscriptionRenewals extends Command
 
     protected $signature = 'subscriptions:remind-renewal';
 
-    protected $description = 'یادآورِ تمدیدِ اشتراک از پنج روز مانده به پایان، روزی یک بار';
+    protected $description = 'یادآور تمدید اشتراک از پنج روز مانده به پایان، روزی یک بار';
 
     public function handle(OperationsDesk $operations): int
     {
@@ -72,8 +72,8 @@ class RemindSubscriptionRenewals extends Command
                         continue;
                     }
 
-                    $when = $daysLeft === 0 ? 'امروز' : Jalali::digits($daysLeft).' روزِ دیگر';
-                    $title = "اشتراکِ «{$complex->name}» {$when} تمام می‌شود (".Jalali::date($subscription->ends_at).'). برای ادامه، پلنِ فعلی را تمدید کنید یا پلنِ جدید بخرید.';
+                    $when = $daysLeft === 0 ? 'امروز' : Jalali::digits($daysLeft).' روز دیگر';
+                    $title = "اشتراک «{$complex->name}» {$when} تمام می‌شود (".Jalali::date($subscription->ends_at).'). برای ادامه، پلن فعلی را تمدید کنید یا پلن جدید بخرید.';
 
                     Notification::send(
                         $operations->managers($complex),
@@ -84,7 +84,7 @@ class RemindSubscriptionRenewals extends Command
             });
 
         if ($sent > 0) {
-            $this->info("{$sent} یادآورِ تمدید فرستاده شد.");
+            $this->info("{$sent} یادآور تمدید فرستاده شد.");
         }
 
         return self::SUCCESS;

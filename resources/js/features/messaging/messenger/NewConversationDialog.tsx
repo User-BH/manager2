@@ -12,7 +12,7 @@ const schema = z
   .object({
     type: z.enum(['user', 'group']),
     userId: z.string(),
-    title: z.string().trim().max(120, 'نام حداکثر ۱۲۰ نویسه است.'),
+    title: z.string().trim().max(120, 'نام حداکثر ۱۲۰ کاراکتر است.'),
     unitIds: z.array(z.string()),
     membersCanPost: z.boolean(),
   })
@@ -21,10 +21,10 @@ const schema = z
       ctx.addIssue({ code: 'custom', path: ['userId'], message: 'عضو را انتخاب کنید.' })
     }
     if (values.type === 'group' && !values.title) {
-      ctx.addIssue({ code: 'custom', path: ['title'], message: 'نامِ گروه را بنویسید.' })
+      ctx.addIssue({ code: 'custom', path: ['title'], message: 'نام گروه را بنویسید.' })
     }
     if (values.type === 'group' && values.unitIds.length === 0) {
-      ctx.addIssue({ code: 'custom', path: ['unitIds'], message: 'دست‌کم یک واحد انتخاب کنید.' })
+      ctx.addIssue({ code: 'custom', path: ['unitIds'], message: 'حداقل یک واحد انتخاب کنید.' })
     }
   })
 
@@ -78,12 +78,12 @@ export function NewConversationDialog({
       )
       onCreated(conversation)
     } catch (error) {
-      alertError(error, 'ساختِ گفت‌وگو ممکن نشد.')
+      alertError(error, 'ساخت گفت‌وگو ممکن نشد.')
     }
   }
 
   return (
-    <Modal open title="گفت‌وگوی تازه" onClose={onClose}>
+    <Modal open title="گفت‌وگوی جدید" onClose={onClose}>
       <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4 p-5">
         <SelectField
           label="نوع"
@@ -104,13 +104,13 @@ export function NewConversationDialog({
           />
         ) : (
           <>
-            <TextField label="نامِ گروه" error={errors.title?.message} {...register('title')} />
+            <TextField label="نام گروه" error={errors.title?.message} {...register('title')} />
             <fieldset className="flex flex-col gap-2">
               <legend
                 className="mb-1 text-small font-medium"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                واحدها (پس از ساخت عوض نمی‌شوند)
+                واحدها (بعد از ساخت عوض نمی‌شوند)
               </legend>
               <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-3">
                 {units.map((unit) => (

@@ -51,7 +51,7 @@ async function typePhone(phone: string) {
 
 const sendButton = () => screen.getByRole('button', { name: /ارسال درخواست/ })
 
-describe('درخواستِ عضویت با شماره‌ی مدیر', () => {
+describe('درخواست عضویت با شماره‌ی مدیر', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     apiMock.mockReset()
@@ -61,7 +61,7 @@ describe('درخواستِ عضویت با شماره‌ی مدیر', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('یک مجتمع: نامش نشان داده می‌شود و درخواست بی شناسه‌ی مجتمع می‌رود', async () => {
+  it('یک مجتمع: نامش نشان داده می‌شود و درخواست بدون شناسه‌ی مجتمع می‌رود', async () => {
     apiMock.mockImplementation((url: string) =>
       Promise.resolve(
         url.startsWith('/join-requests/lookup')
@@ -86,7 +86,7 @@ describe('درخواستِ عضویت با شماره‌ی مدیر', () => {
     })
   })
 
-  it('مدیرِ دو مجتمع: تا انتخاب دکمه بسته است و مجتمعِ برگزیده فرستاده می‌شود', async () => {
+  it('مدیر دو مجتمع: تا انتخاب دکمه بسته است و مجتمع انتخاب‌شده فرستاده می‌شود', async () => {
     apiMock.mockImplementation((url: string) =>
       Promise.resolve(url.startsWith('/join-requests/lookup') ? TWO : {}),
     )
@@ -111,7 +111,7 @@ describe('درخواستِ عضویت با شماره‌ی مدیر', () => {
     })
   })
 
-  it('انتخاب به همان شماره بسته است: شماره‌ی تازه انتخابِ قبلی را نمی‌برد', async () => {
+  it('انتخاب به همان شماره بسته است: شماره‌ی جدید انتخاب قبلی را نمی‌برد', async () => {
     apiMock.mockImplementation((url: string) =>
       Promise.resolve(url.startsWith('/join-requests/lookup') ? TWO : {}),
     )
@@ -128,7 +128,7 @@ describe('درخواستِ عضویت با شماره‌ی مدیر', () => {
   })
 
   /* ۱۵/۵ (سندِ داشبوردِ اولیه ۹.۴، ۱۰.۲ و ۲.۳) */
-  it('موفقیت فقط پس از سرور؛ شماره پاک می‌شود و فرم برای شماره‌ی دیگر باز است', async () => {
+  it('موفقیت فقط بعد از سرور؛ شماره پاک می‌شود و فرم برای شماره‌ی دیگر باز است', async () => {
     apiMock.mockImplementation((url: string) =>
       Promise.resolve(
         url.startsWith('/join-requests/lookup') ? { ...TWO, complexes: [TWO.complexes[0]] } : {},
@@ -144,12 +144,12 @@ describe('درخواستِ عضویت با شماره‌ی مدیر', () => {
 
     expect(alerts.alertSuccess).toHaveBeenCalledWith(
       'درخواست ارسال شد',
-      'درخواست شما با موفقیت ارسال شد. پس از بررسی و تأیید مدیر مجتمع، عضویت شما فعال خواهد شد.',
+      'درخواست شما با موفقیت ارسال شد. وقتی مدیر مجتمع آن را تأیید کند، عضویتتان فعال می‌شود.',
     )
     expect(screen.getByLabelText('شماره موبایل مدیر مجتمع')).toHaveValue('')
   })
 
-  it('محدودیتِ ۷۲ ساعته Toast است، نه موفقیت؛ فرم و شماره می‌مانند', async () => {
+  it('محدودیت ۷۲ ساعته Toast است، نه موفقیت؛ فرم و شماره می‌مانند', async () => {
     apiMock.mockImplementation((url: string) =>
       url.startsWith('/join-requests/lookup')
         ? Promise.resolve({ ...TWO, complexes: [TWO.complexes[0]] })

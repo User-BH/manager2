@@ -29,7 +29,7 @@ class SupportTicketAdminNotification extends Notification
     {
         return [
             'type' => 'support.admin_ticket_'.$this->event,
-            'title' => ($this->event === self::OPENED ? 'تیکتِ تازه: ' : 'پاسخِ کاربر به ').$this->ticket->number(),
+            'title' => ($this->event === self::OPENED ? 'تیکت جدید: ' : 'پاسخ کاربر به ').$this->ticket->number(),
             'body' => $this->ticket->title,
             'adminTicketId' => $this->ticket->id,
         ];

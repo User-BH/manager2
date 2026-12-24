@@ -108,7 +108,7 @@ class MessageActionController extends Controller
         $term = str_replace(['%', '_', '\\'], '', trim((string) $request->string('q')));
 
         if (mb_strlen($term) < 2) {
-            return response()->json(['query' => $term, 'results' => [], 'message' => 'برای جستجو حداقل دو نویسه وارد کنید.']);
+            return response()->json(['query' => $term, 'results' => [], 'message' => 'برای جستجو حداقل دو کاراکتر وارد کنید.']);
         }
 
         $results = Message::query()

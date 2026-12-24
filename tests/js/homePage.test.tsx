@@ -34,7 +34,7 @@ vi.mock('@/shared/lib/mpaNav', () => ({
 const siteContent = vi.hoisted(() => ({
   contact: { title: 'ارتباط با ما', phone: '۰۲۱-۸۸۷۷۶۶۵۵' },
   // برچسبِ ادمین عمداً نامِ شبکه نیست
-  social: [{ id: 'instagram', label: 'پیجِ ما', href: 'https://instagram.com/x' }],
+  social: [{ id: 'instagram', label: 'پیج ما', href: 'https://instagram.com/x' }],
 }))
 
 vi.mock('@/shared/hooks', async (original) => ({
@@ -45,18 +45,18 @@ vi.mock('@/shared/hooks', async (original) => ({
 /** بارگذاری‌ای که هرگز تمام نمی‌شود — بخش در حالِ جای‌گیر می‌ماند. */
 const never = () => new Promise<{ default: React.ComponentType }>(() => {})
 
-describe('لنگرِ بخش‌های تنبل', () => {
+describe('لنگر بخش‌های تنبل', () => {
   /*
    * 🔴 پیش از این «گالری» و «نظرات» در هدر و فوتر کاری نمی‌کردند تا وقتی
    * بخش بار نشده بود: شناسه روی خودِ بخش بود و `getElementById` تهی برمی‌گشت.
    */
-  it('شناسه از رندرِ اول، پیش از بارگذاریِ بخش، روی قاب است', () => {
+  it('شناسه از رندر اول، قبل از بارگذاری بخش، روی قاب است', () => {
     render(<LazyVisible id="panel-tour" load={never} height={600} />)
 
     expect(document.getElementById('panel-tour')).not.toBeNull()
   })
 
-  it('ارتفاعِ ریسپانسیوِ جای‌گیر با کلاس است، نه عددِ ثابت', () => {
+  it('ارتفاع ریسپانسیو جای‌گیر با کلاس است، نه عدد ثابت', () => {
     render(<LazyVisible id="x" load={never} height={200} heightClass="h-[200px] sm:h-[248px]" />)
 
     const placeholder = document.getElementById('x')!.firstElementChild as HTMLElement
@@ -95,7 +95,7 @@ describe('اسکرول به بخش', () => {
    * بخشی بالاتر از مقصد وسطِ حرکت بار می‌شود و مقصد پایین‌تر می‌رود؛ حرکت
    * باید روی **جای تازه** بایستد، نه جایی که لحظه‌ی کلیک حساب شده بود.
    */
-  it('مقصدی که وسطِ حرکت جابه‌جا شود، درست همان‌جا می‌ایستد', () => {
+  it('مقصدی که وسط حرکت جابه‌جا شود، درست همان‌جا می‌ایستد', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
     scrollToSection('moving')
@@ -121,7 +121,7 @@ describe('فوتر', () => {
 
   afterEach(() => document.getElementById('enamad-seal')?.remove())
 
-  it('زیرِ ‎۱۰۲۴ تک‌ستونی نیست: ۲ ← ۳ ← ۴ ستون', () => {
+  it('زیر ‎۱۰۲۴ تک‌ستونی نیست: ۲ ← ۳ ← ۴ ستون', () => {
     const { container } = render(<HomeFooter />)
     const grid = container.querySelector('footer .grid')!
 
@@ -134,7 +134,7 @@ describe('فوتر', () => {
    * ⚠️ کدِ اینماد در Blade است و دست نمی‌خورد؛ فقط گره جابه‌جا می‌شود. اینجا
    * سنجیده می‌شود که به ستونِ تماس رفته (همان فضای خالیِ زیرِ تلفن).
    */
-  it('نشانِ اینماد در ستونِ تماس می‌نشیند، کنارِ تلفن', () => {
+  it('نشان اینماد در ستون تماس می‌نشیند، کنار تلفن', () => {
     render(<HomeFooter />)
 
     const seal = document.getElementById('enamad-seal')!
@@ -144,7 +144,7 @@ describe('فوتر', () => {
     expect(seal.closest('.md\\:col-span-1')).toBe(phone.closest('.md\\:col-span-1'))
   })
 
-  it('دو جمله‌ی پایین کنارِ هم و در دو سو', () => {
+  it('دو جمله‌ی پایین کنار هم و در دو سو', () => {
     render(<HomeFooter />)
 
     const row = screen.getByText(/تمامی حقوق محفوظ است/).parentElement!
@@ -153,10 +153,10 @@ describe('فوتر', () => {
     expect(within(row).getByText(/ساخته‌شده با/)).toBeInTheDocument()
   })
 
-  it('تولتیپِ آیکون نامِ دقیقِ شبکه است، نه برچسبِ ادمین', () => {
+  it('تولتیپ آیکون نام دقیق شبکه است، نه برچسب ادمین', () => {
     render(<HomeFooter />)
 
-    const link = screen.getByRole('link', { name: 'پیجِ ما' })
+    const link = screen.getByRole('link', { name: 'پیج ما' })
     const tip = link.querySelector('.social-tooltip')!
 
     expect(tip.textContent).toBe('اینستاگرام')
@@ -168,7 +168,7 @@ describe('فوتر', () => {
     expect(tip.className).toContain('group-focus-visible:opacity-100')
   })
 
-  it('پیوندِ «تور پنل» همان نامِ عنوانِ بخش است', () => {
+  it('لینک «تور پنل» همان نام عنوان بخش است', () => {
     render(<HomeFooter />)
 
     expect(screen.getByRole('button', { name: PANEL_TOUR.name })).toBeInTheDocument()
@@ -192,7 +192,7 @@ function webpSize(path: string): { width: number; height: number } {
   return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 }
 }
 
-describe('عکسِ کارت‌های ویژگی', () => {
+describe('عکس کارت‌های ویژگی', () => {
   /*
    * خواسته‌ی ممیزی: «تمام Feature Cardها باید دارای تصویر مناسب باشند». تا
    * فاز ۵ چهار کارت فقط آیکونِ برند داشتند.
@@ -204,7 +204,7 @@ describe('عکسِ کارت‌های ویژگی', () => {
     expect(new Set(images).size).toBe(features.length)
   })
 
-  it('عکس‌های تازه ‎۹۰۰×۵۰۶ و سبک‌اند', () => {
+  it('عکس‌های جدید ‎۹۰۰×۵۰۶ و سبک‌اند', () => {
     for (const name of ['wallet', 'polls', 'reminders', 'unit']) {
       const file = `resources/images/feature-${name}.webp`
       expect(webpSize(file)).toEqual({ width: 900, height: 506 })
@@ -214,7 +214,7 @@ describe('عکسِ کارت‌های ویژگی', () => {
 })
 
 describe('تور پنل (جای «گالری»)', () => {
-  it('هر قاب تصویرِ واقعیِ پنل است، ‎۸۰۰×۱۰۰۰، و تعدادشان مثلِ قبل ۸ است', () => {
+  it('هر قاب تصویر واقعی پنل است، ‎۸۰۰×۱۰۰۰، و تعدادشان مثل قبل ۸ است', () => {
     expect(panelTourItems).toHaveLength(8)
 
     for (const item of panelTourItems) {
@@ -225,7 +225,7 @@ describe('تور پنل (جای «گالری»)', () => {
     }
   })
 
-  it('عنوانِ بخش همان نامِ مشترکِ هدر و فوتر است و عکسِ ساختمان نشان نمی‌دهد', () => {
+  it('عنوان بخش همان نام مشترک هدر و فوتر است و عکس ساختمان نشان نمی‌دهد', () => {
     render(<GallerySwiperSection />)
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(PANEL_TOUR.name)
@@ -238,7 +238,7 @@ describe('تور پنل (جای «گالری»)', () => {
    * سنجیده شد): کنترلِ تردد، یادآورِ خودکارِ سرویس، قرارداد و سررسیدِ سرویس،
    * بودجه‌ی سالانه، و پارکینگ در محاسبه‌ی شارژ.
    */
-  it('هیچ متنی قابلیتِ ساخته‌نشده را وعده نمی‌دهد', () => {
+  it('هیچ متنی قابلیت ساخته‌نشده را وعده نمی‌دهد', () => {
     const texts = [
       ...features.map((f) => f.description),
       ...panelTourItems.flatMap((i) => [i.description, ...i.tags]),
@@ -269,7 +269,7 @@ describe('تور پنل (جای «گالری»)', () => {
  * jsdom چیدمان ندارد؛ اینجا قرارداد سنجیده می‌شود و E2E ِ `tour-panel` خودِ
  * چیدمان را در همه‌ی نمایه‌ها.
  */
-describe('تور پنل: حالتِ عادی بی‌زوم، زوم فقط با هاور', () => {
+describe('تور پنل: حالت عادی بی‌زوم، زوم فقط با هاور', () => {
   /** کنتراستِ متن روی سیاهی با شفافیتِ α، بدترین حالت: تصویرِ سفیدِ کامل زیرش */
   function contrastOverWhite(alpha: number, textWhite = 1): number {
     const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
@@ -287,7 +287,7 @@ describe('تور پنل: حالتِ عادی بی‌زوم، زوم فقط با 
     }))
   }
 
-  it('قابِ تور دقیقاً ۴:۵ ِ تصویر است و تصویر `contain` — هیچ لبه‌ای بریده نمی‌شود', () => {
+  it('قاب تور دقیقاً ۴:۵ تصویر است و تصویر `contain` — هیچ لبه‌ای بریده نمی‌شود', () => {
     const css = readFileSync('resources/css/app.css', 'utf8')
     const block = css.slice(css.indexOf('.gallery-marquee-item {'))
     const width = Number(block.match(/width:\s*(\d+)px/)![1])
@@ -306,7 +306,7 @@ describe('تور پنل: حالتِ عادی بی‌زوم، زوم فقط با 
     }
   })
 
-  it('حالتِ توضیح: تصویرِ کامل، بی‌ذره‌بین؛ ذره‌بین فقط با حرکتِ نشانگر', () => {
+  it('حالت توضیح: تصویر کامل، بی‌ذره‌بین؛ ذره‌بین فقط با حرکت نشانگر', () => {
     const { container } = render(
       <GalleryLightbox items={panelTourItems} index={0} onClose={vi.fn()} onNavigate={vi.fn()} />,
     )
@@ -328,7 +328,7 @@ describe('تور پنل: حالتِ عادی بی‌زوم، زوم فقط با 
     expect(img.style.opacity).toBe('1')
   })
 
-  it('پس‌زمینه‌ی عنوان: زیرِ متن دست‌کم ۴٫۵:۱ حتی روی سفید، ولی سنگین نه', () => {
+  it('پس‌زمینه‌ی عنوان: زیر متن حداقل ۴٫۵:۱ حتی روی سفید، ولی سنگین نه', () => {
     const [top, band, bottom] = stops(CAPTION_SCRIM)
     // بالای نوار شفاف است تا لبه‌ی تیره روی تصویر نیفتد
     expect(top).toEqual({ alpha: 0, px: 0, pct: null })
@@ -350,7 +350,7 @@ describe('تور پنل: حالتِ عادی بی‌زوم، زوم فقط با 
   })
 })
 
-describe('پیشنهادِ نصب', () => {
+describe('پیشنهاد نصب', () => {
   const ua = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent')
 
   function fireInstallEvent() {
@@ -384,7 +384,7 @@ describe('پیشنهادِ نصب', () => {
     delete (window.navigator as { standalone?: boolean }).standalone
   })
 
-  it('بی‌رویدادِ واقعیِ مرورگر هیچ کارتی نمی‌آید', () => {
+  it('بی‌رویداد واقعی مرورگر هیچ کارتی نمی‌آید', () => {
     render(<InstallPrompt />)
     act(() => {
       vi.advanceTimersByTime(10_000)
@@ -393,7 +393,7 @@ describe('پیشنهادِ نصب', () => {
     expect(screen.queryByTestId('install-prompt')).toBeNull()
   })
 
-  it('با رویدادِ مرورگر، پس از مکثی کوتاه می‌آید و «نصب» همان رویداد را صدا می‌زند', async () => {
+  it('با رویداد مرورگر، بعد از مکثی کوتاه می‌آید و «نصب» همان رویداد را صدا می‌زند', async () => {
     render(<InstallPrompt />)
     const prompt = fireInstallEvent()
 
@@ -416,13 +416,13 @@ describe('پیشنهادِ نصب', () => {
     })
     vi.useRealTimers()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'بستنِ پیشنهادِ نصب' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'بستن پیشنهاد نصب' }))
 
     expect(localStorage.getItem('sakena:install-dismissed')).toBe('1')
     await waitFor(() => expect(screen.queryByTestId('install-prompt')).toBeNull())
   })
 
-  it('پس از بستن، رویدادِ بعدی هم آن را برنمی‌گرداند (با هر بارگذاری تحمیل نمی‌شود)', () => {
+  it('بعد از بستن، رویداد بعدی هم آن را برنمی‌گرداند (با هر بارگذاری تحمیل نمی‌شود)', () => {
     localStorage.setItem('sakena:install-dismissed', '1')
     render(<InstallPrompt />)
     fireInstallEvent()
@@ -433,7 +433,7 @@ describe('پیشنهادِ نصب', () => {
     expect(screen.queryByTestId('install-prompt')).toBeNull()
   })
 
-  it('در صفحه‌ی عمومی کنارِ ستونِ دکمه‌های شناور می‌نشیند و زیرِ پنلِ گفت‌وگو می‌ماند', async () => {
+  it('در صفحه‌ی عمومی کنار ستون دکمه‌های شناور می‌نشیند و زیر پنل گفت‌وگو می‌ماند', async () => {
     render(<InstallPrompt placement="public" />)
     fireInstallEvent()
     act(() => {
@@ -459,7 +459,7 @@ describe('پیشنهادِ نصب', () => {
     expect(within(card).queryByRole('button', { name: 'نصب' })).toBeNull()
   })
 
-  it('iOS ِ نصب‌شده یا مرورگرِ درون‌برنامه‌ای: هیچ راهنمایی', () => {
+  it('iOS نصب‌شده یا مرورگر درون‌برنامه‌ای: هیچ راهنمایی', () => {
     pretendIos(true)
     const { unmount } = render(<InstallPrompt />)
     act(() => {
@@ -478,7 +478,7 @@ describe('پیشنهادِ نصب', () => {
 
   /* ── مرحلهٔ ۸ · فاز ۲: تکرار، متنِ مشروط، نصب در همین صفحه ─────────────── */
 
-  it('بی‌بستن هم با بارگذاریِ دوباره برنمی‌گردد (هر بارگذاری مزاحم نمی‌شود)', () => {
+  it('بی‌بستن هم با بارگذاری دوباره برنمی‌گردد (هر بارگذاری مزاحم نمی‌شود)', () => {
     const first = render(<InstallPrompt />)
     fireInstallEvent()
     act(() => {
@@ -514,7 +514,7 @@ describe('پیشنهادِ نصب', () => {
     })
   })
 
-  it('رویدادِ مرورگر یعنی «نصب نیست»: نشانه‌ی کهنه‌ی «نصب‌شده» پاک می‌شود (اپ حذف شده بود)', () => {
+  it('رویداد مرورگر یعنی «نصب نیست»: نشانه‌ی کهنه‌ی «نصب‌شده» پاک می‌شود (اپ حذف شده بود)', () => {
     localStorage.setItem('sakena:install-state', JSON.stringify({ installedSeen: true }))
     render(<InstallPrompt />)
     fireInstallEvent()
@@ -537,7 +537,7 @@ describe('پیشنهادِ نصب', () => {
     expect(within(card).getByRole('button', { name: 'متوجه شدم' })).toBeInTheDocument()
   })
 
-  it('سافاریِ مک: راهنمای «Add to Dock»، بی‌دکمه‌ی ساختگیِ نصب', async () => {
+  it('سافاری مک: راهنمای «Add to Dock»، بی‌دکمه‌ی ساختگی نصب', async () => {
     Object.defineProperty(window.navigator, 'userAgent', {
       configurable: true,
       value:

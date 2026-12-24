@@ -479,7 +479,7 @@ jobs:
         # PhoneChangeConcurrencyTest (مرحلهٔ ۹): دو تأییدِ هم‌زمانِ یک شماره — «دقیقاً یک صاحب» فقط روی MySQL
         # JoinRequestConcurrencyTest (۱۵/۷): ارسالِ هم‌زمانِ درخواستِ عضویت به یک شماره — «دقیقاً یک درخواست» فقط با قفلِ ردیفِ واقعی
         # AmenityConcurrencyTest (۱۶/۱۳): رزروِ هم‌زمانِ یک نوبت — «دقیقاً به اندازه‌ی ظرفیت» فقط با قفلِ ردیفِ واقعی
-        run: php artisan test --filter="SchemaConstraintTest|SecretHandlingTest|ChaosTest|CheckoutConcurrencyTest|InvitationConcurrencyTest|PhoneChangeConcurrencyTest|JoinRequestConcurrencyTest|AmenityConcurrencyTest"
+        run: php artisan test --filter="SchemaConstraintTest|MessengerFilesTest|SecretHandlingTest|ChaosTest|CheckoutConcurrencyTest|InvitationConcurrencyTest|PhoneChangeConcurrencyTest|JoinRequestConcurrencyTest|AmenityConcurrencyTest"
 
   # ────────────────────────────────────────────────────────────────────────
   #  امنیت

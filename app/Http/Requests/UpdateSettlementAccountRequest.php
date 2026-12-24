@@ -32,6 +32,6 @@ class UpdateSettlementAccountRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['iban' => 'شماره‌ی شبا', 'holder_name' => 'نامِ صاحبِ حساب'];
+        return ['iban' => 'شماره‌ی شبا', 'holder_name' => 'نام صاحب حساب'];
     }
 }

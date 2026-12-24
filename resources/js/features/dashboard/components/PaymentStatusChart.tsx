@@ -29,7 +29,7 @@ export function PaymentStatusChart({ counts }: { counts: Partial<Record<BillStat
     <figure className="relative h-64 w-full" dir="ltr">
       {/* جایگزینِ متنی برای صفحه‌خوان (مرحلهٔ ۵ · فاز ۶ · بندِ ۵۱) */}
       <figcaption className="sr-only" dir="rtl">
-        وضعیتِ {formatNumber(total)} قبضِ دوره:{' '}
+        وضعیت {formatNumber(total)} قبض دوره:{' '}
         {data.map((row) => `${row.name} ${formatNumber(row.value)}`).join('، ')}
       </figcaption>
       <ResponsiveContainer width="100%" height="100%">

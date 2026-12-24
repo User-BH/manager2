@@ -63,7 +63,7 @@ describe('RegisterForm — ثبت‌نام دومرحله‌ای', () => {
     toastTopSuccessMock.mockReset()
   })
 
-  it('بی رمز (۲۰۲۶-۱۰-۳۰): فرم فیلدِ رمز ندارد و رمزی به سرور نمی‌رود', async () => {
+  it('بدون رمز (۲۰۲۶-۱۰-۳۰): فرم فیلد رمز ندارد و رمزی به سرور نمی‌رود', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({ otpRequired: true, phone: '09123456789' })
     render(<RegisterForm />)
@@ -77,7 +77,7 @@ describe('RegisterForm — ثبت‌نام دومرحله‌ای', () => {
     expect(apiMock.mock.calls[0][1].body).not.toHaveProperty('password_confirmation')
   })
 
-  it('بدون پذیرشِ قوانین جلو نمی‌رود', async () => {
+  it('بدون پذیرش قوانین جلو نمی‌رود', async () => {
     const user = userEvent.setup()
     render(<RegisterForm />)
 
@@ -95,7 +95,7 @@ describe('RegisterForm — ثبت‌نام دومرحله‌ای', () => {
    * همان قاعده‌ی سرور (مرحلهٔ ۹ · فاز ۳): فقط حرف، فاصله و نیم‌فاصله. فیلترِ قبلی
    * (`filterPersianLetters`) کلِ بلوکِ عربی را راه می‌داد، از جمله «،» و «؟».
    */
-  it('نام و نام خانوادگی هنگامِ تایپ فقط حرفِ فارسی می‌گیرند', async () => {
+  it('نام و نام خانوادگی هنگام تایپ فقط حرف فارسی می‌گیرند', async () => {
     const user = userEvent.setup()
     render(<RegisterForm />)
 
@@ -108,7 +108,7 @@ describe('RegisterForm — ثبت‌نام دومرحله‌ای', () => {
     expect(last).toHaveValue('محمدی‌نژاد')
   })
 
-  it('گامِ اول فقط کد می‌فرستد و حساب نمی‌سازد', async () => {
+  it('گام اول فقط کد می‌فرستد و حساب نمی‌سازد', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({ otpRequired: true, phone: '09123456789', dev_code: '123456' })
     render(<RegisterForm />)
@@ -128,7 +128,7 @@ describe('RegisterForm — ثبت‌نام دومرحله‌ای', () => {
     expect(apiMock.mock.calls.every((c) => c[0] !== '/register/verify')).toBe(true)
   })
 
-  it('با کاملِ‌شدنِ کد، حساب ساخته و کاربر مستقیم واردِ داشبورد می‌شود', async () => {
+  it('با کامل‌شدن کد، حساب ساخته و کاربر مستقیم وارد داشبورد می‌شود', async () => {
     const user = userEvent.setup()
     const replace = vi.fn()
     vi.stubGlobal('location', {
@@ -159,7 +159,7 @@ describe('RegisterForm — ثبت‌نام دومرحله‌ای', () => {
     vi.unstubAllGlobals()
   })
 
-  it('کدِ نادرست پیام خطا می‌دهد و حساب ساخته نمی‌شود', async () => {
+  it('کد نادرست پیام خطا می‌دهد و حساب ساخته نمی‌شود', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({ otpRequired: true, phone: '09123456789', dev_code: '123456' })
     render(<RegisterForm />)

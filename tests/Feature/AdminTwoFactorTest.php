@@ -83,7 +83,7 @@ class AdminTwoFactorTest extends TestCase
         [$admin, $secret, $codes] = $this->enrolled();
 
         $raw = User::withoutGlobalScopes()->toBase()->where('id', $admin->id)->first();
-        $this->assertNotSame($secret, $raw->two_factor_secret, 'کلید بی رمزنگاری ذخیره شد.');
+        $this->assertNotSame($secret, $raw->two_factor_secret, 'کلید بدون رمزنگاری ذخیره شد.');
         $this->assertStringNotContainsString($secret, (string) $raw->two_factor_secret);
         foreach ($codes as $code) {
             $this->assertStringNotContainsString($code, (string) $raw->two_factor_recovery_codes);
@@ -339,7 +339,7 @@ class AdminTwoFactorTest extends TestCase
             $this->assertNull($response->json('dev_code'));
             $this->assertGuest();
         }
-        $this->assertSame(0, OtpCode::count(), 'برای سوپر ادمین پیامکِ ورود ساخته شد.');
+        $this->assertSame(0, OtpCode::count(), 'برای سوپر ادمین پیامک ورود ساخته شد.');
     }
 
     /**
@@ -360,8 +360,8 @@ class AdminTwoFactorTest extends TestCase
         $fresh = $admin->fresh();
         $this->assertTrue(Hash::check('NewSecret456', $fresh->password));
         $this->assertStringNotContainsString('NewSecret456', (string) $fresh->getRawOriginal('password'));
-        $this->assertTrue(Hash::check('Other12345', $other->fresh()->password), 'رمزِ حسابِ دیگری عوض شد.');
-        $this->assertTrue(app(AdminTwoFactor::class)->enabled($fresh), 'تغییرِ رمز عاملِ دوم را برداشت.');
+        $this->assertTrue(Hash::check('Other12345', $other->fresh()->password), 'رمز حساب دیگری عوض شد.');
+        $this->assertTrue(app(AdminTwoFactor::class)->enabled($fresh), 'تغییر رمز عامل دوم را برداشت.');
         $this->assertStringNotContainsString('NewSecret456', (string) json_encode(AuditLog::all()->toArray()));
 
         $this->flushSession();
@@ -380,7 +380,7 @@ class AdminTwoFactorTest extends TestCase
         $admin = $this->admin();
 
         $this->artisan('admin:two-factor', ['phone' => '۰۹۱۲۰۰۰۰۰۰۱', '--force' => true])
-            ->expectsOutputToContain('کلیدِ Authenticator')
+            ->expectsOutputToContain('کلید Authenticator')
             ->assertSuccessful();
         $this->assertTrue(app(AdminTwoFactor::class)->enabled($admin->fresh()));
         $this->assertSame(10, app(AdminTwoFactor::class)->remainingRecoveryCodes($admin->fresh()));

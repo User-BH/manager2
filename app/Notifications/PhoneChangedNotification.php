@@ -26,7 +26,7 @@ class PhoneChangedNotification extends Notification
         return [
             'type' => 'account.phone_changed',
             'title' => 'شماره‌ی حساب تغییر کرد',
-            'body' => 'شماره‌ی حسابِ شما به شماره‌ی منتهی به '.substr($this->newPhone, -4)
+            'body' => 'شماره‌ی حساب شما به شماره‌ی منتهی به '.substr($this->newPhone, -4)
                 .' تغییر کرد و دستگاه‌های دیگر خارج شدند. اگر این کار را نکرده‌اید، با پشتیبانی تماس بگیرید.',
         ];
     }

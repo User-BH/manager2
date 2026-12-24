@@ -178,7 +178,7 @@ class MembershipSuspensionTest extends TestCase
 
         $ended = ComplexMembership::withoutGlobalScopes()->where('user_id', $this->person->id)->where('complex_id', $this->a->id)->sole();
         $this->assertSame([ComplexMembership::ENDED, null], [$ended->status, $ended->active_key]);
-        $this->assertNotNull($ended->suspended_at, 'زمانِ تعلیق به‌عنوانِ سابقه می‌ماند');
+        $this->assertNotNull($ended->suspended_at, 'زمان تعلیق به‌عنوان سابقه می‌ماند');
         $this->assertSame(ComplexMembership::ACTIVE, $this->membership($this->b)->status);
     }
 
@@ -212,7 +212,7 @@ class MembershipSuspensionTest extends TestCase
     public function test_blocking_the_whole_account_is_still_the_super_admins_alone(): void
     {
         $this->toggle($this->managerA)->assertOk();
-        $this->assertTrue($this->person->fresh()->is_active, 'مدیرِ مجتمع حساب را در کلِ سکو نبست.');
+        $this->assertTrue($this->person->fresh()->is_active, 'مدیر مجتمع حساب را در کل سکو نبست.');
 
         $super = User::factory()->create(['role' => UserRole::SuperAdmin, 'complex_id' => null, 'is_active' => true]);
         $this->as($super)->withSession(['auth.password_confirmed_at' => time()])

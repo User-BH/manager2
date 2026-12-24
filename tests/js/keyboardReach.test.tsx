@@ -76,7 +76,7 @@ describe('کشوی منوی موبایل', () => {
   }
 
   /** 🔴 کشو به‌عنوانِ پنجرهٔ گفت‌وگو اعلام می‌شود، وگرنه صفحه‌خوان نمی‌فهمد چیزی باز شد. */
-  it('به‌عنوانِ dialog اعلام می‌شود و Focus را داخلِ خودش می‌برد', async () => {
+  it('به‌عنوان dialog اعلام می‌شود و Focus را داخل خودش می‌برد', async () => {
     await renderDrawer()
 
     const dialog = await screen.findByRole('dialog', { name: 'منوی اصلی' })
@@ -99,7 +99,7 @@ describe('کشوی منوی موبایل', () => {
   })
 
   /** ⚠️ Tab از کشو بیرون نمی‌رود و به صفحهٔ پشتِ روکش نمی‌رسد. */
-  it('Tab داخلِ کشو می‌چرخد', async () => {
+  it('Tab داخل کشو می‌چرخد', async () => {
     await renderDrawer()
 
     const dialog = await screen.findByRole('dialog', { name: 'منوی اصلی' })
@@ -108,13 +108,13 @@ describe('کشوی منوی موبایل', () => {
       tab()
       expect(
         dialog.contains(document.activeElement),
-        `پس از ${i + 1} Tab، Focus از کشو بیرون رفت.`,
+        `بعد از ${i + 1} Tab، Focus از کشو بیرون رفت.`,
       ).toBe(true)
     }
   })
 })
 
-describe('لایت‌باکسِ گالری', () => {
+describe('لایت‌باکس گالری', () => {
   const items = [
     { src: '/a.webp', title: 'نمای ورودی', description: 'توضیح', tags: ['برچسب'] },
     { src: '/b.webp', title: 'لابی', description: 'توضیح', tags: [] },
@@ -126,7 +126,7 @@ describe('لایت‌باکسِ گالری', () => {
     return (
       <div>
         <button type="button" onClick={() => setIndex(0)}>
-          تصویرِ گالری
+          تصویر گالری
         </button>
         <GalleryHarnessSlot index={index} setIndex={setIndex} />
       </div>
@@ -151,10 +151,10 @@ describe('لایت‌باکسِ گالری', () => {
     )
   })
 
-  it('با بازشدن، dialog است و Focus داخلِ آن می‌رود', async () => {
+  it('با بازشدن، dialog است و Focus داخل آن می‌رود', async () => {
     render(<Harness />)
 
-    const opener = screen.getByText('تصویرِ گالری')
+    const opener = screen.getByText('تصویر گالری')
     opener.focus()
     fireEvent.click(opener)
 
@@ -164,10 +164,10 @@ describe('لایت‌باکسِ گالری', () => {
   })
 
   /** 🔴 پس از بستن، Focus به همان تصویری برمی‌گردد که بازش کرده بود. */
-  it('پس از بستن، Focus به تصویرِ بازکننده برمی‌گردد', async () => {
+  it('بعد از بستن، Focus به تصویر بازکننده برمی‌گردد', async () => {
     render(<Harness />)
 
-    const opener = screen.getByText('تصویرِ گالری')
+    const opener = screen.getByText('تصویر گالری')
     opener.focus()
     fireEvent.click(opener)
 
@@ -180,7 +180,7 @@ describe('لایت‌باکسِ گالری', () => {
   })
 })
 
-describe('کارتِ اطلاعیه با کیبورد', () => {
+describe('کارت اطلاعیه با کیبورد', () => {
   function announcement(id: number, isRead: boolean) {
     return {
       id,
@@ -224,13 +224,13 @@ describe('کارتِ اطلاعیه با کیبورد', () => {
   }
 
   /** 🔴 قلبِ این تست: Enter روی کارتِ نخوانده همان کاری را می‌کند که کلیک. */
-  it('Enter روی کارتِ نخوانده آن را خوانده علامت می‌زند', async () => {
+  it('Enter روی کارت نخوانده آن را خوانده علامت می‌زند', async () => {
     await renderPage([announcement(7, false)])
 
     const card = await screen.findByLabelText('اطلاعیهٔ نخوانده: اطلاعیهٔ 7')
 
     card.focus()
-    expect(document.activeElement, 'کارتِ نخوانده Focus نمی‌گیرد.').toBe(card)
+    expect(document.activeElement, 'کارت نخوانده Focus نمی‌گیرد.').toBe(card)
 
     fireEvent.keyDown(card, { key: 'Enter' })
 
@@ -251,7 +251,7 @@ describe('کارتِ اطلاعیه با کیبورد', () => {
    *
    * 🔴 خرابکاری این را لو داد: برداشتنِ نگهبان هیچ تستی را قرمز نمی‌کرد.
    */
-  it('Enter روی دکمهٔ داخلِ کارت، کارت را خوانده علامت نمی‌زند', async () => {
+  it('Enter روی دکمهٔ داخل کارت، کارت را خوانده علامت نمی‌زند', async () => {
     await renderPage([announcement(9, false)], true)
 
     const edit = await screen.findByLabelText('ویرایش اطلاعیهٔ 9')
@@ -266,7 +266,7 @@ describe('کارتِ اطلاعیه با کیبورد', () => {
     expect(apiMock.mock.calls.some(([path]) => String(path).includes('/9/read'))).toBe(false)
   })
   /** ⚠️ کارتِ خوانده‌شده کاری برای انجام ندارد و توقفِ Tab رویش فقط شلوغی است. */
-  it('کارتِ خوانده‌شده در مسیرِ Tab نیست', async () => {
+  it('کارت خوانده‌شده در مسیر Tab نیست', async () => {
     await renderPage([announcement(8, true)])
 
     const title = await screen.findByText('اطلاعیهٔ 8')

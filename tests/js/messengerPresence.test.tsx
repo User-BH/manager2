@@ -78,8 +78,8 @@ function thread(conversation: ConversationSummary, extra: Partial<MessagesRespon
 beforeEach(() => apiMock.mockReset())
 afterEach(() => vi.useRealTimers())
 
-describe('نشانِ آنلاین', () => {
-  it('سرِ «آنلاین تا» بی درخواستِ تازه خاموش می‌شود', () => {
+describe('نشان آنلاین', () => {
+  it('سر «آنلاین تا» بدون درخواست جدید خاموش می‌شود', () => {
     vi.useFakeTimers()
     render(<OnlineDot until={nowSeconds() + 5} offsetMs={0} />)
     expect(screen.getByRole('img', { name: 'آنلاین' })).toBeInTheDocument()
@@ -109,7 +109,7 @@ describe('نشانِ آنلاین', () => {
     expect(online()).toHaveLength(0)
   })
 
-  it('اختلافِ ساعتِ دستگاه با سرور را جبران می‌کند', () => {
+  it('اختلاف ساعت دستگاه با سرور را جبران می‌کند', () => {
     vi.useFakeTimers()
     // ثانیه‌ی کامل، تا گردکردن عدد را جابه‌جا نکند
     vi.setSystemTime(1_800_000_000_000)
@@ -130,7 +130,7 @@ describe('نشانِ آنلاین', () => {
     expect(online()).toHaveLength(0)
   })
 
-  it('شمارِ گروه همان عددِ سرور است و اگر پرسش‌ها بایستند کهنه‌اش نمی‌ماند', () => {
+  it('تعداد گروه همان عدد سرور است و اگر پرسش‌ها بایستند کهنه‌اش نمی‌ماند', () => {
     vi.useFakeTimers()
     render(<OnlineCount count={3} serverTime={nowSeconds()} offsetMs={0} />)
     expect(screen.getByText('۳ آنلاین')).toBeInTheDocument()
@@ -143,7 +143,7 @@ describe('نشانِ آنلاین', () => {
 })
 
 describe('پیام‌رسان', () => {
-  it('سربرگِ گفت‌وگوی یک‌به‌یک «آنلاین» را فقط وقتی سرور گفته نشان می‌دهد', async () => {
+  it('سربرگ گفت‌وگوی یک‌به‌یک «آنلاین» را فقط وقتی سرور گفته نشان می‌دهد', async () => {
     apiMock.mockResolvedValue(thread(summary({ peerOnlineUntil: nowSeconds() + 90 })))
     const { unmount } = wrap(<ConversationThread conversationId={7} />)
     expect(await screen.findByText('آنلاین')).toBeInTheDocument()
@@ -155,15 +155,15 @@ describe('پیام‌رسان', () => {
     expect(screen.queryByText('آنلاین')).toBeNull()
   })
 
-  it('سربرگِ گروه شمارِ آنلاینِ سرور را نشان می‌دهد', async () => {
+  it('سربرگ گروه تعداد آنلاین سرور را نشان می‌دهد', async () => {
     apiMock.mockResolvedValue(
-      thread(summary({ id: 5, type: 'channel', title: 'گروهِ مجتمع' }), { onlineCount: 4 }),
+      thread(summary({ id: 5, type: 'channel', title: 'گروه مجتمع' }), { onlineCount: 4 }),
     )
     wrap(<ConversationThread conversationId={5} />)
     expect(await screen.findByText('۴ آنلاین')).toBeInTheDocument()
   })
 
-  it('اطلاعاتِ گروه کنارِ هر عضوِ آنلاین نشان و بالای فهرست شمار دارد', async () => {
+  it('اطلاعات گروه کنار هر عضو آنلاین نشان و بالای فهرست تعداد دارد', async () => {
     const serverTime = nowSeconds()
     const panel: GroupInfo = {
       conversation: {
@@ -197,8 +197,8 @@ describe('پیام‌رسان', () => {
   })
 })
 
-describe('بستنِ صفحه', () => {
-  it('یک «آفلاین شدم» ِ keepalive با توکنِ CSRF می‌فرستد — و فقط یک بار ثبت می‌شود', () => {
+describe('بستن صفحه', () => {
+  it('یک «آفلاین شدم» keepalive با توکن CSRF می‌فرستد — و فقط یک بار ثبت می‌شود', () => {
     const fetchMock = vi.fn(() => Promise.resolve(new Response('{}')))
     vi.stubGlobal('fetch', fetchMock)
 

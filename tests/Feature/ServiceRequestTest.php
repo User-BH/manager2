@@ -33,7 +33,7 @@ class ServiceRequestTest extends TestCase
         $old = ServiceRequest::withoutGlobalScopes()->create([
             'complex_id' => $complex->id, 'unit_id' => Unit::factory()->create(['complex_id' => $complex->id])->id, 'user_id' => $owner->id,
             'category' => ServiceRequestCategory::Elevator, 'priority' => ServiceRequestPriority::Normal,
-            'status' => ServiceRequestStatus::New, 'title' => 'درخواستِ پیشین', 'description' => 'پیش از بازنشستگی ثبت شده.',
+            'status' => ServiceRequestStatus::New, 'title' => 'درخواست قبلی', 'description' => 'قبل از بازنشستگی ثبت شده.',
         ]);
 
         foreach ([$owner, $manager] as $user) {

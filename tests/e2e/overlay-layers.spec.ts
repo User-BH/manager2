@@ -55,7 +55,7 @@ async function topmostAtOverlapIsThePanel(page: Page): Promise<boolean> {
   return page.evaluate(() => {
     const panel = document.querySelector('[data-layer="notifications"]')
     const display = document.querySelector('input[aria-label="عبارت ریاضی"]')?.closest('.sticky')
-    if (!panel || !display) throw new Error('باکس یا نمایشگرِ ماشین‌حساب پیدا نشد.')
+    if (!panel || !display) throw new Error('باکس یا نمایشگر ماشین‌حساب پیدا نشد.')
 
     const a = panel.getBoundingClientRect()
     const b = display.getBoundingClientRect()
@@ -85,7 +85,7 @@ async function openAndCheck(page: Page) {
 
   expect(
     await topmostAtOverlapIsThePanel(page),
-    'نمایشگرِ ماشین‌حساب روی باکسِ اعلان نشسته است.',
+    'نمایشگر ماشین‌حساب روی باکس اعلان نشسته است.',
   ).toBe(true)
 
   // کلیکِ بیرون باکس — در حاشیه‌ی خالیِ ناحیه‌ی محتوا، بیرون از باکس در هر دو اندازه — باکس را می‌بندد
@@ -101,12 +101,12 @@ async function openAndCheck(page: Page) {
 }
 
 // یک ورود برای هر دو اندازه: سقفِ نرخِ ورود برای یک شماره (۴۲۹) در اجرای کامل
-test('باکسِ اعلان روی ماشین‌حساب است، نه زیرِ آن — دسکتاپ و موبایل', async ({
+test('باکس اعلان روی ماشین‌حساب است، نه زیر آن — دسکتاپ و موبایل', async ({
   browser,
 }, testInfo) => {
   test.setTimeout(90_000)
   const phone = MEMBERS[testInfo.project.name]
-  test.skip(phone === undefined, 'حسابِ لایه فقط برای سه موتورِ دسکتاپ ساخته شده است.')
+  test.skip(phone === undefined, 'حساب لایه فقط برای سه موتور دسکتاپ ساخته شده است.')
   const page = await signedIn(browser, phone)
 
   await openAndCheck(page)

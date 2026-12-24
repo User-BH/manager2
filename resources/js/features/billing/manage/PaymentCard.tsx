@@ -60,7 +60,7 @@ export function ReviewButtons({ id, amount, who }: { id: number; amount: number;
               key: 'approve',
               confirm: {
                 title: `پرداخت ${formatMoney(amount)} تایید شود؟`,
-                text: `${who} — قبض پرداخت‌شده می‌شود و از «پرداخت‌نشده» بیرون می‌آید.`,
+                text: `${who} — قبض تسویه و از فهرست «پرداخت‌نشده» خارج می‌شود.`,
                 confirmLabel: 'تایید پرداخت',
               },
               success: 'پرداخت تایید شد.',
@@ -112,7 +112,7 @@ export function PaymentCard({ payment, currency }: { payment: PaymentDetail; cur
         <Fact label="بررسی‌کننده" value={payment.reviewedBy} />
         <Fact label="یادداشت بررسی" value={payment.reviewNote} />
         {payment.paymentTotal !== undefined && payment.paymentTotal !== payment.amount && (
-          <Fact label="مبلغ کلِ همین تراکنش" value={formatMoney(payment.paymentTotal)} />
+          <Fact label="مبلغ کل همین تراکنش" value={formatMoney(payment.paymentTotal)} />
         )}
       </dl>
 

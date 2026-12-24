@@ -63,8 +63,8 @@ export function PersonalInfoForm({
     const complete = Boolean(values.national_id && values.birth_date)
     if (!complete && profile.personalMissing.length === 0) {
       const confirmed = await confirmAction({
-        title: 'اطلاعاتِ لازم خالی شود؟',
-        text: 'بی تاریخِ تولد و کدِ ملی، امکاناتِ همه‌ی داشبوردهای شما تا تکمیلِ دوباره بسته می‌شود.',
+        title: 'اطلاعات لازم خالی شود؟',
+        text: 'بدون تاریخ تولد و کد ملی، امکانات همه‌ی داشبوردهای شما تا تکمیل دوباره بسته می‌شود.',
         confirmLabel: 'خالی کن',
         danger: true,
       })
@@ -85,7 +85,7 @@ export function PersonalInfoForm({
       toastSuccess(
         complete
           ? 'اطلاعات شخصی ذخیره شد.'
-          : 'ذخیره شد؛ داشبورد پس از تکمیلِ تاریخِ تولد و کدِ ملی باز می‌شود.',
+          : 'ذخیره شد؛ داشبورد بعد از تکمیل تاریخ تولد و کد ملی باز می‌شود.',
       )
       onSaved()
     } catch (error) {
@@ -102,7 +102,7 @@ export function PersonalInfoForm({
   return (
     <Card
       title="اطلاعات شخصی"
-      subtitle="همه‌ی فیلدهای این فرم لازم‌اند؛ تا تکمیلِ آن، امکاناتِ داشبورد باز نمی‌شود."
+      subtitle="همه‌ی فیلدهای این فرم لازم‌اند؛ تا تکمیل آن، امکانات داشبورد باز نمی‌شود."
       delay={0.05}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
@@ -115,7 +115,7 @@ export function PersonalInfoForm({
               color: 'var(--text-primary)',
             }}
           >
-            {profile.needsName && `نامِ فعلیِ حساب «${profile.name}» است؛ دو بخشش را جدا بنویسید. `}
+            {profile.needsName && `نام فعلی حساب «${profile.name}» است؛ دو بخشش را جدا بنویسید. `}
             هنوز مانده: {profile.personalMissing.join('، ')}.
           </p>
         )}

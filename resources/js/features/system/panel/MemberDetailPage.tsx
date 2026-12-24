@@ -81,7 +81,7 @@ export function MemberDetailPage() {
         <>
           <header className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-              {data.profile.name || 'بی نام'}
+              {data.profile.name || 'بدون نام'}
             </h1>
             <ToneBadge
               label={data.profile.isActive ? 'فعال' : 'غیرفعال'}
@@ -140,7 +140,7 @@ export function MemberDetailPage() {
             >
               {data.units.map((u) => (
                 <li key={`${u.complex}-${u.unit}-${u.from}`}>
-                  {`واحد ${u.unit}، ${u.complex} · ${u.relation} · ${u.isCurrent ? 'جاری' : 'پیشین'}`}
+                  {`واحد ${u.unit}، ${u.complex} · ${u.relation} · ${u.isCurrent ? 'جاری' : 'قبلی'}`}
                 </li>
               ))}
               {data.units.length === 0 && <li>واحدی ندارد.</li>}

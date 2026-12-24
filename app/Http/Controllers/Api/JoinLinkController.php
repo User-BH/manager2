@@ -41,7 +41,7 @@ class JoinLinkController extends Controller
         $this->links->ensure($complex, $kind);
 
         if ($created) {
-            Audit::log(self::event($channel, 'created'), 'ساختِ '.self::label($channel), $complex);
+            Audit::log(self::event($channel, 'created'), 'ساخت '.self::label($channel), $complex);
         }
 
         return response()->json($this->payload($complex, $channel), $created ? 201 : 200);
@@ -53,7 +53,7 @@ class JoinLinkController extends Controller
         $complex = $this->complex();
         $this->links->rotate($complex, self::kind($channel));
 
-        Audit::log(self::event($channel, 'rotated'), 'تعویضِ '.self::label($channel), $complex);
+        Audit::log(self::event($channel, 'rotated'), 'تعویض '.self::label($channel), $complex);
 
         return response()->json($this->payload($complex, $channel));
     }
@@ -63,7 +63,7 @@ class JoinLinkController extends Controller
         $complex = $this->complex();
         $this->links->disable($complex, self::kind($channel));
 
-        Audit::log(self::event($channel, 'disabled'), 'خاموش‌کردنِ '.self::label($channel), $complex);
+        Audit::log(self::event($channel, 'disabled'), 'خاموش‌کردن '.self::label($channel), $complex);
 
         return response()->json($this->payload($complex, $channel));
     }
@@ -77,7 +77,7 @@ class JoinLinkController extends Controller
         $code = $request->input('code');
         $complex = $this->membership->joinByLink($request->user(), is_string($code) ? $code : '');
 
-        Audit::log('membership.joined_by_link', 'عضویت با لینکِ دعوت', $complex, ['complex_id' => $complex->id]);
+        Audit::log('membership.joined_by_link', 'عضویت با لینک دعوت', $complex, ['complex_id' => $complex->id]);
 
         return response()->json(['message' => 'به مجتمع «'.$complex->name.'» خوش آمدید.', 'complexName' => $complex->name], 201);
     }
@@ -136,6 +136,6 @@ class JoinLinkController extends Controller
 
     private static function label(string $channel): string
     {
-        return $channel === 'direct' ? 'لینکِ دعوت' : 'QR ِ ورودِ عمومی';
+        return $channel === 'direct' ? 'لینک دعوت' : 'QR ورود عمومی';
     }
 }

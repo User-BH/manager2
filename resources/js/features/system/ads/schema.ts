@@ -8,7 +8,7 @@ import { z } from 'zod'
  */
 export const adSchema = z
   .object({
-    title: z.string().trim().min(3, 'عنوان حداقل ۳ نویسه باشد').max(150, 'عنوان طولانی است'),
+    title: z.string().trim().min(3, 'عنوان حداقل ۳ کاراکتر باشد').max(150, 'عنوان طولانی است'),
     subtitle: z.string().trim().max(255, 'توضیح کوتاه طولانی است').optional().or(z.literal('')),
     href: z
       .string()

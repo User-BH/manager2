@@ -63,7 +63,7 @@ export function HoldRecorder({
   const releasedRef = useRef(false)
   const startedAtRef = useRef(0)
   const originXRef = useRef(0)
-  const label = mode === 'voice' ? 'پیامِ صوتی' : 'پیامِ ویدیویی'
+  const label = mode === 'voice' ? 'پیام صوتی' : 'پیام ویدیویی'
 
   const releaseDevices = () => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
@@ -113,7 +113,7 @@ export function HoldRecorder({
     // رها شد پیش از آن‌که دستگاه آماده شود: چیزی ضبط نمی‌شود
     if (releasedRef.current) {
       stream.getTracks().forEach((track) => track.stop())
-      onError(`برای ضبطِ ${label} دکمه را نگه دارید.`)
+      onError(`برای ضبط ${label} دکمه را نگه دارید.`)
       return
     }
 
@@ -153,7 +153,7 @@ export function HoldRecorder({
     if (!recorder) return
 
     const tooShort = Date.now() - startedAtRef.current < MIN_RECORD_MS
-    if (tooShort && !cancel) onError(`برای ضبطِ ${label} دکمه را نگه دارید.`)
+    if (tooShort && !cancel) onError(`برای ضبط ${label} دکمه را نگه دارید.`)
     discardRef.current = cancel || tooShort
     if (recorder.state === 'recording') recorder.stop()
   }
@@ -193,7 +193,7 @@ export function HoldRecorder({
       )}
       <button
         type="button"
-        aria-label={`برای ضبطِ ${label} نگه دارید`}
+        aria-label={`برای ضبط ${label} نگه دارید`}
         aria-pressed={recording}
         className={
           primary

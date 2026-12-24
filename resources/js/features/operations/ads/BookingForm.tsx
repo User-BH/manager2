@@ -21,15 +21,15 @@ const schema = z
     contact_phone: z.string().trim().min(3, 'شماره تماس را بنویسید').max(20),
     amount_rial: z
       .string()
-      .regex(/^\d*$/, 'عددِ صحیح بنویسید')
-      .refine((value) => value === '' || Number(value) >= 10_000, 'دستِ کم ۱۰٬۰۰۰ ریال'),
+      .regex(/^\d*$/, 'عدد صحیح بنویسید')
+      .refine((value) => value === '' || Number(value) >= 10_000, 'حداقل ۱۰٬۰۰۰ ریال'),
     starts_on: z.string().min(1, 'تاریخ شروع را انتخاب کنید'),
     ends_on: z.string().min(1, 'تاریخ پایان را انتخاب کنید'),
     note: z.string().max(1000),
   })
   .refine((v) => !v.starts_on || !v.ends_on || v.ends_on >= v.starts_on, {
     path: ['ends_on'],
-    message: 'تاریخ پایان نباید پیش از شروع باشد.',
+    message: 'تاریخ پایان نباید قبل از شروع باشد.',
   })
 
 type Values = z.infer<typeof schema>
@@ -112,7 +112,7 @@ export function BookingForm({
     } catch (error) {
       const fields = error instanceof ApiError ? Object.entries(error.errors) : []
       fields.forEach(([field, [message]]) => setError(field as keyof Values, { message }))
-      if (fields.length === 0) alertError(error, 'ثبتِ رزرو ممکن نشد.')
+      if (fields.length === 0) alertError(error, 'ثبت رزرو ممکن نشد.')
     }
   }
 

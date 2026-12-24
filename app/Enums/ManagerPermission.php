@@ -28,13 +28,13 @@ enum ManagerPermission: string
     public function label(): string
     {
         return match ($this) {
-            self::PeriodicServices => 'مدیریتِ سرویس‌های دوره‌ای',
-            self::Guards => 'مدیریتِ نگهبانی',
-            self::Announcements => 'مدیریتِ اطلاعیه‌ها',
-            self::Polls => 'مدیریتِ نظرسنجی‌ها',
-            self::Incidents => 'مدیریتِ خسارات و حوادث',
-            self::Complaints => 'مدیریتِ شکایات',
-            self::Amenities => 'مدیریتِ رزروِ مشاعات',
+            self::PeriodicServices => 'مدیریت سرویس‌های دوره‌ای',
+            self::Guards => 'مدیریت نگهبانی',
+            self::Announcements => 'مدیریت اطلاعیه‌ها',
+            self::Polls => 'مدیریت نظرسنجی‌ها',
+            self::Incidents => 'مدیریت خسارات و حوادث',
+            self::Complaints => 'مدیریت شکایات',
+            self::Amenities => 'مدیریت رزرو مشاعات',
         };
     }
 
@@ -42,13 +42,13 @@ enum ManagerPermission: string
     public function description(): string
     {
         return match ($this) {
-            self::PeriodicServices => 'ساختن، ویرایش و حذفِ سرویس‌ها',
-            self::Guards => 'ثبتِ نگهبان و برنامه‌ی شیفت‌ها',
-            self::Announcements => 'فرستادنِ اطلاعیه برای واحدها',
-            self::Polls => 'گذاشتن و بستنِ نظرسنجی در پیام‌رسان',
+            self::PeriodicServices => 'ساختن، ویرایش و حذف سرویس‌ها',
+            self::Guards => 'ثبت نگهبان و برنامه‌ی شیفت‌ها',
+            self::Announcements => 'فرستادن اطلاعیه برای واحدها',
+            self::Polls => 'گذاشتن و بستن نظرسنجی در پیام‌رسان',
             self::Incidents => 'دیدن و پاسخ به خسارت‌ها و حادثه‌های ثبت‌شده',
             self::Complaints => 'دیدن و پاسخ به شکایت‌ها',
-            self::Amenities => 'ساختن و ویرایشِ مشاعات و دیدنِ رزروها',
+            self::Amenities => 'ساختن و ویرایش مشاعات و دیدن رزروها',
         };
     }
 

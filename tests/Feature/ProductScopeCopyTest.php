@@ -34,8 +34,8 @@ class ProductScopeCopyTest extends TestCase
      * @var array<string, string>
      */
     private const ALLOWED = [
-        'مجتمع‌های مسکونی و آپارتمان‌ها' => 'llms.txt: مخاطبِ مسکونی، و سطرِ بعدی مخاطبِ تجاری',
-        'مدیریت مجتمع مسکونی,' => 'کلیدواژه: کنارِ «مدیریت مجتمع تجاری» در همان فهرست',
+        'مجتمع‌های مسکونی و آپارتمان‌ها' => 'llms.txt: مخاطب مسکونی، و سطر بعدی مخاطب تجاری',
+        'مدیریت مجتمع مسکونی,' => 'کلیدواژه: کنار «مدیریت مجتمع تجاری» در همان فهرست',
     ];
 
     /** هر «مسکونی»ای که به «و/یا تجاری» نرسد و در استثناها نباشد. */
@@ -107,7 +107,7 @@ class ProductScopeCopyTest extends TestCase
             $body = (string) $this->get($path)->assertOk()->getContent();
 
             $this->assertSame([], $this->residentialOnly($body), $path);
-            $this->assertStringContainsString('تجاری', $body, "{$path} اصلاً از مجتمعِ تجاری نام نمی‌برد.");
+            $this->assertStringContainsString('تجاری', $body, "{$path} اصلاً از مجتمع تجاری نام نمی‌برد.");
         }
     }
 
@@ -144,7 +144,7 @@ class ProductScopeCopyTest extends TestCase
         $content = (string) file_get_contents(base_path('resources/js/features/landing/content/landingContent.ts'));
 
         $this->assertStringNotContainsString('ساکن فقط به مدیریت پیام می‌دهد', $content);
-        foreach (['کانال', 'گروه', 'گفت‌وگوی خصوصی', 'پیامِ صوتی'] as $capability) {
+        foreach (['کانال', 'گروه', 'گفت‌وگوی خصوصی', 'پیام صوتی'] as $capability) {
             $this->assertStringContainsString($capability, $content);
         }
     }

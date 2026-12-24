@@ -36,7 +36,7 @@ class DashboardPreferenceController extends Controller
 
         $this->preferences->save($request->user(), $kind, $widgets, isset($data['themes']) ? DashboardThemes::resolve($data['themes']) : null);
 
-        return response()->json([...$this->payload($request->user()), 'message' => 'تنظیماتِ داشبورد ذخیره شد.']);
+        return response()->json([...$this->payload($request->user()), 'message' => 'تنظیمات داشبورد ذخیره شد.']);
     }
 
     private function kind(User $user): string

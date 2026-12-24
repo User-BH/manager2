@@ -48,7 +48,7 @@ final class Audience
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $found = array_map('intval', Unit::query()->where('complex_id', $complex->id)->whereIn('id', $ids)->pluck('id')->all());
-        self::check($ids, $found, 'unit_ids', 'دستِ کم یک واحد انتخاب کنید.');
+        self::check($ids, $found, 'unit_ids', 'حداقل یک واحد انتخاب کنید.');
 
         return $found;
     }
@@ -61,7 +61,7 @@ final class Audience
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $found = array_map('intval', ComplexMembers::query($complex->id, ComplexMembership::ROLES)->whereIn('users.id', $ids)->pluck('users.id')->all());
-        self::check($ids, $found, 'user_ids', 'دستِ کم یک نفر انتخاب کنید.');
+        self::check($ids, $found, 'user_ids', 'حداقل یک نفر انتخاب کنید.');
 
         return $found;
     }

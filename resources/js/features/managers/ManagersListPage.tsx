@@ -162,7 +162,7 @@ export function ManagersListPage() {
 }
 
 const dutiesSchema = z.object({
-  duties: z.string().trim().max(1000, 'حداکثر هزار نویسه'),
+  duties: z.string().trim().max(1000, 'حداکثر هزار کاراکتر'),
 })
 
 function DutiesForm({ manager, onSaved }: { manager: Manager; onSaved: () => void }) {

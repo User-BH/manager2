@@ -250,7 +250,7 @@ class MultiCommunityContextTest extends TestCase
         $this->device($managerC, null)->postJson("/api/v1/join-requests/{$request->id}/approve", ['role' => 'owner', 'unit_id' => $unitC->id])->assertOk();
         $me = $this->device($this->sara, $initial)->getJson('/api/v1/me')->assertJsonPath('user.dashboard', 'initial');
         $this->assertContains($c->id, collect($me->json('user.memberships'))->pluck('complexId')->all());
-        $this->assertSame($this->a->id, $this->sara->fresh()->complex_id, 'پیش‌فرضِ حساب جابه‌جا نشد.');
+        $this->assertSame($this->a->id, $this->sara->fresh()->complex_id, 'پیش‌فرض حساب جابه‌جا نشد.');
 
         $this->device($this->sara, $initial)->postJson('/api/v1/account/context', ['complex_id' => $c->id])->assertOk();
         $this->device($this->sara, $this->sara->id.':'.$c->id)->getJson('/api/v1/me')->assertJsonPath('user.complex.id', $c->id);
@@ -272,20 +272,20 @@ class MultiCommunityContextTest extends TestCase
         ]);
         $initial = $this->sara->id.':initial';
         $buy = fn () => $this->device($this->sara, $initial)->post('/subscription/checkout', [
-            'plan' => 'res-13-3', 'purpose' => 'new_complex', 'complex_name' => 'مجتمع تازه‌ی سارا', 'complex_type' => 'residential', 'months' => 1, 'units' => 1,
+            'plan' => 'res-13-3', 'purpose' => 'new_complex', 'complex_name' => 'مجتمع جدید سارا', 'complex_type' => 'residential', 'months' => 1, 'units' => 1,
         ]);
 
         // شکستِ پرداخت ← هیچ مجتمع، هیچ عضویت
         $buy()->assertRedirect('https://payment.zarinpal.com/pg/StartPay/'.$failing);
         $this->bank(CheckoutIntent::sole(), $failing, 'NOK');
-        $this->assertSame(0, Complex::where('name', 'مجتمع تازه‌ی سارا')->count());
+        $this->assertSame(0, Complex::where('name', 'مجتمع جدید سارا')->count());
         $this->assertSame(2, ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $this->sara->id)->count());
 
         // پرداختِ موفق ← مجتمع و مدیریتِ آن؛ مجتمع‌های قبلی و پیش‌فرض دست‌نخورده
         $buy()->assertRedirect('https://payment.zarinpal.com/pg/StartPay/'.$paying);
         $intent = CheckoutIntent::where('status', CheckoutIntent::PENDING)->sole();
         $this->bank($intent, $paying)->assertRedirect('/dashboard?checkout=success&tracking=13303&complex='.(int) $intent->fresh()->complex_id);
-        $new = Complex::where('name', 'مجتمع تازه‌ی سارا')->sole();
+        $new = Complex::where('name', 'مجتمع جدید سارا')->sole();
         $this->assertSame(3, ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $this->sara->id)->count());
         $this->assertSame($this->a->id, $this->sara->fresh()->complex_id);
 

@@ -71,7 +71,7 @@ class UnitOverview extends OverviewBuilder
         $latest = Announcement::query()->visibleTo($user)->notHiddenFor($user)->latest('id')->limit(2)->get();
 
         return $this->card('announcements', 'اعلان‌ها و اطلاعیه‌ها', '/announcements', [
-            ['label' => 'اعلانِ خوانده‌نشده', 'value' => $this->count(Notifications::unreadCount($user))],
+            ['label' => 'اعلان خوانده‌نشده', 'value' => $this->count(Notifications::unreadCount($user))],
         ], $latest->map(fn (Announcement $a) => [
             'title' => (string) $a->title,
             'to' => '/announcements/list?focus='.$a->id,
@@ -89,7 +89,7 @@ class UnitOverview extends OverviewBuilder
         $rows = array_slice($this->conversations->page($user, null, null, $complex)['data'], 0, 2);
 
         return $this->card('messenger', 'پیام‌رسان', '/messenger', [
-            ['label' => 'پیامِ خوانده‌نشده', 'value' => $this->count(Notifications::messengerUnread($user))],
+            ['label' => 'پیام خوانده‌نشده', 'value' => $this->count(Notifications::messengerUnread($user))],
         ], array_map(fn (array $c) => [
             'title' => (string) $c['title'],
             'to' => '/messenger/'.$c['id'],
@@ -111,10 +111,10 @@ class UnitOverview extends OverviewBuilder
         $payments = Payment::query()->where('complex_id', $complex->id)->where('user_id', $user->id);
 
         return $this->card('bills', 'صورت‌حساب‌ها', '/my-bills', [
-            ['label' => 'بدهیِ فعلی', 'value' => $this->money($complex, $this->debt->total($user)), 'tone' => 'danger'],
-            ['label' => 'صورت‌حسابِ باز', 'value' => $this->count($open->count())],
+            ['label' => 'بدهی فعلی', 'value' => $this->money($complex, $this->debt->total($user)), 'tone' => 'danger'],
+            ['label' => 'صورت‌حساب باز', 'value' => $this->count($open->count())],
             ['label' => 'سررسیدشده', 'value' => $this->money($complex, (float) $overdue->sum($remaining))],
-            ['label' => 'در انتظارِ بررسی', 'value' => $this->money($complex, (float) (clone $payments)->where('status', PaymentStatus::Pending)->sum('amount'))],
+            ['label' => 'در انتظار بررسی', 'value' => $this->money($complex, (float) (clone $payments)->where('status', PaymentStatus::Pending)->sum('amount'))],
             ...($nearest ? [['label' => 'نزدیک‌ترین سررسید', 'value' => Jalali::date($nearest)]] : []),
         ], (clone $payments)->where('status', PaymentStatus::Success)->latest('id')->limit(2)->get()->map(fn (Payment $p) => [
             'title' => 'پرداخت: '.$this->money($complex, (float) $p->amount),
@@ -130,11 +130,11 @@ class UnitOverview extends OverviewBuilder
         $primary = $this->authority->primaryOf($complex->id);
 
         return $this->card('managers', 'مدیران مجتمع', '/community-managers', [
-            ['label' => 'مدیرِ اصلی', 'value' => $primary->name ?? '—'],
+            ['label' => 'مدیر اصلی', 'value' => $primary->name ?? '—'],
             // همان شماره‌ای که صفحه‌ی «مدیرانِ مجتمع» به ساکن نشان می‌دهد (سندِ واحد ۹.۴)
             ...($primary?->phone ? [['label' => 'تماس', 'value' => (string) $primary->phone]] : []),
-            ...($primaries > 1 ? [['label' => 'مدیرانِ اصلی', 'value' => $this->count($primaries)]] : []),
-            ['label' => 'مدیرانِ فرعی', 'value' => $this->count($managers->count() - $primaries)],
+            ...($primaries > 1 ? [['label' => 'مدیران اصلی', 'value' => $this->count($primaries)]] : []),
+            ['label' => 'مدیران فرعی', 'value' => $this->count($managers->count() - $primaries)],
         ]);
     }
 
@@ -153,7 +153,7 @@ class UnitOverview extends OverviewBuilder
 
         $card['lines'] = [
             ...$card['lines'],
-            ['label' => 'موعدِ هفت روزِ گذشته', 'value' => $this->count($past)],
+            ['label' => 'موعد هفت روز گذشته', 'value' => $this->count($past)],
             ...($paused > 0 ? [['label' => 'متوقف‌شده', 'value' => $this->count($paused), 'tone' => 'danger']] : []),
         ];
 
@@ -181,7 +181,7 @@ class UnitOverview extends OverviewBuilder
 
             $card['lines'] = [
                 ...$card['lines'],
-                ['label' => 'مربوط به واحدِ شما', 'value' => $this->count($own)],
+                ['label' => 'مربوط به واحد شما', 'value' => $this->count($own)],
                 ['label' => 'فرستاده‌شده برای شما', 'value' => $this->count($shared)],
             ];
 

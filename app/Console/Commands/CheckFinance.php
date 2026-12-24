@@ -16,14 +16,14 @@ class CheckFinance extends Command
 {
     protected $signature = 'finance:check
         {--complex= : فقط همین مجتمع}
-        {--repair : کشِ مانده‌ی واحدهای ناهمخوان را از قبض‌ها دوباره بشمار}';
+        {--repair : کش مانده‌ی واحدهای ناهمخوان را از قبض‌ها دوباره بشمار}';
 
-    protected $description = 'هم‌خوانیِ مانده‌ی واحد با قبض‌ها و پرداخت‌شده‌ی قبض با دفترِ پرداخت و کیف را می‌سنجد';
+    protected $description = 'هم‌خوانی مانده‌ی واحد با قبض‌ها و پرداخت‌شده‌ی قبض با دفتر پرداخت و کیف را می‌سنجد';
 
     private const LABELS = [
         'unit_balance' => 'مانده‌ی واحد #%d: کش %s، از قبض‌ها %s',
         'bill_ledger' => 'قبض #%d: پرداخت‌شده %s، از دفتر %s',
-        'bill_overpaid' => 'قبض #%d: پرداخت‌شده %s بیش از مبلغِ %s یا منفی',
+        'bill_overpaid' => 'قبض #%d: پرداخت‌شده %s بیش از مبلغ %s یا منفی',
     ];
 
     public function handle(FinancialInvariants $invariants): int
@@ -32,7 +32,7 @@ class CheckFinance extends Command
 
         if ($this->option('repair')) {
             $repaired = $invariants->repairUnitBalances($complexId);
-            $this->line("کشِ مانده‌ی {$repaired} واحد از قبض‌ها دوباره شمرده شد.");
+            $this->line("کش مانده‌ی {$repaired} واحد از قبض‌ها دوباره شمرده شد.");
         }
 
         $problems = $invariants->violations($complexId);

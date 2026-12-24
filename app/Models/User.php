@@ -191,7 +191,7 @@ class User extends Authenticatable
          */
         static::updating(function (User $user): void {
             if (($user->isDirty('complex_id') || $user->isDirty('role')) && ! MembershipLedger::isWriting()) {
-                throw new LogicException('مجتمع و نقشِ حساب فقط از MembershipLedger عوض می‌شوند (عضویت، پایان، تغییرِ نقش).');
+                throw new LogicException('مجتمع و نقش حساب فقط از MembershipLedger عوض می‌شوند (عضویت، پایان، تغییر نقش).');
             }
         });
 

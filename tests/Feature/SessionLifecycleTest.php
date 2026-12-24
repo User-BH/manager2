@@ -141,7 +141,7 @@ class SessionLifecycleTest extends TestCase
     private function admin(): User
     {
         $admin = User::create([
-            'name' => 'مدیرِ سامانه', 'phone' => '09120000033',
+            'name' => 'مدیر سامانه', 'phone' => '09120000033',
             'role' => UserRole::SuperAdmin, 'password' => Hash::make('secret123'), 'is_active' => true,
         ]);
         $admin->forceFill(['username' => 'sakena.admin'])->save();
@@ -187,7 +187,7 @@ class SessionLifecycleTest extends TestCase
             $jar[$cookie->getName()] = $inFlight[$cookie->getName()] ?? '';
         }
 
-        $this->assertSame($user->id, $this->whoIs($jar), 'پاسخِ دیررسِ مهمان ورودِ تازه را بیرون انداخت.');
+        $this->assertSame($user->id, $this->whoIs($jar), 'پاسخ دیررس مهمان ورود جدید را بیرون انداخت.');
     }
 
     public function test_changing_the_password_signs_out_a_stolen_session(): void
@@ -204,8 +204,8 @@ class SessionLifecycleTest extends TestCase
             'password_confirmation' => 'NewSecret456x',
         ])->assertOk();
 
-        $this->assertNull($this->whoIs($attacker), '🔴 نشستِ دزدیده پس از تغییرِ رمز زنده ماند.');
-        $this->assertSame($admin->id, $this->whoIs($victim), 'خودِ کاربر نباید بیرون بیفتد.');
+        $this->assertNull($this->whoIs($attacker), '🔴 نشست دزدیده بعد از تغییر رمز زنده ماند.');
+        $this->assertSame($admin->id, $this->whoIs($victim), 'خود کاربر نباید بیرون بیفتد.');
     }
 
     /**
@@ -226,7 +226,7 @@ class SessionLifecycleTest extends TestCase
         ])->assertOk();
 
         $this->assertNotSame($this->sessionId($stolen), $this->sessionId($victim));
-        $this->assertNull($this->whoIs($stolen), '🔴 شناسه‌ی قبلیِ نشست هنوز واردشده است.');
+        $this->assertNull($this->whoIs($stolen), '🔴 شناسه‌ی قبلی نشست هنوز واردشده است.');
     }
 
     /** «فراموشیِ رمز» برداشته شد؛ جانشینش (`admin:password` روی سرور) همان تضمین را دارد: همه‌ی نشست‌ها بسته می‌شوند */
@@ -238,7 +238,7 @@ class SessionLifecycleTest extends TestCase
 
         $this->artisan('admin:password', ['--phone' => $admin->phone, '--password' => 'NewSecret456x'])->assertSuccessful();
 
-        $this->assertNull($this->whoIs($attacker), '🔴 بازیابیِ رمز نشستِ مهاجم را نبست.');
+        $this->assertNull($this->whoIs($attacker), '🔴 بازیابی رمز نشست مهاجم را نبست.');
     }
 
     /* ─────────────────────────── فهرست و بستنِ نشست ─────────────────────────── */
@@ -300,9 +300,9 @@ class SessionLifecycleTest extends TestCase
 
         $this->browse($laptop, 'POST', '/api/v1/profile/sessions/end-others')->assertOk();
 
-        $this->assertNull($this->whoIs($phone), '🔴 کوکیِ دستگاهِ مورداعتماد دوباره واردش کرد.');
+        $this->assertNull($this->whoIs($phone), '🔴 کوکی دستگاه مورداعتماد دوباره واردش کرد.');
         $this->assertSame($this->user->id, $this->whoIs($laptop));
-        $this->assertSame(1, $this->user->trustedDevices()->count(), 'دستگاهِ همین مرورگر باید بماند.');
+        $this->assertSame(1, $this->user->trustedDevices()->count(), 'دستگاه همین مرورگر باید بماند.');
     }
 
     /* ─────────────────────────── سقفِ عمر و ورودِ خودکار ─────────────────────────── */
@@ -321,7 +321,7 @@ class SessionLifecycleTest extends TestCase
 
         foreach ([1, 2] as $hour) {
             $this->travel(59)->minutes();
-            $this->assertSame($this->user->id, $this->whoIs($browser), "ساعتِ {$hour}");
+            $this->assertSame($this->user->id, $this->whoIs($browser), "ساعت {$hour}");
         }
 
         $this->travel(65)->minutes();
@@ -374,7 +374,7 @@ class SessionLifecycleTest extends TestCase
         $admin = $this->admin();
 
         $this->signIn($admin, remember: true);
-        $this->assertSame(0, $admin->trustedDevices()->count(), 'برای سوپرادمین دستگاهِ مورداعتماد ساخته شد.');
+        $this->assertSame(0, $admin->trustedDevices()->count(), 'برای سوپرادمین دستگاه مورداعتماد ساخته شد.');
 
         // دستگاهی که پیش از این قاعده ساخته شده بود
         $plain = Str::random(48);
@@ -384,7 +384,7 @@ class SessionLifecycleTest extends TestCase
         ]);
 
         $browser = [TrustedDeviceService::COOKIE => $device->id.':'.$plain];
-        $this->assertNull($this->whoIs($browser), '🔴 دستگاهِ قدیمیِ سوپرادمین بی‌رمز واردش کرد.');
+        $this->assertNull($this->whoIs($browser), '🔴 دستگاه قدیمی سوپرادمین بی‌رمز واردش کرد.');
     }
 
     /** ⚠️ مدیریتِ نشست فقط روی درایورِ database واقعی است؛ درایورِ همه‌ی محیط‌ها همان است. */
@@ -394,7 +394,7 @@ class SessionLifecycleTest extends TestCase
             $this->assertMatchesRegularExpression(
                 '/^SESSION_DRIVER=database$/m',
                 (string) file_get_contents(base_path($file)),
-                "{$file}: مدیریتِ نشست و «خروج از همه‌جا» روی درایورِ دیگر کار نمی‌کند.",
+                "{$file}: مدیریت نشست و «خروج از همه‌جا» روی درایور دیگر کار نمی‌کند.",
             );
         }
 

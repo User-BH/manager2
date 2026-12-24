@@ -286,18 +286,18 @@ export function PollComposer({
               checked={!draft.allowChange}
               onChange={(event) => onChange({ ...draft, allowChange: !event.target.checked })}
             />
-            رأی پس از ثبت قابل تغییر نباشد
+            رأی بعد از ثبت قابل تغییر نباشد
           </label>
 
           <label
             className="flex items-center gap-2 text-tiny"
             style={{ color: 'var(--text-secondary)' }}
           >
-            حداکثر گزینه‌ی قابلِ انتخاب
+            حداکثر گزینه‌ی قابل انتخاب
             <select
               value={draft.maxSelections}
               onChange={(event) => onChange({ ...draft, maxSelections: event.target.value })}
-              aria-label="حداکثر گزینه‌ی قابلِ انتخاب"
+              aria-label="حداکثر گزینه‌ی قابل انتخاب"
               className="field rounded-lg px-2 py-1 text-small"
             >
               {/* شمارِ مجاز ۱ تا n — کلید خودِ عدد است، نه جایگاهِ گزینه‌ای که حذف‌شدنی است */}

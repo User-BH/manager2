@@ -52,7 +52,7 @@ export function ForwardDialog({
       {isLoading && <InlineSpinner />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {data && (
-        <ul aria-label="مقصدِ هدایت" className="flex flex-col gap-1">
+        <ul aria-label="مقصد هدایت" className="flex flex-col gap-1">
           {targets.length === 0 && (
             <li className="p-3 text-center text-small" style={{ color: 'var(--text-tertiary)' }}>
               گفت‌وگویی برای هدایت نیست.

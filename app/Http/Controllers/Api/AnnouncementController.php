@@ -111,7 +111,7 @@ class AnnouncementController extends Controller
         // اصلاحِ متن برای خواننده نشان داده می‌شود (واحد ۹۸)؛ سنجاق‌کردن اصلاح نیست
         if ($before !== $announcement->only(['title', 'body'])) {
             $announcement->forceFill(['edited_at' => now()])->save();
-            Audit::log('announcement.edited', 'اصلاحِ متنِ اطلاعیه', $announcement, ['before_title' => $before['title']]);
+            Audit::log('announcement.edited', 'اصلاح متن اطلاعیه', $announcement, ['before_title' => $before['title']]);
         }
 
         return response()->json(['announcement' => $this->present($announcement->fresh())]);

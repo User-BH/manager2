@@ -24,7 +24,7 @@ interface Reference {
 
 const codes = (reference as { codes: Reference[] }).codes
 
-describe('رمزگذارِ QR', () => {
+describe('رمزگذار QR', () => {
   it('مرجع‌ها همه‌ی نسخه‌های ۱ تا ۱۰ را می‌پوشانند', () => {
     expect(codes.map((c) => c.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     expect(MAX_VERSION).toBe(10)
@@ -58,7 +58,7 @@ describe('رمزگذارِ QR', () => {
     },
   )
 
-  it('ماسکِ خودکار همان ماتریسِ ماسکِ اجباری است و قالب را درست می‌نویسد', () => {
+  it('ماسک خودکار همان ماتریس ماسک اجباری است و قالب را درست می‌نویسد', () => {
     for (const code of codes) {
       const auto = encodeQr(code.text)
       expect(auto.mask).toBeGreaterThanOrEqual(0)
@@ -75,7 +75,7 @@ describe('رمزگذارِ QR', () => {
     expect(() => encodeQr('x'.repeat(214))).toThrow(RangeError)
   })
 
-  it('اندازه، سه یاب، خطِ زمان‌بندی و ماژولِ همیشه‌تیره', () => {
+  it('اندازه، سه یاب، خط زمان‌بندی و ماژول همیشه‌تیره', () => {
     const { size, modules } = encodeQr('https://sakena.ir/join#AAAAAAAAAAAAAAAAAAAAAA')
     expect(size).toBe(33)
 
@@ -96,7 +96,7 @@ describe('رمزگذارِ QR', () => {
     expect(modules[size - 8][8]).toBe(true)
   })
 
-  it('متنِ فارسی به‌صورتِ UTF-8 شمرده می‌شود، نه با طولِ رشته', () => {
+  it('متن فارسی به‌صورت UTF-8 شمرده می‌شود، نه با طول رشته', () => {
     // ۷ نویسه‌ی فارسی = ۱۴ بایت (جا در نسخه‌ی ۱)؛ ۸ نویسه = ۱۶ بایت (نسخه‌ی ۲)
     expect(encodeQr('سلامساکن').version).toBe(2)
     expect(encodeQr('سلامساک').version).toBe(1)

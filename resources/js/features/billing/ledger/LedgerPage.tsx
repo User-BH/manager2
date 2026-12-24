@@ -69,7 +69,7 @@ function Ledger({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
 
   async function remove(entry: LedgerEntry) {
     const reason = await promptText({
-      title: `حذفِ «${entry.title}»`,
+      title: `حذف «${entry.title}»`,
       text: 'از جمع‌ها و گزارش‌ها بیرون می‌رود و با همین دلیل در «حذف‌شده‌ها» می‌ماند.',
       placeholder: 'دلیل حذف',
       confirmLabel: 'حذف',
@@ -159,7 +159,7 @@ function Ledger({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
             ) : (
               summary.previous !== null && (
                 <StatCard
-                  label="ماه پیش از آن"
+                  label="ماه قبل از آن"
                   value={formatMoney(summary.previous)}
                   unit={currency}
                   icon={History}

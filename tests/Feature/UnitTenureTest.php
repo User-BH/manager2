@@ -307,7 +307,7 @@ class UnitTenureTest extends TestCase
         $unit = $this->unit();
         $tenure = $this->tenures->open($unit, $this->makeUser(UserRole::Tenant), ResidentRelation::Tenant);
 
-        $this->expectExceptionMessage('تاریخ پایان نمی‌تواند پیش از تاریخ شروع باشد.');
+        $this->expectExceptionMessage('تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.');
         $this->tenures->close($tenure, now()->subYear());
     }
 

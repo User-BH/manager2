@@ -40,11 +40,11 @@ class PlatformExportController extends Controller
     public function store(Request $request): JsonResponse
     {
         if (PlatformExport::query()->whereIn('status', [PlatformExport::PENDING, PlatformExport::RUNNING])->exists()) {
-            throw DomainException::conflict('خروجیِ دیگری در حال ساخت است.', 'platform_export.running');
+            throw DomainException::conflict('خروجی دیگری در حال ساخت است.', 'platform_export.running');
         }
 
         $export = PlatformExport::query()->create(['created_by' => $request->user()->id]);
-        Audit::log('platform_export.requested', 'درخواستِ خروجیِ کاملِ پلتفرم', $export);
+        Audit::log('platform_export.requested', 'درخواست خروجی کامل پلتفرم', $export);
         BuildPlatformExport::dispatch($export->id);
 
         return response()->json(['message' => 'خروجی در صف است؛ وضعیتش همین‌جا به‌روز می‌شود.', 'id' => $export->id], 201);
@@ -53,7 +53,7 @@ class PlatformExportController extends Controller
     public function download(PlatformExport $export): StreamedResponse
     {
         abort_unless(self::downloadable($export), 404);
-        Audit::log('platform_export.downloaded', 'دانلودِ خروجیِ کاملِ پلتفرم', $export);
+        Audit::log('platform_export.downloaded', 'دانلود خروجی کامل پلتفرم', $export);
 
         return Storage::disk(PrivateFiles::name())->download((string) $export->path, 'sakena-export-'.$export->id.'.zip', ['Cache-Control' => 'private, no-store']);
     }

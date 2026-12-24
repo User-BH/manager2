@@ -24,6 +24,6 @@ class UploadAvatarRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['avatar' => 'تصویرِ پروفایل'];
+        return ['avatar' => 'تصویر پروفایل'];
     }
 }

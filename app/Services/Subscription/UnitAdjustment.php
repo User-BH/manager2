@@ -60,12 +60,12 @@ final class UnitAdjustment
     public function quote(Complex $complex, int $target): array
     {
         if ($target < 1 || $target > UnitPricing::MAX_UNITS) {
-            throw DomainException::invalid('تعدادِ واحد باید بینِ ۱ و '.UnitPricing::MAX_UNITS.' باشد.', 'subscription.invalid_units');
+            throw DomainException::invalid('تعداد واحد باید بین ۱ و '.UnitPricing::MAX_UNITS.' باشد.', 'subscription.invalid_units');
         }
 
         $current = $this->currentUnits($complex);
         if ($target === $current) {
-            throw DomainException::invalid('تعدادِ تازه با تعدادِ فعلیِ واحدها یکی است.', 'subscription.units_unchanged');
+            throw DomainException::invalid('تعداد جدید با تعداد فعلی واحدها یکی است.', 'subscription.units_unchanged');
         }
 
         $periods = [];
@@ -104,7 +104,7 @@ final class UnitAdjustment
             $quote = $this->quote($locked, $target);
 
             if ($quote['amount'] > 0) {
-                throw DomainException::invalid('افزایشِ واحد پرداخت لازم دارد؛ از دکمه‌ی پرداخت استفاده کنید.', 'subscription.units_payment_required');
+                throw DomainException::invalid('افزایش واحد پرداخت لازم دارد؛ از دکمه‌ی پرداخت استفاده کنید.', 'subscription.units_payment_required');
             }
 
             $locked->forceFill(['units_purchased' => $target])->save();
@@ -112,8 +112,8 @@ final class UnitAdjustment
             $this->declarations->reconcile($locked);
 
             Audit::log('subscription.units_changed', $quote['direction'] === 'decrease'
-                ? 'کاهشِ تعدادِ واحدهای اشتراک (بی بازپرداخت)'
-                : 'افزایشِ تعدادِ واحدهای اشتراک (پیش‌تر پرداخت‌شده)', $locked, [
+                ? 'کاهش تعداد واحدهای اشتراک (بدون بازپرداخت)'
+                : 'افزایش تعداد واحدهای اشتراک (پیش‌تر پرداخت‌شده)', $locked, [
                     'from' => $quote['current'],
                     'to' => $target,
                     'by' => $actor->id,
@@ -129,7 +129,7 @@ final class UnitAdjustment
         $quote = $this->quote($complex, $target);
 
         if ($quote['amount'] <= 0) {
-            throw DomainException::invalid('این تغییر پرداختی ندارد و بی درگاه ثبت می‌شود.', 'subscription.units_no_payment');
+            throw DomainException::invalid('این تغییر پرداختی ندارد و بدون درگاه ثبت می‌شود.', 'subscription.units_no_payment');
         }
 
         $active = $this->gate->activeSubscription($complex);
@@ -191,7 +191,7 @@ final class UnitAdjustment
             'paid_at' => now(),
         ]);
 
-        Audit::log('subscription.units_increased', 'افزایشِ تعدادِ واحدهای اشتراک با پرداختِ آنلاین', $row, [
+        Audit::log('subscription.units_increased', 'افزایش تعداد واحدهای اشتراک با پرداخت آنلاین', $row, [
             'units' => $target,
             'amount' => (int) $row->amount,
             'tracking_code' => $tracking,
@@ -208,10 +208,10 @@ final class UnitAdjustment
             'status' => 'paid',
             'tracking_code' => $tracking,
             'paid_at' => now(),
-            'review_note' => 'پرداختِ افزایشِ واحد تأیید شد ولی دوره‌ی اشتراکش پیش از آن خاتمه یافته بود؛ واحدی افزوده نشد — بازپرداخت لازم است.',
+            'review_note' => 'پرداخت افزایش واحد تأیید شد ولی دوره‌ی اشتراکش قبل از آن تمام شده بود؛ واحدی افزوده نشد — بازپرداخت لازم است.',
         ]);
 
-        Audit::log('subscription.units_unapplied', 'پرداختِ افزایشِ واحد اعمال نشد؛ دوره‌ی اشتراکش خاتمه یافته بود', $row, [
+        Audit::log('subscription.units_unapplied', 'پرداخت افزایش واحد اعمال نشد؛ دوره‌ی اشتراکش تمام شده بود', $row, [
             'units' => (int) $row->units,
             'amount' => (int) $row->amount,
             'tracking_code' => $tracking,
@@ -274,7 +274,7 @@ final class UnitAdjustment
         $price = $tier !== null ? $this->pricing->plans($complex->type)->first(fn (Plan $p) => $p->tier === $tier)?->unit_price : null;
 
         if ((int) $price <= 0) {
-            throw DomainException::invalid('پلنِ فعلیِ این مجتمع تعرفه‌ی واحدمحور ندارد؛ ابتدا پلن را تمدید یا عوض کنید.', 'subscription.invalid_plan');
+            throw DomainException::invalid('پلن فعلی این مجتمع تعرفه‌ی واحدمحور ندارد؛ ابتدا پلن را تمدید یا عوض کنید.', 'subscription.invalid_plan');
         }
 
         return (int) $price;

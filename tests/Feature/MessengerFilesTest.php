@@ -80,7 +80,7 @@ class MessengerFilesTest extends TestCase
             'clip.mp4' => ['video', $this->mp4Header()],
             'song.mp3' => ['audio', "ID3\x03\x00\x00\x00\x00\x00\x0A".str_repeat("\x00", 10)."\xFF\xFB\x90\x64".str_repeat("\x00", 400)],
             'rules.pdf' => ['file', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"],
-            'notes.txt' => ['file', "یادداشتِ ساده\nخطِ دوم\n"],
+            'notes.txt' => ['file', "یادداشت ساده\nخط دوم\n"],
             'budget.docx' => ['file', $this->docx()],
         ];
 
@@ -202,7 +202,7 @@ class MessengerFilesTest extends TestCase
         // در فهرستِ پیام‌ها هم: ساکن نه نام می‌بیند نه نشانی؛ مدیر هر دو
         $rowFor = fn (User $user): array => collect($this->as($user)->getJson("/api/v1/messenger/conversations/{$this->group->id}/messages")
             ->assertOk()->json('messages'))->firstWhere('id', $id) ?? [];
-        $this->assertArrayHasKey('attachment', $rowFor($this->neighbour), 'پیامِ پنهان در فهرستِ ساکن (با جای‌خالی) هست.');
+        $this->assertArrayHasKey('attachment', $rowFor($this->neighbour), 'پیام پنهان در فهرست ساکن (با جای‌خالی) هست.');
         $this->assertNull($rowFor($this->neighbour)['attachment']);
         $this->assertSame('plan.pdf', $rowFor($this->manager)['attachment']['name'] ?? null);
 
@@ -245,7 +245,7 @@ class MessengerFilesTest extends TestCase
         $peak($this->file('warm.mp4', $this->mp4Header()));
         $small = $peak($this->file('small.mp4', $this->mp4Header()));
         $large = $peak(new UploadedFile($path, 'long.mp4', null, null, true));
-        $this->assertLessThan(5 * 1024 * 1024, $large - $small, 'آپلودِ ۳۰ مگابایتی به حافظه آمد.');
+        $this->assertLessThan(5 * 1024 * 1024, $large - $small, 'آپلود ۳۰ مگابایتی به حافظه آمد.');
         $id = (int) Message::withoutGlobalScopes()->where('attachment_name', 'long.mp4')->value('id');
 
         $response = $this->as($this->neighbour)->get("/api/v1/messenger/{$id}/attachment");

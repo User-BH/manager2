@@ -62,7 +62,7 @@ test('ساکن می‌نویسد، مدیر پاسخ می‌دهد، ساکن «
   test.setTimeout(90_000)
 
   const phone = RESIDENTS[testInfo.project.name] ?? '09121111101'
-  const question = `آبِ گرم قطع است ${RUN}-${testInfo.project.name}`
+  const question = `آب گرم قطع است ${RUN}-${testInfo.project.name}`
   const answer = `تعمیرکار فردا می‌آید ${RUN}-${testInfo.project.name}`
 
   // ── ساکن ──
@@ -70,10 +70,10 @@ test('ساکن می‌نویسد، مدیر پاسخ می‌دهد، ساکن «
   await resident.goto('/messenger')
   await resident
     .getByRole('navigation', { name: 'گفت‌وگوها' })
-    .getByRole('button', { name: /مدیریتِ ساختمان/ })
+    .getByRole('button', { name: /مدیریت ساختمان/ })
     .click()
 
-  await resident.getByLabel('متنِ پیام').fill(question)
+  await resident.getByLabel('متن پیام').fill(question)
   await resident.getByRole('button', { name: 'ارسال پیام' }).click()
 
   const mine = resident
@@ -101,8 +101,8 @@ test('ساکن می‌نویسد، مدیر پاسخ می‌دهد، ساکن «
     .getByRole('navigation', { name: 'گفت‌وگوها' })
     .getByRole('button')
     .filter({ hasText: question })
-  await expect(row, 'گفت‌وگوی واحد با پیامِ ساکن در فهرستِ مدیر نیست.').toBeVisible()
-  await expect(row.getByLabel(/پیامِ نخوانده/)).toBeVisible()
+  await expect(row, 'گفت‌وگوی واحد با پیام ساکن در فهرست مدیر نیست.').toBeVisible()
+  await expect(row.getByLabel(/پیام نخوانده/)).toBeVisible()
 
   await row.click()
   /*
@@ -113,7 +113,7 @@ test('ساکن می‌نویسد، مدیر پاسخ می‌دهد، ساکن «
    */
   const managerThread = manager.getByRole('list', { name: 'پیام‌ها' })
   await expect(managerThread.getByText(question)).toBeVisible()
-  await manager.getByLabel('متنِ پیام').fill(answer)
+  await manager.getByLabel('متن پیام').fill(answer)
   await manager.getByRole('button', { name: 'ارسال پیام' }).click()
   await expect(managerThread.getByText(answer)).toBeVisible()
 
@@ -131,22 +131,22 @@ test('ساکن می‌نویسد، مدیر پاسخ می‌دهد، ساکن «
  * غنی‌سازی (مرحلهٔ ۶ · فاز ۱۴): پاسخ، واکنش، ویرایش و حذف — و اینکه همه با
  * همان پرسشِ دوره‌ای به طرفِ مقابل می‌رسند، بی‌بارگذاریِ دوباره.
  */
-test('پاسخ، واکنش، ویرایش و حذف به طرفِ مقابل می‌رسند', async ({ browser }, testInfo) => {
+test('پاسخ، واکنش، ویرایش و حذف به طرف مقابل می‌رسند', async ({ browser }, testInfo) => {
   test.setTimeout(120_000)
 
   const phone = RESIDENTS[testInfo.project.name] ?? '09121111101'
   const tag = `${RUN}-${testInfo.project.name}`
-  const first = `کلیدِ انباری کجاست ${tag}`
-  const fixed = `کلیدِ انباری کجاست؟ ${tag}`
-  const reply = `پیشِ نگهبانی ${tag}`
+  const first = `کلید انباری کجاست ${tag}`
+  const fixed = `کلید انباری کجاست؟ ${tag}`
+  const reply = `پیش نگهبانی ${tag}`
 
   const resident = await signedIn(browser, phone)
   await resident.goto('/messenger')
   await resident
     .getByRole('navigation', { name: 'گفت‌وگوها' })
-    .getByRole('button', { name: /مدیریتِ ساختمان/ })
+    .getByRole('button', { name: /مدیریت ساختمان/ })
     .click()
-  await resident.getByLabel('متنِ پیام').fill(first)
+  await resident.getByLabel('متن پیام').fill(first)
   await resident.getByRole('button', { name: 'ارسال پیام' }).click()
 
   const residentRow = (text: string) =>
@@ -167,7 +167,7 @@ test('پاسخ، واکنش، ویرایش و حذف به طرفِ مقابل م
 
   await managerRow(first).getByRole('button', { name: 'کارهای پیام' }).click()
   await manager.getByRole('menuitem', { name: 'پاسخ' }).click()
-  await manager.getByLabel('متنِ پیام').fill(reply)
+  await manager.getByLabel('متن پیام').fill(reply)
   await manager.getByRole('button', { name: 'ارسال پیام' }).click()
   await expect(managerRow(reply)).toBeVisible()
 
@@ -184,7 +184,7 @@ test('پاسخ، واکنش، ویرایش و حذف به طرفِ مقابل م
   // ── ساکن ویرایش می‌کند؛ مدیر متنِ تازه و «ویرایش‌شده» را می‌بیند ──
   await residentRow(first).first().getByRole('button', { name: 'کارهای پیام' }).click()
   await resident.getByRole('menuitem', { name: 'ویرایش' }).click()
-  await resident.getByLabel('متنِ پیام').fill(fixed)
+  await resident.getByLabel('متن پیام').fill(fixed)
   await resident.getByRole('button', { name: 'ذخیره‌ی ویرایش' }).click()
   await expect(managerRow(fixed).getByText('ویرایش‌شده')).toBeVisible({ timeout: 25_000 })
 

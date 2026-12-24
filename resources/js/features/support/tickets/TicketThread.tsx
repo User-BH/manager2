@@ -72,7 +72,7 @@ export function TicketThread({ messages }: { messages: TicketMessage[] }) {
             >
               {m.internal && (
                 <>
-                  <Lock size={11} /> یادداشتِ داخلی ·
+                  <Lock size={11} /> یادداشت داخلی ·
                 </>
               )}
               <strong>{m.author}</strong> · {m.createdAt}
@@ -82,7 +82,7 @@ export function TicketThread({ messages }: { messages: TicketMessage[] }) {
               <a href={m.attachment.url} target="_blank" rel="noopener" className="block">
                 <img
                   src={m.attachment.url}
-                  alt={m.attachment.name ?? 'تصویرِ پیوست'}
+                  alt={m.attachment.name ?? 'تصویر پیوست'}
                   loading="lazy"
                   width={320}
                   height={240}
@@ -98,7 +98,7 @@ export function TicketThread({ messages }: { messages: TicketMessage[] }) {
 }
 
 const replySchema = z.object({
-  body: z.string().trim().min(2, 'متنِ پیام را بنویسید').max(5000, 'متن بیش از حد طولانی است'),
+  body: z.string().trim().min(2, 'متن پیام را بنویسید').max(5000, 'متن بیش از حد طولانی است'),
   await_user: z.boolean(),
 })
 
@@ -139,7 +139,7 @@ export function TicketReplyForm({
       setFile(null)
       onSent()
     } catch (error) {
-      alertError(error, 'فرستادنِ پیام ممکن نشد.')
+      alertError(error, 'فرستادن پیام ممکن نشد.')
     }
   }
 
@@ -154,7 +154,7 @@ export function TicketReplyForm({
       <textarea
         {...register('body')}
         rows={4}
-        aria-label="متنِ پیام"
+        aria-label="متن پیام"
         placeholder="پیامتان را بنویسید…"
         className="field resize-y rounded-xl px-3 py-2 text-body"
       />
@@ -181,7 +181,7 @@ export function TicketReplyForm({
             style={{ color: 'var(--color-brand-500)' }}
           >
             <Paperclip size={13} />
-            افزودنِ تصویر
+            افزودن تصویر
             <input
               type="file"
               accept={acceptFor(TICKET_IMAGE_EXTENSIONS)}
@@ -196,7 +196,7 @@ export function TicketReplyForm({
             style={{ color: 'var(--text-secondary)' }}
           >
             <input type="checkbox" {...register('await_user')} />
-            منتظرِ پاسخِ کاربر
+            منتظر پاسخ کاربر
           </label>
         )}
         <button

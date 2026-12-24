@@ -26,7 +26,7 @@ test('آیین‌نامه، شکایت و رزرو مشاع از دو سو', asy
   const rule = `سکوت شبانه ${run}`
   await manager.goto('/rules')
   await manager.getByRole('link', { name: /ایجاد آیین‌نامه و مقررات/ }).click()
-  await manager.getByRole('button', { name: 'قانون تازه' }).click()
+  await manager.getByRole('button', { name: 'قانون جدید' }).click()
   const entry = manager.getByRole('dialog')
   await entry.getByLabel('عنوان').fill(rule)
   await entry.getByLabel('متن قانون').fill('از ساعت ۲۳ تا ۷ صبح سکوت را رعایت کنیم.')
@@ -54,11 +54,11 @@ test('آیین‌نامه، شکایت و رزرو مشاع از دو سو', asy
     .getByRole('main')
     .getByRole('link', { name: /ثبت شکایات/ })
     .click()
-  await tenant.getByRole('button', { name: 'ثبتِ شکایت' }).click()
+  await tenant.getByRole('button', { name: 'ثبت شکایت' }).click()
   const form = tenant.getByRole('dialog')
   await form.getByLabel('عنوان').fill(complaint)
   await form.getByLabel('دسته').selectOption({ index: 1 })
-  await form.getByLabel('شرح').fill('هر روز پیش از ۸ صبح شروع می‌شود.')
+  await form.getByLabel('شرح').fill('هر روز قبل از ۸ صبح شروع می‌شود.')
   await form.getByRole('button', { name: 'ثبت', exact: true }).click()
   await expect(tenant.getByRole('heading', { name: complaint })).toBeVisible()
 

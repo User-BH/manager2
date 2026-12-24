@@ -56,7 +56,7 @@ const schema = z
     category_other: z.string().max(60).optional(),
     repeat: z.string(),
     every_days: z.string().optional(),
-    start_date: z.string().min(1, 'تاریخِ شروع را انتخاب کنید'),
+    start_date: z.string().min(1, 'تاریخ شروع را انتخاب کنید'),
     end_date: z.string().optional(),
     start_time: z.string().min(1, 'ساعت را انتخاب کنید'),
     duration_minutes: z.string().optional(),
@@ -148,7 +148,7 @@ export function ServiceForm({
   }
 
   return (
-    <Modal open title={service ? 'ویرایشِ سرویس' : 'ایجاد سرویس دوره‌ای'} onClose={onClose}>
+    <Modal open title={service ? 'ویرایش سرویس' : 'ایجاد سرویس دوره‌ای'} onClose={onClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
         <TextField label="عنوان" error={errors.title?.message} {...register('title')} />
         <SelectField
@@ -205,14 +205,14 @@ export function ServiceForm({
           />
         )}
         <JalaliDatePicker
-          label="تاریخِ شروع"
+          label="تاریخ شروع"
           value={startDate}
           onChange={(iso) => setValue('start_date', iso, { shouldValidate: true })}
           error={errors.start_date?.message}
         />
         {repeat !== 'once' && (
           <JalaliDatePicker
-            label="تاریخِ پایان (اختیاری)"
+            label="تاریخ پایان (اختیاری)"
             value={endDate ?? ''}
             onChange={(iso) => setValue('end_date', iso)}
             error={errors.end_date?.message}
@@ -227,7 +227,7 @@ export function ServiceForm({
         />
         <TextField label="مدت به دقیقه (اختیاری)" type="number" {...register('duration_minutes')} />
         <TextField label="شرکت (اختیاری)" {...register('provider_company')} />
-        <TextField label="نامِ مسئول (اختیاری)" {...register('contact_name')} />
+        <TextField label="نام مسئول (اختیاری)" {...register('contact_name')} />
         <TextField
           label="شماره‌ی تماس (اختیاری)"
           dir="ltr"
@@ -237,7 +237,7 @@ export function ServiceForm({
         />
         <TextField label="مکان (اختیاری)" {...register('location')} />
         <TextAreaField label="توضیحات (اختیاری)" rows={2} {...register('description')} />
-        <TextAreaField label="یادداشتِ مدیر؛ ساکن نمی‌بیند" rows={2} {...register('admin_note')} />
+        <TextAreaField label="یادداشت مدیر؛ ساکن نمی‌بیند" rows={2} {...register('admin_note')} />
         <TextField
           label="هزینه‌ی برآوردی؛ هزینه‌ی ثبت‌شده نمی‌سازد"
           type="number"
@@ -246,7 +246,7 @@ export function ServiceForm({
         <FilePicker
           file={file}
           onChange={setFile}
-          label={service?.hasAttachment ? 'عوض‌کردنِ تصویر' : 'تصویر سرویس (اختیاری)'}
+          label={service?.hasAttachment ? 'عوض‌کردن تصویر' : 'تصویر سرویس (اختیاری)'}
         />
         <button
           type="submit"

@@ -83,7 +83,7 @@ class GroupInfoTest extends TestCase
     {
         $response = $this->info($this->tenant)->assertOk();
 
-        $this->assertSame('گروهِ مجتمع آفتاب', $response->json('conversation.title'));
+        $this->assertSame('گروه مجتمع آفتاب', $response->json('conversation.title'));
         $row = collect($response->json('members'))->firstWhere('id', $this->tenant->id);
         // `onlineUntil` («چند نکته»، بندِ ۳): زمان، نه «آخرین بازدید» و نه هیچ راهِ تماس
         $this->assertSame(['id', 'name', 'avatarUrl', 'role', 'roleLabel', 'unit', 'isModerator', 'onlineUntil'], array_keys($row));
@@ -130,7 +130,7 @@ class GroupInfoTest extends TestCase
         $this->info($this->owner, $chat)->assertNotFound();
 
         $other = Complex::factory()->create(['messenger_enabled' => true]);
-        $stranger = $this->person($other, 'مدیرِ دیگر', UserRole::ComplexAdmin);
+        $stranger = $this->person($other, 'مدیر دیگر', UserRole::ComplexAdmin);
         $this->info($stranger)->assertNotFound();
     }
 

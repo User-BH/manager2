@@ -106,7 +106,7 @@ final class BillIssuer
 
             $this->createBills($batch, $shares);
             $this->addFiles($batch, $files);
-            $this->audit($batch, 'bill.issued', 'صدورِ قبض', ['units' => count($shares), 'total' => (float) $batch->total_amount]);
+            $this->audit($batch, 'bill.issued', 'صدور قبض', ['units' => count($shares), 'total' => (float) $batch->total_amount]);
 
             return $batch;
         }, attempts: 3);
@@ -167,7 +167,7 @@ final class BillIssuer
             }
 
             $this->addFiles($row, $files);
-            $this->audit($row, 'bill.edited', 'ویرایشِ قبض', ['changes' => $changes, 'added' => count($new), 'removed' => count($touched['removed'] ?? [])]);
+            $this->audit($row, 'bill.edited', 'ویرایش قبض', ['changes' => $changes, 'added' => count($new), 'removed' => count($touched['removed'] ?? [])]);
 
             return $row;
         }, attempts: 3);
@@ -228,7 +228,7 @@ final class BillIssuer
     private function close(BillBatch $batch, User $by, string $reason): void
     {
         $batch->forceFill(['voided_at' => now(), 'voided_by' => $by->id, 'void_reason' => $reason])->save();
-        $this->audit($batch, 'bill.removed', 'حذفِ قبض', ['reason' => $reason]);
+        $this->audit($batch, 'bill.removed', 'حذف قبض', ['reason' => $reason]);
     }
 
     private function lock(BillBatch $batch): BillBatch
@@ -276,7 +276,7 @@ final class BillIssuer
             ->whereIn('batch_id', BillBatch::withoutGlobalScopes()->select('id')->where('complex_id', $complex->id)->where('kind', BillBatch::RENT))->exists();
 
         if ($issued) {
-            throw DomainException::conflict('اجاره‌ی '.Jalali::periodLabel($period).' ِ بعضی از این واحدها همین حالا صادر شد؛ فهرست را تازه کنید.', 'rent.already_issued');
+            throw DomainException::conflict('اجاره‌ی '.Jalali::periodLabel($period).' بعضی از این واحدها همین حالا صادر شد؛ فهرست را دوباره بارگذاری کنید.', 'rent.already_issued');
         }
     }
 
@@ -322,7 +322,7 @@ final class BillIssuer
         $ids = array_values(array_unique(array_map('intval', $data['unit_ids'] ?? [])));
         $units = $query->whereIn('id', $ids)->get();
         if ($ids === [] || $units->count() !== count($ids)) {
-            throw ValidationException::withMessages(['unit_ids' => 'واحدهای انتخاب‌شده معتبر نیستند؛ دستِ کم یک واحدِ همین مجتمع را انتخاب کنید.']);
+            throw ValidationException::withMessages(['unit_ids' => 'واحدهای انتخاب‌شده معتبر نیستند؛ حداقل یک واحد همین مجتمع را انتخاب کنید.']);
         }
 
         return $units->toBase();
@@ -456,7 +456,7 @@ final class BillIssuer
         $total = (float) $bill->total_amount;
         $surplus = round((float) $bill->paid_amount - $total, 2);
         if ($surplus > 0) {
-            $this->refunds->oweBillReduction($bill, $surplus, 'کاهشِ قبضِ '.$batch->name());
+            $this->refunds->oweBillReduction($bill, $surplus, 'کاهش قبض '.$batch->name());
             $bill->paid_amount = $total;
         }
 
@@ -487,7 +487,7 @@ final class BillIssuer
 
         if ($affected->isNotEmpty() && ! $acknowledged) {
             throw DomainException::conflict(
-                'این تغییر سهمِ '.Jalali::digits($affected->count()).' واحد را که پرداخت کرده‌اند عوض می‌کند: مازاد در «بازپرداخت‌های معوق» می‌آید و کمبود دوباره بدهی می‌شود.',
+                'این تغییر سهم '.Jalali::digits($affected->count()).' واحد را که پرداخت کرده‌اند عوض می‌کند: مازاد در «بازپرداخت‌های معوق» می‌آید و کمبود دوباره بدهی می‌شود.',
                 'bill.payments_affected',
             );
         }

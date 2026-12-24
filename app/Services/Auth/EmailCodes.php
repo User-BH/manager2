@@ -153,7 +153,7 @@ class EmailCodes
             return ['برای ارسال مجدد کد کمی صبر کنید.', null, null];
         }
         if ((clone $unused)->where('created_at', '>', now()->subHour())->count() >= self::UNVERIFIED_PER_HOUR) {
-            return ['درخواستِ کد برای این ایمیل بیش از حد بوده است. یک ساعتِ دیگر دوباره تلاش کنید.', null, null];
+            return ['درخواست کد برای این ایمیل بیش از حد بوده است. یک ساعت دیگر دوباره تلاش کنید.', null, null];
         }
 
         $code = (string) random_int(100000, 999999);

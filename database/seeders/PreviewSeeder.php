@@ -103,7 +103,7 @@ class PreviewSeeder extends Seeder
         'demo-com-basic' => ['name' => 'مجتمع تجاری آزمایشی ۳ (پایه)', 'type' => ComplexType::Commercial, 'plan' => 'basic', 'role' => UserRole::Owner],
         'demo-com-pro' => ['name' => 'مجتمع تجاری آزمایشی ۴ (حرفه‌ای)', 'type' => ComplexType::Commercial, 'plan' => 'plus', 'role' => UserRole::Owner],
         'demo-com-advanced' => ['name' => 'مجتمع تجاری آزمایشی ۵ (پیشرفته)', 'type' => ComplexType::Commercial, 'plan' => 'business', 'role' => UserRole::ComplexAdmin],
-        self::SINGLE_CONTEXT => ['name' => 'مجتمع مسکونی آزمایشیِ تک‌مجتمعی (پیشرفته)', 'type' => ComplexType::Residential, 'plan' => 'business', 'role' => UserRole::Owner],
+        self::SINGLE_CONTEXT => ['name' => 'مجتمع مسکونی آزمایشی تک‌مجتمعی (پیشرفته)', 'type' => ComplexType::Residential, 'plan' => 'business', 'role' => UserRole::Owner],
     ];
 
     /** @var list<array{label: string, username: string, password: string}> */
@@ -125,18 +125,18 @@ class PreviewSeeder extends Seeder
             $complexes[$slug] = Complex::where('slug', $slug)->first() ?? $this->buildComplex($slug, $spec);
         }
 
-        $this->persona(self::ADMIN, 'سوپر ادمینِ آزمایشی', UserRole::SuperAdmin, null);
+        $this->persona(self::ADMIN, 'سوپر ادمین آزمایشی', UserRole::SuperAdmin, null);
 
         // بی مجتمع و بی عضویت: همان نقش و حالتی که ثبت‌نامِ واقعی می‌دهد (`AuthController::registerVerify`)
-        $this->persona(self::INITIAL, 'داشبوردِ آزمایشیِ ثبت‌نامِ اولیه', UserRole::Owner, null);
+        $this->persona(self::INITIAL, 'داشبورد آزمایشی ثبت‌نام اولیه', UserRole::Owner, null);
 
-        $single = $this->persona(self::SINGLE, 'داشبوردِ آزمایشیِ تک‌مجتمعی', UserRole::Owner, $complexes[self::SINGLE_CONTEXT]);
+        $single = $this->persona(self::SINGLE, 'داشبورد آزمایشی تک‌مجتمعی', UserRole::Owner, $complexes[self::SINGLE_CONTEXT]);
         $this->ensureResident($single, $complexes[self::SINGLE_CONTEXT], UserRole::Owner, '1');
 
         // زمینه‌ی اولِ جدول زمینه‌ی پیش‌فرضِ حساب است؛ چهار تای دیگر عضویتِ مستقلِ همان Account
         $multiContexts = array_keys(array_diff_key(self::CONTEXTS, [self::SINGLE_CONTEXT => true]));
         $first = array_shift($multiContexts);
-        $multi = $this->persona(self::MULTI, 'داشبوردِ آزمایشیِ چندمجتمعی', self::CONTEXTS[$first]['role'], $complexes[$first]);
+        $multi = $this->persona(self::MULTI, 'داشبورد آزمایشی چندمجتمعی', self::CONTEXTS[$first]['role'], $complexes[$first]);
         foreach ($multiContexts as $slug) {
             $this->ensureMembership($multi, $complexes[$slug], self::CONTEXTS[$slug]['role']);
         }
@@ -151,7 +151,7 @@ class PreviewSeeder extends Seeder
             $complex = $complexes[$slug];
             if ($spec['role'] === UserRole::ComplexAdmin && ! Message::withoutGlobalScopes()->where('complex_id', $complex->id)->exists()) {
                 Message::create([
-                    'complex_id' => $complex->id, 'user_id' => $multi->id, 'body' => 'پیامِ نمونه‌ی گروهِ مجتمع.',
+                    'complex_id' => $complex->id, 'user_id' => $multi->id, 'body' => 'پیام نمونه‌ی گروه مجتمع.',
                     'author_name' => $multi->name, 'author_role' => UserRole::ComplexAdmin->value, 'unit_label' => 'مدیریت',
                 ]);
             }
@@ -208,15 +208,15 @@ class PreviewSeeder extends Seeder
     public function restore(string $username, bool $newPassword = false): array
     {
         if (app()->environment('production')) {
-            throw new RuntimeException('حسابِ آزمایشی روی محصول بازگردانده نمی‌شود.');
+            throw new RuntimeException('حساب آزمایشی روی محصول بازگردانده نمی‌شود.');
         }
 
         if (! in_array($username, self::ACCOUNTS, true)) {
-            throw new RuntimeException("«{$username}» از حساب‌های آزمایشیِ Preview نیست: ".implode('، ', self::ACCOUNTS));
+            throw new RuntimeException("«{$username}» از حساب‌های آزمایشی Preview نیست: ".implode('، ', self::ACCOUNTS));
         }
 
         $user = User::withoutGlobalScopes()->where('username', $username)->where('is_demo', true)->first()
-            ?? throw new RuntimeException("حسابِ آزمایشیِ «{$username}» نیست؛ نخست `preview:seed` را اجرا کنید.");
+            ?? throw new RuntimeException("حساب آزمایشی «{$username}» نیست؛ نخست `preview:seed` را اجرا کنید.");
 
         $actions = [];
 
@@ -227,7 +227,7 @@ class PreviewSeeder extends Seeder
 
         if ($username !== self::ADMIN) {
             if ($user->isSuperAdmin()) {
-                throw new RuntimeException("«{$username}» به ادمینِ کل ارتقا یافته؛ این را فقط `preview:reset` برمی‌گرداند.");
+                throw new RuntimeException("«{$username}» به ادمین کل ارتقا یافته؛ این را فقط `preview:reset` برمی‌گرداند.");
             }
 
             $actions = [...$actions, ...$this->restoreMemberships($user)];
@@ -243,10 +243,10 @@ class PreviewSeeder extends Seeder
         if ($newPassword) {
             $password = Str::password(14, symbols: false);
             $user->forceFill(['password' => Hash::make($password)])->save();
-            $actions[] = 'رمزِ تازه صادر شد';
+            $actions[] = 'رمز جدید صادر شد';
         }
 
-        Audit::log('preview.account_restored', 'بازگرداندنِ حسابِ آزمایشیِ Preview به سناریوی خودش', $user, [
+        Audit::log('preview.account_restored', 'بازگرداندن حساب آزمایشی Preview به سناریوی خودش', $user, [
             'username' => $username,
             'actions' => $actions,
             'new_password' => $newPassword,
@@ -283,7 +283,7 @@ class PreviewSeeder extends Seeder
             $request->close(ComplexInvitation::REVOKED);
         }
         if ($requests->isNotEmpty()) {
-            $actions[] = $requests->count().' درخواستِ پیوستنِ در انتظار پس گرفته شد';
+            $actions[] = $requests->count().' درخواست پیوستن در انتظار پس گرفته شد';
         }
 
         $live = ComplexMembership::where('user_id', $user->id)->whereIn('status', ComplexMembership::LIVE)->get();
@@ -304,13 +304,13 @@ class PreviewSeeder extends Seeder
         $account = User::withoutGlobalScopes()->findOrFail($user->id);
         foreach ($targets as $slug => $role) {
             $complex = Complex::where('slug', $slug)->first()
-                ?? throw new RuntimeException("مجتمعِ آزمایشیِ «{$slug}» نیست؛ نخست `preview:seed` را اجرا کنید.");
+                ?? throw new RuntimeException("مجتمع آزمایشی «{$slug}» نیست؛ نخست `preview:seed` را اجرا کنید.");
 
             if ($this->ensureMembership($account, $complex, $role)) {
                 $actions[] = "عضویت در «{$complex->name}» دوباره برقرار شد";
             }
             if ($role !== UserRole::ComplexAdmin && $this->ensureResident($account, $complex, $role, '1')) {
-                $actions[] = "دوره‌ی واحدِ ۱ ِ «{$complex->name}» دوباره برقرار شد";
+                $actions[] = "دوره‌ی واحد ۱ «{$complex->name}» دوباره برقرار شد";
             }
         }
 
@@ -320,7 +320,7 @@ class PreviewSeeder extends Seeder
             $id = Complex::where('slug', $default)->value('id');
             if ($account->complex_id !== $id) {
                 app(MembershipLedger::class)->switchTo($account, (int) $id);
-                $actions[] = 'زمینه‌ی پیش‌فرض به اولین سطرِ جدول برگشت';
+                $actions[] = 'زمینه‌ی پیش‌فرض به اولین سطر جدول برگشت';
             }
         }
 
@@ -439,7 +439,7 @@ class PreviewSeeder extends Seeder
             'name' => $spec['name'],
             'slug' => $slug,
             'type' => $spec['type'],
-            'address' => 'نشانیِ نمونه — دادهٔ آزمایشی',
+            'address' => 'آدرس نمونه — دادهٔ آزمایشی',
             // اطلاعاتِ لازمِ مجتمع (۱۴/۱، د-۵)
             'province' => 'تهران',
             'city' => 'تهران',
@@ -454,30 +454,30 @@ class PreviewSeeder extends Seeder
         // جایی که حسابِ آزمایشی مدیر است مدیرِ دیگری لازم نیست؛ در بقیه یک مدیرِ نمونه تا مجتمع بی‌مدیر نماند
         $admin = $spec['role'] === UserRole::ComplexAdmin
             ? null
-            : $this->sample($complex, 'مدیرِ نمونه‌ی '.$spec['name'], UserRole::ComplexAdmin);
+            : $this->sample($complex, 'مدیر نمونه‌ی '.$spec['name'], UserRole::ComplexAdmin);
 
         $building = Building::create(['complex_id' => $complex->id, 'name' => 'بلوک A', 'floors_count' => 3]);
 
         // عملیاتِ نمونه (۱۴/۶): سرویسِ ماهانه، نگهبان با شیفتِ فردا و یک حادثه‌ی حل‌نشده
         (new PeriodicService)->forceFill([
-            'complex_id' => $complex->id, 'title' => 'سرویسِ ماهانه‌ی آسانسور', 'category' => ServiceCategory::Elevator, 'provider_company' => 'شرکتِ نمونه',
+            'complex_id' => $complex->id, 'title' => 'سرویس ماهانه‌ی آسانسور', 'category' => ServiceCategory::Elevator, 'provider_company' => 'شرکت نمونه',
             'contact_phone' => '02100000103', 'repeat' => PeriodicService::MONTHLY, 'start_date' => now()->startOfMonth()->addDays(2)->toDateString(), 'start_time' => '10:00', 'status' => PeriodicService::ACTIVE,
         ])->save();
-        $guard = (new ComplexGuard)->forceFill(['complex_id' => $complex->id, 'name' => 'نگهبانِ شب', 'phone' => '02100000104', 'title' => 'نگهبان']);
+        $guard = (new ComplexGuard)->forceFill(['complex_id' => $complex->id, 'name' => 'نگهبان شب', 'phone' => '02100000104', 'title' => 'نگهبان']);
         $guard->save();
         (new GuardShift)->forceFill([
             'complex_id' => $complex->id, 'complex_guard_id' => $guard->id, 'starts_at' => now()->addDay()->setTime(20, 0), 'ends_at' => now()->addDays(2)->setTime(8, 0), 'status' => GuardShift::SCHEDULED,
         ])->save();
         (new Incident)->forceFill([
-            'complex_id' => $complex->id, 'title' => 'نشتیِ لوله در پارکینگ', 'category' => IncidentCategory::Water, 'description' => 'نمونه: آب از سقفِ پارکینگ می‌چکد.', 'occurred_on' => now()->toDateString(),
+            'complex_id' => $complex->id, 'title' => 'نشتی لوله در پارکینگ', 'category' => IncidentCategory::Water, 'description' => 'نمونه: آب از سقف پارکینگ می‌چکد.', 'occurred_on' => now()->toDateString(),
             'severity' => IncidentSeverity::Normal, 'status' => IncidentStatus::UnderReview, 'visibility' => Incident::ALL,
         ])->save();
 
         // مخاطبانِ نمونه‌ی دفترچه‌ی تلفن (۱۴/۵)
         foreach ([
             [ContactCategory::Emergency, 'آتش‌نشانی', '125', null, null],
-            [ContactCategory::Guard, 'نگهبانِ نمونه', '02100000101', 'نگهبانی', 'از ۲۰ تا ۸'],
-            [ContactCategory::Maintenance, 'آسانسورِ نمونه', '02100000102', 'تعمیرِ آسانسور', null],
+            [ContactCategory::Guard, 'نگهبان نمونه', '02100000101', 'نگهبانی', 'از ۲۰ تا ۸'],
+            [ContactCategory::Maintenance, 'آسانسور نمونه', '02100000102', 'تعمیر آسانسور', null],
         ] as [$category, $name, $phone, $title, $hours]) {
             PhoneBookContact::withoutGlobalScopes()->forceCreate([
                 'complex_id' => $complex->id, 'category' => $category, 'name' => $name, 'phone' => $phone, 'title' => $title, 'hours' => $hours,
@@ -518,14 +518,14 @@ class PreviewSeeder extends Seeder
                 continue;
             }
 
-            $owner = $this->sample($complex, "مالکِ نمونه‌ی واحد {$spec2['no']}", UserRole::Owner);
+            $owner = $this->sample($complex, "مالک نمونه‌ی واحد {$spec2['no']}", UserRole::Owner);
             $unit->residents()->attach($owner->id, [
                 'complex_id' => $complex->id, 'relation' => ResidentRelation::Owner->value,
                 'share_percent' => 100, 'is_current' => true, 'start_date' => now()->subYear(),
             ]);
 
             if ($spec2['status'] === OccupancyStatus::Rented) {
-                $tenant = $this->sample($complex, "مستأجرِ نمونه‌ی واحد {$spec2['no']}", UserRole::Tenant);
+                $tenant = $this->sample($complex, "مستأجر نمونه‌ی واحد {$spec2['no']}", UserRole::Tenant);
                 $unit->residents()->attach($tenant->id, [
                     'complex_id' => $complex->id, 'relation' => ResidentRelation::Tenant->value,
                     'share_percent' => 100, 'is_current' => true, 'start_date' => now()->subMonths(6),
@@ -535,12 +535,12 @@ class PreviewSeeder extends Seeder
 
         $period = Jalali::currentPeriod();
         Expense::create([
-            'complex_id' => $complex->id, 'title' => 'سرویسِ نمونه‌ی آسانسور', 'amount' => 900000,
+            'complex_id' => $complex->id, 'title' => 'سرویس نمونه‌ی آسانسور', 'amount' => 900000,
             'category' => ExpenseCategory::Tenant, 'period' => $period, 'spend_date' => now(),
             'created_by' => $admin?->id,
         ]);
         Income::create([
-            'complex_id' => $complex->id, 'title' => 'درآمدِ نمونه', 'amount' => 1200000,
+            'complex_id' => $complex->id, 'title' => 'درآمد نمونه', 'amount' => 1200000,
             'source' => 'دادهٔ آزمایشی', 'period' => $period, 'received_date' => now(),
         ]);
 
@@ -551,14 +551,14 @@ class PreviewSeeder extends Seeder
 
         Announcement::create([
             'complex_id' => $complex->id, 'title' => 'اطلاعیه‌ی نمونه',
-            'body' => 'این اطلاعیه دادهٔ آزمایشیِ Preview است.',
+            'body' => 'این اطلاعیه دادهٔ آزمایشی Preview است.',
             'audience' => AnnouncementAudience::All, 'is_active' => true,
             'published_at' => now(), 'created_by' => $admin?->id,
         ]);
 
         if ($admin) {
             Message::create([
-                'complex_id' => $complex->id, 'user_id' => $admin->id, 'body' => 'پیامِ نمونه‌ی گروهِ مجتمع.',
+                'complex_id' => $complex->id, 'user_id' => $admin->id, 'body' => 'پیام نمونه‌ی گروه مجتمع.',
                 'author_name' => $admin->name, 'author_role' => UserRole::ComplexAdmin->value, 'unit_label' => 'مدیریت',
             ]);
         }
@@ -577,7 +577,7 @@ class PreviewSeeder extends Seeder
                 'starts_at' => now(),
                 'ends_at' => now()->addYear(),
                 'paid_at' => now(),
-                'review_note' => 'اشتراکِ نمونه‌ی Preview — بی پرداخت',
+                'review_note' => 'اشتراک نمونه‌ی Preview — بدون پرداخت',
             ]);
         }
 

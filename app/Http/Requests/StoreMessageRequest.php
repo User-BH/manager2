@@ -72,7 +72,7 @@ class StoreMessageRequest extends BaseFormRequest
             // چندگزینه‌ای (۱۰/۱۱): ۱ تک‌گزینه‌ای؛ سقف از شمارِ گزینه‌ها نمی‌گذرد
             'poll_max_selections' => ['nullable', 'integer', 'min:1', 'max:10', function (string $attribute, mixed $value, \Closure $fail): void {
                 if ((int) $value > count((array) $this->input('poll_options', []))) {
-                    $fail('سقفِ انتخاب از شمارِ گزینه‌ها بیشتر است.');
+                    $fail('سقف انتخاب از تعداد گزینه‌ها بیشتر است.');
                 }
             }],
             'poll_closes_at' => ['nullable', 'date', 'after:now'],

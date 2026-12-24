@@ -288,8 +288,8 @@ class EntitlementTest extends TestCase
         $this->assertSame([], PlanCatalog::upcoming($commercialAdv));
 
         // سهمیه‌ی پیامک با معنای دقیقِ «بی‌محدودیت»
-        $this->assertContains('پیامکِ یادآوریِ شارژ: ۱ بار در ماه', PlanCatalog::capabilities($basic));
-        $this->assertContains('پیامکِ یادآوریِ شارژ: ۳ بار در ماه', PlanCatalog::capabilities($pro));
+        $this->assertContains('پیامک یادآوری شارژ: ۱ بار در ماه', PlanCatalog::capabilities($basic));
+        $this->assertContains('پیامک یادآوری شارژ: ۳ بار در ماه', PlanCatalog::capabilities($pro));
         $this->assertStringContainsString('در روز', implode(' ', PlanCatalog::capabilities($adv)));
         $this->assertNotContains(Feature::Rent->label(), PlanCatalog::base());
     }
@@ -331,7 +331,7 @@ class EntitlementTest extends TestCase
         // پیشرفته: بی‌سقفِ ماهانه، یک بار در روز
         $subscription->forceFill(['plan_id' => Plan::where('slug', 'test-advanced')->value('id') ?? TestPlans::subscribe(Complex::factory()->create(), PlanTier::Advanced)->plan_id])->save();
         $this->assertNull($status()->json('quota'));
-        $this->assertTrue($status()->json('quotaUsed'), 'سقفِ روزانه پس از ارسالِ امروز باز ماند.');
+        $this->assertTrue($status()->json('quotaUsed'), 'سقف روزانه بعد از ارسال امروز باز ماند.');
         $this->travel(1)->days();
         $this->assertFalse($status()->json('quotaUsed'));
     }

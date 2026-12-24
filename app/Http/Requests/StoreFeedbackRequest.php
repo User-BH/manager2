@@ -56,7 +56,7 @@ class StoreFeedbackRequest extends BaseFormRequest
 
                 $message = (string) $this->input('message', '');
                 if (preg_match_all('~https?://|www\.~i', $message) > self::MAX_LINKS) {
-                    $validator->errors()->add('message', 'حداکثر '.self::MAX_LINKS.' پیوند در پیام مجاز است.');
+                    $validator->errors()->add('message', 'حداکثر '.self::MAX_LINKS.' لینک در پیام مجاز است.');
                 }
             },
         ];
@@ -97,8 +97,8 @@ class StoreFeedbackRequest extends BaseFormRequest
     public function attributes(): array
     {
         return [
-            'category' => 'نوعِ پیام',
-            'message' => 'متنِ پیام',
+            'category' => 'نوع پیام',
+            'message' => 'متن پیام',
             'name' => 'نام',
             'phone' => 'شماره موبایل',
         ];

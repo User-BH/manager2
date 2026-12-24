@@ -129,7 +129,7 @@ export function ComplexesPage() {
      */
     if (reason.trim().length < 5) {
       setReasonError(
-        'دلیل تعلیق را دست‌کم با ۵ نویسه بنویسید؛ همین متن به اعضای مجتمع نشان داده می‌شود.',
+        'دلیل تعلیق را حداقل با ۵ کاراکتر بنویسید؛ همین متن به اعضای مجتمع نشان داده می‌شود.',
       )
 
       return
@@ -411,11 +411,7 @@ export function ComplexesPage() {
       <Modal
         open={creating || invited !== null || inviting !== null}
         title={
-          invited
-            ? 'پیوندِ دعوتِ مدیر'
-            : inviting
-              ? `دعوت مدیر برای ${inviting.name}`
-              : 'مجتمع جدید'
+          invited ? 'لینک دعوت مدیر' : inviting ? `دعوت مدیر برای ${inviting.name}` : 'مجتمع جدید'
         }
         onClose={() => {
           setCreating(false)
@@ -457,7 +453,7 @@ export function ComplexesPage() {
       >
         <div className="flex flex-col gap-3">
           <p className="text-[13px] leading-7" style={{ color: 'var(--text-secondary)' }}>
-            پس از تعلیق، هیچ‌یک از اعضای این مجتمع نمی‌تواند وارد پنل شود و همین متن به آن‌ها نشان
+            بعد از تعلیق، هیچ‌یک از اعضای این مجتمع نمی‌تواند وارد پنل شود و همین متن به آن‌ها نشان
             داده می‌شود.
           </p>
 
@@ -589,8 +585,8 @@ function ComplexForm({
         className="mt-1 rounded-xl px-3.5 py-2.5 text-[11px] leading-6"
         style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-tertiary)' }}
       >
-        برای شماره‌ی مدیر دعوت ساخته می‌شود؛ حسابی ساخته نمی‌شود. مدیر خودش با پیوندِ دعوت ثبت‌نام
-        می‌کند، نام و رمزش را خودش می‌گذارد و با کدِ پیامکیِ ثبت‌نام مستقیم مدیر می‌شود.
+        برای شماره‌ی مدیر دعوت ساخته می‌شود؛ حسابی ساخته نمی‌شود. مدیر خودش با لینک دعوت ثبت‌نام
+        می‌کند، نام و رمزش را خودش می‌گذارد و با کد پیامکی ثبت‌نام مستقیم مدیر می‌شود.
       </div>
 
       <TextField

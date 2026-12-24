@@ -31,12 +31,12 @@ final class MessengerTool extends Tool
             relations: ['conversation', 'readers'],
             filters: ['خوانده‌نشده'],
             operations: ['aggregate'],
-            derivation: 'خوانده‌نشده = پیام‌های قابلِ دیدِ دیگران که کاربر نخوانده (همان نشانِ پیام‌رسان)',
-            access: 'فقط گفت‌وگوهای قابلِ دیدِ خودِ کاربر؛ وقتی پیام‌رسان روشن است',
-            privacy: 'متن، پیوست و نامِ فرستنده‌ی هیچ پیامی برنمی‌گردد',
-            time: 'زمانِ آخرین پیام',
+            derivation: 'خوانده‌نشده = پیام‌های قابل دید دیگران که کاربر نخوانده (همان نشان پیام‌رسان)',
+            access: 'فقط گفت‌وگوهای قابل دید خود کاربر؛ وقتی پیام‌رسان روشن است',
+            privacy: 'متن، پیوست و نام فرستنده‌ی هیچ پیامی برنمی‌گردد',
+            time: 'زمان آخرین پیام',
             limit: 10,
-            presentation: 'شمارِ خوانده‌نشده به تفکیکِ گفت‌وگو',
+            presentation: 'تعداد خوانده‌نشده به تفکیک گفت‌وگو',
             keywords: ['پیام' => 3, 'پیامها' => 3, 'پیامرسان' => 5, 'گفتگو' => 4, 'گفتوگو' => 4, 'چت' => 3],
         );
     }
@@ -53,7 +53,7 @@ final class MessengerTool extends Tool
         $user = $context->user;
         if ($context->isResident() && $question->unit !== null
             && ! $user->currentUnits()->where('units.complex_id', $context->complex?->id)->where('units.unit_number', $question->unit)->exists()) {
-            return ToolResult::forbidden('گفت‌وگوی واحدِ دیگر در داشبوردِ واحد دیده نمی‌شود.');
+            return ToolResult::forbidden('گفت‌وگوی واحد دیگر در داشبورد واحد دیده نمی‌شود.');
         }
 
         $unread = Message::where('complex_id', $context->complex?->id)->visibleTo($user)
@@ -64,12 +64,12 @@ final class MessengerTool extends Tool
             ->groupBy('conversation_id')->orderByDesc('last_at')->get();
 
         $note = $question->mentions('متن', 'محتوا', 'بخوان', 'چه نوشته', 'نشان بده')
-            ? ' دستیار متنِ پیام‌ها را نمی‌خواند؛ گفت‌وگو را در پیام‌رسان باز کنید.'
+            ? ' دستیار متن پیام‌ها را نمی‌خواند؛ گفت‌وگو را در پیام‌رسان باز کنید.'
             : '';
 
         $total = (int) $unread->sum('n');
         if ($total === 0) {
-            return ToolResult::notFound('پیامِ خوانده‌نشده‌ای ندارید.'.$note);
+            return ToolResult::notFound('پیام خوانده‌نشده‌ای ندارید.'.$note);
         }
 
         $conversations = Conversation::whereIn('id', $unread->pluck('conversation_id'))->with(['complex', 'unit', 'user', 'peer'])->get()->keyBy('id');
@@ -77,7 +77,7 @@ final class MessengerTool extends Tool
         return ToolResult::found(
             'پیام‌های خوانده‌نشده: '.$this->count($total).' در '.$this->count($unread->count()).' گفت‌وگو.'.$note,
             [ToolResult::fact('خوانده‌نشده', $this->count($total))],
-            basis: 'گفت‌وگوهایی که خودتان در پیام‌رسان می‌بینید — بی خواندنِ متنِ پیام‌ها',
+            basis: 'گفت‌وگوهایی که خودتان در پیام‌رسان می‌بینید — بدون خواندن متن پیام‌ها',
             columns: ['گفت‌وگو', 'خوانده‌نشده', 'آخرین پیام'],
             rows: $unread->take(10)->map(fn ($row) => [
                 $conversations->get($row->conversation_id)?->titleFor($user) ?? 'گفت‌وگو',

@@ -50,7 +50,7 @@ class AdminActivityLogTest extends TestCase
             'category' => FeedbackCategory::Bug, 'message' => 'دکمه‌ی پرداخت کار نمی‌کند', 'name' => 'نگین', 'phone' => '09123334444',
             'status' => FeedbackStatus::New, 'message_hash' => hash('sha256', 'm'), 'sender_hash' => hash('sha256', 's'),
         ]);
-        $victim = User::factory()->create(['name' => 'کاربرِ حذفی', 'phone' => '09125556666', 'role' => UserRole::Owner]);
+        $victim = User::factory()->create(['name' => 'کاربر حذفی', 'phone' => '09125556666', 'role' => UserRole::Owner]);
 
         // مریم پاسخ می‌دهد؛ علی بازخورد را بایگانی و کاربری را حذف می‌کند
         $this->actingAs($this->maryam)->postJson("/api/v1/system/feedback/{$feedback->id}/replies", ['body' => 'برطرف شد.'])->assertCreated();
@@ -58,7 +58,7 @@ class AdminActivityLogTest extends TestCase
         $this->actingAs($this->ali)->withSession([PasswordConfirmation::KEY => now()->timestamp])
             ->deleteJson("/api/v1/system/members/{$victim->id}")->assertOk();
         // کارِ کاربرِ عادی هم در لاگ هست، ولی نه در «فعالیتِ مدیران»
-        AuditLog::create(['user_id' => $sender->id, 'action' => 'profile.avatar_changed', 'description' => 'تغییرِ تصویرِ پروفایل', 'created_at' => now()]);
+        AuditLog::create(['user_id' => $sender->id, 'action' => 'profile.avatar_changed', 'description' => 'تغییر تصویر پروفایل', 'created_at' => now()]);
 
         $rows = collect($this->actingAs($this->maryam)->getJson(self::INDEX.'?scope=admins')->assertOk()->json('data'));
         $this->assertSame(['مریم کاظمی', 'علی رضایی'], collect($this->actingAs($this->maryam)->getJson(self::INDEX)->json('admins'))->pluck('name')->all());
@@ -68,7 +68,7 @@ class AdminActivityLogTest extends TestCase
 
         $reply = $rows->firstWhere('action', 'feedback.replied');
         $this->assertSame('مریم کاظمی', $reply['userName']);
-        $this->assertSame('پاسخ به بازخوردِ «نگین»', $reply['description']);
+        $this->assertSame('پاسخ به بازخورد «نگین»', $reply['description']);
 
         $archived = $rows->firstWhere('action', 'feedback.status_changed');
         $this->assertSame('علی رضایی', $archived['userName']);
@@ -76,7 +76,7 @@ class AdminActivityLogTest extends TestCase
 
         $removed = $rows->firstWhere('action', 'member.deactivated');
         $this->assertSame('علی رضایی', $removed['userName']);
-        $this->assertSame('حذف (غیرفعال‌سازیِ) کاربرِ «کاربرِ حذفی»', $removed['description']);
+        $this->assertSame('حذف (غیرفعال‌سازی) کاربر «کاربر حذفی»', $removed['description']);
 
         // فیلترِ «کدام مدیر»
         $onlyAli = collect($this->actingAs($this->maryam)->getJson(self::INDEX.'?scope=admins&admin_id='.$this->ali->id)->json('data'));
@@ -97,7 +97,7 @@ class AdminActivityLogTest extends TestCase
 
         $this->ali->forceFill(['username' => 'alibh'])->save();
         $this->postJson('/api/v1/admin/login', ['username' => 'aliBH', 'password' => 'second-pass-2'])->assertOk()->assertJson(['twoFactorRequired' => true]);
-        $this->assertSame(0, AuditLog::where('action', 'admin.signed_in')->count(), 'ورود پیش از کدِ برنامه ثبت شد.');
+        $this->assertSame(0, AuditLog::where('action', 'admin.signed_in')->count(), 'ورود قبل از کد برنامه ثبت شد.');
         $this->postJson('/api/v1/login/two-factor', ['code' => Totp::at($secret, Totp::step())])->assertOk();
 
         $this->actingAs($this->ali->fresh())->putJson('/api/v1/profile/password', [

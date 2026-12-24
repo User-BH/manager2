@@ -107,7 +107,7 @@ class SubscriptionController extends Controller
                 'tierLabel' => $i->plan?->tier?->label(),
                 'complexTypeLabel' => $i->complex_type->label(),
                 'complexName' => $i->complex_name,
-                'kindLabel' => 'خریدِ اولیه',
+                'kindLabel' => 'خرید اولیه',
                 'units' => $i->units,
                 'months' => $i->months,
                 'amountLabel' => Jalali::money($i->amount),
@@ -274,7 +274,7 @@ class SubscriptionController extends Controller
         $complex = app(UnitAdjustment::class)->applyWithoutPayment($this->requireComplex(), Auth::user(), $request->units());
 
         return response()->json([
-            'message' => 'تعدادِ واحدهای اشتراک '.Jalali::digits((int) $complex->units_purchased).' شد.',
+            'message' => 'تعداد واحدهای اشتراک '.Jalali::digits((int) $complex->units_purchased).' شد.',
             'units' => (int) $complex->units_purchased,
         ]);
     }

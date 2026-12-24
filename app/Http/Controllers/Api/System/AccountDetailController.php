@@ -30,7 +30,7 @@ class AccountDetailController extends Controller
     public function complex(Request $request, int $complex): JsonResponse
     {
         $row = Complex::withoutGlobalScopes()->findOrFail($complex);
-        Audit::log('system.complex_viewed', 'مشاهده‌ی جزئیاتِ مجتمع', $row, [], $row->id);
+        Audit::log('system.complex_viewed', 'مشاهده‌ی جزئیات مجتمع', $row, [], $row->id);
 
         $units = Unit::withoutGlobalScopes()->where('complex_id', $row->id);
         $occupied = DB::table('unit_user')->where('complex_id', $row->id)->where('is_current', true)->distinct()->count('unit_id');
@@ -146,7 +146,7 @@ class AccountDetailController extends Controller
     public function member(int $user): JsonResponse
     {
         $row = User::withoutGlobalScopes()->findOrFail($user);
-        Audit::log('system.member_viewed', 'مشاهده‌ی جزئیاتِ حساب', $row);
+        Audit::log('system.member_viewed', 'مشاهده‌ی جزئیات حساب', $row);
 
         $memberships = ComplexMembership::query()->withoutGlobalScopes()->where('user_id', $row->id)->with(['complex' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'name')])->latest('started_at')->get();
         $units = DB::table('unit_user')->join('units', 'units.id', '=', 'unit_user.unit_id')->join('complexes', 'complexes.id', '=', 'unit_user.complex_id')

@@ -32,10 +32,10 @@ final class PaymentsTool extends Tool
             relations: ['unit', 'bill', 'user'],
             filters: ['period', 'unit (مدیر)', 'من'],
             operations: ['read', 'aggregate'],
-            derivation: 'جمع = Σ مبلغِ پرداخت‌های موفقِ بازه؛ تعداد = شمارشِ همان‌ها',
+            derivation: 'جمع = Σ مبلغ پرداخت‌های موفق بازه؛ تعداد = شمارش همان‌ها',
             access: 'ساکن: پرداخت‌های خودش در همین مجتمع؛ مدیر: همه‌ی پرداخت‌های همین مجتمع',
-            privacy: 'کدِ رهگیری، رسید و یادداشتِ بازبینی برنمی‌گردد',
-            time: 'تاریخِ پرداخت (paid_at، وگرنه زمانِ ثبت) به وقتِ تهران؛ بی بازه = ماهِ جاری',
+            privacy: 'کد رهگیری، رسید و یادداشت بازبینی برنمی‌گردد',
+            time: 'تاریخ پرداخت (paid_at، وگرنه زمان ثبت) به وقت تهران؛ بدون بازه = ماه جاری',
             limit: 10,
             presentation: 'تعداد و جمع، به‌علاوه‌ی ده مورد آخر',
             keywords: ['پرداخت' => 3, 'پرداختی' => 3, 'واریز' => 2, 'پرداختهای من' => 2],
@@ -65,12 +65,12 @@ final class PaymentsTool extends Tool
         $who = $mine ? 'شما' : 'مجتمع';
         if (! $mine && $question->unit !== null) {
             $query->whereHas('unit', fn (Builder $q) => $q->where('unit_number', $question->unit));
-            $who = 'واحدِ '.Jalali::digits($question->unit);
+            $who = 'واحد '.Jalali::digits($question->unit);
         }
 
         $count = (clone $query)->count();
         if ($count === 0) {
-            return ToolResult::notFound("در {$period->label} پرداختِ موفقی از {$who} ثبت نشده است.", $period);
+            return ToolResult::notFound("در {$period->label} پرداخت موفقی از {$who} ثبت نشده است.", $period);
         }
 
         $total = (float) (clone $query)->sum('amount');
@@ -85,7 +85,7 @@ final class PaymentsTool extends Tool
         return ToolResult::found(
             "پرداخت‌های {$who} در {$period->label}: ".$this->count($count).' پرداخت، جمعاً '.$this->money($context, $total).'.',
             [ToolResult::fact('تعداد', $this->count($count)), ToolResult::fact('جمع', $this->money($context, $total))],
-            basis: 'پرداخت‌های موفق با تاریخِ پرداخت در بازه (وقتِ تهران)',
+            basis: 'پرداخت‌های موفق با تاریخ پرداخت در بازه (وقت تهران)',
             period: $period,
             columns: ['تاریخ', 'واحد', 'مبلغ', 'روش'],
             rows: $rows,

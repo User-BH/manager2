@@ -42,7 +42,7 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
   return page
 }
 
-test('مدیرِ مسکونی چینشِ پیش‌فرض را می‌بیند و کارت به همان صفحه می‌برد', async ({ browser }) => {
+test('مدیر مسکونی چینش پیش‌فرض را می‌بیند و کارت به همان صفحه می‌برد', async ({ browser }) => {
   const page = await signedIn(browser, MANAGER)
   await page.goto('/dashboard')
 
@@ -58,7 +58,7 @@ test('مدیرِ مسکونی چینشِ پیش‌فرض را می‌بیند و
   await page.context().close()
 })
 
-test('واحد: منوی شش‌بخشیِ سند، کارت‌های بی کیف، اطلاعات واحد و بکاپ', async ({ browser }) => {
+test('واحد: منوی شش‌بخشی سند، کارت‌های بدون کیف، اطلاعات واحد و بکاپ', async ({ browser }) => {
   const page = await signedIn(browser, TENANT)
   await page.goto('/dashboard')
 
@@ -98,9 +98,9 @@ test('واحد: منوی شش‌بخشیِ سند، کارت‌های بی کی�
   await page.goto('/unit-export')
   await expect(page.getByText(/چه چیزی نمی‌آید/)).toBeVisible()
   await expect(page.getByText(/پیام‌های پیام‌رسان/)).toBeVisible()
-  await expect(page.getByText(/Backup نیست/)).toBeVisible()
-  await expect(page.getByText(/لینکِ دانلود ۷ روز/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'ساختِ خروجی' })).toBeEnabled()
+  await expect(page.getByText(/نسخه‌ی پشتیبان نیست/)).toBeVisible()
+  await expect(page.getByText(/لینک دانلود ۷ روز/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'ساخت خروجی' })).toBeEnabled()
 
   await page.context().close()
 })

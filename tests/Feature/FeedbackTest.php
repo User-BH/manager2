@@ -43,7 +43,7 @@ class FeedbackTest extends TestCase
     {
         return array_merge([
             'category' => 'feature',
-            'message' => 'کاش گزارشِ ماهانه را هم می‌شد PDF گرفت.',
+            'message' => 'کاش گزارش ماهانه را هم می‌شد PDF گرفت.',
             // اجباری از مرحلهٔ ۸ · فاز ۵
             'phone' => '09121234567',
         ], $overrides);
@@ -56,7 +56,7 @@ class FeedbackTest extends TestCase
         $this->postJson(self::URL, $this->valid([
             'name' => 'مریم',
             'phone' => '۰۹۱۲۱۲۳۴۵۶۷',
-        ]))->assertCreated()->assertJsonPath('message', 'پیامِ شما رسید. ممنون که وقت گذاشتید.');
+        ]))->assertCreated()->assertJsonPath('message', 'پیام شما رسید. ممنون که وقت گذاشتید.');
 
         $row = Feedback::sole();
         $this->assertSame('feature', $row->category->value);
@@ -99,7 +99,7 @@ class FeedbackTest extends TestCase
         // ⚠️ «شامل» و نه «برابر»: خرابکاری نشان داد IPِ پرشده تا ۶۴ نویسه از
         // بررسیِ برابری رد می‌شد
         foreach ($row as $column => $value) {
-            $this->assertStringNotContainsString('127.0.0.1', (string) $value, "IP در ستونِ {$column}");
+            $this->assertStringNotContainsString('127.0.0.1', (string) $value, "IP در ستون {$column}");
         }
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $row['sender_hash']);
     }
@@ -111,24 +111,24 @@ class FeedbackTest extends TestCase
     {
         return [
             'بی‌نوع' => [['category' => null], 'category'],
-            'نوعِ ناشناخته' => [['category' => 'spam'], 'category'],
+            'نوع ناشناخته' => [['category' => 'spam'], 'category'],
             'بی‌متن' => [['message' => ''], 'message'],
-            'متنِ خیلی کوتاه' => [['message' => 'سلام'], 'message'],
-            'متنِ بیش از ۲۰۰۰' => [['message' => str_repeat('ا', 2001)], 'message'],
-            'سه پیوند' => [['message' => 'ببینید http://a.ir و http://b.ir و www.c.ir را'], 'message'],
+            'متن خیلی کوتاه' => [['message' => 'سلام'], 'message'],
+            'متن بیش از ۲۰۰۰' => [['message' => str_repeat('ا', 2001)], 'message'],
+            'سه لینک' => [['message' => 'ببینید http://a.ir و http://b.ir و www.c.ir را'], 'message'],
             'شماره‌ی نامعتبر' => [['phone' => '021123'], 'phone'],
-            'نامِ بلند' => [['name' => str_repeat('ن', 61)], 'name'],
+            'نام بلند' => [['name' => str_repeat('ن', 61)], 'name'],
             // مرحلهٔ ۸ · فاز ۵: موبایل اجباری و فقط شماره‌ی ایرانی
             'بی‌موبایل' => [['phone' => null], 'phone'],
-            'موبایلِ خالی' => [['phone' => '  '], 'phone'],
+            'موبایل خالی' => [['phone' => '  '], 'phone'],
             'هر رشته‌ی عددی موبایل نیست' => [['phone' => '12345678901'], 'phone'],
-            'موبایلِ کوتاه' => [['phone' => '0912123'], 'phone'],
+            'موبایل کوتاه' => [['phone' => '0912123'], 'phone'],
             'موبایل با حرف' => [['phone' => '0912abc4567'], 'phone'],
             // نام فقط حرفِ فارسی
-            'نامِ انگلیسی' => [['name' => 'Maryam'], 'name'],
+            'نام انگلیسی' => [['name' => 'Maryam'], 'name'],
             'نام با عدد' => [['name' => 'مریم ۲'], 'name'],
             'نام با نماد' => [['name' => 'مریم!'], 'name'],
-            'نام با ویرگولِ فارسی' => [['name' => 'مریم، رضایی'], 'name'],
+            'نام با ویرگول فارسی' => [['name' => 'مریم، رضایی'], 'name'],
             'نام با تگ' => [['name' => '<b>مریم</b>'], 'name'],
         ];
     }
@@ -154,7 +154,7 @@ class FeedbackTest extends TestCase
         $this->assertSame('علی کاظمی‌نژاد', Feedback::sole()->name);
 
         Feedback::query()->delete();
-        $this->postJson(self::URL, $this->valid(['name' => '', 'message' => 'پیامی دیگر برای آزمونِ نامِ خالی']))->assertCreated();
+        $this->postJson(self::URL, $this->valid(['name' => '', 'message' => 'پیامی دیگر برای آزمون نام خالی']))->assertCreated();
         $this->assertNull(Feedback::sole()->name);
     }
 
@@ -162,7 +162,7 @@ class FeedbackTest extends TestCase
     public function test_the_mobile_is_normalized_like_the_rest_of_the_project(): void
     {
         foreach (['+989121234567', '00989121234567', '۰۹۱۲۱۲۳۴۵۶۷'] as $i => $phone) {
-            $this->postJson(self::URL, $this->valid(['phone' => $phone, 'message' => "پیامِ آزمونِ شماره‌ی {$i} برای نرمال‌سازی"]))->assertCreated();
+            $this->postJson(self::URL, $this->valid(['phone' => $phone, 'message' => "پیام آزمون شماره‌ی {$i} برای نرمال‌سازی"]))->assertCreated();
         }
 
         $this->assertSame(['09121234567'], Feedback::pluck('phone')->unique()->values()->all());
@@ -175,11 +175,11 @@ class FeedbackTest extends TestCase
         $this->withoutMiddleware(ThrottleRequests::class);
 
         foreach (FeedbackCategory::cases() as $i => $category) {
-            $this->postJson(self::URL, $this->valid(['category' => $category->value, 'message' => "پیامِ آزمونِ نوعِ {$i} برای فهرستِ تازه"]))->assertCreated();
+            $this->postJson(self::URL, $this->valid(['category' => $category->value, 'message' => "پیام آزمون نوع {$i} برای فهرست جدید"]))->assertCreated();
         }
 
         $this->assertSame(
-            ['پیشنهاد', 'انتقاد', 'گزارشِ مشکل', 'درخواستِ قابلیت', 'بازخورد درباره‌ی تجربه‌ی کاربری', 'سایر'],
+            ['پیشنهاد', 'انتقاد', 'گزارش مشکل', 'درخواست قابلیت', 'بازخورد درباره‌ی تجربه‌ی کاربری', 'سایر'],
             array_map(fn (FeedbackCategory $c) => $c->label(), [
                 FeedbackCategory::Improvement, FeedbackCategory::Criticism, FeedbackCategory::Bug,
                 FeedbackCategory::Feature, FeedbackCategory::Feedback, FeedbackCategory::Other,
@@ -214,7 +214,7 @@ class FeedbackTest extends TestCase
     {
         $this->postJson(self::URL, $this->valid(['website' => 'http://spam.example']))
             ->assertCreated()
-            ->assertJsonPath('message', 'پیامِ شما رسید. ممنون که وقت گذاشتید.');
+            ->assertJsonPath('message', 'پیام شما رسید. ممنون که وقت گذاشتید.');
 
         $this->assertSame(0, Feedback::count());
     }
@@ -223,7 +223,7 @@ class FeedbackTest extends TestCase
     {
         $this->postJson(self::URL, $this->valid())->assertCreated();
         // همان متن با فاصله و نشانه‌گذاریِ متفاوت — همان پیام است
-        $this->postJson(self::URL, $this->valid(['message' => '  کاش گزارشِ ماهانه را هم می‌شد  PDF گرفت!! ']))
+        $this->postJson(self::URL, $this->valid(['message' => '  کاش گزارش ماهانه را هم می‌شد  PDF گرفت!! ']))
             ->assertCreated();
 
         $this->assertSame(1, Feedback::count());
@@ -242,10 +242,10 @@ class FeedbackTest extends TestCase
     public function test_the_rate_limit_stops_a_flood(): void
     {
         foreach (range(1, 3) as $i) {
-            $this->postJson(self::URL, $this->valid(['message' => "پیامِ شماره‌ی {$i} برای آزمایشِ سقف"]))->assertCreated();
+            $this->postJson(self::URL, $this->valid(['message' => "پیام شماره‌ی {$i} برای آزمایش سقف"]))->assertCreated();
         }
 
-        $this->postJson(self::URL, $this->valid(['message' => 'پیامِ چهارم در همان دقیقه']))
+        $this->postJson(self::URL, $this->valid(['message' => 'پیام چهارم در همان دقیقه']))
             ->assertTooManyRequests();
 
         $this->assertSame(3, Feedback::count());
@@ -301,7 +301,7 @@ class FeedbackTest extends TestCase
         $this->actingAs($this->superAdmin())->getJson('/api/v1/system/feedback')
             ->assertOk()
             ->assertJsonPath('data.0.message', 'دکمه کار نمی‌کند')
-            ->assertJsonPath('data.0.categoryLabel', 'گزارشِ مشکل')
+            ->assertJsonPath('data.0.categoryLabel', 'گزارش مشکل')
             ->assertJsonPath('counts.new', 1)
             // هش‌ها بیرون نمی‌روند
             ->assertJsonMissingPath('data.0.sender_hash');

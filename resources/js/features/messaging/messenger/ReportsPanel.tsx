@@ -44,7 +44,7 @@ export function ReportsPanel({
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !data || data.data.length === 0 ? (
         <p className="py-6 text-center text-small" style={{ color: 'var(--text-tertiary)' }}>
-          گزارشِ بازی نیست.
+          گزارش بازی نیست.
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -102,7 +102,7 @@ export function ReportsPanel({
                     className="flex items-center gap-1 rounded-lg border px-2.5 py-1.5"
                     style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
                   >
-                    <MessageSquare size={13} /> دیدنِ گفت‌وگو
+                    <MessageSquare size={13} /> دیدن گفت‌وگو
                   </button>
                 )}
               </div>

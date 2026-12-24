@@ -45,6 +45,6 @@ class SaveAdBookingRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['*.multiple_of' => 'مبلغ به ریال باید مضربِ ۱۰ باشد.', 'ends_on.after_or_equal' => 'تاریخ پایان نباید پیش از شروع باشد.'];
+        return ['*.multiple_of' => 'مبلغ به ریال باید مضرب ۱۰ باشد.', 'ends_on.after_or_equal' => 'تاریخ پایان نباید قبل از شروع باشد.'];
     }
 }

@@ -31,12 +31,12 @@ class MigrationAudit
      * @var array<string, string>
      */
     private const DESTRUCTIVE = [
-        'حذفِ ستون' => '/->dropColumn\(|DROP\s+COLUMN/i',
-        'تغییرِ نامِ ستون' => '/->renameColumn\(/',
-        'تغییرِ نوعِ ستون' => '/->change\(\)|\b(MODIFY|CHANGE)\s+COLUMN/i',
-        'حذفِ جدول' => '/Schema::drop(IfExists)?\(/',
-        'تغییرِ نامِ جدول' => '/Schema::rename\(|->renameTable\(/',
-        'حذفِ ردیف' => '/->delete\(\)|\bDELETE\s+FROM\b|\bTRUNCATE\b/i',
+        'حذف ستون' => '/->dropColumn\(|DROP\s+COLUMN/i',
+        'تغییر نام ستون' => '/->renameColumn\(/',
+        'تغییر نوع ستون' => '/->change\(\)|\b(MODIFY|CHANGE)\s+COLUMN/i',
+        'حذف جدول' => '/Schema::drop(IfExists)?\(/',
+        'تغییر نام جدول' => '/Schema::rename\(|->renameTable\(/',
+        'حذف ردیف' => '/->delete\(\)|\bDELETE\s+FROM\b|\bTRUNCATE\b/i',
     ];
 
     /**

@@ -92,7 +92,7 @@ export function AuditLogPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Card title="لاگ فعالیت" subtitle="تازه‌ترین رویدادها اول — این فهرست فقط خواندنی است">
+      <Card title="لاگ فعالیت" subtitle="جدیدترین رویدادها اول — این فهرست فقط خواندنی است">
         {/* در بدنه، نه کنارِ عنوان: سه فیلتر در گوشی از لبه بیرون می‌زد (۱۶/۱۳) */}
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <div
@@ -138,7 +138,7 @@ export function AuditLogPage() {
           <div className="w-full sm:w-56">
             <SelectField
               label=""
-              aria-label="نوعِ رویداد"
+              aria-label="نوع رویداد"
               options={meta?.actions ?? []}
               placeholder="همه‌ی رویدادها"
               value={action}
@@ -262,7 +262,7 @@ export function AuditLogPage() {
         style={{ color: 'var(--text-tertiary)' }}
       >
         <ScrollText size={13} />
-        لاگ فعالیت با «بازیابی کل سیستم» پاک نمی‌شود، تا نشود ردِ کارها را شست.
+        لاگ فعالیت با «بازیابی کل سیستم» پاک نمی‌شود، تا نشود رد کارها را شست.
       </p>
     </div>
   )

@@ -27,12 +27,12 @@ class SavePlatformAnnouncementRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['title' => 'عنوان', 'body' => 'متن', 'kind' => 'نوع', 'audience' => 'مخاطب', 'complex_id' => 'مجتمع', 'link' => 'پیوند', 'publish_at' => 'زمانِ انتشار', 'expires_at' => 'زمانِ انقضا'];
+        return ['title' => 'عنوان', 'body' => 'متن', 'kind' => 'نوع', 'audience' => 'مخاطب', 'complex_id' => 'مجتمع', 'link' => 'لینک', 'publish_at' => 'زمان انتشار', 'expires_at' => 'زمان انقضا'];
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['link.regex' => 'پیوند باید مسیرِ داخلیِ ساکنا باشد و با / شروع شود.'];
+        return ['link.regex' => 'لینک باید مسیر داخلی ساکنا باشد و با / شروع شود.'];
     }
 }

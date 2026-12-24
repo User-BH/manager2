@@ -119,11 +119,11 @@ class RefundLedgerTest extends TestCase
 
         // مبلغ به ۳۰٬۰۰۰ کم شد: ۷۰٬۰۰۰ اضافه پرداخت شده
         $bill->forceFill(['total_amount' => 30000, 'paid_amount' => 30000])->save();
-        $left = app(RefundLedger::class)->oweBillReduction($bill->fresh(), 70000, 'کاهشِ آزمون');
+        $left = app(RefundLedger::class)->oweBillReduction($bill->fresh(), 70000, 'کاهش آزمون');
 
         $this->assertSame(0.0, $left, 'بخشی از بازگشت بی‌صاحب ماند.');
         $owed = Refund::withoutGlobalScopes()->where('reason', Refund::REASON_BILL_REDUCTION)->pluck('amount', 'user_id')->map(fn ($v) => (float) $v);
-        $this->assertSame(40000.0, $owed[$other->id], 'تازه‌ترین پرداخت‌کننده سهمِ کاملش را نگرفت.');
+        $this->assertSame(40000.0, $owed[$other->id], 'جدیدترین پرداخت‌کننده سهم کاملش را نگرفت.');
         $this->assertSame(30000.0, $owed[$this->resident->id], 'بیش از باقی‌مانده به پرداخت‌کننده‌ی قبلی رسید.');
         // قبض (۳۰٬۰۰۰ پرداخت‌شده) با دفتر (۱۰۰٬۰۰۰ تخصیص − ۷۰٬۰۰۰ بازپرداخت) می‌خواند
         $this->assertSame([], app(FinancialInvariants::class)->billLedgerDrift($this->complex->id), 'قبض با دفتر نمی‌خواند.');
@@ -176,7 +176,7 @@ class RefundLedgerTest extends TestCase
         $this->actingAs($this->resident)->getJson('/api/v1/my-bills')->assertOk()
             ->assertJsonCount(1, 'refundsOwed')
             ->assertJsonPath('refundsOwed.0.amount', 12000)
-            ->assertJsonPath('refundsOwed.0.reasonLabel', 'مازادِ پرداخت');
+            ->assertJsonPath('refundsOwed.0.reasonLabel', 'مازاد پرداخت');
     }
 
     public function test_a_refund_can_never_be_deleted(): void
@@ -213,7 +213,7 @@ class RefundLedgerTest extends TestCase
         (fn () => $this->convertWalletBalances())->call($migration);
 
         $refunds = Refund::withoutGlobalScopes()->get();
-        $this->assertCount(1, $refunds, 'حسابِ بی‌مانده بازپرداخت گرفت.');
+        $this->assertCount(1, $refunds, 'حساب بی‌مانده بازپرداخت گرفت.');
         $this->assertSame($this->complex->id, $refunds[0]->complex_id);
         $this->assertSame(Refund::REASON_WALLET, $refunds[0]->reason);
         $this->assertEqualsWithDelta(70000, (float) $refunds[0]->amount, 0.01);

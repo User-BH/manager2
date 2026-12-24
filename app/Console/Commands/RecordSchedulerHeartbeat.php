@@ -28,7 +28,7 @@ class RecordSchedulerHeartbeat extends Command
 {
     protected $signature = 'health:heartbeat';
 
-    protected $description = 'ثبتِ زمانِ آخرین اجرای موفقِ زمان‌بند';
+    protected $description = 'ثبت زمان آخرین اجرای موفق زمان‌بند';
 
     public function handle(): int
     {

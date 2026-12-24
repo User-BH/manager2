@@ -115,7 +115,7 @@ class SupportChatTest extends TestCase
         foreach (KnowledgeBase::starters() as $starter) {
             $reply = $bot->reply($starter);
 
-            $this->assertTrue($reply['confident'], "پرسشِ پیشنهادی «{$starter}» پاسخِ قطعی نگرفت.");
+            $this->assertTrue($reply['confident'], "پرسش پیشنهادی «{$starter}» پاسخ قطعی نگرفت.");
         }
     }
 

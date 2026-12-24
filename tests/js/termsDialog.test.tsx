@@ -17,8 +17,8 @@ vi.mock('@/shared/lib/api', () => ({ api: vi.fn(), ApiError: Error, setCsrfToken
 
 const { RegisterForm } = await import('@/features/auth/components/RegisterForm')
 
-describe('پیوندِ قوانین', () => {
-  it('هیچ پنجره یا تبِ تازه‌ای نمی‌خواهد', () => {
+describe('لینک قوانین', () => {
+  it('هیچ پنجره یا تب جدیدی نمی‌خواهد', () => {
     render(<RegisterForm onOpenTerms={vi.fn()} />)
 
     const link = screen.getByRole('link', { name: 'قوانین و مقررات استفاده از پنل' })
@@ -27,7 +27,7 @@ describe('پیوندِ قوانین', () => {
     expect(link).toHaveAttribute('href', '/support?topic=terms')
   })
 
-  it('کلیکِ ساده پنجره را باز می‌کند و ناوبری را می‌گیرد', async () => {
+  it('کلیک ساده پنجره را باز می‌کند و ناوبری را می‌گیرد', async () => {
     const open = vi.fn()
     render(<RegisterForm onOpenTerms={open} />)
 
@@ -43,7 +43,7 @@ describe('پیوندِ قوانین', () => {
     expect(screen.getByRole('checkbox')).not.toBeChecked()
   })
 
-  it('Ctrl و کلیکِ میانی خواستِ صریحِ تبِ تازه‌اند و دست نمی‌خورند', () => {
+  it('Ctrl و کلیک میانی خواست صریح تب تازه‌اند و دست نمی‌خورند', () => {
     const open = vi.fn()
     render(<RegisterForm onOpenTerms={open} />)
     const link = screen.getByRole('link', { name: 'قوانین و مقررات استفاده از پنل' })
@@ -61,7 +61,7 @@ describe('پنجره‌ی قوانین', () => {
   }
   const terms = source.topics.find((topic) => topic.id === 'terms')!
 
-  it('همه‌ی بندها از همان منبعِ صفحه‌ی پشتیبانی، با عنوانِ پنجره', () => {
+  it('همه‌ی بندها از همان منبع صفحه‌ی پشتیبانی، با عنوان پنجره', () => {
     render(<TermsDialog open onClose={vi.fn()} />)
 
     const dialog = screen.getByRole('dialog', { name: 'قوانین و مقررات' })

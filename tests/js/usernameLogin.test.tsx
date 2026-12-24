@@ -65,7 +65,7 @@ describe('UsernameLoginPage', () => {
     toastTopErrorMock.mockReset()
   })
 
-  it('نوعِ شناسه را صریح می‌فرستد، شماره نمی‌فرستد و ورودی را پالوده می‌کند', async () => {
+  it('نوع شناسه را صریح می‌فرستد، شماره نمی‌فرستد و ورودی را پالوده می‌کند', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({})
     renderPage()
@@ -87,7 +87,7 @@ describe('UsernameLoginPage', () => {
     })
   })
 
-  it('بی پازل و با نام کاربریِ بدقالب به سرور نمی‌رود', async () => {
+  it('بدون پازل و با نام کاربری بدقالب به سرور نمی‌رود', async () => {
     const user = userEvent.setup()
     renderPage()
 
@@ -124,7 +124,7 @@ describe('UsernameLoginPage', () => {
     })
   })
 
-  it('تنها فرمِ ورودِ Preview است: نه پیوندِ ورود با شماره، نه ثبت‌نام', () => {
+  it('تنها فرم ورود Preview است: نه لینک ورود با شماره، نه ثبت‌نام', () => {
     renderPage()
 
     expect(screen.getByRole('heading', { name: 'ورود به محیط آزمایشی' })).toBeInTheDocument()

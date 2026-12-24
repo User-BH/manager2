@@ -137,7 +137,7 @@ function Bookings({ space, bookings }: { space: AdSpace; bookings: AdBooking[] }
   return (
     <Card
       title="رزروها"
-      subtitle="تماسِ رزروهای جاری و آینده خودکار در دفترچه تلفن می‌آید."
+      subtitle="شماره‌ی تماس رزروهای جاری و آینده خودکار به دفترچه تلفن اضافه می‌شود."
       actions={
         space.isActive && (
           <ActionButton

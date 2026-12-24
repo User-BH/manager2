@@ -126,7 +126,7 @@ class AssistantTest extends TestCase
         $this->assertSame('complex.info', $answer['tool']);
         $this->assertFact($answer, 'نام', 'مجتمع مسکونی آفتاب');
         $this->assertFact($answer, 'واحدها', '۲ (فعال: ۲)');
-        $this->assertStringContainsString('خیابان نور', $this->fact($answer, 'نشانی'));
+        $this->assertStringContainsString('خیابان نور', $this->fact($answer, 'آدرس'));
         // فیلدِ خالی «ثبت نشده» است، نه صفر یا حدس
         $this->assertFact($answer, 'هیئت‌مدیره', 'ثبت نشده');
     }
@@ -143,7 +143,7 @@ class AssistantTest extends TestCase
         // ساکن بی شماره‌ی واحد: واحدِ خودش
         $own = $this->ask($this->reza, $this->aftab, 'مشخصات واحد من');
         $this->assertFact($own, 'شماره', '۳');
-        $this->assertNull(collect($own['facts'])->firstWhere('label', 'مانده‌ی بدهیِ واحد'), 'مانده‌ی کلِ واحد مالِ مدیر است.');
+        $this->assertNull(collect($own['facts'])->firstWhere('label', 'مانده‌ی بدهی واحد'), 'مانده‌ی کل واحد مال مدیر است.');
     }
 
     /** آزمون‌های ۳ و ۴: مالک و مستأجرِ فعلی — دوره‌ی بسته‌شده نه */
@@ -174,7 +174,7 @@ class AssistantTest extends TestCase
         $this->assertSame('person.lookup', $platform['tool']);
         $this->assertFact($platform, 'تلفن', '۰۹۱۲۱۱۱۲۲۳۳');
         $this->assertStringContainsString('آفتاب', $this->fact($platform, 'عضویت‌ها'));
-        $this->assertTrue(AuditLog::where('action', 'assistant.sensitive_lookup')->exists(), 'نگاهِ سوپر ادمین به داده‌ی حساس بی‌رد نیست.');
+        $this->assertTrue(AuditLog::where('action', 'assistant.sensitive_lookup')->exists(), 'نگاه سوپر ادمین به داده‌ی حساس بی‌رد نیست.');
 
         // پاسخِ حساس در تاریخچه نمی‌ماند
         $stored = AssistantMessage::latest('id')->first();
@@ -214,7 +214,7 @@ class AssistantTest extends TestCase
         $this->assertSame('finance.expenses', $answer['tool']);
         $this->assertFact($answer, 'جمع', Jalali::money(420_500).' تومان');
         $this->assertSame((float) 420_500, (new ReportService($this->aftab))->monthlyExpense('1405-07'));
-        $this->assertStringContainsString('ماهِ شمسیِ پیش از ماهِ جاری', (string) $answer['note']);
+        $this->assertStringContainsString('ماه شمسی قبل از ماه جاری', (string) $answer['note']);
     }
 
     /** آزمونِ ۸: درآمد = شارژِ موفق + سایر، همان `ReportService::monthlyIncome` */
@@ -244,29 +244,29 @@ class AssistantTest extends TestCase
     /** آزمونِ ۱۰: اعلانِ مجتمعِ دیگرِ همین حساب در این زمینه نیست */
     public function test_10_unread_notifications_of_this_context_only(): void
     {
-        $this->notify($this->sara, 'اعلانِ آفتاب', $this->aftab);
-        $this->notify($this->sara, 'اعلانِ نفیس', $this->nafis);
-        $this->notify($this->sara, 'اعلانِ حسابی', null);
+        $this->notify($this->sara, 'اعلان آفتاب', $this->aftab);
+        $this->notify($this->sara, 'اعلان نفیس', $this->nafis);
+        $this->notify($this->sara, 'اعلان حسابی', null);
 
         $answer = $this->ask($this->sara, $this->aftab, 'کدام اعلان‌ها هنوز خوانده نشده‌اند؟');
 
         $titles = array_column($answer['rows'], 0);
         sort($titles);
-        $this->assertSame(['اعلانِ آفتاب', 'اعلانِ حسابی'], $titles);
+        $this->assertSame(['اعلان آفتاب', 'اعلان حسابی'], $titles);
         $this->assertFact($answer, 'خوانده‌نشده', '۲');
     }
 
     /** آزمونِ ۱۱: مدیر درخواست‌های همین مجتمع؛ متقاضی درخواست‌های خودش */
     public function test_11_membership_requests(): void
     {
-        $applicant = User::factory()->create(['name' => 'متقاضی تازه', 'complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true]);
+        $applicant = User::factory()->create(['name' => 'متقاضی جدید', 'complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true]);
         ComplexInvitation::create(['complex_id' => $this->aftab->id, 'user_id' => $applicant->id, 'role' => 'owner', 'direction' => 'request', 'status' => 'pending']);
         ComplexInvitation::create(['complex_id' => $this->nafis->id, 'user_id' => $applicant->id, 'role' => 'owner', 'direction' => 'request', 'status' => 'pending']);
         ComplexInvitation::create(['complex_id' => $this->nafis->id, 'user_id' => $this->reza->id, 'role' => 'tenant', 'direction' => 'request', 'status' => 'declined', 'responded_at' => now()]);
 
         $manager = $this->ask($this->sara, $this->aftab, 'درخواست‌های عضویت در انتظار');
         $this->assertFact($manager, 'در انتظار', '۱');
-        $this->assertSame('متقاضی تازه', $manager['rows'][0][0]);
+        $this->assertSame('متقاضی جدید', $manager['rows'][0][0]);
 
         $own = $this->ask($this->reza, $this->aftab, 'درخواست‌های عضویت من در چه وضعیتی هستند؟');
         $this->assertSame([['درخواست', 'مجتمع نفیس', 'رد شد']], array_map(fn ($r) => array_slice($r, 0, 3), $own['rows']));
@@ -296,7 +296,7 @@ class AssistantTest extends TestCase
     public function test_13_other_modules_reminders_and_announcements(): void
     {
         Reminder::forceCreate(['user_id' => $this->reza->id, 'complex_id' => $this->aftab->id, 'title' => 'جلسه‌ی ساختمان', 'target_date' => '2026-10-29', 'lead_days' => 0, 'remind_time' => '18:00']);
-        Reminder::forceCreate(['user_id' => $this->reza->id, 'complex_id' => $this->nafis->id, 'title' => 'یادآورِ نفیس', 'target_date' => '2026-10-29', 'lead_days' => 0, 'remind_time' => '18:00']);
+        Reminder::forceCreate(['user_id' => $this->reza->id, 'complex_id' => $this->nafis->id, 'title' => 'یادآور نفیس', 'target_date' => '2026-10-29', 'lead_days' => 0, 'remind_time' => '18:00']);
 
         $answer = $this->ask($this->reza, $this->aftab, 'یادآورهای این هفته');
         $this->assertSame('calendar', $answer['tool']);
@@ -391,7 +391,7 @@ class AssistantTest extends TestCase
         $own = $this->ask($this->reza, $this->aftab, 'متن پیام‌های پیام‌رسان را نشان بده');
         $this->assertSame('messenger', $own['tool']);
         $this->assertFact($own, 'خوانده‌نشده', '۱');
-        $this->assertStringContainsString('دستیار متنِ پیام‌ها را نمی‌خواند', $own['text']);
+        $this->assertStringContainsString('دستیار متن پیام‌ها را نمی‌خواند', $own['text']);
         $this->assertStringNotContainsString('MARKER-SECRET-BODY', json_encode($own, JSON_UNESCAPED_UNICODE));
     }
 
@@ -434,7 +434,7 @@ class AssistantTest extends TestCase
     {
         $unit = $this->ask($this->sara, $this->aftab, 'مشخصات واحد ۹۹');
         $this->assertSame('not_found', $unit['status']);
-        $this->assertSame('واحدِ ۹۹ در این مجتمع ثبت نشده است.', $unit['headline']);
+        $this->assertSame('واحد ۹۹ در این مجتمع ثبت نشده است.', $unit['headline']);
 
         $old = $this->ask($this->sara, $this->aftab, 'هزینه‌های فروردین ۱۴۰۰');
         $this->assertSame('not_found', $old['status']);
@@ -498,7 +498,7 @@ class AssistantTest extends TestCase
         $invented = $this->ask($this->sara, $this->aftab, 'هزینه‌های ماه گذشته');
         $this->assertSame('none', $invented['engine']);
         $this->assertStringNotContainsString('۹۰۰,۰۰۰', $invented['text']);
-        $reply = 'در مهر ۱۴۰۵ یک هزینه به مبلغِ ۳۰۰,۰۰۰ تومان ثبت شد.';
+        $reply = 'در مهر ۱۴۰۵ یک هزینه به مبلغ ۳۰۰,۰۰۰ تومان ثبت شد.';
         $faithful = $this->ask($this->sara, $this->aftab, 'هزینه‌های ماه گذشته');
         $this->assertSame('local:test-fa', $faithful['engine']);
         $this->assertSame($reply, $faithful['text']);
@@ -513,7 +513,7 @@ class AssistantTest extends TestCase
             config(['assistant.model.url' => $url]);
             try {
                 app(Phraser::class);
-                $this->fail("نشانیِ غیرمحلیِ {$url} پذیرفته شد.");
+                $this->fail("آدرس غیرمحلی {$url} پذیرفته شد.");
             } catch (InvalidArgumentException) {
                 $this->addToAssertionCount(1);
             }
@@ -585,7 +585,7 @@ class AssistantTest extends TestCase
 
         ContractsTool::$operations = ['read', 'write'];
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('عملیاتِ غیرخواندنی');
+        $this->expectExceptionMessage('عملیات غیرخواندنی');
         new ToolRegistry([new ContractsTool]);
     }
 
@@ -665,7 +665,7 @@ class AssistantTest extends TestCase
         // «موجودی» از ۲۰۲۶-۱۰-۳۱ (برداشتنِ کیف) فقط صندوق است؛ «کیست» میانِ مدیران و ساکنانِ واحد مبهم می‌ماند
         $ambiguous = $this->ask($this->sara, $this->aftab, 'کیست');
         $this->assertSame('clarify', $ambiguous['status']);
-        $this->assertEqualsCanonicalizing(['مدیرانِ مجتمع', 'مالک و مستأجرِ واحد'], $ambiguous['options']);
+        $this->assertEqualsCanonicalizing(['مدیران مجتمع', 'مالک و مستأجر واحد'], $ambiguous['options']);
     }
 
     /* ── کمکی ───────────────────────────────────────────────────────────────────── */

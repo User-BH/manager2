@@ -65,7 +65,7 @@ final class TicketPresenter
                 'kind' => $m->kind,
                 'internal' => $m->visibility === SupportTicketMessage::INTERNAL,
                 'fromStaff' => $m->from_staff,
-                'author' => $m->from_staff && ! $staff ? 'پشتیبانیِ ساکنا' : ($m->author->name ?? '—'),
+                'author' => $m->from_staff && ! $staff ? 'پشتیبانی ساکنا' : ($m->author->name ?? '—'),
                 'body' => $m->body,
                 'event' => $m->kind === SupportTicketMessage::EVENT ? self::eventLabel($m, $staff, $names->all()) : null,
                 'attachment' => $m->attachment_path ? [
@@ -89,7 +89,7 @@ final class TicketPresenter
         return match ($meta['field'] ?? null) {
             'status' => 'وضعیت: «'.self::status($from, $staff).'» ← «'.self::status($to, $staff).'»',
             'priority' => 'اولویت: «'.(TicketPriority::tryFrom($from)?->label() ?? '—').'» ← «'.(TicketPriority::tryFrom($to)?->label() ?? '—').'»',
-            'assignee' => 'مسئولِ رسیدگی: '.($to === '' ? 'بی مسئول' : ($names[$to] ?? '—')),
+            'assignee' => 'مسئول رسیدگی: '.($to === '' ? 'بدون مسئول' : ($names[$to] ?? '—')),
             default => '—',
         };
     }

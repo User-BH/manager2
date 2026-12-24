@@ -404,7 +404,7 @@ class InitialAccountTest extends TestCase
         $fresh = $this->fresh->fresh();
         $this->assertNull($fresh->complex_id);
         $this->assertSame(AccountState::Initial, AccountState::of($fresh));
-        $this->assertSame(1, Complex::count(), 'مجتمعی ساخته شد (فقط مجتمعِ setUp باید باشد).');
+        $this->assertSame(1, Complex::count(), 'مجتمعی ساخته شد (فقط مجتمع setUp باید باشد).');
         $this->assertSame(0, Subscription::count());
         Storage::disk('local')->assertDirectoryEmpty('/');
     }
@@ -457,7 +457,7 @@ class InitialAccountTest extends TestCase
         app(Membership::class)->accept($invitation->fresh(), $this->fresh->fresh());
 
         $roles = ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $this->fresh->id)->pluck('role', 'complex_id');
-        $this->assertSame(UserRole::ComplexAdmin, $roles[$own->id], 'مدیریتِ مجتمعِ خودِ خریدار از دست رفت.');
+        $this->assertSame(UserRole::ComplexAdmin, $roles[$own->id], 'مدیریت مجتمع خود خریدار از دست رفت.');
         $this->assertArrayHasKey($this->complex->id, $roles->all());
     }
 

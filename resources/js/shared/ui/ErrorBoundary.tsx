@@ -111,12 +111,12 @@ function ErrorFallbackCard({ error, onReset }: { error: Error; onReset: () => vo
       <AlertTriangle size={30} style={{ color: 'var(--color-danger)' }} />
 
       <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-        {staleChunk ? 'نسخه‌ی تازه‌ای منتشر شده است' : 'این بخش درست بارگذاری نشد'}
+        {staleChunk ? 'نسخه‌ی جدیدی منتشر شده است' : 'این بخش درست بارگذاری نشد'}
       </p>
       <p className="max-w-sm text-xs" style={{ color: 'var(--text-tertiary)' }}>
         {staleChunk
-          ? 'این صفحه با نسخه‌ی قدیمیِ برنامه باز مانده بود. با یک بار بارگذاری دوباره، آخرین نسخه می‌آید.'
-          : 'مشکل از سمتِ ماست، نه شما. می‌توانید دوباره تلاش کنید؛ اگر باز هم تکرار شد به پشتیبانی اطلاع دهید.'}
+          ? 'این صفحه با نسخه‌ی قدیمی برنامه باز مانده بود. صفحه را یک بار دوباره بارگذاری کنید تا آخرین نسخه باز شود.'
+          : 'مشکل از سمت ماست، نه شما. می‌توانید دوباره تلاش کنید؛ اگر باز هم تکرار شد به پشتیبانی اطلاع دهید.'}
       </p>
 
       {import.meta.env.DEV && (
@@ -161,7 +161,7 @@ export function RootErrorFallback({ error }: { error: Error }) {
         مشکلی پیش آمد
       </h1>
       <p className="max-w-sm text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-        برنامه به وضعیتِ غیرمنتظره‌ای رسید. با بارگذاری دوباره‌ی صفحه معمولاً درست می‌شود.
+        برنامه به وضعیت غیرمنتظره‌ای رسید. با بارگذاری دوباره‌ی صفحه معمولاً درست می‌شود.
       </p>
 
       {import.meta.env.DEV && (

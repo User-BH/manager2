@@ -69,7 +69,7 @@ class ChargeReminderCampaign
 
         return [
             'used' => $this->sentCount($complex, Jalali::currentPeriod()),
-            'label' => $quota === null ? 'بی‌محدودیتِ ماهانه' : Jalali::digits($quota).' بار در ماه',
+            'label' => $quota === null ? 'بی‌محدودیت ماهانه' : Jalali::digits($quota).' بار در ماه',
         ];
     }
 
@@ -102,7 +102,7 @@ class ChargeReminderCampaign
             'quota' => $quota,
             'quotaRemaining' => $quota === null ? null : max(0, $quota - $this->sentCount($complex, $period)),
             'quotaLabel' => $quota === null
-                ? 'بی‌محدودیتِ ماهانه، حداکثر '.Jalali::digits(PlanTier::SMS_DAILY_CAP).' بار در روز'
+                ? 'بی‌محدودیت ماهانه، حداکثر '.Jalali::digits(PlanTier::SMS_DAILY_CAP).' بار در روز'
                 : Jalali::digits($quota).' بار در ماه',
             'usedAt' => $used ? Jalali::dateTime($used->created_at) : null,
             'usedBy' => $used?->sender?->name,
@@ -180,7 +180,7 @@ class ChargeReminderCampaign
             }
             // الگو متنِ آزاد نیست: پیوند و نشانی از راهِ متغیر هم نمی‌رود
             if (preg_match('#(https?://|www\.|\.[a-z]{2,4}(/|$))#iu', $value) === 1) {
-                throw ValidationException::withMessages(['values.'.$name => 'پیوند در این پیامک مجاز نیست.']);
+                throw ValidationException::withMessages(['values.'.$name => 'لینک در این پیامک مجاز نیست.']);
             }
         }
 
@@ -196,7 +196,7 @@ class ChargeReminderCampaign
                 'client_key' => $key,
             ]);
         } catch (UniqueConstraintViolationException) {
-            throw DomainException::invalid('همین حالا پیامکِ دیگری فرستاده شد؛ وضعیت را دوباره ببینید.', 'sms.quota_used');
+            throw DomainException::invalid('همین حالا پیامک دیگری فرستاده شد؛ وضعیت را دوباره ببینید.', 'sms.quota_used');
         }
 
         $delivered = 0;
@@ -216,7 +216,7 @@ class ChargeReminderCampaign
             'owners' => 'همه‌ی مالکان',
             'tenants' => 'همه‌ی مستأجران',
             'units' => 'واحدهای انتخابی',
-            'users' => 'افرادِ انتخابی',
+            'users' => 'افراد انتخابی',
             default => 'همه‌ی ساکنان',
         };
     }
@@ -337,7 +337,7 @@ class ChargeReminderCampaign
             $campaign = $this->consume($complex, $manager, $recipients->count(), $this->message($complex, $recipients->first()));
         } catch (UniqueConstraintViolationException) {
             throw DomainException::invalid(
-                'همین حالا پیامکِ یادآوریِ دیگری فرستاده شد؛ وضعیت را دوباره ببینید.',
+                'همین حالا پیامک یادآوری دیگری فرستاده شد؛ وضعیت را دوباره ببینید.',
                 'sms.quota_used',
             );
         }
@@ -489,12 +489,12 @@ class ChargeReminderCampaign
         $quota = $this->quota($complex);
 
         if ($quota !== null && $this->sentCount($complex, $period) >= $quota) {
-            return 'سهمیه‌ی پیامکِ '.Jalali::periodLabel($period).' ('.Jalali::digits($quota).' بار در ماه) مصرف شده است.';
+            return 'سهمیه‌ی پیامک '.Jalali::periodLabel($period).' ('.Jalali::digits($quota).' بار در ماه) مصرف شده است.';
         }
 
         if ($quota === null && SmsCampaign::where('complex_id', $complex->id)->where('created_at', '>=', now()->startOfDay())
             ->count() >= PlanTier::SMS_DAILY_CAP) {
-            return 'سقفِ روزانه‌ی پیامکِ یادآوری امروز مصرف شده است؛ فردا دوباره می‌توانید بفرستید.';
+            return 'سقف روزانه‌ی پیامک یادآوری امروز مصرف شده است؛ فردا دوباره می‌توانید بفرستید.';
         }
 
         return null;

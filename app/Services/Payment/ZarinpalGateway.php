@@ -127,7 +127,7 @@ class ZarinpalGateway implements PaymentGateway, Reverifiable
             $refId = $response->json('data.ref_id');
             if ($refId === null || $refId === '') {
                 // تأیید شد ولی رهگیری نیامد: نامعلوم، نه ناموفق
-                throw GatewayUnreachable::unmatched('zarinpal', 'کدِ رهگیری در پاسخِ تأیید نیامد');
+                throw GatewayUnreachable::unmatched('zarinpal', 'کد رهگیری در پاسخ تأیید نیامد');
             }
 
             return (string) $refId;
@@ -138,7 +138,7 @@ class ZarinpalGateway implements PaymentGateway, Reverifiable
                 'order' => $order->gatewayOrderId(),
                 'expected' => $this->toRial($order->gatewayAmount()),
             ]);
-            throw GatewayUnreachable::unmatched('zarinpal', 'مبلغِ پرداخت‌شده با مبلغِ سفارش یکی نیست');
+            throw GatewayUnreachable::unmatched('zarinpal', 'مبلغ پرداخت‌شده با مبلغ سفارش یکی نیست');
         }
 
         // درگاه واقعاً پاسخ داده و پاسخش «نه» است

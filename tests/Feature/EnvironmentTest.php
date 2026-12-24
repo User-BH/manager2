@@ -137,7 +137,7 @@ class EnvironmentTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/\(new EnvironmentGuard\)->enforce\(\);/',
             $source,
-            'EnvironmentGuard در بوتِ برنامه صدا زده نمی‌شود.',
+            'EnvironmentGuard در بوت برنامه صدا زده نمی‌شود.',
         );
     }
 
@@ -193,10 +193,10 @@ class EnvironmentTest extends TestCase
     {
         return [
             'debug روشن' => [['app.debug' => true], 'APP_DEBUG'],
-            'کوکیِ ناامن' => [['session.secure' => false], 'SESSION_SECURE_COOKIE'],
-            'آدرسِ محلی' => [['app.url' => 'http://localhost'], 'APP_URL'],
-            'لاگِ نچرخان' => [['logging.channels.stack.channels' => ['single']], 'LOG_STACK'],
-            'کلیدِ خالی' => [['app.key' => ''], 'APP_KEY'],
+            'کوکی ناامن' => [['session.secure' => false], 'SESSION_SECURE_COOKIE'],
+            'آدرس محلی' => [['app.url' => 'http://localhost'], 'APP_URL'],
+            'لاگ نچرخان' => [['logging.channels.stack.channels' => ['single']], 'LOG_STACK'],
+            'کلید خالی' => [['app.key' => ''], 'APP_KEY'],
         ];
     }
 
@@ -483,7 +483,7 @@ class EnvironmentTest extends TestCase
 
         $this->assertTrue(
             app(FeatureFlags::class)->enabled('polls'),
-            'با دیتابیسِ مرده، خواندنِ پرچم استثنا داد به‌جای بازگشت به پیش‌فرض.',
+            'با دیتابیس مرده، خواندن پرچم استثنا داد به‌جای بازگشت به پیش‌فرض.',
         );
     }
 
@@ -587,7 +587,7 @@ class EnvironmentTest extends TestCase
             ->putJson('/api/v1/system/features/polls', ['enabled' => false])
             ->assertForbidden();
 
-        $this->assertTrue(app(FeatureFlags::class)->enabled('polls'), 'پرچم با وجودِ رد شدن عوض شد.');
+        $this->assertTrue(app(FeatureFlags::class)->enabled('polls'), 'پرچم با وجود رد شدن عوض شد.');
 
         $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value, 'is_active' => true]);
 
@@ -669,7 +669,7 @@ class EnvironmentTest extends TestCase
         $this->assertSame(
             $this->sandboxFlagFor(null),
             $this->sandboxFlagFor(''),
-            'مقدارِ خالی باید دقیقاً مثلِ نبودنِ کلید رفتار کند.',
+            'مقدار خالی باید دقیقاً مثل نبودن کلید رفتار کند.',
         );
     }
 
@@ -698,7 +698,7 @@ class EnvironmentTest extends TestCase
 
         $blank = array_flip($blanks[1]);
 
-        $this->assertNotEmpty($blank, 'هیچ کلیدِ خالی پیدا نشد؛ الگو خراب است.');
+        $this->assertNotEmpty($blank, 'هیچ کلید خالی پیدا نشد؛ الگو خراب است.');
 
         foreach (glob(config_path('*.php')) as $file) {
             /*
@@ -721,9 +721,9 @@ class EnvironmentTest extends TestCase
 
                 $this->fail(
                     "«{$key}» در `.env.example` خالی است ولی "
-                    .basename($file)." با پیش‌فرضِ «{$default}» می‌خواندش. "
-                    .'مقدارِ خالی رشته‌ی تهی است نه null، پس آن پیش‌فرض هرگز '
-                    .'اجرا نمی‌شود و محیطی که از .env.example ساخته شود رفتارِ '
+                    .basename($file)." با پیش‌فرض «{$default}» می‌خواندش. "
+                    .'مقدار خالی رشته‌ی تهی است نه null، پس آن پیش‌فرض هرگز '
+                    .'اجرا نمی‌شود و محیطی که از .env.example ساخته شود رفتار '
                     .'دیگری دارد.',
                 );
             }

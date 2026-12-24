@@ -80,9 +80,9 @@ class BlogPages
     {
         $text = match (true) {
             $category !== null => $category->description
-                ?: "مقاله‌های {$category->name} در بلاگ ".config('brand.name').': راهنمای کاربردیِ مدیریتِ ساختمان و مجتمع.',
-            $tag !== null => "مقاله‌های برچسبِ «{$tag->name}» در بلاگ ".config('brand.name').' — راهنمای مدیریتِ مجتمع مسکونی و تجاری.',
-            default => 'راهنمای مدیریتِ مجتمع مسکونی و تجاری: شارژ ساختمان و پرداختِ آنلاین، مدیریتِ مالی و گزارشِ ماهانه، ارتباطِ مدیر و ساکنین.',
+                ?: "مقاله‌های {$category->name} در بلاگ ".config('brand.name').': راهنمای کاربردی مدیریت ساختمان و مجتمع.',
+            $tag !== null => "مقاله‌های برچسب «{$tag->name}» در بلاگ ".config('brand.name').' — راهنمای مدیریت مجتمع مسکونی و تجاری.',
+            default => 'راهنمای مدیریت مجتمع مسکونی و تجاری: شارژ ساختمان و پرداخت آنلاین، مدیریت مالی و گزارش ماهانه، ارتباط مدیر و ساکنین.',
         };
 
         return $page > 1 ? "{$text} صفحه‌ی {$page}." : $text;
@@ -105,7 +105,7 @@ class BlogPages
             'view' => [
                 'post' => $post,
                 'related' => $fallback ? $this->blog->latest($post['id']) : $related,
-                'relatedTitle' => $fallback ? 'تازه‌ترین مقاله‌ها' : 'مقاله‌های مرتبط',
+                'relatedTitle' => $fallback ? 'جدیدترین مقاله‌ها' : 'مقاله‌های مرتبط',
                 'preview' => $preview,
             ],
             'seo' => [
@@ -114,7 +114,7 @@ class BlogPages
                 'og_type' => 'article',
                 'og_image' => $post['cover'] ? CanonicalUrl::base().$post['cover'] : null,
                 // پیش از این alt ِ تصویرِ اشتراک همیشه شعارِ برند بود، حتی روی جلدِ مقاله
-                'og_image_alt' => $post['cover'] ? 'تصویرِ جلدِ مقاله: '.$post['title'] : null,
+                'og_image_alt' => $post['cover'] ? 'تصویر جلد مقاله: '.$post['title'] : null,
                 'canonical' => $post['canonical'],
                 'robots' => $preview ? 'noindex,nofollow' : null,
                 'breadcrumbs' => array_values(array_filter([

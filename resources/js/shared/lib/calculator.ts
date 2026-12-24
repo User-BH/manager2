@@ -153,7 +153,7 @@ function tokenize(input: string): Token[] {
       continue
     }
 
-    throw new CalculationError(`نویسه‌ی «${char}» مجاز نیست.`)
+    throw new CalculationError(`کاراکتر «${char}» مجاز نیست.`)
   }
 
   return tokens
@@ -432,7 +432,7 @@ function evaluateRpn(rpn: Token[], mode: AngleMode): number {
   if (stack.length !== 1) throw new CalculationError('عبارت ناقص است.')
 
   const result = stack[0]
-  if (!Number.isFinite(result)) throw new CalculationError('نتیجه عددِ معتبری نیست.')
+  if (!Number.isFinite(result)) throw new CalculationError('نتیجه عدد معتبری نیست.')
 
   return result
 }

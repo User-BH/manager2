@@ -40,7 +40,7 @@ function setup() {
 }
 
 describe('محاسبه فقط با «=» یا Enter', () => {
-  it('هنگامِ تایپ هیچ محاسبه‌ای اجرا و هیچ نتیجه‌ای نشان داده نمی‌شود', async () => {
+  it('هنگام تایپ هیچ محاسبه‌ای اجرا و هیچ نتیجه‌ای نشان داده نمی‌شود', async () => {
     const { user, input } = setup()
 
     await user.type(input, '12*3+4')
@@ -63,7 +63,7 @@ describe('محاسبه فقط با «=» یا Enter', () => {
     expect((await screen.findAllByText(shown('42'))).length).toBeGreaterThan(0)
   })
 
-  it('عبارتِ نامعتبر خطای قابلِ فهم می‌دهد، نه نتیجه؛ عبارتِ خالی هیچ کاری نمی‌کند', async () => {
+  it('عبارت نامعتبر خطای قابل فهم می‌دهد، نه نتیجه؛ عبارت خالی هیچ کاری نمی‌کند', async () => {
     const { user, input } = setup()
 
     await user.keyboard('{Enter}')
@@ -83,7 +83,7 @@ describe('محاسبه فقط با «=» یا Enter', () => {
     expect(screen.queryByText(/^= /)).toBeNull()
   })
 
-  it('تکرارِ ناخواسته یک محاسبه است: Enter ِ دوباره، Enter ِ نگه‌داشته، و Enter روی دکمه‌ی «=»', async () => {
+  it('تکرار ناخواسته یک محاسبه است: Enter دوباره، Enter نگه‌داشته، و Enter روی دکمه‌ی «=»', async () => {
     const { user, input } = setup()
 
     await user.type(input, '5+5{Enter}{Enter}')
@@ -111,7 +111,7 @@ describe('محاسبه فقط با «=» یا Enter', () => {
     expect(evaluate).toHaveBeenCalledTimes(3)
   })
 
-  it('ویرایشِ عبارت نتیجه‌ی قبلی را برمی‌دارد — نتیجه‌ی کهنه زیرِ عبارتِ تازه نمی‌ماند', async () => {
+  it('ویرایش عبارت نتیجه‌ی قبلی را برمی‌دارد — نتیجه‌ی کهنه زیر عبارت جدید نمی‌ماند', async () => {
     const { user, input } = setup()
 
     await user.type(input, '9*9{Enter}')
@@ -122,7 +122,7 @@ describe('محاسبه فقط با «=» یا Enter', () => {
     expect(evaluate).toHaveBeenCalledTimes(1)
   })
 
-  it('بازگرداندن از تاریخچه حالتِ زاویه‌ی همان محاسبه را هم برمی‌گرداند', async () => {
+  it('بازگرداندن از تاریخچه حالت زاویه‌ی همان محاسبه را هم برمی‌گرداند', async () => {
     const { user, input } = setup()
 
     await user.type(input, 'sin(30){Enter}')
@@ -134,7 +134,7 @@ describe('محاسبه فقط با «=» یا Enter', () => {
     )
   })
 
-  it('دکمه‌های حافظه فقط با فرمانِ خودشان حساب می‌کنند؛ عبارتِ نامعتبر حافظه را دست نمی‌زند', async () => {
+  it('دکمه‌های حافظه فقط با فرمان خودشان حساب می‌کنند؛ عبارت نامعتبر حافظه را دست نمی‌زند', async () => {
     const { user, input } = setup()
 
     await user.type(input, '2+')

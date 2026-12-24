@@ -7,14 +7,14 @@ import { z } from 'zod'
  * عدد و خط‌تیره — همان قاعده‌ی سرور.
  */
 export const blogPostSchema = z.object({
-  title: z.string().trim().min(1, 'عنوان را وارد کنید.').max(200, 'عنوان حداکثر ۲۰۰ نویسه است.'),
+  title: z.string().trim().min(1, 'عنوان را وارد کنید.').max(200, 'عنوان حداکثر ۲۰۰ کاراکتر است.'),
   slug: z
     .string()
     .trim()
     .max(180)
     .regex(/^[\p{L}\p{N}-]*$/u, 'نامک فقط حرف، عدد و خط‌تیره می‌پذیرد.'),
-  excerpt: z.string().trim().max(400, 'خلاصه حداکثر ۴۰۰ نویسه است.'),
-  body: z.string().trim().min(1, 'متنِ مقاله را بنویسید.').max(200_000),
+  excerpt: z.string().trim().max(400, 'خلاصه حداکثر ۴۰۰ کاراکتر است.'),
+  body: z.string().trim().min(1, 'متن مقاله را بنویسید.').max(200_000),
   categoryId: z.string(),
   tags: z.string().max(600),
   status: z.enum(['draft', 'published']),
@@ -22,7 +22,7 @@ export const blogPostSchema = z.object({
   publishedAt: z.string(),
   cover: z.string(),
   metaTitle: z.string().trim().max(200),
-  metaDescription: z.string().trim().max(300, 'توضیحِ سئو حداکثر ۳۰۰ نویسه است.'),
+  metaDescription: z.string().trim().max(300, 'توضیح سئو حداکثر ۳۰۰ کاراکتر است.'),
 })
 
 export type BlogPostValues = z.infer<typeof blogPostSchema>

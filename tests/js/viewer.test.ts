@@ -14,22 +14,22 @@ afterEach(() => {
 })
 
 describe('isViewerAuthenticated', () => {
-  it('بدونِ تگ، مهمان فرض می‌شود', () => {
+  it('بدون تگ، مهمان فرض می‌شود', () => {
     // پاسخِ مهمان اصلاً این تگ را ندارد
     expect(isViewerAuthenticated()).toBe(false)
   })
 
-  it('با تگِ کاربرِ واردشده true می‌دهد', () => {
+  it('با تگ کاربر واردشده true می‌دهد', () => {
     setTag('{"authenticated":true}')
     expect(isViewerAuthenticated()).toBe(true)
   })
 
-  it('مقدارِ false را درست می‌فهمد', () => {
+  it('مقدار false را درست می‌فهمد', () => {
     setTag('{"authenticated":false}')
     expect(isViewerAuthenticated()).toBe(false)
   })
 
-  it('تگِ خراب صفحه را نمی‌شکند', () => {
+  it('تگ خراب صفحه را نمی‌شکند', () => {
     /*
      * اگر JSON خراب باشد، بدترین حالتِ قابل قبول این است که دکمه‌ی «ورود»
      * بماند — نه اینکه کلِ ناوبری با استثنا از کار بیفتد.

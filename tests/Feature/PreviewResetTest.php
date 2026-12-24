@@ -53,18 +53,18 @@ class PreviewResetTest extends TestCase
         $this->assertSame('complex_admin', $accounts['demo.multi']['role']);
         $this->assertSame('owner', $accounts['demo.single']['role']);
         $this->assertSame('owner', $accounts['demo.initial']['role']);
-        $this->assertNull($accounts['demo.initial']['complex_id'], 'حسابِ اولیه مجتمع گرفت.');
+        $this->assertNull($accounts['demo.initial']['complex_id'], 'حساب اولیه مجتمع گرفت.');
         foreach ($accounts as $username => $row) {
-            $this->assertNull($row['phone'], "حسابِ آزمایشیِ {$username} شماره‌ی موبایل دارد.");
-            $this->assertSame(1, (int) $row['is_demo'], "حسابِ {$username} نشانگرِ آزمایشی ندارد.");
-            $this->assertStringContainsString($username, $run->output(), "رمزِ {$username} یک بار چاپ نشد.");
+            $this->assertNull($row['phone'], "حساب آزمایشی {$username} شماره‌ی موبایل دارد.");
+            $this->assertSame(1, (int) $row['is_demo'], "حساب {$username} نشانگر آزمایشی ندارد.");
+            $this->assertStringContainsString($username, $run->output(), "رمز {$username} یک بار چاپ نشد.");
         }
 
         $memberships = fn (string $username): int => (int) $db->query("select count(*) from complex_memberships where status = 'active' and user_id = ".(int) $accounts[$username]['id'])->fetchColumn();
-        $this->assertSame(5, $memberships('demo.multi'), 'حسابِ چندمجتمعی باید پنج عضویتِ مستقل داشته باشد.');
-        $this->assertSame(1, $memberships('demo.single'), 'حسابِ تک‌مجتمعی باید دقیقاً یک عضویت داشته باشد.');
-        $this->assertSame(0, $memberships('demo.initial'), 'حسابِ اولیه نباید عضویت داشته باشد.');
-        $this->assertSame(0, (int) $db->query('select count(*) from users where is_demo = 0')->fetchColumn(), 'حسابِ بی‌نشانگر در Preview ساخته شد.');
+        $this->assertSame(5, $memberships('demo.multi'), 'حساب چندمجتمعی باید پنج عضویت مستقل داشته باشد.');
+        $this->assertSame(1, $memberships('demo.single'), 'حساب تک‌مجتمعی باید دقیقاً یک عضویت داشته باشد.');
+        $this->assertSame(0, $memberships('demo.initial'), 'حساب اولیه نباید عضویت داشته باشد.');
+        $this->assertSame(0, (int) $db->query('select count(*) from users where is_demo = 0')->fetchColumn(), 'حساب بی‌نشانگر در Preview ساخته شد.');
 
         // اجرای دوباره روی پایگاه‌داده‌ی برچسب‌دار: مجاز، و باز همان چهار حساب
         $again = $this->artisan_('preview');
@@ -94,8 +94,8 @@ class PreviewResetTest extends TestCase
         $this->assertTrue($seed->successful(), $seed->output().$seed->errorOutput());
 
         $this->assertSame('changed-by-the-reviewer', $this->pdo()->query("select password from users where username = 'demo.single'")->fetchColumn());
-        $this->assertSame($before, $counts(), 'اجرای دوباره چیزِ تکراری ساخت.');
-        $this->assertStringNotContainsString('demo.single', $seed->output(), 'رمزِ حسابِ موجود دوباره چاپ شد.');
+        $this->assertSame($before, $counts(), 'اجرای دوباره چیز تکراری ساخت.');
+        $this->assertStringNotContainsString('demo.single', $seed->output(), 'رمز حساب موجود دوباره چاپ شد.');
     }
 
     /**
@@ -114,7 +114,7 @@ class PreviewResetTest extends TestCase
         $seed = $this->process(['preview:seed', '--no-interaction'], 'preview');
         $this->assertTrue($seed->successful(), $seed->errorOutput());
         $this->assertStringContainsString('preview:reset-account demo.initial', $seed->output());
-        $this->assertSame(0, (int) $this->pdo()->query("select is_active from users where username = 'demo.initial'")->fetchColumn(), 'seed حسابِ غیرفعال را بی‌اجازه فعال کرد.');
+        $this->assertSame(0, (int) $this->pdo()->query("select is_active from users where username = 'demo.initial'")->fetchColumn(), 'seed حساب غیرفعال را بی‌اجازه فعال کرد.');
 
         foreach (['production', 'local'] as $env) {
             $this->assertFalse($this->process(['preview:reset-account', 'demo.initial', '--no-interaction'], $env)->successful(), "روی {$env} اجرا شد.");
@@ -127,7 +127,7 @@ class PreviewResetTest extends TestCase
         $this->assertSame(1, (int) $row['is_active']);
         $this->assertSame('changed-by-the-reviewer', $row['password'], 'بازگرداندن رمز را بی‌اجازه عوض کرد.');
         $this->assertNull($row['complex_id']);
-        $this->assertSame($before, $others(), 'بازگرداندنِ یک حساب به حساب‌های دیگر دست زد.');
+        $this->assertSame($before, $others(), 'بازگرداندن یک حساب به حساب‌های دیگر دست زد.');
     }
 
     /** `preview:seed` روی محصول و روی پایگاه‌داده‌ی بی‌برچسب کاری نمی‌کند. */
@@ -154,7 +154,7 @@ class PreviewResetTest extends TestCase
     public function test_reset_never_wipes_an_unmarked_database_with_users(): void
     {
         $this->assertTrue($this->process(['migrate', '--force'], 'local')->successful());
-        $this->pdo()->exec("insert into users (name, phone, password, role, is_active, created_at, updated_at) values ('کاربرِ واقعی', '09129999999', 'x', 'owner', 1, datetime('now'), datetime('now'))");
+        $this->pdo()->exec("insert into users (name, phone, password, role, is_active, created_at, updated_at) values ('کاربر واقعی', '09129999999', 'x', 'owner', 1, datetime('now'), datetime('now'))");
 
         $run = $this->artisan_('preview');
         $this->assertFalse($run->successful(), 'پاک‌سازی روی پایگاه‌داده‌ی دارای کاربر اجرا شد.');

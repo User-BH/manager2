@@ -10,7 +10,7 @@ export const acceptInvitationSchema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^[0-9۰-۹]{6}$/, 'کدِ شش‌رقمیِ پیامک را وارد کنید.'),
+    .regex(/^[0-9۰-۹]{6}$/, 'کد شش‌رقمی پیامک را وارد کنید.'),
 })
 
 export type AcceptInvitationValues = z.infer<typeof acceptInvitationSchema>

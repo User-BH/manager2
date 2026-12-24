@@ -56,7 +56,7 @@ class CiWorkflowTest extends TestCase
         $this->assertSame(
             1,
             preg_match('/^  '.preg_quote($job, '/').':$(.*?)(?=^  \w|\z)/ms', $source, $match),
-            "jobِ «{$job}» در «{$workflow}.yml» پیدا نشد.",
+            "job «{$job}» در «{$workflow}.yml» پیدا نشد.",
         );
 
         return $match[1];
@@ -74,7 +74,7 @@ class CiWorkflowTest extends TestCase
             $this->assertMatchesRegularExpression(
                 '/^jobs:$/m',
                 $this->source($name),
-                "«{$name}.yml» بخشِ jobs ندارد.",
+                "«{$name}.yml» بخش jobs ندارد.",
             );
         }
     }
@@ -96,7 +96,7 @@ class CiWorkflowTest extends TestCase
         $this->assertSame(
             1,
             preg_match('/^on:$(.*?)(?=^\w)/ms', $source, $match),
-            'بخشِ محرک‌ها در deploy.yml پیدا نشد.',
+            'بخش محرک‌ها در deploy.yml پیدا نشد.',
         );
 
         $triggers = $match[1];
@@ -129,7 +129,7 @@ class CiWorkflowTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/^    needs: build$/m',
             $this->jobBlock('ci', 'backend'),
-            'jobِ بک‌اند منتظرِ بیلدِ فرانت نمی‌ماند.',
+            'job بک‌اند منتظر بیلد فرانت نمی‌ماند.',
         );
         $this->assertStringContainsString('npm run build', $this->jobBlock('ci', 'build'));
     }
@@ -142,8 +142,8 @@ class CiWorkflowTest extends TestCase
     {
         foreach (['frontend', 'backend', 'e2e'] as $job) {
             $block = $this->jobBlock('ci', $job);
-            $this->assertStringContainsString('download-artifact', $block, "کارِ «{$job}» بیلد را برنمی‌دارد.");
-            $this->assertMatchesRegularExpression('/^    needs: build$/m', $block, "کارِ «{$job}» منتظرِ بیلد نمی‌ماند.");
+            $this->assertStringContainsString('download-artifact', $block, "کار «{$job}» بیلد را برنمی‌دارد.");
+            $this->assertMatchesRegularExpression('/^    needs: build$/m', $block, "کار «{$job}» منتظر بیلد نمی‌ماند.");
         }
     }
 
@@ -165,11 +165,11 @@ class CiWorkflowTest extends TestCase
         }
 
         $this->assertGreaterThanOrEqual(7, count($declared[1]));
-        $this->assertEqualsCanonicalizing($declared[1], array_keys($shards), 'پروژه‌های Playwright و ماتریسِ سرتاسری یکی نیستند.');
+        $this->assertEqualsCanonicalizing($declared[1], array_keys($shards), 'پروژه‌های Playwright و ماتریس سرتاسری یکی نیستند.');
 
         // بخشی که جا بماند یعنی نیمی از آزمون‌های آن موتور هرگز اجرا نمی‌شود
         foreach ($shards as $name => $byTotal) {
-            $this->assertCount(1, $byTotal, "«{$name}» با دو تقسیمِ ناهمخوان اجرا می‌شود.");
+            $this->assertCount(1, $byTotal, "«{$name}» با دو تقسیم ناهمخوان اجرا می‌شود.");
             $total = array_key_first($byTotal);
             $this->assertEqualsCanonicalizing(range(1, $total), $byTotal[$total], "همه‌ی بخش‌های «{$name}» اجرا نمی‌شوند.");
         }
@@ -225,7 +225,7 @@ class CiWorkflowTest extends TestCase
                 $this->assertContains(
                     $command,
                     $available,
-                    "دستورِ «php artisan {$command}» در «{$name}.yml» هست ولی وجود ندارد.",
+                    "دستور «php artisan {$command}» در «{$name}.yml» هست ولی وجود ندارد.",
                 );
             }
         }
@@ -272,7 +272,7 @@ class CiWorkflowTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/if:\s*always\(\)\s*\n\s*run:\s*rm -f ~\/\.ssh\/id_deploy/',
             $this->source('deploy'),
-            'کلیدِ خصوصی پس از استقرار پاک نمی‌شود.',
+            'کلید خصوصی بعد از استقرار پاک نمی‌شود.',
         );
     }
 
@@ -306,7 +306,7 @@ class CiWorkflowTest extends TestCase
         $this->assertStringContainsString(
             '--max-warnings=0',
             $package['scripts']['lint'],
-            'سقفِ هشدارِ لینت باید صفر بماند؛ بالا بردنش یعنی بازکردنِ درِ بدهیِ تازه.',
+            'سقف هشدار لینت باید صفر بماند؛ بالا بردنش یعنی بازکردن در بدهی جدید.',
         );
     }
 
@@ -351,7 +351,7 @@ class CiWorkflowTest extends TestCase
     {
         $files = glob(base_path('routes/*.php'));
 
-        $this->assertNotEmpty($files, 'هیچ فایلِ مسیری پیدا نشد.');
+        $this->assertNotEmpty($files, 'هیچ فایل مسیری پیدا نشد.');
 
         foreach ($files as $file) {
             /*
@@ -369,9 +369,9 @@ class CiWorkflowTest extends TestCase
             $this->assertStringNotContainsString(
                 'Vite::',
                 $code,
-                basename($file).' هنگامِ بوت به manifestِ Vite نیاز پیدا می‌کند؛ '
-                .'این یعنی `composer install` روی سرورِ تازه — پیش از بیلد — می‌شکند. '
-                .'مسیرِ منبع را به view بدهید و تبدیلش را هنگامِ رندر انجام دهید.',
+                basename($file).' هنگام بوت به manifest Vite نیاز پیدا می‌کند؛ '
+                .'این یعنی `composer install` روی سرور جدید — قبل از بیلد — می‌شکند. '
+                .'مسیر منبع را به view بدهید و تبدیلش را هنگام رندر انجام دهید.',
             );
         }
     }
@@ -381,7 +381,7 @@ class CiWorkflowTest extends TestCase
         $this->assertDoesNotMatchRegularExpression(
             '/^    needs:/m',
             $this->jobBlock('ci', 'security'),
-            'بررسیِ امنیتی پشتِ jobِ دیگری منتظر می‌ماند.',
+            'بررسی امنیتی پشت job دیگری منتظر می‌ماند.',
         );
     }
 }

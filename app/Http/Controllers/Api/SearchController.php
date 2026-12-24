@@ -72,7 +72,7 @@ class SearchController extends Controller
                 'query' => $term,
                 'total' => 0,
                 'groups' => [],
-                'message' => 'برای جستجو حداقل دو نویسه وارد کنید.',
+                'message' => 'برای جستجو حداقل دو کاراکتر وارد کنید.',
             ]);
         }
 

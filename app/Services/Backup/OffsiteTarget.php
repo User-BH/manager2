@@ -56,7 +56,7 @@ class OffsiteTarget
 
         if ($name === null) {
             throw new RuntimeException(
-                'مقصدِ بکاپِ خارج از سرور تنظیم نشده است (BACKUP_OFFSITE_DISK). '
+                'مقصد بکاپ خارج از سرور تنظیم نشده است (BACKUP_OFFSITE_DISK). '
                 .'رویه در docs/DISASTER_RECOVERY.md آمده است.',
             );
         }
@@ -74,7 +74,7 @@ class OffsiteTarget
             return Storage::disk($name);
         } catch (InvalidArgumentException $e) {
             throw new RuntimeException(
-                "دیسکِ «{$name}» شناخته نشد: ".$e->getMessage()
+                "دیسک «{$name}» شناخته نشد: ".$e->getMessage()
                 .' — آن را در config/filesystems.php تعریف کنید.',
             );
         }

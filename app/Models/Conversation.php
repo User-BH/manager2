@@ -153,8 +153,8 @@ class Conversation extends Model
     public function readOnlyReason(): string
     {
         return match ($this->type) {
-            self::UNIT => 'این گفت‌وگوی پیشینِ واحد است و بایگانی شده؛ برای نوشتن به «مدیریتِ ساختمان» بروید.',
-            self::PAIR => 'طرفِ دیگرِ این گفت‌وگو دیگر ساکنِ این واحد نیست؛ تاریخچه فقط خواندنی است.',
+            self::UNIT => 'این گفت‌وگوی قبلی واحد است و بایگانی شده؛ برای نوشتن به «مدیریت ساختمان» بروید.',
+            self::PAIR => 'طرف دیگر این گفت‌وگو دیگر ساکن این واحد نیست؛ تاریخچه فقط خواندنی است.',
             default => 'در این گفت‌وگو فقط مدیریت پیام می‌فرستد.',
         };
     }
@@ -182,10 +182,10 @@ class Conversation extends Model
 
         return match ($this->type) {
             // از نامِ مجتمع، هر بار — تغییرِ نامِ مجتمع همان لحظه نامِ گروه است و نسخه‌ی دومی ذخیره نمی‌شود (بندِ ۳۳)
-            self::CHANNEL => 'گروهِ '.($this->complex->name ?? 'مجتمع'),
+            self::CHANNEL => 'گروه '.($this->complex->name ?? 'مجتمع'),
             // واحدِ حذف‌شده (nullOnDelete): `??` روی ویژگیِ تهی بی‌خطاست
-            self::UNIT => $admin ? 'بایگانیِ واحد '.($this->unit->unit_number ?? '؟') : 'بایگانیِ گفت‌وگوی واحد با مدیریت',
-            self::USER => $admin ? (($this->user->name ?? '') ?: 'عضو') : 'مدیریتِ ساختمان',
+            self::UNIT => $admin ? 'بایگانی واحد '.($this->unit->unit_number ?? '؟') : 'بایگانی گفت‌وگوی واحد با مدیریت',
+            self::USER => $admin ? (($this->user->name ?? '') ?: 'عضو') : 'مدیریت ساختمان',
             self::PAIR => $this->user_id === $user->id
                 ? (($this->peer->name ?? '') ?: 'مستأجر').' · مستأجر'
                 : (($this->user->name ?? '') ?: 'مالک').' · مالک',

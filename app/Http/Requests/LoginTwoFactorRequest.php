@@ -23,6 +23,6 @@ class LoginTwoFactorRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['code' => 'کدِ برنامه', 'recovery_code' => 'کدِ بازیابی'];
+        return ['code' => 'کد برنامه', 'recovery_code' => 'کد بازیابی'];
     }
 }

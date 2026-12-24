@@ -30,6 +30,6 @@ class SaveAdSpaceRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['*.multiple_of' => 'مبلغ به ریال باید مضربِ ۱۰ باشد.'];
+        return ['*.multiple_of' => 'مبلغ به ریال باید مضرب ۱۰ باشد.'];
     }
 }

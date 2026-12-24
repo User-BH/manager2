@@ -17,24 +17,24 @@ describe('createQueryClient — پیش‌فرض‌ها', () => {
    * حیاتی‌ترین تستِ این فایل. لایه‌ی حمل‌ونقل (R5) خودش تا سه بار تلاش می‌کند.
    * اگر اینجا هم retry روشن شود، ۳ × ۳ = ۹ درخواست برای یک خطای ساده می‌رود.
    */
-  it('retry خاموش است تا روی retryِ لایه‌ی حمل‌ونقل سوار نشود', () => {
+  it('retry خاموش است تا روی retry لایه‌ی حمل‌ونقل سوار نشود', () => {
     expect(defaults.queries?.retry).toBe(false)
   })
 
-  it('mutation هرگز تکرار نمی‌شود (تکرارِ POST پرداختِ دوم می‌سازد)', () => {
+  it('mutation هرگز تکرار نمی‌شود (تکرار POST پرداخت دوم می‌سازد)', () => {
     expect(defaults.mutations?.retry).toBe(false)
   })
 
-  it('با هر بار فوکوسِ پنجره دوباره نمی‌گیرد', () => {
+  it('با هر بار فوکوس پنجره دوباره نمی‌گیرد', () => {
     // مدیرِ ساختمان چند تب باز دارد؛ پیش‌فرضِ روشن یعنی رگبارِ درخواست
     expect(defaults.queries?.refetchOnWindowFocus).toBe(false)
   })
 
-  it('با برگشتِ اینترنت دوباره می‌گیرد', () => {
+  it('با برگشت اینترنت دوباره می‌گیرد', () => {
     expect(defaults.queries?.refetchOnReconnect).toBe(true)
   })
 
-  it('staleTime و gcTime مقدارِ صریح دارند، نه پیش‌فرضِ کتابخانه', () => {
+  it('staleTime و gcTime مقدار صریح دارند، نه پیش‌فرض کتابخانه', () => {
     expect(defaults.queries?.staleTime).toBe(30_000)
     expect(defaults.queries?.gcTime).toBe(300_000)
   })
@@ -46,17 +46,17 @@ describe('queryKeys — سلسله‌مراتب', () => {
    * نشود، `invalidateQueries` بی‌صدا هیچ کاری نمی‌کند و UI تازه نمی‌شود —
    * باگی که خطا نمی‌دهد و پیدا کردنش سخت است.
    */
-  it('کلیدِ جزئی با کلیدِ کلی شروع می‌شود تا ابطالِ گروهی کار کند', () => {
+  it('کلید جزئی با کلید کلی شروع می‌شود تا ابطال گروهی کار کند', () => {
     expect(queryKeys.members.list({ q: 'علی' })[0]).toBe(queryKeys.members.all()[0])
     expect(queryKeys.units.list()[0]).toBe(queryKeys.units.all()[0])
     expect(queryKeys.bills.mine()[0]).toBe(queryKeys.bills.all()[0])
   })
 
-  it('پارامترِ متفاوت کلیدِ متفاوت می‌سازد (کشِ جداگانه برای هر جست‌وجو)', () => {
+  it('پارامتر متفاوت کلید متفاوت می‌سازد (کش جداگانه برای هر جست‌وجو)', () => {
     expect(queryKeys.members.list({ q: 'علی' })).not.toEqual(queryKeys.members.list({ q: 'رضا' }))
   })
 
-  it('پارامترِ یکسان کلیدِ یکسان می‌سازد', () => {
+  it('پارامتر یکسان کلید یکسان می‌سازد', () => {
     expect(queryKeys.members.list({ q: 'علی' })).toEqual(queryKeys.members.list({ q: 'علی' }))
   })
 })

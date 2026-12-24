@@ -32,9 +32,9 @@ class BillChangedNotification extends Notification
         $amount = Jalali::digits(number_format((float) $this->bill->total_amount));
 
         [$title, $body] = match ($this->what) {
-            'removed' => ["قبضِ {$name} حذف شد", 'این قبض از صورت‌حساب‌های شما برداشته شد. اگر پرداختش کرده بودید، مبلغ به شما برمی‌گردد.'],
-            'edited' => ["قبضِ {$name} تغییر کرد", 'سهمِ شما اکنون '.$amount.' و مهلتِ پرداخت '.Jalali::date($this->batch->due_date).' است.'],
-            default => ["قبضِ تازه: {$name}", 'سهمِ شما '.$amount.' است؛ مهلتِ پرداخت '.Jalali::date($this->batch->due_date).'.'],
+            'removed' => ["قبض {$name} حذف شد", 'این قبض از صورت‌حساب‌های شما برداشته شد. اگر پرداختش کرده بودید، مبلغ به شما برمی‌گردد.'],
+            'edited' => ["قبض {$name} تغییر کرد", 'سهم شما اکنون '.$amount.' و مهلت پرداخت '.Jalali::date($this->batch->due_date).' است.'],
+            default => ["قبض جدید: {$name}", 'سهم شما '.$amount.' است؛ مهلت پرداخت '.Jalali::date($this->batch->due_date).'.'],
         };
 
         return [

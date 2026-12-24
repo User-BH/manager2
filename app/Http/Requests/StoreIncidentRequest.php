@@ -26,7 +26,7 @@ class StoreIncidentRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['title' => 'عنوان', 'category' => 'دسته', 'description' => 'شرح', 'occurred_on' => 'تاریخِ وقوع', 'location' => 'محل', 'severity' => 'شدت', 'unit_id' => 'واحد'];
+        return ['title' => 'عنوان', 'category' => 'دسته', 'description' => 'شرح', 'occurred_on' => 'تاریخ وقوع', 'location' => 'محل', 'severity' => 'شدت', 'unit_id' => 'واحد'];
     }
 
     protected function kind(): CaseKind

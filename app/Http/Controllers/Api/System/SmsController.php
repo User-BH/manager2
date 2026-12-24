@@ -106,7 +106,7 @@ class SmsController extends Controller
         }
 
         SystemSettings::set('sms_patterns', $stored);
-        Audit::log('sms.patterns_updated', 'به‌روزرسانیِ پترن‌های پیامک', null, [
+        Audit::log('sms.patterns_updated', 'به‌روزرسانی پترن‌های پیامک', null, [
             'with_code' => array_keys(array_filter($stored, fn (array $r) => $r['code'] !== '')),
         ]);
 

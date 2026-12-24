@@ -39,7 +39,7 @@ export function SidebarLink({
         data-state={state}
         title={collapsed ? `${label} (${note})` : undefined}
         className={cn(
-          'flex cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium opacity-60',
+          'flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium opacity-60',
           collapsed && 'justify-center',
         )}
         style={{ color: 'var(--text-tertiary)' }}
@@ -67,7 +67,7 @@ export function SidebarLink({
   }
 
   const locked = state === 'locked'
-  const lockNote = locked && requiredTier ? `نیاز به پلنِ ${requiredTier}` : undefined
+  const lockNote = locked && requiredTier ? `نیاز به پلن ${requiredTier}` : undefined
 
   return (
     <NavLink
@@ -77,26 +77,19 @@ export function SidebarLink({
       data-locked={locked || undefined}
       className={({ isActive }) =>
         cn(
-          'group relative flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium transition-colors duration-150',
+          'group relative flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium transition-colors duration-150',
           collapsed && 'justify-center',
           !isActive && 'hover:bg-(--surface-sunken)',
         )
       }
       style={({ isActive }) => ({
         color: isActive ? 'var(--text-on-brand)' : 'var(--text-secondary)',
+        // رنگ روی خود ردیف است، نه لایه‌ای متحرک؛ پس کادر همیشه هم‌عرض منو می‌ماند
+        backgroundColor: isActive ? 'var(--color-brand-500)' : undefined,
       })}
     >
-      {({ isActive }) => (
+      {() => (
         <>
-          {isActive && (
-            <motion.span
-              layoutId="active-nav-pill"
-              transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-              className="absolute inset-0 rounded-xl"
-              style={{ backgroundColor: 'var(--color-brand-500)' }}
-            />
-          )}
-
           <span className="relative z-10 flex shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-110">
             <Icon size={19} strokeWidth={1.9} />
           </span>

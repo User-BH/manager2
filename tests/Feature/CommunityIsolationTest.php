@@ -83,7 +83,7 @@ class CommunityIsolationTest extends TestCase
             'total_amount' => 500000, 'paid_amount' => 0, 'status' => BillStatus::Unpaid, 'due_date' => now()->subDays(5),
         ]);
 
-        $this->sara->notify(new JoinRequestNotification($this->joinA, 'متقاضیِ الف'));
+        $this->sara->notify(new JoinRequestNotification($this->joinA, 'متقاضی الف'));
         $this->sara->notify(new BillDueReminderNotification($this->billB, 5));
         $this->sara->notify(new NewDeviceLoginNotification('Firefox', '10.0.0.1'));
     }
@@ -91,9 +91,9 @@ class CommunityIsolationTest extends TestCase
     /** 🔴 هر مجتمع اعلانِ خودش را دارد؛ اعلانِ حسابی در هر دو. */
     public function test_each_communitys_notifications_stay_in_its_own_context(): void
     {
-        $join = 'درخواستِ تازه‌ی عضویت';
+        $join = 'درخواست جدید عضویت';
         $bill = 'قبض پرداخت‌نشده دارید';
-        $device = 'ورود از دستگاهی تازه';
+        $device = 'ورود از دستگاهی جدید';
 
         foreach ([[$this->a, [$join, $device], $bill], [$this->b, [$bill, $device], $join]] as [$complex, $seen, $hidden]) {
             foreach (['/api/v1/notifications?limit=10', '/api/v1/notifications/history'] as $url) {
@@ -156,7 +156,7 @@ class CommunityIsolationTest extends TestCase
         $declared = collect(glob(app_path('Notifications/*.php')))
             ->map(fn (string $file) => 'App\\Notifications\\'.basename($file, '.php'))->sort()->values()->all();
         $decided = collect([...array_keys($community), ...array_keys($account)])->sort()->values()->all();
-        $this->assertSame($declared, $decided, 'کلاسِ اعلانِ تازه بی تصمیمِ «مجتمعی یا حسابی».');
+        $this->assertSame($declared, $decided, 'کلاس اعلان جدید بدون تصمیم «مجتمعی یا حسابی».');
     }
 
     /** خواندن هم در همان زمینه: اعلانِ الف در ب نه خوانده می‌شود نه با «همه را خواندم» بلعیده. */
@@ -167,7 +167,7 @@ class CommunityIsolationTest extends TestCase
         $this->in($this->b)->postJson("/api/v1/notifications/personal/{$joinId}/read")->assertNotFound();
         $this->in($this->b)->postJson('/api/v1/notifications/read-all')->assertOk()->assertJsonPath('marked', 2)->assertJsonPath('unreadCount', 0);
 
-        $this->assertNull($this->sara->notifications()->whereKey($joinId)->value('read_at'), 'اعلانِ الف در زمینه‌ی ب خوانده شد.');
+        $this->assertNull($this->sara->notifications()->whereKey($joinId)->value('read_at'), 'اعلان الف در زمینه‌ی ب خوانده شد.');
         $this->in($this->a)->getJson('/api/v1/notifications/history')->assertJsonPath('unreadCount', 1);
         $this->in($this->a)->postJson("/api/v1/notifications/personal/{$joinId}/read")->assertOk()->assertJsonPath('unreadCount', 0);
     }
@@ -178,9 +178,9 @@ class CommunityIsolationTest extends TestCase
         app(MembershipLedger::class)->end($this->sara, ComplexMembership::END_REMOVED, null, $this->a->id);
 
         $body = $this->text($this->in($this->b)->getJson('/api/v1/notifications/history')->assertOk()->json());
-        $this->assertStringNotContainsString('درخواستِ تازه‌ی عضویت', $body);
-        $this->assertStringContainsString('ورود از دستگاهی تازه', $body);
-        $this->assertSame(3, $this->sara->notifications()->count(), 'پایانِ عضویت تاریخچه‌ی اعلان را پاک نمی‌کند.');
+        $this->assertStringNotContainsString('درخواست جدید عضویت', $body);
+        $this->assertStringContainsString('ورود از دستگاهی جدید', $body);
+        $this->assertSame(3, $this->sara->notifications()->count(), 'پایان عضویت تاریخچه‌ی اعلان را پاک نمی‌کند.');
     }
 
     /** ردیف‌های پیش از ۱۲/۴ مجتمعشان را از رکوردِ مبدأ می‌گیرند؛ اعلانِ حسابی و مبدأِ ناپیدا دست نمی‌خورند. */
@@ -188,7 +188,7 @@ class CommunityIsolationTest extends TestCase
     {
         DB::table('notifications')->delete();
         $rows = [
-            'join' => ['type' => 'join_request.received', 'title' => 'درخواستِ تازه‌ی عضویت', 'joinRequestId' => $this->joinA->id],
+            'join' => ['type' => 'join_request.received', 'title' => 'درخواست جدید عضویت', 'joinRequestId' => $this->joinA->id],
             'bill' => ['type' => 'bill.due_reminder', 'title' => 'قبض', 'billId' => $this->billB->id],
             'device' => ['type' => 'security.new_device', 'title' => 'دستگاه'],
             'orphan' => ['type' => 'service_request', 'title' => 'ناپیدا', 'serviceRequestId' => 999999],
@@ -208,7 +208,7 @@ class CommunityIsolationTest extends TestCase
         $this->assertSame($this->b->id, $after['bill']['complexId']);
         $this->assertArrayNotHasKey('complexId', $after['device']);
         $this->assertArrayNotHasKey('complexId', $after['orphan']);
-        $this->assertSame('درخواستِ تازه‌ی عضویت', $after['join']['title'], 'متنِ فارسی دست نخورد.');
+        $this->assertSame('درخواست جدید عضویت', $after['join']['title'], 'متن فارسی دست نخورد.');
 
         $migration->down();
         $this->assertTrue(DB::table('notifications')->get()->every(fn ($r) => ! array_key_exists('complexId', json_decode($r->data, true))));

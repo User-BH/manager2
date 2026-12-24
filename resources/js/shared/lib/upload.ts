@@ -53,7 +53,7 @@ export function uploadProblem(
 
   if (file.size > maxMb * 1024 * 1024) {
     const actual = (file.size / 1024 / 1024).toLocaleString('fa-IR', { maximumFractionDigits: 1 })
-    return `حجمِ فایل ${actual} مگابایت است؛ حداکثر ${maxMb.toLocaleString('fa-IR')} مگابایت. عکس را کوچک‌تر کنید.`
+    return `حجم فایل ${actual} مگابایت است؛ حداکثر ${maxMb.toLocaleString('fa-IR')} مگابایت. عکس را کوچک‌تر کنید.`
   }
 
   return null

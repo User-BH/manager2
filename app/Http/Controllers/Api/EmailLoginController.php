@@ -34,7 +34,7 @@ class EmailLoginController extends Controller
 
         return response()->json([
             // ⚠️ یکسان برای ایمیلِ آزاد و ایمیلِ حسابِ دیگر (شمارشِ حساب)
-            'message' => 'اگر این ایمیل برای حسابِ شما قابلِ استفاده باشد، کدِ تأیید به آن فرستاده شد.',
+            'message' => 'اگر این ایمیل برای حساب شما قابل استفاده باشد، کد تأیید به آن فرستاده شد.',
             'expiresInSeconds' => EmailCodes::TTL_SECONDS,
             'resendInSeconds' => EmailCodes::RESEND_COOLDOWN,
             'devCode' => $result['devCode'],
@@ -54,7 +54,7 @@ class EmailLoginController extends Controller
         $request->session()->regenerate(true);
 
         return response()->json([
-            'message' => 'ایمیل و رمزِ ورود ثبت شد. دستگاه‌های دیگر خارج شدند.',
+            'message' => 'ایمیل و رمز ورود ثبت شد. دستگاه‌های دیگر خارج شدند.',
             'email' => $fresh->email,
         ]);
     }

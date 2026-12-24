@@ -45,7 +45,7 @@ class BlogTest extends TestCase
             'title' => 'راهنمای محاسبه‌ی شارژ ساختمان',
             'slug' => null,
             'excerpt' => 'چطور شارژ را منصفانه تقسیم کنیم.',
-            'body' => "## روش متراژی\n\nمتنِ بخشِ اول.\n\n## روش نفری\n\nمتنِ بخشِ دوم.",
+            'body' => "## روش متراژی\n\nمتن بخش اول.\n\n## روش نفری\n\nمتن بخش دوم.",
             'status' => BlogPost::PUBLISHED,
             'published_at' => now()->subHour()->toDateTimeString(),
             ...$overrides,
@@ -62,7 +62,7 @@ class BlogTest extends TestCase
             ->assertOk()
             // `tabindex` تا ناوبریِ بی‌بارگذاری فوکوس را به عنوان ببرد (مرحلهٔ ۷ · فاز ۷)
             ->assertSee('<h1 tabindex="-1" data-blog-focus>راهنمای محاسبه‌ی شارژ ساختمان</h1>', false)
-            ->assertSee('متنِ بخشِ اول.')
+            ->assertSee('متن بخش اول.')
             ->assertHeaderMissing('X-Robots-Tag');
     }
 
@@ -117,7 +117,7 @@ class BlogTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/blog/'.rawurlencode($post->slug))
             ->assertOk()
-            ->assertSee('پیش‌نمایشِ پیش‌نویس')
+            ->assertSee('پیش‌نمایش پیش‌نویس')
             ->assertSee('<meta name="robots" content="noindex,nofollow">', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
@@ -145,7 +145,7 @@ class BlogTest extends TestCase
         $html = $this->get('/blog/'.rawurlencode($post->slug))->getContent();
 
         $this->assertMatchesRegularExpression('/rel="nofollow noopener noreferrer" target="_blank" href="https:\/\/example.com\/x"/', $html);
-        $this->assertStringNotContainsString('tracker.test', $html, '🔴 تصویرِ بیرونی (ردیاب) در صفحه ماند.');
+        $this->assertStringNotContainsString('tracker.test', $html, '🔴 تصویر بیرونی (ردیاب) در صفحه ماند.');
         $this->assertStringContainsString('src="/blog/media/abc.webp"', $html);
     }
 
@@ -172,7 +172,7 @@ class BlogTest extends TestCase
 
         foreach ($post->toc as $entry) {
             $this->assertStringContainsString('href="#'.$entry['id'].'"', $html);
-            $this->assertStringContainsString('<h2 id="'.$entry['id'].'">', $html, 'پیوندِ فهرست به عنوانی بی‌شناسه اشاره می‌کند.');
+            $this->assertStringContainsString('<h2 id="'.$entry['id'].'">', $html, 'لینک فهرست به عنوانی بی‌شناسه اشاره می‌کند.');
         }
     }
 
@@ -213,7 +213,7 @@ class BlogTest extends TestCase
         $post = $this->article();
 
         $response = $this->get('http://evil.example.com/blog/'.rawurlencode($post->slug));
-        $this->assertSame('evil.example.com', request()->getHost(), 'ابزارِ تست میزبان را عوض نکرد؛ این تست پوچ است.');
+        $this->assertSame('evil.example.com', request()->getHost(), 'ابزار تست میزبان را عوض نکرد؛ این تست پوچ است.');
 
         $html = $response->assertOk()->getContent();
 
@@ -285,7 +285,7 @@ class BlogTest extends TestCase
     public function test_the_sitemap_lists_only_visible_posts(): void
     {
         $visible = $this->article();
-        $draft = $this->article(['title' => 'پیش‌نویسِ مخفی', 'status' => BlogPost::DRAFT, 'published_at' => null]);
+        $draft = $this->article(['title' => 'پیش‌نویس مخفی', 'status' => BlogPost::DRAFT, 'published_at' => null]);
 
         $this->get('/sitemap.xml')
             ->assertSee('/blog/'.rawurlencode($visible->slug), false)
@@ -341,7 +341,7 @@ class BlogTest extends TestCase
 
         $post = BlogPost::where('slug', $first)->firstOrFail();
         $this->putJson("/api/v1/system/blog/posts/{$post->id}", [
-            'title' => 'عنوانِ تازه', 'slug' => $first, 'body' => 'متن', 'status' => 'draft',
+            'title' => 'عنوان جدید', 'slug' => $first, 'body' => 'متن', 'status' => 'draft',
         ])->assertOk();
 
         $this->assertSame($first, $post->fresh()->slug);
@@ -351,26 +351,26 @@ class BlogTest extends TestCase
     public function test_an_edit_is_visible_immediately_despite_the_cache(): void
     {
         $post = $this->article();
-        $this->get('/blog/'.rawurlencode($post->slug))->assertSee('متنِ بخشِ اول.');
+        $this->get('/blog/'.rawurlencode($post->slug))->assertSee('متن بخش اول.');
         $this->get('/blog')->assertSee($post->title);
 
         $this->actingAs($this->admin)->putJson("/api/v1/system/blog/posts/{$post->id}", [
-            'title' => 'عنوانِ ویرایش‌شده', 'slug' => $post->slug, 'body' => 'متنِ تازه.', 'status' => 'published',
+            'title' => 'عنوان ویرایش‌شده', 'slug' => $post->slug, 'body' => 'متن جدید.', 'status' => 'published',
         ])->assertOk();
 
         auth()->logout();
-        $this->get('/blog/'.rawurlencode($post->slug))->assertSee('متنِ تازه.')->assertDontSee('متنِ بخشِ اول.');
-        $this->get('/blog')->assertSee('عنوانِ ویرایش‌شده');
+        $this->get('/blog/'.rawurlencode($post->slug))->assertSee('متن جدید.')->assertDontSee('متن بخش اول.');
+        $this->get('/blog')->assertSee('عنوان ویرایش‌شده');
     }
 
     /** خلاصه‌ی خودکار اولین بندِ متن است و نیم‌فاصله‌اش را نگه می‌دارد. */
     public function test_the_automatic_excerpt_is_the_first_paragraph_as_written(): void
     {
-        $this->article(['excerpt' => null, 'body' => "## بخش\n\nشارژ هر ماه تقسیم می‌شود.\n\nبندِ دوم."]);
+        $this->article(['excerpt' => null, 'body' => "## بخش\n\nشارژ هر ماه تقسیم می‌شود.\n\nبند دوم."]);
 
         $this->get('/blog')
             ->assertSee('شارژ هر ماه تقسیم می‌شود.')
-            ->assertDontSee('بندِ دوم.');
+            ->assertDontSee('بند دوم.');
     }
 
     public function test_reading_time_follows_the_length(): void

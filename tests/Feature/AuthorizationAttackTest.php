@@ -166,7 +166,7 @@ class AuthorizationAttackTest extends TestCase
         $message = Message::withoutGlobalScopes()->create([
             'complex_id' => $this->complex->id,
             'user_id' => $this->victim->id,
-            'body' => 'پیامِ قربانی',
+            'body' => 'پیام قربانی',
             'audience' => MessageAudience::All,
             'attachment_path' => 'messenger/victim.jpg',
             'attachment_name' => 'victim.jpg',
@@ -292,27 +292,27 @@ class AuthorizationAttackTest extends TestCase
     public static function residentTargets(): array
     {
         return [
-            'خواندن قبضِ همسایه' => ['GET', '/api/my-bills/%d', 'bill', []],
-            'صفحه‌ی پرداختِ قبضِ همسایه' => ['GET', '/api/pay/%d', 'bill', []],
-            'آپلود رسید روی قبضِ همسایه' => ['POST', '/api/pay/%d/receipt', 'bill', []],
-            'شروعِ پرداختِ آنلاینِ قبضِ همسایه' => ['POST', '/pay/%d/online', 'bill', []],
-            'دانلودِ فاکتورِ قبضِ همسایه' => ['GET', '/bills/%d/invoice.pdf', 'bill', []],
-            'دانلودِ رسیدِ پرداختِ همسایه' => ['GET', '/payments/%d/receipt.pdf', 'payment', []],
-            'صورت‌حسابِ PDFِ واحدِ همسایه' => ['GET', '/units/%d/statement.pdf', 'unit', []],
-            'پرونده‌ی PDFِ واحدِ همسایه' => ['GET', '/units/%d/dossier.pdf', 'unit', []],
-            'دیدنِ شکایتِ همسایه' => ['GET', '/api/complaints/%d', 'complaint', []],
-            'نوشتن در شکایتِ همسایه' => ['POST', '/api/complaints/%d/messages', 'complaint', ['body' => 'نفوذ']],
-            'تغییرِ وضعیتِ شکایتِ همسایه' => ['PATCH', '/api/complaints/%d', 'complaint', ['status' => 'resolved']],
-            'شکایتِ همسایه از مسیرِ خسارات' => ['GET', '/api/incidents/%d', 'complaint', []],
-            'لغوِ رزروِ همسایه' => ['POST', '/api/amenities/bookings/%d/cancel', 'booking', []],
-            'مخفی‌کردنِ پیامِ همسایه' => ['PATCH', '/api/messenger/%d/toggle-hide', 'message', []],
-            'بستنِ نظرسنجیِ همسایه' => ['POST', '/api/messenger/polls/%d/close', 'poll', []],
-            'پذیرشِ دعوت‌نامه‌ی همسایه' => ['POST', '/api/invitations/%d/accept', 'invitation', []],
-            'ردِ دعوت‌نامه‌ی همسایه' => ['POST', '/api/invitations/%d/decline', 'invitation', []],
-            'تاییدِ درخواستِ عضویتِ دیگری' => ['POST', '/api/join-requests/%d/approve', 'join', []],
-            'ردِ درخواستِ عضویتِ دیگری' => ['POST', '/api/join-requests/%d/reject', 'join', []],
-            'لغوِ اشتراکِ مجتمع' => ['POST', '/api/subscription/%d/cancel', 'subscription', []],
-            'دانلودِ سندِ تولیدشده‌ی مدیر' => ['GET', '/reports/bills-bundle/%d.pdf', 'document', []],
+            'خواندن قبض همسایه' => ['GET', '/api/my-bills/%d', 'bill', []],
+            'صفحه‌ی پرداخت قبض همسایه' => ['GET', '/api/pay/%d', 'bill', []],
+            'آپلود رسید روی قبض همسایه' => ['POST', '/api/pay/%d/receipt', 'bill', []],
+            'شروع پرداخت آنلاین قبض همسایه' => ['POST', '/pay/%d/online', 'bill', []],
+            'دانلود فاکتور قبض همسایه' => ['GET', '/bills/%d/invoice.pdf', 'bill', []],
+            'دانلود رسید پرداخت همسایه' => ['GET', '/payments/%d/receipt.pdf', 'payment', []],
+            'صورت‌حساب PDF واحد همسایه' => ['GET', '/units/%d/statement.pdf', 'unit', []],
+            'پرونده‌ی PDF واحد همسایه' => ['GET', '/units/%d/dossier.pdf', 'unit', []],
+            'دیدن شکایت همسایه' => ['GET', '/api/complaints/%d', 'complaint', []],
+            'نوشتن در شکایت همسایه' => ['POST', '/api/complaints/%d/messages', 'complaint', ['body' => 'نفوذ']],
+            'تغییر وضعیت شکایت همسایه' => ['PATCH', '/api/complaints/%d', 'complaint', ['status' => 'resolved']],
+            'شکایت همسایه از مسیر خسارات' => ['GET', '/api/incidents/%d', 'complaint', []],
+            'لغو رزرو همسایه' => ['POST', '/api/amenities/bookings/%d/cancel', 'booking', []],
+            'مخفی‌کردن پیام همسایه' => ['PATCH', '/api/messenger/%d/toggle-hide', 'message', []],
+            'بستن نظرسنجی همسایه' => ['POST', '/api/messenger/polls/%d/close', 'poll', []],
+            'پذیرش دعوت‌نامه‌ی همسایه' => ['POST', '/api/invitations/%d/accept', 'invitation', []],
+            'رد دعوت‌نامه‌ی همسایه' => ['POST', '/api/invitations/%d/decline', 'invitation', []],
+            'تایید درخواست عضویت دیگری' => ['POST', '/api/join-requests/%d/approve', 'join', []],
+            'رد درخواست عضویت دیگری' => ['POST', '/api/join-requests/%d/reject', 'join', []],
+            'لغو اشتراک مجتمع' => ['POST', '/api/subscription/%d/cancel', 'subscription', []],
+            'دانلود سند تولیدشده‌ی مدیر' => ['GET', '/reports/bills-bundle/%d.pdf', 'document', []],
         ];
     }
 
@@ -351,16 +351,16 @@ class AuthorizationAttackTest extends TestCase
         $this->assertSame(
             0.0,
             (float) $this->owned['bill']->fresh()->paid_amount,
-            'قبضِ قربانی پس از حمله پرداخت‌شده به نظر می‌رسد.',
+            'قبض قربانی بعد از حمله پرداخت‌شده به نظر می‌رسد.',
         );
 
-        $this->assertSame('registered', $this->owned['complaint']->fresh()->status->value, 'وضعیتِ شکایتِ قربانی عوض شده است.');
+        $this->assertSame('registered', $this->owned['complaint']->fresh()->status->value, 'وضعیت شکایت قربانی عوض شده است.');
         $this->assertSame(0, IncidentMessage::query()->count());
-        $this->assertSame('booked', $this->owned['booking']->fresh()->status, 'رزروِ قربانی لغو شده است.');
+        $this->assertSame('booked', $this->owned['booking']->fresh()->status, 'رزرو قربانی لغو شده است.');
 
         $this->assertFalse(
             (bool) $this->owned['message']->fresh()->is_hidden,
-            'پیامِ قربانی مخفی شده است.',
+            'پیام قربانی مخفی شده است.',
         );
 
         $this->assertSame(
@@ -372,7 +372,7 @@ class AuthorizationAttackTest extends TestCase
         $this->assertSame(
             'active',
             $this->owned['subscription']->fresh()->status,
-            'اشتراکِ مجتمع لغو شده است.',
+            'اشتراک مجتمع لغو شده است.',
         );
 
         $this->assertNull(
@@ -412,12 +412,12 @@ class AuthorizationAttackTest extends TestCase
     public static function managerOnlyTargets(): array
     {
         return [
-            'دیدنِ واحد' => ['GET', '/api/units/%d', 'unit'],
-            'حذفِ واحد' => ['DELETE', '/api/units/%d', 'unit'],
-            'انتقالِ مالکیتِ واحد' => ['POST', '/api/units/%d/transfer-ownership', 'unit'],
-            'تاییدِ پرداخت' => ['POST', '/api/payments/%d/approve', 'payment'],
-            'ردِ پرداخت' => ['POST', '/api/payments/%d/reject', 'payment'],
-            'دانلودِ رسیدِ پرداخت از پنلِ مدیر' => ['GET', '/api/payments/%d/receipt', 'payment'],
+            'دیدن واحد' => ['GET', '/api/units/%d', 'unit'],
+            'حذف واحد' => ['DELETE', '/api/units/%d', 'unit'],
+            'انتقال مالکیت واحد' => ['POST', '/api/units/%d/transfer-ownership', 'unit'],
+            'تایید پرداخت' => ['POST', '/api/payments/%d/approve', 'payment'],
+            'رد پرداخت' => ['POST', '/api/payments/%d/reject', 'payment'],
+            'دانلود رسید پرداخت از پنل مدیر' => ['GET', '/api/payments/%d/receipt', 'payment'],
         ];
     }
 
@@ -446,7 +446,7 @@ class AuthorizationAttackTest extends TestCase
 
         $this->assertRejected(
             $this->attack($this->attacker, 'DELETE', '/api/units/'.$ownUnit->id),
-            'حذفِ واحدِ خودی توسطِ ساکن',
+            'حذف واحد خودی توسط ساکن',
         );
     }
 
@@ -460,14 +460,14 @@ class AuthorizationAttackTest extends TestCase
     public static function platformTargets(): array
     {
         return [
-            'ویرایشِ عضوِ پلتفرم' => ['PATCH', '/api/system/members/%s'],
-            'حذفِ عضوِ پلتفرم' => ['DELETE', '/api/system/members/%s'],
-            'فعال‌سازیِ مجتمع' => ['POST', '/api/system/complexes/%s/activate'],
-            'تعلیقِ مجتمع' => ['POST', '/api/system/complexes/%s/suspend'],
-            'انتخابِ مجتمع' => ['POST', '/api/system/complexes/%s/select'],
-            'تاییدِ اشتراک' => ['POST', '/api/system/subscriptions/%s/approve'],
-            'ردِ اشتراک' => ['POST', '/api/system/subscriptions/%s/reject'],
-            'رسیدِ اشتراک' => ['GET', '/api/system/subscriptions/%s/receipt'],
+            'ویرایش عضو پلتفرم' => ['PATCH', '/api/system/members/%s'],
+            'حذف عضو پلتفرم' => ['DELETE', '/api/system/members/%s'],
+            'فعال‌سازی مجتمع' => ['POST', '/api/system/complexes/%s/activate'],
+            'تعلیق مجتمع' => ['POST', '/api/system/complexes/%s/suspend'],
+            'انتخاب مجتمع' => ['POST', '/api/system/complexes/%s/select'],
+            'تایید اشتراک' => ['POST', '/api/system/subscriptions/%s/approve'],
+            'رد اشتراک' => ['POST', '/api/system/subscriptions/%s/reject'],
+            'رسید اشتراک' => ['GET', '/api/system/subscriptions/%s/receipt'],
         ];
     }
 
@@ -535,7 +535,7 @@ class AuthorizationAttackTest extends TestCase
         $this->assertGreaterThan(
             30,
             $checked,
-            'تعدادِ مسیرهای سنجیده‌شده مشکوک است؛ احتمالاً فیلتر بیش‌ازحد بسته است.',
+            'تعداد مسیرهای سنجیده‌شده مشکوک است؛ احتمالاً فیلتر بیش‌ازحد بسته است.',
         );
     }
 
@@ -617,115 +617,115 @@ class AuthorizationAttackTest extends TestCase
     private const SCOPE_BYPASS = [
         // ── دستور و صف: نه کاربرِ HTTPی هست، نه زمینه‌ی مستأجری ──
         // یادآورِ سررسیده در صف، بی کاربرِ HTTP: پلنِ مجتمعِ همان یادآور (۱۴/۱، قابلیتِ تقویم)
-        'app/Services/Calendar/ReminderDispatcher.php' => [1, 'پلنِ مجتمعِ یادآوری که فرستاده می‌شود؛ بی زمینه‌ی مستأجر'],
-        'app/Console/Commands/CheckRaceConditions.php' => [13, 'ابزارِ سنجشِ همزمانی؛ عمداً کلِ داده را می‌بیند (+ صاحبِ کیف، + پذیرشِ هم‌زمانِ دعوت، + پرداختِ تکراری از کیف، + تغییرِ هم‌زمانِ شماره)'],
+        'app/Services/Calendar/ReminderDispatcher.php' => [1, 'پلن مجتمع یادآوری که فرستاده می‌شود؛ بدون زمینه‌ی مستأجر'],
+        'app/Console/Commands/CheckRaceConditions.php' => [13, 'ابزار سنجش همزمانی؛ عمداً کل داده را می‌بیند (+ صاحب کیف، + پذیرش هم‌زمان دعوت، + پرداخت تکراری از کیف، + تغییر هم‌زمان شماره)'],
         // پرداختِ قبضِ نامعلوم در همه‌ی مجتمع‌ها (۲۰۲۶-۱۰-۳۱)؛ فرمانِ سرور، بی کاربر، فقط تعیینِ تکلیف از خودِ درگاه
-        'app/Console/Commands/ReconcilePayments.php' => [1, 'بازبینیِ پرداختِ قبضِ نامعلوم از خودِ درگاه؛ فرمانِ سرور'],
-        'app/Console/Commands/RaceCheckout.php' => [7, 'آزمونِ همزمانیِ واقعیِ خرید (مرحلهٔ ۹ · فاز ۵)؛ فقط داده‌ی ساخته‌ی خودش را می‌خواند و پاک می‌کند'],
-        'app/Console/Commands/RaceAmenity.php' => [3, 'دستورِ آزمونِ هم‌زمانی (۱۶/۱۳): مشاع، مجتمع و رزروکننده‌ی خودِ آزمون را بی زمینه می‌خواند؛ روی Production اجرا نمی‌شود'],
-        'app/Console/Commands/RaceJoinRequest.php' => [4, 'دستورِ آزمونِ هم‌زمانی (۱۵/۷): داده‌ی خودِ آزمون را بی زمینه می‌سازد، می‌شمارد و پاک می‌کند؛ روی Production اجرا نمی‌شود'],
+        'app/Console/Commands/ReconcilePayments.php' => [1, 'بازبینی پرداخت قبض نامعلوم از خود درگاه؛ فرمان سرور'],
+        'app/Console/Commands/RaceCheckout.php' => [7, 'آزمون همزمانی واقعی خرید (مرحلهٔ ۹ · فاز ۵)؛ فقط داده‌ی ساخته‌ی خودش را می‌خواند و پاک می‌کند'],
+        'app/Console/Commands/RaceAmenity.php' => [3, 'دستور آزمون هم‌زمانی (۱۶/۱۳): مشاع، مجتمع و رزروکننده‌ی خود آزمون را بدون زمینه می‌خواند؛ روی Production اجرا نمی‌شود'],
+        'app/Console/Commands/RaceJoinRequest.php' => [4, 'دستور آزمون هم‌زمانی (۱۵/۷): داده‌ی خود آزمون را بدون زمینه می‌سازد، می‌شمارد و پاک می‌کند؛ روی Production اجرا نمی‌شود'],
         // مرحلهٔ ۹ · فاز ۸: «پایگاه‌داده کاربر دارد؟» پیش از پاک‌سازی — بی مجتمع، در کلِ پایگاه‌داده
-        'app/Console/Commands/PreviewReset.php' => [1, 'پیش از پاک‌سازی می‌سنجد پایگاه‌داده‌ی بی‌برچسب هیچ کاربری ندارد'],
+        'app/Console/Commands/PreviewReset.php' => [1, 'قبل از پاک‌سازی می‌سنجد پایگاه‌داده‌ی بی‌برچسب هیچ کاربری ندارد'],
         // «اطلاعات واحد» ِ خودِ عضو (۱۶/۵): زیرِ قفلِ همان مجتمع، هر کوئری `complex_id` ِ صریح یا شناسه‌ی همان ردیف را دارد
-        'app/Services/Units/UnitDeclarations.php' => [12, 'مجتمع صریح است؛ از پایانِ عضویت و پرداخت هم صدا می‌شود که زمینه‌ی مستأجر ندارد'],
+        'app/Services/Units/UnitDeclarations.php' => [12, 'مجتمع صریح است؛ از پایان عضویت و پرداخت هم صدا می‌شود که زمینه‌ی مستأجر ندارد'],
         // «ورود با ایمیل» (۱۶/۴): قفلِ ردیفِ خودِ حساب، یکتاییِ ایمیل در کلِ سکو، و پاک‌کردنِ ایمیلِ تأییدنشده
-        'app/Services/Account/EmailLogin.php' => [4, 'ایمیل در کلِ سکو یکتاست؛ حساب همیشه همان درخواست‌کننده است و مجتمع شرط نیست'],
+        'app/Services/Account/EmailLogin.php' => [4, 'ایمیل در کل سکو یکتاست؛ حساب همیشه همان درخواست‌کننده است و مجتمع شرط نیست'],
         // ۲۰۲۶-۱۰-۲۵: فرمانِ سرورِ عاملِ دومِ سوپر ادمین — سوپر ادمین مجتمع ندارد؛ پیدا کردنش با شماره در کلِ سکو (۲۰۲۶-۱۰-۲۹)
-        'app/Console/Commands/AdminTwoFactorCommand.php' => [1, 'سوپر ادمین با شماره، بی مجتمع؛ فقط همان حساب و فقط اگر نقشش سوپر ادمین است'],
-        'app/Console/Commands/PruneGeneratedDocuments.php' => [1, 'پاک‌سازیِ زمان‌بندی‌شده روی همه‌ی مجتمع‌ها'],
-        'app/Console/Commands/ResetUserPassword.php' => [2, 'بازیابیِ رمز از کنسول، پیش از هر نشستی'],
+        'app/Console/Commands/AdminTwoFactorCommand.php' => [1, 'سوپر ادمین با شماره، بدون مجتمع؛ فقط همان حساب و فقط اگر نقشش سوپر ادمین است'],
+        'app/Console/Commands/PruneGeneratedDocuments.php' => [1, 'پاک‌سازی زمان‌بندی‌شده روی همه‌ی مجتمع‌ها'],
+        'app/Console/Commands/ResetUserPassword.php' => [2, 'بازیابی رمز از کنسول، قبل از هر نشستی'],
         // ۲۰۲۶-۱۰-۲۹: کنار گذاشتنِ دادهٔ نمونه‌ی DemoSeeder از محصول — حساب‌ها و مجتمعِ نمونه با اثرانگشت، در کلِ سکو
-        'app/Console/Commands/RetireSampleData.php' => [4, 'فرمانِ سرور: حساب و مجتمعِ نمونه را با اثرانگشتِ seeder در کلِ سکو می‌یابد و اعضای مجتمع را می‌شمارد'],
-        'app/Console/Commands/SendBillReminders.php' => [1, 'یادآوریِ زمان‌بندی‌شده برای همه‌ی مجتمع‌ها'],
+        'app/Console/Commands/RetireSampleData.php' => [4, 'فرمان سرور: حساب و مجتمع نمونه را با اثرانگشت seeder در کل سکو می‌یابد و اعضای مجتمع را می‌شمارد'],
+        'app/Console/Commands/SendBillReminders.php' => [1, 'یادآوری زمان‌بندی‌شده برای همه‌ی مجتمع‌ها'],
         // ۲۰۲۶-۱۰-۳۰: نام کاربریِ ورودِ دو مدیرِ سامانه (/auth/admin) از کنسول — یافتنِ حساب با شماره و یکتاییِ نام در کلِ سکو
-        'app/Console/Commands/SetAdminUsername.php' => [2, 'فرمانِ سرور: سوپر ادمین با شماره، بی مجتمع؛ یکتاییِ نام کاربری در کلِ سکو'],
-        'app/Console/Commands/StalePayments.php' => [2, 'گزارشِ اپراتور از پرداخت‌های بلاتکلیفِ همه‌ی مجتمع‌ها (R59)'],
+        'app/Console/Commands/SetAdminUsername.php' => [2, 'فرمان سرور: سوپر ادمین با شماره، بدون مجتمع؛ یکتایی نام کاربری در کل سکو'],
+        'app/Console/Commands/StalePayments.php' => [2, 'گزارش اپراتور از پرداخت‌های بلاتکلیف همه‌ی مجتمع‌ها (R59)'],
         'app/Jobs/BuildBillsBundleJob.php' => [3, 'صف؛ زمینه‌ی مستأجری در worker وجود ندارد'],
 
         // ── پلتفرم: عمداً فرامجتمعی، و پشتِ نقشِ super_admin ──
         // ۱۳/۱: +۱ برای زیرپرسشِ «مجتمع‌های آزمایشی» که از همه‌ی آمارها کنار گذاشته می‌شوند
-        'app/Services/System/PlatformStats.php' => [15, 'آمارِ کلِ پلتفرم؛ فقط ادمینِ کل'],
+        'app/Services/System/PlatformStats.php' => [15, 'آمار کل پلتفرم؛ فقط ادمین کل'],
         // ۱۴/۹: پنلِ سوپر ادمین — مسیرها فقط `role:super_admin`
-        'app/Services/System/PlatformOverview.php' => [14, 'نمای کلی و گزارشِ کلِ پلتفرم؛ فقط ادمینِ کل'],
-        'app/Http/Controllers/Api/System/AccountDetailController.php' => [11, 'جزئیاتِ هر مجتمع و حساب برای ادمینِ کل؛ فقط خواندن'],
-        'app/Http/Controllers/Api/System/ComplexController.php' => [1, 'اشتراکِ جاریِ مجتمع‌های همین صفحه برای ادمینِ کل'],
+        'app/Services/System/PlatformOverview.php' => [14, 'نمای کلی و گزارش کل پلتفرم؛ فقط ادمین کل'],
+        'app/Http/Controllers/Api/System/AccountDetailController.php' => [11, 'جزئیات هر مجتمع و حساب برای ادمین کل؛ فقط خواندن'],
+        'app/Http/Controllers/Api/System/ComplexController.php' => [1, 'اشتراک جاری مجتمع‌های همین صفحه برای ادمین کل'],
         // ۱۳/۱: +۱ برای بخشِ «حساب‌های آزمایشی» (حساب‌های نشان‌دارِ همه‌ی مجتمع‌ها)
         // ۲۰۲۶-۱۰-۲۹: «فعالیتِ مدیران» — فهرستِ سوپر ادمین‌ها (بی مجتمع) برای فیلترِ «کدام مدیر»
-        'app/Http/Controllers/Api/System/AuditLogController.php' => [1, 'مدیرانِ سامانه (سوپر ادمین، بی مجتمع) برای فیلترِ لاگ؛ role:super_admin'],
-        'app/Http/Controllers/Api/System/MemberController.php' => [4, 'فهرستِ کاربرانِ همه‌ی مجتمع‌ها؛ role:super_admin'],
+        'app/Http/Controllers/Api/System/AuditLogController.php' => [1, 'مدیران سامانه (سوپر ادمین، بدون مجتمع) برای فیلتر لاگ؛ role:super_admin'],
+        'app/Http/Controllers/Api/System/MemberController.php' => [4, 'فهرست کاربران همه‌ی مجتمع‌ها؛ role:super_admin'],
         // ۱۶/۱۲: «خریدها» — دفترِ همه‌ی مجتمع‌ها؛ فقط خواندن
-        'app/Services/System/PurchaseLedger.php' => [2, 'خریدهای همه‌ی مجتمع‌ها برای ادمینِ کل؛ role:super_admin، فقط خواندن'],
+        'app/Services/System/PurchaseLedger.php' => [2, 'خریدهای همه‌ی مجتمع‌ها برای ادمین کل؛ role:super_admin، فقط خواندن'],
 
         // ── پیش از آنکه کاربر عضوِ مجتمعی باشد ──
         // یکی کمتر از پیش: بررسیِ «قبلاً ثبت شده» در گامِ اولِ ثبت‌نام برداشته شد (شمارشِ حساب)
-        'app/Http/Controllers/Api/AuthController.php' => [1, 'یکتاییِ شماره در کلِ پلتفرم سنجیده می‌شود — فقط پس از تأییدِ کد'],
+        'app/Http/Controllers/Api/AuthController.php' => [1, 'یکتایی شماره در کل پلتفرم سنجیده می‌شود — فقط بعد از تأیید کد'],
         // `JoinRequestController` از ۱۲/۳ دیگر نیست: یافتنِ مدیر با شماره از عضویتِ فعال است (پیوندِ صریحِ `complex_memberships`)، نه حسابِ بی‌دامنه
         // ۱۵/۵: قفلِ ردیفِ خودِ حساب برای محدودیتِ ۷۲ ساعته، و تاریخچه‌ی درخواست‌های خودِ حساب در همه‌ی مجتمع‌ها (فقط `user_id` ِ خودش)
-        'app/Http/Controllers/Api/JoinRequestController.php' => [1, 'تاریخچه‌ی درخواست‌های خودِ حساب در همه‌ی مجتمع‌ها (۱۵/۵)'],
-        'app/Services/Account/JoinRequests.php' => [3, 'قفلِ ردیفِ حسابِ خودش و درخواست‌های خودش با همان شماره یا همان `live_key` (۱۵/۵)'],
-        'app/Http/Controllers/Api/InvitationController.php' => [3, 'گیرنده‌ی دعوت هنوز عضو نیست؛ واحد و دعوت‌کننده‌ی همان دعوتِ خودش (مرحلهٔ ۹ · فاز ۶)'],
-        'app/Services/Account/Membership.php' => [7, 'پیوستن و پایانِ عضویت: حسابِ بی‌مجتمع، و واحدِ دعوت زیرِ قفل (مرحلهٔ ۹ · فاز ۶)'],
-        'app/Services/Account/ComplexUpgrader.php' => [1, 'کاربر در همین لحظه صاحبِ مجتمع می‌شود'],
-        'app/Services/Account/MembershipLedger.php' => [7, 'دفترِ عضویت: حساب و عضویت‌هایش (فعال و معلق) در همه‌ی مجتمع‌ها زیرِ قفل، و سنجشِ هم‌خوانی (مرحلهٔ ۱۰ · فاز ۲، ۳ و ۶)'],
-        'app/Http/Controllers/Api/AccountContextController.php' => [1, 'عضویت‌های خودِ حساب در همه‌ی مجتمع‌ها؛ مرز `user_id = خودش` (مرحلهٔ ۱۰ · فاز ۳)'],
+        'app/Http/Controllers/Api/JoinRequestController.php' => [1, 'تاریخچه‌ی درخواست‌های خود حساب در همه‌ی مجتمع‌ها (۱۵/۵)'],
+        'app/Services/Account/JoinRequests.php' => [3, 'قفل ردیف حساب خودش و درخواست‌های خودش با همان شماره یا همان `live_key` (۱۵/۵)'],
+        'app/Http/Controllers/Api/InvitationController.php' => [3, 'گیرنده‌ی دعوت هنوز عضو نیست؛ واحد و دعوت‌کننده‌ی همان دعوت خودش (مرحلهٔ ۹ · فاز ۶)'],
+        'app/Services/Account/Membership.php' => [7, 'پیوستن و پایان عضویت: حساب بی‌مجتمع، و واحد دعوت زیر قفل (مرحلهٔ ۹ · فاز ۶)'],
+        'app/Services/Account/ComplexUpgrader.php' => [1, 'کاربر در همین لحظه صاحب مجتمع می‌شود'],
+        'app/Services/Account/MembershipLedger.php' => [7, 'دفتر عضویت: حساب و عضویت‌هایش (فعال و معلق) در همه‌ی مجتمع‌ها زیر قفل، و سنجش هم‌خوانی (مرحلهٔ ۱۰ · فاز ۲، ۳ و ۶)'],
+        'app/Http/Controllers/Api/AccountContextController.php' => [1, 'عضویت‌های خود حساب در همه‌ی مجتمع‌ها؛ مرز `user_id = خودش` (مرحلهٔ ۱۰ · فاز ۳)'],
         // مرحلهٔ ۹: شماره مالِ حساب است و یکتاییِ آن در کلِ سکو سنجیده می‌شود
-        'app/Services/Account/PhoneChange.php' => [3, 'قفلِ حسابِ خود و یکتاییِ شماره در همه‌ی مجتمع‌ها؛ حسابِ اولیه هم مجتمع ندارد'],
+        'app/Services/Account/PhoneChange.php' => [3, 'قفل حساب خود و یکتایی شماره در همه‌ی مجتمع‌ها؛ حساب اولیه هم مجتمع ندارد'],
         // ۲۰۲۶-۱۰-۲۵: قفلِ ردیفِ خودِ سوپر ادمین برای ضدِ replay و مصرفِ یک‌باره‌ی کدِ بازیابی؛ مرز `id = همان حساب`
-        'app/Services/Auth/AdminTwoFactor.php' => [2, 'قفلِ ردیفِ خودِ حساب (سوپر ادمین مجتمع ندارد) هنگامِ پذیرشِ کدِ TOTP و مصرفِ کدِ بازیابی'],
+        'app/Services/Auth/AdminTwoFactor.php' => [2, 'قفل ردیف خود حساب (سوپر ادمین مجتمع ندارد) هنگام پذیرش کد TOTP و مصرف کد بازیابی'],
         // مرحلهٔ ۹ · فاز ۴: قفلِ خریدار — حسابِ اولیه هنوز مجتمعی ندارد
-        'app/Services/Subscription/ComplexPurchase.php' => [3, 'خریدار هنوز عضوِ هیچ مجتمعی نیست؛ قفل و بازخوانیِ همان کاربرِ خودش (۱۲/۲: تکمیلِ دوباره‌ی قصدِ پرداخت‌شده هم)'],
-        'app/Http/Middleware/EnsureEntitled.php' => [1, 'پلنِ مجتمعِ فعالِ همین نشست وقتی `SetCurrentComplex` هنوز آن را نگذاشته (۱۴/۱)؛ فقط خواندنِ خودِ مجتمع'],
+        'app/Services/Subscription/ComplexPurchase.php' => [3, 'خریدار هنوز عضو هیچ مجتمعی نیست؛ قفل و بازخوانی همان کاربر خودش (۱۲/۲: تکمیل دوباره‌ی قصد پرداخت‌شده هم)'],
+        'app/Http/Middleware/EnsureEntitled.php' => [1, 'پلن مجتمع فعال همین نشست وقتی `SetCurrentComplex` هنوز آن را نگذاشته (۱۴/۱)؛ فقط خواندن خود مجتمع'],
         // قفلِ مجتمعِ ناقص (۱۴/۱، د-۵): خودِ مجتمعِ همین نشست وقتی `SetCurrentComplex` آن را نگذاشته
-        'app/Http/Middleware/EnsureComplexComplete.php' => [1, 'فقط خواندنِ خودِ مجتمعِ فعال برای سنجشِ فیلدهای لازم'],
-        'app/Http/Middleware/EnsureDashboardUnlocked.php' => [1, 'خواندنِ خودِ مجتمعِ فعال برای ترتیبِ قفل‌ها (۱۶/۱)، پیش از زمینه'],
-        'app/Http/Middleware/EnsureComplexActive.php' => [1, 'خودِ مجتمع را می‌خواند تا زمینه ساخته شود'],
-        'app/Http/Middleware/SetCurrentComplex.php' => [2, 'مجتمعِ جاری به‌همراهِ سنجشِ عضویتِ فعال — پیش از ساختنِ زمینه (مرحلهٔ ۱۰ · فاز ۳)؛ + شمارِ عضویت‌های فعالِ خودِ حساب برای «انتخاب» (۱۳/۳)'],
+        'app/Http/Middleware/EnsureComplexComplete.php' => [1, 'فقط خواندن خود مجتمع فعال برای سنجش فیلدهای لازم'],
+        'app/Http/Middleware/EnsureDashboardUnlocked.php' => [1, 'خواندن خود مجتمع فعال برای ترتیب قفل‌ها (۱۶/۱)، قبل از زمینه'],
+        'app/Http/Middleware/EnsureComplexActive.php' => [1, 'خود مجتمع را می‌خواند تا زمینه ساخته شود'],
+        'app/Http/Middleware/SetCurrentComplex.php' => [2, 'مجتمع جاری به‌همراه سنجش عضویت فعال — قبل از ساختن زمینه (مرحلهٔ ۱۰ · فاز ۳)؛ + تعداد عضویت‌های فعال خود حساب برای «انتخاب» (۱۳/۳)'],
         // مرحلهٔ ۱۳ · فاز ۵: متنِ اعلانِ دعوت — واحد و دعوت‌کننده‌ی مجتمعِ مقصد، که هنوز زمینه‌ی گیرنده نیست
-        'app/Notifications/InvitationReceivedNotification.php' => [2, 'واحد و نامِ دعوت‌کننده‌ی همان دعوت (مجتمعِ مقصد بیرون از زمینه‌ی گیرنده)؛ همان قاعده‌ی `InvitationController::index`'],
+        'app/Notifications/InvitationReceivedNotification.php' => [2, 'واحد و نام دعوت‌کننده‌ی همان دعوت (مجتمع مقصد بیرون از زمینه‌ی گیرنده)؛ همان قاعده‌ی `InvitationController::index`'],
         // مرحلهٔ ۱۳ · فاز ۳: فرودِ ورود — شمارِ عضویت‌های فعالِ خودِ حساب، پیش از هر زمینه
-        'app/Listeners/StartAuthenticatedSession.php' => [1, 'شمارِ عضویت‌های فعالِ همان حسابِ تازه‌واردشده: تک‌مجتمعی مستقیم، چندمجتمعی صفحه‌ی انتخاب'],
+        'app/Listeners/StartAuthenticatedSession.php' => [1, 'تعداد عضویت‌های فعال همان حساب تازه‌واردشده: تک‌مجتمعی مستقیم، چندمجتمعی صفحه‌ی انتخاب'],
         // مرحلهٔ ۱۳ · فاز ۸: «مجتمعِ X» در پرسشِ دستیار — فقط نامِ مجتمع‌های عضویت‌های خودِ حساب، تا راهنمای تعویض بدهد نه داده
-        'app/Services/Assistant/ComplexMention.php' => [1, 'نامِ مجتمع‌های عضویتِ زنده‌ی خودِ حساب (مرز `user_id`)؛ هیچ داده‌ای از آن مجتمع‌ها خوانده نمی‌شود'],
+        'app/Services/Assistant/ComplexMention.php' => [1, 'نام مجتمع‌های عضویت زنده‌ی خود حساب (مرز `user_id`)؛ هیچ داده‌ای از آن مجتمع‌ها خوانده نمی‌شود'],
 
         // ── قفل و بازخوانی، **پس از** اینکه مجوز سنجیده شده ──
-        'app/Http/Controllers/Api/PaymentController.php' => [1, 'بازخوانیِ قبض داخلِ قفل؛ مجوزش بالاتر سنجیده شده'],
-        'app/Http/Controllers/GatewayController.php' => [2, 'بازگشتِ بانک نشست ندارد؛ اصالت با شناسه‌ی مرجع'],
+        'app/Http/Controllers/Api/PaymentController.php' => [1, 'بازخوانی قبض داخل قفل؛ مجوزش بالاتر سنجیده شده'],
+        'app/Http/Controllers/GatewayController.php' => [2, 'بازگشت بانک نشست ندارد؛ اصالت با شناسه‌ی مرجع'],
         // تسویه‌ی آنلاین از کنترلر به این‌جا آمد (۲۰۲۶-۱۰-۳۱) تا بازبینی هم همان را بزند: همان دو بازخوانیِ قفل‌دار
-        'app/Services/Payment/PaymentService.php' => [9, 'بازخوانی داخلِ قفل، روی رکوردِ ازپیش‌مجازشده؛ پرداخت‌کننده‌ی مازاد؛ و پرداخت‌کننده‌ی تخصیص برای سهمِ خودش (۱۴/۲)'],
+        'app/Services/Payment/PaymentService.php' => [9, 'بازخوانی داخل قفل، روی رکورد ازپیش‌مجازشده؛ پرداخت‌کننده‌ی مازاد؛ و پرداخت‌کننده‌ی تخصیص برای سهم خودش (۱۴/۲)'],
         // ۱۴/۲: ابطالِ قبضِ ازپیش‌مجازشده (اتصالِ مدلِ مسیر) زیرِ قفل، و ردِ رسیدهای در انتظارِ همان قبض
-        'app/Services/Charge/BillVoiding.php' => [2, 'قفلِ همان قبض و رسیدهای همان قبض'],
+        'app/Services/Charge/BillVoiding.php' => [2, 'قفل همان قبض و رسیدهای همان قبض'],
         // بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱): خواندنِ دفترِ همان قبض و قفلِ همان ردیف، در هر زمینه‌ای که کاهش یا تسویه رخ دهد
         // مدیرِ اصلی و مجوزِ مدیرِ فرعی (۱۴/۱): عضویتِ مدیریتیِ مجتمعی که صریحاً داده شده — پیش از زمینه یا بیرون از آن (Job، دفترِ عضویت)
-        'app/Services/Account/ManagerAuthority.php' => [8, 'عضویتِ همان مجتمعِ داده‌شده: مدیرِ اصلی و فرعی، قفلِ ردیفِ مجتمع و «آخرین مدیر»، و نسبتِ خودِ شخص با واحدش (۱۶/۷)'],
+        'app/Services/Account/ManagerAuthority.php' => [8, 'عضویت همان مجتمع داده‌شده: مدیر اصلی و فرعی، قفل ردیف مجتمع و «آخرین مدیر»، و نسبت خود شخص با واحدش (۱۶/۷)'],
         // قفلِ واحدِ ناقص (۱۴/۱، د-۵): واحدهای فعلیِ همین حساب در مجتمعِ داده‌شده، از دوره‌های سکونتِ خودش
-        'app/Services/Completion/CompletionPolicy.php' => [2, 'واحدهای فعلیِ خودِ حساب در همان مجتمع؛ پیش از زمینه در میان‌افزار'],
-        'app/Services/Dashboard/CapacityCheck.php' => [5, 'شمارِ عضویت، واحد و سکونتِ همان مجتمعِ صریح (`complex_id`)؛ در میان‌افزارِ قفل، پیش از زمینه'],
+        'app/Services/Completion/CompletionPolicy.php' => [2, 'واحدهای فعلی خود حساب در همان مجتمع؛ قبل از زمینه در میان‌افزار'],
+        'app/Services/Dashboard/CapacityCheck.php' => [5, 'تعداد عضویت، واحد و سکونت همان مجتمع صریح (`complex_id`)؛ در میان‌افزار قفل، قبل از زمینه'],
         // ۱۴/۲: نامِ مسئولانِ پرداخت و ابطال‌کننده‌ی همان قبضِ مجاز (شاید دیگر عضو نباشند)
-        'app/Http/Controllers/Api/BillController.php' => [1, 'نامِ مسئولانِ تاریخیِ همان قبض'],
+        'app/Http/Controllers/Api/BillController.php' => [1, 'نام مسئولان تاریخی همان قبض'],
         // ۱۴/۲: پرداخت‌هایی که همین حساب روی همین قبض کرده — سهمِ پرداخت‌شده‌ی خودش
         'app/Models/Bill.php' => [1, 'تخصیص‌های همین قبض با پرداخت‌کننده‌ی همین حساب'],
-        'app/Services/Payment/RefundLedger.php' => [4, 'سهمِ پرداخت‌کنندگانِ همان قبض و قفلِ همان ردیفِ بازپرداخت؛ قبض پیش‌تر مجاز شده'],
-        'app/Services/Payment/TrackingCodes.php' => [2, 'کدِ رهگیریِ بانک در همه‌ی مجتمع‌ها یکتاست؛ فقط exists، هیچ داده‌ای برنمی‌گرداند (فاز ۹)'],
+        'app/Services/Payment/RefundLedger.php' => [4, 'سهم پرداخت‌کنندگان همان قبض و قفل همان ردیف بازپرداخت؛ قبض پیش‌تر مجاز شده'],
+        'app/Services/Payment/TrackingCodes.php' => [2, 'کد رهگیری بانک در همه‌ی مجتمع‌ها یکتاست؛ فقط exists، هیچ داده‌ای برنمی‌گرداند (فاز ۹)'],
         // پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲)
-        'app/Services/Messenger/ConversationDirectory.php' => [1, 'یافتنِ گفت‌وگو با مجتمعِ صریح و کلیدِ یکتا، پس از خطای یکتاییِ ساختِ هم‌زمان'],
-        'app/Services/Messenger/MessageActions.php' => [1, 'برداشتنِ سنجاقِ همان گفت‌وگویی که پیش‌تر دیده‌شدنش سنجیده شده، با شناسه‌ی صریح'],
-        'app/Services/Messenger/MessageSender.php' => [3, 'پیامِ پیشینِ همان کاربر با همان client_id، و جلو بردنِ آخرین پیامِ گفت‌وگویی که از قبل مجاز شده — در ارسال و در هدایت (مرحلهٔ ۱۰ · فاز ۱۰)'],
+        'app/Services/Messenger/ConversationDirectory.php' => [1, 'یافتن گفت‌وگو با مجتمع صریح و کلید یکتا، بعد از خطای یکتایی ساخت هم‌زمان'],
+        'app/Services/Messenger/MessageActions.php' => [1, 'برداشتن سنجاق همان گفت‌وگویی که پیش‌تر دیده‌شدنش سنجیده شده، با شناسه‌ی صریح'],
+        'app/Services/Messenger/MessageSender.php' => [3, 'پیام قبلی همان کاربر با همان client_id، و جلو بردن آخرین پیام گفت‌وگویی که از قبل مجاز شده — در ارسال و در هدایت (مرحلهٔ ۱۰ · فاز ۱۰)'],
         // مرحلهٔ ۱۰ · فاز ۱۳: فرمانِ کنسولیِ `finance:check --repair` — بی کاربر و بی مجتمعِ فعال، روی واحدی که خودِ سنجش در همه‌ی مجتمع‌ها یافته
-        'app/Http/Controllers/Api/ContractController.php' => [1, 'نامِ طرفِ قراردادی که شاید رفته باشد؛ عضویتش (جاری یا گذشته) در همین مجتمع یک خط بالاتر سنجیده شده (۱۶/۱۱)'],
-        'app/Services/Documents/ContractDesk.php' => [1, 'اجاره‌ی قراردادِ مستأجر یا مالکِ جاریِ واحدهای همین مجتمع با `complex_id` ِ صریح؛ نامِ شخص از همان حسابِ عضو (۱۶/۱۱)'],
-        'app/Services/Operations/AmenityDesk.php' => [1, 'آزادکردنِ نوبت‌های پیشِ روی کسی که عضویتش پایان یافته، با مجتمع و حسابِ صریح؛ دفترِ عضویت گاهی بیرون از زمینه است (۱۶/۱۰)'],
-        'app/Console/Commands/SendOperationAlerts.php' => [6, 'کارِ زمان‌بندی‌شده بی کاربر و بی مجتمعِ فعال؛ سرویس، شیفت، قرارداد، رزروِ تبلیغ و نامِ نگهبان و فضا با `complex_id` ِ همان مجتمعی که در حالِ پیمودن است (۱۶/۱۰، ۱۶/۱۱)'],
-        'app/Services/Support/TicketDesk.php' => [1, 'قفلِ ردیفِ حسابِ خودِ نویسنده پیش از ثبتِ تیکت — حساب مالِ همین کاربر است، نه مجتمعی (ثبتِ تکراری و هم‌زمان)'],
-        'app/Services/Finance/FinancialInvariants.php' => [1, 'ترمیمِ کشِ مانده‌ی واحدِ ناهمخوانی که سنجشِ سراسریِ `finance:check` پیدا کرده (حتی واحدِ نرم‌حذف‌شده)'],
+        'app/Http/Controllers/Api/ContractController.php' => [1, 'نام طرف قراردادی که شاید رفته باشد؛ عضویتش (جاری یا گذشته) در همین مجتمع یک خط بالاتر سنجیده شده (۱۶/۱۱)'],
+        'app/Services/Documents/ContractDesk.php' => [1, 'اجاره‌ی قرارداد مستأجر یا مالک جاری واحدهای همین مجتمع با `complex_id` صریح؛ نام شخص از همان حساب عضو (۱۶/۱۱)'],
+        'app/Services/Operations/AmenityDesk.php' => [1, 'آزادکردن نوبت‌های پیش روی کسی که عضویتش پایان یافته، با مجتمع و حساب صریح؛ دفتر عضویت گاهی بیرون از زمینه است (۱۶/۱۰)'],
+        'app/Console/Commands/SendOperationAlerts.php' => [6, 'کار زمان‌بندی‌شده بدون کاربر و بدون مجتمع فعال؛ سرویس، شیفت، قرارداد، رزرو تبلیغ و نام نگهبان و فضا با `complex_id` همان مجتمعی که در حال پیمودن است (۱۶/۱۰، ۱۶/۱۱)'],
+        'app/Services/Support/TicketDesk.php' => [1, 'قفل ردیف حساب خود نویسنده قبل از ثبت تیکت — حساب مال همین کاربر است، نه مجتمعی (ثبت تکراری و هم‌زمان)'],
+        'app/Services/Finance/FinancialInvariants.php' => [1, 'ترمیم کش مانده‌ی واحد ناهمخوانی که سنجش سراسری `finance:check` پیدا کرده (حتی واحد نرم‌حذف‌شده)'],
         // قبوض و شارژ (۱۶/۸): قفل و بازخوانیِ همان قبض، تکرارِ صدور زیرِ قفلِ مجتمع، و نامِ پرداخت‌کننده‌ها
-        'app/Services/Charge/BillIssuer.php' => [9, 'مجتمع صریح در پارامتر یا از ردیفِ همان قبض؛ زمان‌بند و seeder هم صدایش می‌کنند؛ + «این ماه اجاره دارد؟» با `complex_id` ِ صریح (۱۶/۹)'],
-        'app/Services/Charge/RentScheduler.php' => [2, 'فرمانِ زمان‌بندی‌شده‌ی صدورِ اجاره، بی کاربر؛ زمان‌بندیِ همه‌ی مجتمع‌ها و سپس همان یک ردیف (۱۶/۹)'],
-        'app/Services/Charge/LatePenalty.php' => [5, 'جریمه‌ی روزانه‌ی همه‌ی مجتمع‌ها در زمان‌بند، بی کاربر؛ هر قبض زیرِ قفلِ خودش'],
-        'app/Services/Finance/BillReport.php' => [1, 'فقط نامِ پرداخت‌کننده‌های قبض‌های همین گزارش — شاید دیگر عضو نباشند'],
+        'app/Services/Charge/BillIssuer.php' => [9, 'مجتمع صریح در پارامتر یا از ردیف همان قبض؛ زمان‌بند و seeder هم صدایش می‌کنند؛ + «این ماه اجاره دارد؟» با `complex_id` صریح (۱۶/۹)'],
+        'app/Services/Charge/RentScheduler.php' => [2, 'فرمان زمان‌بندی‌شده‌ی صدور اجاره، بدون کاربر؛ زمان‌بندی همه‌ی مجتمع‌ها و سپس همان یک ردیف (۱۶/۹)'],
+        'app/Services/Charge/LatePenalty.php' => [5, 'جریمه‌ی روزانه‌ی همه‌ی مجتمع‌ها در زمان‌بند، بدون کاربر؛ هر قبض زیر قفل خودش'],
+        'app/Services/Finance/BillReport.php' => [1, 'فقط نام پرداخت‌کننده‌های قبض‌های همین گزارش — شاید دیگر عضو نباشند'],
         'app/Http/Controllers/Api/BillBatchController.php' => [1, 'فقط نام و شماره‌ی پرداخت‌کننده‌های همین قبض — شاید دیگر عضو نباشند'],
 
         // ── شمارشِ سهمیه با مجتمعِ صریح ──
-        'app/Services/Subscription/PlanGate.php' => [1, 'شمارشِ واحدهای یک مجتمعِ مشخص'],
+        'app/Services/Subscription/PlanGate.php' => [1, 'شمارش واحدهای یک مجتمع مشخص'],
     ];
 
     /**
@@ -756,9 +756,9 @@ class AuthorizationAttackTest extends TestCase
         $this->assertSame(
             $expected,
             $found,
-            'سیاهه‌ی دور زدنِ ComplexScope با کدِ واقعی نمی‌خواند.
+            'سیاهه‌ی دور زدن ComplexScope با کد واقعی نمی‌خواند.
 '
-            .'هر فراخوانیِ تازه باید در `SCOPE_BYPASS` با دلیلش ثبت شود — '
+            .'هر فراخوانی جدید باید در `SCOPE_BYPASS` با دلیلش ثبت شود — '
             .'یا اصلاً نوشته نشود.',
         );
     }
@@ -822,19 +822,19 @@ class AuthorizationAttackTest extends TestCase
         $this->assertStringContainsString(
             '$request->session()->regenerate();',
             $source,
-            'مسیرِ ورود نشست را بازتولید نمی‌کند؛ راهِ Session Fixation باز است.',
+            'مسیر ورود نشست را بازتولید نمی‌کند؛ راه Session Fixation باز است.',
         );
 
         $this->assertStringContainsString(
             '$request->session()->invalidate();',
             $source,
-            'مسیرِ خروج نشست را باطل نمی‌کند.',
+            'مسیر خروج نشست را باطل نمی‌کند.',
         );
 
         $this->assertStringContainsString(
             '$request->session()->regenerateToken();',
             $source,
-            'مسیرِ خروج توکنِ CSRF را بازتولید نمی‌کند.',
+            'مسیر خروج توکن CSRF را بازتولید نمی‌کند.',
         );
     }
 
@@ -864,7 +864,7 @@ class AuthorizationAttackTest extends TestCase
             'password' => 'secret123',
         ])->assertOk()->json('dev_code');
 
-        $this->assertIsString($code, 'کدِ یک‌بارمصرف در حالتِ تست برنگشت.');
+        $this->assertIsString($code, 'کد یک‌بارمصرف در حالت تست برنگشت.');
 
         $this->postJson('/api/login/verify', ['code' => $code])->assertOk();
         $this->assertAuthenticated();

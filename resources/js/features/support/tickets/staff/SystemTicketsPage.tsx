@@ -53,7 +53,7 @@ export function SystemTicketsPage() {
         </h1>
         {data && (
           <p className="mt-1 text-body" style={{ color: 'var(--text-tertiary)' }}>
-            {data.counts.open} تیکتِ باز · {data.counts.unanswered} بی پاسخ
+            {data.counts.open} تیکت باز · {data.counts.unanswered} بی‌پاسخ
           </p>
         )}
       </header>

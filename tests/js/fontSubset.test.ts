@@ -194,7 +194,7 @@ describe('زیرمجموعه‌ی فونت', () => {
   const used = usedCharacters()
 
   for (const weight of WEIGHTS) {
-    it(`Vazirmatn-${weight}: هیچ نویسه‌ی به‌کاررفته‌ای که فونتِ اصلی داشت گم نشده`, () => {
+    it(`Vazirmatn-${weight}: هیچ کاراکتر به‌کاررفته‌ای که فونت اصلی داشت گم نشده`, () => {
       const original = codepoints(`resources/fonts/source/Vazirmatn-${weight}.woff2`)
       const subset = codepoints(`resources/fonts/Vazirmatn-${weight}.woff2`)
 
@@ -211,7 +211,7 @@ describe('زیرمجموعه‌ی فونت', () => {
    * فقط آن‌هایی که امروز در کد آمده‌اند. پس کلِ بلوک‌های فارسی و لاتینِ پایه
    * — هرچه فونتِ اصلی از آن‌ها داشت — باید مانده باشد.
    */
-  it('کلِ فارسی و عربی، ASCII و Latin-1ِ فونتِ اصلی مانده است', () => {
+  it('کل فارسی و عربی، ASCII و Latin-1 فونت اصلی مانده است', () => {
     const original = codepoints('resources/fonts/source/Vazirmatn-Regular.woff2')
     const subset = codepoints('resources/fonts/Vazirmatn-Regular.woff2')
     const keep = (cp: number) =>

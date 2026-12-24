@@ -53,7 +53,7 @@ export function ReceivedInvitations({
 
         setCodeStep({
           id,
-          message: step.message ?? 'کدِ تأیید فرستاده شد.',
+          message: step.message ?? 'کد تأیید فرستاده شد.',
           devCode: step.devCode ?? null,
         })
       },

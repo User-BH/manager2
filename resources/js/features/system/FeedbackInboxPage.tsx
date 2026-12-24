@@ -51,7 +51,7 @@ interface FeedbackResponse {
 }
 
 const FILTERS: { value: FeedbackStatus | ''; label: string }[] = [
-  { value: 'new', label: 'تازه' },
+  { value: 'new', label: 'جدید' },
   { value: 'read', label: 'خوانده‌شده' },
   { value: 'archived', label: 'بایگانی' },
   { value: '', label: 'همه' },
@@ -103,8 +103,8 @@ export function FeedbackInboxPage() {
           بازخورد کاربران
         </h1>
         <p className="mt-1 text-body" style={{ color: 'var(--text-tertiary)' }}>
-          پیام‌های فرمِ بازخوردِ صفحه‌ی پشتیبانی
-          {data ? ` — ${formatNumber(data.counts.new)} پیامِ تازه` : ''}
+          پیام‌های فرم بازخورد صفحه‌ی پشتیبانی
+          {data ? ` — ${formatNumber(data.counts.new)} پیام جدید` : ''}
         </p>
       </header>
 
@@ -227,7 +227,7 @@ export function FeedbackInboxPage() {
                             className="text-xs font-semibold"
                             style={{ color: 'var(--text-tertiary)' }}
                           >
-                            پاسخِ {reply.author ?? 'تیمِ ساکنا'} · {reply.at}
+                            پاسخ {reply.author ?? 'تیم ساکنا'} · {reply.at}
                           </p>
                           {/* متنِ پاسخ همیشه متن رندر می‌شود؛ هیچ HTMLی */}
                           <p
@@ -246,7 +246,7 @@ export function FeedbackInboxPage() {
                     <ReplyBox item={item} />
                   ) : (
                     <p className="mt-4 text-xs leading-6" style={{ color: 'var(--text-tertiary)' }}>
-                      فرستنده عضوِ سایت نیست؛ پاسخ داخلِ سایت ممکن نیست — با شماره‌اش تماس بگیرید.
+                      فرستنده عضو سایت نیست؛ پاسخ داخل سایت ممکن نیست — با شماره‌اش تماس بگیرید.
                     </p>
                   )}
 
@@ -316,7 +316,7 @@ function MemberBadge({ member }: { member: FeedbackRow['member'] }) {
         backgroundColor: 'var(--tone-success-bg)',
         color: 'var(--tone-success-fg)',
       }}
-      title={member.via === 'account' ? 'هنگامِ فرستادن وارد شده بود' : 'از روی شماره‌ی موبایل'}
+      title={member.via === 'account' ? 'هنگام فرستادن وارد شده بود' : 'از روی شماره‌ی موبایل'}
     >
       <UserCheck size={13} aria-hidden="true" />
       عضو سایت · {member.name}
@@ -347,7 +347,7 @@ function ReplyBox({ item }: { item: FeedbackRow }) {
     if (pending) return
     const text = body.trim()
     if (text.length < 2) {
-      setError('متنِ پاسخ را بنویسید (دست‌کم ۲ نویسه).')
+      setError('متن پاسخ را بنویسید (حداقل ۲ کاراکتر).')
       return
     }
     setError(null)
@@ -412,7 +412,7 @@ function ReplyBox({ item }: { item: FeedbackRow }) {
           ) : (
             <Reply size={14} aria-hidden="true" />
           )}
-          {pending ? 'در حالِ ارسال…' : 'ارسالِ پاسخ'}
+          {pending ? 'در حال ارسال…' : 'ارسال پاسخ'}
         </button>
       </div>
     </div>

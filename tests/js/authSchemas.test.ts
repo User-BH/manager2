@@ -45,7 +45,7 @@ describe('loginSchema', () => {
 })
 
 describe('registerSchema', () => {
-  it('رمز ندارد (۲۰۲۶-۱۰-۳۰): فیلدِ رمزِ اضافه نادیده گرفته می‌شود', () => {
+  it('رمز ندارد (۲۰۲۶-۱۰-۳۰): فیلد رمز اضافه نادیده گرفته می‌شود', () => {
     const result = registerSchema.safeParse({ ...validRegister, password: 'x' })
     expect(result.success).toBe(true)
     if (result.success) expect(result.data).not.toHaveProperty('password')
@@ -55,7 +55,7 @@ describe('registerSchema', () => {
     expect(registerSchema.safeParse(validRegister).success).toBe(true)
   })
 
-  it('نپذیرفتنِ قوانین را رد می‌کند', () => {
+  it('نپذیرفتن قوانین را رد می‌کند', () => {
     const result = registerSchema.safeParse({ ...validRegister, acceptTerms: false })
     expect(result.success).toBe(false)
     if (!result.success) {
@@ -63,7 +63,7 @@ describe('registerSchema', () => {
     }
   })
 
-  it('نام و نام خانوادگی جدا، هر کدام دست‌کم ۲ حرف', () => {
+  it('نام و نام خانوادگی جدا، هر کدام حداقل ۲ حرف', () => {
     expect(registerSchema.safeParse({ ...validRegister, firstName: 'ا' }).success).toBe(false)
     expect(registerSchema.safeParse({ ...validRegister, lastName: '' }).success).toBe(false)
   })

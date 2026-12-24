@@ -80,7 +80,7 @@ beforeEach(() => {
 })
 
 describe('جست‌وجوهای اخیر', () => {
-  it('کنترلِ نوارِ بالا به همان صفحه‌ی ناحیه‌ی محتوا می‌رود و شمار را می‌گوید', () => {
+  it('کنترل نوار بالا به همان صفحه‌ی ناحیه‌ی محتوا می‌رود و تعداد را می‌گوید', () => {
     useSearchStore.getState().rememberSearch('واحد ۱۲', 2)
     useSearchStore.getState().rememberSearch('علی احمدی', 1)
     at('/dashboard', <RecentSearchesButton />)
@@ -101,7 +101,7 @@ describe('جست‌وجوهای اخیر', () => {
     expect(screen.queryByText('واحد ۱۲')).toBeNull()
   })
 
-  it('در ناحیه‌ی محتوا: باز کردن، حذفِ تکی، «پاک کردن همه» و حالتِ خالی', () => {
+  it('در ناحیه‌ی محتوا: باز کردن، حذف تکی، «پاک کردن همه» و حالت خالی', () => {
     useSearchStore.getState().rememberSearch('واحد ۱۲', 2)
     useSearchStore.getState().rememberSearch('علی احمدی', 1)
     at('/search', <SearchResultsPage />)
@@ -118,11 +118,11 @@ describe('جست‌وجوهای اخیر', () => {
     expect(useSearchStore.getState().recent).toEqual([])
   })
 
-  it('🔴 خروج تاریخچه‌ی همین حساب را در همه‌ی مجتمع‌هایش پاک می‌کند و حسابِ دیگر را نه', async () => {
+  it('🔴 خروج تاریخچه‌ی همین حساب را در همه‌ی مجتمع‌هایش پاک می‌کند و حساب دیگر را نه', async () => {
     window.localStorage.setItem('app:recent-searches:1:10', '[]')
     window.localStorage.setItem('app:recent-searches:1:20', '[]')
     window.localStorage.setItem('app:recent-searches:2:10', '[]')
-    useSearchStore.getState().rememberSearch('قبضِ مهر', 4)
+    useSearchStore.getState().rememberSearch('قبض مهر', 4)
 
     await useAuthStore.getState().logout()
 
@@ -134,7 +134,7 @@ describe('جست‌وجوهای اخیر', () => {
     expect(useSearchStore.getState().recent).toEqual([])
   })
 
-  it('🔴 پایانِ نشست (از دستگاهِ دیگر) هم همان را پاک می‌کند', async () => {
+  it('🔴 پایان نشست (از دستگاه دیگر) هم همان را پاک می‌کند', async () => {
     window.localStorage.setItem(
       'app:recent-searches:1:10',
       JSON.stringify([{ query: 'x', total: 1, at: 1 }]),

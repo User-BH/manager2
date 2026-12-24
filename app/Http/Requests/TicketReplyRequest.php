@@ -30,6 +30,6 @@ class TicketReplyRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['body' => 'متنِ پیام', 'attachment' => 'تصویرِ پیوست', 'await_user' => 'منتظرِ کاربر'];
+        return ['body' => 'متن پیام', 'attachment' => 'تصویر پیوست', 'await_user' => 'منتظر کاربر'];
     }
 }

@@ -26,14 +26,14 @@ use Illuminate\Support\Facades\Schema;
  */
 class PreviewReset extends Command
 {
-    protected $signature = 'preview:reset {--force : بی پرسیدن (برای اسکریپتِ استقرار)}';
+    protected $signature = 'preview:reset {--force : بدون پرسیدن (برای اسکریپت استقرار)}';
 
     protected $description = 'پایگاه‌داده‌ی Preview را پاک و با دادهٔ نمونه از نو می‌سازد (فقط APP_ENV=preview)';
 
     public function handle(): int
     {
         if (! Preview::active()) {
-            $this->error('این دستور فقط روی Preview (APP_ENV=preview) اجرا می‌شود. محیطِ فعلی: '.app()->environment());
+            $this->error('این دستور فقط روی Preview (APP_ENV=preview) اجرا می‌شود. محیط فعلی: '.app()->environment());
 
             return self::FAILURE;
         }
@@ -48,8 +48,8 @@ class PreviewReset extends Command
         }
 
         if (Preview::databaseRole() !== Preview::ENVIRONMENT && $this->hasUsers()) {
-            $this->error("پایگاه‌داده‌ی «{$database}» برچسبِ Preview ندارد و کاربر دارد — شاید محصول است؛ پاک نمی‌شود. "
-                .'برای Preview یک پایگاه‌داده‌ی خالیِ جدا بسازید و در .env ِ Preview بگذارید.');
+            $this->error("پایگاه‌داده‌ی «{$database}» برچسب Preview ندارد و کاربر دارد — شاید محصول است؛ پاک نمی‌شود. "
+                .'برای Preview یک پایگاه‌داده‌ی خالی جدا بسازید و در .env Preview بگذارید.');
 
             return self::FAILURE;
         }
@@ -66,7 +66,7 @@ class PreviewReset extends Command
         Preview::markDatabase();
 
         if ($this->call('blog:import', ['--no-interaction' => true]) !== self::SUCCESS) {
-            $this->warn('واردکردنِ مقاله‌های بلاگ ناموفق بود؛ Preview بی‌مقاله هم سالم است.');
+            $this->warn('واردکردن مقاله‌های بلاگ ناموفق بود؛ Preview بی‌مقاله هم سالم است.');
         }
 
         $this->info("پایگاه‌داده‌ی Preview («{$database}») ساخته و برچسب خورد.");

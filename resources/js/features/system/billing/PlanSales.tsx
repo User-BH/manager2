@@ -50,13 +50,13 @@ export function PlanSales() {
       { method: 'PATCH' },
       {
         key: `plan-${plan.id}`,
-        success: plan.is_active ? 'فروشِ پلن متوقف شد.' : 'پلن دوباره فروخته می‌شود.',
+        success: plan.is_active ? 'فروش پلن متوقف شد.' : 'پلن دوباره فروخته می‌شود.',
         invalidate,
         confirm: plan.is_active
           ? {
-              title: `فروشِ «${plan.name}» ِ ${plan.complexTypeLabel} متوقف شود؟`,
-              text: 'اشتراک‌های جاریِ این پلن تا پایانشان می‌مانند؛ فقط خرید و تمدیدِ تازه بسته می‌شود.',
-              confirmLabel: 'توقفِ فروش',
+              title: `فروش «${plan.name}» ${plan.complexTypeLabel} متوقف شود؟`,
+              text: 'اشتراک‌های جاری این پلن تا پایانشان می‌مانند؛ فقط خرید و تمدید جدید بسته می‌شود.',
+              confirmLabel: 'توقف فروش',
               danger: true,
             }
           : undefined,
@@ -69,11 +69,11 @@ export function PlanSales() {
       { method: 'POST', body: { complex_id: id } },
       {
         key: `complex-${id}`,
-        success: 'اشتراکِ مجتمع غیرفعال شد.',
+        success: 'اشتراک مجتمع غیرفعال شد.',
         invalidate,
         confirm: {
-          title: `اشتراکِ «${name}» غیرفعال شود؟`,
-          text: 'مجتمع همین حالا امکاناتِ پلنش را از دست می‌دهد. سابقه‌ی خرید می‌ماند.',
+          title: `اشتراک «${name}» غیرفعال شود؟`,
+          text: 'مجتمع همین حالا امکانات پلنش را از دست می‌دهد. سابقه‌ی خرید می‌ماند.',
           confirmLabel: 'غیرفعال‌سازی',
           danger: true,
         },
@@ -101,7 +101,7 @@ export function PlanSales() {
 
   return (
     <>
-      <Card title="فروش پلن‌ها" subtitle="پلنِ خاموش در کارت‌های خرید و تمدید نمی‌آید">
+      <Card title="فروش پلن‌ها" subtitle="پلن خاموش در کارت‌های خرید و تمدید نمی‌آید">
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.plans
             .filter((plan) => plan.tierLabel && plan.unitPriceLabel)
@@ -128,11 +128,11 @@ export function PlanSales() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => void toggle(plan)}
-                    aria-label={`${plan.is_active ? 'توقفِ فروش' : 'شروعِ فروش'}: ${plan.tierLabel} ${plan.complexTypeLabel}`}
+                    aria-label={`${plan.is_active ? 'توقف فروش' : 'شروع فروش'}: ${plan.tierLabel} ${plan.complexTypeLabel}`}
                     className="rounded-lg border px-3 py-1.5 text-small font-semibold disabled:opacity-60"
                     style={border}
                   >
-                    {plan.is_active ? 'توقفِ فروش' : 'شروعِ فروش'}
+                    {plan.is_active ? 'توقف فروش' : 'شروع فروش'}
                   </button>
                 </div>
               </li>
@@ -142,7 +142,7 @@ export function PlanSales() {
 
       <Card
         title="فعال‌سازی دستی پلن برای یک مجتمع"
-        subtitle="بدون پرداخت، برای هدیه؛ در «خریدها» و جمعِ فروش نمی‌آید"
+        subtitle="بدون پرداخت، برای هدیه؛ در «خریدها» و جمع فروش نمی‌آید"
       >
         <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_1fr_auto]">
           <SelectField

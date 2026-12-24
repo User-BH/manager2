@@ -24,7 +24,7 @@ import { NewComplexWizard } from './NewComplexWizard'
  */
 export function RegistrantPurchasePage() {
   const historyView = useLocation().pathname === PAYMENT_HISTORY_PATH
-  useDocumentTitle(historyView ? 'تاریخچه پرداخت‌ها' : 'ساختِ مجتمع و اشتراک')
+  useDocumentTitle(historyView ? 'تاریخچه پرداخت‌ها' : 'ساخت مجتمع و اشتراک')
   const [params, setParams] = useSearchParams()
   // عضوِ مجتمع‌های دیگر هم از همین صفحه می‌خرد (مرحلهٔ ۱۰ · فاز ۵)
   const isMember = useAuth().user?.accountState === 'member'
@@ -44,7 +44,7 @@ export function RegistrantPurchasePage() {
     } else if (checkout === 'unknown') {
       void alertInfo(
         'نتیجه‌ی پرداخت مشخص نشد.',
-        'ارتباط با درگاه قطع شد و وضعیت روشن نیست. تا بررسی دوباره پرداخت نکنید؛ اگر مبلغی کسر شده باشد پیگیری می‌شود.',
+        'ارتباط با درگاه قطع شد و نتیجه مشخص نیست. فعلاً دوباره پرداخت نکنید؛ اگر مبلغی از حسابتان کم شده باشد، خودمان پیگیری می‌کنیم.',
       )
     } else if (checkout === 'review') {
       void alertInfo(
@@ -76,13 +76,13 @@ export function RegistrantPurchasePage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
-            {historyView ? 'تاریخچه پرداخت‌ها' : 'ساختِ مجتمع و خریدِ اشتراک'}
+            {historyView ? 'تاریخچه پرداخت‌ها' : 'ساخت مجتمع و خرید اشتراک'}
           </h1>
           {!historyView && (
             <p className="mt-1 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>
               {isMember
-                ? 'پس از پرداختِ موفق، مجتمعِ تازه ساخته می‌شود و مدیرِ آن می‌شوید. عضویت و نقشتان در مجتمع‌های فعلی دست نمی‌خورد؛ پس از پرداخت به مجتمعِ تازه می‌روید و از «مجتمع‌های من» برمی‌گردید.'
-                : 'پس از پرداختِ موفق، مجتمعتان ساخته می‌شود و مدیرِ آن می‌شوید. اگر مالک یا مستأجرِ یک واحد هستید، اشتراک لازم نیست؛ کافی است مدیرِ ساختمان شما را اضافه کند.'}
+                ? 'بعد از پرداخت موفق، مجتمع جدید ساخته می‌شود و مدیر آن می‌شوید. عضویت و نقشتان در مجتمع‌های فعلی دست نمی‌خورد؛ بعد از پرداخت به مجتمع جدید می‌روید و از «مجتمع‌های من» برمی‌گردید.'
+                : 'بعد از پرداخت موفق، مجتمعتان ساخته می‌شود و مدیر آن می‌شوید. اگر مالک یا مستأجر یک واحد هستید، اشتراک لازم نیست؛ کافی است مدیر ساختمان شما را اضافه کند.'}
             </p>
           )}
         </div>

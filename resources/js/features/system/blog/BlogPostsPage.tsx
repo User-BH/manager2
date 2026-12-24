@@ -53,13 +53,13 @@ export function BlogPostsPage() {
       {
         key: post.id,
         confirm: {
-          title: 'حذفِ مقاله',
-          text: `«${post.title}» برای همیشه حذف شود؟ پیوندهای بیرونی به آن ۴۰۴ می‌شوند.`,
+          title: 'حذف مقاله',
+          text: `«${post.title}» برای همیشه حذف شود؟ لینکهای بیرونی به آن ۴۰۴ می‌شوند.`,
           confirmLabel: 'حذف',
           danger: true,
         },
         success: 'مقاله حذف شد.',
-        errorFallback: 'حذفِ مقاله ممکن نشد.',
+        errorFallback: 'حذف مقاله ممکن نشد.',
         invalidate: [queryKeys.blog.all()],
       },
     )
@@ -73,7 +73,7 @@ export function BlogPostsPage() {
             بلاگ
           </h1>
           <p className="mt-1 text-body" style={{ color: 'var(--text-tertiary)' }}>
-            مقاله‌های عمومیِ سایت؛ پیش‌نویس فقط برای شما دیده می‌شود.
+            مقاله‌های عمومی سایت؛ پیش‌نویس فقط برای شما دیده می‌شود.
           </p>
         </div>
         <Link
@@ -81,7 +81,7 @@ export function BlogPostsPage() {
           className="flex items-center gap-2 rounded-xl px-4 py-2 text-small font-semibold text-white"
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
-          <Plus size={16} /> مقاله‌ی تازه
+          <Plus size={16} /> مقاله‌ی جدید
         </Link>
       </header>
 
@@ -98,7 +98,7 @@ export function BlogPostsPage() {
               setQ(event.target.value)
               setPage(1)
             }}
-            aria-label="جست‌وجو در عنوانِ مقاله‌ها"
+            aria-label="جست‌وجو در عنوان مقاله‌ها"
             placeholder="جست‌وجو در عنوان…"
             className="field w-full rounded-xl py-2.5 pr-10 pl-3 text-small"
             style={{ backgroundColor: 'var(--surface-base)' }}
@@ -170,7 +170,7 @@ export function BlogPostsPage() {
                 <button
                   type="button"
                   onClick={() => remove(post)}
-                  aria-label={`حذفِ ${post.title}`}
+                  aria-label={`حذف ${post.title}`}
                   className="rounded-lg border p-1.5"
                   style={{ borderColor: 'var(--border-subtle)', color: 'var(--color-danger)' }}
                 >

@@ -44,7 +44,7 @@ export function PlanCardGrid({ plans, type, selectedSlug, onPick }: PlanCardGrid
       {plans.map((option) => (
         <article
           key={option.slug}
-          aria-label={`پلنِ ${option.name}`}
+          aria-label={`پلن ${option.name}`}
           className="flex flex-col gap-3 rounded-2xl border p-5"
           style={{
             borderColor:
@@ -90,7 +90,7 @@ export function PlanCardGrid({ plans, type, selectedSlug, onPick }: PlanCardGrid
             className="rounded-xl px-4 py-2.5 text-sm font-bold text-white"
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
-            انتخابِ پلنِ {option.name}
+            انتخاب پلن {option.name}
           </button>
         </article>
       ))}
@@ -112,7 +112,7 @@ export function DurationGrid({ quotes, selectedMonths, onPick }: DurationGridPro
           key={option.months}
           type="button"
           aria-pressed={selectedMonths === option.months}
-          aria-label={`اشتراکِ ${monthsLabel(option.months)}: ${formatMoney(option.amount)} تومان`}
+          aria-label={`اشتراک ${monthsLabel(option.months)}: ${formatMoney(option.amount)} تومان`}
           onClick={() => onPick(option)}
           className="flex flex-col items-start gap-1.5 rounded-2xl border p-5 text-start hover:border-(--color-brand-500)"
           style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--surface-base)' }}
@@ -133,7 +133,7 @@ export function DurationGrid({ quotes, selectedMonths, onPick }: DurationGridPro
               </span>
             ) : (
               <span className="text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>
-                بدونِ تخفیف
+                بدون تخفیف
               </span>
             )}
           </span>

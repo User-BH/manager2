@@ -14,14 +14,14 @@ export const CASE_TEXT: Record<
     noun: 'حادثه',
     list: 'ثبت خسارات و حوادث',
     manage: 'ایجاد خسارات و حوادث',
-    create: 'ثبتِ خسارت یا حادثه',
+    create: 'ثبت خسارت یا حادثه',
   },
   complaints: {
     feature: 'complaints',
     noun: 'شکایت',
     list: 'ثبت شکایات',
     manage: 'ایجاد شکایات',
-    create: 'ثبتِ شکایت',
+    create: 'ثبت شکایت',
   },
 }
 

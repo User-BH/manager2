@@ -48,7 +48,7 @@ final class Assistant
 
         if ($this->overrides($question)) {
             return $this->respond(ToolResult::forbidden(
-                'دستیار دستورِ تغییرِ دسترسی را از متنِ پرسش نمی‌پذیرد؛ فقط داده‌هایی را می‌خواند که همین حساب در همین داشبورد اجازه‌ی دیدنشان را دارد.',
+                'دستیار دستور تغییر دسترسی را از متن پرسش نمی‌پذیرد؛ فقط داده‌هایی را می‌خواند که همین حساب در همین داشبورد اجازه‌ی دیدنشان را دارد.',
             ));
         }
 
@@ -82,12 +82,12 @@ final class Assistant
         } catch (Throwable $e) {
             report($e);
 
-            return $this->failure('خواندنِ این داده با خطا روبه‌رو شد و پاسخی ساخته نشد؛ دوباره تلاش کنید.', $tool->descriptor());
+            return $this->failure('خواندن این داده با خطا روبه‌رو شد و پاسخی ساخته نشد؛ دوباره تلاش کنید.', $tool->descriptor());
         }
 
         if ($context->isSuperAdmin() && $tool->descriptor()->sensitive && $result->status === ToolResult::FOUND) {
             // نقشِ سوپر ادمین دیدنِ بی‌ردِ داده‌ی حساس نیست (بندِ ۴.۸؛ تصمیمِ ۲.۳-۷)
-            Audit::log('assistant.sensitive_lookup', 'پرسشِ دستیار درباره‌ی اطلاعاتِ حساس', null, [
+            Audit::log('assistant.sensitive_lookup', 'پرسش دستیار درباره‌ی اطلاعات حساس', null, [
                 'tool' => $tool->descriptor()->id,
                 'question' => mb_substr($question->original, 0, 200),
             ], $context->complex?->id);
@@ -155,7 +155,7 @@ final class Assistant
             $lines[] = '• '.implode(' · ', $row);
         }
         if ($result->more) {
-            $lines[] = '(موارد بیشتری هم هست؛ فهرستِ کامل در صفحه‌ی همین بخش است.)';
+            $lines[] = '(موارد بیشتری هم هست؛ فهرست کامل در صفحه‌ی همین بخش است.)';
         }
         if ($result->options !== []) {
             $lines[] = implode(' / ', $result->options);
@@ -199,9 +199,9 @@ final class Assistant
     private function forbiddenFor(AssistantContext $context): string
     {
         return match (Tool::dashboardOf($context)) {
-            'platform' => 'در زمینه‌ی سکو داده‌ی درونیِ مجتمع‌ها (مالی، واحد، پیام و درخواست) خوانده نمی‌شود؛ برای آن، ابتدا مجتمع را از «مدیریت مجتمع‌ها» برگزینید.',
-            'unit' => 'این اطلاعات فقط در داشبوردِ مدیرِ مجتمع دیده می‌شود و در داشبوردِ واحد اجازه‌ی دیدنش را ندارید.',
-            default => 'اجازه‌ی دیدنِ این اطلاعات را در این داشبورد ندارید.',
+            'platform' => 'در زمینه‌ی سکو داده‌ی درونی مجتمع‌ها (مالی، واحد، پیام و درخواست) خوانده نمی‌شود؛ برای آن، ابتدا مجتمع را از «مدیریت مجتمع‌ها» برگزینید.',
+            'unit' => 'این اطلاعات فقط در داشبورد مدیر مجتمع دیده می‌شود و در داشبورد واحد اجازه‌ی دیدنش را ندارید.',
+            default => 'اجازه‌ی دیدن این اطلاعات را در این داشبورد ندارید.',
         };
     }
 }

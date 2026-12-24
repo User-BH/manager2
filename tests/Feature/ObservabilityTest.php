@@ -193,12 +193,12 @@ class ObservabilityTest extends TestCase
         event(new CommandStarting('db:seed', $input, $output));
         report(new RuntimeException('در فرمان'));
         event(new CommandFinished('db:seed', $input, $output, 1));
-        report(new RuntimeException('پس از فرمان'));
+        report(new RuntimeException('بعد از فرمان'));
 
         $inCommand = ErrorEvent::where('message', 'در فرمان')->sole();
         $this->assertSame(['artisan db:seed', 'CLI'], [$inCommand->url, $inCommand->method]);
         // پس از پایانِ فرمان، دوباره همان درخواستِ جاری
-        $this->assertNotSame('CLI', ErrorEvent::where('message', 'پس از فرمان')->sole()->method);
+        $this->assertNotSame('CLI', ErrorEvent::where('message', 'بعد از فرمان')->sole()->method);
     }
 
     public function test_same_message_from_different_places_stays_separate(): void

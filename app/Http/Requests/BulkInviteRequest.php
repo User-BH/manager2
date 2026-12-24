@@ -25,6 +25,6 @@ class BulkInviteRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['rows' => 'فهرستِ شماره‌ها', 'rows.*.phone' => 'شماره', 'rows.*.role' => 'نقش', 'rows.*.unit_id' => 'واحد', 'send_sms' => 'ارسالِ پیامک'];
+        return ['rows' => 'فهرست شماره‌ها', 'rows.*.phone' => 'شماره', 'rows.*.role' => 'نقش', 'rows.*.unit_id' => 'واحد', 'send_sms' => 'ارسال پیامک'];
     }
 }

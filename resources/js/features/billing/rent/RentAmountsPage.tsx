@@ -58,7 +58,7 @@ export function RentAmountsPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="تعیین اجاره‌بها"
-        text="مبلغ‌ها به ریال است و هنگام صدور از همین جدول خوانده می‌شود."
+        text="مبلغ‌ها به ریال است و اجاره بر اساس همین جدول صادر می‌شود."
         back="/rent"
       />
       <Card>
@@ -70,7 +70,9 @@ export function RentAmountsPage() {
         {list.first && list.rows.length === 0 && (
           <EmptyState
             message={q ? 'واحدی با این جستجو نیست.' : 'هنوز واحدی ثبت نشده است.'}
-            hint={q ? undefined : 'واحدها پس از پیوستنِ ساکنین در «ساکنین» دیده می‌شوند.'}
+            hint={
+              q ? undefined : 'بعد از اینکه ساکنین عضو شدند، واحدها را در بخش «ساکنین» می‌بینید.'
+            }
           />
         )}
         {list.rows.length > 0 && (
@@ -158,15 +160,15 @@ const schema = z
   .object({
     amount_rial: z
       .string()
-      .regex(/^\d*$/, 'عددِ صحیح بنویسید')
-      .refine((value) => value === '' || Number(value) >= 10_000, 'دستِ کم ۱۰٬۰۰۰ ریال'),
+      .regex(/^\d*$/, 'عدد صحیح بنویسید')
+      .refine((value) => value === '' || Number(value) >= 10_000, 'حداقل ۱۰٬۰۰۰ ریال'),
     starts_on: z.string(),
     ends_on: z.string(),
-    note: z.string().max(255, 'حداکثر ۲۵۵ نویسه'),
+    note: z.string().max(255, 'حداکثر ۲۵۵ کاراکتر'),
   })
   .refine((values) => !values.starts_on || !values.ends_on || values.ends_on > values.starts_on, {
     path: ['ends_on'],
-    message: 'پایان اجاره باید پس از شروع آن باشد.',
+    message: 'پایان اجاره باید بعد از شروع آن باشد.',
   })
 
 type FormValues = z.infer<typeof schema>

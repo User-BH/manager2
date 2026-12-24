@@ -37,7 +37,7 @@ class JoinRequestConcurrencyTest extends TestCase
         }
 
         $migrate = $this->runArtisan(['migrate', '--force']);
-        $this->assertTrue($migrate->successful(), 'مهاجرتِ پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
+        $this->assertTrue($migrate->successful(), 'مهاجرت پایگاه‌داده‌ی آزمون نشد: '.$migrate->errorOutput());
     }
 
     protected function tearDown(): void
@@ -78,7 +78,7 @@ class JoinRequestConcurrencyTest extends TestCase
 
         $verify = $this->runArtisan(['race:join-request', 'verify', '--user='.$user, '--phone='.$phone]);
         $state = json_decode(trim($verify->output()), true);
-        $context = "\nخروجیِ پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state);
+        $context = "\nخروجی پردازه‌ها:\n  ".implode("\n  ", $outputs)."\nوضعیت: ".json_encode($state);
 
         $this->assertSame(1, $state['rows'], 'بیش از یک درخواست (یا هیچ) برای یک شماره ثبت شد.'.$context);
         $this->assertSame(1, $state['pending'], $context);
@@ -90,7 +90,7 @@ class JoinRequestConcurrencyTest extends TestCase
         foreach ($outputs as $output) {
             $this->assertTrue(
                 str_contains($output, 'RESULT:sent') || str_contains($output, 'RESULT:cooldown') || str_contains($output, 'database is locked'),
-                'خروجیِ ناشناخته: '.$output.$context,
+                'خروجی ناشناخته: '.$output.$context,
             );
         }
     }

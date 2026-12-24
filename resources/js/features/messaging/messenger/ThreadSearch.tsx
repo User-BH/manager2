@@ -63,7 +63,7 @@ export function ThreadSearch({
           className="min-w-0 flex-1 bg-transparent py-1.5 text-body outline-none"
           style={{ color: 'var(--text-primary)' }}
         />
-        <button type="button" onClick={onClose} aria-label="بستنِ جست‌وجو">
+        <button type="button" onClick={onClose} aria-label="بستن جست‌وجو">
           <X size={15} />
         </button>
       </div>

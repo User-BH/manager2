@@ -71,7 +71,7 @@ class ContractsTest extends TestCase
     public function test_the_contract_rent_fills_the_rent_table_only_when_it_changes(): void
     {
         $this->terms($this->tenant, ['rent_rial' => 500_000_000, 'increase_rial' => 50_000_000, 'starts_on' => '2026-03-21', 'ends_on' => '2027-03-20',
-            'extras' => [['label' => 'ودیعه', 'amount' => 2_000_000_000]]])->assertOk()->assertJsonPath('message', 'مبالغِ قرارداد ثبت شد و جدولِ اجاره‌بهای واحد ۲۱ هم به‌روز شد.');
+            'extras' => [['label' => 'ودیعه', 'amount' => 2_000_000_000]]])->assertOk()->assertJsonPath('message', 'مبالغ قرارداد ثبت شد و جدول اجاره‌بهای واحد ۲۱ هم به‌روز شد.');
 
         $rent = UnitRent::query()->where('unit_id', $this->ownerUnit->id)->sole();
         $this->assertSame([500_000_000, '2026-03-21', '2027-03-20'], [$rent->amount_rial, $rent->starts_on?->toDateString(), $rent->ends_on?->toDateString()]);
@@ -95,7 +95,7 @@ class ContractsTest extends TestCase
     /** واحدی که مستأجر دارد اجاره‌اش از قراردادِ مستأجر است، نه مالک */
     public function test_an_owner_contract_does_not_set_the_rent_of_a_rented_unit(): void
     {
-        $this->terms($this->owner, ['rent_rial' => 100_000_000])->assertOk()->assertJsonPath('message', 'مبالغِ قرارداد ثبت شد.');
+        $this->terms($this->owner, ['rent_rial' => 100_000_000])->assertOk()->assertJsonPath('message', 'مبالغ قرارداد ثبت شد.');
         $this->assertSame(0, UnitRent::query()->count());
 
         $this->terms($this->neighbor, ['rent_rial' => 100_000_000], $this->neighborUnit->id)->assertOk();
@@ -116,7 +116,7 @@ class ContractsTest extends TestCase
     {
         $this->terms($this->tenant, ['rent_rial' => 100_000_000])->assertOk();
         $this->upload($this->primary, 'person-'.$this->tenant->id)->assertCreated();
-        app(MembershipLedger::class)->end($this->tenant, 'پایانِ اجاره', $this->primary, $this->complex->id);
+        app(MembershipLedger::class)->end($this->tenant, 'پایان اجاره', $this->primary, $this->complex->id);
         app(MembershipLedger::class)->end($this->neighbor, 'رفت', $this->primary, $this->complex->id);
 
         $rows = $this->as($this->primary)->getJson('/api/v1/contracts/people')->assertOk()->json('data');
@@ -146,7 +146,7 @@ class ContractsTest extends TestCase
 
         $this->as($this->primary)->putJson("/api/v1/contracts/shelves/general/folders/{$lift}", ['name' => 'آسانسورها'])->assertOk();
         $this->as($this->primary)->putJson("/api/v1/contracts/shelves/general/files/{$root}", ['description' => 'بیمه'])->assertOk();
-        $this->as($this->primary)->deleteJson("/api/v1/contracts/shelves/general/folders/{$year}")->assertOk()->assertJsonPath('message', 'پوشه و ۱ فایلِ درونش حذف شد.');
+        $this->as($this->primary)->deleteJson("/api/v1/contracts/shelves/general/folders/{$year}")->assertOk()->assertJsonPath('message', 'پوشه و ۱ فایل درونش حذف شد.');
 
         $this->as($this->primary)->getJson("/api/v1/contracts/shelves/general?folder={$lift}")->assertNotFound();
         $this->assertSame([[], ['بیمه']], [$this->shelf($this->primary, 'general')['folders'], array_column($this->shelf($this->primary, 'general')['files'], 'description')]);

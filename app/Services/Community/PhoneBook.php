@@ -249,7 +249,7 @@ final class PhoneBook
             'phone' => $row->phone,
             'categoryLabel' => self::label((string) $row->category),
             'units' => $row->source === 'member' ? ($units[$row->user_ref] ?? []) : [],
-            'statusLabel' => $row->source === 'member' ? 'پایانِ عضویت' : 'غیرفعال‌شده',
+            'statusLabel' => $row->source === 'member' ? 'پایان عضویت' : 'غیرفعال‌شده',
             'endedAt' => $row->ended_at ? Jalali::date($row->ended_at) : null,
             'canReactivate' => $row->source === 'contact',
         ])->values()->all(), 'meta' => self::meta($paginator)];

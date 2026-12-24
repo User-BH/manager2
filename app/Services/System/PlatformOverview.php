@@ -68,25 +68,25 @@ final class PlatformOverview
         $card = fn (string $key, int|float|string|null $value, string $definition, string $link, bool $money = false) => ['key' => $key, 'label' => $names[$key]['label'], ...compact('value', 'money', 'definition', 'link')];
 
         return [
-            $card('users_total', $users()->count(), 'همه‌ی حساب‌های ثبت‌شده، بی حسابِ آزمایشی.', '/system/members'),
-            $card('users_active', $users()->where('is_active', true)->where('last_seen_at', '>=', now()->subDays(30))->count(), 'حسابِ باز که در ۳۰ روزِ اخیر درخواستی به سامانه زده است.', '/system/members'),
+            $card('users_total', $users()->count(), 'همه‌ی حساب‌های ثبت‌شده، بدون حساب آزمایشی.', '/system/members'),
+            $card('users_active', $users()->where('is_active', true)->where('last_seen_at', '>=', now()->subDays(30))->count(), 'حساب باز که در ۳۰ روز اخیر درخواستی به سامانه زده است.', '/system/members'),
             $card('users_registered', $users()->whereBetween('created_at', [$from, $to])->count(), 'حساب‌هایی که در این بازه ساخته شده‌اند.', '/system/members'),
-            $card('complexes_total', $complexes()->count(), 'همه‌ی مجتمع‌ها، بی مجتمعِ آزمایشی.', '/system/complexes'),
+            $card('complexes_total', $complexes()->count(), 'همه‌ی مجتمع‌ها، بدون مجتمع آزمایشی.', '/system/complexes'),
             $card('complexes_active', $complexes()->where('is_active', true)->count(), 'مجتمعی که تعلیق نشده است؛ نه لزوماً دارای اشتراک.', '/system/complexes?status=active'),
-            $card('complexes_types', Jalali::digits((string) $complexes()->where('type', ComplexType::Residential)->count()).' / '.Jalali::digits((string) $complexes()->where('type', ComplexType::Commercial)->count()), 'تعدادِ هر نوعِ مجتمع.', '/system/complexes'),
-            $card('units_total', Unit::withoutGlobalScopes()->whereIn('complex_id', $complexes()->select('id'))->count(), 'واحدهای ثبت‌شده در همه‌ی مجتمع‌ها، بی مجتمعِ آزمایشی.', '/system/complexes'),
+            $card('complexes_types', Jalali::digits((string) $complexes()->where('type', ComplexType::Residential)->count()).' / '.Jalali::digits((string) $complexes()->where('type', ComplexType::Commercial)->count()), 'تعداد هر نوع مجتمع.', '/system/complexes'),
+            $card('units_total', Unit::withoutGlobalScopes()->whereIn('complex_id', $complexes()->select('id'))->count(), 'واحدهای ثبت‌شده در همه‌ی مجتمع‌ها، بدون مجتمع آزمایشی.', '/system/complexes'),
             $card('subscriptions_active', $subs()->where('status', 'active')->where('ends_at', '>=', now())->count(), 'اشتراکی که وضعیتش فعال است و پایانش نرسیده.', '/system/purchases'),
-            $card('subscriptions_expired', $subs()->where('status', 'active')->where('ends_at', '<', now())->count(), 'اشتراکی که تاریخِ پایانش گذشته است.', '/system/purchases'),
+            $card('subscriptions_expired', $subs()->where('status', 'active')->where('ends_at', '<', now())->count(), 'اشتراکی که تاریخ پایانش گذشته است.', '/system/purchases'),
             $card('plan_purchases', $subs()->whereBetween('paid_at', [$from, $to])->count(), 'اشتراک‌هایی که پرداختشان در این بازه موفق شده.', '/system/purchases'),
-            $card('plan_revenue', (float) $subs()->whereBetween('paid_at', [$from, $to])->sum('amount'), 'جمعِ مبلغِ اشتراک‌های پرداخت‌شده؛ بی شارژِ ساختمان و کیف پول.', '/system/stats', true),
-            $card('payments_pending', $subs()->where('status', 'pending')->count(), 'سفارشِ پلن که هنوز نتیجه‌ی پرداخت ندارد.', '/system/purchases'),
-            $card('payments_failed', $subs()->where('status', 'failed')->whereBetween('updated_at', [$from, $to])->count(), 'سفارشِ پلن که در این بازه ناموفق شده.', '/system/purchases'),
+            $card('plan_revenue', (float) $subs()->whereBetween('paid_at', [$from, $to])->sum('amount'), 'جمع مبلغ اشتراک‌های پرداخت‌شده؛ بدون شارژ ساختمان و کیف پول.', '/system/stats', true),
+            $card('payments_pending', $subs()->where('status', 'pending')->count(), 'سفارش پلن که هنوز نتیجه‌ی پرداخت ندارد.', '/system/purchases'),
+            $card('payments_failed', $subs()->where('status', 'failed')->whereBetween('updated_at', [$from, $to])->count(), 'سفارش پلن که در این بازه ناموفق شده.', '/system/purchases'),
             $card('tickets_open', SupportTicket::query()->where('status', '!=', TicketStatus::Closed->value)->count(), 'همه‌ی تیکت‌های بسته‌نشده.', '/system/tickets'),
-            $card('tickets_unanswered', SupportTicket::query()->where('status', '!=', TicketStatus::Closed->value)->whereNull('last_staff_reply_at')->count(), 'تیکتِ بازی که تیم هنوز پاسخی نداده.', '/system/tickets'),
+            $card('tickets_unanswered', SupportTicket::query()->where('status', '!=', TicketStatus::Closed->value)->whereNull('last_staff_reply_at')->count(), 'تیکت بازی که تیم هنوز پاسخی نداده.', '/system/tickets'),
             $card('feedback_new', Feedback::query()->where('status', 'new')->count(), 'بازخوردی که هنوز خوانده نشده.', '/system/feedback'),
-            $card('events_important', $this->unreadImportant($viewer), 'رویدادِ هشدار یا بحرانیِ نخوانده برای شما.', '/system/events'),
-            $card('backup_last', $backup ? ($backup->status === 'completed' ? 'موفق · ' : 'وضعیت '.$backup->status.' · ').Jalali::dateTime($backup->created_at) : null, 'آخرین بکاپِ کاملِ سامانه. موفق‌بودن یعنی فایل ساخته شده، نه آزمونِ بازیابی.', '/system/backup'),
-            $card('monitoring', Jalali::digits((string) ErrorEvent::withoutGlobalScopes()->where('is_resolved', false)->count()).' / '.Jalali::digits((string) DB::table('failed_jobs')->count()), 'از ثبتِ خطای خودِ سامانه؛ دسترس‌پذیریِ بیرونی این‌جا سنجیده نمی‌شود.', '/system/observability'),
+            $card('events_important', $this->unreadImportant($viewer), 'رویداد هشدار یا بحرانی نخوانده برای شما.', '/system/events'),
+            $card('backup_last', $backup ? ($backup->status === 'completed' ? 'موفق · ' : 'وضعیت '.$backup->status.' · ').Jalali::dateTime($backup->created_at) : null, 'آخرین بکاپ کامل سامانه. موفق‌بودن یعنی فایل ساخته شده، نه آزمون بازیابی.', '/system/backup'),
+            $card('monitoring', Jalali::digits((string) ErrorEvent::withoutGlobalScopes()->where('is_resolved', false)->count()).' / '.Jalali::digits((string) DB::table('failed_jobs')->count()), 'از ثبت خطای خود سامانه؛ دسترس‌پذیری بیرونی اینجا سنجیده نمی‌شود.', '/system/observability'),
             $card('errors', ErrorEvent::withoutGlobalScopes()->whereBetween('created_at', [$from, $to])->count(), 'خطاهای ثبت‌شده‌ی سامانه در این بازه.', '/system/observability'),
         ];
     }
@@ -106,7 +106,7 @@ final class PlatformOverview
         $revenue = (float) $paid()->sum('amount');
 
         $byPlan = $paid()->selectRaw('plan_id, count(*) as purchases, sum(amount) as revenue')->groupBy('plan_id')->with('planRef:id,name')->get()
-            ->map(fn (Subscription $s) => ['plan' => $s->planRef->name ?? 'پلنِ قدیمی', 'purchases' => (int) $s->getAttribute('purchases'), 'revenue' => (float) $s->getAttribute('revenue')])->values()->all();
+            ->map(fn (Subscription $s) => ['plan' => $s->planRef->name ?? 'پلن قدیمی', 'purchases' => (int) $s->getAttribute('purchases'), 'revenue' => (float) $s->getAttribute('revenue')])->values()->all();
 
         $tickets = SupportTicket::query()->whereBetween('created_at', [$from, $to]);
 

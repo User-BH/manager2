@@ -169,7 +169,7 @@ function BillReport({ mine = false, kind, back }: { mine?: boolean; kind?: Kind;
         />
       </PageHeader>
       {!files && (
-        <UpgradeNotice feature="reports" label="گزارش‌گیری با خروجیِ فایل" canUpgrade={!mine} />
+        <UpgradeNotice feature="reports" label="گزارش‌گیری با خروجی فایل" canUpgrade={!mine} />
       )}
 
       <Card className="no-print">
@@ -420,7 +420,7 @@ function DetailTable({
       </div>
       {truncated && (
         <p className="mt-2 text-small" style={{ color: 'var(--color-danger)' }}>
-          ردیف‌ها به سقفِ گزارش رسید؛ بازه را کوتاه‌تر کنید.
+          ردیف‌ها به سقف گزارش رسید؛ بازه را کوتاه‌تر کنید.
         </p>
       )}
     </Card>

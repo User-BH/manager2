@@ -47,7 +47,7 @@ function fieldSchema(field: SchemaField) {
       return
     }
     if (field.kind === 'select') return
-    if (field.max && value.length > field.max) fail(`حداکثر ${field.max} نویسه.`)
+    if (field.max && value.length > field.max) fail(`حداکثر ${field.max} کاراکتر.`)
     else if (field.pattern && !new RegExp(field.pattern, 'u').test(value))
       fail(field.patternMessage ?? 'قالب درست نیست.')
   })

@@ -48,11 +48,11 @@ class ComplexInformationController extends Controller
             'information_completed_at' => $complex->information_completed_at ?? now(),
         ])->save();
 
-        Audit::log('complex.information_updated', 'به‌روزرسانیِ اطلاعاتِ مجتمع', $complex, ['first' => $first]);
+        Audit::log('complex.information_updated', 'به‌روزرسانی اطلاعات مجتمع', $complex, ['first' => $first]);
 
         return response()->json([
             ...$this->payload($complex->fresh() ?? $complex),
-            'message' => 'اطلاعاتِ مجتمع ذخیره شد.',
+            'message' => 'اطلاعات مجتمع ذخیره شد.',
         ]);
     }
 

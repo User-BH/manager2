@@ -41,7 +41,7 @@ function enableBlog() {
   document.head.appendChild(meta)
 }
 
-describe('فرمِ مقاله', () => {
+describe('فرم مقاله', () => {
   it('برچسب‌ها با «،» یا «,» جدا، یکتا و حداکثر ده‌تا', () => {
     expect(parseTags('مالی، شارژ ,مالی ، ')).toEqual(['مالی', 'شارژ'])
     expect(parseTags(Array.from({ length: 15 }, (_, i) => `ب${i}`).join('،'))).toHaveLength(10)
@@ -51,7 +51,7 @@ describe('فرمِ مقاله', () => {
    * 🔴 زمانِ انتشار به وقتِ مرورگر وارد و به UTC فرستاده می‌شود؛ بدونِ این،
    * «ساعتِ ۱۰» روی سرورِ UTC سه ساعت و نیم دیرتر منتشر می‌شد.
    */
-  it('زمانِ محلی به UTC می‌رود و برمی‌گردد', () => {
+  it('زمان محلی به UTC می‌رود و برمی‌گردد', () => {
     const local = '2026-10-01T10:00'
     const iso = fromLocalInput(local)
 
@@ -61,7 +61,7 @@ describe('فرمِ مقاله', () => {
     expect(toLocalInput(null)).toBe('')
   })
 
-  it('نامکِ فارسی پذیرفته و نویسه‌ی ناروا رد می‌شود', () => {
+  it('نامک فارسی پذیرفته و کاراکتر ناروا رد می‌شود', () => {
     const base = {
       title: 'عنوان',
       excerpt: '',
@@ -83,28 +83,28 @@ describe('فرمِ مقاله', () => {
 })
 
 describe('دکمه‌ی اشتراک', () => {
-  it('کپیِ موفق را می‌گوید', async () => {
+  it('کپی موفق را می‌گوید', async () => {
     clipboard.copyText.mockResolvedValue(true)
     render(<ShareButton url="https://sakna.test/blog/x" title="x" />)
 
-    fireEvent.click(screen.getByRole('button', { name: /کپیِ پیوند/ }))
+    fireEvent.click(screen.getByRole('button', { name: /کپی لینک/ }))
 
-    expect(await screen.findByText('پیوند کپی شد.')).toBeInTheDocument()
+    expect(await screen.findByText('لینک کپی شد.')).toBeInTheDocument()
     expect(clipboard.copyText).toHaveBeenCalledWith('https://sakna.test/blog/x')
   })
 
   /** ⚠️ همان درسِ فاز ۸: شکستِ کپی گفته می‌شود، نه بلعیده. */
-  it('شکستِ کپی را هم می‌گوید', async () => {
+  it('شکست کپی را هم می‌گوید', async () => {
     clipboard.copyText.mockResolvedValue(false)
     render(<ShareButton url="https://sakna.test/blog/x" title="x" />)
 
-    fireEvent.click(screen.getByRole('button', { name: /کپیِ پیوند/ }))
+    fireEvent.click(screen.getByRole('button', { name: /کپی لینک/ }))
 
     expect(await screen.findByText(/کپی نشد/)).toBeInTheDocument()
   })
 })
 
-describe('پیوندِ بلاگ در منو', () => {
+describe('لینک بلاگ در منو', () => {
   /*
    * ⚠️ import ایستا، نه `await import()` درونِ تست: بارگذاریِ پویای نوار و
    * همه‌ی وابستگی‌هایش در زمانِ خودِ تست حساب می‌شد و زیرِ بارِ کلِ مجموعه از
@@ -122,7 +122,7 @@ describe('پیوندِ بلاگ در منو', () => {
     expect(screen.getByRole('button', { name: 'بلاگ' })).toBeInTheDocument()
   })
 
-  it('روی خودِ بلاگ، پیوندِ «بلاگ» نیست', () => {
+  it('روی خود بلاگ، لینک «بلاگ» نیست', () => {
     enableBlog()
 
     render(<HomeNavbar page="blog" />)

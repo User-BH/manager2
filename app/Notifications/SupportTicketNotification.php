@@ -32,8 +32,8 @@ class SupportTicketNotification extends Notification
         return [
             'type' => 'support.ticket_'.$this->event,
             'title' => $this->event === self::REPLIED
-                ? 'پاسخِ تازه به تیکتِ '.$this->ticket->number()
-                : 'تیکتِ '.$this->ticket->number().' «'.$this->ticket->status->label().'» شد',
+                ? 'پاسخ جدید به تیکت '.$this->ticket->number()
+                : 'تیکت '.$this->ticket->number().' «'.$this->ticket->status->label().'» شد',
             'body' => $this->ticket->title,
             'ticketId' => $this->ticket->id,
         ];

@@ -38,12 +38,12 @@ class DiskThresholdTest extends TestCase
     public static function occupancy(): array
     {
         return [
-            'دیسکِ خالی' => [0, HealthReport::OK],
+            'دیسک خالی' => [0, HealthReport::OK],
             'نیمه‌پر' => [50, HealthReport::OK],
-            'یک درصد زیرِ هشدار' => [84, HealthReport::OK],
+            'یک درصد زیر هشدار' => [84, HealthReport::OK],
             'دقیقاً روی هشدار' => [85, HealthReport::DEGRADED],
-            'بینِ هشدار و بحران' => [93, HealthReport::DEGRADED],
-            'یک درصد زیرِ بحران' => [96, HealthReport::DEGRADED],
+            'بین هشدار و بحران' => [93, HealthReport::DEGRADED],
+            'یک درصد زیر بحران' => [96, HealthReport::DEGRADED],
             'دقیقاً روی بحران' => [97, HealthReport::DOWN],
             'پرتر از بحران' => [99, HealthReport::DOWN],
             'کاملاً پر' => [100, HealthReport::DOWN],
@@ -60,7 +60,7 @@ class DiskThresholdTest extends TestCase
         $this->assertSame(
             $expected,
             $disk['status'],
-            "دیسکِ {$percent}٪ باید «{$expected}» باشد ولی «{$disk['status']}» شد.",
+            "دیسک {$percent}٪ باید «{$expected}» باشد ولی «{$disk['status']}» شد.",
         );
 
         $this->assertSame($percent, $disk['used_percent']);
@@ -101,7 +101,7 @@ class DiskThresholdTest extends TestCase
         $this->assertLessThan(
             HealthReport::DISK_CRITICAL_PERCENT,
             HealthReport::DISK_WARNING_PERCENT,
-            'هشدار باید پیش از بحران بیاید.',
+            'هشدار باید قبل از بحران بیاید.',
         );
     }
 

@@ -226,7 +226,7 @@ class RentTest extends TestCase
         $this->artisan('rents:issue');
 
         $this->assertSame(0, Bill::withoutGlobalScopes()->count());
-        $this->assertNull(RentSchedule::withoutGlobalScopes()->sole()->last_period, 'ماهِ صادرنشده نباید مصرف شود.');
+        $this->assertNull(RentSchedule::withoutGlobalScopes()->sole()->last_period, 'ماه صادرنشده نباید مصرف شود.');
     }
 
     public function test_a_scheduled_unit_list_skips_a_unit_that_is_not_ready(): void

@@ -27,8 +27,8 @@ class RulesBoardTest extends TestCase
 
     public function test_units_see_the_very_board_the_manager_sees(): void
     {
-        $rule = $this->entry('rule', 'سکوتِ شبانه');
-        $this->entry('post', 'رنگ‌آمیزیِ لابی');
+        $rule = $this->entry('rule', 'سکوت شبانه');
+        $this->entry('post', 'رنگ‌آمیزی لابی');
         $this->as($this->primary)->putJson('/api/v1/rules/hours', ['days' => [6 => ['from' => '08:00', 'to' => '16:00'], 0 => ['from' => '08:00', 'to' => '13:30']], 'note' => 'پنج‌شنبه با هماهنگی'])->assertOk();
         $this->upload($rule, UploadedFile::fake()->image('n.jpg', 20, 20), 'نقشه')->assertCreated();
 
@@ -39,14 +39,14 @@ class RulesBoardTest extends TestCase
         $this->assertFalse($unit['can']['manage']);
         unset($manager['can'], $unit['can']);
         $this->assertSame($manager, $unit);
-        $this->assertSame('سکوتِ شبانه', $unit['rules'][0]['title']);
-        $this->assertSame('رنگ‌آمیزیِ لابی', $unit['data'][0]['title']);
+        $this->assertSame('سکوت شبانه', $unit['rules'][0]['title']);
+        $this->assertSame('رنگ‌آمیزی لابی', $unit['data'][0]['title']);
         $this->as($this->owner)->get($unit['rules'][0]['files'][0]['url'])->assertOk();
     }
 
     public function test_only_the_primary_manager_writes_even_a_sub_manager_with_every_permission_does_not(): void
     {
-        $id = $this->entry('rule', 'سکوتِ شبانه');
+        $id = $this->entry('rule', 'سکوت شبانه');
         $this->upload($id, UploadedFile::fake()->image('n.jpg', 20, 20))->assertCreated();
         $file = ComplexFile::sole()->id;
         $this->permit($this->neighbor, ...ManagerPermission::cases());
@@ -64,7 +64,7 @@ class RulesBoardTest extends TestCase
 
     public function test_a_removed_entry_takes_its_files_with_it_and_the_row_stays(): void
     {
-        $id = $this->entry('rule', 'سکوتِ شبانه');
+        $id = $this->entry('rule', 'سکوت شبانه');
         $this->upload($id, UploadedFile::fake()->createWithContent('r.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"))->assertCreated();
         $file = ComplexFile::sole()->id;
 
@@ -89,7 +89,7 @@ class RulesBoardTest extends TestCase
         $this->assertNull($this->as($this->owner)->getJson('/api/v1/rules')->json('hours'));
 
         $this->as($this->primary)->postJson('/api/v1/rules', ['kind' => 'hours', 'title' => 'دور زدن', 'body' => 'x'])->assertStatus(422);
-        $this->as($this->primary)->postJson('/api/v1/rules', ['kind' => 'rule', 'title' => 'بی متن'])->assertStatus(422)->assertJsonValidationErrors('body');
+        $this->as($this->primary)->postJson('/api/v1/rules', ['kind' => 'rule', 'title' => 'بدون متن'])->assertStatus(422)->assertJsonValidationErrors('body');
     }
 
     public function test_a_script_dressed_as_a_picture_is_refused_and_a_document_downloads_instead_of_opening(): void

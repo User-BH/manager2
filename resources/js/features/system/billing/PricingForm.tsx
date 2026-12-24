@@ -40,14 +40,14 @@ const schemaFor = ({ minPrice, maxPrice, maxPercent }: Pricing['limits']) =>
         whole(
           minPrice,
           maxPrice,
-          `عددِ صحیح از ${formatMoney(minPrice)} تا ${formatMoney(maxPrice)} تومان`,
+          `عدد صحیح از ${formatMoney(minPrice)} تا ${formatMoney(maxPrice)} تومان`,
         ),
       ),
     ),
     // کلیدِ عددی در RHF آرایه می‌سازد؛ `m` جلویش نام می‌سازد
     discounts: z.record(
       z.string(),
-      whole(0, maxPercent, `عددِ صحیح از ۰ تا ${formatNumber(maxPercent)}`),
+      whole(0, maxPercent, `عدد صحیح از ۰ تا ${formatNumber(maxPercent)}`),
     ),
   })
 
@@ -144,7 +144,7 @@ export function PricingForm({ pricing, onStale }: { pricing: Pricing; onStale: (
         ))}
       </div>
 
-      <Card title="تخفیفِ مدت اشتراک" subtitle="به درصد، برای هر دو نوع مجتمع و هر سه پلن">
+      <Card title="تخفیف مدت اشتراک" subtitle="به درصد، برای هر دو نوع مجتمع و هر سه پلن">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {pricing.discounts.map(({ months }) => (
             <TextField

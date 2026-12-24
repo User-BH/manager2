@@ -18,7 +18,7 @@ enum AnnouncementAudience: string
             self::Owners => 'فقط مالکین',
             self::Tenants => 'فقط مستاجرین',
             self::Units => 'واحدهای مشخص',
-            self::People => 'افرادِ مشخص',
+            self::People => 'افراد مشخص',
         };
     }
 

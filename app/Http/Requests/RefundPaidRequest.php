@@ -22,6 +22,6 @@ class RefundPaidRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['reference' => 'مرجعِ بازپرداخت'];
+        return ['reference' => 'مرجع بازپرداخت'];
     }
 }

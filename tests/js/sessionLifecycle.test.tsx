@@ -47,8 +47,8 @@ beforeEach(() => {
   request.mockReset()
 })
 
-describe('تأییدِ دوباره‌ی رمز', () => {
-  it('پس از تأیید، همان درخواست یک بار دوباره می‌رود', async () => {
+describe('تأیید دوباره‌ی رمز', () => {
+  it('بعد از تأیید، همان درخواست یک بار دوباره می‌رود', async () => {
     const handler = vi.fn(() => Promise.resolve(true))
     onReauthRequired(handler)
     request.mockRejectedValueOnce(REAUTH).mockResolvedValueOnce({ status: 200, data: { ok: 1 } })
@@ -83,7 +83,7 @@ describe('تأییدِ دوباره‌ی رمز', () => {
     expect(request).toHaveBeenCalledTimes(2)
   })
 
-  it('دو درخواستِ هم‌زمان یک پنجره می‌بینند', async () => {
+  it('دو درخواست هم‌زمان یک پنجره می‌بینند', async () => {
     const first = requestReauth()
     const second = requestReauth()
 
@@ -96,7 +96,7 @@ describe('تأییدِ دوباره‌ی رمز', () => {
     expect(useReauthStore.getState().open).toBe(false)
   })
 
-  it('مدیرِ سامانه: پنجره رمز را به سرور می‌فرستد و درخواستِ منتظر را آزاد می‌کند', async () => {
+  it('مدیر سامانه: پنجره رمز را به سرور می‌فرستد و درخواست منتظر را آزاد می‌کند', async () => {
     useAuthStore.setState({ user: { usesPassword: true } as never, isLoading: false })
     request.mockResolvedValueOnce({ status: 200, data: { message: 'تأیید شد.' } })
     render(<ReauthDialog />)
@@ -116,7 +116,7 @@ describe('تأییدِ دوباره‌ی رمز', () => {
   })
 
   /** کاربرِ بی رمز (۲۰۲۶-۱۰-۳۰): کدِ پیامکیِ شماره‌ی خودش، نه رمز */
-  it('کاربرِ سایت: کد به شماره‌اش می‌رود و همان کد تأیید می‌کند — هیچ فیلدِ رمزی نیست', async () => {
+  it('کاربر سایت: کد به شماره‌اش می‌رود و همان کد تأیید می‌کند — هیچ فیلد رمزی نیست', async () => {
     useAuthStore.setState({ user: { usesPassword: false } as never, isLoading: false })
     request
       .mockResolvedValueOnce({ status: 200, data: { message: 'فرستاده شد', dev_code: '123456' } })
@@ -127,7 +127,7 @@ describe('تأییدِ دوباره‌ی رمز', () => {
 
     expect(screen.queryByLabelText('رمز عبور')).toBeNull()
     fireEvent.click(await screen.findByRole('button', { name: 'ارسال کد' }))
-    fireEvent.change(await screen.findByLabelText('کدِ پیامک‌شده'), { target: { value: '۱۲۳۴۵۶' } })
+    fireEvent.change(await screen.findByLabelText('کد پیامک‌شده'), { target: { value: '۱۲۳۴۵۶' } })
     fireEvent.click(screen.getByRole('button', { name: 'تأیید' }))
 
     await expect(waiting).resolves.toBe(true)
@@ -140,7 +140,7 @@ describe('تأییدِ دوباره‌ی رمز', () => {
 })
 
 describe('نشستی که سرور بسته است', () => {
-  it('۴۰۱ واکنشِ «نشست تمام شد» را صدا می‌زند', async () => {
+  it('۴۰۱ واکنش «نشست تمام شد» را صدا می‌زند', async () => {
     const ended = vi.fn()
     onSessionEnded(ended)
     request.mockRejectedValueOnce(httpError(401, { message: 'x', code: 'unauthenticated' }))
@@ -149,7 +149,7 @@ describe('نشستی که سرور بسته است', () => {
     expect(ended).toHaveBeenCalledWith('session_ended')
   })
 
-  it('سقفِ عمرِ نشست دلیلِ خودش را دارد', async () => {
+  it('سقف عمر نشست دلیل خودش را دارد', async () => {
     const ended = vi.fn()
     onSessionEnded(ended)
     request.mockRejectedValueOnce(httpError(401, { message: 'x', code: 'auth.session_expired' }))
@@ -159,8 +159,8 @@ describe('نشستی که سرور بسته است', () => {
   })
 })
 
-describe('پیامِ کانالِ بینِ تب‌ها', () => {
-  it('فقط دو شکلِ شناخته پذیرفته می‌شوند', () => {
+describe('پیام کانال بین تب‌ها', () => {
+  it('فقط دو شکل شناخته پذیرفته می‌شوند', () => {
     expect(isAuthMessage({ type: 'logout' })).toBe(true)
     expect(isAuthMessage({ type: 'login', userId: 7 })).toBe(true)
 

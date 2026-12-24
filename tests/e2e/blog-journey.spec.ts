@@ -52,22 +52,22 @@ test.describe('بلاگ', () => {
     await page.goto('/system/blog/new')
     await page.getByLabel('عنوان', { exact: true }).fill(heading)
     await page
-      .getByLabel('متنِ مقاله')
+      .getByLabel('متن مقاله')
       .fill(
         [
           '## روش متراژی',
           '',
-          'شارژ بر اساسِ متراژِ هر واحد تقسیم می‌شود.',
+          'شارژ بر اساس متراژ هر واحد تقسیم می‌شود.',
           '',
           '| واحد | متراژ | سهم |',
           '|---|---|---|',
           '| ۱۰۱ | ۹۰ | ۳۰٪ |',
           '',
-          `پیوندِ بلند: https://example.com/${'a'.repeat(160)}`,
+          `لینک بلند: https://example.com/${'a'.repeat(160)}`,
           '',
           '## روش نفری',
           '',
-          'بر اساسِ تعدادِ ساکنین.',
+          'بر اساس تعداد ساکنین.',
         ].join('\n'),
       )
     await page.getByLabel('وضعیت').selectOption('published')
@@ -82,7 +82,7 @@ test.describe('بلاگ', () => {
     await expect(page.getByRole('link', { name: 'پیش‌نمایش' })).toBeVisible()
   })
 
-  test('مهمان می‌خواند، با فهرستِ مطالب جابه‌جا می‌شود و پیوند را کپی می‌کند', async ({
+  test('مهمان می‌خواند، با فهرست مطالب جابه‌جا می‌شود و لینک را کپی می‌کند', async ({
     page,
   }, testInfo) => {
     const heading = `${title}-${ENGINE[testInfo.project.name] ?? '9'}`
@@ -94,7 +94,7 @@ test.describe('بلاگ', () => {
 
     // فهرستِ مطالب به عنوانِ واقعی می‌رود
     await page
-      .getByRole('navigation', { name: 'فهرستِ مطالب' })
+      .getByRole('navigation', { name: 'فهرست مطالب' })
       .getByRole('link', { name: 'روش نفری' })
       .click()
     await expect(page).toHaveURL(/#h-/)
@@ -105,8 +105,8 @@ test.describe('بلاگ', () => {
     await expect(crumbs.getByRole('link', { name: 'بلاگ' })).toBeVisible()
 
     // اشتراک: نتیجه‌ی کپی گفته می‌شود (موفق یا ناموفق، هرگز بی‌صدا)
-    await page.getByRole('button', { name: /کپیِ پیوند/ }).click()
-    await expect(page.getByRole('status').filter({ hasText: /پیوند کپی شد|کپی نشد/ })).toBeVisible()
+    await page.getByRole('button', { name: /کپی لینک/ }).click()
+    await expect(page.getByRole('status').filter({ hasText: /لینک کپی شد|کپی نشد/ })).toBeVisible()
 
     // جدول و پیوندِ بلند صفحه را افقی سرریز نمی‌کنند
     const overflow = await page.evaluate(

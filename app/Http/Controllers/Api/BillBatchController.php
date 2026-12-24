@@ -95,7 +95,7 @@ class BillBatchController extends Controller
         $data = $request->validated();
         $batch = $this->withFiles($request, $complex, fn (array $files) => $this->issuer->issue($complex, $data, $request->user(), $files));
 
-        return response()->json(['message' => 'قبض صادر شد و در صورت‌حسابِ واحدها آمد.', 'id' => $batch->id], 201);
+        return response()->json(['message' => 'قبض صادر شد و در صورت‌حساب واحدها آمد.', 'id' => $batch->id], 201);
     }
 
     public function show(BillBatch $batch): JsonResponse
@@ -146,14 +146,14 @@ class BillBatchController extends Controller
         $data = $request->validated();
         $this->withFiles($request, $this->requireComplex(), fn (array $files) => $this->issuer->update($batch, $data, $request->user(), $files));
 
-        return response()->json(['message' => 'قبض ویرایش شد و صورت‌حسابِ واحدها به‌روز شد.', 'id' => $batch->id]);
+        return response()->json(['message' => 'قبض ویرایش شد و صورت‌حساب واحدها به‌روز شد.', 'id' => $batch->id]);
     }
 
     public function destroy(VoidBillRequest $request, BillBatch $batch): JsonResponse
     {
         $this->issuer->remove($batch, $request->user(), $request->validated('reason'));
 
-        return response()->json(['message' => 'قبض از صورت‌حسابِ همه‌ی واحدها حذف شد.']);
+        return response()->json(['message' => 'قبض از صورت‌حساب همه‌ی واحدها حذف شد.']);
     }
 
     /** جدولِ «پرداخت‌شده» یا «پرداخت‌نشده» ِ یک قبض، به ترتیبِ واحد */
@@ -214,7 +214,7 @@ class BillBatchController extends Controller
         $batch = BillBatch::query()->findOrFail($file->batch_id);
         $file->delete();
         PrivateFiles::disk()->delete($file->path);
-        Audit::log('bill.file_removed', 'حذفِ فایلِ «'.$file->name.'»', $batch, [], $batch->complex_id);
+        Audit::log('bill.file_removed', 'حذف فایل «'.$file->name.'»', $batch, [], $batch->complex_id);
 
         return response()->json(['message' => 'فایل حذف شد.']);
     }

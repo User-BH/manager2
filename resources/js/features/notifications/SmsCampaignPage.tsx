@@ -68,7 +68,7 @@ interface Preview {
 const schema = z.object({
   template: z.string().min(1, 'الگو را انتخاب کنید'),
   audience: z.string(),
-  values: z.record(z.string(), z.string().max(30, 'حداکثر ۳۰ نویسه')),
+  values: z.record(z.string(), z.string().max(30, 'حداکثر ۳۰ کاراکتر')),
 })
 
 type Values = z.infer<typeof schema>
@@ -132,8 +132,8 @@ export function SmsCampaignPage() {
   async function send() {
     if (!preview) return
     const ok = await confirmAction({
-      title: 'ارسالِ پیامک',
-      text: `برای ${formatNumber(preview.recipientCount)} نفر فرستاده می‌شود و یک واحد از سهمیه می‌رود. قابلِ بازگشت نیست.`,
+      title: 'ارسال پیامک',
+      text: `برای ${formatNumber(preview.recipientCount)} نفر فرستاده می‌شود و یک واحد از سهمیه می‌رود. قابل بازگشت نیست.`,
       confirmLabel: 'ارسال',
     })
     if (!ok) return
@@ -181,15 +181,15 @@ export function SmsCampaignPage() {
               data.quotaRemaining != null
                 ? `${formatNumber(data.quotaRemaining)} بار`
                 : data.quotaUsed
-                  ? 'سقفِ امروز پر شد'
-                  : 'بی‌سقفِ ماهانه'
+                  ? 'سقف امروز پر شد'
+                  : 'بی‌سقف ماهانه'
             }
           />
           <Fact label="آخرین ارسال" value={data.usedAt ?? '—'} />
         </div>
       </Card>
 
-      <Card title="ارسالِ تازه">
+      <Card title="ارسال جدید">
         <form
           onChange={() => setPreview(null)}
           onSubmit={handleSubmit(showPreview)}
@@ -215,7 +215,7 @@ export function SmsCampaignPage() {
               style={{ color: 'var(--text-tertiary)' }}
             >
               <Info size={13} className="mt-0.5 shrink-0" />
-              مبلغ و واحد از قبضِ همین دوره می‌آید و فقط واحدهای بدهکار پیامک می‌گیرند.
+              مبلغ و واحد از روی قبض همین دوره پر می‌شود و پیامک فقط برای واحدهای بدهکار می‌رود.
             </p>
           )}
           {template?.variables.map((variable) => (
@@ -234,7 +234,7 @@ export function SmsCampaignPage() {
               { value: 'owners', label: 'همه‌ی مالکان' },
               { value: 'tenants', label: 'همه‌ی مستأجران' },
               { value: 'units', label: 'واحدهای مشخص' },
-              { value: 'users', label: 'یک یا چند نفرِ خاص' },
+              { value: 'users', label: 'یک یا چند نفر خاص' },
             ]}
             {...register('audience')}
           />
@@ -275,7 +275,7 @@ export function SmsCampaignPage() {
           <div className="mt-4 flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-2">
               <Fact label="گیرندگان" value={formatNumber(preview.recipientCount)} />
-              <Fact label="مصرفِ سهمیه" value={`${formatNumber(preview.quotaCost)} واحد`} />
+              <Fact label="مصرف سهمیه" value={`${formatNumber(preview.quotaCost)} واحد`} />
             </div>
             {preview.preview && (
               <p
@@ -312,7 +312,7 @@ export function SmsCampaignPage() {
       </Card>
 
       {data.history.length > 0 && (
-        <Card title="ارسال‌های پیشین">
+        <Card title="ارسال‌های قبلی">
           <ul className="flex flex-col gap-2">
             {data.history.map((row) => (
               <li

@@ -79,7 +79,7 @@ mountShare()
 const main = document.querySelector<HTMLElement>('main[data-blog-view]')
 if (main) {
   // جایگزینِ متنیِ تصویرِ بار‌نشده + گزارش تا ریشه پنهان نماند (مرحلهٔ ۸ · فاز ۳)
-  watchBlogImages(main, (src) => reportError(new Error(`تصویرِ بلاگ بار نشد: ${src}`)))
+  watchBlogImages(main, (src) => reportError(new Error(`تصویر بلاگ بار نشد: ${src}`)))
 
   initBlogNavigation(main, {
     beforeSwap: () => {

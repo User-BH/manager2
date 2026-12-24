@@ -40,8 +40,8 @@ class PerformanceBaselineTest extends TestCase
      * @var array<string, string>
      */
     private const IMAGE_EXEMPT = [
-        'og-cover.png' => 'کارتِ اشتراک‌گذاری؛ فقط خزنده‌ی شبکه‌ی اجتماعی می‌گیردش، نه مرورگرِ کاربر.',
-        'enamad.png' => 'نشانِ اعتماد؛ کدش نباید دست بخورد و حجمش هم ناچیز است.',
+        'og-cover.png' => 'کارت اشتراک‌گذاری؛ فقط خزنده‌ی شبکه‌ی اجتماعی می‌گیردش، نه مرورگر کاربر.',
+        'enamad.png' => 'نشان اعتماد؛ کدش نباید دست بخورد و حجمش هم ناچیز است.',
     ];
 
     /**
@@ -69,7 +69,7 @@ class PerformanceBaselineTest extends TestCase
         $this->assertSame(
             [],
             $oversized,
-            'این تصویرها از سقفِ '.config('performance.assets.max_image_kb')."KB گذشته‌اند:\n  "
+            'این تصویرها از سقف '.config('performance.assets.max_image_kb')."KB گذشته‌اند:\n  "
             .implode("\n  ", $oversized)."\n"
             .'یا فشرده‌شان کنید، یا با دلیل در `IMAGE_EXEMPT` ثبتشان کنید.',
         );
@@ -93,7 +93,7 @@ class PerformanceBaselineTest extends TestCase
             $budget,
             $total,
             sprintf(
-                'مجموعِ تصویرها %dKB است و از سقفِ %dKB گذشته.',
+                'مجموع تصویرها %dKB است و از سقف %dKB گذشته.',
                 (int) round($total / 1024),
                 (int) round($budget / 1024),
             ),
@@ -111,7 +111,7 @@ class PerformanceBaselineTest extends TestCase
         $names = array_map('basename', array_keys($this->images()));
 
         foreach (array_keys(self::IMAGE_EXEMPT) as $exempt) {
-            $this->assertContains($exempt, $names, "معافیتِ «{$exempt}» به فایلی اشاره می‌کند که نیست.");
+            $this->assertContains($exempt, $names, "معافیت «{$exempt}» به فایلی اشاره می‌کند که نیست.");
         }
     }
 
@@ -141,14 +141,14 @@ class PerformanceBaselineTest extends TestCase
             $this->assertLessThanOrEqual(
                 $perFile,
                 $bytes,
-                basename($file).' — '.round($bytes / 1024).'KB از سقفِ تکی گذشته.',
+                basename($file).' — '.round($bytes / 1024).'KB از سقف تکی گذشته.',
             );
         }
 
         $this->assertLessThanOrEqual(
             (int) config('performance.assets.total_fonts_kb') * 1024,
             $total,
-            'مجموعِ فونت‌ها '.(int) round($total / 1024).'KB است.',
+            'مجموع فونت‌ها '.(int) round($total / 1024).'KB است.',
         );
     }
 
@@ -173,7 +173,7 @@ class PerformanceBaselineTest extends TestCase
         $this->assertSame(
             1,
             preg_match('/const GOOD = \{([^}]+)\}/', $source, $match),
-            'شیءِ GOOD در webVitals.ts پیدا نشد؛ الگو کهنه شده.',
+            'شیء GOOD در webVitals.ts پیدا نشد؛ الگو کهنه شده.',
         );
 
         preg_match_all('/(\w+):\s*([\d.]+)/', $match[1], $pairs, PREG_SET_ORDER);
@@ -241,9 +241,9 @@ class PerformanceBaselineTest extends TestCase
             $this->assertGreaterThanOrEqual(
                 $timeout + $margin,
                 $retryAfter,
-                "{$class} تا {$timeout} ثانیه اجرا می‌شود و صف پس از {$retryAfter} ثانیه "
-                ."دوباره تحویلش می‌دهد. دستِ‌کم {$margin} ثانیه حاشیه لازم است — "
-                .'وگرنه یک تأخیرِ کوچک یعنی دو اجرای هم‌زمانِ یک کار.',
+                "{$class} تا {$timeout} ثانیه اجرا می‌شود و صف بعد از {$retryAfter} ثانیه "
+                ."دوباره تحویلش می‌دهد. حداقل {$margin} ثانیه حاشیه لازم است — "
+                .'وگرنه یک تأخیر کوچک یعنی دو اجرای هم‌زمان یک کار.',
             );
         }
     }
@@ -279,10 +279,10 @@ class PerformanceBaselineTest extends TestCase
     {
         $job = $this->defaults(BaseJob::class);
 
-        $this->assertGreaterThan(0, $job['tries'], 'تلاشِ نامحدود یعنی کارِ خراب برای همیشه صف را مشغول کند.');
+        $this->assertGreaterThan(0, $job['tries'], 'تلاش نامحدود یعنی کار خراب برای همیشه صف را مشغول کند.');
         $this->assertLessThanOrEqual(5, $job['tries']);
-        $this->assertNotEmpty($job['backoff'], 'بدونِ backoff، سه تلاش پشتِ سرِ هم به سرویسِ زیرِ فشار می‌کوبد.');
-        $this->assertGreaterThan(0, $job['timeout'], 'کارِ بی‌مهلت کارگر را برای همیشه اشغال می‌کند.');
+        $this->assertNotEmpty($job['backoff'], 'بدون backoff، سه تلاش پشت سر هم به سرویس زیر فشار می‌کوبد.');
+        $this->assertGreaterThan(0, $job['timeout'], 'کار بی‌مهلت کارگر را برای همیشه اشغال می‌کند.');
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -348,7 +348,7 @@ class PerformanceBaselineTest extends TestCase
             fn (string $sql): bool => str_contains($sql, '0 = 1'),
         ));
 
-        $this->assertSame([], $emptyIn, 'کوئری‌ای با فهرستِ خالی اجرا شد؛ رفت‌وبرگشتی که قطعاً خالی برمی‌گردد.');
+        $this->assertSame([], $emptyIn, 'کوئری‌ای با فهرست خالی اجرا شد؛ رفت‌وبرگشتی که قطعاً خالی برمی‌گردد.');
     }
 
     /** ⚠️ همان کوئری نباید دو بار در یک درخواست اجرا شود. */
@@ -365,7 +365,7 @@ class PerformanceBaselineTest extends TestCase
             fn (int $times): bool => $times > 1,
         ));
 
-        $this->assertSame([], $duplicates, "کوئریِ تکراری در مسیری که هر دقیقه زده می‌شود:\n  ".implode("\n  ", $duplicates));
+        $this->assertSame([], $duplicates, "کوئری تکراری در مسیری که هر دقیقه زده می‌شود:\n  ".implode("\n  ", $duplicates));
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -396,8 +396,8 @@ class PerformanceBaselineTest extends TestCase
         Artisan::call('perf:baseline');
         $output = Artisan::output();
 
-        $this->assertStringContainsString('4,000', $output, 'صدکِ ۷۵ در گزارش نیست.');
-        $this->assertStringContainsString('40', $output, 'تعدادِ نمونه در گزارش نیست.');
+        $this->assertStringContainsString('4,000', $output, 'صدک ۷۵ در گزارش نیست.');
+        $this->assertStringContainsString('40', $output, 'تعداد نمونه در گزارش نیست.');
     }
 
     /** ⚠️ نبودِ داده باید صریح گفته شود؛ جدولِ خالی «همه‌چیز خوب است» خوانده می‌شود. */
@@ -419,7 +419,7 @@ class PerformanceBaselineTest extends TestCase
             }
         }
 
-        $this->assertSame([], $missing, 'گزارشِ پایه به جدولی اشاره می‌کند که وجود ندارد.');
+        $this->assertSame([], $missing, 'گزارش پایه به جدولی اشاره می‌کند که وجود ندارد.');
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -480,7 +480,7 @@ class PerformanceBaselineTest extends TestCase
             $classes[] = 'App\\Jobs\\'.$name;
         }
 
-        $this->assertNotEmpty($classes, 'هیچ کارِ صفی پیدا نشد؛ الگوی مسیر خراب است.');
+        $this->assertNotEmpty($classes, 'هیچ کار صفی پیدا نشد؛ الگوی مسیر خراب است.');
 
         return $classes;
     }

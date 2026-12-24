@@ -10,7 +10,7 @@ class IssueScheduledRents extends Command
 {
     protected $signature = 'rents:issue';
 
-    protected $description = 'اجاره‌بهای مجتمع‌هایی را که روزِ صدورشان رسیده صادر می‌کند';
+    protected $description = 'اجاره‌بهای مجتمع‌هایی را که روز صدورشان رسیده صادر می‌کند';
 
     public function handle(RentScheduler $scheduler): int
     {

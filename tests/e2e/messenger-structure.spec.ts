@@ -51,22 +51,22 @@ async function signedIn(browser: Browser, phone: string): Promise<Page> {
   return page
 }
 
-test('مالک ↔ مستأجر، ذخیره‌شده و اطلاعاتِ گروه — و مدیر گفت‌وگوی خصوصیِ آن دو را نمی‌بیند', async ({
+test('مالک ↔ مستأجر، ذخیره‌شده و اطلاعات گروه — و مدیر گفت‌وگوی خصوصی آن دو را نمی‌بیند', async ({
   browser,
 }, testInfo) => {
   test.setTimeout(90_000)
-  const text = `کلیدِ انباری کجاست ${RUN}-${testInfo.project.name}`
+  const text = `کلید انباری کجاست ${RUN}-${testInfo.project.name}`
 
   // ── مستأجر: چهار گفت‌وگو از همان بارِ اول ──
   const tenant = await signedIn(browser, TENANT)
   await tenant.goto('/messenger')
   const tenantList = tenant.getByRole('navigation', { name: 'گفت‌وگوها' })
-  await expect(tenantList.getByRole('button', { name: /^گروهِ / })).toBeVisible()
-  await expect(tenantList.getByRole('button', { name: /مدیریتِ ساختمان/ })).toBeVisible()
+  await expect(tenantList.getByRole('button', { name: /^گروه / })).toBeVisible()
+  await expect(tenantList.getByRole('button', { name: /مدیریت ساختمان/ })).toBeVisible()
   await expect(tenantList.getByRole('button', { name: /پیام‌های ذخیره‌شده/ })).toBeVisible()
 
   await tenantList.getByRole('button', { name: /· مالک/ }).click()
-  await tenant.getByLabel('متنِ پیام').fill(text)
+  await tenant.getByLabel('متن پیام').fill(text)
   await tenant.getByRole('button', { name: 'ارسال پیام' }).click()
   await expect(
     tenant
@@ -83,8 +83,8 @@ test('مالک ↔ مستأجر، ذخیره‌شده و اطلاعاتِ گرو
   await ownerList.getByRole('button', { name: /· مستأجر/ }).click()
   await expect(owner.getByRole('list', { name: 'پیام‌ها' }).getByText(text)).toBeVisible()
 
-  await ownerList.getByRole('button', { name: /^گروهِ / }).click()
-  await owner.getByRole('button', { name: /^اطلاعاتِ گروهِ / }).click()
+  await ownerList.getByRole('button', { name: /^گروه / }).click()
+  await owner.getByRole('button', { name: /^اطلاعات گروه / }).click()
   const members = owner.getByRole('list', { name: 'اعضای گروه' })
   await expect(members.getByRole('listitem').first()).toBeVisible()
   await expect(owner.getByRole('dialog').getByText('مستأجران')).toBeVisible()
@@ -93,7 +93,7 @@ test('مالک ↔ مستأجر، ذخیره‌شده و اطلاعاتِ گرو
   const manager = await signedIn(browser, MANAGER)
   await manager.goto('/messenger')
   const managerList = manager.getByRole('navigation', { name: 'گفت‌وگوها' })
-  await expect(managerList.getByRole('button', { name: /^گروهِ / })).toBeVisible()
+  await expect(managerList.getByRole('button', { name: /^گروه / })).toBeVisible()
   await expect(managerList.getByRole('button', { name: /· مالک|· مستأجر/ })).toHaveCount(0)
   await expect(managerList.getByText(text)).toHaveCount(0)
 
@@ -104,7 +104,7 @@ test('مالک ↔ مستأجر، ذخیره‌شده و اطلاعاتِ گرو
     })
     return ((await res.json()) as { total: number }).total
   }, text)
-  expect(total, 'جست‌وجوی مدیر پیامِ گفت‌وگوی مالک و مستأجر را یافت.').toBe(0)
+  expect(total, 'جست‌وجوی مدیر پیام گفت‌وگوی مالک و مستأجر را یافت.').toBe(0)
 
   await Promise.all([tenant, owner, manager].map((page) => page.context().close()))
 })

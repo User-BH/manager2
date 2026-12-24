@@ -20,20 +20,20 @@ class PreviewResetAccount extends Command
 {
     protected $signature = 'preview:reset-account
         {username : یکی از demo.initial، demo.single، demo.multi، demo.admin}
-        {--password : رمزِ تصادفیِ تازه هم صادر شود (رمزِ فعلی باطل می‌شود)}';
+        {--password : رمز تصادفی جدید هم صادر شود (رمز فعلی باطل می‌شود)}';
 
-    protected $description = 'یک حسابِ آزمایشیِ Preview را به سناریوی خودش برمی‌گرداند؛ رمز فقط با --password (فقط APP_ENV=preview)';
+    protected $description = 'یک حساب آزمایشی Preview را به سناریوی خودش برمی‌گرداند؛ رمز فقط با --password (فقط APP_ENV=preview)';
 
     public function handle(): int
     {
         if (! Preview::active()) {
-            $this->error('این دستور فقط روی Preview (APP_ENV=preview) اجرا می‌شود. محیطِ فعلی: '.app()->environment());
+            $this->error('این دستور فقط روی Preview (APP_ENV=preview) اجرا می‌شود. محیط فعلی: '.app()->environment());
 
             return self::FAILURE;
         }
 
         if (Preview::databaseRole() !== Preview::ENVIRONMENT) {
-            $this->error('پایگاه‌داده برچسبِ Preview ندارد؛ نخست `preview:reset` را روی پایگاه‌داده‌ی خالیِ Preview اجرا کنید.');
+            $this->error('پایگاه‌داده برچسب Preview ندارد؛ نخست `preview:reset` را روی پایگاه‌داده‌ی خالی Preview اجرا کنید.');
 
             return self::FAILURE;
         }

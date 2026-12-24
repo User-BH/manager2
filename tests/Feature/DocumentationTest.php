@@ -68,7 +68,7 @@ class DocumentationTest extends TestCase
         foreach (self::DOCS as $doc) {
             $path = base_path($doc);
 
-            $this->assertFileExists($path, "مستندِ «{$doc}» وجود ندارد.");
+            $this->assertFileExists($path, "مستند «{$doc}» وجود ندارد.");
 
             $text .= str_replace(chr(13).chr(10), chr(10), (string) file_get_contents($path))."\n";
         }
@@ -98,7 +98,7 @@ class DocumentationTest extends TestCase
             $this->assertContains(
                 $command,
                 $available,
-                "مستندات دستورِ «php artisan {$command}» را معرفی می‌کند ولی وجود ندارد.",
+                "مستندات دستور «php artisan {$command}» را معرفی می‌کند ولی وجود ندارد.",
             );
         }
     }
@@ -201,7 +201,7 @@ class DocumentationTest extends TestCase
         $this->assertSame(
             [],
             array_values($undocumented),
-            count($undocumented).' مسیر در سندِ OpenAPI نیست. '
+            count($undocumented).' مسیر در سند OpenAPI نیست. '
             .'`php artisan openapi:generate` را اجرا و نتیجه را کامیت کنید. '
             .'نمونه: '.implode('، ', array_slice($undocumented, 0, 5)),
         );
@@ -261,7 +261,7 @@ class DocumentationTest extends TestCase
         $this->assertSame(
             0,
             preg_match('/(\d[\d,٬]*)\s*(?:تست|test)(?:\s|$)/u', $text, $match),
-            'مستندات تعدادِ تست را هاردکد کرده («'.($match[0] ?? '').'»)؛ '
+            'مستندات تعداد تست را هاردکد کرده («'.($match[0] ?? '').'»)؛ '
             .'این عدد با هر کامیت کهنه می‌شود.',
         );
     }
@@ -335,7 +335,7 @@ class DocumentationTest extends TestCase
             $this->assertGreaterThan(
                 30,
                 $lines,
-                "مستندِ «{$doc}» فقط {$lines} خط دارد؛ عملاً خالی است.",
+                "مستند «{$doc}» فقط {$lines} خط دارد؛ عملاً خالی است.",
             );
         }
     }
@@ -366,7 +366,7 @@ class DocumentationTest extends TestCase
             }
         }
 
-        $this->assertSame([], $broken, "پیوندهای شکسته:\n".implode("\n", $broken));
+        $this->assertSame([], $broken, "لینکهای شکسته:\n".implode("\n", $broken));
     }
 
     /**
@@ -413,7 +413,7 @@ class DocumentationTest extends TestCase
         $this->assertSame(
             [],
             $orphans,
-            'این مستندها از README قابلِ‌رسیدن نیستند: '.implode('، ', $orphans),
+            'این مستندها از README قابل‌رسیدن نیستند: '.implode('، ', $orphans),
         );
     }
 }

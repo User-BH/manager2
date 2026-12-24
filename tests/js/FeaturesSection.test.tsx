@@ -18,7 +18,7 @@ describe('کارت‌های ویژگی', () => {
     expect(features).toHaveLength(8)
   })
 
-  it('هر کارت عنوان و توضیحِ پرمحتوا دارد', () => {
+  it('هر کارت عنوان و توضیح پرمحتوا دارد', () => {
     for (const feature of features) {
       expect(feature.title.trim().length).toBeGreaterThan(8)
 
@@ -48,7 +48,7 @@ describe('کارت‌های ویژگی', () => {
     expect(new Set(images).size).toBe(images.length)
   })
 
-  it('همه‌ی هشت کارت رندر می‌شوند، با عکس یا بدونِ آن', () => {
+  it('همه‌ی هشت کارت رندر می‌شوند، با عکس یا بدون آن', () => {
     render(<FeaturesSection />)
 
     for (const feature of features) {
@@ -56,7 +56,7 @@ describe('کارت‌های ویژگی', () => {
     }
   })
 
-  it('کارتِ بی‌عکس تصویرِ شکسته نمی‌سازد', () => {
+  it('کارت بی‌عکس تصویر شکسته نمی‌سازد', () => {
     render(<FeaturesSection />)
 
     const withImage = features.filter((f) => f.image).length

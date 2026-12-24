@@ -100,7 +100,7 @@ class JoinRequestController extends Controller
         }
 
         if ($channel === 'manager_phone' && ComplexMembers::has($user, $complex->id, ComplexMembership::ROLES, withSuspended: true)) {
-            throw DomainException::invalid('شما از قبل عضوِ همین مجتمع هستید.', 'account.already_member');
+            throw DomainException::invalid('شما از قبل عضو همین مجتمع هستید.', 'account.already_member');
         }
         if ($channel === 'manager_phone') {
             return $this->sendByManagerPhone($user, $complex, Phone::normalize((string) $phone));
@@ -110,7 +110,7 @@ class JoinRequestController extends Controller
         // عضوِ معلقِ همین مجتمع هم عضو است: درخواستِ تازه تعلیق را دور نمی‌زند (۱۰/۶)
         if (ComplexMembers::has($user, $complex->id, ComplexMembership::ROLES, withSuspended: true)) {
             throw DomainException::invalid(
-                'شما از قبل عضوِ همین مجتمع هستید.',
+                'شما از قبل عضو همین مجتمع هستید.',
                 'account.already_member',
             );
         }
@@ -154,7 +154,7 @@ class JoinRequestController extends Controller
 
         return response()->json([
             'message' => 'درخواست شما برای مدیر «'.$complex->name.'» ارسال شد. '
-                .'پس از تایید ایشان به مجتمع اضافه می‌شوید.',
+                .'بعد از تایید ایشان به مجتمع اضافه می‌شوید.',
         ], 202);
     }
 
@@ -174,7 +174,7 @@ class JoinRequestController extends Controller
             ->each(fn (User $admin) => $admin->notify(new JoinRequestNotification($invitation, $user->name)));
 
         return response()->json([
-            'message' => 'درخواست شما با موفقیت ارسال شد. پس از بررسی و تأیید مدیر مجتمع، عضویت شما فعال خواهد شد.',
+            'message' => 'درخواست شما با موفقیت ارسال شد. وقتی مدیر مجتمع آن را تأیید کند، عضویتتان فعال می‌شود.',
         ], 202);
     }
 
@@ -194,10 +194,10 @@ class JoinRequestController extends Controller
                 'complexName' => $r->complex?->name,
                 'status' => $r->status,
                 'statusLabel' => match ($r->status) {
-                    ComplexInvitation::PENDING => 'در انتظارِ تأییدِ مدیر',
+                    ComplexInvitation::PENDING => 'در انتظار تأیید مدیر',
                     ComplexInvitation::ACCEPTED => 'تأیید شد',
                     ComplexInvitation::DECLINED => 'رد شد',
-                    ComplexInvitation::REVOKED => 'با درخواستِ تازه جایگزین شد',
+                    ComplexInvitation::REVOKED => 'با درخواست جدید جایگزین شد',
                     default => 'بسته شد',
                 },
                 'sentAt' => $r->created_at ? Jalali::dateTime($r->created_at) : null,
@@ -339,7 +339,7 @@ class JoinRequestController extends Controller
      */
     private function chosenComplex(Collection $candidates, mixed $chosen): Complex
     {
-        $notFound = DomainException::invalid('این شماره متعلق به هیچ مدیر مجتمعی نیست.', 'join_request.manager_not_found');
+        $notFound = DomainException::invalid('مدیر مجتمعی با این شماره پیدا نشد.', 'join_request.manager_not_found');
 
         if ($chosen !== null) {
             $id = is_int($chosen) || (is_string($chosen) && ctype_digit($chosen)) ? (int) $chosen : null;
@@ -348,7 +348,7 @@ class JoinRequestController extends Controller
         }
 
         if ($candidates->count() > 1) {
-            throw DomainException::invalid('این شماره مدیرِ چند مجتمع است؛ مجتمعِ خودتان را انتخاب کنید.', 'join_request.choose_complex');
+            throw DomainException::invalid('این شماره مدیر چند مجتمع است؛ مجتمع خودتان را انتخاب کنید.', 'join_request.choose_complex');
         }
 
         return $candidates->first() ?? throw $notFound;

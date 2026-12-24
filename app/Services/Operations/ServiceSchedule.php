@@ -56,7 +56,7 @@ final class ServiceSchedule
         return match ($service->repeat) {
             PeriodicService::WEEKLY => 'هر هفته: '.implode('، ', array_map(fn ($d) => self::WEEKDAYS[(int) $d] ?? '', $service->weekdays ?? [])),
             PeriodicService::EVERY_DAYS => 'هر '.Jalali::digits((string) $service->every_days).' روز',
-            PeriodicService::MONTHLY => 'ماهانه، روزِ '.Jalali::date($service->start_date->toDateString(), 'j'),
+            PeriodicService::MONTHLY => 'ماهانه، روز '.Jalali::date($service->start_date->toDateString(), 'j'),
             default => 'یک‌باره',
         };
     }

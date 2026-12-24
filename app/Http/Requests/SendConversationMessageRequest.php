@@ -45,7 +45,7 @@ class SendConversationMessageRequest extends BaseFormRequest
                 if ($kind === null) {
                     $fail('این نوع فایل پذیرفته نیست، یا پسوندش با محتوایش نمی‌خواند.');
                 } elseif ($value->getSize() > AttachmentPolicy::limitKb($kind) * 1024) {
-                    $fail('حجمِ فایل از سقفِ '.intdiv(AttachmentPolicy::limitKb($kind), 1024).' مگابایت بیشتر است.');
+                    $fail('حجم فایل از سقف '.intdiv(AttachmentPolicy::limitKb($kind), 1024).' مگابایت بیشتر است.');
                 }
             }],
             /*
@@ -67,7 +67,7 @@ class SendConversationMessageRequest extends BaseFormRequest
             // چندگزینه‌ای (۱۰/۱۱): ۱ تک‌گزینه‌ای؛ سقف از شمارِ گزینه‌ها نمی‌گذرد
             'poll_max_selections' => ['nullable', 'integer', 'min:1', 'max:10', function (string $attribute, mixed $value, \Closure $fail): void {
                 if ((int) $value > count((array) $this->input('poll_options', []))) {
-                    $fail('سقفِ انتخاب از شمارِ گزینه‌ها بیشتر است.');
+                    $fail('سقف انتخاب از تعداد گزینه‌ها بیشتر است.');
                 }
             }],
             'poll_closes_at' => ['nullable', 'date', 'after:now'],
@@ -86,11 +86,11 @@ class SendConversationMessageRequest extends BaseFormRequest
     {
         return [
             'body.required_without_all' => 'متن پیام را وارد کنید.',
-            'voice.mimetypes' => 'قالبِ پیامِ صوتی پشتیبانی نمی‌شود.',
-            'voice.max' => 'پیامِ صوتی بیش از حد طولانی است.',
+            'voice.mimetypes' => 'قالب پیام صوتی پشتیبانی نمی‌شود.',
+            'voice.max' => 'پیام صوتی بیش از حد طولانی است.',
             // فهرستِ MIME به کاربر نمی‌رسد («چند نکته»، بندِ ۴)
-            'video_message.mimetypes' => 'قالبِ پیامِ ویدیویی پشتیبانی نمی‌شود.',
-            'video_message.max' => 'پیامِ ویدیویی بیش از حد طولانی است.',
+            'video_message.mimetypes' => 'قالب پیام ویدیویی پشتیبانی نمی‌شود.',
+            'video_message.max' => 'پیام ویدیویی بیش از حد طولانی است.',
             'body.max' => 'پیام بیش از حد طولانی است.',
         ];
     }

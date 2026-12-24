@@ -401,7 +401,7 @@ function DayPanel({
                       {occurrence.title}
                     </span>
                     <span className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-                      یادآوری: {occurrence.remindDateLabel} ساعتِ {faTime(occurrence.remindTime)}
+                      یادآوری: {occurrence.remindDateLabel} ساعت {faTime(occurrence.remindTime)}
                       {occurrence.past ? ' — گذشته' : ''}
                     </span>
                   </button>
@@ -417,11 +417,11 @@ function DayPanel({
               style={{ backgroundColor: 'var(--color-brand-600)' }}
             >
               <Plus size={16} />
-              یادآورِ تازه برای این روز
+              یادآور جدید برای این روز
             </button>
           ) : (
             <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-              روزِ گذشته است؛ یادآورِ تازه فقط برای امروز و روزهای آینده ساخته می‌شود.
+              روز گذشته است؛ یادآور جدید فقط برای امروز و روزهای آینده ساخته می‌شود.
             </p>
           )}
         </div>
@@ -470,7 +470,7 @@ function ReminderView({
 
   async function remove(scope: ReminderScope) {
     const ok = await confirmAction({
-      title: 'حذفِ یادآور',
+      title: 'حذف یادآور',
       text:
         scope === 'this'
           ? 'آیا مطمئن هستید که می‌خواهید فقط همین یادآور حذف شود؟'
@@ -488,13 +488,13 @@ function ReminderView({
       toastSuccess('یادآور حذف شد.')
       onChanged()
     } catch (err) {
-      alertError(err, 'حذفِ یادآور ممکن نشد.')
+      alertError(err, 'حذف یادآور ممکن نشد.')
     }
   }
 
   const rows: [string, string][] = [
-    ['تاریخِ رویداد', occurrence.dateLabel],
-    ['تاریخِ یادآوری', `${occurrence.remindDateLabel} ساعتِ ${faTime(occurrence.remindTime)}`],
+    ['تاریخ رویداد', occurrence.dateLabel],
+    ['تاریخ یادآوری', `${occurrence.remindDateLabel} ساعت ${faTime(occurrence.remindTime)}`],
     ['تکرار', reminder.repeatLabel],
     ['وضعیت', reminder.statusLabel],
   ]
@@ -532,9 +532,9 @@ function ReminderView({
         )}
         {reminder.repeatEveryDays ? (
           <>
-            <DangerButton label="حذفِ همین" onClick={() => void remove('this')} />
-            <DangerButton label="حذفِ همین و بعدی‌ها" onClick={() => void remove('following')} />
-            <DangerButton label="حذفِ همه‌ی تکرارها" onClick={() => void remove('all')} />
+            <DangerButton label="حذف همین" onClick={() => void remove('this')} />
+            <DangerButton label="حذف همین و بعدی‌ها" onClick={() => void remove('following')} />
+            <DangerButton label="حذف همه‌ی تکرارها" onClick={() => void remove('all')} />
           </>
         ) : (
           <DangerButton label="حذف" onClick={() => void remove('all')} />
@@ -580,7 +580,7 @@ function ReminderHistory() {
 
   async function removeOne(reminder: ReminderDetail) {
     const ok = await confirmAction({
-      title: 'حذفِ یادآور',
+      title: 'حذف یادآور',
       text: `آیا مطمئن هستید که می‌خواهید «${reminder.title}» از تاریخچه حذف شود؟`,
       confirmLabel: 'حذف',
       cancelLabel: 'لغو',
@@ -592,15 +592,15 @@ function ReminderHistory() {
       toastSuccess('یادآور حذف شد.')
       refresh()
     } catch (err) {
-      alertError(err, 'حذفِ یادآور ممکن نشد.')
+      alertError(err, 'حذف یادآور ممکن نشد.')
     }
   }
 
   async function removeAll() {
     const ok = await confirmAction({
-      title: 'حذفِ همه‌ی یادآورها',
+      title: 'حذف همه‌ی یادآورها',
       text: 'آیا مطمئن هستید که می‌خواهید تمام یادآورهای خود را حذف کنید؟',
-      confirmLabel: 'حذفِ همه',
+      confirmLabel: 'حذف همه',
       cancelLabel: 'لغو',
       danger: true,
     })
@@ -611,7 +611,7 @@ function ReminderHistory() {
       setPage(1)
       refresh()
     } catch (err) {
-      alertError(err, 'حذفِ یادآورها ممکن نشد.')
+      alertError(err, 'حذف یادآورها ممکن نشد.')
     }
   }
 
@@ -622,7 +622,7 @@ function ReminderHistory() {
     return (
       <EmptyState
         message="هنوز یادآوری ندارید"
-        hint="از تقویم، روی یک روز بزنید و یادآورِ تازه بسازید."
+        hint="از تقویم، روی یک روز بزنید و یادآور جدید بسازید."
       />
     )
   }
@@ -630,7 +630,7 @@ function ReminderHistory() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        <DangerButton label="حذفِ همه" onClick={() => void removeAll()} />
+        <DangerButton label="حذف همه" onClick={() => void removeAll()} />
       </div>
       <ul className="flex flex-col gap-3">
         {data.data.map((reminder) => (
@@ -652,7 +652,7 @@ function ReminderHistory() {
                 </p>
               )}
               <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-                رویداد: {reminder.targetDateLabel} · یادآوری: {reminder.remindDateLabel} ساعتِ{' '}
+                رویداد: {reminder.targetDateLabel} · یادآوری: {reminder.remindDateLabel} ساعت{' '}
                 {faTime(reminder.remindTime)}
               </p>
               <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
@@ -673,7 +673,7 @@ function ReminderHistory() {
               <button
                 type="button"
                 onClick={() => void removeOne(reminder)}
-                aria-label={`حذفِ «${reminder.title}»`}
+                aria-label={`حذف «${reminder.title}»`}
                 className="rounded-lg border p-2"
                 style={{ borderColor: 'var(--border-subtle)', color: 'var(--color-danger)' }}
               >

@@ -68,7 +68,7 @@ class UnitInformationController extends Controller
         // عمداً یک پیام برای هر نتیجه: عضو نمی‌فهمد جایش پر بوده؛ مدیر می‌بیند (سند: «هیچ ارور یا پیامی برای واحد نیاید»)
         return response()->json([
             ...$this->minePayload($request->user(), $complex, $declarations),
-            'message' => 'اطلاعاتِ واحد ذخیره شد.',
+            'message' => 'اطلاعات واحد ذخیره شد.',
         ]);
     }
 
@@ -114,18 +114,18 @@ class UnitInformationController extends Controller
     {
         $this->authorizeFor($unit);
         if (! $request->user()->isAdmin()) {
-            throw DomainException::invalid('اطلاعاتِ واحدِ خود را از «اطلاعات واحد» بنویسید.', 'unit.use_my_unit');
+            throw DomainException::invalid('اطلاعات واحد خود را از «اطلاعات واحد» بنویسید.', 'unit.use_my_unit');
         }
 
         $first = $unit->registered_at === null;
         self::register($unit, $request->fields());
 
-        Audit::log('unit.information_updated', 'ثبتِ اطلاعاتِ واحد به‌دستِ مدیر', $unit, [
+        Audit::log('unit.information_updated', 'ثبت اطلاعات واحد به‌دست مدیر', $unit, [
             'unit_number' => $unit->unit_number,
             'first' => $first,
         ]);
 
-        return response()->json([...$this->payload($unit->fresh() ?? $unit), 'message' => 'اطلاعاتِ واحد ذخیره شد.']);
+        return response()->json([...$this->payload($unit->fresh() ?? $unit), 'message' => 'اطلاعات واحد ذخیره شد.']);
     }
 
     /**

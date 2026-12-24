@@ -32,7 +32,7 @@ export function OpenBills({
       <Card>
         <EmptyState
           message="صورت‌حساب پرداخت‌نشده‌ای ندارید."
-          hint="قبض‌های تازه‌ی مدیر همین‌جا می‌آید."
+          hint="قبض‌های جدید مدیر همین‌جا می‌آید."
         />
       </Card>
     )

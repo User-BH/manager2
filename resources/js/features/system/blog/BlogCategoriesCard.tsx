@@ -22,7 +22,7 @@ export function BlogCategoriesCard() {
 
   async function create() {
     const name = await promptText({
-      title: 'دسته‌ی تازه',
+      title: 'دسته‌ی جدید',
       placeholder: 'مثلاً مالی',
       required: true,
     })
@@ -33,7 +33,7 @@ export function BlogCategoriesCard() {
       { method: 'POST', body: { name } },
       {
         success: 'دسته ساخته شد.',
-        errorFallback: 'ساختِ دسته ممکن نشد.',
+        errorFallback: 'ساخت دسته ممکن نشد.',
         invalidate: [queryKeys.blog.all()],
       },
     )
@@ -41,7 +41,7 @@ export function BlogCategoriesCard() {
 
   async function rename(category: BlogCategory) {
     const name = await promptText({
-      title: 'نامِ دسته',
+      title: 'نام دسته',
       text: 'نامک (آدرس) عوض نمی‌شود.',
       defaultValue: category.name,
       required: true,
@@ -67,13 +67,13 @@ export function BlogCategoriesCard() {
       {
         key: category.id,
         confirm: {
-          title: 'حذفِ دسته',
+          title: 'حذف دسته',
           text: `«${category.name}» حذف شود؟ ${category.postsCount} مقاله‌اش بی‌دسته می‌شود و حذف نمی‌شود.`,
           confirmLabel: 'حذف',
           danger: true,
         },
         success: 'دسته حذف شد.',
-        errorFallback: 'حذفِ دسته ممکن نشد.',
+        errorFallback: 'حذف دسته ممکن نشد.',
         invalidate: [queryKeys.blog.all()],
       },
     )
@@ -89,7 +89,7 @@ export function BlogCategoriesCard() {
           className="flex items-center gap-1 rounded-lg border px-2.5 py-1 text-small"
           style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
         >
-          <Plus size={14} /> دسته‌ی تازه
+          <Plus size={14} /> دسته‌ی جدید
         </button>
       }
     >
@@ -113,7 +113,7 @@ export function BlogCategoriesCard() {
               <button
                 type="button"
                 onClick={() => void rename(category)}
-                aria-label={`تغییرِ نامِ ${category.name}`}
+                aria-label={`تغییر نام ${category.name}`}
                 className="rounded-full p-1"
               >
                 <Pencil size={12} />
@@ -121,7 +121,7 @@ export function BlogCategoriesCard() {
               <button
                 type="button"
                 onClick={() => remove(category)}
-                aria-label={`حذفِ ${category.name}`}
+                aria-label={`حذف ${category.name}`}
                 className="rounded-full p-1"
                 style={{ color: 'var(--color-danger)' }}
               >

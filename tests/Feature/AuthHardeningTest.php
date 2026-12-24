@@ -126,7 +126,7 @@ class AuthHardeningTest extends TestCase
     private function passwordAccount(): User
     {
         return User::create([
-            'name' => 'مدیرِ سامانه', 'phone' => '09120000011', 'role' => UserRole::SuperAdmin,
+            'name' => 'مدیر سامانه', 'phone' => '09120000011', 'role' => UserRole::SuperAdmin,
             'password' => Hash::make('secret123'), 'is_active' => true,
         ]);
     }
@@ -271,7 +271,7 @@ class AuthHardeningTest extends TestCase
     {
         $authSource = File::get(app_path('Http/Controllers/Api/AuthController.php'));
 
-        $this->assertSame(1, substr_count($authSource, "where('email'"), 'جست‌وجوی حساب با ایمیل فقط در یک درِ ورود');
+        $this->assertSame(1, substr_count($authSource, "where('email'"), 'جست‌وجوی حساب با ایمیل فقط در یک در ورود');
         $this->assertStringNotContainsString('Auth::attempt', $authSource);
 
         // همان ایمیل و رمزِ درست، بی تأیید: نه

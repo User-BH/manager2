@@ -107,7 +107,7 @@ class SecretHandlingTest extends TestCase
 
         $raw = $this->rawGatewayConfig($complex->id);
 
-        $this->assertStringNotContainsString('S3cretBankPass', $raw, 'رمزِ درگاه خام در دیتابیس است.');
+        $this->assertStringNotContainsString('S3cretBankPass', $raw, 'رمز درگاه خام در دیتابیس است.');
         $this->assertStringNotContainsString('bank-user', $raw);
         $this->assertStringNotContainsString('9876543', $raw);
         /*
@@ -118,11 +118,11 @@ class SecretHandlingTest extends TestCase
          * واقعی روی سرور نشان داد، نه تستِ محلی — چون روی SQLite همان
          * ستون فقط TEXT است.
          */
-        $this->assertTrue(EncryptedJson::isWrapped($raw), 'مقدارِ ذخیره‌شده در پاکتِ رمزشده نیست.');
+        $this->assertTrue(EncryptedJson::isWrapped($raw), 'مقدار ذخیره‌شده در پاکت رمزشده نیست.');
 
         $this->assertNotNull(
             json_decode($raw, true),
-            'مقدارِ ذخیره‌شده JSONِ معتبر نیست؛ روی MySQL ستونِ json ردش می‌کند.',
+            'مقدار ذخیره‌شده JSON معتبر نیست؛ روی MySQL ستون json ردش می‌کند.',
         );
     }
 
@@ -152,7 +152,7 @@ class SecretHandlingTest extends TestCase
 
         try {
             Complex::find($complex->id)->gateway_config;
-            $this->fail('🔴 ردیفِ متنِ ساده بی‌صدا پذیرفته شد.');
+            $this->fail('🔴 ردیف متن ساده بی‌صدا پذیرفته شد.');
         } catch (RuntimeException $e) {
             /*
              * ⚠️ ادعا فقط «استثنا داد» نیست. خطایی که نگوید چه باید کرد،
@@ -221,7 +221,7 @@ class SecretHandlingTest extends TestCase
 
         $raw = $this->rawSmsConfig();
 
-        $this->assertStringNotContainsString('kv-live-4f8b21c9e07a55d3', $raw, 'کلیدِ پیامک خام در دیتابیس است.');
+        $this->assertStringNotContainsString('kv-live-4f8b21c9e07a55d3', $raw, 'کلید پیامک خام در دیتابیس است.');
         $this->assertStringNotContainsString('sms-panel-secret', $raw);
         $this->assertTrue(SecretValue::isProtected($raw));
     }
@@ -340,7 +340,7 @@ class SecretHandlingTest extends TestCase
         $this->assertEquals(
             self::GATEWAY,
             json_decode($this->rawGatewayConfig($complex->id), true),
-            'برگشت، مقدارِ خام را به JSONِ سادهٔ پیشین نرساند.',
+            'برگشت، مقدار خام را به JSON سادهٔ قبلی نرساند.',
         );
 
         $this->assertFalse(EncryptedJson::isWrapped($this->rawGatewayConfig($complex->id)));
@@ -379,13 +379,13 @@ class SecretHandlingTest extends TestCase
         $this->assertStringNotContainsString(
             self::SMS['apikey'],
             $scrubbed->message,
-            'کلیدِ پیامک در پیامِ لاگ ماند.',
+            'کلید پیامک در پیام لاگ ماند.',
         );
 
         $this->assertStringNotContainsString(
             self::SMS['apikey'],
             json_encode($scrubbed->context, JSON_UNESCAPED_UNICODE),
-            'کلیدِ پیامک در contextِ لاگ ماند.',
+            'کلید پیامک در context لاگ ماند.',
         );
     }
 
@@ -407,17 +407,17 @@ class SecretHandlingTest extends TestCase
     /** و پیامِ عادی نباید دست بخورد — وگرنه لاگ خوانا نمی‌ماند. */
     public function test_an_ordinary_message_passes_through_untouched(): void
     {
-        Log::info('پیامِ عادی بدونِ راز');
+        Log::info('پیام عادی بدون راز');
 
         $scrubbed = (new SecretScrubber)(new LogRecord(
             new \DateTimeImmutable,
             'test',
             Level::Info,
-            'پیامِ عادی بدونِ راز',
+            'پیام عادی بدون راز',
             ['unit' => '۱۰۱'],
         ));
 
-        $this->assertSame('پیامِ عادی بدونِ راز', $scrubbed->message);
+        $this->assertSame('پیام عادی بدون راز', $scrubbed->message);
         $this->assertSame(['unit' => '۱۰۱'], $scrubbed->context);
     }
 
@@ -441,7 +441,7 @@ class SecretHandlingTest extends TestCase
         $this->assertSame(
             $allowed,
             array_values(array_unique($matches[1])),
-            'متغیرِ VITE_ تازه‌ای اضافه شده؛ هر چه این پیشوند را داشته باشد در باندلِ عمومی می‌نشیند.',
+            'متغیر VITE_ جدیدی اضافه شده؛ هر چه این پیشوند را داشته باشد در باندل عمومی می‌نشیند.',
         );
     }
 
@@ -466,7 +466,7 @@ class SecretHandlingTest extends TestCase
                 $this->assertSame(
                     0,
                     preg_match('/localStorage[^\n]*'.$word.'/i', $code),
-                    "«{$path}» چیزی شبیهِ «{$word}» در localStorage می‌گذارد.",
+                    "«{$path}» چیزی شبیه «{$word}» در localStorage می‌گذارد.",
                 );
             }
         }
@@ -522,7 +522,7 @@ class SecretHandlingTest extends TestCase
         $guide = (string) file_get_contents($path);
 
         foreach (['APP_KEY', 'gateway_config', 'sms_config', 'VITE_', 'localStorage'] as $topic) {
-            $this->assertStringContainsString($topic, $guide, "سندِ رازها بخشِ «{$topic}» را ندارد.");
+            $this->assertStringContainsString($topic, $guide, "سند رازها بخش «{$topic}» را ندارد.");
         }
 
         $available = array_keys(app(Kernel::class)->all());
@@ -535,7 +535,7 @@ class SecretHandlingTest extends TestCase
             $this->assertContains(
                 $command,
                 $available,
-                "سندِ رازها «php artisan {$command}» را توصیه می‌کند ولی چنین دستوری وجود ندارد.",
+                "سند رازها «php artisan {$command}» را توصیه می‌کند ولی چنین دستوری وجود ندارد.",
             );
         }
     }
@@ -560,7 +560,7 @@ class SecretHandlingTest extends TestCase
         $this->assertStringContainsString(
             'SecretHandlingTest',
             $workflow,
-            'jobِ MySQL دیگر این تست‌ها را نمی‌دواند؛ نقصِ نوعِ ستون دوباره نامرئی می‌شود.',
+            'job MySQL دیگر این تست‌ها را نمی‌دواند؛ نقص نوع ستون دوباره نامرئی می‌شود.',
         );
     }
 }

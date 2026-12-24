@@ -66,7 +66,7 @@ final class TicketDesk
             return [$duplicate->ticket, false];
         }
 
-        Audit::log('ticket.opened', 'ثبتِ تیکتِ '.$ticket->number(), null, ['ticket' => $ticket->id, 'topic' => $ticket->topic->value]);
+        Audit::log('ticket.opened', 'ثبت تیکت '.$ticket->number(), null, ['ticket' => $ticket->id, 'topic' => $ticket->topic->value]);
         $this->notifyStaff($ticket, SupportTicketAdminNotification::OPENED);
 
         return [$ticket, true];
@@ -94,7 +94,7 @@ final class TicketDesk
             $row->last_staff_reply_at = now();
         });
 
-        Audit::log('ticket.replied', 'پاسخ به تیکتِ '.$ticket->number(), null, ['ticket' => $ticket->id, 'message' => $message->id]);
+        Audit::log('ticket.replied', 'پاسخ به تیکت '.$ticket->number(), null, ['ticket' => $ticket->id, 'message' => $message->id]);
         $this->notifyOwner($ticket->refresh(), SupportTicketNotification::REPLIED);
 
         return $message;
@@ -110,7 +110,7 @@ final class TicketDesk
             return $this->message($row, $staff, SupportTicketMessage::NOTE, SupportTicketMessage::INTERNAL, true, $body);
         });
 
-        Audit::log('ticket.noted', 'یادداشتِ داخلی روی تیکتِ '.$ticket->number(), null, ['ticket' => $ticket->id, 'message' => $note->id]);
+        Audit::log('ticket.noted', 'یادداشت داخلی روی تیکت '.$ticket->number(), null, ['ticket' => $ticket->id, 'message' => $note->id]);
 
         return $note;
     }
@@ -129,7 +129,7 @@ final class TicketDesk
             return $row;
         });
 
-        Audit::log('ticket.closed', 'بستنِ تیکتِ '.$row->number().' به دستِ کاربر', null, ['ticket' => $row->id]);
+        Audit::log('ticket.closed', 'بستن تیکت '.$row->number().' به دست کاربر', null, ['ticket' => $row->id]);
 
         return $row;
     }
@@ -149,7 +149,7 @@ final class TicketDesk
             if (($changes['status'] ?? null) !== null && $changes['status'] !== $row->status->value) {
                 $to = TicketStatus::from($changes['status']);
                 if (! $row->status->canMoveTo($to)) {
-                    throw DomainException::invalid('این تغییرِ وضعیت مجاز نیست.', 'ticket.transition', ['status' => ['از «'.$row->status->staffLabel().'» به «'.$to->staffLabel().'» نمی‌شود رفت.']]);
+                    throw DomainException::invalid('این تغییر وضعیت مجاز نیست.', 'ticket.transition', ['status' => ['از «'.$row->status->staffLabel().'» به «'.$to->staffLabel().'» نمی‌شود رفت.']]);
                 }
                 $this->event($row, $staff, true, 'status', $row->status->value, $to->value);
                 $row->status = $to;
@@ -165,7 +165,7 @@ final class TicketDesk
             if (array_key_exists('assignee_id', $changes) && $changes['assignee_id'] !== $row->assignee_id) {
                 $assignee = $changes['assignee_id'] === null ? null
                     : User::query()->whereKey($changes['assignee_id'])->where('role', UserRole::SuperAdmin)->where('is_active', true)->first()
-                        ?? throw DomainException::invalid('مسئولِ رسیدگی باید سوپر ادمینِ فعال باشد.', 'ticket.assignee', ['assignee_id' => ['این حساب نمی‌تواند مسئولِ تیکت باشد.']]);
+                        ?? throw DomainException::invalid('مسئول رسیدگی باید سوپر ادمین فعال باشد.', 'ticket.assignee', ['assignee_id' => ['این حساب نمی‌تواند مسئول تیکت باشد.']]);
                 $this->event($row, $staff, true, 'assignee', (string) $row->assignee_id, (string) $assignee?->id, SupportTicketMessage::INTERNAL);
                 $row->assignee_id = $assignee?->id;
             }
@@ -179,7 +179,7 @@ final class TicketDesk
         });
 
         if ($row->wasChanged()) {
-            Audit::log('ticket.updated', 'تغییرِ تیکتِ '.$row->number(), null, ['ticket' => $row->id, 'changes' => array_keys(array_filter($changes, fn ($v) => $v !== null))]);
+            Audit::log('ticket.updated', 'تغییر تیکت '.$row->number(), null, ['ticket' => $row->id, 'changes' => array_keys(array_filter($changes, fn ($v) => $v !== null))]);
         }
         if ($statusChanged) {
             $this->notifyOwner($row, SupportTicketNotification::STATUS);
@@ -202,7 +202,7 @@ final class TicketDesk
         $write = fn (?string $path) => DB::transaction(function () use ($ticket, $author, $body, $file, $staff, $transition, $path): SupportTicketMessage {
             $row = $this->locked($ticket);
             if ($row->status === TicketStatus::Closed) {
-                throw DomainException::conflict($staff ? 'تیکتِ بسته پاسخ نمی‌گیرد؛ نخست دوباره بازش کنید.' : 'این تیکت بسته شده است؛ برای پرسشِ تازه تیکتِ تازه ثبت کنید.', 'ticket.closed');
+                throw DomainException::conflict($staff ? 'تیکت بسته پاسخ نمی‌گیرد؛ نخست دوباره بازش کنید.' : 'این تیکت بسته شده است؛ برای پرسش جدید تیکت تازه ثبت کنید.', 'ticket.closed');
             }
 
             $existing = $row->messages()->where('author_id', $author->id)->where('kind', SupportTicketMessage::REPLY)

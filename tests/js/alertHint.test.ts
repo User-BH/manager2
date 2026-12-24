@@ -30,8 +30,8 @@ beforeEach(() => {
   fireMock.mockClear()
 })
 
-describe('نمایشِ راهنما در دیالوگِ خطا', () => {
-  it('راهنمای کدِ وضعیت داخلِ دیالوگ می‌آید', async () => {
+describe('نمایش راهنما در دیالوگ خطا', () => {
+  it('راهنمای کد وضعیت داخل دیالوگ می‌آید', async () => {
     alertError(new ApiError('وضعیت تغییر کرده', 409))
     await settle()
 
@@ -40,12 +40,12 @@ describe('نمایشِ راهنما در دیالوگِ خطا', () => {
     const options = fireMock.mock.calls[0][0] as { title: string; html?: string; icon: string }
 
     expect(options.title).toBe('وضعیت تغییر کرده')
-    expect(options.html).toContain('صفحه را تازه کنید')
+    expect(options.html).toContain('صفحه را دوباره بارگذاری کنید')
     expect(options.icon).toBe('warning')
   })
 
   /** ⚠️ زمانِ واقعیِ انتظار باید در متنِ دیالوگ دیده شود، نه فقط محاسبه. */
-  it('زمانِ انتظارِ ۴۲۹ در دیالوگ نوشته می‌شود', async () => {
+  it('زمان انتظار ۴۲۹ در دیالوگ نوشته می‌شود', async () => {
     alertError(new ApiError('زیاد تلاش شد', 429, {}, 45_000))
     await settle()
 
@@ -54,7 +54,7 @@ describe('نمایشِ راهنما در دیالوگِ خطا', () => {
     expect(options.html).toContain('45 ثانیه')
   })
 
-  it('نشستِ تمام‌شده آیکونِ اطلاع می‌گیرد، نه خطا', async () => {
+  it('نشست تمام‌شده آیکون اطلاع می‌گیرد، نه خطا', async () => {
     alertError(new ApiError('برای این کار باید وارد شوید.', 401))
     await settle()
 

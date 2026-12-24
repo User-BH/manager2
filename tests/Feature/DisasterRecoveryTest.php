@@ -87,7 +87,7 @@ class DisasterRecoveryTest extends TestCase
 
         $resident = User::factory()->create([
             'complex_id' => $complex->id,
-            'name' => 'ساکنِ واحد ۱۲',
+            'name' => 'ساکن واحد ۱۲',
             'phone' => '09121111111',
             'role' => UserRole::Owner,
             'is_active' => true,
@@ -114,7 +114,7 @@ class DisasterRecoveryTest extends TestCase
             'type' => 'full',
             'status' => 'pending',
             'disk' => PrivateFiles::name(),
-            'note' => 'بکاپ آزمونِ بازیابی',
+            'note' => 'بکاپ آزمون بازیابی',
             'created_by' => $this->superAdmin->id,
         ]);
 
@@ -122,7 +122,7 @@ class DisasterRecoveryTest extends TestCase
 
         $record->refresh();
 
-        $this->assertSame('completed', $record->status, 'ساختِ بکاپ کامل نشد.');
+        $this->assertSame('completed', $record->status, 'ساخت بکاپ کامل نشد.');
 
         /*
          * ⚠️ محتوا از همان دیسکی خوانده می‌شود که سازنده رویش نوشته —
@@ -131,7 +131,7 @@ class DisasterRecoveryTest extends TestCase
          */
         $contents = PrivateFiles::disk()->get($record->path);
 
-        $this->assertNotEmpty($contents, 'فایلِ بکاپ خالی است.');
+        $this->assertNotEmpty($contents, 'فایل بکاپ خالی است.');
 
         return UploadedFile::fake()->createWithContent('backup.json', $contents);
     }
@@ -206,7 +206,7 @@ class DisasterRecoveryTest extends TestCase
 
         $this->restore($file)->assertOk();
 
-        $this->assertSame(Preview::ENVIRONMENT, Preview::databaseRole(), 'برچسبِ Preview با بکاپ بازنگشت.');
+        $this->assertSame(Preview::ENVIRONMENT, Preview::databaseRole(), 'برچسب Preview با بکاپ بازنگشت.');
         $this->app['env'] = 'production';
         $this->getJson('/api/v1/features')->assertStatus(503)->assertJsonPath('code', 'preview.refused');
     }
@@ -233,8 +233,8 @@ class DisasterRecoveryTest extends TestCase
         $bill = Bill::withoutGlobalScopes()->find($seed['bill']->id);
 
         $this->assertNotNull($bill, 'قبض برنگشت.');
-        $this->assertSame($seed['unit']->id, $bill->unit_id, 'قبض به واحدِ دیگری وصل شد.');
-        $this->assertSame($seed['complex']->id, $bill->complex_id, 'قبض به مجتمعِ دیگری وصل شد.');
+        $this->assertSame($seed['unit']->id, $bill->unit_id, 'قبض به واحد دیگری وصل شد.');
+        $this->assertSame($seed['complex']->id, $bill->complex_id, 'قبض به مجتمع دیگری وصل شد.');
 
         $unit = Unit::withoutGlobalScopes()->find($seed['unit']->id);
 
@@ -274,7 +274,7 @@ class DisasterRecoveryTest extends TestCase
         $this->assertNotNull($restored, 'کاربر برنگشت.');
         $this->assertTrue(
             Hash::check('secret123', $restored->password),
-            'هشِ رمز از رفت‌وبرگشت جان سالم به در نبرد؛ کاربر نمی‌تواند وارد شود.',
+            'هش رمز از رفت‌وبرگشت جان سالم به در نبرد؛ کاربر نمی‌تواند وارد شود.',
         );
     }
 
@@ -301,7 +301,7 @@ class DisasterRecoveryTest extends TestCase
         $this->assertStringNotContainsString(
             'مجتمع آفتاب',
             $raw,
-            'نامِ مجتمع به‌صورتِ متنِ ساده در فایل است؛ فایل رمز نشده.',
+            'نام مجتمع به‌صورت متن ساده در فایل است؛ فایل رمز نشده.',
         );
 
         $decoded = json_decode($raw, true);
@@ -353,11 +353,11 @@ class DisasterRecoveryTest extends TestCase
         $this->restore($file)->assertOk();
 
         $safety = Backup::withoutGlobalScopes()
-            ->where('note', 'like', '%پیش از بازیابی%')
+            ->where('note', 'like', '%قبل از بازیابی%')
             ->latest('id')
             ->first();
 
-        $this->assertNotNull($safety, 'بکاپِ ایمنی ساخته نشد.');
+        $this->assertNotNull($safety, 'بکاپ ایمنی ساخته نشد.');
 
         $contents = PrivateFiles::disk()->get($safety->path);
 
@@ -408,9 +408,9 @@ class DisasterRecoveryTest extends TestCase
             $this->assertDoesNotMatchRegularExpression(
                 "/'(complexes|users|bills|payments|wallet_transactions)'\s*,\s*'/",
                 $code,
-                "«{$file}» فهرستِ جدولِ محلیِ خودش را دارد. "
+                "«{$file}» فهرست جدول محلی خودش را دارد. "
                 .'نقطه‌ی حقیقت باید فقط BackupManifest باشد، وگرنه دوباره '
-                .'واگرا می‌شوند — و بارِ قبل نتیجه‌اش گم‌شدنِ دفترِ کیفِ پول بود.',
+                .'واگرا می‌شوند — و بار قبل نتیجه‌اش گم‌شدن دفتر کیف پول بود.',
             );
         }
 
@@ -418,7 +418,7 @@ class DisasterRecoveryTest extends TestCase
         $this->assertSame(
             ['audit_logs'],
             array_values(array_diff(BackupManifest::TABLES, BackupManifest::restoreTables())),
-            'اختلافِ فهرستِ بکاپ و بازیابی چیزی جز audit_logs است.',
+            'اختلاف فهرست بکاپ و بازیابی چیزی جز audit_logs است.',
         );
     }
 
@@ -434,7 +434,7 @@ class DisasterRecoveryTest extends TestCase
         foreach (BackupManifest::TABLES as $table) {
             $this->assertTrue(
                 Schema::hasTable($table),
-                "جدولِ «{$table}» در فهرستِ بکاپ هست ولی در دیتابیس نیست.",
+                "جدول «{$table}» در فهرست بکاپ هست ولی در دیتابیس نیست.",
             );
         }
     }

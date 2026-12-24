@@ -43,6 +43,6 @@ class StoreConversationRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['user_id' => 'عضو', 'title' => 'نامِ گروه', 'unit_ids' => 'واحدها'];
+        return ['user_id' => 'عضو', 'title' => 'نام گروه', 'unit_ids' => 'واحدها'];
     }
 }

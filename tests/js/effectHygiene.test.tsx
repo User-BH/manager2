@@ -65,8 +65,8 @@ beforeEach(() => {
 // ───────────────────────────────────────────────────────────────────────────
 
 const galleryItems = [
-  { src: '/a.webp', title: 'تصویرِ یک', description: 'یک', tags: ['الف'] },
-  { src: '/b.webp', title: 'تصویرِ دو', description: 'دو', tags: ['ب'] },
+  { src: '/a.webp', title: 'تصویر یک', description: 'یک', tags: ['الف'] },
+  { src: '/b.webp', title: 'تصویر دو', description: 'دو', tags: ['ب'] },
 ]
 
 /**
@@ -104,15 +104,15 @@ function withFrameSize<T>(run: () => T): T {
 function moveOver(alt: string) {
   const frame = screen.getByAltText(alt).parentElement
 
-  if (!frame) throw new Error('قابِ تصویر پیدا نشد.')
+  if (!frame) throw new Error('قاب تصویر پیدا نشد.')
 
   fireEvent.mouseMove(frame, { clientX: 200, clientY: 250 })
 }
 
-describe('ذره‌بینِ لایت‌باکسِ گالری', () => {
+describe('ذره‌بین لایت‌باکس گالری', () => {
   const HINT = 'نشانگر را روی تصویر ببرید'
 
-  it('با بردنِ نشانگر روی تصویر فعال می‌شود', () => {
+  it('با بردن نشانگر روی تصویر فعال می‌شود', () => {
     withFrameSize(() => {
       render(
         <GalleryLightbox items={galleryItems} index={0} onClose={vi.fn()} onNavigate={vi.fn()} />,
@@ -120,7 +120,7 @@ describe('ذره‌بینِ لایت‌باکسِ گالری', () => {
 
       expect(screen.getByText(HINT)).toBeInTheDocument()
 
-      moveOver('تصویرِ یک')
+      moveOver('تصویر یک')
 
       expect(screen.queryByText(HINT)).not.toBeInTheDocument()
     })
@@ -134,13 +134,13 @@ describe('ذره‌بینِ لایت‌باکسِ گالری', () => {
    * صفحه می‌نشست و رندرِ دوم پاکش می‌کرد. حالا شماره‌ی تصویر داخلِ خودِ حالت
    * است، پس ناهمخوانی اصلاً ساخته نمی‌شود.
    */
-  it('با عوض شدنِ تصویر، در همان رندر ریست می‌شود', () => {
+  it('با عوض شدن تصویر، در همان رندر ریست می‌شود', () => {
     withFrameSize(() => {
       const { rerender } = render(
         <GalleryLightbox items={galleryItems} index={0} onClose={vi.fn()} onNavigate={vi.fn()} />,
       )
 
-      moveOver('تصویرِ یک')
+      moveOver('تصویر یک')
       expect(screen.queryByText(HINT)).not.toBeInTheDocument()
 
       rerender(
@@ -184,7 +184,7 @@ describe('زبانه‌ی صفحه‌ی ورود', () => {
     expect(headings(LOGIN)).toBe(0)
   })
 
-  it('بدونِ پارامتر، ورود را نشان می‌دهد', () => {
+  it('بدون پارامتر، ورود را نشان می‌دهد', () => {
     renderAuth('/auth')
 
     expect(headings(LOGIN)).toBeGreaterThan(0)
@@ -232,7 +232,7 @@ const siteSettings = {
   },
 }
 
-describe('تنظیماتِ فوترِ سایت', () => {
+describe('تنظیمات فوتر سایت', () => {
   it('مقدارهای سرور را نشان می‌دهد', async () => {
     apiMock.mockResolvedValue(siteSettings)
 
@@ -250,7 +250,7 @@ describe('تنظیماتِ فوترِ سایت', () => {
    *
    * حالا فقط دست‌نوشته حالت است و داده‌ی تازه‌ی سرور زیرش می‌نشیند.
    */
-  it('گرفتنِ دوباره‌ی داده، ویرایشِ نیمه‌کاره را پاک نمی‌کند', async () => {
+  it('گرفتن دوباره‌ی داده، ویرایش نیمه‌کاره را پاک نمی‌کند', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue(siteSettings)
 
@@ -270,7 +270,7 @@ describe('تنظیماتِ فوترِ سایت', () => {
   })
 
   /** و پس از ذخیره، دوباره سرور حرفِ آخر را می‌زند. */
-  it('پس از ذخیره، مقدارِ سرور جای دست‌نوشته را می‌گیرد', async () => {
+  it('بعد از ذخیره، مقدار سرور جای دست‌نوشته را می‌گیرد', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue(siteSettings)
 
@@ -298,14 +298,14 @@ describe('تنظیماتِ فوترِ سایت', () => {
 
 const WELCOME_START = 'سلام! 👋 من دستیار پشتیبانی ساکنا هستم.'
 
-describe('چتِ پشتیبانیِ صفحه‌ی فرود', () => {
+describe('چت پشتیبانی صفحه‌ی فرود', () => {
   /**
    * ⚠️ پیش از R49 پیامِ خوش‌آمد را افکتی با وابستگیِ
    * `[open, messages.length]` می‌گذاشت. یعنی باز شدنِ چت یک رندر با پنجره‌ی
    * **خالی** می‌داد و رندرِ دوم پیام را می‌آورد. حالا در همان رویدادِ کلیک
    * انجام می‌شود.
    */
-  it('با اولین باز شدن، پیامِ خوش‌آمد و سوال‌های پیشنهادی می‌آیند', async () => {
+  it('با اولین باز شدن، پیام خوش‌آمد و سوال‌های پیشنهادی می‌آیند', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({ starters: ['شارژ چطور حساب می‌شود؟'] })
 
@@ -319,7 +319,7 @@ describe('چتِ پشتیبانیِ صفحه‌ی فرود', () => {
   })
 
   /** و بستن و باز کردنِ دوباره نباید خوش‌آمد را تکرار کند. */
-  it('بازِ دوباره، پیامِ خوش‌آمد را تکرار نمی‌کند', async () => {
+  it('باز دوباره، پیام خوش‌آمد را تکرار نمی‌کند', async () => {
     const user = userEvent.setup()
     apiMock.mockResolvedValue({ starters: [] })
 
@@ -338,7 +338,7 @@ describe('چتِ پشتیبانیِ صفحه‌ی فرود', () => {
 //  ماشین‌حساب: تغییرِ درجه/رادیان با مقدارِ تازه حساب می‌کند
 // ───────────────────────────────────────────────────────────────────────────
 
-describe('ماشین‌حسابِ درجه و رادیان', () => {
+describe('ماشین‌حساب درجه و رادیان', () => {
   /**
    * ⚠️ پیش از R49 این کار در افکتی با `[angleMode]` و یک
    * `eslint-disable-next-line react-hooks/exhaustive-deps` انجام می‌شد. حالا
@@ -348,7 +348,7 @@ describe('ماشین‌حسابِ درجه و رادیان', () => {
    * مقدارِ انتظار از خودِ `evaluate` گرفته می‌شود تا تست به شکلِ نمایشِ عدد
    * گره نخورد — چیزی که به این تغییر ربطی ندارد.
    */
-  it('با تغییرِ حالتِ زاویه، نتیجه دوباره حساب می‌شود', async () => {
+  it('با تغییر حالت زاویه، نتیجه دوباره حساب می‌شود', async () => {
     const user = userEvent.setup()
 
     renderWithQuery(<CalculatorPage />)

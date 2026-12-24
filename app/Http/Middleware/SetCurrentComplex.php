@@ -132,13 +132,13 @@ class SetCurrentComplex
             app(TenantContext::class)->denyAll();
 
             if (! $request->routeIs('logout', '*.logout')) {
-                Log::channel('alerts')->warning('[membership] درخواست بی عضویتِ فعالِ هم‌خوان رد شد', [
+                Log::channel('alerts')->warning('[membership] درخواست بدون عضویت فعال هم‌خوان رد شد', [
                     'user_id' => $user->id, 'complex_id' => $default, 'role' => $user->role->value,
                 ]);
 
                 return response()->json([
                     'success' => false,
-                    'message' => 'عضویتِ فعالی در این مجتمع ندارید.',
+                    'message' => 'عضویت فعالی در این مجتمع ندارید.',
                     'code' => 'membership.inactive',
                 ], 403);
             }

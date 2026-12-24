@@ -61,7 +61,7 @@ class PollRulesTest extends TestCase
     /** بندِ ۶۱: فقط در گروه — گروهِ مجتمع و گروهِ مدیر؛ گفت‌وگوی خصوصی نه، و نه بی‌صدا به پیامِ ساده. */
     public function test_polls_live_only_in_groups(): void
     {
-        $this->create($this->group, ['poll_options' => ['بله', 'نه']])->assertCreated()->assertJsonPath('message.poll.question', 'رنگِ لابی؟');
+        $this->create($this->group, ['poll_options' => ['بله', 'نه']])->assertCreated()->assertJsonPath('message.poll.question', 'رنگ لابی؟');
 
         app(TenantContext::class)->set(null);
         $board = app(ConversationDirectory::class)->createGroup($this->complex, 'طبقه‌ها', [Unit::query()->withoutGlobalScopes()->value('id')], true, $this->manager);
@@ -72,7 +72,7 @@ class PollRulesTest extends TestCase
         $before = DB::table('messages')->count();
         $this->create($chat, ['poll_options' => ['بله', 'نه']])
             ->assertUnprocessable()->assertJsonPath('code', 'messenger.poll_only_in_groups');
-        $this->assertSame($before, DB::table('messages')->count(), 'پیامِ ساده هم ساخته نشد.');
+        $this->assertSame($before, DB::table('messages')->count(), 'پیام ساده هم ساخته نشد.');
     }
 
     /** بندهای ۶۵ و ۶۶: «فقط مستأجران» — مستأجر رأی می‌دهد؛ مالک نظرسنجی را با دلیلش می‌بیند و سرور هم ردش می‌کند. */
@@ -170,7 +170,7 @@ class PollRulesTest extends TestCase
         // خودِ سرویس هم — نه فقط لایه‌ی زمینه — عضوِ رفته را رد می‌کند
         app(TenantContext::class)->set(null);
         $model = MessagePoll::query()->withoutGlobalScopes()->findOrFail($poll);
-        $this->assertSame('عضویتِ شما در این مجتمع فعال نیست.', app(PollService::class)->blockReason($model, $this->tenant->fresh()));
+        $this->assertSame('عضویت شما در این مجتمع فعال نیست.', app(PollService::class)->blockReason($model, $this->tenant->fresh()));
     }
 
     /* ── کمک‌ها ─────────────────────────────────────────────────────────── */
@@ -179,7 +179,7 @@ class PollRulesTest extends TestCase
     private function create(Conversation $conversation, array $extra = []): TestResponse
     {
         return $this->as($this->manager)->postJson("/api/v1/messenger/conversations/{$conversation->id}/messages", [
-            'poll_question' => 'رنگِ لابی؟', 'poll_options' => ['سفید', 'کرم', 'طوسی'], ...$extra,
+            'poll_question' => 'رنگ لابی؟', 'poll_options' => ['سفید', 'کرم', 'طوسی'], ...$extra,
         ]);
     }
 

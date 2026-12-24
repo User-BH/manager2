@@ -29,7 +29,7 @@ final class BillSplit
     public function shares(int $total, SplitMethod $method, Collection $units, array $config = []): array
     {
         if ($units->isEmpty()) {
-            throw ValidationException::withMessages(['unit_ids' => 'دستِ کم یک واحد انتخاب کنید.']);
+            throw ValidationException::withMessages(['unit_ids' => 'حداقل یک واحد انتخاب کنید.']);
         }
 
         if ($method === SplitMethod::Custom) {
@@ -40,7 +40,7 @@ final class BillSplit
         $amounts = self::distribute($total, $weights);
 
         if (min($amounts) < 1) {
-            throw ValidationException::withMessages(['total_amount' => 'مبلغِ کل برای این تعداد واحد کم است.']);
+            throw ValidationException::withMessages(['total_amount' => 'مبلغ کل برای این تعداد واحد کم است.']);
         }
 
         $shares = [];
@@ -125,10 +125,10 @@ final class BillSplit
 
         if ($missing !== []) {
             $what = match ($method) {
-                SplitMethod::Area => 'متراژِ',
-                SplitMethod::Persons => 'تعدادِ نفراتِ',
-                SplitMethod::Position => 'موقعیتِ',
-                default => 'تعدادِ نبشِ',
+                SplitMethod::Area => 'متراژ',
+                SplitMethod::Persons => 'تعداد نفرات',
+                SplitMethod::Position => 'موقعیت',
+                default => 'تعداد نبش',
             };
             throw ValidationException::withMessages(['split_method' => $what.' این واحدها در «اطلاعات واحد» ثبت نشده است: '.implode('، ', array_slice($missing, 0, 20)).'.']);
         }
@@ -142,7 +142,7 @@ final class BillSplit
         $value = $coefficients[$option] ?? null;
 
         if (! is_numeric($value) || (float) $value < 0.01 || (float) $value > 100) {
-            throw ValidationException::withMessages(['coefficients.'.$option => "ضریبِ «{$label}» را بنویسید (بزرگ‌تر از صفر تا ۱۰۰)."]);
+            throw ValidationException::withMessages(['coefficients.'.$option => "ضریب «{$label}» را بنویسید (بزرگ‌تر از صفر تا ۱۰۰)."]);
         }
 
         return (int) round((float) $value * 100);
@@ -159,14 +159,14 @@ final class BillSplit
         foreach ($units as $unit) {
             $amount = $given[$unit->id] ?? null;
             if (! is_numeric($amount) || (int) $amount < 1) {
-                throw ValidationException::withMessages(['shares.'.$unit->id => 'سهمِ واحد '.Jalali::digits($unit->unit_number).' را بنویسید.']);
+                throw ValidationException::withMessages(['shares.'.$unit->id => 'سهم واحد '.Jalali::digits($unit->unit_number).' را بنویسید.']);
             }
             $shares[$unit->id] = ['amount' => (int) $amount, 'basis' => 'دلخواه'];
         }
 
         $sum = array_sum(array_column($shares, 'amount'));
         if ($sum !== $total) {
-            throw ValidationException::withMessages(['shares' => 'جمعِ سهم‌ها '.Jalali::digits(number_format($sum)).' است و باید برابرِ مبلغِ کل ('.Jalali::digits(number_format($total)).') باشد.']);
+            throw ValidationException::withMessages(['shares' => 'جمع سهم‌ها '.Jalali::digits(number_format($sum)).' است و باید برابر مبلغ کل ('.Jalali::digits(number_format($total)).') باشد.']);
         }
 
         return $shares;

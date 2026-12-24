@@ -113,7 +113,7 @@ class AnomalyReport
                  */
                 return [
                     'status' => HealthReport::OK,
-                    'detail' => 'فاصله‌ی کافی از سنجشِ پیشین نگذشته؛ پایه دست‌نخورده ماند',
+                    'detail' => 'فاصله‌ی کافی از سنجش قبلی نگذشته؛ پایه دست‌نخورده ماند',
                 ];
             }
 
@@ -135,7 +135,7 @@ class AnomalyReport
 
             return [
                 'status' => $perHour > $limit ? HealthReport::DEGRADED : HealthReport::OK,
-                'detail' => sprintf('%d خطا در %d دقیقه (معادلِ %d در ساعت، سقف %d)', $delta, $minutes, $perHour, $limit),
+                'detail' => sprintf('%d خطا در %d دقیقه (معادل %d در ساعت، سقف %d)', $delta, $minutes, $perHour, $limit),
                 'per_hour' => $perHour,
                 'delta' => $delta,
             ];
@@ -159,7 +159,7 @@ class AnomalyReport
 
             return [
                 'status' => $count > $limit ? HealthReport::DEGRADED : HealthReport::OK,
-                'detail' => sprintf('%d درخواستِ کندتر از %d میلی‌ثانیه در ساعتِ گذشته (سقف %d)', $count, $threshold, $limit),
+                'detail' => sprintf('%d درخواست کندتر از %d میلی‌ثانیه در ساعت گذشته (سقف %d)', $count, $threshold, $limit),
                 'slow' => $count,
             ];
         }, HealthReport::DEGRADED);
@@ -205,7 +205,7 @@ class AnomalyReport
             if ($attempts < $floor) {
                 return [
                     'status' => HealthReport::OK,
-                    'detail' => sprintf('%d تراکنش در پنجره — کمتر از کفِ %d، قضاوت نمی‌شود', $attempts, $floor),
+                    'detail' => sprintf('%d تراکنش در پنجره — کمتر از کف %d، قضاوت نمی‌شود', $attempts, $floor),
                 ];
             }
 
@@ -253,7 +253,7 @@ class AnomalyReport
             if ($attempts < $floor) {
                 return [
                     'status' => HealthReport::OK,
-                    'detail' => sprintf('%d ارسال در پنجره — کمتر از کفِ %d، قضاوت نمی‌شود', $attempts, $floor),
+                    'detail' => sprintf('%d ارسال در پنجره — کمتر از کف %d، قضاوت نمی‌شود', $attempts, $floor),
                 ];
             }
 
@@ -337,24 +337,24 @@ class AnomalyReport
             $problems = [];
 
             if ($failed > 0) {
-                $problems[] = $failed.' بکاپِ شکست‌خورده';
+                $problems[] = $failed.' بکاپ شکست‌خورده';
             }
 
             if ($stuck > 0) {
-                $problems[] = $stuck.' بکاپ بیش از '.$stale.' دقیقه در انتظار مانده (کارگرِ صف؟)';
+                $problems[] = $stuck.' بکاپ بیش از '.$stale.' دقیقه در انتظار مانده (کارگر صف؟)';
             }
 
             if ($ageHours === null) {
-                $problems[] = 'هیچ بکاپِ کاملِ تمام‌شده‌ای وجود ندارد';
+                $problems[] = 'هیچ بکاپ کامل تمام‌شده‌ای وجود ندارد';
             } elseif ($ageHours > $rpo) {
-                $problems[] = 'تازه‌ترین بکاپ '.$ageHours.' ساعت پیش است، ولی RPO '.($rpo - 1).' ساعت اعلام شده';
+                $problems[] = 'جدیدترین بکاپ '.$ageHours.' ساعت پیش است، ولی RPO '.($rpo - 1).' ساعت اعلام شده';
             }
 
             return $problems === []
                 ? [
                     'status' => HealthReport::OK,
                     // بی بکاپِ کامل `problems` خالی نیست، پس این‌جا `ageHours` همیشه عدد است
-                    'detail' => 'تازه‌ترین بکاپ '.$ageHours.' ساعت پیش',
+                    'detail' => 'جدیدترین بکاپ '.$ageHours.' ساعت پیش',
                 ]
                 : [
                     'status' => HealthReport::DEGRADED,

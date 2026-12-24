@@ -85,7 +85,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('رتبه‌بندیِ سنجه‌ها', () => {
+describe('رتبه‌بندی سنجه‌ها', () => {
   it('آستانه‌های گوگل را رعایت می‌کند', () => {
     expect(rate('LCP', 2400)).toBe('good')
     expect(rate('LCP', 2500)).toBe('good')
@@ -102,7 +102,7 @@ describe('رتبه‌بندیِ سنجه‌ها', () => {
 })
 
 describe('جمع‌آوری', () => {
-  it('پیش از ترکِ صفحه چیزی گزارش نمی‌کند', () => {
+  it('قبل از ترک صفحه چیزی گزارش نمی‌کند', () => {
     const observer = installObserver()
     const report = vi.fn()
 
@@ -116,7 +116,7 @@ describe('جمع‌آوری', () => {
     expect(report).not.toHaveBeenCalled()
   })
 
-  it('هنگامِ ترکِ صفحه، آخرین مقدارِ LCP را می‌فرستد', () => {
+  it('هنگام ترک صفحه، آخرین مقدار LCP را می‌فرستد', () => {
     const observer = installObserver()
     const report = vi.fn()
 
@@ -140,7 +140,7 @@ describe('جمع‌آوری', () => {
    * از هم فاصله دارند. جمعِ ساده‌ی همه‌ی پرش‌ها عددِ بدتری می‌دهد و با آنچه
    * Search Console نشان می‌دهد نمی‌خواند.
    */
-  it('CLS را پنجره‌ای حساب می‌کند نه جمعِ کل', () => {
+  it('CLS را پنجره‌ای حساب می‌کند نه جمع کل', () => {
     const observer = installObserver()
     const report = vi.fn()
 
@@ -163,7 +163,7 @@ describe('جمع‌آوری', () => {
     expect(cls?.value).toBeCloseTo(0.06, 4)
   })
 
-  it('پرشی که بلافاصله پس از کنشِ کاربر است شمرده نمی‌شود', () => {
+  it('پرشی که بلافاصله بعد از کنش کاربر است شمرده نمی‌شود', () => {
     const observer = installObserver()
     const report = vi.fn()
 
@@ -177,7 +177,7 @@ describe('جمع‌آوری', () => {
     expect(reported(report, 'CLS')).toBeUndefined()
   })
 
-  it('FCP را از ورودیِ paint برمی‌دارد', () => {
+  it('FCP را از ورودی paint برمی‌دارد', () => {
     const observer = installObserver()
     const report = vi.fn()
 
@@ -195,7 +195,7 @@ describe('جمع‌آوری', () => {
     expect(fcp).toEqual({ name: 'FCP', value: 1200, rating: 'good' })
   })
 
-  it('TTFB را از زمان‌بندیِ ناوبری می‌گیرد', () => {
+  it('TTFB را از زمان‌بندی ناوبری می‌گیرد', () => {
     installObserver()
     vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
       { responseStart: 640 } as unknown as PerformanceEntry,
@@ -230,7 +230,7 @@ describe('جمع‌آوری', () => {
     expect(report).toHaveBeenCalledTimes(1)
   })
 
-  it('در مرورگرِ بدونِ PerformanceObserver نمی‌ترکد', () => {
+  it('در مرورگر بدون PerformanceObserver نمی‌ترکد', () => {
     vi.stubGlobal('PerformanceObserver', undefined)
 
     expect(() => collectWebVitals(vi.fn())).not.toThrow()

@@ -60,7 +60,7 @@ export function Sidebar({ sections, navLabel }: { sections?: NavSection[]; navLa
         initial={false}
         animate={{ width: collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
         transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-        className="relative z-30 hidden h-screen shrink-0 flex-col border-l lg:flex"
+        className="relative z-30 hidden h-full shrink-0 flex-col border-l lg:flex"
         style={{ backgroundColor: 'var(--surface-base)', borderColor: 'var(--border-subtle)' }}
       >
         <SidebarContent collapsed={collapsed} sections={sections} navLabel={navLabel} />

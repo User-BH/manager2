@@ -16,7 +16,7 @@ export function UploadProgress({ upload }: { upload: Pick<UploadHandle, 'progres
     <div className="flex items-center gap-3">
       <div
         role="progressbar"
-        aria-label="پیشرفتِ ارسالِ فایل"
+        aria-label="پیشرفت ارسال فایل"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}

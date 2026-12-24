@@ -140,7 +140,7 @@ function UnitsCard({ complexId }: { complexId: string }) {
               </span>
               <span>
                 {unit.residents.length === 0
-                  ? 'بی ساکن'
+                  ? 'بدون ساکن'
                   : unit.residents.map((r) => (
                       <Link
                         key={`${r.id}-${r.relation}`}
@@ -148,7 +148,7 @@ function UnitsCard({ complexId }: { complexId: string }) {
                         className="me-2 underline"
                       >
                         {r.name} ({r.relation}
-                        {r.isCurrent ? '' : '، پیشین'})
+                        {r.isCurrent ? '' : '، قبلی'})
                       </Link>
                     ))}
               </span>
@@ -203,7 +203,7 @@ export function ComplexDetailPage() {
                 {[data.identity.province, data.identity.city].filter(Boolean).join('، ') || null}
               </Fact>
               <Fact label="کد پستی">{data.identity.postalCode}</Fact>
-              <Fact label="نشانی">{data.identity.address}</Fact>
+              <Fact label="آدرس">{data.identity.address}</Fact>
               <Fact label="تکمیل اطلاعات">{data.identity.isComplete ? 'کامل' : 'ناقص'}</Fact>
               <Fact label="تاریخ ایجاد">{data.identity.createdAt}</Fact>
               <Fact label="دلیل تعلیق">{data.identity.suspensionReason}</Fact>
@@ -259,7 +259,7 @@ export function ComplexDetailPage() {
                       .join(' · ')}
                   </p>
                   <p className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-                    {m.permissions.join('، ') || 'بی مجوز'}
+                    {m.permissions.join('، ') || 'بدون مجوز'}
                   </p>
                 </li>
               ))}

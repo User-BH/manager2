@@ -39,8 +39,8 @@ afterEach(async () => {
   delete (window.navigator as { standalone?: boolean }).standalone
 })
 
-describe('انباره‌ی رویدادِ نصب', () => {
-  it('رویداد را نگه می‌دارد، نوارِ پیش‌فرضِ مرورگر را می‌گیرد و فقط یک بار مصرف می‌شود', async () => {
+describe('انباره‌ی رویداد نصب', () => {
+  it('رویداد را نگه می‌دارد، نوار پیش‌فرض مرورگر را می‌گیرد و فقط یک بار مصرف می‌شود', async () => {
     const { prompt, event } = offer()
 
     expect(event.defaultPrevented).toBe(true)
@@ -52,22 +52,22 @@ describe('انباره‌ی رویدادِ نصب', () => {
     expect(prompt).toHaveBeenCalledOnce()
   })
 
-  it('«نصب‌شده» فقط با `appinstalled` ِ مرورگر', async () => {
+  it('«نصب‌شده» فقط با `appinstalled` مرورگر', async () => {
     offer('accepted')
     await promptInstall()
     expect(installSnapshot().installed).toBe(false)
   })
 })
 
-describe('دکمه‌ی نصبِ Hero', () => {
-  it('مرورگر پیشنهاد داد: کلیک پنجره‌ی واقعیِ نصب را باز می‌کند؛ «نصب شد» فقط پس از `appinstalled`', async () => {
+describe('دکمه‌ی نصب Hero', () => {
+  it('مرورگر پیشنهاد داد: کلیک پنجره‌ی واقعی نصب را باز می‌کند؛ «نصب شد» فقط بعد از `appinstalled`', async () => {
     const user = userEvent.setup()
     render(<HeroInstallButton />)
     const { prompt } = offer('accepted')
 
     await user.click(screen.getByTestId('hero-install'))
     expect(prompt).toHaveBeenCalledOnce()
-    expect(await screen.findByText('در انتظارِ مرورگر…')).toBeInTheDocument()
+    expect(await screen.findByText('در انتظار مرورگر…')).toBeInTheDocument()
     expect(screen.queryByText('اپلیکیشن نصب شد')).toBeNull()
 
     act(() => {
@@ -77,7 +77,7 @@ describe('دکمه‌ی نصبِ Hero', () => {
     expect(screen.getByTestId('hero-install')).toBeDisabled()
   })
 
-  it('انصراف: هیچ ادعای نصب، فقط «نصب انجام نشد»؛ کلیکِ دوباره پنجره‌ی مصرف‌شده را صدا نمی‌زند', async () => {
+  it('انصراف: هیچ ادعای نصب، فقط «نصب انجام نشد»؛ کلیک دوباره پنجره‌ی مصرف‌شده را صدا نمی‌زند', async () => {
     const user = userEvent.setup()
     render(<HeroInstallButton />)
     const { prompt } = offer('dismissed')
@@ -91,11 +91,11 @@ describe('دکمه‌ی نصبِ Hero', () => {
     await user.click(screen.getByTestId('hero-install'))
     expect(prompt).toHaveBeenCalledOnce()
     expect(await screen.findByTestId('hero-install-help')).toHaveTextContent(
-      'نصبِ مستقیم را پیشنهاد نمی‌دهد',
+      'نصب مستقیم را پیشنهاد نمی‌دهد',
     )
   })
 
-  it('بی رویداد (کرومیوم پیش از پیشنهاد یا مرورگرِ بی نصب): دلیل و راهِ دیگر، نه پنجره‌ی ساختگی', async () => {
+  it('بدون رویداد (کرومیوم قبل از پیشنهاد یا مرورگر بدون نصب): دلیل و راه دیگر، نه پنجره‌ی ساختگی', async () => {
     const user = userEvent.setup()
     render(<HeroInstallButton />)
 
@@ -104,7 +104,7 @@ describe('دکمه‌ی نصبِ Hero', () => {
     await user.click(button)
 
     expect(await screen.findByTestId('hero-install-help')).toHaveTextContent(
-      'نصبِ مستقیم را پیشنهاد نمی‌دهد',
+      'نصب مستقیم را پیشنهاد نمی‌دهد',
     )
     expect(button).toHaveAttribute('aria-expanded', 'true')
     expect(button).toHaveAttribute('aria-controls', 'hero-install-help')
@@ -115,7 +115,7 @@ describe('دکمه‌ی نصبِ Hero', () => {
     await waitFor(() => expect(screen.queryByTestId('hero-install-help')).toBeNull())
   })
 
-  it('سافاریِ iOS: راهنمای مشروطِ «Add to Home Screen»', async () => {
+  it('سافاری iOS: راهنمای مشروط «Add to Home Screen»', async () => {
     const user = userEvent.setup()
     pretend('Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15', false)
     render(<HeroInstallButton />)
@@ -126,7 +126,7 @@ describe('دکمه‌ی نصبِ Hero', () => {
     expect(help).toHaveTextContent('Add to Home Screen')
   })
 
-  it('سافاریِ مک: راهنمای «Add to Dock»', async () => {
+  it('سافاری مک: راهنمای «Add to Dock»', async () => {
     const user = userEvent.setup()
     pretend(
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_4) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
@@ -137,14 +137,14 @@ describe('دکمه‌ی نصبِ Hero', () => {
     expect(await screen.findByTestId('hero-install-help')).toHaveTextContent('Add to Dock')
   })
 
-  it('داخلِ اپِ نصب‌شده (iOS standalone): دکمه‌ای نیست', () => {
+  it('داخل اپ نصب‌شده (iOS standalone): دکمه‌ای نیست', () => {
     pretend('Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15', true)
     render(<HeroInstallButton />)
 
     expect(screen.queryByTestId('hero-install')).toBeNull()
   })
 
-  it('«نه، ممنون» ِ کارتِ شناور دکمه‌ی Hero را پنهان نمی‌کند — این‌جا درخواستِ صریحِ کاربر است', async () => {
+  it('«نه، ممنون» کارت شناور دکمه‌ی Hero را پنهان نمی‌کند — اینجا درخواست صریح کاربر است', async () => {
     const user = userEvent.setup()
     localStorage.setItem('sakena:install-dismissed', '1')
     render(<HeroInstallButton />)
@@ -155,7 +155,7 @@ describe('دکمه‌ی نصبِ Hero', () => {
     localStorage.removeItem('sakena:install-dismissed')
   })
 
-  it('کارت و Hero یک رویداد را دو بار مصرف نمی‌کنند: پس از نصب از Hero، کارت پنجره‌ی مصرف‌شده را صدا نمی‌زند', async () => {
+  it('کارت و Hero یک رویداد را دو بار مصرف نمی‌کنند: بعد از نصب از Hero، کارت پنجره‌ی مصرف‌شده را صدا نمی‌زند', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     render(
       <>

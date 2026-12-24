@@ -502,10 +502,10 @@ export function BatchBillPage() {
 
   async function remove() {
     const reason = await promptText({
-      title: `حذفِ این قبض برای ${bill?.unitLabel}`,
+      title: `حذف این قبض برای ${bill?.unitLabel}`,
       text:
         (bill?.paidAmount ?? 0) > 0
-          ? 'مبلغ پرداخت‌شده در «بازپرداخت‌های معوق» می‌آید. دلیل را بنویسید.'
+          ? 'مبلغ پرداخت‌شده در «بازپرداخت‌های معوق» ثبت می‌شود. دلیلش را بنویسید.'
           : 'فقط سهم همین واحد حذف می‌شود. دلیل را بنویسید.',
       placeholder: 'دلیل حذف',
       confirmLabel: 'حذف',

@@ -38,18 +38,18 @@ class InvitationReceivedNotification extends Notification
 
         // مجتمعِ دعوت کلیدِ خارجیِ الزامی است و همیشه هست
         $complex = $invitation->complex->name;
-        $role = $invitation->role->label().($invitation->unit ? ' واحدِ '.$invitation->unit->unit_number : '');
+        $role = $invitation->role->label().($invitation->unit ? ' واحد '.$invitation->unit->unit_number : '');
         // دعوتِ سوپر ادمین (مدیرِ مجتمعِ تازه) با نامِ «تیم ساکنا» (۲۰۲۶-۱۰-۳۰)
         $by = match (true) {
             $invitation->inviter?->isSuperAdmin() === true => PublicIdentity::TEAM,
-            filled($invitation->inviter?->name) => $invitation->inviter->name.'، مدیرِ «'.$complex.'»،',
-            default => 'مدیرِ «'.$complex.'»',
+            filled($invitation->inviter?->name) => $invitation->inviter->name.'، مدیر «'.$complex.'»،',
+            default => 'مدیر «'.$complex.'»',
         };
 
         return [
             'type' => 'invitation.received',
             'title' => 'دعوت به «'.$complex.'»',
-            'body' => $by.' شما را به‌عنوانِ '.$role.' دعوت کرده است. برای پیوستن یا رد، دعوت را باز کنید.',
+            'body' => $by.' شما را به‌عنوان '.$role.' دعوت کرده است. برای پیوستن یا رد، دعوت را باز کنید.',
             'invitationId' => $invitation->id,
             // ⚠️ بی `complexId`: اعلانِ حسابی است (بالا)
         ];

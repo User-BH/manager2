@@ -58,7 +58,7 @@ class SubscriptionCheckoutController extends Controller
 
         // درگاهِ خاموش پیش از ساختنِ ردیف گفته می‌شود — راهِ دیگری (رسید) دیگر نیست (۱۲/۲)
         if (! $this->gateways->isEnabled()) {
-            return redirect('/account?checkout=error&message='.urlencode('پرداختِ آنلاینِ اشتراک فعلاً در دسترس نیست.'));
+            return redirect('/account?checkout=error&message='.urlencode('پرداخت آنلاین اشتراک فعلاً در دسترس نیست.'));
         }
 
         /*
@@ -82,7 +82,7 @@ class SubscriptionCheckoutController extends Controller
         try {
             $redirect = $this->gateways->driver()->request($subscription);
         } catch (\Throwable $e) {
-            $this->renewal->fail($subscription, 'درخواستِ درگاه ناموفق بود');
+            $this->renewal->fail($subscription, 'درخواست درگاه ناموفق بود');
 
             return redirect('/account?checkout=error&message='.urlencode($e->getMessage()));
         }
@@ -126,7 +126,7 @@ class SubscriptionCheckoutController extends Controller
                 'action' => 'subscription.indeterminate',
                 'subject_type' => Subscription::class,
                 'subject_id' => $subscription->id,
-                'description' => 'نتیجه‌ی پرداختِ اشتراک از درگاه دریافت نشد',
+                'description' => 'نتیجه‌ی پرداخت اشتراک از درگاه دریافت نشد',
                 'ip_address' => $request->ip(),
                 'properties' => [
                     'gateway' => $e->gateway,
@@ -195,7 +195,7 @@ class SubscriptionCheckoutController extends Controller
 
         // درگاهِ خاموش پیش از ساختنِ قصد گفته می‌شود، نه وسطِ راه
         if (! $this->gateways->isEnabled()) {
-            return redirect('/account?checkout=error&message='.urlencode('پرداختِ آنلاینِ اشتراک هنوز فعال نشده است.'));
+            return redirect('/account?checkout=error&message='.urlencode('پرداخت آنلاین اشتراک هنوز فعال نشده است.'));
         }
 
         try {
@@ -215,7 +215,7 @@ class SubscriptionCheckoutController extends Controller
         try {
             $redirect = $this->gateways->driver()->request($intent);
         } catch (\Throwable $e) {
-            $this->purchase->fail($intent, 'درخواستِ درگاه ناموفق بود');
+            $this->purchase->fail($intent, 'درخواست درگاه ناموفق بود');
 
             return redirect('/account?checkout=error&message='.urlencode($e->getMessage()));
         }
@@ -273,7 +273,7 @@ class SubscriptionCheckoutController extends Controller
                 'action' => 'checkout.indeterminate',
                 'subject_type' => CheckoutIntent::class,
                 'subject_id' => $intent->id,
-                'description' => 'نتیجه‌ی پرداختِ خریدِ مجتمع از درگاه قطعی نشد',
+                'description' => 'نتیجه‌ی پرداخت خرید مجتمع از درگاه قطعی نشد',
                 'ip_address' => $request->ip(),
                 'properties' => [
                     'gateway' => $e->gateway,

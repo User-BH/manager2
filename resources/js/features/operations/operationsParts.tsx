@@ -92,7 +92,7 @@ export function ReportModal({
       void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
       onClose()
     } catch (error) {
-      alertError(error, 'ثبتِ گزارش ممکن نشد.')
+      alertError(error, 'ثبت گزارش ممکن نشد.')
     }
   }
 
@@ -116,7 +116,7 @@ export function ReportModal({
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
           {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-          ثبتِ گزارش
+          ثبت گزارش
         </button>
       </form>
     </Modal>
@@ -169,7 +169,7 @@ export function ReportsCard({ type }: { type: 'service' | 'guard' }) {
       toastSuccess(res.message)
       void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
     } catch (error) {
-      alertError(error, 'ثبتِ پاسخ ممکن نشد.')
+      alertError(error, 'ثبت پاسخ ممکن نشد.')
     }
   }
 
@@ -201,7 +201,7 @@ export function ReportsCard({ type }: { type: 'service' | 'guard' }) {
                 rel="noopener"
                 style={{ color: 'var(--color-brand-600)' }}
               >
-                دیدنِ پیوست
+                دیدن پیوست
               </a>
             )}
             {row.response && <p style={{ color: 'var(--text-primary)' }}>پاسخ: {row.response}</p>}

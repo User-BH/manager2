@@ -31,7 +31,7 @@ class EnsureManagerPermission
 
         if ($permission === self::PRIMARY) {
             return response()->json([
-                'message' => 'این کار فقط با مدیرِ اصلیِ مجتمع است.',
+                'message' => 'این کار فقط با مدیر اصلی مجتمع است.',
                 'code' => 'manager.primary_only',
             ], 403);
         }
@@ -42,7 +42,7 @@ class EnsureManagerPermission
         }
 
         return response()->json([
-            'message' => "برای این کار دسترسیِ «{$anyOf[0]->label()}» لازم است که مدیرِ اصلی می‌دهد.",
+            'message' => "برای این کار دسترسی «{$anyOf[0]->label()}» لازم است که مدیر اصلی می‌دهد.",
             'code' => 'manager.permission_required',
             'permission' => $anyOf[0]->value,
         ], 403);

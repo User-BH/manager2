@@ -69,7 +69,7 @@ class OutboundSurfaceTest extends TestCase
             }
         }
 
-        $this->assertNotEmpty($files, 'هیچ نقطهٔ تماسِ بیرونی پیدا نشد؛ این محافظ پوچ می‌شود.');
+        $this->assertNotEmpty($files, 'هیچ نقطهٔ تماس بیرونی پیدا نشد؛ این محافظ پوچ می‌شود.');
 
         return $files;
     }
@@ -97,7 +97,7 @@ class OutboundSurfaceTest extends TestCase
         $this->assertSame(
             [],
             array_unique($unknown),
-            "میزبانِ بیرونیِ ناشناخته:\n  ".implode("\n  ", array_unique($unknown))
+            "میزبان بیرونی ناشناخته:\n  ".implode("\n  ", array_unique($unknown))
             ."\n⚠️ یا به سیاههٔ مجاز اضافه کنید، یا حذفش کنید.",
         );
     }
@@ -172,7 +172,7 @@ class OutboundSurfaceTest extends TestCase
         $this->assertSame(
             [],
             array_unique($dynamic),
-            "مقصدِ این تماس‌ها ثابت نیست و می‌تواند SSRF بسازد:\n  "
+            "مقصد این تماس‌ها ثابت نیست و می‌تواند SSRF بسازد:\n  "
             .implode("\n  ", array_unique($dynamic)),
         );
     }
@@ -200,7 +200,7 @@ class OutboundSurfaceTest extends TestCase
         $this->assertMatchesRegularExpression(
             '#preg_match\(..\^https\?://#',
             $code,
-            '🔴 آدرسِ وب‌هوک پروتکلش سنجیده نمی‌شود.',
+            '🔴 آدرس وب‌هوک پروتکلش سنجیده نمی‌شود.',
         );
     }
 
@@ -236,7 +236,7 @@ class OutboundSurfaceTest extends TestCase
         $this->assertSame(
             [],
             array_unique($offenders),
-            "این قاعده‌های آپلود قالبِ اجراشدنی می‌پذیرند:\n  ".implode("\n  ", array_unique($offenders)),
+            "این قاعده‌های آپلود قالب اجراشدنی می‌پذیرند:\n  ".implode("\n  ", array_unique($offenders)),
         );
     }
 
@@ -254,6 +254,6 @@ class OutboundSurfaceTest extends TestCase
             $found += preg_match_all('#mimes(?:types)?:#i', (string) file_get_contents($path));
         }
 
-        $this->assertGreaterThanOrEqual(2, $found, 'هیچ قاعدهٔ آپلودی پیدا نشد؛ محافظِ بالا پوچ است.');
+        $this->assertGreaterThanOrEqual(2, $found, 'هیچ قاعدهٔ آپلودی پیدا نشد؛ محافظ بالا پوچ است.');
     }
 }

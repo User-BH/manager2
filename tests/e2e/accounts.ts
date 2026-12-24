@@ -33,7 +33,7 @@ export async function signedIn(browser: Browser, phone: string): Promise<Page> {
 
 /** تأییدِ دوباره‌ی هویت پیش از دادن و گرفتنِ اختیار، با رمزِ «ورود با ایمیل»؛ در تأییدِ تازه (چند ثانیه) پنجره نمی‌آید */
 export async function confirmed(page: Page, done: Locator) {
-  const byPassword = page.getByRole('button', { name: /تأیید با رمزِ ورود با ایمیل/ })
+  const byPassword = page.getByRole('button', { name: /تأیید با رمز ورود با ایمیل/ })
   await expect(byPassword.or(done).first()).toBeVisible()
   if (await byPassword.isVisible()) {
     await byPassword.click()

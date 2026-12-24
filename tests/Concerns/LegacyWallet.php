@@ -26,7 +26,7 @@ trait LegacyWallet
             'balance_after' => $this->legacyWalletBalance($owner) + $amount,
             'source' => $source,
             'bill_id' => $bill?->id,
-            'note' => 'ردیفِ کیفِ پیش از ۲۰۲۶-۱۰-۳۱',
+            'note' => 'ردیف کیف قبل از ۲۰۲۶-۱۰-۳۱',
         ]);
     }
 

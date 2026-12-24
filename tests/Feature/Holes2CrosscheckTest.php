@@ -52,7 +52,7 @@ class Holes2CrosscheckTest extends TestCase
                 continue;
             }
             $name = trim($m[1]);
-            $this->assertArrayNotHasKey($name, $areas, "بخشِ «{$name}» دو بار آمده است.");
+            $this->assertArrayNotHasKey($name, $areas, "بخش «{$name}» دو بار آمده است.");
             $areas[$name] = ['status' => trim($m[2]), 'evidence' => trim($m[3])];
         }
 
@@ -67,7 +67,7 @@ class Holes2CrosscheckTest extends TestCase
     public function test_every_area_carries_exactly_one_of_the_five_statuses(): void
     {
         foreach ($this->areas() as $name => $area) {
-            $this->assertContains($area['status'], self::STATUSES, "برچسبِ «{$name}» از پنج برچسبِ سند نیست.");
+            $this->assertContains($area['status'], self::STATUSES, "برچسب «{$name}» از پنج برچسب سند نیست.");
         }
     }
 
@@ -88,10 +88,10 @@ class Holes2CrosscheckTest extends TestCase
         foreach (self::STATUSES as $status) {
             $this->assertMatchesRegularExpression('/^\| \*\*'.preg_quote($status, '/').'\*\*\s*\| \*\*([۰-۹]+)\*\*/mu', $this->document());
             preg_match('/^\| \*\*'.preg_quote($status, '/').'\*\*\s*\| \*\*([۰-۹]+)\*\*/mu', $this->document(), $m);
-            $this->assertSame($counted[$status] ?? 0, (int) strtr($m[1], $digits), "شمارشِ «{$status}» با ردیف‌ها نمی‌خواند.");
+            $this->assertSame($counted[$status] ?? 0, (int) strtr($m[1], $digits), "شمارش «{$status}» با ردیف‌ها نمی‌خواند.");
         }
 
-        $this->assertSame(0, $counted['OPEN'] ?? 0, 'بخشِ OPEN مانده است؛ حکمِ CODE READY نادرست می‌شود.');
+        $this->assertSame(0, $counted['OPEN'] ?? 0, 'بخش OPEN مانده است؛ حکم CODE READY نادرست می‌شود.');
     }
 
     public function test_every_test_named_in_the_document_exists(): void
@@ -101,10 +101,10 @@ class Holes2CrosscheckTest extends TestCase
 
         foreach ($matches as $m) {
             $class = $this->resolveTestClass($m[1]);
-            $this->assertNotNull($class, "آزمونِ «{$m[1]}» در مخزن نیست.");
+            $this->assertNotNull($class, "آزمون «{$m[1]}» در مخزن نیست.");
 
             if (! empty($m[2])) {
-                $this->assertTrue(method_exists($class, $m[2]), "متدِ «{$m[1]}::{$m[2]}» در مخزن نیست.");
+                $this->assertTrue(method_exists($class, $m[2]), "متد «{$m[1]}::{$m[2]}» در مخزن نیست.");
             }
         }
     }
@@ -115,7 +115,7 @@ class Holes2CrosscheckTest extends TestCase
         preg_match_all('/\]\(([A-Z0-9_]+\.md)\)/', $this->document(), $links);
 
         foreach (array_unique([...$matches[1], ...array_map(fn (string $f) => 'docs/'.$f, $links[1])]) as $path) {
-            $this->assertFileExists(base_path($path), "مسیرِ «{$path}» ِ سند در مخزن نیست.");
+            $this->assertFileExists(base_path($path), "مسیر «{$path}» سند در مخزن نیست.");
         }
     }
 

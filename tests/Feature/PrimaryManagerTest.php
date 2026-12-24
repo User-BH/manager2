@@ -91,7 +91,7 @@ class PrimaryManagerTest extends TestCase
 
         try {
             app(Membership::class)->end($this->primary, $this->primary, $this->complex->id);
-            $this->fail('عضویتِ آخرین مدیر بسته شد.');
+            $this->fail('عضویت آخرین مدیر بسته شد.');
         } catch (DomainException $e) {
             $this->assertSame('manager.last_primary', $e->errorCode);
         }
@@ -118,7 +118,7 @@ class PrimaryManagerTest extends TestCase
         $stale = User::withoutGlobalScopes()->findOrFail($this->primary->id);
         $this->demote($this->owner, $this->primary)->assertOk();
 
-        $this->expectExceptionObject(new DomainException('فقط مدیرِ اصلیِ مجتمع مدیران را تعیین می‌کند.', 'manager.primary_only', 403));
+        $this->expectExceptionObject(new DomainException('فقط مدیر اصلی مجتمع مدیران را تعیین می‌کند.', 'manager.primary_only', 403));
         app(ManagerAuthority::class)->demote($stale, $this->owner, $this->complex);
     }
 
@@ -174,13 +174,13 @@ class PrimaryManagerTest extends TestCase
 
     public function test_a_sub_manager_writes_announcements_and_polls_like_the_primary(): void
     {
-        $notice = ['title' => 'قطعیِ آب', 'body' => 'فردا', 'audience' => 'all'];
+        $notice = ['title' => 'قطعی آب', 'body' => 'فردا', 'audience' => 'all'];
         $this->as($this->owner)->postJson('/api/v1/announcements', $notice)->assertForbidden();
         $this->assertFalse($this->as($this->owner)->getJson('/api/v1/announcements')->json('canManage'));
 
         $this->as($this->owner)->getJson('/api/v1/messenger/conversations')->assertOk();
         $group = (int) Conversation::withoutGlobalScopes()->where('complex_id', $this->complex->id)->where('type', Conversation::CHANNEL)->firstOrFail()->id;
-        $this->assertNull($this->poll($this->owner, $group)->poll, 'بی مجوز نظرسنجی ساخت.');
+        $this->assertNull($this->poll($this->owner, $group)->poll, 'بدون مجوز نظرسنجی ساخت.');
 
         $this->grant([ManagerPermission::Announcements->value, ManagerPermission::Polls->value]);
         $this->as($this->owner)->postJson('/api/v1/announcements', $notice)->assertSuccessful();
@@ -340,7 +340,7 @@ class PrimaryManagerTest extends TestCase
     private function poll(User $by, int $conversation): Message
     {
         $id = $this->as($by)->postJson("/api/v1/messenger/conversations/{$conversation}/messages", [
-            'body' => 'رأی بدهید', 'poll_question' => 'رنگِ لابی؟', 'poll_options' => ['سفید', 'کرم'],
+            'body' => 'رأی بدهید', 'poll_question' => 'رنگ لابی؟', 'poll_options' => ['سفید', 'کرم'],
         ])->assertCreated()->json('message.id');
 
         return Message::withoutGlobalScopes()->findOrFail($id);

@@ -39,7 +39,7 @@ class EnsureComplexComplete
         $missing = $this->completion->complexMissing($complex);
 
         return $missing === [] ? $next($request) : response()->json([
-            'message' => 'ابتدا «اطلاعاتِ مجتمع» را تکمیل کنید. مانده: '.implode('، ', $missing).'.',
+            'message' => 'ابتدا «اطلاعات مجتمع» را تکمیل کنید. مانده: '.implode('، ', $missing).'.',
             'code' => 'complex.incomplete',
             'missing' => $missing,
         ], 423);

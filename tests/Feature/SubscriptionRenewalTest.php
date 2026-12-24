@@ -46,7 +46,7 @@ class SubscriptionRenewalTest extends TestCase
 
         $this->complex = Complex::factory()->create(['type' => ComplexType::Residential]);
         $this->manager = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09125556001']);
-        TestPlans::create(['name' => 'تمدیدِ سه‌ماهه', 'slug' => 'renew-3', 'complex_type' => ComplexType::Residential, 'price' => 300000, 'months' => 3, 'is_active' => true]);
+        TestPlans::create(['name' => 'تمدید سه‌ماهه', 'slug' => 'renew-3', 'complex_type' => ComplexType::Residential, 'price' => 300000, 'months' => 3, 'is_active' => true]);
     }
 
     /** @param  array<string, mixed>  $verify */
@@ -76,7 +76,7 @@ class SubscriptionRenewalTest extends TestCase
     {
         $this->fakeZarinpal();
         $this->actingAs($this->manager)->post('/subscription/checkout', ['plan' => 'renew-3', 'months' => 99])->assertSessionHasErrors('months');
-        $this->assertSame(0, Subscription::where('method', 'online')->count(), 'مدتِ بیرون از شش مدت ردیف ساخت.');
+        $this->assertSame(0, Subscription::where('method', 'online')->count(), 'مدت بیرون از شش مدت ردیف ساخت.');
 
         $pending = $this->start(['amount' => 1, 'price' => 1, 'months' => 3]);
 

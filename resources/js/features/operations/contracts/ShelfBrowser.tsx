@@ -147,7 +147,7 @@ function NewFolder({ shelf, parent }: { shelf: string; parent: number | null }) 
       { method: 'POST', body: { name, parent_id: parent } },
       {
         success: 'پوشه ساخته شد.',
-        errorFallback: 'ساختنِ پوشه ممکن نشد.',
+        errorFallback: 'ساختن پوشه ممکن نشد.',
         invalidate: [queryKeys.contracts.all()],
       },
     )
@@ -177,7 +177,7 @@ function FolderTile({
 
   async function rename() {
     const name = await promptText({
-      title: 'نام تازه‌ی پوشه',
+      title: 'نام جدید پوشه',
       defaultValue: folder.name,
       confirmLabel: 'ذخیره',
       required: true,

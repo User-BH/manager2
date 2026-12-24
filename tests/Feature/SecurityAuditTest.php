@@ -49,7 +49,7 @@ class SecurityAuditTest extends TestCase
         $result = app(OtpService::class)->request('09121234567');
 
         $this->assertTrue($result['ok']);
-        $this->assertNull($result['dev_code'], 'کدِ ورود نباید از سرور بیرون برود');
+        $this->assertNull($result['dev_code'], 'کد ورود نباید از سرور بیرون برود');
     }
 
     public function test_the_takeover_chain_needs_a_code_the_attacker_no_longer_gets(): void
@@ -113,7 +113,7 @@ class SecurityAuditTest extends TestCase
 
         $raw = Storage::disk('local')->get($backup->fresh()->path);
 
-        $this->assertStringNotContainsString('$2y$', $raw, 'هشِ رمز نباید در فایل دیده شود');
+        $this->assertStringNotContainsString('$2y$', $raw, 'هش رمز نباید در فایل دیده شود');
         $this->assertStringNotContainsString('BANK-SECRET', $raw);
         $this->assertStringNotContainsString('SMS-KEY-SECRET', $raw);
     }

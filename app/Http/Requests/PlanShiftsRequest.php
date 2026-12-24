@@ -36,6 +36,6 @@ class PlanShiftsRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['from' => 'از تاریخ', 'to' => 'تا تاریخ', 'weekdays' => 'روزهای هفته', 'start_time' => 'ساعتِ شروع', 'end_time' => 'ساعتِ پایان', 'post' => 'پست', 'note' => 'توضیح'];
+        return ['from' => 'از تاریخ', 'to' => 'تا تاریخ', 'weekdays' => 'روزهای هفته', 'start_time' => 'ساعت شروع', 'end_time' => 'ساعت پایان', 'post' => 'پست', 'note' => 'توضیح'];
     }
 }

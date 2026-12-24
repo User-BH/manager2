@@ -73,10 +73,10 @@ function StatusBanner() {
         />
         <div>
           <p className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-            مجتمعِ تازه با همین حساب
+            مجتمع جدید با همین حساب
           </p>
           <p className="mt-1 text-body leading-6" style={{ color: 'var(--text-secondary)' }}>
-            {`با همین حساب در ${active.map((m) => `«${m.complexName}»`).join('، ')} عضو هستید و همه‌چیزِ آن‌جا سرِ جایش است. از این‌جا می‌توانید به مجتمعِ دیگری بپیوندید، دعوتِ مدیری را ببینید یا مجتمعِ تازه بسازید؛ برای بازگشت، مجتمع را از منوی حساب (بالای صفحه) انتخاب کنید.`}
+            {`با همین حساب در ${active.map((m) => `«${m.complexName}»`).join('، ')} عضو هستید و همه‌چیز آنجا سر جایش است. از اینجا می‌توانید به مجتمع دیگری بپیوندید، دعوت مدیری را ببینید یا مجتمع جدید بسازید؛ برای بازگشت، مجتمع را از منوی حساب (بالای صفحه) انتخاب کنید.`}
           </p>
         </div>
       </div>
@@ -103,7 +103,7 @@ function StatusBanner() {
             عضویت شما معلق است
           </p>
           <p className="mt-1 text-[13px] leading-6" style={{ color: 'var(--text-secondary)' }}>
-            {`عضویتِ شما در ${suspended.map((m) => `«${m.complexName}»`).join('، ')} از سوی مدیرِ همان مجتمع معلق شده است. حساب و سابقه‌تان سرِ جایش است؛ برای فعال شدنِ دوباره با مدیرِ مجتمع تماس بگیرید.`}
+            {`عضویت شما در ${suspended.map((m) => `«${m.complexName}»`).join('، ')} از سوی مدیر همان مجتمع معلق شده است. حساب و سابقه‌تان سر جایش است؛ برای فعال شدن دوباره با مدیر مجتمع تماس بگیرید.`}
           </p>
         </div>
       </div>
@@ -149,7 +149,7 @@ function InvitationsNotice({ count }: { count: number }) {
     >
       <UserPlus size={18} className="shrink-0" style={{ color: 'var(--color-brand-500)' }} />
       <span className="flex-1 font-bold" style={{ color: 'var(--text-primary)' }}>
-        {`${toPersianDigits(count)} دعوتِ مدیرِ مجتمع در انتظارِ پاسخِ شماست.`}
+        {`${toPersianDigits(count)} دعوت مدیر مجتمع در انتظار پاسخ شماست.`}
       </span>
       <ArrowLeft size={14} style={{ color: 'var(--color-brand-500)' }} />
     </a>

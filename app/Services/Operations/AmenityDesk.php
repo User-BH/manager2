@@ -103,10 +103,10 @@ final class AmenityDesk
 
                 $slot = collect($this->slotsOn($row, $day))->first(fn (array $s) => $s['start']->format('H:i') === $time);
                 if ($slot === null) {
-                    throw $this->refuse('این ساعت در برنامه‌ی این مشاع نیست؛ صفحه را تازه کنید.', 'amenity.no_such_slot');
+                    throw $this->refuse('این ساعت در برنامه‌ی این مشاع نیست؛ صفحه را دوباره بارگذاری کنید.', 'amenity.no_such_slot');
                 }
                 if ($slot['start']->lte(ServiceSchedule::local(now()))) {
-                    throw $this->refuse('زمانِ این نوبت گذشته است.', 'amenity.past');
+                    throw $this->refuse('زمان این نوبت گذشته است.', 'amenity.past');
                 }
 
                 $taken = $this->overlapping($this->live($row, $day->subDay(), $day->addDays(2)), $slot['start'], $slot['end']);
@@ -114,7 +114,7 @@ final class AmenityDesk
                     throw DomainException::conflict('این نوبت را پیش‌تر رزرو کرده‌اید.', 'amenity.already_yours');
                 }
                 if ($taken->count() >= $row->capacity) {
-                    throw DomainException::conflict('این نوبت همین حالا پر شد؛ نوبتِ دیگری انتخاب کنید.', 'amenity.full');
+                    throw DomainException::conflict('این نوبت همین حالا پر شد؛ نوبت دیگری انتخاب کنید.', 'amenity.full');
                 }
                 $this->assertWithinLimits($row, $user, $day);
 
@@ -129,7 +129,7 @@ final class AmenityDesk
                 return $booking;
             }, attempts: 3);
         } catch (UniqueConstraintViolationException) {
-            throw DomainException::conflict('این نوبت همین حالا پر شد؛ نوبتِ دیگری انتخاب کنید.', 'amenity.full');
+            throw DomainException::conflict('این نوبت همین حالا پر شد؛ نوبت دیگری انتخاب کنید.', 'amenity.full');
         }
     }
 
@@ -146,7 +146,7 @@ final class AmenityDesk
             }
             $limit = $row->amenity->cancel_hours ?? 0;
             if (! $asManager && $limit > 0 && $row->starts_at->lte(now()->addHours($limit))) {
-                throw $this->refuse('لغو فقط تا '.Jalali::digits((string) $limit).' ساعت پیش از نوبت ممکن است؛ با مدیر هماهنگ کنید.', 'amenity.too_late');
+                throw $this->refuse('لغو فقط تا '.Jalali::digits((string) $limit).' ساعت قبل از نوبت ممکن است؛ با مدیر هماهنگ کنید.', 'amenity.too_late');
             }
             $this->release($row, $actor, $reason);
 
@@ -166,7 +166,7 @@ final class AmenityDesk
             $row->forceFill(['removed_at' => now(), 'is_active' => false])->save();
             $bookings = $row->bookings()->with('amenity')->where('status', AmenityBooking::BOOKED)->where('starts_at', '>', now())->get();
             $bookings->each(fn (AmenityBooking $b) => $this->release($b, $actor, 'این مشاع برداشته شد.'));
-            $this->desk->log($complex, 'amenity', $row->id, $actor, 'حذفِ مشاع');
+            $this->desk->log($complex, 'amenity', $row->id, $actor, 'حذف مشاع');
 
             return $bookings;
         }, attempts: 3);
@@ -180,7 +180,7 @@ final class AmenityDesk
     {
         AmenityBooking::withoutGlobalScopes()->where('complex_id', $complexId)->where('user_id', $userId)
             ->where('status', AmenityBooking::BOOKED)->where('starts_at', '>', now())
-            ->update(['status' => AmenityBooking::CANCELLED, 'seat_key' => null, 'cancel_reason' => 'پایانِ عضویت', 'cancelled_at' => now(), 'updated_at' => now()]);
+            ->update(['status' => AmenityBooking::CANCELLED, 'seat_key' => null, 'cancel_reason' => 'پایان عضویت', 'cancelled_at' => now(), 'updated_at' => now()]);
     }
 
     private function release(AmenityBooking $booking, User $actor, ?string $reason): void
@@ -193,7 +193,7 @@ final class AmenityDesk
     {
         foreach ($bookings->load('user') as $booking) {
             if ($booking->user !== null) {
-                $title = 'رزروِ «'.($booking->amenity->name ?? 'مشاع').'» در '.Jalali::dateTime($booking->starts_at).' لغو شد'.($reason ? ': '.$reason : '.');
+                $title = 'رزرو «'.($booking->amenity->name ?? 'مشاع').'» در '.Jalali::dateTime($booking->starts_at).' لغو شد'.($reason ? ': '.$reason : '.');
                 $this->desk->notify([$booking->user], new OperationNotification($complex->id, 'booking_cancelled', $title, '/amenities/mine'));
             }
         }
@@ -202,13 +202,13 @@ final class AmenityDesk
     private function assertOpen(Amenity $amenity, CarbonImmutable $day): void
     {
         if ($amenity->external_url !== null) {
-            throw $this->refuse('رزروِ این مشاع از سایتِ خودش انجام می‌شود.', 'amenity.external');
+            throw $this->refuse('رزرو این مشاع از سایت خودش انجام می‌شود.', 'amenity.external');
         }
         if (! $amenity->is_active) {
             throw $this->refuse('این مشاع فعلاً رزرو نمی‌پذیرد.', 'amenity.closed');
         }
         if ($day->gt($this->lastDay($amenity))) {
-            throw $this->refuse('از '.Jalali::digits((string) $amenity->advance_days).' روزِ آینده جلوتر نمی‌شود رزرو کرد.', 'amenity.too_early');
+            throw $this->refuse('از '.Jalali::digits((string) $amenity->advance_days).' روز آینده جلوتر نمی‌شود رزرو کرد.', 'amenity.too_early');
         }
     }
 

@@ -22,7 +22,7 @@ class ComplexTypeScopeTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const DECISION = 'دامنه‌ی نوعِ مجتمع فقط مسکونی و تجاری است (تصمیمِ ۲۰۲۶-۱۰-۲۶). نوعِ تازه Specification ِ مستقل و چک‌لیستِ docs/COMPLEX_TYPES.md را می‌خواهد.';
+    private const DECISION = 'دامنه‌ی نوع مجتمع فقط مسکونی و تجاری است (تصمیم ۲۰۲۶-۱۰-۲۶). نوع جدید Specification مستقل و چک‌لیست docs/COMPLEX_TYPES.md را می‌خواهد.';
 
     public function test_only_residential_and_commercial_are_in_scope(): void
     {
@@ -64,7 +64,7 @@ class ComplexTypeScopeTest extends TestCase
             foreach ($lists[1] as $list) {
                 preg_match_all("/'(residential|commercial)'/", $list, $named);
                 $this->assertEqualsCanonicalizing(ComplexType::values(), array_values(array_unique($named[1])),
-                    "«{$file->getRelativePathname()}»: فهرستِ [{$list}] همه‌ی نوع‌های مجتمع را ندارد.");
+                    "«{$file->getRelativePathname()}»: فهرست [{$list}] همه‌ی نوع‌های مجتمع را ندارد.");
             }
         }
 
@@ -84,7 +84,7 @@ class ComplexTypeScopeTest extends TestCase
         $admin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
         $complexes = $this->actingAs($admin)->getJson('/api/v1/system/stats')->assertOk()->json('complexes');
         foreach (ComplexType::values() as $value) {
-            $this->assertArrayHasKey($value, $complexes, "آمارِ پلتفرم شمارِ نوعِ «{$value}» را ندارد.");
+            $this->assertArrayHasKey($value, $complexes, "آمار پلتفرم تعداد نوع «{$value}» را ندارد.");
         }
     }
 }

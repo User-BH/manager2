@@ -75,7 +75,7 @@ export function PwaPrompts() {
     return (
       <Banner
         icon={<RefreshCw className="h-4 w-4" aria-hidden />}
-        title="نسخه‌ی تازه‌ای منتشر شده"
+        title="نسخه‌ی جدیدی منتشر شده"
         body="این صفحه با نسخه‌ی قبلی باز مانده. تا بارگذاری دوباره، ممکن است بخش‌هایی درست کار نکنند."
         actionLabel="بارگذاری دوباره"
         onAction={() => window.location.reload()}
@@ -89,7 +89,7 @@ export function PwaPrompts() {
     return (
       <Banner
         icon={<RefreshCw className="h-4 w-4" aria-hidden />}
-        title="نسخه‌ی تازه آماده است"
+        title="نسخه‌ی جدید آماده است"
         body="برای اعمال، صفحه یک بار تازه می‌شود."
         actionLabel="به‌روزرسانی"
         onAction={() => handle.current?.applyUpdate()}

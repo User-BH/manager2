@@ -154,7 +154,7 @@ export function Composer({
       }
       const limitKb = uploads.limitsKb[kindOf(file.name)]
       if (file.size > limitKb * 1024) {
-        onNotice(`حجمِ فایل از سقفِ ${Math.round(limitKb / 1024)} مگابایت بیشتر است.`)
+        onNotice(`حجم فایل از سقف ${Math.round(limitKb / 1024)} مگابایت بیشتر است.`)
         return
       }
     }
@@ -169,7 +169,7 @@ export function Composer({
   async function sendRecorded(file: File, kind: 'voice' | 'video_message') {
     const limitKb = uploads.limitsKb[kind]
     if (file.size > limitKb * 1024) {
-      onNotice(`ضبط از سقفِ ${Math.round(limitKb / 1024) || 1} مگابایت بیشتر شد.`)
+      onNotice(`ضبط از سقف ${Math.round(limitKb / 1024) || 1} مگابایت بیشتر شد.`)
       return
     }
     onNotice(null)
@@ -193,7 +193,7 @@ export function Composer({
         await onEdit(editing, values.body)
         reset()
       } catch (error) {
-        alertError(error, 'ویرایشِ پیام ثبت نشد.')
+        alertError(error, 'ویرایش پیام ثبت نشد.')
       }
       return
     }
@@ -205,7 +205,7 @@ export function Composer({
       return
     }
     if (hasPoll && pollDraft!.options.filter((o) => o.text.trim()).length < 2) {
-      onNotice('نظرسنجی باید دست‌کم دو گزینه داشته باشد.')
+      onNotice('نظرسنجی باید حداقل دو گزینه داشته باشد.')
       return
     }
 
@@ -242,7 +242,7 @@ export function Composer({
           {editing ? <Pencil size={13} /> : <Reply size={13} />}
           <span className="min-w-0 flex-1 truncate">
             {editing
-              ? 'ویرایشِ پیام'
+              ? 'ویرایش پیام'
               : `پاسخ به ${target.message.authorName}: ${target.message.body ?? ''}`}
           </span>
           <button
@@ -251,7 +251,7 @@ export function Composer({
               if (editing) reset()
               onCancelTarget()
             }}
-            aria-label={editing ? 'لغوِ ویرایش' : 'لغوِ پاسخ'}
+            aria-label={editing ? 'لغو ویرایش' : 'لغو پاسخ'}
           >
             <X size={14} />
           </button>
@@ -273,7 +273,7 @@ export function Composer({
         >
           {attachment.voice ? <Mic size={13} /> : <Paperclip size={13} />}
           <span className="flex-1 truncate">
-            {attachment.voice ? 'پیامِ صوتی آماده‌ی ارسال' : attachment.file.name}
+            {attachment.voice ? 'پیام صوتی آماده‌ی ارسال' : attachment.file.name}
           </span>
           <button type="button" onClick={() => pickAttachment(null)} aria-label="حذف پیوست">
             <X size={14} />
@@ -299,7 +299,7 @@ export function Composer({
                 onRecorded={(file) => void sendRecorded(file, 'video_message')}
                 onError={onNotice}
               />
-              پیامِ ویدیویی
+              پیام ویدیویی
             </span>
           )}
           {canPoll && (
@@ -331,7 +331,7 @@ export function Composer({
           </div>
           <textarea
             rows={1}
-            aria-label="متنِ پیام"
+            aria-label="متن پیام"
             placeholder="پیام…"
             className="composer-input min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-body"
             style={{ color: 'var(--text-primary)' }}
@@ -367,7 +367,7 @@ export function Composer({
                 <button
                   type="button"
                   onClick={() => setExtrasOpen((open) => !open)}
-                  aria-label="بیشتر: نظرسنجی و پیامِ ویدیویی"
+                  aria-label="بیشتر: نظرسنجی و پیام ویدیویی"
                   aria-expanded={extrasOpen}
                   className="flex h-9 w-9 items-center justify-center rounded-full"
                   style={{ color: extrasOpen ? 'var(--color-brand-500)' : 'var(--text-tertiary)' }}

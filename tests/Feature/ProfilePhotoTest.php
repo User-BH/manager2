@@ -138,7 +138,7 @@ class ProfilePhotoTest extends TestCase
         $second = $this->authorAvatar();
 
         $this->assertNotNull($first);
-        $this->assertNotSame($first, $second, 'پیامِ قدیمی تصویرِ تازه را نشان نداد.');
+        $this->assertNotSame($first, $second, 'پیام قدیمی تصویر جدید را نشان نداد.');
         $this->assertSame($second, $this->as($this->owner)->getJson('/api/v1/me')->json('user.avatarUrl'));
     }
 
@@ -165,7 +165,7 @@ class ProfilePhotoTest extends TestCase
         $messages = $this->as($this->manager)->getJson('/api/v1/messenger')->assertOk()->json('messages');
         $mine = collect($messages)->firstWhere('authorName', 'مریم تصویری');
         // پیام باید پیدا شود؛ وگرنه «null» یعنی هیچ — نه «بی تصویر»
-        $this->assertNotNull($mine, 'پیامِ نویسنده در پیام‌رسانِ مدیر نیامد.');
+        $this->assertNotNull($mine, 'پیام نویسنده در پیام‌رسان مدیر نیامد.');
         $this->assertArrayHasKey('authorAvatarUrl', $mine);
 
         return $mine['authorAvatarUrl'];

@@ -31,7 +31,7 @@ enum ExpenseType: string
             self::Cleaning => 'نظافت',
             self::Elevator => 'آسانسور',
             self::Repair => 'تعمیرات',
-            self::Salary => 'حقوقِ کارکنان',
+            self::Salary => 'حقوق کارکنان',
             self::Security => 'نگهبانی',
             self::GreenSpace => 'فضای سبز',
             self::Insurance => 'بیمه',

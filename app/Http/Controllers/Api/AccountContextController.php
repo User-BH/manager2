@@ -39,7 +39,7 @@ class AccountContextController extends Controller
         $user = $request->user();
 
         if ($user->isSuperAdmin()) {
-            throw DomainException::invalid('ادمینِ کل مجتمعِ کاری را از پنلِ سیستم انتخاب می‌کند.', 'membership.platform_account');
+            throw DomainException::invalid('ادمین کل مجتمع کاری را از پنل سیستم انتخاب می‌کند.', 'membership.platform_account');
         }
 
         $this->ledger->switchTo($user, (int) $request->validated()['complex_id']);
@@ -61,7 +61,7 @@ class AccountContextController extends Controller
         $user = $request->user();
 
         if ($user->isSuperAdmin()) {
-            throw DomainException::invalid('ادمینِ کل داشبوردِ اولیه ندارد.', 'membership.platform_account');
+            throw DomainException::invalid('ادمین کل داشبورد اولیه ندارد.', 'membership.platform_account');
         }
 
         SessionContext::pin($user, SessionContext::DETACHED);

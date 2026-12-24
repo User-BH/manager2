@@ -39,14 +39,14 @@ class MessengerFeatureMatrixTest extends TestCase
         'Read Receipts' => [
             'php:MessengerFeaturesTest::test_the_read_count_is_shown_to_the_manager_but_not_to_residents',
             'php:MessengerConversationTest::test_read_receipts_never_leak_across_conversations',
-            'js:tests/js/messengerThread.test.tsx::پیام‌های من تا readUpTo خوانده‌شده‌اند، نه بیشتر و نه پیامِ دیگران',
+            'js:tests/js/messengerThread.test.tsx::پیام‌های من تا readUpTo خوانده‌شده‌اند، نه بیشتر و نه پیام دیگران',
         ],
         'Message timestamps' => [
             'php:MessengerFilesTest::test_every_message_carries_its_jalali_send_time',
-            'js:tests/js/messengerEnrichment.test.tsx::زمانِ ارسال همان رشته‌ی شمسیِ سرور است',
+            'js:tests/js/messengerEnrichment.test.tsx::زمان ارسال همان رشته‌ی شمسی سرور است',
         ],
         'Emoji' => [
-            'js:tests/js/PollCard.test.tsx::با انتخابِ اموجی، آن را برمی‌گرداند و پنل را می‌بندد',
+            'js:tests/js/PollCard.test.tsx::با انتخاب اموجی، آن را برمی‌گرداند و پنل را می‌بندد',
         ],
         'Emoji reactions' => [
             'php:MessengerEnrichmentTest::test_reactions_toggle_and_replace_and_only_counts_are_shown',
@@ -55,7 +55,7 @@ class MessengerFeatureMatrixTest extends TestCase
         'Reply' => [
             'php:MessengerEnrichmentTest::test_a_reply_quotes_its_target_from_the_same_conversation',
             'php:MessengerEnrichmentTest::test_a_reply_cannot_reach_outside_what_the_writer_can_see',
-            'e2e:tests/e2e/messenger-journey.spec.ts::پاسخ، واکنش، ویرایش و حذف به طرفِ مقابل می‌رسند',
+            'e2e:tests/e2e/messenger-journey.spec.ts::پاسخ، واکنش، ویرایش و حذف به طرف مقابل می‌رسند',
         ],
         'Forward' => [
             'php:GroupModerationTest::test_forwarding_copies_into_a_conversation_the_sender_can_write_in',
@@ -82,10 +82,10 @@ class MessengerFeatureMatrixTest extends TestCase
         ],
         'Video' => [
             'php:MessengerFilesTest::test_a_video_message_has_its_own_field_and_limit',
-            'js:tests/js/messengerMedia.test.tsx::پیامِ ویدیویی و ویدیو پخش‌کننده دارند',
+            'js:tests/js/messengerMedia.test.tsx::پیام ویدیویی و ویدیو پخش‌کننده دارند',
         ],
         'Audio' => [
-            'js:tests/js/messengerEnrichment.test.tsx::پیامِ صوتی با پخش‌کننده، نه لینکِ دانلود',
+            'js:tests/js/messengerEnrichment.test.tsx::پیام صوتی با پخش‌کننده، نه لینک دانلود',
         ],
         'Voice' => [
             'php:MessengerEnrichmentTest::test_a_voice_message_is_stored_and_served_as_audio',
@@ -117,21 +117,21 @@ class MessengerFeatureMatrixTest extends TestCase
         ],
         // ── ۱۲/۷: ظاهر (بندهای ۴۱ تا ۴۷؛ نمونه‌ی تأییدشده‌ی کارفرما) ──
         'Bubble grouping and timestamps (41)' => [
-            'js:tests/js/messengerLayout.test.tsx::پیام‌های پشتِ‌سرِهمِ یک نفر یک دسته‌اند: نام روی اولی، دُم روی آخری',
-            'js:tests/js/messengerLayout.test.tsx::«امروز» و «دیروز» از ساعتِ دستگاه، بقیه همان تاریخِ شمسی',
-            'js:tests/js/messengerLayout.test.tsx::مرزِ نخوانده: n پیامِ آخرِ دیگران، نه پیامِ خودم',
+            'js:tests/js/messengerLayout.test.tsx::پیام‌های پشت‌سرهم یک نفر یک دسته‌اند: نام روی اولی، دم روی آخری',
+            'js:tests/js/messengerLayout.test.tsx::«امروز» و «دیروز» از ساعت دستگاه، بقیه همان تاریخ شمسی',
+            'js:tests/js/messengerLayout.test.tsx::مرز نخوانده: n پیام آخر دیگران، نه پیام خودم',
         ],
         'Background and lazy stylesheet (42, 47)' => [
             'e2e:tests/e2e/messenger-journey.spec.ts::ساکن می‌نویسد، مدیر پاسخ می‌دهد، ساکن «خوانده شد» می‌بیند',
         ],
         'Single-row composer (44, 45)' => [
-            'js:tests/js/messengerLayout.test.tsx::کادرِ خالی: ضبطِ صدا؛ با نخستین نویسه: «ارسال پیام»',
-            'js:tests/js/messengerLayout.test.tsx::مرورگرِ بی ضبط همیشه «ارسال پیام» دارد',
+            'js:tests/js/messengerLayout.test.tsx::کادر خالی: ضبط صدا؛ با نخستین کاراکتر: «ارسال پیام»',
+            'js:tests/js/messengerLayout.test.tsx::مرورگر بدون ضبط همیشه «ارسال پیام» دارد',
         ],
         'Accessibility: contrast and menu placement (46)' => [
-            'js:tests/js/messengerContrast.test.ts::🔴 برچسبِ «مدیریت» و نوارِ «خوانده‌نشده»، در هر دو حالت',
-            'js:tests/js/messengerContrast.test.ts::متن و زمانِ پیامِ خود روی حبابِ سبز، در هر دو حالت',
-            'js:tests/js/messengerLayout.test.tsx::پیامِ بالای قاب رو به پایین باز می‌شود، حتی با جای کمِ پایین',
+            'js:tests/js/messengerContrast.test.ts::🔴 برچسب «مدیریت» و نوار «خوانده‌نشده»، در هر دو حالت',
+            'js:tests/js/messengerContrast.test.ts::متن و زمان پیام خود روی حباب سبز، در هر دو حالت',
+            'js:tests/js/messengerLayout.test.tsx::پیام بالای قاب رو به پایین باز می‌شود، حتی با جای کم پایین',
         ],
         // ── بندهای ۳۸، ۳۹ و ۴۸ ──
         'Membership-based access (38)' => [
@@ -162,7 +162,7 @@ class MessengerFeatureMatrixTest extends TestCase
 
     public function test_every_feature_of_the_document_has_guards(): void
     {
-        $this->assertSame([], array_values(array_diff(self::DOCUMENT_FEATURES, array_keys(self::MATRIX))), 'قابلیتی از بندِ ۳۷ بی آزمون در ماتریس.');
+        $this->assertSame([], array_values(array_diff(self::DOCUMENT_FEATURES, array_keys(self::MATRIX))), 'قابلیتی از بند ۳۷ بدون آزمون در ماتریس.');
         foreach (self::MATRIX as $feature => $guards) {
             $this->assertNotEmpty($guards, $feature);
         }

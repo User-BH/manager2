@@ -62,13 +62,13 @@ class AccessibilityTest extends TestCase
             $this->assertSame(
                 1,
                 preg_match('/<(a|button|input|select|textarea)\b[^>]*>/', $body, $first, PREG_OFFSET_CAPTURE),
-                "هیچ عنصرِ قابلِ فوکوسی در «{$url}» نیست.",
+                "هیچ عنصر قابل فوکوسی در «{$url}» نیست.",
             );
 
             $this->assertStringContainsString(
                 'skip-link',
                 $first[0][0],
-                "اولین عنصرِ قابلِ فوکوسِ «{$url}» پیوندِ پرش نیست.",
+                "اولین عنصر قابل فوکوس «{$url}» لینک پرش نیست.",
             );
         }
     }
@@ -114,7 +114,7 @@ class AccessibilityTest extends TestCase
 
         preg_match('/<meta[^>]+name="viewport"[^>]*>/', $html, $viewport);
 
-        $this->assertNotEmpty($viewport, "«{$url}» تگِ viewport ندارد.");
+        $this->assertNotEmpty($viewport, "«{$url}» تگ viewport ندارد.");
         $this->assertStringNotContainsString('user-scalable=no', $viewport[0]);
         $this->assertStringNotContainsString('maximum-scale=1', $viewport[0]);
     }
@@ -129,7 +129,7 @@ class AccessibilityTest extends TestCase
     {
         $files = glob(public_path('build/assets/*.css'));
 
-        $this->assertNotEmpty($files, 'بیلدِ CSS پیدا نشد؛ اول `npm run build`.');
+        $this->assertNotEmpty($files, 'بیلد CSS پیدا نشد؛ اول `npm run build`.');
 
         $css = '';
 
@@ -140,14 +140,14 @@ class AccessibilityTest extends TestCase
         foreach ([
             'focus-visible' => 'حلقه‌ی فوکوس',
             'pointer:coarse' => 'قاعده‌ی ناحیه‌ی لمسی',
-            'prefers-reduced-motion' => 'کاهشِ حرکت',
-            'safe-area-inset-bottom' => 'فاصله‌ی امنِ آیفون',
-            'skip-link' => 'پیوندِ پرش',
+            'prefers-reduced-motion' => 'کاهش حرکت',
+            'safe-area-inset-bottom' => 'فاصله‌ی امن آیفون',
+            'skip-link' => 'لینک پرش',
         ] as $needle => $label) {
             $this->assertStringContainsString(
                 $needle,
                 str_replace(' ', '', $css),
-                "{$label} در CSSِ ساخته‌شده نیست.",
+                "{$label} در CSS ساخته‌شده نیست.",
             );
         }
     }
@@ -183,7 +183,7 @@ class AccessibilityTest extends TestCase
             $this->assertMatchesRegularExpression(
                 '/<MotionConfig\s+reducedMotion="user"/',
                 $source,
-                basename($entry).' تنظیمِ کاهشِ حرکت را ندارد.',
+                basename($entry).' تنظیم کاهش حرکت را ندارد.',
             );
         }
     }
