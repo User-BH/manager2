@@ -18,6 +18,13 @@ vi.mock('@/shared/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/shared/lib/api')>('@/shared/lib/api')
   return { ...actual, api: apiMock }
 })
+// پیامِ واقعی زمان‌سنجی دارد که پس از پایانِ فایل هم می‌زد: «window is not defined» (CI ِ f46c52b)
+vi.mock('@/shared/lib/alert', () => ({
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+  alertError: vi.fn(),
+  confirmAction: vi.fn(() => Promise.resolve(true)),
+}))
 vi.mock('@/shared/pwa/registerServiceWorker', () => ({ clearApiCache: () => Promise.resolve() }))
 vi.mock('@/shared/lib/authChannel', async () => {
   const actual = await vi.importActual<typeof import('@/shared/lib/authChannel')>(

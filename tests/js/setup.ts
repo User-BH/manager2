@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach, vi } from 'vitest'
+import { afterAll, afterEach, vi } from 'vitest'
 
 /**
  * راه‌اندازی مشترک تست‌های فرانت.
@@ -11,6 +11,16 @@ import { afterEach, vi } from 'vitest'
 afterEach(() => {
   cleanup()
   localStorage.clear()
+})
+
+/*
+ * پنجره‌ی واقعیِ sweetalert ده میلی‌ثانیه پس از باز شدن یک زمان‌سنج دارد که `window` می‌خواهد. اگر آخرین تستِ فایل بازش کند، پس از
+ * برچیدنِ jsdom می‌زند و کلِ اجرا با همه‌ی تست‌های سبز قرمز می‌شود. فقط برای فایلی که آن را باز گذاشته صبر می‌کنیم.
+ */
+afterAll(async () => {
+  if (!document.querySelector('.swal2-container')) return
+  vi.useRealTimers()
+  await new Promise((resolve) => setTimeout(resolve, 30))
 })
 
 /*
