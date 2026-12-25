@@ -272,7 +272,7 @@ function SlotButton({
       disabled={!open || busy}
       aria-label={`${slot.start} تا ${slot.end}، ${state}`}
       onClick={onPick}
-      className="flex w-full flex-col items-center gap-0.5 rounded-2xl border px-2 py-3 text-small transition-transform enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed"
+      className="flex w-full flex-col items-center gap-0.5 rounded-2xl border px-2 py-3 text-small card-lift disabled:cursor-not-allowed"
       style={{
         borderColor: open || slot.mine ? 'var(--color-brand-500)' : 'var(--border-subtle)',
         backgroundColor: slot.mine

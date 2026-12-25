@@ -141,7 +141,7 @@ final class BulkInvitations
      */
     private function eachRequest(Complex $complex, array $items, callable $act): array
     {
-        $requests = ComplexInvitation::query()->where('complex_id', $complex->id)->requests()
+        $requests = ComplexInvitation::query()->inboxOf($complex->id)
             ->with('user:id,name')->whereIn('id', array_keys($items))->get()->keyBy('id');
         $results = [];
 

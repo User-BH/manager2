@@ -6,7 +6,6 @@ use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
-use App\Models\Unit;
 use App\Models\UnitDeclaration;
 use App\Models\UnitTenure;
 use App\Services\Subscription\PlanGate;
@@ -57,13 +56,11 @@ final class CapacityCheck
          */
         /** @var array<string, array{number: string, people: list<string>, owners: int, tenants: int}> $units */
         $units = [];
-        foreach (Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->pluck('unit_number') as $number) {
-            $units[UnitNumber::key((string) $number)] = ['number' => (string) $number, 'people' => [], 'owners' => 0, 'tenants' => 0];
-        }
-        $registered = count($units);
-
-        foreach ($this->occupants($complex->id) as [$number, $name, $relation]) {
+        $registered = 0;
+        // فقط شماره‌هایی که کسی نوشته: واحدِ خالیِ جامانده از ساکنِ قبلی داشبورد را قفل نمی‌کند
+        foreach ($this->occupants($complex->id) as [$number, $name, $relation, $placed]) {
             $key = UnitNumber::key($number);
+            $registered += $placed && ! isset($units[$key]) ? 1 : 0;
             $units[$key] ??= ['number' => $number, 'people' => [], 'owners' => 0, 'tenants' => 0];
             $units[$key]['people'][] = $name;
             $units[$key][$relation === ResidentRelation::Owner ? 'owners' : 'tenants']++;
@@ -72,7 +69,7 @@ final class CapacityCheck
         if (count($units) > $purchased) {
             // واحدهای «اضافه» اول آن‌هایی‌اند که فقط با اعلامِ اعضا آمده‌اند؛ نامشان می‌آید چون مدیر باید همان‌ها را بررسی کند
             $extra = $registered <= $purchased ? array_slice($units, $registered) : [];
-            $issues[] = $this->issue('units', 'تعداد شماره‌واحدهای انتخاب‌شده '.count($units)." است؛ اشتراک برای {$purchased} واحد است."
+            $issues[] = $this->issue('units', 'ساکنان '.count($units)." شماره واحد متفاوت نوشته‌اند، ولی اشتراک برای {$purchased} واحد است."
                 .($extra !== [] ? ' شماره‌های اضافه: '.implode('، ', array_column($extra, 'number')).'.' : ''),
                 null, array_merge([], ...array_column($extra, 'people')));
         }
@@ -89,21 +86,23 @@ final class CapacityCheck
         return $issues;
     }
 
-    /** @return iterable<array{string, string, ResidentRelation}> شماره‌ی واحد، نام و نسبت */
+    /** @return iterable<array{string, string, ResidentRelation, bool}> شماره‌ی واحد، نام، نسبت، و این‌که در واحد جا گرفته یا منتظر است */
     private function occupants(int $complexId): iterable
     {
         $tenures = UnitTenure::withoutGlobalScopes()->current()->where('complex_id', $complexId)
+            ->whereNotIn('user_id', $this->primaries($complexId))
             ->with(['unit' => fn ($q) => $q->withoutGlobalScopes(), 'user:id,name'])->orderBy('id')->get();
         foreach ($tenures as $tenure) {
             if ($tenure->unit !== null && ! $tenure->unit->trashed()) {
-                yield [(string) $tenure->unit->unit_number, (string) $tenure->user?->name, $tenure->relation];
+                yield [(string) $tenure->unit->unit_number, (string) $tenure->user?->name, $tenure->relation, true];
             }
         }
 
         $waiting = UnitDeclaration::withoutGlobalScopes()->where('complex_id', $complexId)->whereNull('unit_id')
+            ->whereNotIn('user_id', $this->primaries($complexId))
             ->with('user:id,name')->orderBy('id')->get();
         foreach ($waiting as $declaration) {
-            yield [$declaration->unit_number, (string) $declaration->user?->name, $declaration->relation];
+            yield [$declaration->unit_number, (string) $declaration->user?->name, $declaration->relation, false];
         }
     }
 
@@ -116,6 +115,13 @@ final class CapacityCheck
         $purchased = app(PlanGate::class)->purchasedUnits($complex);
 
         return $purchased === null ? null : 2 * $purchased - self::members($complex->id)->whereIn('status', ComplexMembership::LIVE)->count();
+    }
+
+    /** @return Builder<ComplexMembership> مدیرانِ اصلی عضوِ واحد شمرده نمی‌شوند، پس نوشته‌ی قبلی‌شان هم ناسازگاری نمی‌سازد */
+    private function primaries(int $complexId): Builder
+    {
+        return ComplexMembership::withoutGlobalScopes()->active()->where('complex_id', $complexId)
+            ->where('role', UserRole::ComplexAdmin->value)->select('user_id');
     }
 
     /** @return Builder<ComplexMembership> اعضایی که در سقف شمرده می‌شوند: همه جز مدیرانِ اصلی */

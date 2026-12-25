@@ -124,7 +124,7 @@ class SetCurrentComplex
                     ->where('cm.status', ComplexMembership::ACTIVE);
             })
             ->whereIn('complexes.id', array_values(array_unique(array_filter([$pinned, $default]))))
-            ->get(['complexes.*', 'cm.role as membership_role', 'cm.permissions as membership_permissions'])
+            ->get(['complexes.*', 'cm.role as membership_role', 'cm.permissions as membership_permissions', 'cm.disabled_at as membership_disabled_at'])
             ->keyBy('id');
 
         $base = $rows->get($default);
@@ -149,11 +149,14 @@ class SetCurrentComplex
         $complex = $pinned !== null && $rows->has($pinned) ? $rows->get($pinned) : $base;
         $role = UserRole::from((string) $complex->getAttribute('membership_role'));
         $permissions = json_decode((string) $complex->getAttribute('membership_permissions'), true);
+        $disabled = $complex->getAttribute('membership_disabled_at') !== null;
         $request->attributes->set(self::MANAGER, [
             'user_id' => $user->id,
             'complex_id' => $complex->id,
             'permissions' => is_array($permissions) ? $permissions : [],
+            'disabled' => $disabled,
         ]);
+        $complex->offsetUnset('membership_disabled_at');
         $complex->offsetUnset('membership_role');
         $complex->offsetUnset('membership_permissions');
         $complex->syncOriginal();
@@ -183,7 +186,7 @@ class SetCurrentComplex
          * پاسخِ همگانی مالِ هیچ زمینه‌ای نیست، پس سربرگ هم نمی‌گیرد.
          */
         if (! ApiCacheHeaders::isPublic($request)) {
-            $response->headers->set(self::CONTEXT_HEADER, self::contextOf($complex->id, $role, is_array($permissions) ? $permissions : []));
+            $response->headers->set(self::CONTEXT_HEADER, self::contextOf($complex->id, $role, is_array($permissions) ? $permissions : []).($disabled ? ':disabled' : ''));
         }
 
         return $response;

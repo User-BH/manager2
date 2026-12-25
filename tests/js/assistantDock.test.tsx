@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AssistantDock } from '@/features/assistant/AssistantDock'
+import { useAuthStore } from '@/shared/stores/authStore'
+import type { CurrentUser } from '@/shared/types'
 import type { AssistantAnswer, AssistantHistory } from '@/features/assistant/types'
 
 /**
@@ -61,12 +64,18 @@ function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <AssistantDock />
+      <MemoryRouter>
+        <AssistantDock />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
 
 beforeEach(() => {
+  useAuthStore.setState({
+    user: { id: 1, assistant: true, lock: null } as unknown as CurrentUser,
+    isLoading: false,
+  })
   state.history = {
     context: 'مجتمع مسکونی آفتاب',
     suggestions: ['وضعیت صندوق چیست؟'],
@@ -77,6 +86,61 @@ beforeEach(() => {
   state.calls = []
 })
 
+describe('دستیار بسته («جزئیات ۱»، بندهای ۱۲ و ۲۰)', () => {
+  const menu = (manager: boolean) => ({
+    sections: [
+      { items: manager ? [{ key: 'subscription', state: 'open', path: '/account' }] : [] },
+    ],
+  })
+
+  it.each([
+    [true, 'مدیر دکمه‌ی خرید پلن دارد'],
+    [false, 'واحد فقط دلیل را می‌بیند'],
+  ])('پلن پایه و حرفه‌ای: دلیل گفته می‌شود و چیزی فرستاده نمی‌شود — %s %s', async (manager) => {
+    useAuthStore.setState({
+      user: {
+        id: 1,
+        assistant: false,
+        assistantLocked: true,
+        lock: null,
+        menu: menu(manager),
+      } as unknown as CurrentUser,
+    })
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('این بخش برای پلن پیشرفته است.')
+    expect(screen.queryByLabelText('پرسش از دستیار')).toBeNull()
+    const buy = screen.queryByRole('link', { name: 'خرید پلن جدید' })
+    if (manager) expect(buy).toHaveAttribute('href', '/account?view=upgrade')
+    else expect(buy).toBeNull()
+    expect(state.calls).toEqual([])
+  })
+
+  it('داشبورد قفل: همان دلیل قفل، حتی با پلن پیشرفته', async () => {
+    useAuthStore.setState({
+      user: {
+        id: 1,
+        assistant: true,
+        lock: {
+          code: 'disabled',
+          title: 'داشبورد شما غیرفعال است',
+          message: 'با مدیر تماس بگیرید.',
+          action: null,
+          openPaths: [],
+          details: {},
+        },
+      } as unknown as CurrentUser,
+    })
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('داشبورد شما غیرفعال است')
+    expect(state.calls).toEqual([])
+  })
+})
+
 describe('دستیار داخلی', () => {
   it('دکمه‌ی دایره‌ای شناور پایین چپ با نام دسترس‌پذیر؛ پنل فقط با کلیک', async () => {
     const user = userEvent.setup()
@@ -84,7 +148,7 @@ describe('دستیار داخلی', () => {
 
     const launcher = screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' })
     expect(launcher.className).toMatch(/\bfixed\b/)
-    expect(launcher.className).toMatch(/\bbottom-4\b/)
+    expect(launcher.className).toMatch(/bottom-\[calc\(1rem/)
     expect(launcher.className).toMatch(/\bleft-4\b/)
     expect(launcher.className).toMatch(/\brounded-full\b/)
     expect(launcher).toHaveAttribute('aria-expanded', 'false')

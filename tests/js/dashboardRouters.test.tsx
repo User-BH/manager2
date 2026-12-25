@@ -26,7 +26,7 @@ vi.mock('@/shared/layout/DashboardLayout', () => ({
   ),
 }))
 vi.mock('@/features/dashboard/DashboardPage', () => ({ DashboardPage: () => <p>داشبورد</p> }))
-vi.mock('@/features/units/UnitsPage', () => ({ UnitsPage: () => <p>واحدها</p> }))
+vi.mock('@/features/residents/pages', () => ({ ResidentsPage: () => <p>ساکنین</p> }))
 vi.mock('@/features/system/PlatformStatsPage', () => ({
   PlatformStatsPage: () => <p>آمار پلتفرم</p>,
 }))
@@ -95,15 +95,15 @@ function visit(path: string, who: CurrentUser | null) {
 
 describe('هر نقش روتر داشبورد خودش را می‌گیرد', () => {
   it('ساکن: مسیر مدیر و ادمین کل «دسترسی ندارید»، نه صفحه', async () => {
-    visit('/units', user('tenant'))
+    visit('/residents', user('tenant'))
     expect(await screen.findByText('دسترسی ندارید')).toBeInTheDocument()
     expect(currentPath).toBe('/forbidden')
-    expect(screen.queryByText('واحدها')).toBeNull()
+    expect(screen.queryByText('ساکنین')).toBeNull()
   })
 
   it('مدیر: مسیر مدیریت در پوسته باز است، مسیر سکو نه', async () => {
-    visit('/units', user('complex_admin'))
-    expect(await screen.findByText('واحدها')).toBeInTheDocument()
+    visit('/residents', user('complex_admin'))
+    expect(await screen.findByText('ساکنین')).toBeInTheDocument()
     expect(screen.getByTestId('shell')).toBeInTheDocument()
   })
 
@@ -125,18 +125,18 @@ describe('هر نقش روتر داشبورد خودش را می‌گیرد', ()
   })
 
   it('دستیار (۱۳/۸) فقط وقتی سرور گفته — نه با نقش و نه برای همه', async () => {
-    visit('/units', user('complex_admin'))
-    expect(await screen.findByText('واحدها')).toBeInTheDocument()
+    visit('/residents', user('complex_admin'))
+    expect(await screen.findByText('ساکنین')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'دستیار هوشمند ساکنا' })).toBeNull()
   })
 
   it('دستیار با `user.assistant` سرور بار می‌شود', async () => {
-    visit('/units', { ...user('complex_admin'), assistant: true })
+    visit('/residents', { ...user('complex_admin'), assistant: true })
     expect(await screen.findByRole('button', { name: 'دستیار هوشمند ساکنا' })).toBeInTheDocument()
   })
 
   it('بیرون از نشست، مسیر هر داشبورد به ورود می‌رود', async () => {
-    visit('/units', null)
+    visit('/residents', null)
     await waitFor(() => expect(leaveToAuth).toHaveBeenCalled())
     expect(screen.queryByText('دسترسی ندارید')).toBeNull()
   })

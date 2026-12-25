@@ -163,19 +163,37 @@ export async function promptText({
 
 type ToastPosition = 'top-start' | 'top'
 
+const SHORT_TOAST = 46
+
+/**
+ * پیامِ بلند دو سطر می‌شود: جمله‌ی اول درشت و بقیه کوچک‌تر زیرش («جزئیات ۱»، بندِ ۲۱). پیامِ کوتاه و پیامِ یک‌جمله‌ای همان است.
+ */
+export function splitToast(message: string): { title: string; text?: string } {
+  if (message.length <= SHORT_TOAST) return { title: message }
+  const at = message.search(/[.؛؟!]\s/)
+  if (at < 0) return { title: message }
+  return {
+    title: message.slice(0, at + 1).replace(/؛$/, '.'),
+    text: message.slice(at + 1).trim(),
+  }
+}
+
 function toast(
   icon: 'success' | 'error',
-  title: string,
+  message: string,
   position: ToastPosition,
   timer: number,
 ): void {
+  const { title, text } = splitToast(message)
   void fire({
     toast: true,
     position,
     icon,
     title,
+    text,
     showConfirmButton: false,
-    timer,
+    // پیامِ بلندتر وقتِ بیشتری برای خواندن دارد
+    timer: Math.max(timer, 1200 + message.length * 55),
     timerProgressBar: true,
     customClass: { ...(base.customClass as object), popup: 'swal-app swal-app-toast' },
   })

@@ -204,6 +204,8 @@ class Notifications
             isset($data['operationUrl']) => (string) $data['operationUrl'],
             isset($data['ticketId']) => '/tickets/'.$data['ticketId'],
             isset($data['adminTicketId']) => '/system/tickets/'.$data['adminTicketId'],
+            // درخواست با شماره‌ی مدیر: داشبوردِ اولیه‌ی خودِ او، همان صفحه‌ی دعوت‌ها («جزئیات ۱»، بندِ ۱۰)
+            isset($data['receivedRequestId']) => '/invitations',
             // درخواستِ عضویت برای مدیر: صندوقِ درخواست‌ها در صفحه‌ی ساکنین (مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶)
             isset($data['joinRequestId']) => '/invitations/received',
             // دعوتِ مدیرِ مجتمعِ دیگر: جزئیات و پذیرش در داشبوردِ اولیه (مرحلهٔ ۱۳ · فاز ۵؛ ایرادات ۱۱، بندِ ۳.۴)
@@ -217,25 +219,33 @@ class Notifications
     }
 
     /**
-     * نشانِ آدمک (مرحلهٔ ۱۳ · فاز ۵؛ ایرادات ۱۱، بندِ ۳.۴): اعلان‌های دعوتِ **خوانده‌نشده** که دعوتشان هنوز زنده است —
-     * از ردیف‌های واقعی، نه عددِ ثابت. دعوتِ پذیرفته، ردشده، باطل یا منقضی دیگر نشان نمی‌سازد، هرچند اعلانش (مستقل از
-     * دعوت، بندِ ۳.۵) خوانده‌نشده بماند.
+     * نشانِ آدمک و «داشبورد اولیه»: دعوت‌ها و درخواست‌هایی که هنوز **پاسخ** نگرفته‌اند («جزئیات ۱»، بندهای ۱۰ و ۲۲).
+     *
+     * تا پیش از این اعلانِ خوانده‌نشده را می‌شمرد و با باز کردنِ زنگوله صفر می‌شد، در حالی که درخواست هنوز منتظر بود. دعوتِ
+     * پذیرفته، ردشده، باطل یا منقضی شمرده نمی‌شود. حسابی است و در هر داشبوردی همان عدد.
      */
-    public static function unreadInvitationCount(User $user): int
+    public static function waitingInvitationCount(User $user): int
     {
-        if ($user->isSuperAdmin() || $user->phone === null) {
+        if ($user->isSuperAdmin()) {
             return 0;
         }
 
-        $live = ComplexInvitation::query()->invites()->live()->where('phone', $user->phone)->pluck('id');
-        if ($live->isEmpty()) {
-            return 0;
-        }
-
-        return $user->unreadNotifications()
-            ->where('data->type', 'invitation.received')
-            ->whereIn('data->invitationId', $live->all())
+        return ComplexInvitation::query()->withoutGlobalScopes()
+            ->where(fn ($q) => $q->where(fn ($r) => $r->receivedBy($user))
+                ->when($user->phone !== null, fn ($q) => $q->orWhere(fn ($i) => $i->invites()->live()->where('phone', $user->phone))))
             ->count();
+    }
+
+    /**
+     * همان عدد برای پاسخ‌ها. `unreadInvitations` نامِ پیشین است و برای تبِ بازِ نسخه‌ی قبل یک چرخه می‌ماند (`API_COMPATIBILITY.md`).
+     *
+     * @return array{pendingInvitations: int, unreadInvitations: int}
+     */
+    public static function invitationCounts(User $user): array
+    {
+        $waiting = self::waitingInvitationCount($user);
+
+        return ['pendingInvitations' => $waiting, 'unreadInvitations' => $waiting];
     }
 
     /** اطلاعیه‌های پلتفرمِ نخوانده و حذف‌نشده‌ی این حساب (۱۴/۸) */

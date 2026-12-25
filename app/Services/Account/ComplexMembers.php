@@ -43,7 +43,7 @@ final class ComplexMembers
             })
             ->whereIn('cm.role', self::values($roles))
             // بستنِ پیام‌رسان هم مالِ همین عضویت است (۱۰/۹)
-            ->select('users.*', 'cm.role as membership_role', 'cm.status as membership_status', 'cm.messaging_blocked_at as membership_messaging_blocked_at',
+            ->select('users.*', 'cm.role as membership_role', 'cm.status as membership_status', 'cm.disabled_at as membership_disabled_at', 'cm.messaging_blocked_at as membership_messaging_blocked_at',
                 // مجوز و شرحِ وظایفِ مدیر — برای فهرستِ مدیران، بی کوئریِ جدا برای هر نفر
                 'cm.permissions as membership_permissions', 'cm.manager_duties as membership_duties');
     }
@@ -95,6 +95,12 @@ final class ComplexMembers
         $status = self::statuses(true)->where('user_id', $user->id)->where('complex_id', $complexId)->value('status');
 
         return $status === null ? null : (string) $status;
+    }
+
+    /** مدیر داشبوردِ این عضو را بسته است («غیرفعال کردنِ کاربر») */
+    public static function disabledAt(User $user, int $complexId): ?string
+    {
+        return self::statuses(true)->where('user_id', $user->id)->where('complex_id', $complexId)->value('disabled_at');
     }
 
     /**

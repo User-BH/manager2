@@ -26,6 +26,10 @@ test('آیین‌نامه، شکایت و رزرو مشاع از دو سو', asy
   const rule = `سکوت شبانه ${run}`
   await manager.goto('/rules')
   await manager.getByRole('link', { name: /ایجاد آیین‌نامه و مقررات/ }).click()
+  await manager
+    .getByRole('main')
+    .getByRole('link', { name: /^قوانین/ })
+    .click()
   await manager.getByRole('button', { name: 'قانون جدید' }).click()
   const entry = manager.getByRole('dialog')
   await entry.getByLabel('عنوان').fill(rule)
@@ -42,6 +46,8 @@ test('آیین‌نامه، شکایت و رزرو مشاع از دو سو', asy
   const billboard = tenant.getByRole('listitem').filter({ hasText: rule })
   await expect(billboard.getByRole('heading', { name: rule })).toBeVisible()
   await expect(tenant.getByRole('link', { name: /ایجاد/ })).toHaveCount(0)
+  // متن و فایل با کلیک روی خودِ کارت باز می‌شود
+  await billboard.getByRole('button', { name: new RegExp(rule) }).click()
   const download = tenant.waitForEvent('download')
   await billboard.getByRole('link', { name: 'دانلود' }).click()
   expect((await download).suggestedFilename()).toBe('rules.pdf')

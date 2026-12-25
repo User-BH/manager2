@@ -5,8 +5,8 @@ import { PhoneField } from '@/features/profile/PhoneField'
 import { EmailLoginCard } from '@/features/profile/EmailLoginCard'
 
 /**
- * دو تغییرِ کد‌دارِ «اطلاعات کاربری»: موبایل (مرحلهٔ ۹، از ۱۶/۴ درونِ فرمِ «اطلاعات شخصی») و ایمیل + رمزِ ورود (۱۶/۴). هر دو
- * دوگامی‌اند، کد همان‌جا وارد می‌شود، هیچ شناسه‌ی حسابی از کلاینت نمی‌رود و تا تأییدِ کد چیزی «عوض‌شده» نشان داده نمی‌شود.
+ * دو تغییرِ کد‌دارِ «اطلاعات کاربری»: موبایل و ایمیل + رمزِ ورود. هر دو
+ * دوگامی‌اند، کد در پنجره‌ی خودش وارد می‌شود («جزئیات ۱»، بندِ ۲۳)، هیچ شناسه‌ی حسابی از کلاینت نمی‌رود و تا تأییدِ کد چیزی «عوض‌شده» نشان داده نمی‌شود.
  */
 
 const calls = vi.hoisted(() => ({
@@ -39,23 +39,29 @@ beforeEach(() => {
 })
 
 const phone = () => screen.getByLabelText('شماره موبایل')
+const edit = () => userEvent.click(screen.getByRole('button', { name: 'ویرایش شماره موبایل' }))
+const askCode = () => screen.getByRole('button', { name: 'دریافت کد برای شماره جدید' })
 
 describe('تغییر شماره‌ی حساب', () => {
-  it('شماره‌ی جدید و سپس کد می‌رود؛ رقم فارسی لاتین می‌شود و هیچ شناسه‌ای نه', async () => {
+  it('ورودی قفل است؛ ویرایش ← شماره ← پنجره‌ی کد ← تأیید، بدون هیچ رمزی', async () => {
     const onChanged = vi.fn()
     render(<PhoneField currentPhone="09125550001" onChanged={onChanged} />)
 
-    // شماره‌ی فعلی از ثبت‌نام پر است و بی تغییر، دکمه‌ی کدی نیست
     expect(phone()).toHaveValue('09125550001')
+    expect(phone()).toBeDisabled()
     expect(screen.queryByRole('button', { name: /دریافت کد/ })).toBeNull()
 
+    await edit()
+    expect(phone()).toBeEnabled()
+    expect(askCode()).toBeDisabled()
     await userEvent.clear(phone())
     await userEvent.type(phone(), '۰۹۱۲۵۵۵۰۰۹۹')
-    await userEvent.click(screen.getByRole('button', { name: /دریافت کد/ }))
+    await userEvent.click(askCode())
 
-    const codeInput = await screen.findByLabelText('کد پیامک‌شده به 09125550099')
+    const dialog = await screen.findByRole('dialog', { name: 'تأیید شماره موبایل جدید' })
+    expect(dialog).toHaveTextContent('۰۹۱۲۵۵۵۰۰۹۹')
     expect(onChanged).not.toHaveBeenCalled()
-    await userEvent.type(codeInput, '۱۲۳۴۵۶')
+    await userEvent.type(screen.getByLabelText('کد پیامکی'), '۱۲۳۴۵۶')
     await userEvent.click(screen.getByRole('button', { name: /تأیید کد/ }))
 
     await waitFor(() => expect(onChanged).toHaveBeenCalledOnce())
@@ -63,27 +69,33 @@ describe('تغییر شماره‌ی حساب', () => {
       { path: '/profile/phone', body: { phone: '09125550099' } },
       { path: '/profile/phone/verify', body: { code: '123456' } },
     ])
+    await waitFor(() => expect(phone()).toBeDisabled())
   })
 
-  it('شماره‌ی نامعتبر و کد ناقص اصلاً فرستاده نمی‌شوند', async () => {
+  it('جز شماره‌ی ایران تایپ نمی‌شود و دلیلش زیر ورودی می‌آید؛ شماره و کد ناقص فرستاده نمی‌شوند', async () => {
     render(<PhoneField currentPhone="09125550001" onChanged={vi.fn()} />)
+    await edit()
 
     await userEvent.clear(phone())
-    await userEvent.type(phone(), '12345')
-    await userEvent.click(screen.getByRole('button', { name: /دریافت کد/ }))
-    expect(await screen.findByText('شماره باید به شکل ۰۹xxxxxxxxx باشد.')).toBeTruthy()
+    await userEvent.type(phone(), 'علیab5')
+    expect(phone()).toHaveValue('')
+    expect(screen.getByRole('alert')).toHaveTextContent('۰۹')
+    await userEvent.type(phone(), '0912x555')
+    expect(phone()).toHaveValue('0912555')
+    await userEvent.click(askCode())
+    expect(await screen.findByText('شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.')).toBeTruthy()
     expect(calls.list).toHaveLength(0)
 
-    await userEvent.clear(phone())
-    await userEvent.type(phone(), '09125550099')
-    await userEvent.click(screen.getByRole('button', { name: /دریافت کد/ }))
-    await userEvent.type(await screen.findByLabelText(/کد پیامک‌شده/), '123')
+    await userEvent.type(phone(), '00991234')
+    expect(phone()).toHaveValue('09125550099')
+    await userEvent.click(askCode())
+    await userEvent.type(await screen.findByLabelText('کد پیامکی'), '123')
     await userEvent.click(screen.getByRole('button', { name: /تأیید کد/ }))
     expect(await screen.findByText('کد ۶ رقمی را وارد کنید.')).toBeTruthy()
     expect(calls.list).toHaveLength(1)
   })
 
-  it('Enter در فیلد موبایل کد می‌خواهد، نه ذخیره‌ی فرم بیرونی', async () => {
+  it('انصراف شماره‌ی فعلی را برمی‌گرداند و Enter فرم بیرونی را نمی‌فرستد', async () => {
     const outer = vi.fn((event: React.FormEvent) => event.preventDefault())
     render(
       <form onSubmit={outer}>
@@ -91,31 +103,40 @@ describe('تغییر شماره‌ی حساب', () => {
         <button type="submit">ذخیره</button>
       </form>,
     )
+    await edit()
+    await userEvent.clear(phone())
+    await userEvent.type(phone(), '0912')
+    await userEvent.click(screen.getByRole('button', { name: 'انصراف از ویرایش شماره موبایل' }))
+    expect(phone()).toHaveValue('09125550001')
+
+    await edit()
     await userEvent.clear(phone())
     await userEvent.type(phone(), '09125550099{Enter}')
-    expect(await screen.findByLabelText(/کد پیامک‌شده/)).toBeInTheDocument()
+    expect(await screen.findByLabelText('کد پیامکی')).toBeInTheDocument()
     expect(outer).not.toHaveBeenCalled()
   })
 })
 
-describe('ثبت «ورود با ایمیل»', () => {
+describe('فرم «ایمیل و رمز عبور»', () => {
   const email = () => screen.getByLabelText('ایمیل')
   const password = () => screen.getByLabelText('رمز عبور')
-  const request = () => screen.getByRole('button', { name: /دریافت کد ایمیلی/ })
+  const repeat = () => screen.getByLabelText('تکرار رمز عبور')
+  const submit = () => screen.getByRole('button', { name: 'ثبت ایمیل و رمز عبور' })
 
-  it('ایمیل و رمز، سپس کد زیر همان فرم؛ ایمیل با حروف کوچک می‌رود', async () => {
+  it('سه ورودی، سپس کد در پنجره؛ ایمیل با حروف کوچک می‌رود و تکرار رمز نه', async () => {
     const onChanged = vi.fn()
     render(<EmailLoginCard email={null} active={false} onChanged={onChanged} />)
+    expect(screen.queryByRole('button', { name: /ویرایش/ })).toBeNull()
 
     await userEvent.type(email(), 'Ali@Example.com')
     await userEvent.type(password(), 'Sakena#2026')
+    await userEvent.type(repeat(), 'Sakena#2026')
     expect(screen.getByRole('meter', { name: 'قدرت رمز' })).toHaveAttribute('aria-valuetext', 'قوی')
-    await userEvent.click(request())
+    await userEvent.click(submit())
 
-    await userEvent.type(
-      await screen.findByLabelText('کد فرستاده‌شده به ali@example.com'),
-      '123456',
-    )
+    const dialog = await screen.findByRole('dialog', { name: 'تأیید ایمیل' })
+    expect(dialog).toHaveTextContent('ali@example.com')
+    await userEvent.type(screen.getByLabelText('کد ایمیلی'), '123456')
     expect(onChanged).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: /تأیید کد/ }))
 
@@ -128,46 +149,76 @@ describe('ثبت «ورود با ایمیل»', () => {
     expect(password()).toHaveValue('')
   })
 
-  it.each([
-    ['sakena#2026', 'حرف بزرگ انگلیسی'],
-    ['SAKENA#2026', 'حرف کوچک انگلیسی'],
-    ['Sakena2026', 'نماد (مثل ! @ #)'],
-    ['Sakena#Sakena', 'عدد'],
-    ['Sa#2026', 'حداقل ۸ کاراکتر'],
-  ])('رمز «%s» رد می‌شود و می‌گوید چه کم دارد: %s', async (weak, missing) => {
-    render(<EmailLoginCard email={null} active={false} onChanged={vi.fn()} />)
+  it('بعد از ثبت هر سه ورودی قفل‌اند تا «ویرایش»', async () => {
+    render(<EmailLoginCard email="ali@example.com" active onChanged={vi.fn()} />)
+    for (const field of [email(), password(), repeat()]) expect(field).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'ثبت ایمیل و رمز عبور' })).toBeNull()
 
-    await userEvent.type(email(), 'ali@example.com')
-    await userEvent.type(password(), weak)
-    expect(screen.getByRole('meter')).not.toHaveAttribute('aria-valuetext', 'قوی')
-    await userEvent.click(request())
-
-    expect(await screen.findByText(`رمز باید این‌ها را هم داشته باشد: ${missing}.`)).toBeTruthy()
-    expect(calls.list).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'ویرایش ایمیل و رمز' }))
+    for (const field of [email(), password(), repeat()]) expect(field).toBeEnabled()
+    expect(submit()).toBeInTheDocument()
   })
 
-  it('ایمیل نامعتبر فرستاده نمی‌شود و خطای سرور زیر همان فیلد می‌نشیند', async () => {
+  it('حرف فارسی تایپ نمی‌شود؛ رمز کوتاه و تکرار متفاوت زیر همان ورودی گفته می‌شود', async () => {
+    render(<EmailLoginCard email={null} active={false} onChanged={vi.fn()} />)
+
+    await userEvent.type(email(), 'علیali@example.com')
+    expect(email()).toHaveValue('ali@example.com')
+    await userEvent.type(password(), 'رمزabc')
+    expect(password()).toHaveValue('abc')
+    await userEvent.type(repeat(), 'abd')
+    await userEvent.click(submit())
+    expect(await screen.findByText('رمز عبور باید حداقل ۸ کاراکتر باشد.')).toBeTruthy()
+
+    await userEvent.type(password(), '12345')
+    await userEvent.click(submit())
+    expect(await screen.findByText('تکرار رمز عبور با رمز عبور یکی نیست.')).toBeTruthy()
+    expect(calls.list).toHaveLength(0)
+
+    // ترکیبِ حرفِ بزرگ و نماد پیشنهاد است، نه شرط
+    await userEvent.clear(repeat())
+    await userEvent.type(repeat(), 'abc12345')
+    await userEvent.click(submit())
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('تکرار رمز پیش از نوشته شدن قرمز نمی‌شود، ولی با تغییر رمز دوباره سنجیده می‌شود', async () => {
+    render(<EmailLoginCard email={null} active={false} onChanged={vi.fn()} />)
+    await userEvent.type(password(), 'Sakena#2026')
+    await userEvent.click(repeat())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(repeat()).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByText(/تکرار رمز عبور با|تکرار رمز عبور را/)).toBeNull()
+
+    await userEvent.type(repeat(), 'Sakena#2026')
+    await userEvent.type(password(), '7')
+    expect(await screen.findByText('تکرار رمز عبور با رمز عبور یکی نیست.')).toBeTruthy()
+  })
+
+  it('ایمیل نامعتبر فرستاده نمی‌شود و خطای سرور زیر همان ورودی می‌نشیند', async () => {
     render(<EmailLoginCard email={null} active={false} onChanged={vi.fn()} />)
     await userEvent.type(email(), 'ali@example')
     await userEvent.type(password(), 'Sakena#2026')
-    await userEvent.click(request())
+    await userEvent.type(repeat(), 'Sakena#2026')
+    await userEvent.click(submit())
     expect(await screen.findByText('ایمیل معتبر نیست.')).toBeTruthy()
     expect(calls.list).toHaveLength(0)
 
     calls.fail = { path: '/profile/email-login', errors: { email: ['کمی صبر کنید.'] } }
     await userEvent.type(email(), '.com')
-    await userEvent.click(request())
+    await userEvent.click(submit())
     expect(await screen.findByText('کمی صبر کنید.')).toBeTruthy()
-    expect(screen.queryByLabelText(/کد فرستاده‌شده/)).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('ارسال دوباره بعد از ۶۰ ثانیه همان ایمیل و رمز را می‌فرستد', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
-      render(<EmailLoginCard email="ali@example.com" active onChanged={vi.fn()} />)
+      render(<EmailLoginCard email="ali@example.com" active={false} onChanged={vi.fn()} />)
       fireEvent.change(password(), { target: { value: 'Sakena#2026' } })
-      fireEvent.click(request())
-      await screen.findByLabelText(/کد فرستاده‌شده/)
+      fireEvent.change(repeat(), { target: { value: 'Sakena#2026' } })
+      fireEvent.click(submit())
+      await screen.findByLabelText('کد ایمیلی')
       expect(screen.queryByRole('button', { name: /ارسال دوباره/ })).toBeNull()
 
       for (let i = 0; i < 61; i++) await act(() => vi.advanceTimersByTimeAsync(1000))

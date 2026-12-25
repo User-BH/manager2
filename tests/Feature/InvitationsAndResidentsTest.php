@@ -412,7 +412,7 @@ class InvitationsAndResidentsTest extends TestCase
                 $values[$field['name']] = match ($field['kind']) {
                     'integer', 'decimal' => $field['min'] ?? 1 ?: 1,
                     'select' => $field['options'][0]['value'] ?? array_key_first($field['options']),
-                    'multi' => [],
+                    'multi', 'pick' => [],
                     default => 'نمونه',
                 };
             }

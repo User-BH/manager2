@@ -267,7 +267,7 @@ class DashboardOverviewTest extends TestCase
 
     public function test_an_incomplete_unit_gets_only_the_lock_and_the_percent(): void
     {
-        $this->unit->forceFill(['rooms_count' => null, 'bathrooms_count' => null])->save();
+        $this->unit->forceFill(['rooms_count' => null, 'block' => null])->save();
 
         $this->as($this->owner)->getJson('/api/v1/dashboard/overview')->assertOk()->assertExactJson(['locked' => true, 'cards' => []]);
         $this->assertSame(50, $this->as($this->owner)->getJson('/api/v1/dashboard')->assertOk()->json('informationPercent'));

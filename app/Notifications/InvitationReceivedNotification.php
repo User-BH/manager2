@@ -49,7 +49,7 @@ class InvitationReceivedNotification extends Notification
         return [
             'type' => 'invitation.received',
             'title' => 'دعوت به «'.$complex.'»',
-            'body' => $by.' شما را به‌عنوان '.$role.' دعوت کرده است. برای پیوستن یا رد، دعوت را باز کنید.',
+            'body' => $by.' شما را به‌عنوان '.$role.' دعوت کرده است. برای پاسخ، از منوی حساب به «داشبورد اولیه» بروید.',
             'invitationId' => $invitation->id,
             // ⚠️ بی `complexId`: اعلانِ حسابی است (بالا)
         ];

@@ -191,7 +191,7 @@ export const AmenitiesHome = () => (
 export const RulesHome = () => (
   <Home
     title="آیین‌نامه و مقررات"
-    text="قوانین مجتمع، ساعات کاری و پست‌هایی که همه‌ی واحدها می‌بینند."
+    text="قوانین و پست‌هایی که همه واحدها می‌بینند."
     permission="rules"
     cards={() => [
       {
@@ -204,7 +204,7 @@ export const RulesHome = () => (
         to: '/rules/manage',
         icon: PenLine,
         title: 'ایجاد آیین‌نامه و مقررات',
-        text: 'نوشتن قوانین مهم، ساعات کاری و پست با تصویر، ویدیو و PDF.',
+        text: 'نوشتن و ویرایش قوانین و پست‌ها، با تصویر، ویدیو و PDF.',
       },
     ]}
   />

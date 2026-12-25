@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Lock, Sparkles } from 'lucide-react'
+import { ArrowLeft, Lock, Sparkles, type LucideIcon } from 'lucide-react'
 import { useAuthStore } from '@/shared/stores/authStore'
 import { toPersianDigits } from '@/shared/lib/format'
+import type { DashboardLockState } from '@/shared/types'
+import './dashboard.css'
 
 /*
  * نگهبان‌های رابطِ داشبورد (مرحلهٔ ۱۴/۱): قابلیتِ پلن (`useEntitlement`، `UpgradeNotice`) و قفلِ داشبورد
@@ -104,6 +106,68 @@ export function UpgradeNotice({ feature, label, canUpgrade = false }: UpgradeNot
   )
 }
 
+interface LockedSurfaceProps {
+  icon: LucideIcon
+  title: string
+  children: ReactNode
+  /** دکمه‌ی رفتن به جایی که دلیلِ بسته‌بودن همان‌جا رفع می‌شود */
+  action?: { label: string; path: string } | null
+  attributes: Record<`data-${string}`, string>
+}
+
+/**
+ * نمای «بلورین» ِ هر بخشِ بسته («جزئیات ۱»، بندِ ۱۷) — یکی برای قفلِ داشبورد، پلن و دستیار. دلیل همیشه **بالا و وسط** است: کارت و
+ * زمینه‌ی مات در یک خانه‌ی شبکه روی هم‌اند، پس در گوشی هم کارت پایین نمی‌افتد. زمینه فقط شکل است، نه داده‌ی واقعی.
+ */
+export function LockedSurface({
+  icon: Icon,
+  title,
+  children,
+  action,
+  attributes,
+}: LockedSurfaceProps) {
+  return (
+    <div className="locked-surface">
+      <div aria-hidden className="locked-backdrop">
+        <span className="locked-bar w-2/5" />
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="locked-tile h-28">
+              <i style={{ width: '55%' }} />
+              <i style={{ width: '80%' }} />
+            </span>
+          ))}
+        </div>
+        <span className="locked-tile h-64 max-sm:h-40">
+          <i style={{ width: '30%' }} />
+          <i style={{ width: '92%' }} />
+          <i style={{ width: '74%' }} />
+          <i style={{ width: '86%' }} />
+        </span>
+      </div>
+      <div role="alert" {...attributes} className="locked-card">
+        <span className="locked-icon">
+          <Icon size={24} />
+        </span>
+        <h1 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
+          {title}
+        </h1>
+        {children}
+        {action && (
+          <Link
+            to={action.path}
+            className="mt-1 flex min-h-11 items-center gap-2 rounded-xl px-6 font-bold text-white max-sm:w-full max-sm:justify-center"
+            style={{ backgroundColor: 'var(--color-brand-500)' }}
+          >
+            {action.label}
+            <ArrowLeft size={16} aria-hidden />
+          </Link>
+        )}
+      </div>
+    </div>
+  )
+}
+
 /**
  * قفلِ داشبورد در رابط (مرحلهٔ ۱۶ · فاز ۱؛ `App\Services\Dashboard\DashboardLock`): فقط نخستینِ ترتیبِ «شخصی ← انقضا ←
  * اطلاعاتِ مجتمع/واحد ← ظرفیت». عنوان، پیام، نشانی‌های باز و دکمه همه از `/me.lock` است — این‌جا هیچ قاعده‌ای تکرار
@@ -116,73 +180,66 @@ export function DashboardLockGate({ children }: { children: ReactNode }) {
   if (!lock || lock.openPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`)))
     return <>{children}</>
 
-  const issues = (lock.details.issues ?? []) as { message: string; people: string[] }[]
-
   return (
-    <div className="relative min-h-80">
-      <div aria-hidden className="grid gap-4 opacity-60 blur-sm sm:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div
-            key={i}
-            className="h-28 rounded-2xl"
-            style={{ backgroundColor: 'var(--surface-sunken)' }}
-          />
-        ))}
-      </div>
-      <div
-        role="alert"
-        data-lock={lock.code}
-        className="relative mx-auto -mt-52 flex max-w-xl flex-col items-start gap-3 rounded-2xl border p-6 text-[13.5px] leading-7 shadow-lg"
-        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
-      >
-        <h1
-          className="flex items-center gap-2 text-lg font-extrabold"
-          style={{ color: 'var(--text-primary)' }}
-        >
-          <Lock size={19} />
-          {lock.title}
-        </h1>
-        <p style={{ color: 'var(--text-secondary)' }}>{lock.message}</p>
-        {/* ظرفیت (۱۶/۶): هر ناسازگاری با شماره‌ی واحد و نامِ کسانش، تا مدیر بی حدس اصلاح کند */}
-        {issues.length > 0 && (
-          <ul className="flex w-full flex-col gap-2">
-            {issues.map((issue) => (
-              <li
-                key={issue.message}
-                className="rounded-xl px-3.5 py-2.5 text-small leading-6"
-                style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-primary)' }}
-              >
-                {toPersianDigits(issue.message)}
-                {issue.people.length > 0 && (
-                  <span className="block font-bold">{issue.people.join('، ')}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        {lock.action && (
-          <Link
-            to={lock.action.path}
-            className="rounded-xl px-4 py-2.5 font-bold text-white"
-            style={{ backgroundColor: 'var(--color-brand-500)' }}
-          >
-            {lock.action.label}
-          </Link>
-        )}
-      </div>
-    </div>
+    <LockedSurface
+      icon={Lock}
+      title={lock.title}
+      action={lock.action}
+      attributes={{ 'data-lock': lock.code }}
+    >
+      <LockReason lock={lock} />
+    </LockedSurface>
   )
 }
 
+/** دلیلِ قفل با جزئیاتش: مورد‌های مانده، یا هر ناسازگاریِ ظرفیت با شماره‌ی واحد و نامِ کسانش */
+export function LockReason({ lock }: { lock: DashboardLockState }) {
+  const issues = (lock.details.issues ?? []) as { message: string; people: string[] }[]
+  return (
+    <>
+      <p style={{ color: 'var(--text-secondary)' }}>{lock.message}</p>
+      {issues.length > 0 && (
+        <ul className="flex w-full flex-col gap-2 text-start">
+          {issues.map((issue) => (
+            <li
+              key={issue.message}
+              className="rounded-xl px-3.5 py-2.5 text-small leading-6"
+              style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-primary)' }}
+            >
+              {toPersianDigits(issue.message)}
+              {issue.people.length > 0 && (
+                <span className="block font-bold">{issue.people.join('، ')}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+/** آیا بیننده کسی است که پلن می‌خرد (منویش «تنظیمات اشتراک» را باز دارد)؟ */
+export function useCanBuyPlan(): boolean {
+  const menu = useAuthStore((state) => state.user?.menu)
+  return Boolean(
+    menu?.sections.some((section) =>
+      section.items.some((item) => item.key === 'subscription' && item.state === 'open'),
+    ),
+  )
+}
+
+export const BUY_PLAN = { label: 'خرید پلن جدید', path: '/account?view=upgrade' }
+
 /**
- * صفحه‌ی بلورینِ «این آیتم برای مجتمعِ شما فعال نیست» (مرحلهٔ ۱۶ · فاز ۳؛ سندِ مدیر، تنظیماتِ اشتراک): آیتمی از منوی سرور
+ * صفحه‌ی بلورینِ «این بخش در پلنِ مجتمعِ شما نیست» (مرحلهٔ ۱۶ · فاز ۳؛ سندِ مدیر، تنظیماتِ اشتراک): آیتمی از منوی سرور
  * که پلنِ امروزِ مجتمع ندارد (`locked`). داده پاک نشده و همان‌جاست؛ فقط استفاده بسته است. دکمه‌ی «خریدِ پلنِ جدید» به
- * بخشِ چهارمِ تنظیماتِ اشتراک می‌رود — فقط برای کسی که منویش «تنظیماتِ اشتراک» را باز دارد (مدیر)؛ ساکن فقط پیام را
- * می‌بیند. مرزِ واقعی باز هم سرور است (`entitled:`، ۴۰۲) و صفحه‌ی بسته درخواستی نمی‌فرستد.
+ * بخشِ چهارمِ تنظیماتِ اشتراک می‌رود — فقط برای مدیر؛ ساکن فقط پیام را می‌بیند. مرزِ واقعی باز هم سرور است (`entitled:`،
+ * ۴۰۲) و صفحه‌ی بسته درخواستی نمی‌فرستد.
  */
 export function PlanLockGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const menu = useAuthStore((state) => state.user?.menu)
+  const canBuy = useCanBuyPlan()
   const items = menu?.sections.flatMap((section) => section.items) ?? []
   const match = items
     .filter((item) => item.path && (pathname === item.path || pathname.startsWith(`${item.path}/`)))
@@ -190,45 +247,19 @@ export function PlanLockGate({ children }: { children: ReactNode }) {
 
   if (!match || match.state !== 'locked') return <>{children}</>
 
-  const canBuy = items.some((item) => item.key === 'subscription' && item.state === 'open')
-
   return (
-    <div className="relative min-h-80">
-      <div aria-hidden className="grid gap-4 opacity-60 blur-sm sm:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div
-            key={i}
-            className="h-28 rounded-2xl"
-            style={{ backgroundColor: 'var(--surface-sunken)' }}
-          />
-        ))}
-      </div>
-      <div
-        role="alert"
-        data-plan-lock={match.key}
-        className="absolute inset-x-0 top-6 mx-auto flex max-w-xl flex-col items-start gap-3 rounded-2xl border p-6 text-body leading-7 shadow-lg"
-        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
-      >
-        <h1
-          className="flex items-center gap-2 text-lg font-extrabold"
-          style={{ color: 'var(--text-primary)' }}
-        >
-          <Sparkles size={19} style={{ color: 'var(--color-brand-600)' }} />
-          {match.label}
-        </h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          این آیتم برای مجتمع شما فعال نیست و برای استفاده نیاز به پلن {match.requiredTier} دارد.
-        </p>
-        {canBuy && (
-          <Link
-            to="/account?view=upgrade"
-            className="rounded-xl px-4 py-2.5 font-bold text-white"
-            style={{ backgroundColor: 'var(--color-brand-500)' }}
-          >
-            خرید پلن جدید
-          </Link>
-        )}
-      </div>
-    </div>
+    <LockedSurface
+      icon={Sparkles}
+      title={match.label}
+      action={canBuy ? BUY_PLAN : null}
+      attributes={{ 'data-plan-lock': match.key }}
+    >
+      <p style={{ color: 'var(--text-secondary)' }}>
+        این بخش از امکانات پلن {match.requiredTier} است.{' '}
+        {canBuy
+          ? 'با ارتقای پلن مجتمع، همین حالا فعال می‌شود.'
+          : 'برای فعال شدن آن با مدیر مجتمع صحبت کنید.'}
+      </p>
+    </LockedSurface>
   )
 }

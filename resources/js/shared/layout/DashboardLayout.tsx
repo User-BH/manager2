@@ -10,6 +10,7 @@ import { registerPresenceBeacon } from '@/shared/lib/presenceBeacon'
 import type { NavSection } from '@/shared/types'
 import { surfaceTheme, useAuthStore, useDashboardTheme } from '@/shared/stores/authStore'
 import { DashboardLockGate, PlanLockGate } from './DashboardGuards'
+import './dashboard.css'
 
 interface DashboardLayoutProps {
   /** منوی سایدبار؛ بی آن، منوی سرور (`user.menu`) */
@@ -47,7 +48,7 @@ export function DashboardLayout({
 
   return (
     <div
-      className="flex h-dvh overflow-hidden"
+      className="flex h-[calc(100dvh-var(--bottom-strip,0px))] overflow-hidden"
       dir="rtl"
       style={{ backgroundColor: 'var(--surface-canvas)' }}
       data-experience={experience}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Loader2, Save } from 'lucide-react'
+import { Info, Loader2, Save } from 'lucide-react'
 import { api } from '@/shared/lib/api'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { queryKeys } from '@/shared/lib/queryKeys'
@@ -30,8 +30,8 @@ interface Preferences {
 }
 
 /**
- * «تنظیمات داشبورد» (سندها: «تعیین این که در داشبورد چه چیزهایی نشان داده شود و جای هر کدام» و «تم و رنگِ کل داشبورد،
- * تقویم، پیام‌رسان و دستیار»؛ مرحلهٔ ۱۶ · فاز ۵). برای خودِ حساب و همین نوع داشبورد.
+ * «تنظیمات داشبورد» (مرحلهٔ ۱۶ · فاز ۵): چه کارتی دیده شود و تم و رنگِ داشبورد، تقویم، پیام‌رسان و دستیار. جای
+ * کارت‌ها از «جزئیات ۱» فقط در خودِ داشبورد عوض می‌شود. برای خودِ حساب و همین نوع داشبورد.
  */
 export function DashboardSettingsPage() {
   useDocumentTitle('تنظیمات داشبورد')
@@ -53,14 +53,6 @@ function SettingsForm({ data }: { data: Preferences }) {
   const [widgets, setWidgets] = useState(data.widgets)
   const [themes, setThemes] = useState(data.themes)
   const [saving, setSaving] = useState(false)
-
-  function move(index: number, step: number) {
-    setWidgets((current) => {
-      const next = [...current]
-      next.splice(index + step, 0, ...next.splice(index, 1))
-      return next
-    })
-  }
 
   async function save() {
     setSaving(true)
@@ -88,12 +80,36 @@ function SettingsForm({ data }: { data: Preferences }) {
         تنظیمات داشبورد
       </h1>
 
-      <Card title="نماهای داشبورد" subtitle="چه چیزی دیده شود و به چه ترتیبی">
-        <ol className="flex flex-col gap-2">
-          {widgets.map((widget, index) => (
+      <p
+        role="note"
+        className="flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-body leading-7"
+        style={{
+          borderColor: 'color-mix(in srgb, var(--color-brand-500) 35%, transparent)',
+          backgroundColor: 'color-mix(in srgb, var(--color-brand-500) 8%, transparent)',
+          color: 'var(--text-primary)',
+        }}
+      >
+        <Info
+          size={18}
+          className="mt-1 shrink-0"
+          style={{ color: 'var(--color-brand-600)' }}
+          aria-hidden
+        />
+        <span>
+          تغییرات این صفحه با زدن دکمه «ذخیره تنظیمات» در پایین صفحه اعمال می‌شود. اگر بدون ذخیره از
+          صفحه بیرون بروید، تنظیمات قبلی می‌ماند.
+        </span>
+      </p>
+
+      <Card
+        title="نماهای داشبورد"
+        subtitle="کارت‌هایی را که می‌خواهید در داشبورد ببینید انتخاب کنید. جای کارت‌ها را در خود داشبورد با کشیدن عوض کنید."
+      >
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {widgets.map((widget) => (
             <li
               key={widget.key}
-              className="flex items-center justify-between gap-3 rounded-xl px-3 py-1.5"
+              className="rounded-xl px-3 py-1.5"
               style={{ backgroundColor: 'var(--surface-sunken)' }}
             >
               <CheckField
@@ -106,29 +122,9 @@ function SettingsForm({ data }: { data: Preferences }) {
                   )
                 }}
               />
-              <span className="flex shrink-0 gap-1">
-                <button
-                  type="button"
-                  aria-label={`بالا بردن ${widget.label}`}
-                  disabled={index === 0}
-                  className="flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-30"
-                  onClick={() => move(index, -1)}
-                >
-                  <ArrowUp size={16} />
-                </button>
-                <button
-                  type="button"
-                  aria-label={`پایین بردن ${widget.label}`}
-                  disabled={index === widgets.length - 1}
-                  className="flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-30"
-                  onClick={() => move(index, 1)}
-                >
-                  <ArrowDown size={16} />
-                </button>
-              </span>
             </li>
           ))}
-        </ol>
+        </ul>
       </Card>
 
       <Card title="تم و رنگ" subtitle="حالت روشن و تاریک همان دکمه‌ی نوار بالا است">
@@ -150,7 +146,7 @@ function SettingsForm({ data }: { data: Preferences }) {
         type="button"
         onClick={() => void save()}
         disabled={saving}
-        className="flex items-center justify-center gap-1.5 self-end rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60 max-sm:w-full"
+        className="flex items-center justify-center gap-1.5 self-start rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60 max-sm:w-full"
         style={{ backgroundColor: 'var(--color-brand-500)' }}
       >
         {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}

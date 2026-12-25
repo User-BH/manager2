@@ -1,15 +1,17 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Clock, Newspaper, Scale } from 'lucide-react'
-import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
+import { ChevronDown, Clock, Newspaper, Paperclip, Scale } from 'lucide-react'
+import { Card, PageHeader } from '@/shared/ui/Card'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useInfiniteList } from '@/shared/hooks/useInfiniteList'
-import { formatNumber } from '@/shared/lib/format'
+import { formatNumber, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useAuth } from '@/shared/stores/authStore'
 import { FileGallery } from '../communityParts'
 import { RulesHome } from '../SectionHomes'
+import { PostCarousel } from './PostCarousel'
 import { fetchRules, type RuleEntry, type RulesPageData, type WorkingHours } from './rulesData'
 
 /** `/rules`: مدیر دو کارتِ سند را می‌بیند و واحد خودِ تابلو را */
@@ -28,8 +30,8 @@ export const RulesBoardPage = () => <RulesBoard back="/rules" />
 const BOARDS = 5
 
 /**
- * تابلوی آیین‌نامه (۱۶/۱۰؛ سندهای مدیر و واحد): «قوانینِ مهم به‌صورتِ بیلبورد، خیلی شیک و با انیمیشن؛ زیرش تصاویر و پی‌دی‌اف با
- * قابلیتِ دانلود». انیمیشن‌ها از `MotionConfig reducedMotion="user"` ِ پوسته پیروی می‌کنند.
+ * تابلوی آیین‌نامه، یکی برای مدیر و واحد («جزئیات ۱»، بندِ ۱۱): ساعات کاری (فقط تجاری)، قوانین، پست‌ها — همان ترتیبِ صفحه‌ی
+ * ایجاد. کارت‌های هر بخش هم‌اندازه‌اند و متن و فایلِ کامل با کلیک باز می‌شود.
  */
 function RulesBoard({ back }: { back?: string }) {
   useDocumentTitle('آیین‌نامه و مقررات')
@@ -42,10 +44,10 @@ function RulesBoard({ back }: { back?: string }) {
   const empty = first && !first.hours && first.rules.length === 0 && list.rows.length === 0
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         title="آیین‌نامه و مقررات"
-        text="قرارهای مشترک ما برای زندگی آرام‌تر کنار هم."
+        text="قوانین و خبرهای مشترک همه ساکنان مجتمع."
         back={back}
       />
 
@@ -53,14 +55,17 @@ function RulesBoard({ back }: { back?: string }) {
       {list.error && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
       {empty && (
         <Card>
-          <EmptyState message="هنوز آیین‌نامه‌ای نوشته نشده است." />
+          <EmptyState message="هنوز چیزی منتشر نشده است." />
         </Card>
       )}
 
+      {first?.hours && <HoursCard hours={first.hours} />}
+
       {first && first.rules.length > 0 && (
         <section aria-labelledby="rules-heading" className="flex flex-col gap-3">
-          <Heading id="rules-heading" icon={Scale} text="قوانین مهم" />
-          <ol className="grid gap-4 md:grid-cols-2">
+          <Heading id="rules-heading" icon={Scale} text="قوانین" />
+          {/* کارتِ باز فقط خودش بلند می‌شود؛ کنارش هم‌اندازه می‌ماند */}
+          <ol className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
             {first.rules.map((rule, index) => (
               <Billboard key={rule.id} rule={rule} index={index} />
             ))}
@@ -68,27 +73,10 @@ function RulesBoard({ back }: { back?: string }) {
         </section>
       )}
 
-      {first?.hours && <HoursCard hours={first.hours} />}
-
       {list.rows.length > 0 && (
         <section aria-labelledby="posts-heading" className="flex flex-col gap-3">
           <Heading id="posts-heading" icon={Newspaper} text="پست‌ها" />
-          {list.rows.map((post) => (
-            <Card key={post.id} title={post.title} subtitle={post.publishedAt}>
-              <div className="flex flex-col gap-4">
-                {post.body && (
-                  <p
-                    className="whitespace-pre-line text-body leading-8"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    {post.body}
-                  </p>
-                )}
-                <FileGallery files={post.files} />
-              </div>
-            </Card>
-          ))}
-          <ListEnd sentinel={list.sentinel} loading={list.isLoadingMore} />
+          <PostCarousel posts={list.rows} total={list.total} sentinel={list.sentinel} />
         </section>
       )}
     </div>
@@ -108,45 +96,100 @@ function Heading({ id, icon: Icon, text }: { id: string; icon: typeof Scale; tex
   )
 }
 
+/** ارتفاعِ یکسانِ همه‌ی کارت‌های قانون تا وقتی بسته‌اند */
+const CLOSED_HEIGHT = 232
+
 function Billboard({ rule, index }: { rule: RuleEntry; index: number }) {
+  const [open, setOpen] = useState(false)
+  const text = useRef<HTMLSpanElement>(null)
+  const [clipped, setClipped] = useState(false)
+  const panel = `rule-${rule.id}`
+
+  // «نمایش کامل» فقط وقتی چیزی پنهان است: متنِ بریده یا فایل
+  useLayoutEffect(() => {
+    const node = text.current
+    if (!node || open) return
+    const measure = () => setClipped(node.scrollHeight > node.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [open, rule.body])
+  const expandable = clipped || rule.files.length > 0
+
   return (
     <motion.li
-      initial={{ opacity: 0, y: 36, scale: 0.96 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.55, delay: (index % 2) * 0.1, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ y: -4 }}
-      className={`scene scene-board-${(index % BOARDS) + 1} relative flex flex-col overflow-hidden rounded-3xl p-6 text-white shadow-lg`}
+      transition={{ duration: 0.5, delay: (index % 3) * 0.08, ease: [0.22, 1, 0.36, 1] }}
     >
-      <motion.span
-        aria-hidden
-        className="absolute -left-10 -top-14 h-44 w-44 rounded-full bg-white/10"
-        animate={{ scale: [1, 1.18, 1], x: [0, 14, 0] }}
-        transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: index * 0.7 }}
-      />
-      <span
-        aria-hidden
-        className="absolute -bottom-6 left-4 text-[7rem] font-black leading-none text-white/10"
+      <motion.div
+        initial={false}
+        animate={{ height: open ? 'auto' : CLOSED_HEIGHT }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        style={{ minHeight: CLOSED_HEIGHT }}
+        className={`card-lift scene scene-board-${(index % BOARDS) + 1} relative overflow-hidden rounded-3xl text-white shadow-lg`}
       >
-        {formatNumber(index + 1)}
-      </span>
-      <motion.span
-        aria-hidden
-        className="mb-4 h-1 w-14 origin-right rounded-full bg-white/70"
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6, delay: 0.25 }}
-      />
-      <h3 className="relative text-reading font-extrabold leading-8">{rule.title}</h3>
-      <p className="relative mt-2 whitespace-pre-line text-body leading-8 text-white/90">
-        {rule.body}
-      </p>
-      {rule.files.length > 0 && (
-        <div className="relative mt-5">
-          <FileGallery files={rule.files} />
+        <span
+          aria-hidden
+          className="absolute -left-10 -top-14 h-44 w-44 rounded-full bg-white/10"
+        />
+        <span
+          aria-hidden
+          className="absolute bottom-0 left-4 text-[6.5rem] font-black leading-none text-white/10"
+        >
+          {formatNumber(index + 1)}
+        </span>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panel}
+          disabled={!expandable}
+          onClick={() => setOpen((current) => !current)}
+          className="relative flex w-full flex-col p-5 text-start disabled:cursor-default"
+          style={open ? undefined : { height: CLOSED_HEIGHT }}
+        >
+          <span aria-hidden className="mb-3 h-1 w-12 shrink-0 rounded-full bg-white/70" />
+          <span
+            role="heading"
+            aria-level={3}
+            className={`text-reading font-extrabold leading-8 ${open ? '' : 'line-clamp-1'}`}
+          >
+            {rule.title}
+          </span>
+          <span
+            ref={text}
+            className={`mt-1.5 whitespace-pre-line text-body leading-7 text-white/90 ${open ? '' : 'line-clamp-3'}`}
+          >
+            {rule.body}
+          </span>
+          {expandable && (
+            <span className="mt-auto flex items-center gap-3 pt-3 text-small font-bold text-white/85">
+              <span className="flex items-center gap-1">
+                {open ? 'نمایش کمتر' : 'نمایش کامل'}
+                <ChevronDown
+                  size={15}
+                  className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
+                />
+              </span>
+              {rule.files.length > 0 && (
+                <span className="flex items-center gap-1 font-semibold">
+                  <Paperclip size={13} />
+                  {`${formatNumber(rule.files.length)} فایل`}
+                </span>
+              )}
+            </span>
+          )}
+        </button>
+        <div id={panel}>
+          {open && rule.files.length > 0 && (
+            <div className="relative px-5 pb-5">
+              <FileGallery files={rule.files} />
+            </div>
+          )}
         </div>
-      )}
+      </motion.div>
     </motion.li>
   )
 }
@@ -163,7 +206,7 @@ function HoursCard({ hours }: { hours: WorkingHours }) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.35, delay: index * 0.05 }}
-            className="flex flex-col items-center gap-1 rounded-2xl border px-2 py-4 text-center"
+            className="card-lift flex flex-col items-center gap-1 rounded-2xl border px-2 py-4 text-center"
             style={{
               borderColor: day.from ? 'var(--color-brand-500)' : 'var(--border-subtle)',
               backgroundColor: day.from ? 'var(--surface-base)' : 'var(--surface-sunken)',
@@ -176,7 +219,7 @@ function HoursCard({ hours }: { hours: WorkingHours }) {
               className="text-small tabular-nums"
               style={{ color: day.from ? 'var(--color-brand-600)' : 'var(--text-tertiary)' }}
             >
-              {day.from ? `${day.from} تا ${day.to}` : 'تعطیل'}
+              {day.from ? toPersianDigits(`${day.from} تا ${day.to}`) : 'تعطیل'}
             </span>
           </motion.li>
         ))}

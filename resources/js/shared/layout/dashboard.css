@@ -1,0 +1,381 @@
+/*
+ * ظاهرِ فقطِ داشبورد: همراهِ خودش بار می‌شود، نه در `app.css` ِ سراسری که صفحه‌های عمومی هم هزینه‌اش را می‌دادند (`bundleBudget`).
+ */
+/*
+ * بلند شدنِ نرمِ کارت با hover — یک جا برای همه‌ی داشبوردها («جزئیات ۱»، بندِ ۱۴). پیش از این هر کارت حرکتِ خودش را داشت و
+ * بیشترشان `translate` ِ Tailwind را بی گذار عوض می‌کردند (`transition-[transform]` آن را نمی‌پوشاند)، پس کارت می‌پرید.
+ * فقط برای موس: روی صفحه‌ی لمسی hover پس از ضربه می‌ماند.
+ */
+.card-lift,
+.card-glow,
+.dashboard-surface
+  :is(a, button, article, li):is(.rounded-2xl, .rounded-3xl).border:not(
+    .absolute,
+    .fixed,
+    [class*='translate']
+  ) {
+  transition:
+    translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    background-color 0.25s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-lift:not(:disabled):hover,
+  .dashboard-surface
+    :is(a, button, article, li):is(.rounded-2xl, .rounded-3xl).border:not(
+      .absolute,
+      .fixed,
+      :disabled,
+      [aria-disabled='true'],
+      [class*='translate']
+    ):hover {
+    translate: 0 -3px;
+    box-shadow: 0 14px 30px -18px rgb(15 40 60 / 0.45);
+  }
+  /* کادرِ بزرگ و فرم سرِ جایش می‌ماند تا ورودی زیرِ نشانگر نپرد؛ فقط سایه و مرزش جان می‌گیرد */
+  .card-glow:hover {
+    box-shadow: 0 16px 36px -24px rgb(15 40 60 / 0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-lift,
+  .card-glow,
+  .dashboard-surface :is(a, button, article, li):is(.rounded-2xl, .rounded-3xl).border {
+    transition: none;
+    translate: none !important;
+  }
+}
+
+/*
+ * نوارِ ثابتِ Preview جای خودش را دارد و روی محتوا، منو یا دکمه‌ی دستیار نمی‌افتد: داشبوردِ آزمایشی همان چیدمانِ داشبوردِ اصلی است
+ * («جزئیات ۱»، بندِ ۱۹).
+ */
+:root:has(#preview-banner) {
+  --bottom-strip: 1.75rem;
+}
+
+/* نمای بلورینِ بخش‌های بسته («جزئیات ۱»، بندِ ۱۷؛ `LockedSurface`) */
+.locked-surface {
+  display: grid;
+  align-items: start;
+  overflow: hidden;
+  border-radius: 1.5rem;
+}
+.locked-surface > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.locked-backdrop {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.5rem;
+  filter: blur(7px) saturate(1.15);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.locked-bar,
+.locked-tile {
+  border-radius: 1.25rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-brand-500) 16%, var(--surface-base)),
+    color-mix(in srgb, var(--color-accent-500) 10%, var(--surface-sunken))
+  );
+}
+.locked-bar {
+  height: 2rem;
+}
+.locked-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--color-brand-500) 22%, transparent);
+}
+.locked-tile > i {
+  height: 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-brand-500) 34%, transparent);
+}
+.locked-card {
+  position: relative;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(34rem, 100% - 1rem);
+  margin-block: 0.75rem 1.5rem;
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.9;
+  border-radius: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-brand-500) 26%, var(--border-subtle));
+  background: color-mix(in srgb, var(--surface-base) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 30px 60px -32px rgb(10 30 50 / 0.55);
+  animation: locked-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (min-width: 640px) {
+  .locked-card {
+    margin-block-start: 2rem;
+    padding: 2rem;
+  }
+}
+.locked-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1.25rem;
+  color: #fff;
+  background: linear-gradient(145deg, var(--color-brand-400), var(--color-brand-600));
+  box-shadow: 0 14px 26px -14px var(--color-brand-600);
+}
+@keyframes locked-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .locked-card {
+    animation: none;
+  }
+}
+
+/* ==================================================================
+   ۵) سایدبار جمع‌شونده
+   وضعیت جمع/باز روی <html data-sidebar="..."> نگه‌داشته می‌شود و پیش از
+   اولین رنگ‌آمیزی توسط اسکریپت inline در layout ست می‌گردد؛ بنابراین
+   برخلاف روش x-show، هنگام بارگذاری صفحه پرش (flash) دیده نمی‌شود.
+   ================================================================== */
+.sidebar-desktop {
+  width: 17rem; /* ۲۷۲px */
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-sidebar='collapsed'] .sidebar-desktop {
+  width: 4.75rem; /* ۷۶px */
+}
+
+[data-sidebar='collapsed'] .sidebar-desktop .sidebar-label,
+[data-sidebar='collapsed'] .sidebar-desktop .sidebar-section-title,
+[data-sidebar='collapsed'] .sidebar-desktop .sidebar-brand-text {
+  display: none;
+}
+
+[data-sidebar='collapsed'] .sidebar-desktop .sidebar-item,
+[data-sidebar='collapsed'] .sidebar-desktop .sidebar-brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+/* مقداری که سامانه خودش پر می‌کند: نه رنگِ ورودی، نه نشانگرِ تایپ («جزئیات ۱»، بندِ ۵) */
+.field[data-auto='true'],
+.auto-fact {
+  border: 1px dashed color-mix(in srgb, var(--color-brand-500) 45%, transparent);
+  background-color: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
+  color: var(--text-primary);
+  opacity: 1;
+  cursor: default;
+}
+/* کارت‌های جابه‌جاشدنی («جزئیات ۱»، بندِ ۱؛ `SortableGrid`) */
+.sortable-tile {
+  min-width: 0;
+}
+.sortable-tile > :first-child:not(.grid) {
+  height: 100%;
+}
+.sortable-tile[data-lifted] {
+  z-index: 30;
+  cursor: grabbing;
+  will-change: transform;
+}
+.sortable-tile[data-lifted] > :first-child {
+  border-radius: 1rem;
+  scale: 1.015;
+  opacity: 0.96;
+  box-shadow: 0 26px 50px -20px rgb(10 30 50 / 0.5);
+  transition:
+    scale 0.2s ease,
+    box-shadow 0.2s ease;
+}
+[data-sorting],
+[data-sorting] * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+[data-sorting] .sortable-tile:not([data-lifted]) {
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .sortable-tile {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+.sortable-grip {
+  position: absolute;
+  inset-block-start: -0.6rem;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background-color: var(--surface-base);
+  color: var(--text-secondary);
+  cursor: grab;
+  touch-action: none;
+  opacity: 0;
+  z-index: 11;
+  transition: opacity 0.2s ease;
+}
+.sortable-tile:hover > .sortable-grip,
+.sortable-grip:focus-visible,
+.sortable-tile[data-lifted] > .sortable-grip {
+  opacity: 1;
+}
+@media (hover: none) {
+  .sortable-grip:not(:focus-visible) {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   کلیدهای ماشین حساب
+   ---------------------------------------------------------------------------
+   رنگ پایه و رنگ هاور هر کلید از متغیرهای CSS خوانده می‌شوند، نه از style
+   این‌لاین. دلیلش این است که background-color این‌لاین بر قاعده‌ی :hover در
+   استایل‌شیت غلبه می‌کند، پس هاور بی‌اثر می‌ماند. با گذاشتن مقدارها در متغیر
+   و خواندنشان در همین کلاس، هاور می‌تواند رنگ را عوض کند و دیگر سفیدِ محو
+   نیست بلکه یک تهِ‌رنگ سبز دیده‌شدنی می‌گیرد.
+--------------------------------------------------------------------------- */
+.calc-key {
+  background-color: var(--key-bg);
+  color: var(--key-fg);
+  border-color: var(--border-subtle);
+  transition:
+    background-color 0.12s ease,
+    transform 0.1s ease;
+}
+
+.calc-key:hover {
+  background-color: var(--key-hover);
+}
+
+.calc-key:active {
+  transform: scale(0.95);
+}
+
+.scene-pool {
+  --scene-from: #1b8fc4;
+  --scene-to: #0a4a78;
+}
+
+.scene-sauna {
+  --scene-from: #c4713a;
+  --scene-to: #6d3214;
+}
+
+.scene-gym {
+  --scene-from: #5a4fc0;
+  --scene-to: #2a2468;
+}
+
+.scene-hall {
+  --scene-from: #b03f7a;
+  --scene-to: #5a1a3e;
+}
+
+.scene-roof {
+  --scene-from: #d97a35;
+  --scene-to: #7c2f4a;
+}
+
+.scene-bbq {
+  --scene-from: #b8472a;
+  --scene-to: #541c12;
+}
+
+.scene-meeting {
+  --scene-from: #2f6f9f;
+  --scene-to: #163650;
+}
+
+.scene-playground {
+  --scene-from: #c98a12;
+  --scene-to: #7a4a06;
+}
+
+.scene-sports {
+  --scene-from: #2f8f4e;
+  --scene-to: #124427;
+}
+
+.scene-parking {
+  --scene-from: #55677a;
+  --scene-to: #263240;
+}
+
+.scene-cinema {
+  --scene-from: #7a2f8f;
+  --scene-to: #341440;
+}
+
+.scene-library {
+  --scene-from: #8a5a2f;
+  --scene-to: #432a12;
+}
+
+.scene-guest {
+  --scene-from: #3f7f8a;
+  --scene-to: #183c43;
+}
+
+.scene-laundry {
+  --scene-from: #3a8fa8;
+  --scene-to: #174757;
+}
+
+.scene-garden {
+  --scene-from: #3f8f3f;
+  --scene-to: #17451c;
+}
+
+.scene-other {
+  --scene-from: #0f6e56;
+  --scene-to: #052b24;
+}
+
+.scene-board-1 {
+  --scene-from: #0f6e56;
+  --scene-to: #052b24;
+}
+
+.scene-board-2 {
+  --scene-from: #1f4f8b;
+  --scene-to: #0c2340;
+}
+
+.scene-board-3 {
+  --scene-from: #7a4a10;
+  --scene-to: #3b2206;
+}
+
+.scene-board-4 {
+  --scene-from: #5b3a86;
+  --scene-to: #28163f;
+}
+
+.scene-board-5 {
+  --scene-from: #8b2f3f;
+  --scene-to: #3f121b;
+}

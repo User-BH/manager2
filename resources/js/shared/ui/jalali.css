@@ -1,0 +1,78 @@
+/* رنگ و حاشیه و فوکوس از `.field` می‌آید (مرحلهٔ ۷ · فاز ۱)؛ اینجا فقط اندازه */
+.jalali-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  font-size: 13.5px;
+  font-family: inherit;
+}
+
+.jalali-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* تقویمِ بازشونده */
+.rmdp-wrapper {
+  background-color: var(--surface-overlay);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-ambient);
+  border-radius: 0.9rem;
+  color: var(--text-primary);
+}
+
+.rmdp-calendar {
+  padding: 0.35rem;
+}
+
+.rmdp-header-values,
+.rmdp-week-day,
+.rmdp-day span {
+  color: var(--text-primary);
+}
+
+.rmdp-week-day {
+  color: var(--text-tertiary);
+}
+
+.rmdp-day.rmdp-deactive span,
+.rmdp-day.rmdp-disabled span {
+  color: var(--text-tertiary);
+  opacity: 0.5;
+}
+
+.rmdp-arrow {
+  border-color: var(--text-secondary);
+}
+
+.rmdp-arrow-container:hover {
+  background-color: var(--color-brand-500);
+  box-shadow: none;
+}
+
+.rmdp-arrow-container:hover .rmdp-arrow {
+  border-color: #fff;
+}
+
+.rmdp-day:not(.rmdp-disabled):not(.rmdp-day-hidden) span:hover {
+  background-color: color-mix(in srgb, var(--color-brand-500) 22%, transparent) !important;
+  color: var(--text-primary) !important;
+}
+
+.rmdp-day.rmdp-today span {
+  background-color: color-mix(in srgb, var(--color-brand-500) 16%, transparent);
+  color: var(--color-brand-600);
+}
+
+.rmdp-day.rmdp-selected span:not(.highlight) {
+  background-color: var(--color-brand-500);
+  box-shadow: none;
+  color: #fff;
+}
+
+.rmdp-header-values span {
+  color: var(--text-primary);
+}
+
+.rmdp-panel-body li {
+  background-color: var(--color-brand-500);
+}

@@ -4,6 +4,7 @@ namespace App\Services\Community;
 
 use App\Enums\ContactCategory;
 use App\Enums\ResidentRelation;
+use App\Enums\ServiceCategory;
 use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
@@ -131,11 +132,18 @@ final class PhoneBook
             ->select('theirs.user_id');
     }
 
+    /**
+     * سرویس‌های دوره‌ای («جزئیات ۱»، بندِ ۱۳): سمت همان «نوع» ِ فرم است و نام، مسئولِ نوشته‌شده یا وگرنه «عنوان». پیش از این سمت
+     * هم از عنوان می‌آمد و هر دو یکی می‌شد.
+     */
     private function services(Complex $complex): Builder
     {
+        $labels = implode(' ', array_map(fn (ServiceCategory $c): string => "WHEN '{$c->value}' THEN '{$c->label()}'", ServiceCategory::cases()));
+
         return DB::table('periodic_services as s')->where('s.complex_id', $complex->id)
             ->whereNotIn('s.status', ['ended', 'removed'])->whereNotNull('s.contact_phone')
-            ->selectRaw("'service' as source, s.id as ref_id, COALESCE(s.contact_name, s.provider_company, s.title) as name, s.contact_phone as phone, 'service_provider' as category, s.title as role_text, NULL as unit_number, 0 as is_sub, 4 as rank_no");
+            ->selectRaw("'service' as source, s.id as ref_id, COALESCE(NULLIF(s.contact_name, ''), s.title) as name, s.contact_phone as phone, 'service_provider' as category")
+            ->selectRaw("COALESCE(NULLIF(CASE WHEN s.category = 'other' THEN s.category_other END, ''), CASE s.category {$labels} END) as role_text, NULL as unit_number, 0 as is_sub, 4 as rank_no");
     }
 
     /** نگهبان‌ها؛ شماره‌ای که مدیر برای ساکنان باز نگذاشته در نمای واحد نیست (۱۴/۶) */
@@ -192,8 +200,11 @@ final class PhoneBook
                     ->orWhere('role_text', 'like', "%{$word}%");
                 if (preg_match('/\d/', $digits) === 1) {
                     $q->orWhere('unit_number', UnitNumber::key($digits))->orWhere('name', 'like', "%{$digits}%");
-                    // شماره‌های کوتاه (۱۲۵) کامل‌اند؛ تکه‌ی کوتاهِ موبایل نتیجه نیست
+                    // شماره‌های کوتاه (۱۲۵) کامل‌اند؛ چهار رقمِ آخرِ موبایل هم نشانه‌ی رایجی است
                     $q->orWhere('phone', $digits);
+                    if (preg_match('/^\d{4}$/', $digits) === 1) {
+                        $q->orWhere('phone', 'like', "%{$digits}");
+                    }
                 }
             });
         }
@@ -214,66 +225,11 @@ final class PhoneBook
         return $row->role_text !== '' ? (string) $row->role_text : self::label((string) $row->category);
     }
 
-    /**
-     * مخاطبانِ غیرفعال و تاریخی، فقط برای مدیر (مدیر ۷.۵): عضویت‌های پایان‌یافته با هویتِ لحظه‌ی پایان و مخاطبانِ غیرفعال‌شده.
-     *
-     * @return array{items: list<array<string, mixed>>, meta: array<string, int>}
-     */
-    public function history(Complex $complex, ?string $search, int $page): array
-    {
-        $term = SearchTerm::normalize((string) $search);
-        $digits = (string) preg_replace('/\D/', '', (string) Digits::toLatin($term));
-
-        $members = DB::table('complex_memberships as cm')
-            ->where('cm.complex_id', $complex->id)->where('cm.status', ComplexMembership::ENDED)
-            ->selectRaw("'member' as source, cm.id as ref_id, cm.user_id as user_ref, cm.ended_name as name, cm.ended_phone as phone, cm.role as category, cm.ended_at as ended_at");
-        $contacts = DB::table('phone_book_contacts as c')
-            ->where('c.complex_id', $complex->id)->where('c.is_active', false)->whereNull('c.owner_user_id')
-            ->selectRaw("'contact' as source, c.id as ref_id, null as user_ref, c.name as name, c.phone as phone, c.category as category, c.deactivated_at as ended_at");
-
-        $paginator = DB::query()->fromSub($members->unionAll($contacts), 'book')
-            ->when($term !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w->where('name', 'like', "%{$term}%")
-                ->when($digits !== '', fn (Builder $d) => $d->orWhere('phone', 'like', "%{$digits}%"))))
-            ->orderByDesc('ended_at')->orderByDesc('ref_id')
-            ->paginate(self::PER_PAGE, ['*'], 'page', $page);
-
-        /** @var Collection<int, stdClass> $rows */
-        $rows = collect($paginator->items());
-        $units = $this->lastUnits($complex, $rows->where('source', 'member')->pluck('user_ref')->all());
-
-        return ['items' => $rows->map(fn (stdClass $row) => [
-            'key' => $row->source.':'.$row->ref_id,
-            'source' => $row->source,
-            'id' => (int) $row->ref_id,
-            'name' => $row->name ?? '—',
-            'phone' => $row->phone,
-            'categoryLabel' => self::label((string) $row->category),
-            'units' => $row->source === 'member' ? ($units[$row->user_ref] ?? []) : [],
-            'statusLabel' => $row->source === 'member' ? 'پایان عضویت' : 'غیرفعال‌شده',
-            'endedAt' => $row->ended_at ? Jalali::date($row->ended_at) : null,
-            'canReactivate' => $row->source === 'contact',
-        ])->values()->all(), 'meta' => self::meta($paginator)];
-    }
-
     private static function label(string $category): string
     {
         return ContactCategory::tryFrom($category)?->label()
             ?? self::MEMBER_LABELS[$category]
             ?? ($category === UserRole::ComplexAdmin->value ? 'مدیر' : '—');
-    }
-
-    /**
-     * واحدهایی که ساکنِ رفته پیش از پایانِ عضویت داشت — از دوره‌های بسته‌شده.
-     *
-     * @param  list<int|string|null>  $userIds
-     * @return array<int, list<string>>
-     */
-    private function lastUnits(Complex $complex, array $userIds): array
-    {
-        return DB::table('unit_user as uu')->join('units as un', 'un.id', '=', 'uu.unit_id')
-            ->where('uu.complex_id', $complex->id)->whereIn('uu.user_id', array_filter($userIds))
-            ->orderBy('un.unit_number')->get(['uu.user_id', 'un.unit_number'])
-            ->groupBy('user_id')->map(fn ($rows) => $rows->pluck('unit_number')->unique()->map(fn ($n) => 'واحد '.$n)->values()->all())->all();
     }
 
     /** @return array<string, int> */

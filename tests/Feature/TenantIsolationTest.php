@@ -392,7 +392,6 @@ class TenantIsolationTest extends TestCase
             // ۱۴/۵: مخاطبِ دفترچه‌ی تلفنِ مجتمعِ دیگر
             'ویرایش مخاطب مجتمع دیگر' => ['PUT', 'phone-book/contacts/%d', 'phone_book_contact', ['category' => 'other', 'title' => 'حمله', 'name' => 'حمله', 'phone' => '02100000000']],
             'غیرفعال‌کردن مخاطب مجتمع دیگر' => ['POST', 'phone-book/contacts/%d/deactivate', 'phone_book_contact', []],
-            'فعال‌کردن مخاطب مجتمع دیگر' => ['POST', 'phone-book/contacts/%d/reactivate', 'phone_book_contact', []],
             // ۱۴/۳: تصمیم و برگشتِ ردیفِ صندوقِ مجتمعِ دیگر
         ];
     }

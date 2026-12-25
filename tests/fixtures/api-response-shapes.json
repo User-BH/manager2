@@ -4,6 +4,7 @@
     "user": {
       "accountState": "string",
       "assistant": "bool",
+      "assistantLocked": "bool",
       "avatarUrl": "null",
       "canWrite": "bool",
       "completion": {
@@ -538,6 +539,7 @@
         "title": "string"
       }
     ],
+    "pendingInvitations": "int",
     "unreadCount": "int",
     "unreadInvitations": "int"
   },

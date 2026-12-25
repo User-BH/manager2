@@ -8,6 +8,7 @@ use App\Enums\SubscriptionPlan;
 use App\Models\Complex;
 use App\Models\Subscription;
 use App\Models\Unit;
+use App\Models\UnitTenure;
 use App\Support\Jalali;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
@@ -78,6 +79,16 @@ class PlanGate
     public function unitCount(Complex $complex): int
     {
         return Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->count();
+    }
+
+    /**
+     * واحدهایی که کسی در آن‌هاست. ظرفیتِ خریداری‌شده با همین سنجیده می‌شود، نه با هر ردیفِ واحد: ردیفِ واحدی که ساکنش رفته
+     * برای سابقه می‌ماند و نباید جای کسی را بگیرد یا داشبوردِ مدیر را قفل نگه دارد («جزئیات ۱»، بندِ ۱۲).
+     */
+    public function occupiedUnits(Complex $complex): int
+    {
+        return Unit::withoutGlobalScopes()->where('complex_id', $complex->id)
+            ->whereIn('id', UnitTenure::withoutGlobalScopes()->current()->where('complex_id', $complex->id)->select('unit_id'))->count();
     }
 
     /**

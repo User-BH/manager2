@@ -288,12 +288,15 @@ describe('نمای کلی ساکن', () => {
     routes.map['PUT /units/50/information'] = { message: 'ثبت شد.' }
     open()
 
-    expect(await screen.findByLabelText(/متراژ/)).toHaveValue('۱۲۰')
+    // تا مدیر سرچشمه‌ای را برنگزیند فرم خالی است؛ فقط نام، شماره‌ی واحد و نسبت خودکار پرند («جزئیات ۱»، بندِ ۱۲)
+    expect(await screen.findByLabelText(/متراژ/)).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: 'اطلاعات مستأجر' }))
+    expect(screen.getByLabelText(/متراژ/)).toHaveValue('۱۲۰')
     expect(screen.getByRole('button', { name: 'اطلاعات ثبت شده' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'اطلاعات مالک' }))
     expect(screen.getByLabelText(/متراژ/)).toHaveValue('۹۰')
 
-    await user.click(screen.getByRole('button', { name: 'ثبت' }))
+    await user.click(screen.getByRole('button', { name: 'ثبت اطلاعات واحد' }))
     await waitFor(() => expect(sent('PUT', '/units/50/information')).toHaveLength(1))
     expect(sent('PUT', '/units/50/information')[0].options?.body).toMatchObject({ area: 90 })
   })
@@ -302,9 +305,10 @@ describe('نمای کلی ساکن', () => {
     routes.map['GET /residents/4/overview'] = { ...overview, unit: null, waitingFor: '5' }
     open()
 
-    expect(await screen.findByRole('note')).toHaveTextContent('واحد ۵')
-    expect(screen.getByRole('button', { name: 'ثبت' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'تغییر واحد یا نسبت' })).toBeEnabled()
+    expect(await screen.findByText(/جای او در آن واحد پر/)).toHaveTextContent('واحد ۵')
+    expect(screen.getByRole('button', { name: 'ثبت اطلاعات واحد' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'تغییر واحد یا نسبت' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'حذف کاربر' })).toBeEnabled()
   })
 })
 

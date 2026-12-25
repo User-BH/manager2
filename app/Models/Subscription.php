@@ -18,6 +18,7 @@ use LogicException;
  * @property int|null $units تعدادِ واحدی که همین خرید پوشش داد (۱۶/۱)
  * @property string|null $list_amount مبلغِ پیش از تخفیفِ مدت
  * @property int $discount_percent درصدِ تخفیفِ مدت در لحظه‌ی خرید
+ * @property int|null $unit_price قیمتِ ماهانه‌ی هر واحد در لحظه‌ی خرید؛ مبنای افزایشِ واحد
  * @property list<int>|null $covered_periods دوره‌هایی که پرداختِ افزایشِ واحد مبلغشان را حساب کرده (۱۶/۳)
  */
 class Subscription extends Model implements GatewayOrder
@@ -39,6 +40,7 @@ class Subscription extends Model implements GatewayOrder
             'months' => 'integer',
             // شرایطِ خریدِ واحدمحور (۱۶/۱) — بیرون از `fillable`، فقط سرویسِ خرید می‌نویسد
             'units' => 'integer',
+            'unit_price' => 'integer',
             'list_amount' => 'decimal:2',
             'discount_percent' => 'integer',
             'covered_periods' => 'array',

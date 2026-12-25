@@ -81,7 +81,7 @@ async function openUserMenu(page: Page) {
 
 test.describe.configure({ mode: 'serial' })
 
-test('ورود ← انتخاب ← «ایجاد حساب جدید» ← بازگشت بدون خروج', async ({ page }, testInfo) => {
+test('ورود ← انتخاب ← «داشبورد اولیه» ← بازگشت بدون خروج', async ({ page }, testInfo) => {
   test.setTimeout(90_000)
   const phone = CHOOSERS[testInfo.project.name]
   test.skip(phone === undefined, 'حساب انتخاب فقط برای سه موتور دسکتاپ ساخته شده است.')
@@ -89,11 +89,11 @@ test('ورود ← انتخاب ← «ایجاد حساب جدید» ← باز�
 
   // ── ورود: صفحه‌ی انتخاب، هر نشانی‌ای؛ هیچ مجتمعی خودکار برگزیده نشده ──
   await signIn(page, phone)
-  await page.goto('/units')
+  await page.goto('/residents')
   await expect(page.getByRole('heading', { name: 'انتخاب مجتمع' })).toBeVisible()
   const cards = page.getByRole('list', { name: 'مجتمع‌های شما' })
   await expect(cards.getByRole('button')).toHaveCount(2)
-  await expect(page.getByText('ایجاد حساب جدید')).toHaveCount(0)
+  await expect(page.getByText('داشبورد اولیه')).toHaveCount(0)
   expect(await me(page)).toMatchObject({ dashboard: 'select', complex: null, context: '0:choose' })
 
   // ── آفتاب: مستأجر؛ نامِ مجتمع بالای نوار؛ آفتاب در «مجتمع‌های دیگر» نیست ──
@@ -118,7 +118,7 @@ test('ورود ← انتخاب ← «ایجاد حساب جدید» ← باز�
   // ── «ایجادِ حسابِ جدید» ← همان داشبوردِ اولیه با همان حساب ──
   await Promise.all([
     page.waitForURL(/\/dashboard$/, { waitUntil: 'load' }),
-    page.getByRole('button', { name: 'ایجاد حساب جدید' }).click(),
+    page.getByRole('button', { name: 'داشبورد اولیه' }).click(),
   ])
   await expect(page.getByText('مجتمع جدید با همین حساب')).toBeVisible()
   expect(await me(page)).toMatchObject({
@@ -132,7 +132,7 @@ test('ورود ← انتخاب ← «ایجاد حساب جدید» ← باز�
   const mine = page.getByRole('group', { name: 'مجتمع‌های من' })
   await expect(mine.getByText(AFTAB)).toBeVisible()
   await expect(mine.getByText(SECOND)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'ایجاد حساب جدید' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'داشبورد اولیه' })).toHaveCount(0)
 
   // ── بازگشت به مجتمعِ دوم بی خروج: مدیر، با نامِ همان‌جا ──
   await Promise.all([

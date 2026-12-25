@@ -247,7 +247,7 @@ class MultiCommunityContextTest extends TestCase
         $this->assertContains($this->device($this->sara, $initial)->getJson("/api/v1/units/{$unitC->id}")->status(), [403, 404]);
 
         // مدیرِ ج تأیید می‌کند: سارا در داشبوردِ اولیه می‌ماند (کسِ دیگری زمینه‌اش را جابه‌جا نمی‌کند) و «ج» در فهرست است
-        $this->device($managerC, null)->postJson("/api/v1/join-requests/{$request->id}/approve", ['role' => 'owner', 'unit_id' => $unitC->id])->assertOk();
+        $this->device($managerC, null)->postJson("/api/v1/received-requests/{$request->id}/approve", ['complex_id' => $c->id])->assertOk();
         $me = $this->device($this->sara, $initial)->getJson('/api/v1/me')->assertJsonPath('user.dashboard', 'initial');
         $this->assertContains($c->id, collect($me->json('user.memberships'))->pluck('complexId')->all());
         $this->assertSame($this->a->id, $this->sara->fresh()->complex_id, 'پیش‌فرض حساب جابه‌جا نشد.');

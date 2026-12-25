@@ -121,6 +121,9 @@ final class UnitDeclarations
         DB::transaction(function () use ($complex): void {
             Complex::withoutGlobalScopes()->lockForUpdate()->findOrFail($complex->id);
             UnitDeclaration::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('unit_id')
+                // مدیرِ اصلی جای واحد نمی‌گیرد
+                ->whereNotIn('user_id', ComplexMembership::withoutGlobalScopes()->active()->where('complex_id', $complex->id)
+                    ->where('role', UserRole::ComplexAdmin->value)->select('user_id'))
                 ->with('user')->orderBy('id')->get()
                 ->each(function (UnitDeclaration $declaration) use ($complex): void {
                     if ($declaration->user !== null) {
@@ -148,6 +151,33 @@ final class UnitDeclarations
         }
     }
 
+    /**
+     * عضو مدیرِ اصلی شد («جزئیات ۱»، بندِ ۱۲): جایش در واحد باز می‌شود. نوشته‌اش می‌ماند (و اگر نداشت، از واحدی که مدیر داده
+     * بود ساخته می‌شود) تا با بازگشت به داشبوردِ واحد همان واحد و نسبت را داشته باشد.
+     */
+    public function release(User $user, Complex $complex): void
+    {
+        $declaration = $this->of($user, $complex->id);
+        $tenure = $this->currentTenure($user, $complex->id);
+
+        if ($declaration !== null) {
+            $declaration->forceFill(['unit_id' => null])->save();
+        } elseif ($tenure?->unit !== null) {
+            (new UnitDeclaration(['complex_id' => $complex->id, 'user_id' => $user->id]))
+                ->fill(['relation' => $tenure->relation, 'unit_number' => $tenure->unit->unit_number, 'details' => []])->save();
+        }
+
+        if ($tenure !== null) {
+            $this->tenures->close($tenure);
+        }
+    }
+
+    /** شماره‌ی واحدِ امروزِ عضو — واحدِ فعلی، وگرنه شماره‌ای که خودش نوشته */
+    public function numberOf(User $user, int $complexId): ?string
+    {
+        return $this->currentTenure($user, $complexId)?->unit->unit_number ?? $this->of($user, $complexId)?->unit_number;
+    }
+
     private function attach(UnitDeclaration $declaration, User $user, Complex $complex): void
     {
         $unit = $declaration->unit_id !== null
@@ -172,9 +202,10 @@ final class UnitDeclarations
         $units = Unit::withoutGlobalScopes()->withTrashed()->where('complex_id', $complex->id)->get();
         $unit = $units->first(fn (Unit $u): bool => UnitNumber::key($u->unit_number) === $key);
 
-        if ($unit === null || $unit->trashed()) {
+        // واحدِ خالی هم جای تازه است: شماره‌ی متفاوتِ دیگری که کسی در آن زندگی می‌کند
+        if ($unit === null || $unit->trashed() || ! UnitTenure::withoutGlobalScopes()->current()->where('unit_id', $unit->id)->exists()) {
             $purchased = $this->plans->purchasedUnits($complex);
-            if ($purchased !== null && $units->reject->trashed()->count() >= $purchased) {
+            if ($purchased !== null && $this->plans->occupiedUnits($complex) >= $purchased) {
                 return null;
             }
         }

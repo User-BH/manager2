@@ -22,7 +22,7 @@ class RulesBoardTest extends TestCase
     {
         parent::setUp();
         Storage::fake(PrivateFiles::name());
-        $this->buildCommunity(PlanTier::Basic);
+        $this->buildCommunity(PlanTier::Basic, 'commercial');
     }
 
     public function test_units_see_the_very_board_the_manager_sees(): void
@@ -102,6 +102,49 @@ class RulesBoardTest extends TestCase
         $file = $this->as($this->owner)->getJson('/api/v1/rules')->json('data.0.files.0');
         $this->assertTrue($file['isPdf']);
         $this->as($this->owner)->get($file['url'])->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    /** «جزئیات ۱»، بندِ ۱۱: مجتمعِ مسکونی ساعاتِ کاری ندارد، حتی اگر از پیش ردیفی مانده باشد */
+    public function test_a_residential_complex_has_no_working_hours(): void
+    {
+        $this->complex->forceFill(['type' => 'residential'])->save();
+        (new RuleEntry)->forceFill(['complex_id' => $this->complex->id, 'kind' => RuleEntry::HOURS, 'title' => 'ساعات کاری', 'hours' => [6 => ['from' => '08:00', 'to' => '16:00']]])->save();
+
+        $this->assertNull($this->as($this->owner)->getJson('/api/v1/rules')->assertOk()->json('hours'));
+        $this->as($this->primary)->putJson('/api/v1/rules/hours', ['days' => [6 => ['from' => '08:00', 'to' => '16:00']]])
+            ->assertUnprocessable()->assertJsonPath('code', 'rules.hours_commercial_only');
+    }
+
+    public function test_every_entry_has_a_text_limit_and_at_most_five_files(): void
+    {
+        $long = ['kind' => 'rule', 'title' => str_repeat('ا', RuleEntry::TITLE_MAX + 1), 'body' => str_repeat('ب', RuleEntry::BODY_MAX + 1)];
+        $this->as($this->primary)->postJson('/api/v1/rules', $long)->assertUnprocessable()->assertJsonValidationErrors(['title', 'body']);
+
+        foreach (['rule', 'post'] as $kind) {
+            $id = $this->entry($kind, 'فایل‌دار');
+            foreach (range(1, RuleEntry::MAX_FILES) as $i) {
+                $this->upload($id, UploadedFile::fake()->image("{$i}.jpg", 10, 10))->assertCreated();
+            }
+            $this->upload($id, UploadedFile::fake()->image('6.jpg', 10, 10))->assertUnprocessable()->assertJsonPath('code', 'files.limit');
+
+            // فایلِ اشتباه حذف می‌شود و جایش برای درستش باز است
+            $file = ComplexFile::query()->where('owner_id', $id)->whereNull('removed_at')->firstOrFail()->id;
+            $this->as($this->primary)->deleteJson("/api/v1/rules/files/{$file}")->assertOk();
+            $this->upload($id, UploadedFile::fake()->image('6.jpg', 10, 10))->assertCreated();
+        }
+    }
+
+    /** کلیک روی دانلود همیشه دانلود است، با نامِ فارسیِ خودِ فایل؛ نه باز شدن در صفحه */
+    public function test_a_file_downloads_with_its_own_name(): void
+    {
+        $id = $this->entry('post', 'عکس');
+        $this->upload($id, UploadedFile::fake()->image('نقشه پارکینگ.jpg', 10, 10))->assertCreated();
+        $url = $this->as($this->owner)->getJson('/api/v1/rules')->json('data.0.files.0.url');
+
+        $this->assertSame('inline', $this->as($this->owner)->get($url)->assertOk()->headers->get('Content-Disposition'));
+        $header = (string) $this->as($this->owner)->get($url.'?download=1')->assertOk()->headers->get('Content-Disposition');
+        $this->assertStringStartsWith('attachment', $header);
+        $this->assertStringContainsString(rawurlencode('نقشه پارکینگ.jpg'), $header);
     }
 
     private function entry(string $kind, string $title): int

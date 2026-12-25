@@ -260,6 +260,7 @@ test.describe('سفر مدیریت', () => {
     await required.getByLabel('شهر').fill('تهران')
     await required.getByLabel('آدرس کامل').fill('خیابان آزمون سرتاسری')
     await required.getByLabel('تعداد طبقات').fill('۵')
+    await required.getByLabel('تعداد بلوک').fill('۱')
     await page.getByLabel('آسانسور').check()
     await page.getByRole('button', { name: /ذخیره اطلاعات مجتمع/ }).click()
     await expect(page.getByText('اطلاعات مجتمع ذخیره شد.')).toBeVisible()
@@ -269,16 +270,29 @@ test.describe('سفر مدیریت', () => {
       0,
     )
 
-    // ── ساختِ واحد در رابط ──
-    await page.goto('/units')
-    await page.getByRole('button', { name: 'واحد جدید' }).click()
-    await page.getByLabel('شماره واحد').fill('101')
-    await page.getByLabel('طبقه').fill('1')
-    await page.getByLabel('متراژ (متر مربع)').fill('90')
-    await page.getByLabel('تعداد ساکنین').fill('3')
-    await page.getByRole('button', { name: 'ثبت واحد' }).click()
-
-    await expect(page.getByRole('cell', { name: /^101/ }).first()).toBeVisible()
+    // ── واحد: صفحه‌ی «واحدها» برداشته شده («جزئیات ۱»، بندِ ۱۲) و واحد معمولاً با عضویت ساخته می‌شود؛ همان API ──
+    const made = await page.evaluate(async () => {
+      const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ?? '')
+      const res = await fetch('/api/v1/units', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-XSRF-TOKEN': xsrf,
+        },
+        body: JSON.stringify({
+          unit_number: '101',
+          floor: 1,
+          area: 90,
+          residents_count: 3,
+          coefficient: 1,
+          occupancy_status: 'vacant',
+        }),
+      })
+      return res.status
+    })
+    expect(made).toBe(201)
 
     // ── صدورِ قبض در رابط (۱۶/۸): مبلغِ کل، مهلت و تقسیم ──
     await page.goto('/bills')
@@ -398,7 +412,7 @@ test.describe('سفر مدیریت', () => {
     await required.getByLabel('طبقه').fill('1')
     await required.getByLabel('متراژ (متر مربع)').fill('90')
     await required.getByLabel('تعداد اتاق').fill('3')
-    await required.getByLabel('تعداد سرویس بهداشتی').fill('1')
+    await required.getByLabel('بلوک').fill('1')
     await page.getByRole('button', { name: /ذخیره اطلاعات واحد/ }).click()
     await expect(page.getByText('اطلاعات واحد ذخیره شد.')).toBeVisible()
     await page.goto('/dashboard')
@@ -466,7 +480,7 @@ test.describe('سفر مدیریت', () => {
     await page.getByRole('button', { name: 'محاسبه‌ی مبلغ' }).click()
     // پوسته‌ی داشبورد هم یادداشتِ «مجتمعِ فعال» دارد — توضیحِ محاسبه درونِ همین بخش است
     const settings = page.getByRole('region', { name: 'تنظیمات اشتراک' })
-    await expect(settings.getByRole('note')).toContainText('فقط واحدهای افزوده')
+    await expect(settings.getByRole('note')).toContainText('فقط هزینه‌ی واحدهای جدید')
     await page.getByRole('button', { name: 'پرداخت', exact: true }).click()
     await page.waitForURL(/\/account\?checkout=/, { timeout: 20_000 })
     expect(new URL(page.url()).searchParams.get('kind')).toBe('units')

@@ -143,13 +143,13 @@ function StatusBanner() {
 function InvitationsNotice({ count }: { count: number }) {
   return (
     <a
-      href="/membership"
+      href="/invitations"
       className="flex items-center gap-3 rounded-2xl border p-4 text-body leading-6"
       style={{ borderColor: 'var(--color-brand-500)', backgroundColor: 'var(--surface-base)' }}
     >
       <UserPlus size={18} className="shrink-0" style={{ color: 'var(--color-brand-500)' }} />
       <span className="flex-1 font-bold" style={{ color: 'var(--text-primary)' }}>
-        {`${toPersianDigits(count)} دعوت مدیر مجتمع در انتظار پاسخ شماست.`}
+        {`${toPersianDigits(count)} دعوت یا درخواست عضویت در انتظار پاسخ شماست.`}
       </span>
       <ArrowLeft size={14} style={{ color: 'var(--color-brand-500)' }} />
     </a>

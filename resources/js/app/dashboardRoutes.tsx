@@ -145,10 +145,6 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     page: page(() => import('@/features/tools/calculator/CalculatorPage'), 'CalculatorPage'),
   },
   { path: '/profile', page: page(() => import('@/features/profile/pages'), 'ProfilePage') },
-  {
-    path: '/profile/security',
-    page: page(() => import('@/features/profile/pages'), 'SecurityPage'),
-  },
   /*
    * تقویم و یادآورها (۱۳/۷؛ ایرادات ۱۰، بندهای ۶۸ و ۶۹): واحد، مدیر و سوپر ادمین — نه داشبوردِ اولیه (روترِ خودش آن را
    * ندارد و سرور هم رد می‌کند). تاریخچه همان صفحه با محتوای دیگر.
@@ -171,6 +167,7 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   // آیین‌نامه (۱۶/۱۰): تابلو در `/rules` برای همه است؛ نوشتنش فقط با مدیرِ اصلی
   { path: '/rules/board', page: page(operations, 'RulesBoardPage') },
   { path: '/rules/manage', page: page(operations, 'RulesManagePage') },
+  { path: '/rules/manage/:section', page: page(operations, 'RulesManagePage') },
   // قراردادِ هر نفر، «قراردادهای دیگر» و فضاهای تبلیغاتی (۱۶/۱۱؛ فقط تجاری)
   { path: '/contracts/general', page: page(operations, 'GeneralContractsPage') },
   { path: '/contracts/people/:id', page: page(operations, 'ContractPersonPage') },
@@ -187,7 +184,6 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   { path: '/account', page: AccountPage },
   // «تاریخچه‌ی پرداخت‌ها» — همان صفحه، محتوای دیگر (بندِ ۲۶)
   { path: '/account/history', page: AccountPage },
-  { path: '/units', page: page(() => import('@/features/units/UnitsPage'), 'UnitsPage') },
   // سهمیه‌ی ماهانه‌ی پیامک — فقط مدیر (R27)
   {
     path: '/sms-campaign',
@@ -220,6 +216,10 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   {
     path: '/residents',
     page: page(() => import('@/features/residents/pages'), 'ResidentsPage'),
+  },
+  {
+    path: '/residents/removed',
+    page: page(() => import('@/features/residents/pages'), 'RemovedResidentsPage'),
   },
   {
     path: '/residents/:residentId',

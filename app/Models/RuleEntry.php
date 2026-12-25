@@ -31,6 +31,13 @@ class RuleEntry extends Model
 
     public const HOURS = 'hours';
 
+    /** سقف‌های هر قانون و پست («جزئیات ۱»، بندِ ۱۱) — همتای `RULE_LIMITS` در `rulesData.ts` */
+    public const TITLE_MAX = 80;
+
+    public const BODY_MAX = 1500;
+
+    public const MAX_FILES = 5;
+
     protected $guarded = ['*'];
 
     protected function casts(): array

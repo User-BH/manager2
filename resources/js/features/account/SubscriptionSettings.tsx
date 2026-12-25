@@ -36,7 +36,7 @@ import type { ComplexTypeKey } from '@/shared/ui/plans/planCopy'
  *
  *   الف) پلنِ فعلی و مدتِ باقی‌مانده؛
  *   ب) تمدیدِ پلنِ فعلی ← کارت‌های مدت (همان کارت‌های داشبوردِ اولیه) ← پرداخت؛ مدت به پایانِ فعلی افزوده می‌شود؛
- *   پ) ویرایشِ تعدادِ واحدها ← عدد ← مبلغِ دقیقِ واحدهای افزوده برای روزهای مانده ← پرداخت (کاهش: بی پرداخت)؛
+ *   پ) ویرایشِ تعدادِ واحدها ← عدد ← واحدهای افزوده × مبلغِ هر واحد هنگامِ خرید ← پرداخت (کاهش: بی پرداخت)؛
  *   ت) خریدِ پلنِ جدید ← دو کارتِ دیگر (پلنِ فعلی نه) ← مدت ← پرداخت؛ پلنِ فعلی و مانده‌اش جایگزین می‌شوند.
  *
  * با هر دکمه محتوای وسطِ صفحه عوض می‌شود و «بازگشت» به بخش‌ها برمی‌گرداند. هیچ مبلغی این‌جا حساب نمی‌شود: همه از
@@ -82,8 +82,9 @@ export interface UnitsQuote {
   periods: {
     paidUnits: number
     addedUnits: number
-    days: number
+    months: number
     unitPrice: number
+    unitAmount: number
     discountPercent: number
     listAmount: number
     amount: number
@@ -163,7 +164,7 @@ export function SubscriptionSettings({ initialView = 'home' }: Props) {
               <ActionCard
                 icon={Layers}
                 title="ویرایش تعداد واحدها"
-                text={`اشتراک امروز برای ${formatNumber(data.units.current)} واحد است. با افزایش فقط واحدهای افزوده برای روزهای باقی‌مانده پرداخت می‌شود؛ کاهش هزینه‌ای ندارد.`}
+                text={`اشتراک امروز برای ${formatNumber(data.units.current)} واحد است. با افزایش، فقط مبلغ واحدهای جدید را می‌پردازید؛ کاهش هزینه‌ای ندارد.`}
                 action="ویرایش تعداد واحدها"
                 onClick={() => setView('units')}
               />
@@ -205,7 +206,7 @@ export function SubscriptionSettings({ initialView = 'home' }: Props) {
       {active === 'units' && (
         <Panel
           title="ویرایش تعداد واحدها"
-          text="تعداد جدید واحدهای مجتمع را بنویسید. اگر بیشتر از تعداد فعلی باشد، فقط مبلغ واحدهای افزوده و فقط برای روزهایی که از اشتراک فعلی مانده حساب می‌شود؛ مدت اشتراک عوض نمی‌شود و تمدید بعدی با تعداد تازه است. کاهش هزینه‌ای ندارد و مبلغی هم بازگردانده نمی‌شود."
+          text="تعداد جدید واحدهای مجتمع را بنویسید. اگر بیشتر از تعداد فعلی باشد، فقط هزینه‌ی واحدهای جدید را می‌پردازید و مبلغ هر واحد همان است که هنگام خرید اشتراک بود؛ فرقی نمی‌کند چند روز از اشتراک گذشته باشد. تاریخ پایان اشتراک عوض نمی‌شود. کاهش تعداد هزینه‌ای ندارد و مبلغی هم برگردانده نمی‌شود."
           onBack={home}
         >
           <UnitsEditor data={data} onDone={home} />
@@ -385,19 +386,21 @@ function DurationCheckout({
   units,
   summary,
   change = false,
+  onChangePlan,
 }: {
   data: ManageResponse
   plan: PlanQuotes
   units: number
   summary: string
   change?: boolean
+  onChangePlan?: () => void
 }) {
   const [quote, setQuote] = useState<Quote | null>(null)
 
-  return (
-    <div className="flex flex-col gap-5">
-      <DurationGrid quotes={plan.quotes} selectedMonths={quote?.months ?? null} onPick={setQuote} />
-      {quote && (
+  // با انتخابِ مدت، کارت‌ها می‌روند و فقط کارتِ پرداخت می‌ماند
+  if (quote) {
+    return (
+      <div className="flex flex-col gap-4">
         <GatewayBox
           data={data}
           amount={quote.amount}
@@ -406,6 +409,9 @@ function DurationCheckout({
             ['پلن', plan.name],
             ['تعداد واحد', formatNumber(units)],
             ['مدت', monthsLabel(quote.months)],
+            ...(quote.discountPercent > 0
+              ? ([['تخفیف', `${formatNumber(quote.discountPercent)}٪`]] as [string, string][])
+              : []),
           ]}
           fields={{
             purpose: 'renewal',
@@ -414,8 +420,29 @@ function DurationCheckout({
             ...(change ? { confirm_change: '1' } : {}),
           }}
         />
-      )}
+        <TextButton onClick={() => setQuote(null)}>تغییر مدت</TextButton>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {onChangePlan && <TextButton onClick={onChangePlan}>انتخاب پلن دیگر</TextButton>}
+      <DurationGrid quotes={plan.quotes} selectedMonths={null} onPick={setQuote} />
     </div>
+  )
+}
+
+function TextButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="self-start text-body font-semibold underline underline-offset-4"
+      style={{ color: 'var(--color-brand-700)' }}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -424,23 +451,14 @@ function UpgradeFlow({ data }: { data: ManageResponse }) {
 
   if (plan) {
     return (
-      <div className="flex flex-col gap-4">
-        <button
-          type="button"
-          onClick={() => setPlan(null)}
-          className="self-start text-body font-semibold underline underline-offset-4"
-          style={{ color: 'var(--color-brand-700)' }}
-        >
-          انتخاب پلن دیگر
-        </button>
-        <DurationCheckout
-          data={data}
-          plan={plan}
-          units={data.upgrade.units}
-          summary="خرید پلن جدید (جایگزین پلن فعلی)"
-          change={data.current?.active === true}
-        />
-      </div>
+      <DurationCheckout
+        data={data}
+        plan={plan}
+        units={data.upgrade.units}
+        summary="خرید پلن جدید (جایگزین پلن فعلی)"
+        change={data.current?.active === true}
+        onChangePlan={() => setPlan(null)}
+      />
     )
   }
 
@@ -531,14 +549,7 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
             ثبت {formatNumber(quote.target)} واحد
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => setQuote(null)}
-          className="self-start text-body font-semibold underline underline-offset-4"
-          style={{ color: 'var(--color-brand-700)' }}
-        >
-          تغییر عدد
-        </button>
+        <TextButton onClick={() => setQuote(null)}>تغییر عدد</TextButton>
       </div>
     )
   }
@@ -639,9 +650,8 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
       style={box}
     >
       <p>
-        تا امروز برای {formatNumber(quote.current)} واحد پرداخت کرده‌اید. با{' '}
-        {formatNumber(quote.target)} واحد، فقط واحدهای افزوده و فقط برای روزهای باقی‌مانده‌ی اشتراک
-        حساب می‌شوند — مبلغ واحدهای قبلی دوباره گرفته نمی‌شود.
+        تعداد واحدها از {formatNumber(quote.current)} به {formatNumber(quote.target)} می‌رسد. فقط
+        هزینه‌ی واحدهای جدید را می‌پردازید و مبلغ هر واحد همان است که هنگام خرید اشتراک بود.
       </p>
       <ul className="flex flex-col gap-1.5">
         {quote.periods.map((period) => (
@@ -650,17 +660,22 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
             className="rounded-xl px-3.5 py-2.5 tabular-nums"
             style={{ backgroundColor: 'var(--surface-sunken)' }}
           >
-            {formatNumber(period.addedUnits)} واحد افزوده × {formatMoney(period.unitPrice)} تومان در
-            ماه × {formatNumber(period.days)} روز مانده تا {period.endsAt} ÷ ۳۰
-            {period.discountPercent > 0 &&
-              ` − ${formatNumber(period.discountPercent)}٪ تخفیف همین دوره`}{' '}
-            = <strong>{formatMoney(period.amount)} تومان</strong>
+            <span className="block">
+              {formatNumber(period.addedUnits)} واحد جدید × {formatMoney(period.unitAmount)} تومان ={' '}
+              <strong>{formatMoney(period.amount)} تومان</strong>
+            </span>
+            <span className="block text-small" style={{ color: 'var(--text-secondary)' }}>
+              مبلغ هر واحد برای اشتراک {monthsLabel(period.months)}
+              {period.discountPercent > 0 && ` با ${formatNumber(period.discountPercent)}٪ تخفیف`} ·
+              تا {period.endsAt}
+            </span>
           </li>
         ))}
       </ul>
       <p style={{ color: 'var(--text-secondary)' }}>
-        مدت اشتراک عوض نمی‌شود. بعد از پرداخت، داشبورد بلافاصله با {formatNumber(quote.target)} واحد
-        به‌روز می‌شود و تمدید بعدی با همین تعداد است.
+        تاریخ پایان اشتراک عوض نمی‌شود. بعد از پرداخت، ظرفیت داشبورد بلافاصله{' '}
+        {formatNumber(quote.target)} واحد (و تا {formatNumber(quote.target * 2)} عضو) می‌شود و تمدید
+        بعدی هم با همین تعداد است.
       </p>
     </div>
   )

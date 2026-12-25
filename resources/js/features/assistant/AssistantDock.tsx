@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useForm } from 'react-hook-form'
+import { useLocation } from 'react-router-dom'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Send, Sparkles, Trash2, X } from 'lucide-react'
+import { Loader2, Lock, Send, Sparkles, Trash2, X } from 'lucide-react'
 import { api } from '@/shared/lib/api'
 import { alertError } from '@/shared/lib/alert'
 import { themeAttributes, useAuthStore } from '@/shared/stores/authStore'
+import { BUY_PLAN, LockReason, LockedSurface, useCanBuyPlan } from '@/shared/layout/DashboardGuards'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { questionSchema, type QuestionValues } from './schema'
 import type {
@@ -27,8 +29,8 @@ const STATUS_LABEL: Partial<Record<AssistantStatus, string>> = {
 /**
  * دستیارِ داخلیِ داشبورد (مرحلهٔ ۱۳ · فاز ۸؛ ایرادات ۱۱، بخشِ ۴).
  *
- * دکمه‌ی دایره‌ایِ شناورِ **پایینِ چپ** (بندِ ۴.۳)، مستقل از منوی کناریِ سمتِ راست و نوارِ بالا؛ کلِ ماژول تنبل است و فقط
- * برای حسابی بار می‌شود که سرور گفته دستیار دارد (`user.assistant`). پاسخ‌ها از سرورند — داده‌ی واقعیِ مجاز، با سه حالتِ
+ * دکمه‌ی دایره‌ایِ شناورِ **پایینِ چپ** (بندِ ۴.۳)، مستقل از منوی کناریِ سمتِ راست و نوارِ بالا؛ کلِ ماژول تنبل است. در
+ * مجتمعِ بی پلنِ پیشرفته هم دکمه هست و دلیلِ بسته‌بودن را می‌گوید (`user.assistantLocked`). پاسخ‌ها از سرورند — داده‌ی واقعیِ مجاز، با سه حالتِ
  * «پیدا شد / نیست / اجازه نیست»، بازه و مبنای محاسبه. گفت‌وگو مالِ همین حساب در همین زمینه است: بستن و بازکردنِ پنل آن
  * را نگه می‌دارد، و تعویضِ مجتمع (بارگذاریِ کامل) گفت‌وگوی همان مجتمع را می‌آورد.
  */
@@ -37,6 +39,7 @@ export function AssistantDock() {
   // نوبت‌های همین نشست بیرونِ پنل — پنلِ بسته‌شده unmount می‌شود و گفت‌وگو نباید با آن برود
   const [turns, setTurns] = useState<AssistantTurn[]>([])
   const launcher = useRef<HTMLButtonElement>(null)
+  const available = useAuthStore((state) => Boolean(state.user?.assistant && !state.user.lock))
   const panelId = useId()
 
   function close() {
@@ -46,7 +49,12 @@ export function AssistantDock() {
 
   return (
     <>
-      {open && <AssistantPanel id={panelId} onClose={close} turns={turns} setTurns={setTurns} />}
+      {open &&
+        (available ? (
+          <AssistantPanel id={panelId} onClose={close} turns={turns} setTurns={setTurns} />
+        ) : (
+          <ClosedPanel id={panelId} onClose={close} />
+        ))}
       <button
         ref={launcher}
         type="button"
@@ -55,7 +63,7 @@ export function AssistantDock() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         title="دستیار هوشمند ساکنا — پرسش درباره‌ی داده‌های همین داشبورد"
-        className="support-chat-frame fixed bottom-4 left-4 z-40 flex h-14 w-14 items-center justify-center rounded-full p-[1.5px] shadow-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-2 active:scale-95"
+        className="assistant-launcher support-chat-frame fixed bottom-[calc(1rem+var(--bottom-strip,0px)+var(--dock-lift,0px))] left-4 z-40 flex h-14 w-14 items-center justify-center rounded-full p-[1.5px] shadow-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-2 active:scale-95"
         style={{ ['--tw-ring-color' as string]: 'var(--color-brand-300)' }}
       >
         <span
@@ -72,6 +80,64 @@ export function AssistantDock() {
         </span>
       </button>
     </>
+  )
+}
+
+/**
+ * پنلِ بسته («جزئیات ۱»، بندهای ۱۲ و ۲۰): دکمه در هر پلنی هست، ولی بی پلنِ پیشرفته — یا وقتی داشبورد قفل است — به‌جای گفت‌وگو دلیلش
+ * می‌آید. هیچ درخواستی فرستاده نمی‌شود؛ مرزِ واقعی سرور است (`AssistantAccess`، `DashboardLock`).
+ */
+function ClosedPanel({ id, onClose }: { id: string; onClose: () => void }) {
+  const here = useLocation().key
+  const openedAt = useRef(here)
+  const lock = useAuthStore((state) => state.user?.lock)
+  const canBuy = useCanBuyPlan()
+
+  // رفتن به صفحه‌ی رفعِ دلیل پنل را هم می‌بندد
+  useEffect(() => {
+    if (openedAt.current !== here) onClose()
+  }, [here, onClose])
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div
+      id={id}
+      role="dialog"
+      aria-label="دستیار هوشمند ساکنا"
+      dir="rtl"
+      className="fixed inset-x-2 bottom-[calc(5rem+var(--bottom-strip,0px)+var(--dock-lift,0px))] z-40 max-h-[min(78dvh,36rem)] overflow-y-auto rounded-3xl border p-3 shadow-2xl sm:inset-x-auto sm:left-4 sm:w-[25rem]"
+      style={{ backgroundColor: 'var(--surface-base)', borderColor: 'var(--border-subtle)' }}
+    >
+      {lock ? (
+        <LockedSurface
+          icon={Lock}
+          title={lock.title}
+          action={lock.action}
+          attributes={{ 'data-lock': lock.code }}
+        >
+          <LockReason lock={lock} />
+        </LockedSurface>
+      ) : (
+        <LockedSurface
+          icon={Sparkles}
+          title="دستیار هوشمند ساکنا"
+          action={canBuy ? BUY_PLAN : null}
+          attributes={{ 'data-plan-lock': 'assistant' }}
+        >
+          <p style={{ color: 'var(--text-secondary)' }}>
+            این بخش برای پلن پیشرفته است.{' '}
+            {canBuy
+              ? 'با ارتقای پلن، پاسخ پرسش‌های خود درباره امور مجتمع را همین‌جا می‌گیرید.'
+              : 'برای فعال شدن آن با مدیر مجتمع صحبت کنید.'}
+          </p>
+        </LockedSurface>
+      )}
+    </div>
   )
 }
 
@@ -180,7 +246,7 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
       role="dialog"
       aria-label="دستیار هوشمند ساکنا"
       dir="rtl"
-      className="dashboard-surface fixed inset-x-2 bottom-20 z-40 flex max-h-[min(78vh,36rem)] flex-col overflow-hidden rounded-3xl border shadow-2xl sm:inset-x-auto sm:left-4 sm:w-[25rem]"
+      className="dashboard-surface fixed inset-x-2 bottom-[calc(5rem+var(--bottom-strip,0px)+var(--dock-lift,0px))] z-40 flex max-h-[min(78vh,36rem)] flex-col overflow-hidden rounded-3xl border shadow-2xl sm:inset-x-auto sm:left-4 sm:w-[25rem]"
       style={{ backgroundColor: 'var(--surface-base)', borderColor: 'var(--border-subtle)' }}
     >
       <header

@@ -108,7 +108,7 @@ export function AppRouter() {
       <ScrollToTop />
       <TrackPageViews />
       <DashboardRouter dashboard={dashboardFor(user?.role, user?.dashboard)} />
-      {user?.assistant && (
+      {(user?.assistant || user?.assistantLocked) && (
         <Suspense fallback={null}>
           <AssistantDock />
         </Suspense>

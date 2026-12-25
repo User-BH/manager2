@@ -8,8 +8,10 @@ use App\Enums\ResidentRelation;
 use App\Enums\SmsTemplate;
 use App\Enums\UserRole;
 use App\Models\Complex;
+use App\Models\ComplexGuard;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
+use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\SmsCampaign;
 use App\Models\Unit;
@@ -126,7 +128,6 @@ class CommunityContactsTest extends TestCase
 
         $view = $this->book($this->sub)->assertJsonPath('manages', false);
         $this->assertNotContains('مالک یازده', array_column($view->json('items'), 'name'));
-        $this->as($this->sub)->getJson('/api/v1/phone-book/history')->assertForbidden();
     }
 
     public function test_a_number_a_unit_adds_is_seen_by_nobody_else(): void
@@ -148,13 +149,10 @@ class CommunityContactsTest extends TestCase
 
         $this->as($this->owner)->postJson("/api/v1/phone-book/contacts/{$id}/deactivate")->assertOk();
         $this->assertNotContains('پزشک خانواده', array_column($this->book($this->owner)->json('items'), 'name'));
-        $this->assertNotContains('پزشک خانواده', array_column($this->as($this->primary)->getJson('/api/v1/phone-book/history')->json('items'), 'name'));
     }
 
     public function test_another_complex_stays_invisible(): void
     {
-        $this->as($this->owner)->getJson('/api/v1/phone-book/history')->assertForbidden();
-
         $other = Complex::factory()->create();
         $foreign = User::factory()->create(['complex_id' => $other->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000299', 'name' => 'مدیر بیگانه']);
         $id = $this->contact('برق‌کار', '02155556666');
@@ -165,7 +163,7 @@ class CommunityContactsTest extends TestCase
         $this->as($foreign)->postJson("/api/v1/phone-book/contacts/{$id}/deactivate")->assertNotFound();
     }
 
-    public function test_a_contact_is_validated_deactivated_not_deleted_and_can_return(): void
+    public function test_a_contact_is_validated_and_deactivated_not_deleted(): void
     {
         $this->as($this->primary)->postJson('/api/v1/phone-book/contacts', $this->contactBody('شماره بد', 'abc'))->assertStatus(422)->assertJsonValidationErrors('phone');
         $this->as($this->primary)->postJson('/api/v1/phone-book/contacts', ['name' => 'بی‌سمت', 'phone' => '125'])->assertStatus(422)->assertJsonValidationErrors('title');
@@ -175,28 +173,38 @@ class CommunityContactsTest extends TestCase
 
         $this->as($this->primary)->postJson("/api/v1/phone-book/contacts/{$id}/deactivate")->assertOk();
         $this->assertNotContains('آتش‌نشانی', array_column($this->book($this->primary)->json('items'), 'name'));
-        $history = $this->as($this->primary)->getJson('/api/v1/phone-book/history')->assertOk();
-        $row = collect($history->json('items'))->firstWhere('name', 'آتش‌نشانی');
-        $this->assertSame('غیرفعال‌شده', $row['statusLabel']);
-        $this->assertTrue($row['canReactivate']);
-
-        $this->as($this->primary)->postJson("/api/v1/phone-book/contacts/{$id}/reactivate")->assertOk();
-        $this->assertContains('آتش‌نشانی', array_column($this->book($this->primary)->json('items'), 'name'));
+        $this->assertNotNull(PhoneBookContact::findOrFail($id)->deactivated_at);
     }
 
-    public function test_an_ended_member_moves_to_history_with_the_identity_of_that_moment(): void
+    /**
+     * «جزئیات ۱»، بندِ ۱۳: سرویس و نگهبان با نام، شماره و سمت برای مدیر و واحد؛ سمتِ سرویس از «نوع» و نام از «عنوان»، نه هر دو
+     * از عنوان. فهرست کپی ندارد: با هر تغییر همان لحظه عوض می‌شود.
+     */
+    public function test_services_guards_and_managers_fill_the_book_by_themselves_and_stay_live(): void
     {
-        app(Membership::class)->end($this->tenant, $this->primary, $this->complex->id);
-        $this->tenant->forceFill(['phone' => '09120000999'])->saveQuietly();
+        $service = fn (array $data): PeriodicService => tap((new PeriodicService)->forceFill([
+            'complex_id' => $this->complex->id, 'status' => PeriodicService::ACTIVE, 'repeat' => PeriodicService::MONTHLY, 'start_date' => '2026-01-01', 'start_time' => '09:00', ...$data,
+        ]))->save();
+        $cleaner = $service(['title' => 'علی احمدی', 'category' => 'cleaning', 'contact_phone' => '09121110001']);
+        $service(['title' => 'سرویس ماهانه', 'category' => 'other', 'category_other' => 'کلیدساز', 'contact_name' => 'رضا کریمی', 'contact_phone' => '09121110002']);
+        $guard = tap((new ComplexGuard)->forceFill(['complex_id' => $this->complex->id, 'name' => 'مراد نوری', 'phone' => '09121110003', 'show_phone' => true, 'is_active' => true]))->save();
 
-        $names = array_column($this->book($this->primary)->json('items'), 'name');
-        $this->assertNotContains('مستاجر دوازده', $names);
+        $rows = fn (User $by, array $query = []): array => collect($this->book($by, $query)->json('items'))
+            ->map(fn (array $r): string => $r['name'].'|'.$r['phone'].'|'.$r['role'])->all();
+        foreach ([$this->primary, $this->owner] as $viewer) {
+            foreach (['علی احمدی|09121110001|نظافت', 'رضا کریمی|09121110002|کلیدساز', 'مراد نوری|09121110003|نگهبان', 'مدیر اصلی|09120000201|مدیر اصلی'] as $row) {
+                $this->assertContains($row, $rows($viewer));
+            }
+        }
+        $this->assertSame(['علی احمدی|09121110001|نظافت'], $rows($this->owner, ['q' => 'نظافت']));
+        $this->assertSame(['مراد نوری|09121110003|نگهبان'], $rows($this->owner, ['q' => 'مراد نگهبان']));
+        $this->assertSame(['رضا کریمی|09121110002|کلیدساز'], $rows($this->primary, ['q' => '۰۰۰۲']));
 
-        $row = collect($this->as($this->primary)->getJson('/api/v1/phone-book/history')->json('items'))->firstWhere('name', 'مستاجر دوازده');
-        $this->assertSame('09120000204', $row['phone'], 'سابقه به شماره‌ی جدید حساب نچسبد.');
-        $this->assertSame('پایان عضویت', $row['statusLabel']);
-        $this->assertSame(['واحد 12'], $row['units']);
-        $this->assertFalse($row['canReactivate']);
+        $cleaner->forceFill(['status' => PeriodicService::REMOVED])->save();
+        $guard->forceFill(['removed_at' => now()])->save();
+        ComplexMembership::query()->where('user_id', $this->sub->id)->update(['permissions' => null]);
+        $after = array_column($this->book($this->owner)->json('items'), 'name');
+        $this->assertSame(['مدیر اصلی', 'رضا کریمی'], $after);
     }
 
     /* ── مدیران برای واحد ─────────────────────────────────────────────── */

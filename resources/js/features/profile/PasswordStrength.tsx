@@ -11,8 +11,7 @@ const LEVELS = [
 ]
 
 /**
- * نشانگرِ قدرتِ رمز (سند: «حتماً به کاربر نشان داده شود که رمزِ قوی لازم است»). از همان `PASSWORD_RULES` که فرم و سرور
- * می‌سنجند؛ «قوی» یعنی پذیرفته می‌شود، نه کمتر.
+ * نشانگرِ قدرتِ رمز: راهنما است، نه شرط. شرطِ پذیرش فقط طول و نویسه‌ی انگلیسی است (`emailPassword`).
  */
 export function PasswordStrength({ value }: { value: string }) {
   const passed = PASSWORD_RULES.filter((rule) => rule.test(value)).length

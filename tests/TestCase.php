@@ -72,7 +72,7 @@ abstract class TestCase extends BaseTestCase
                     UnitDeclaration::withoutGlobalScopes()->firstOrCreate(
                         ['complex_id' => $membership->complex_id, 'user_id' => $membership->user_id],
                         ['relation' => $membership->role === UserRole::Owner ? 'owner' : 'tenant', 'unit_number' => '9000',
-                            'details' => ['floor' => 1, 'area' => 80, 'rooms_count' => 2, 'bathrooms_count' => 1, ...UnitFactory::COMMERCIAL]],
+                            'details' => ['floor' => 1, 'area' => 80, 'rooms_count' => 2, 'block' => '1', ...UnitFactory::COMMERCIAL]],
                     );
                 }
             });
@@ -86,6 +86,7 @@ abstract class TestCase extends BaseTestCase
                 // ۱۶/۵: مساحت و فیلدهای تجاری هم لازم‌اند
                 $unit->forceFill([
                     'area' => $unit->isDirty('area') ? $unit->area : 80,
+                    'block' => $unit->isDirty('block') ? $unit->block : '1',
                     'details' => $unit->isDirty('details') ? $unit->details : UnitFactory::COMMERCIAL,
                 ]);
             });
@@ -94,7 +95,7 @@ abstract class TestCase extends BaseTestCase
                     'province' => $complex->province ?? 'تهران',
                     'city' => $complex->city ?? 'تهران',
                     'address' => $complex->address ?? 'آدرس آزمون',
-                    'details' => $complex->isDirty('details') ? $complex->details : ['building_type' => 'apartment', 'floors_count' => 5],
+                    'details' => $complex->isDirty('details') ? $complex->details : ['building_type' => 'apartment', 'floors_count' => 5, 'blocks_count' => 1],
                 ]);
             });
         }

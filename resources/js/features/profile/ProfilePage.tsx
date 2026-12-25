@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck } from 'lucide-react'
 import { ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
@@ -14,20 +14,18 @@ import { PersonalInfoForm } from './PersonalInfoForm'
 import { ProfilePhotoControl } from './ProfilePhotoControl'
 import type { ProfileResponse } from './types'
 
-/** رمز، Authenticator و نشست‌ها فقط برای حسابِ رمزدار — تنبل، تا صفحه‌ی کاربرانِ عادی سنگین نشود */
+/** رمز و Authenticator فقط برای مدیرِ سامانه — تنبل، تا صفحه‌ی کاربرانِ عادی سنگین نشود */
 const AdminAccountCards = lazy(() => import('./AdminAccountCards'))
 
 /**
- * «اطلاعات کاربری» — آیکونِ آدمک در همه‌ی داشبوردها (سندِ «اطلاعات کاربری»؛ مرحلهٔ ۱۶ · فاز ۴).
+ * «اطلاعات کاربری» — آیکونِ آدمک در همه‌ی داشبوردها: تصویر و تاریخِ عضویت، «اطلاعات شخصی»، «ایمیل و رمز عبور» و هیچ آیتمِ دیگری
+ * («جزئیات ۱»، بندِ ۲۳: بخشِ نشست‌ها و دستگاه‌ها کامل برداشته شد). حسابِ نمونه‌ی Preview همان را می‌بیند که حسابِ واقعی.
  *
- * سند صریح است: **فقط سه بخش** — تصویر و تاریخِ عضویت، «اطلاعات شخصی»، «ورود با ایمیل» — «و هیچ آیتمِ دیگری». آمار،
- * واحدها، افرادِ مرتبط، مجتمع‌ها، دعوت‌ها و نشانی که تا ۱۶/۳ این‌جا بودند جای خودشان را در منوها دارند. فهرستِ نشست‌ها در
- * `/profile/security` است که هشدارِ «ورود از دستگاهِ تازه» به آن می‌رود.
- *
- * دو مدیرِ سامانه و حساب‌های نمونه‌ی Preview با ایمیل وارد نمی‌شوند (ع-۱۳)؛ به‌جای بخشِ سوم رمز و Authenticator دارند.
+ * دو مدیرِ سامانه با ایمیل وارد نمی‌شوند (ع-۱۳)؛ به‌جای بخشِ سوم رمز و Authenticator دارند.
  */
 export function ProfilePage() {
   const { user, refresh } = useAuth()
+  const queryClient = useQueryClient()
   useDocumentTitle('اطلاعات کاربری')
 
   const { data, error, isLoading, refetch } = useQuery({
@@ -42,8 +40,9 @@ export function ProfilePage() {
   const { profile } = data
   // `/me` هم: قفلِ داشبورد و نامِ نوارِ بالا از آن می‌آیند
   const changed = () => {
-    void refetch()
     void refresh()
+    // نام و شماره در هر فهرست و کارتی که این حساب در آن است همان لحظه تازه شود
+    void queryClient.invalidateQueries()
   }
 
   return (
@@ -78,9 +77,9 @@ export function ProfilePage() {
 
       <PersonalInfoForm profile={profile} onSaved={changed} />
 
-      {user?.usesPassword ? (
+      {user?.isSuperAdmin ? (
         <Suspense fallback={null}>
-          <AdminAccountCards isSuperAdmin={user.isSuperAdmin} />
+          <AdminAccountCards />
         </Suspense>
       ) : (
         <EmailLoginCard email={profile.email} active={profile.emailLogin} onChanged={changed} />

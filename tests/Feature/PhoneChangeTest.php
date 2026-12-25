@@ -207,10 +207,15 @@ class PhoneChangeTest extends TestCase
         $this->start('12345')->assertStatus(422)->assertJsonValidationErrors('phone');
     }
 
-    /** گامِ اول بی تأییدِ دوباره‌ی رمز اجرا نمی‌شود. */
-    public function test_starting_needs_a_recent_password_confirmation(): void
+    /** «جزئیات ۱»، بندِ ۲۳: از کاربر رمزی خواسته نمی‌شود، فقط کدِ شماره‌ی تازه؛ حسابِ مدیرِ سامانه پشتِ رمز می‌ماند. */
+    public function test_a_member_needs_no_password_but_the_platform_admin_does(): void
     {
-        $this->as($this->resident)->postJson('/api/v1/profile/phone', ['phone' => self::NEW])
+        $this->actingAs($this->resident)->withSession([])->postJson('/api/v1/profile/phone', ['phone' => self::NEW])->assertOk();
+        $this->assertSame(self::OLD, $this->resident->fresh()->phone, 'تا کد نیاید شماره عوض نمی‌شود.');
+
+        PhoneChangeRequest::query()->delete();
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin, 'complex_id' => null, 'is_active' => true]);
+        $this->actingAs($admin)->withSession([])->postJson('/api/v1/profile/phone', ['phone' => '09125550077'])
             ->assertStatus(403)->assertJsonPath('code', 'auth.reauth_required');
         $this->assertSame(0, PhoneChangeRequest::count());
     }

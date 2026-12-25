@@ -118,6 +118,7 @@ class SubscriptionRenewal
             'months' => $resolved['months'],
             // شرایطِ همین خرید (۱۶/۱): تغییرِ بعدیِ قیمت یا تعداد این ردیف را عوض نمی‌کند
             'units' => $resolved['quote']->units,
+            'unit_price' => $resolved['quote']->unitPrice,
             'list_amount' => $resolved['quote']->listAmount,
             'discount_percent' => $resolved['quote']->discountPercent,
         ]);

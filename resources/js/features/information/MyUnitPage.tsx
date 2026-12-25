@@ -38,6 +38,8 @@ function identityFields(assigned: boolean): SchemaField[] {
             kind: 'text' as const,
             pattern: '^[0-9]{1,6}$',
             patternMessage: 'فقط عدد، تا شش رقم.',
+            chars: '0-9۰-۹٠-٩',
+            max: 6,
           },
           {
             name: 'unit_suffix',
@@ -45,6 +47,8 @@ function identityFields(assigned: boolean): SchemaField[] {
             kind: 'text' as const,
             pattern: '^\\p{L}{1,3}$',
             patternMessage: 'فقط حرف، تا سه حرف.',
+            chars: '\\p{L}',
+            max: 3,
             hint: 'مثلاً ب یا A',
             beside: true,
           },

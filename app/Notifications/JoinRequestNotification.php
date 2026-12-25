@@ -26,10 +26,20 @@ class JoinRequestNotification extends Notification
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
+        // با شماره‌ی خودِ مدیر آمده: اعلانِ حسابی (بی `complexId`)، در هر داشبوردی که باشد؛ پاسخ در داشبوردِ اولیه
+        if ($this->request->recipient_id !== null) {
+            return [
+                'type' => 'join_request.received',
+                'title' => 'درخواست جدید عضویت',
+                'body' => $this->applicantName.' با شماره موبایل شما درخواست عضویت داده است. برای پاسخ، از منوی حساب به «داشبورد اولیه» بروید.',
+                'receivedRequestId' => $this->request->id,
+            ];
+        }
+
         return [
             'type' => 'join_request.received',
             'title' => 'درخواست جدید عضویت',
-            'body' => $this->applicantName.' درخواست پیوستن به مجتمع داده است. در «دعوت»، «دعوت‌های دریافتی»، تأیید یا رد کنید.',
+            'body' => $this->applicantName.' با اسکن QR مجتمع درخواست عضویت داده است. در «دعوت‌های دریافتی» تأیید یا رد کنید.',
             // مجتمعِ این اعلان: فقط در زمینه‌ی همان مجتمع دیده می‌شود (۱۲/۴، `Notifications::inContext`)
             'complexId' => $this->request->complex_id,
             'joinRequestId' => $this->request->id,

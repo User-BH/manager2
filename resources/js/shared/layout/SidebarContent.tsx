@@ -7,6 +7,8 @@ import type { NavSection } from '@/shared/types'
 interface SidebarContentProps {
   collapsed: boolean
   onNavigate?: () => void
+  /** جمع و باز کردنِ نوارِ دسکتاپ */
+  onToggle?: () => void
   /** منوی پوسته‌ای که منوی سرور ندارد (داشبوردِ اولیه) */
   sections?: NavSection[]
   /** نامِ دسترس‌پذیرِ منو */
@@ -16,6 +18,7 @@ interface SidebarContentProps {
 export function SidebarContent({
   collapsed,
   onNavigate,
+  onToggle,
   sections: own,
   navLabel,
 }: SidebarContentProps) {
@@ -28,7 +31,7 @@ export function SidebarContent({
 
   return (
     <div className="flex h-full flex-col">
-      <SidebarBrand collapsed={collapsed} />
+      <SidebarBrand collapsed={collapsed} onToggle={onToggle} />
 
       <nav aria-label={navLabel} className="scrollbar-thin flex-1 overflow-y-auto px-2.5 py-4">
         {sections.map((section, index) => (

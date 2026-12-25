@@ -15,8 +15,10 @@ export function useInfiniteList<T, P extends Page<T> = Page<T>>(
   queryKey: readonly unknown[],
   fetchPage: (page: number, signal: AbortSignal) => Promise<P>,
   keyOf: (row: T) => string | number,
+  options: { refetchInterval?: number } = {},
 ) {
   const query = useInfiniteQuery({
+    ...options,
     queryKey,
     queryFn: ({ pageParam, signal }) => fetchPage(pageParam, signal),
     initialPageParam: 1,

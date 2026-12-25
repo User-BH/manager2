@@ -1,0 +1,26 @@
+/* پست‌ها: نواری که با انگشت، موس، دکمه و کلید ورق می‌خورد؛ دور و نزدیکیِ هر پست را `--away` می‌گوید (`PostCarousel`) */
+.post-track {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.post-track::-webkit-scrollbar {
+  display: none;
+}
+.post-track[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+.post-slide {
+  --away: 0;
+  scroll-snap-align: center;
+  opacity: calc(1 - 0.5 * min(1, abs(var(--away))));
+  transform: perspective(900px) rotateY(calc(var(--away) * 14deg))
+    scale(calc(1 - 0.12 * min(1, abs(var(--away)))));
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-slide {
+    transform: none;
+  }
+}

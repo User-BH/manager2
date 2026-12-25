@@ -51,13 +51,12 @@ const PHONE_PATTERN = /^09\d{9}$/
  * است و **نامِ همان مجتمع** زیرِ اینپوت نوشته می‌شود تا کاربر خودش تشخیص
  * بدهد درست است یا نه.
  *
- * مدیرِ چند مجتمع (۱۲/۳): نامِ همه‌ی مجتمع‌هایش نشان داده می‌شود و کاربر خودش یکی را برمی‌گزیند؛ درخواست به
- * مجتمعِ حدسی نمی‌رود و سرور بی انتخاب ردش می‌کند (`join_request.choose_complex`).
+ * مدیرِ چند مجتمع: نامِ مجتمع‌هایش فقط برای اطمینان نشان داده می‌شود؛ مقصد را خودِ مدیر هنگامِ تأیید انتخاب می‌کند («جزئیات ۱»،
+ * بندِ ۱۰).
  */
 export function JoinByManagerPhone() {
   const [phone, setPhoneState] = useState(readPhone)
   const [answer, setAnswer] = useState<Answer | null>(null)
-  const [choice, setChoice] = useState<{ phone: string; id: number } | null>(null)
   const [sending, setSending] = useState(false)
   const client = useQueryClient()
   const setPhone = (value: string) => {
@@ -69,13 +68,13 @@ export function JoinByManagerPhone() {
    * پیامِ موفقیت فقط پس از پاسخِ موفقِ سرور (سند ۹.۴)؛ محدودیتِ ۷۲ ساعته Toast است و فرم باز می‌ماند تا شماره‌ی دیگری
    * بفرستد (سند ۱۰.۲). شماره پس از ارسالِ موفق پاک می‌شود تا درخواستِ بعدی با شماره‌ی دیگر ساده باشد.
    */
-  async function send(chosenId: number | null) {
+  async function send() {
     if (sending) return
     setSending(true)
     try {
       await api('/join-requests', {
         method: 'POST',
-        body: chosenId === null ? { phone } : { phone, complex_id: chosenId },
+        body: { phone },
       })
       setPhone('')
       void client.invalidateQueries({ queryKey: queryKeys.joinRequests.all() })
@@ -104,11 +103,7 @@ export function JoinByManagerPhone() {
    */
   const current = answer?.phone === phone ? answer : null
   const checking = complete && current === null
-  const options = current?.found ? (current.complexes ?? []) : []
-  const several = options.length > 1
-  // انتخاب هم مثلِ پاسخ به شماره بسته است: با عوض شدنِ شماره انتخابِ قبلی معنا ندارد
-  const chosen = several && choice?.phone === phone ? choice.id : null
-  const ready = current?.found === true && (!several || chosen !== null)
+  const names = current?.found ? (current.complexes ?? []).map((complex) => complex.name) : []
 
   useEffect(() => {
     if (!complete) return
@@ -176,9 +171,9 @@ export function JoinByManagerPhone() {
               <Loader2 size={12} className="animate-spin" />
               در حال بررسی…
             </span>
-          ) : current?.found && several ? (
+          ) : current?.found && names.length > 1 ? (
             <span style={{ color: 'var(--text-secondary)' }}>
-              این شماره مدیر چند مجتمع است؛ مجتمع خودتان را انتخاب کنید.
+              {`این شماره مدیر ${names.map((name) => `«${name}»`).join('، ')} است. مجتمع شما را خود مدیر هنگام تأیید انتخاب می‌کند.`}
             </span>
           ) : current?.found ? (
             <span
@@ -198,40 +193,13 @@ export function JoinByManagerPhone() {
             </span>
           ) : null}
         </p>
-
-        {several ? (
-          <fieldset className="flex flex-col gap-1.5">
-            <legend className="sr-only">مجتمع مقصد</legend>
-            {options.map((option) => (
-              <label
-                key={option.id}
-                className="flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-[13px] font-semibold"
-                style={{
-                  borderColor:
-                    chosen === option.id ? 'var(--color-brand-500)' : 'var(--border-default)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <input
-                  type="radio"
-                  name="join-complex"
-                  value={option.id}
-                  checked={chosen === option.id}
-                  onChange={() => setChoice({ phone, id: option.id })}
-                />
-                <Building2 size={12} style={{ color: 'var(--color-brand-600)' }} />
-                {option.name}
-              </label>
-            ))}
-          </fieldset>
-        ) : null}
       </div>
 
       <button
         type="button"
-        // دکمه فقط وقتی باز می‌شود که سرور مجتمع را تایید کرده — و اگر چند مجتمع است، کاربر یکی را برگزیده — باشد
-        disabled={!ready || sending}
-        onClick={() => void send(chosen)}
+        // دکمه فقط وقتی باز می‌شود که سرور گفته باشد این شماره مدیرِ مجتمعی است
+        disabled={!current?.found || sending}
+        onClick={() => void send()}
         className="self-start rounded-xl px-4 py-2 text-xs font-bold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
         style={{ backgroundColor: 'var(--color-brand-500)' }}
       >

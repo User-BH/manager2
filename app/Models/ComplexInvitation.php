@@ -38,6 +38,7 @@ use Illuminate\Support\Carbon;
  * @property UserRole $role
  * @property string $direction
  * @property int|null $invited_by
+ * @property int|null $recipient_id
  * @property string $status
  * @property Carbon|null $responded_at
  * @property Carbon|null $created_at
@@ -177,6 +178,26 @@ class ComplexInvitation extends Model
         $query->where('direction', self::REQUEST);
     }
 
+    /**
+     * صندوقِ خودِ مجتمع: فقط درخواست‌های QR. درخواست با شماره‌ی مدیر مالِ داشبوردِ اولیه‌ی همان مدیر است.
+     *
+     * @param  Builder<ComplexInvitation>  $query
+     */
+    public function scopeInboxOf(Builder $query, int $complexId): void
+    {
+        $query->where('complex_id', $complexId)->where('direction', self::REQUEST)->whereNull('recipient_id');
+    }
+
+    /**
+     * درخواست‌های منتظرِ پاسخِ این مدیر، در داشبوردِ اولیه‌اش.
+     *
+     * @param  Builder<ComplexInvitation>  $query
+     */
+    public function scopeReceivedBy(Builder $query, User $manager): void
+    {
+        $query->where('direction', self::REQUEST)->where('status', self::PENDING)->where('recipient_id', $manager->id);
+    }
+
     /** @return BelongsTo<Complex, $this> */
     public function complex(): BelongsTo
     {
@@ -187,6 +208,12 @@ class ComplexInvitation extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<User, $this> مدیری که درخواست با شماره‌ی او فرستاده شد */
+    public function recipient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recipient_id')->withoutGlobalScopes();
     }
 
     /** @return BelongsTo<Unit, $this> */

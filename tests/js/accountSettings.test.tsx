@@ -135,7 +135,8 @@ beforeEach(() => {
       {
         paidUnits: 10,
         addedUnits: 10,
-        days: 30,
+        months: 1,
+        unitAmount: 50000,
         unitPrice: 50000,
         discountPercent: 0,
         listAmount: 500000,
@@ -169,7 +170,14 @@ describe('تنظیمات اشتراک مدیر', () => {
     await user.click(await screen.findByRole('button', { name: 'تمدید پلن فعلی' }))
     expect(screen.getByRole('heading', { name: 'تمدید پلن فعلی' })).toBeInTheDocument()
     // ۱۰ واحد × ۵۰٬۰۰۰ × ۱۲ = ۶٬۰۰۰٬۰۰۰ ← ۵۰٪
-    await user.click(screen.getByRole('button', { name: 'اشتراک ۱۲ ماهه: ۳,۰۰۰,۰۰۰ تومان' }))
+    const yearly = { name: 'اشتراک ۱۲ ماهه: ۳,۰۰۰,۰۰۰ تومان' }
+    await user.click(screen.getByRole('button', yearly))
+
+    // کارت‌های مدت می‌روند و فقط کارت پرداخت می‌ماند؛ «تغییر مدت» برشان می‌گرداند
+    expect(screen.queryByRole('button', { name: /^اشتراک .* ماهه/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'تغییر مدت' }))
+    expect(screen.queryByRole('button', { name: 'پرداخت' })).toBeNull()
+    await user.click(screen.getByRole('button', yearly))
     await user.click(screen.getByRole('button', { name: 'پرداخت' }))
 
     expect(submitted).toHaveLength(1)
@@ -197,10 +205,10 @@ describe('تنظیمات اشتراک مدیر', () => {
     await user.click(screen.getByRole('button', { name: 'محاسبه‌ی مبلغ' }))
 
     const note = await screen.findByRole('note')
-    expect(note).toHaveTextContent('تا امروز برای ۱۰ واحد پرداخت کرده‌اید')
-    expect(note).toHaveTextContent('۱۰ واحد افزوده')
-    expect(note).toHaveTextContent('۳۰ روز مانده')
-    expect(note).toHaveTextContent('مدت اشتراک عوض نمی‌شود')
+    expect(note).toHaveTextContent('تعداد واحدها از ۱۰ به ۲۰ می‌رسد')
+    expect(note).toHaveTextContent('۱۰ واحد جدید × ۵۰,۰۰۰ تومان = ۵۰۰,۰۰۰ تومان')
+    expect(note).not.toHaveTextContent('روز مانده')
+    expect(note).toHaveTextContent('تاریخ پایان اشتراک عوض نمی‌شود')
     expect(state.requested.map((r) => r.path)).toContain('/subscription/units/quote?units=20')
 
     await user.click(screen.getByRole('button', { name: 'پرداخت' }))

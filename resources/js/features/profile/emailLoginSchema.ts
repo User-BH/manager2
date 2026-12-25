@@ -14,13 +14,15 @@ export const loginEmail = z
   .max(190, 'ایمیل بیش از حد طولانی است.')
   .regex(EMAIL_PATTERN, 'ایمیل معتبر نیست.')
 
+/** حداقلِ طولِ رمز — همان `StrongPassword::MIN` ِ سرور */
+export const PASSWORD_MIN = 8
+
 /**
- * رمزِ «ورود با ایمیل» (سندِ «اطلاعات کاربری»؛ مرحلهٔ ۱۶ · فاز ۴) — همان `App\Support\StrongPassword` ِ سرور. فهرست، نه یک
- * regex: همین قاعده‌ها نشانگرِ قدرت را هم می‌سازند (`PasswordStrength`)، پس آن‌چه کاربر سبز می‌بیند همان است که پذیرفته
- * می‌شود.
+ * نشانه‌های رمزِ قوی، فقط برای نشانگر (`PasswordStrength`). از «جزئیات ۱» (بندِ ۲۳) تنها طولِ حداقلی و نویسه‌های انگلیسی شرط
+ * است؛ حرفِ کوچک و بزرگ، عدد و نماد پیشنهادند، نه الزام — ورود با ایمیل به هر حال کدِ ایمیلی هم می‌خواهد.
  */
 export const PASSWORD_RULES = [
-  { label: 'حداقل ۸ کاراکتر', test: (value: string) => value.length >= 8 },
+  { label: 'حداقل ۸ کاراکتر', test: (value: string) => value.length >= PASSWORD_MIN },
   { label: 'حرف کوچک انگلیسی', test: (value: string) => /[a-z]/.test(value) },
   { label: 'حرف بزرگ انگلیسی', test: (value: string) => /[A-Z]/.test(value) },
   { label: 'عدد', test: (value: string) => /\d/.test(value) },
@@ -30,14 +32,6 @@ export const PASSWORD_RULES = [
 export const emailPassword = z
   .string()
   .min(1, 'رمز عبور را وارد کنید.')
+  .min(PASSWORD_MIN, 'رمز عبور باید حداقل ۸ کاراکتر باشد.')
   .max(72, 'رمز عبور بیش از ۷۲ کاراکتر است.')
-  .regex(/^[!-~]*$/, 'رمز عبور فقط با حروف انگلیسی، رقم و نماد نوشته شود.')
-  .superRefine((value, ctx) => {
-    const missing = PASSWORD_RULES.filter((rule) => !rule.test(value)).map((rule) => rule.label)
-    if (missing.length > 0) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `رمز باید این‌ها را هم داشته باشد: ${missing.join('، ')}.`,
-      })
-    }
-  })
+  .regex(/^[!-~]*$/, 'رمز عبور فقط با حروف انگلیسی، عدد و نماد نوشته شود.')

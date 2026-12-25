@@ -57,9 +57,9 @@ class MembershipPathsTest extends TestCase
     public function test_rejecting_an_approved_request_is_refused_and_changes_nothing(): void
     {
         $request = $this->sendRequest();
-        $this->actingAs($this->manager)->postJson("/api/v1/join-requests/{$request->id}/approve", ['role' => 'owner', 'unit_id' => $this->unit->id])->assertOk();
+        $this->actingAs($this->manager)->postJson("/api/v1/received-requests/{$request->id}/approve")->assertOk();
 
-        $this->actingAs($this->manager)->postJson("/api/v1/join-requests/{$request->id}/reject")
+        $this->actingAs($this->manager)->postJson("/api/v1/received-requests/{$request->id}/reject")
             ->assertUnprocessable()->assertJsonPath('code', 'invitation.not_pending');
 
         $this->assertSame(ComplexInvitation::ACCEPTED, $request->fresh()->status);
@@ -70,11 +70,11 @@ class MembershipPathsTest extends TestCase
     {
         $request = $this->sendRequest();
 
-        $this->actingAs($this->manager)->postJson("/api/v1/join-requests/{$request->id}/reject")->assertOk();
+        $this->actingAs($this->manager)->postJson("/api/v1/received-requests/{$request->id}/reject")->assertOk();
         $answeredAt = $request->fresh()->responded_at;
 
-        $this->actingAs($this->manager)->postJson("/api/v1/join-requests/{$request->id}/reject")->assertUnprocessable();
-        $this->actingAs($this->manager)->postJson("/api/v1/join-requests/{$request->id}/approve", ['role' => 'owner', 'unit_id' => $this->unit->id])->assertUnprocessable();
+        $this->actingAs($this->manager)->postJson("/api/v1/received-requests/{$request->id}/reject")->assertUnprocessable();
+        $this->actingAs($this->manager)->postJson("/api/v1/received-requests/{$request->id}/approve")->assertUnprocessable();
 
         $this->assertSame(ComplexInvitation::DECLINED, $request->fresh()->status);
         $this->assertEquals($answeredAt, $request->fresh()->responded_at);
@@ -126,17 +126,12 @@ class MembershipPathsTest extends TestCase
             ->assertJsonPath('complexName', null)
             ->assertJsonCount(2, 'complexes');
 
-        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])
-            ->assertUnprocessable()->assertJsonPath('code', 'join_request.choose_complex');
-        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111', 'complex_id' => $foreign->id])
-            ->assertUnprocessable()->assertJsonPath('code', 'join_request.manager_not_found');
-        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111', 'complex_id' => [$second->id]])
-            ->assertUnprocessable();
-        $this->assertSame(0, ComplexInvitation::query()->requests()->count());
-
-        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111', 'complex_id' => $second->id])->assertStatus(202);
-        $this->assertSame(1, $this->pendingRequests($second));
-        $this->assertSame(0, $this->pendingRequests($this->complex));
+        // مقصد را مدیر هنگامِ تأیید انتخاب می‌کند (`ReceivedRequestTest`)؛ ورودیِ متقاضی نادیده است و به صندوقِ هیچ مجتمعی نمی‌رود
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111', 'complex_id' => $foreign->id])->assertStatus(202);
+        $request = ComplexInvitation::query()->withoutGlobalScopes()->requests()->sole();
+        $this->assertSame($this->manager->id, $request->recipient_id);
+        $this->assertNotSame($foreign->id, $request->complex_id);
+        $this->assertSame(0, ComplexInvitation::query()->inboxOf($request->complex_id)->count());
     }
 
     /** مجتمعِ تعلیق‌شده با شماره‌ی مدیر هم درخواست نمی‌گیرد — همان قاعده‌ی QR (`PublicJoinLink::resolve`). */

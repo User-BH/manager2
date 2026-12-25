@@ -145,11 +145,11 @@ describe('صفحه‌ی انتخاب مجتمع', () => {
     expect(screen.getByRole('heading', { name: 'انتخاب مجتمع' })).toBeInTheDocument()
   })
 
-  it('«ایجاد حساب جدید» اینجا نیست (بند ۵.۵)', async () => {
+  it('«داشبورد اولیه» اینجا نیست (بند ۵.۵)', async () => {
     show(<m.CommunitySelectPage />, user())
 
     await screen.findByRole('list', { name: 'مجتمع‌های شما' })
-    expect(screen.queryByText(/ایجاد حساب جدید/)).toBeNull()
+    expect(screen.queryByText(/داشبورد اولیه/)).toBeNull()
     expect(screen.queryByText(/خرید/)).toBeNull()
   })
 
@@ -222,7 +222,7 @@ describe('نام مجتمع فعال بالای نوار', () => {
   })
 })
 
-describe('داشبورد اولیه‌ی عضو («ایجاد حساب جدید»)', () => {
+describe('داشبورد اولیه‌ی عضو («داشبورد اولیه»)', () => {
   it('می‌گوید کجا عضو است و راه بازگشت را، نه «هنوز عضو هیچ مجتمعی نیستید»', async () => {
     show(<m.RegistrantDashboardPage />, user({ dashboard: 'initial' }))
 

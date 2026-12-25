@@ -295,31 +295,41 @@ export function StagedFiles({
   files,
   onChange,
   label = 'افزودن تصویر، ویدیو یا PDF',
+  room = Infinity,
 }: {
   files: File[]
   onChange: (next: File[]) => void
   label?: string
+  /** چند فایلِ دیگر جا دارد؛ سقفِ خودِ بخش منهای فایل‌های ثبت‌شده */
+  room?: number
 }) {
   const [problem, setProblem] = useState<string | null>(null)
 
   function pick(list: FileList | null) {
     const chosen = Array.from(list ?? [])
-    const bad = chosen.map(fileProblem).find(Boolean) ?? null
-    setProblem(bad)
-    onChange([...files, ...chosen.filter((file) => fileProblem(file) === null)])
+    const good = chosen.filter((file) => fileProblem(file) === null)
+    const free = Math.max(0, room - files.length)
+    setProblem(
+      good.length > free
+        ? `بیشتر از ${formatNumber(free)} فایل دیگر جا نمی‌شود.`
+        : (chosen.map(fileProblem).find(Boolean) ?? null),
+    )
+    onChange([...files, ...good.slice(0, free)])
   }
+  const full = files.length >= room
 
   return (
     <div className="flex flex-col gap-2 text-small">
       <label
-        className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-3 py-3 font-semibold"
+        className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border border-dashed px-3 py-3 font-semibold ${full ? 'opacity-60' : 'cursor-pointer'}`}
         style={{ borderColor: 'var(--color-brand-500)', color: 'var(--color-brand-600)' }}
       >
         <Upload size={15} />
-        {label}
+        {full ? 'سقف فایل‌ها پر شده است' : label}
         <input
           type="file"
           multiple
+          disabled={full}
           accept={acceptFor(ACCEPTED_FILES)}
           className="sr-only"
           onChange={(e) => {
@@ -382,6 +392,9 @@ export function useFileSender() {
 
 type UploadOptions = { signal: AbortSignal; onUploadProgress: (fraction: number) => void }
 
+/** پیوندِ دانلود، نه باز کردن: سرور با همین پارامتر نامِ اصلی را در سرآیند می‌گذارد، پس در گوشی و PWA هم دانلود می‌شود */
+export const downloadUrl = (file: OwnedFile) => `${file.url}?download=1`
+
 /** نمایشِ فایل‌ها: تصویرها شبکه‌ای، ویدیو پخش‌شدنی، PDF و سند با دکمه‌ی دانلود */
 export function FileGallery({
   files,
@@ -425,7 +438,7 @@ export function FileGallery({
               </a>
               <span className="absolute bottom-2 left-2 flex gap-1.5">
                 <a
-                  href={file.url}
+                  href={downloadUrl(file)}
                   download={file.name}
                   aria-label={`دانلود ${file.name}`}
                   className="flex h-9 w-9 items-center justify-center rounded-lg"
@@ -450,7 +463,18 @@ export function FileGallery({
             aria-label={file.name}
             className="aspect-video w-full bg-black"
           />
-          {onRemove && <span className="absolute left-2 top-2">{remove(file)}</span>}
+          <span className="absolute left-2 top-2 flex gap-1.5">
+            <a
+              href={downloadUrl(file)}
+              download={file.name}
+              aria-label={`دانلود ${file.name}`}
+              className="flex h-9 w-9 items-center justify-center rounded-lg"
+              style={{ backgroundColor: 'var(--surface-base)', color: 'var(--text-primary)' }}
+            >
+              <Download size={14} />
+            </a>
+            {remove(file)}
+          </span>
         </div>
       ))}
       {documents.map((file) => (
@@ -476,7 +500,7 @@ export function FileGallery({
             </span>
           </span>
           <a
-            href={file.url}
+            href={downloadUrl(file)}
             download={file.name}
             className="flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold text-white"
             style={{ backgroundColor: 'var(--color-brand-500)' }}

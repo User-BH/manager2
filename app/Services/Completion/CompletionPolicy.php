@@ -58,7 +58,7 @@ final class CompletionPolicy
     /** @return list<string> نامِ فیلدهای لازمِ خالیِ مجتمع؛ خالی یعنی کامل */
     public function complexMissing(Complex $complex): array
     {
-        return $this->missing(InformationForms::complex($complex->type), fn (string $name): mixed => in_array($name, InformationForms::COMPLEX_COLUMNS, true)
+        return $this->missing($this->settled(InformationForms::complex($complex->type), $complex->information_completed_at !== null), fn (string $name): mixed => in_array($name, InformationForms::COMPLEX_COLUMNS, true)
             ? $complex->getAttribute($name)
             : ($complex->details[$name] ?? null));
     }
@@ -66,7 +66,7 @@ final class CompletionPolicy
     /** @return list<string> کمبودِ خودِ ردیفِ واحد؛ مساحتِ صفر یعنی «نوشته نشده» */
     public function unitMissing(Unit $unit, ComplexType $type): array
     {
-        return $this->missing(InformationForms::unit($type), function (string $name) use ($unit): mixed {
+        return $this->missing($this->settled(InformationForms::unit($type), $unit->information_completed_at !== null), function (string $name) use ($unit): mixed {
             $value = in_array($name, InformationForms::UNIT_COLUMNS, true) ? $unit->getAttribute($name) : ($unit->details[$name] ?? null);
 
             return $name === 'area' && (float) $value === 0.0 ? null : $value;
@@ -95,7 +95,8 @@ final class CompletionPolicy
         $declaration = UnitDeclaration::withoutGlobalScopes()->where('complex_id', $complex->id)->where('user_id', $user->id)->first();
         $fields = InformationForms::unit($complex->type);
         if ($declaration !== null) {
-            $missing = $this->missing($fields, fn (string $name): mixed => $declaration->details[$name] ?? null);
+            // نوشته‌ی ذخیره‌شده در روزِ خودش کامل سنجیده شده است
+            $missing = $this->missing($this->settled($fields, $declaration->details !== []), fn (string $name): mixed => $declaration->details[$name] ?? null);
             if ($missing === []) {
                 return null;
             }
@@ -121,6 +122,19 @@ final class CompletionPolicy
         }
 
         return $missing;
+    }
+
+    /**
+     * فرمی که پیش‌تر کامل شده به‌خاطرِ فیلدی که بعداً الزامی شد (`REQUIRED_LATER`) ناقص نمی‌شود.
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @return list<array<string, mixed>>
+     */
+    private function settled(array $fields, bool $completedBefore): array
+    {
+        return $completedBefore
+            ? array_values(array_filter($fields, fn (array $f): bool => ! in_array($f['name'], InformationForms::REQUIRED_LATER, true)))
+            : $fields;
     }
 
     private function blank(mixed $value): bool

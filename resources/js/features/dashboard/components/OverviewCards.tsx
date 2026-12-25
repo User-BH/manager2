@@ -31,8 +31,8 @@ const NOTICE_COLOR: Record<CardState, string> = {
 }
 
 /**
- * کارت‌های نمای کلی (۱۴/۱۱؛ سندِ مدیر ۳–۳.۴، سندِ واحد ۹–۱۰). همه‌ی متن و عدد از سرور است؛ جای هر کارت را کاربر در
- * «تنظیمات داشبورد» می‌گذارد (۱۶/۵) و سرور کارتِ پنهان را اصلاً نمی‌سازد.
+ * کارت‌های نمای کلی (۱۴/۱۱؛ سندِ مدیر ۳–۳.۴، سندِ واحد ۹–۱۰). همه‌ی متن و عدد از سرور است؛ جای هر کارت را کاربر با
+ * کشیدنش می‌گذارد و سرور کارتِ پنهان را اصلاً نمی‌سازد.
  *
  * ⚠️ `gcTime: 0` و بازخوانی با هر ورود: کارِ اصلی در صفحه‌های دیگر انجام می‌شود، پس برگشت به داشبورد عددِ کهنه نشان
  * نمی‌دهد و Polling هم لازم نیست (سندِ مدیر ۳.۳). خطا پیامِ خطا است، نه صفر.
@@ -51,7 +51,7 @@ export function OverviewTile({ card }: { card: OverviewCard }) {
   return (
     <article
       data-state={card.state}
-      className="relative flex flex-col gap-2.5 rounded-2xl border p-4 transition-colors hover:bg-(--surface-sunken)"
+      className="card-lift relative flex h-full flex-col gap-2.5 rounded-2xl border p-4"
       style={{
         borderColor: card.state === 'setup' ? 'var(--state-warning)' : 'var(--border-subtle)',
         backgroundColor: 'var(--surface-base)',

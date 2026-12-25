@@ -145,16 +145,16 @@ class Uploads
      * - دیسکِ محلی: `BinaryFileResponse` — از روی دیسک جریان می‌یابد (فایل به حافظه نمی‌آید) و درخواستِ `Range` را
      *   می‌پذیرد، که پخش و جلوزدنِ ویدیوی بزرگ (و Safari) به آن نیاز دارند. دیسکِ دیگر (S3): جریانِ `Storage`.
      */
-    public static function serveAttachment(string $path, string $kind, ?string $name = null, ?string $disk = null): Response
+    public static function serveAttachment(string $path, string $kind, ?string $name = null, ?string $disk = null, bool $download = false): Response
     {
         $disk ??= PrivateFiles::name();
         $extension = Str::lower(pathinfo($path, PATHINFO_EXTENSION));
         $video = in_array($kind, ['video', 'video_message'], true);
         $type = ($video ? self::VIDEO[$extension] ?? null : null) ?? self::SERVABLE[$extension] ?? 'application/octet-stream';
-        $inline = in_array($kind, ['image', 'audio', 'video', 'video_message'], true) || $type === 'application/pdf';
+        $inline = ! $download && (in_array($kind, ['image', 'audio', 'video', 'video_message'], true) || $type === 'application/pdf');
 
         $fallback = preg_replace('/[^A-Za-z0-9._-]+/', '_', (string) $name) ?: 'file';
-        $disposition = $inline ? 'inline' : HeaderUtils::makeDisposition('attachment', $name ?: 'file', $fallback);
+        $disposition = $inline ? 'inline' : HeaderUtils::makeDisposition('attachment', str_replace(['/', '\\', '%'], '-', $name ?: 'file'), $fallback);
         $headers = ['Content-Type' => $type, 'Content-Disposition' => $disposition, 'X-Content-Type-Options' => 'nosniff'];
 
         if (config('filesystems.disks.'.$disk.'.driver') === 'local') {

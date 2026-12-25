@@ -129,8 +129,7 @@ class ResidentController extends Controller
         }
 
         $resident->load('currentUnits');
-        $resident->setAttribute('membership_role', ComplexMembers::roleOf($resident, $complex->id, withSuspended: true)?->value);
-        $resident->setAttribute('membership_status', ComplexMembers::statusOf($resident, $complex->id));
+        $this->withMembership($resident, $complex->id);
 
         return response()->json([
             'resident' => $this->present($resident),
@@ -157,6 +156,54 @@ class ResidentController extends Controller
             // null یعنی هنوز فرمش را پر نکرده
             'values' => $declaration !== null ? (object) $declaration->details : null,
         ];
+    }
+
+    /**
+     * «کاربران حذف شده» («جزئیات ۱»، بندِ ۱۲): هر حذف یک ردیف با زمان، شماره‌ی واحد و نسبتِ همان لحظه. کسی که دوباره عضو شده
+     * هم در سابقه می‌ماند (`rejoined`).
+     */
+    public function removed(Request $request): JsonResponse
+    {
+        $complex = $this->requireComplex();
+        $term = SearchTerm::parse(mb_substr($request->string('search')->value(), 0, 60));
+
+        $page = ComplexMembership::query()->where('complex_id', $complex->id)
+            ->where('status', ComplexMembership::ENDED)->where('end_reason', ComplexMembership::END_REMOVED)
+            ->when($term->text !== '', fn ($query) => $query->where(function ($q) use ($term): void {
+                if (! $term->exactUnit) {
+                    $q->where('ended_name', 'like', "%{$term->text}%");
+                    if (preg_match('/^[\d\s\-+]{5,}$/', $term->digits) === 1) {
+                        $q->orWhere('ended_phone', 'like', '%'.Phone::normalize($term->digits).'%');
+                    }
+                }
+                if ($term->unit !== null) {
+                    $q->orWhere(fn ($u) => $u->where('ended_unit_number', UnitNumber::key($term->unit))
+                        ->when($term->relation, fn ($r, $relation) => $r->where('role', $relation->value)));
+                }
+            }))
+            ->with(['user' => fn ($q) => $q->withoutGlobalScopes(), 'endedBy' => fn ($q) => $q->withoutGlobalScopes()])
+            ->orderByDesc('ended_at')->orderByDesc('id')->paginate(20)->withQueryString();
+
+        /** @var list<ComplexMembership> $rows */
+        $rows = $page->items();
+        $back = ComplexMembership::query()->live()->where('complex_id', $complex->id)
+            ->whereIn('user_id', array_column($rows, 'user_id'))->pluck('user_id')->all();
+
+        return response()->json([
+            'data' => array_map(fn (ComplexMembership $m): array => [
+                'id' => $m->id,
+                // نام و شماره‌ی لحظه‌ی حذف؛ ردیفِ قدیمیِ بی آن از حسابِ امروز
+                'name' => $m->ended_name ?? $m->user?->name,
+                'phone' => $m->ended_phone ?? $m->user?->phone,
+                'unit' => $m->ended_unit_number,
+                'roleLabel' => $m->role->label(),
+                'joinedAt' => Jalali::date($m->started_at),
+                'removedAt' => $m->ended_at !== null ? Jalali::dateTime($m->ended_at) : null,
+                'removedBy' => $m->endedBy?->name,
+                'rejoined' => in_array($m->user_id, $back, true),
+            ], $rows),
+            'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
+        ]);
     }
 
     /**
@@ -231,8 +278,7 @@ class ResidentController extends Controller
 
         // نقشی که برمی‌گردد نقشِ عضویتِ همین مجتمع است، نه زمینه‌ی فعالِ ساکن
         $fresh = $resident->fresh('currentUnits');
-        $fresh->setAttribute('membership_role', ComplexMembers::roleOf($fresh, $complexId, withSuspended: true)?->value);
-        $fresh->setAttribute('membership_status', ComplexMembers::statusOf($fresh, $complexId));
+        $this->withMembership($fresh, $complexId);
 
         return response()->json(['resident' => $this->present($fresh)]);
     }
@@ -262,34 +308,35 @@ class ResidentController extends Controller
     }
 
     /**
-     * «فعال / غیرفعال» = تعلیقِ **عضویت در همین مجتمع** (مرحلهٔ ۱۰ · فاز ۶).
+     * «فعال / غیرفعال کردنِ کاربر»: داشبوردِ عضو در **همین مجتمع** بسته یا باز می‌شود («جزئیات ۱»، بندِ ۱۲) — عضویت، واحد و
+     * سابقه می‌مانند و فقط «پشتیبانی» باز است (`DashboardLock::DISABLED`).
      *
      * ⚠️ پیش از این `users.is_active` نوشته می‌شد — ستونِ حساب. مدیرِ مجتمعِ الف ورودِ همان شخص را به مجتمعِ
-     * ب هم می‌بست، جایی که عضوِ سالم است (بندهای ۱۲ و ۷۴). حالا فقط عضویتِ همین‌جا معلق می‌شود؛ مسدودسازیِ
+     * ب هم می‌بست، جایی که عضوِ سالم است (بندهای ۱۲ و ۷۴). حالا فقط روی عضویتِ همین‌جا اثر دارد؛ مسدودسازیِ
      * حساب در کلِ سکو فقط کارِ ادمینِ کل است.
      */
     public function toggleActive(User $resident): JsonResponse
     {
         $this->guard($resident);
         $complexId = $this->requireComplex()->id;
-        $suspended = ComplexMembers::statusOf($resident, $complexId) === ComplexMembership::SUSPENDED;
 
-        if ($suspended) {
+        if (ComplexMembers::statusOf($resident, $complexId) === ComplexMembership::SUSPENDED) {
+            // عضوی که پیش از «جزئیات ۱» معلق شده بود: همان دکمه برش می‌گرداند
             $this->ledger->resume($resident, $complexId);
+            $disabled = false;
         } else {
-            $this->ledger->suspend($resident, $complexId, Auth::user());
+            $disabled = $this->ledger->toggleDisabled($resident, $complexId);
         }
 
         Audit::log(
-            $suspended ? 'membership.resumed' : 'membership.suspended',
-            $suspended ? 'برداشتن تعلیق عضویت ساکن' : 'تعلیق عضویت ساکن در این مجتمع',
+            $disabled ? 'membership.disabled' : 'membership.enabled',
+            $disabled ? 'غیرفعال کردن داشبورد ساکن در این مجتمع' : 'فعال کردن داشبورد ساکن در این مجتمع',
             $resident,
             ['name' => $resident->name, 'complex_id' => $complexId],
         );
 
         $fresh = $resident->fresh('currentUnits');
-        $fresh->setAttribute('membership_role', ComplexMembers::roleOf($fresh, $complexId, withSuspended: true)?->value);
-        $fresh->setAttribute('membership_status', ComplexMembers::statusOf($fresh, $complexId));
+        $this->withMembership($fresh, $complexId);
 
         return response()->json(['resident' => $this->present($fresh)]);
     }
@@ -314,8 +361,7 @@ class ResidentController extends Controller
         );
 
         $fresh = $resident->fresh('currentUnits');
-        $fresh->setAttribute('membership_role', ComplexMembers::roleOf($fresh, $complexId, withSuspended: true)?->value);
-        $fresh->setAttribute('membership_status', ComplexMembers::statusOf($fresh, $complexId));
+        $this->withMembership($fresh, $complexId);
         $fresh->setAttribute('membership_messaging_blocked_at', $open ? null : now());
 
         return response()->json([
@@ -324,6 +370,14 @@ class ResidentController extends Controller
                 ? 'ارسال پیام برای این ساکن آزاد شد.'
                 : 'ارسال پیام برای این ساکن در این مجتمع بسته شد.',
         ]);
+    }
+
+    /** نقش و وضعیتِ عضویتِ همین مجتمع، همان که فهرست با یک کوئری می‌آورد */
+    private function withMembership(User $user, int $complexId): void
+    {
+        $user->setAttribute('membership_role', ComplexMembers::roleOf($user, $complexId, withSuspended: true)?->value);
+        $user->setAttribute('membership_status', ComplexMembers::statusOf($user, $complexId));
+        $user->setAttribute('membership_disabled_at', ComplexMembers::disabledAt($user, $complexId));
     }
 
     /**

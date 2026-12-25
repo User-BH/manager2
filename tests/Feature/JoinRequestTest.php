@@ -122,8 +122,10 @@ class JoinRequestTest extends TestCase
             ->postJson('/api/v1/join-requests', ['phone' => '09120001111'])
             ->assertStatus(202);
 
+        // درخواست با شماره‌ی مدیر در داشبوردِ مجتمع نیست («جزئیات ۱»، بندِ ۱۰)
+        $this->actingAs($this->manager)->getJson('/api/v1/join-requests')->assertOk()->assertJsonCount(0, 'data');
         $this->actingAs($this->manager)
-            ->getJson('/api/v1/join-requests')
+            ->getJson('/api/v1/received-requests')
             ->assertOk()
             // مدیر باید بداند چه کسی درخواست داده: نام و شماره
             ->assertJsonPath('data.0.name', 'زهرا کریمی')
@@ -227,7 +229,7 @@ class JoinRequestTest extends TestCase
     {
         $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
         $request = ComplexInvitation::requests()->sole();
-        $this->actingAs($this->manager)->postJson("/api/v1/join-requests/{$request->id}/reject")->assertOk();
+        $this->actingAs($this->manager)->postJson("/api/v1/received-requests/{$request->id}/reject")->assertOk();
 
         $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(409);
         $this->travel(73)->hours();
@@ -243,7 +245,7 @@ class JoinRequestTest extends TestCase
         $this->actingAs($stranger)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
         $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
         $mine = ComplexInvitation::requests()->where('user_id', $this->applicant->id)->sole();
-        $this->actingAs($this->manager)->postJson("/api/v1/join-requests/{$mine->id}/reject")->assertOk();
+        $this->actingAs($this->manager)->postJson("/api/v1/received-requests/{$mine->id}/reject")->assertOk();
 
         $rows = $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/mine')->assertOk()->json('data');
 
@@ -277,9 +279,9 @@ class JoinRequestTest extends TestCase
         $this->assertCount(0, $resident->fresh()->notifications);
         $this->assertCount(0, $foreignManager->fresh()->notifications);
 
-        // در فهرستِ اعلان‌های داشبورد، با پیوند به صندوقِ درخواست‌ها
+        // در فهرستِ اعلان‌های داشبورد، با پیوند به دعوت‌های داشبوردِ اولیه
         $this->actingAs($this->manager)->getJson('/api/v1/notifications')->assertOk()
-            ->assertJsonFragment(['title' => 'درخواست جدید عضویت', 'link' => '/invitations/received']);
+            ->assertJsonFragment(['title' => 'درخواست جدید عضویت', 'link' => '/invitations']);
     }
 
     /* ── تاییدِ مدیر ────────────────────────────────────────────────────── */

@@ -66,6 +66,8 @@ class SentInvitationController extends Controller
 
         $page = ComplexInvitation::query()->where('complex_id', $complexId)
             ->where('direction', $requests ? ComplexInvitation::REQUEST : ComplexInvitation::INVITE)
+            // درخواست با شماره‌ی مدیر تا پیش از تأیید مالِ داشبوردِ اولیه‌ی اوست، نه سابقه‌ی این مجتمع
+            ->when($requests, fn ($q) => $q->where(fn ($w) => $w->whereNull('recipient_id')->orWhere('status', ComplexInvitation::ACCEPTED)))
             ->with(['unit:id,unit_number', 'inviter:id,name', 'user:id,name'])
             // «پاک کردن تاریخچه»: ردیفِ بسته‌ی پیش از آن دیده نمی‌شود؛ آن‌چه هنوز در انتظار است تاریخچه نیست
             ->when($cleared !== null, fn ($q) => $q->where(fn ($w) => $w->where('created_at', '>', $cleared)->orWhere(fn ($o) => $requests ? $o->pending() : $o->live())))

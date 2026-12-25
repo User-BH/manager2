@@ -45,6 +45,28 @@ class DashboardPreferenceTest extends TestCase
         $this->assertCount(count($default), $saved);
     }
 
+    /** «جزئیات ۱»، بندِ ۱: کشیدنِ کارت فقط ترتیب را عوض می‌کند؛ نمای پنهان پنهان می‌ماند و تم دست نمی‌خورد */
+    public function test_dragging_a_card_changes_only_the_order_of_visible_cards(): void
+    {
+        $before = $this->as($this->manager)->getJson(self::URL)->json('widgets');
+        $visible = array_values(array_column(array_filter($before, fn (array $w): bool => $w['visible']), 'key'));
+        $moved = [$visible[3], ...array_values(array_diff($visible, [$visible[3]]))];
+
+        $this->as($this->manager)->putJson(self::URL.'/order', ['widgets' => [...$moved, 'hacked']])->assertOk();
+
+        $this->assertSame($moved, $this->as($this->manager)->getJson('/api/v1/dashboard')->assertOk()->json('widgets'));
+        $after = $this->as($this->manager)->getJson(self::URL)->json('widgets');
+        $this->assertSame(array_column($before, 'visible'), array_column($after, 'visible'));
+        $this->assertEqualsCanonicalizing(array_column($before, 'key'), array_column($after, 'key'));
+
+        // کارتی که روی صفحه نبود (مثلاً نظرسنجیِ تمام‌شده) سرِ جایش می‌ماند
+        $this->as($this->manager)->putJson(self::URL.'/order', ['widgets' => [$moved[1], $moved[0]]])->assertOk();
+        $this->assertSame([$moved[1], $moved[0], ...array_slice($moved, 2)], $this->as($this->manager)->getJson('/api/v1/dashboard')->json('widgets'));
+
+        $this->as($this->manager)->putJson(self::URL.'/order', ['widgets' => []])->assertUnprocessable();
+        $this->as($this->manager)->putJson(self::URL.'/order', ['widgets' => ['bills'], 'user_id' => 1])->assertUnprocessable()->assertJsonValidationErrors('user_id');
+    }
+
     public function test_themes_are_a_fixed_list_and_reach_the_session(): void
     {
         $this->assertSame('sakena', $this->as($this->manager)->getJson('/api/v1/me')->json('user.themes.dashboard.accent'));

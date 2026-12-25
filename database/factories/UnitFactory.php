@@ -31,6 +31,7 @@ class UnitFactory extends Factory
             'rooms_count' => 3,
             'bedrooms_count' => 2,
             'bathrooms_count' => 1,
+            'block' => '1',
             // لازم‌های واحدِ تجاری (۱۶/۵)؛ برای مسکونی خوانده نمی‌شوند
             'details' => self::COMMERCIAL,
         ];

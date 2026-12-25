@@ -5,8 +5,8 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
  *
  * سه چیز که فقط با دو مرورگر یا دو تبِ واقعی دیده می‌شود:
  *
- * ۱. «خروج از همه‌ی دستگاه‌های دیگر» پنجره‌ی رمز را باز می‌کند، و پس از
- *    تأیید، مرورگرِ دیگر واقعاً بیرون است.
+ * ۱. کارِ حساس («بکاپ واحد») پنجره‌ی تأیید را باز می‌کند، و پس از تأیید «خروج از دستگاه‌های دیگر»
+ *    مرورگرِ دیگر را واقعاً بیرون می‌اندازد (صفحه‌اش با «جزئیات ۱»، بندِ ۲۳ برداشته شد؛ API هست).
  * ۲. پنجره‌ی رمز خودکار است: همان درخواستی که سرور رد کرده بود پس از تأیید
  *    دوباره می‌رود و کاربر کارِ دیگری نمی‌کند.
  * ۳. خروج در یک تب، تبِ دیگرِ همان مرورگر را هم به صفحه‌ی ورود می‌برد.
@@ -69,6 +69,18 @@ async function status(page: Page, path: string): Promise<number> {
   )
 }
 
+async function post(page: Page, path: string): Promise<number> {
+  return page.evaluate(async (url) => {
+    const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ?? '')
+    const res = await fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf },
+    })
+    return res.status
+  }, path)
+}
+
 async function freshBrowser(browser: Browser, phone: string): Promise<Page> {
   const context = await browser.newContext()
   const page = await context.newPage()
@@ -79,7 +91,9 @@ async function freshBrowser(browser: Browser, phone: string): Promise<Page> {
 test.describe.configure({ mode: 'serial' })
 
 test.describe('امنیت نشست', () => {
-  test('خروج از همه‌ی دستگاه‌های دیگر، با تأیید کد پیامکی', async ({ browser }, testInfo) => {
+  test('تأیید دوباره با کد پیامکی، و خروج از همه‌ی دستگاه‌های دیگر', async ({
+    browser,
+  }, testInfo) => {
     const phone = TENANTS[testInfo.project.name] ?? '09122222202'
 
     const laptop = await freshBrowser(browser, phone)
@@ -90,9 +104,8 @@ test.describe('امنیت نشست', () => {
     // پنجره‌ی تأییدِ ورود بسته شود
     await laptop.waitForTimeout(6_000)
 
-    await laptop.goto('/profile/security')
-    await laptop.getByRole('button', { name: 'خروج از همه‌ی دستگاه‌های دیگر' }).click()
-    await laptop.getByRole('button', { name: 'خارج کن' }).click()
+    await laptop.goto('/unit-export')
+    await laptop.getByRole('button', { name: 'ساخت خروجی' }).click()
 
     const dialog = laptop.getByRole('dialog', { name: 'تأیید دوباره' })
     await expect(
@@ -106,14 +119,17 @@ test.describe('امنیت نشست', () => {
     const code = ((await hint.innerText()).match(/\d{6}/) ?? [''])[0]
     await dialog.getByLabel('کد پیامک‌شده').fill(code)
 
-    const ended = laptop.waitForResponse(
-      (r) => r.url().includes('/profile/sessions/end-others') && r.status() === 200,
+    const repeated = laptop.waitForResponse(
+      (r) => r.url().includes('/unit-exports') && r.request().method() === 'POST' && r.ok(),
     )
     await dialog.getByRole('button', { name: 'تأیید' }).click()
 
     // 🔴 همان درخواستی که سرور رد کرده بود، خودکار دوباره رفت
-    await ended
+    await repeated
     await expect(dialog).toBeHidden()
+
+    // تأیید تازه است؛ همین نشست بقیه را می‌بندد
+    expect(await post(laptop, '/api/v1/profile/sessions/end-others')).toBe(200)
 
     expect(await status(stolen, '/api/v1/profile'), '🔴 مرورگر دیگر هنوز وارد است.').toBe(401)
     expect(await status(laptop, '/api/v1/profile'), 'خود این دستگاه نباید بیرون بیفتد.').toBe(200)

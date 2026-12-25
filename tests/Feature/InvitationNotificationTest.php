@@ -81,10 +81,10 @@ class InvitationNotificationTest extends TestCase
         $this->invite();
 
         foreach ([null, $this->sara->id.':initial'] as $pin) {
-            $this->as($this->sara, $pin)->getJson('/api/v1/me')->assertJsonPath('user.unreadInvitations', 1)->assertJsonPath('user.pendingInvitations', 1);
+            $this->as($this->sara, $pin)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 1);
             $bell = $this->as($this->sara, $pin)->getJson('/api/v1/notifications?limit=5')->assertOk();
             $this->assertSame(1, $bell->json('unreadCount'));
-            $this->assertSame(1, $bell->json('unreadInvitations'));
+            $this->assertSame(1, $bell->json('pendingInvitations'));
             $this->assertSame(['personal', '/invitations'], [$bell->json('items.0.kind'), $bell->json('items.0.link')]);
         }
     }
@@ -126,7 +126,7 @@ class InvitationNotificationTest extends TestCase
 
         $this->accept($invitation)->assertOk();
         $this->assertSame(1, ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $this->sara->id)->where('complex_id', $this->nafis->id)->count());
-        $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.unreadInvitations', 0)->assertJsonPath('user.pendingInvitations', 0);
+        $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 0);
         $this->assertNull($this->sara->notifications()->sole()->read_at, 'وضعیت اعلان مستقل از وضعیت دعوت است.');
 
         // پذیرشِ دوباره / بازپخش
@@ -142,7 +142,7 @@ class InvitationNotificationTest extends TestCase
         $this->as($this->sara)->postJson("/api/v1/invitations/{$invitation->id}/decline")->assertOk();
         $this->assertSame(ComplexInvitation::DECLINED, $invitation->fresh()->status);
         $this->assertFalse(ComplexMembership::withoutGlobalScopes()->where('user_id', $this->sara->id)->where('complex_id', $this->nafis->id)->exists());
-        $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.unreadInvitations', 0);
+        $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 0);
 
         // دوباره رد کردنِ همان، و ردِ دعوتِ دیگری
         $this->as($this->sara)->postJson("/api/v1/invitations/{$invitation->id}/decline")->assertNotFound();
@@ -153,7 +153,7 @@ class InvitationNotificationTest extends TestCase
         // دعوتِ منقضی دیگر نشان نمی‌سازد و پذیرفته نمی‌شود
         $expired = $this->invite();
         $expired->forceFill(['expires_at' => now()->subMinute()])->save();
-        $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.unreadInvitations', 0);
+        $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 0);
         $this->accept($expired)->assertNotFound();
     }
 
@@ -168,7 +168,7 @@ class InvitationNotificationTest extends TestCase
         $this->assertNull(DatabaseNotification::find($id)->read_at);
         $bell = $this->as($intruder)->getJson('/api/v1/notifications?limit=10')->assertOk();
         $this->assertNotContains('n:'.$id, array_column($bell->json('items'), 'id'));
-        $this->assertSame(0, $bell->json('unreadInvitations'));
+        $this->assertSame(0, $bell->json('pendingInvitations'));
     }
 
     /** ۱۱: اعلانِ مجتمعیِ «آفتاب» فقط در آفتاب؛ اعلانِ دعوت (حسابی) در آفتاب، نفیس و داشبوردِ اولیه — بی نسبت دادن به مجتمعی. */
@@ -200,18 +200,17 @@ class InvitationNotificationTest extends TestCase
         $id = $this->sara->notifications()->sole()->id;
 
         $read = $this->as($this->sara)->postJson("/api/v1/notifications/personal/{$id}/read")->assertOk();
-        $this->assertSame([0, 0], [$read->json('unreadCount'), $read->json('unreadInvitations')]);
+        $this->assertSame([0, 1], [$read->json('unreadCount'), $read->json('pendingInvitations')]);
 
         foreach (range(1, 2) as $refresh) {
-            $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.unreadInvitations', 0);
+            // دعوت هنوز زنده است: خواندن ≠ پاسخ؛ نشانِ آدمک تا پاسخ می‌ماند («جزئیات ۱»، بندِ ۲۲)
+            $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 1);
             $this->assertSame(0, $this->as($this->sara)->getJson('/api/v1/notifications')->json('unreadCount'), "بار {$refresh}");
         }
-        // دعوت هنوز زنده است: خواندن ≠ پاسخ
-        $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 1);
 
-        // دعوتِ دوباره (دعوتِ قبلی باطل می‌شود) اعلانِ تازه است و نشان دوباره ۱
+        // دعوتِ دوباره (دعوتِ قبلی باطل می‌شود) اعلانِ تازه است و نشان همان ۱
         $this->invite();
-        $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.unreadInvitations', 1);
+        $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 1);
     }
 
     /** سوپر ادمین دعوت نمی‌گیرد و نشانی ندارد. */
@@ -224,7 +223,7 @@ class InvitationNotificationTest extends TestCase
             app(Membership::class)->invite($this->nafis, $super->phone, UserRole::ComplexAdmin, null, $this->managerNafis);
         } finally {
             $this->assertSame(0, $super->notifications()->count());
-            $this->as($super)->getJson('/api/v1/me')->assertJsonPath('user.unreadInvitations', 0);
+            $this->as($super)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 0);
         }
     }
 

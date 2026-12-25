@@ -34,6 +34,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $active_key
  * @property Carbon|null $suspended_at
  * @property int|null $suspended_by
+ * @property Carbon|null $disabled_at داشبوردِ این عضو بسته است؛ عضویت فعال می‌ماند («جزئیات ۱»، بندِ ۱۲)
+ * @property string|null $ended_unit_number شماره‌ی واحد در لحظه‌ی حذف
  * @property list<string>|null $permissions مجوزهای مدیرِ فرعی (۱۶/۷) — نویسنده‌ی این و شرحِ وظایف فقط `ManagerAuthority`
  * @property string|null $manager_duties
  */
@@ -89,6 +91,7 @@ class ComplexMembership extends Model
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'disabled_at' => 'datetime',
         ];
     }
 
@@ -124,6 +127,12 @@ class ComplexMembership extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function endedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ended_by');
     }
 
     /** @return BelongsTo<Complex, $this> */

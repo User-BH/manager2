@@ -215,7 +215,7 @@ class SubscriptionController extends Controller
             ] : null,
             'units' => [
                 'current' => $units,
-                'registered' => $this->plans->unitCount($complex),
+                'registered' => $this->plans->occupiedUnits($complex),
                 'max' => UnitPricing::MAX_UNITS,
             ],
             'renewal' => $renewPlan ? [
@@ -254,9 +254,10 @@ class SubscriptionController extends Controller
             'periods' => array_map(fn (array $p) => [
                 'paidUnits' => $p['paidUnits'],
                 'addedUnits' => $p['addedUnits'],
-                'days' => $p['days'],
+                'months' => $p['months'],
                 'unitPrice' => $p['unitPrice'],
                 'discountPercent' => $p['discountPercent'],
+                'unitAmount' => $p['unitAmount'],
                 'listAmount' => $p['listAmount'],
                 'amount' => $p['amount'],
                 'endsAt' => Jalali::date($p['endsAt']),

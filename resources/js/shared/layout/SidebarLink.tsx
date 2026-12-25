@@ -11,8 +11,8 @@ interface SidebarLinkProps {
   collapsed: boolean
   onNavigate?: () => void
   /**
-   * از منوی سرور (۱۶/۱): «به‌زودی» و «بسته‌ی قفلِ داشبورد» (`blocked`) پیوند نیستند؛ «بسته‌ی پلن» (`locked`) پیوند است
-   * و می‌گوید کدام پلن بازش می‌کند (صفحه‌اش پیشنهادِ ارتقا را نشان می‌دهد).
+   * از منوی سرور (۱۶/۱): «به‌زودی» پیوند نیست؛ «بسته‌ی پلن» (`locked`) و «بسته‌ی قفل» (`blocked`) پیوندند و صفحه‌شان دلیل را
+   * می‌گوید.
    */
   state?: MenuItemState
   requiredTier?: string | null
@@ -28,16 +28,15 @@ export function SidebarLink({
   requiredTier,
 }: SidebarLinkProps) {
   /*
-   * ⚠️ آیتمِ «به‌زودی» و «بسته‌ی قفلِ داشبورد» عمداً `NavLink` نیستند: اولی صفحه ندارد و دومی را سرور با ۴۲۳ رد می‌کند.
-   * ولی در منو می‌مانند، چون سند می‌گوید منو دقیقاً همین آیتم‌ها را دارد — پنهان‌کردنشان منو را از سند جدا می‌کرد.
+   * ⚠️ آیتمِ «به‌زودی» عمداً `NavLink` نیست: صفحه ندارد. ولی در منو می‌ماند، چون سند می‌گوید منو دقیقاً همین آیتم‌ها را دارد.
+   * آیتمِ بسته‌ی قفل (`blocked`) از «جزئیات ۱» (بندِ ۱۷) پیوند است: کلیک صفحه‌ی بلورین با دلیل و راهِ رفعش را باز می‌کند.
    */
-  if (state === 'soon' || state === 'blocked') {
-    const note = state === 'soon' ? 'به‌زودی' : 'بسته'
+  if (state === 'soon' || !path) {
     return (
       <span
         aria-disabled="true"
         data-state={state}
-        title={collapsed ? `${label} (${note})` : undefined}
+        title={collapsed ? `${label} (به‌زودی)` : undefined}
         className={cn(
           'flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium opacity-60',
           collapsed && 'justify-center',
@@ -50,24 +49,20 @@ export function SidebarLink({
         {!collapsed && (
           <>
             <span className="overflow-hidden whitespace-nowrap">{label}</span>
-            {state === 'soon' ? (
-              <span
-                className="ms-auto rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
-                style={{ backgroundColor: 'var(--surface-sunken)' }}
-              >
-                {note}
-              </span>
-            ) : (
-              <Lock size={13} aria-label={note} className="ms-auto shrink-0" />
-            )}
+            <span
+              className="ms-auto rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+              style={{ backgroundColor: 'var(--surface-sunken)' }}
+            >
+              به‌زودی
+            </span>
           </>
         )}
       </span>
     )
   }
 
-  const locked = state === 'locked'
-  const lockNote = locked && requiredTier ? `نیاز به پلن ${requiredTier}` : undefined
+  const locked = state === 'locked' || state === 'blocked'
+  const lockNote = !locked ? undefined : requiredTier ? `نیاز به پلن ${requiredTier}` : 'بسته'
 
   return (
     <NavLink
@@ -75,11 +70,13 @@ export function SidebarLink({
       onClick={onNavigate}
       title={collapsed ? (lockNote ? `${label} — ${lockNote}` : label) : lockNote}
       data-locked={locked || undefined}
+      data-state={state}
       className={({ isActive }) =>
         cn(
           'group relative flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium transition-colors duration-150',
           collapsed && 'justify-center',
           !isActive && 'hover:bg-(--surface-sunken)',
+          !isActive && state === 'blocked' && 'opacity-65 hover:opacity-100',
         )
       }
       style={({ isActive }) => ({
@@ -109,11 +106,7 @@ export function SidebarLink({
           </AnimatePresence>
 
           {locked && !collapsed && (
-            <Lock
-              size={13}
-              aria-label={lockNote ?? 'بسته'}
-              className="relative z-10 ms-auto shrink-0"
-            />
+            <Lock size={13} aria-label={lockNote} className="relative z-10 ms-auto shrink-0" />
           )}
         </>
       )}

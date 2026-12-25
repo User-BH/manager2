@@ -30,12 +30,6 @@ class PhoneBookController extends Controller
         ]);
     }
 
-    /** مخاطبانِ غیرفعال و تاریخی — مسیر با `manager:primary` و `role:` بسته است (مدیر ۷.۵) */
-    public function history(Request $request): JsonResponse
-    {
-        return response()->json($this->book->history($this->requireComplex(), $this->term($request), max(1, $request->integer('page', 1))));
-    }
-
     /**
      * «اضافه کردن شماره تماس» — مدیر برای دفترچه‌ی مجتمع، واحد برای دفترچه‌ی خودش. صاحبِ ردیف را سرور از بیننده می‌گذارد.
      */
@@ -65,7 +59,7 @@ class PhoneBookController extends Controller
         return response()->json(['message' => 'شماره به‌روز شد.']);
     }
 
-    /** غیرفعال‌سازی به‌جای حذف: مخاطبِ مجتمع به بخشِ تاریخیِ مدیر می‌رود و سابقه می‌ماند */
+    /** از دفترچه می‌رود ولی ردیفش برای لاگِ ممیزی می‌ماند */
     public function deactivate(Request $request, PhoneBookContact $contact): JsonResponse
     {
         $this->guard($request, $contact);
@@ -75,17 +69,6 @@ class PhoneBookController extends Controller
         }
 
         return response()->json(['message' => 'شماره از دفترچه حذف شد.']);
-    }
-
-    public function reactivate(Request $request, PhoneBookContact $contact): JsonResponse
-    {
-        $this->guard($request, $contact);
-        if (! $contact->is_active) {
-            $contact->forceFill(['is_active' => true, 'deactivated_at' => null, 'deactivated_by' => null])->save();
-            $this->audit('phone_book.reactivated', 'فعال‌کردن دوباره‌ی مخاطب دفترچه‌ی تلفن', $contact);
-        }
-
-        return response()->json(['message' => 'مخاطب دوباره فعال شد.']);
     }
 
     /** مخاطبِ شخصیِ دیگری همان ۴۰۴ ِ «نیست» را دارد؛ مدیر هم از وجودش خبردار نمی‌شود */

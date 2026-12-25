@@ -47,7 +47,8 @@ class ResidentResource extends JsonResource
              * فعال یعنی عضویتِ همین مجتمع معلق نیست **و** حساب را ادمینِ کل مسدود نکرده (۱۰/۶). وضعیتِ عضویت از
              * همان کوئریِ فهرست می‌آید (`membership_status`)؛ بی‌آن فقط حساب سنجیده می‌شود.
              */
-            'isActive' => (bool) $user->is_active && $user->getAttribute('membership_status') !== ComplexMembership::SUSPENDED,
+            'isActive' => (bool) $user->is_active && $user->getAttribute('membership_status') !== ComplexMembership::SUSPENDED
+                && $user->getAttribute('membership_disabled_at') === null,
             // پیام‌رسانِ همین مجتمع (۱۰/۹)، نه ستونِ حساب که مجتمع‌های دیگر را هم می‌بست
             'canMessage' => array_key_exists('membership_messaging_blocked_at', $user->getAttributes())
                 ? $user->getAttribute('membership_messaging_blocked_at') === null

@@ -94,9 +94,12 @@ test.describe('دستیار داخلی', () => {
     await signIn(page, ACCOUNTS[testInfo.project.name] ?? ACCOUNTS.chromium)
     await enterAftab(page)
 
-    // آفتاب پلنِ پیشرفته ندارد: نه دکمه، نه API
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: LAUNCHER })).toHaveCount(0)
+    // آفتاب پلنِ پیشرفته ندارد: دکمه هست و دلیل را می‌گوید، ولی جای پرسش و API نیست («جزئیات ۱»، بندِ ۲۰)
+    await page.getByRole('button', { name: LAUNCHER }).click()
+    const closed = page.getByRole('dialog').filter({ hasText: 'این بخش برای پلن پیشرفته است.' })
+    await expect(closed).toBeVisible()
+    await expect(closed.getByRole('textbox')).toHaveCount(0)
+    await page.getByRole('button', { name: 'بستن دستیار' }).click()
     expect(await historyStatus(page)).toBe(403)
 
     await switchTo(page, ASSISTANT_COMPLEX)
@@ -145,7 +148,8 @@ test.describe('دستیار داخلی', () => {
     await switchTo(page, 'مجتمع مسکونی آفتاب')
     await page.goto('/dashboard')
     await expect(page.getByRole('banner')).toBeVisible()
-    await expect(page.getByRole('button', { name: LAUNCHER })).toHaveCount(0)
+    await page.getByRole('button', { name: LAUNCHER }).click()
+    await expect(closed).toBeVisible()
     expect(await historyStatus(page)).toBe(403)
   })
 })

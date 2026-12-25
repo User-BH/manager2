@@ -4,20 +4,15 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Building2,
   ChevronDown,
+  LayoutDashboard,
   LogOut,
   Mail,
-  UserPlus,
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
 import { useToggle, useClickOutside } from '@/shared/hooks'
 import { useAction } from '@/shared/hooks/useAction'
-import {
-  INVITATIONS_PATH,
-  enterInitialContext,
-  openTarget,
-  switchContext,
-} from '@/shared/lib/accountContext'
+import { INVITATIONS_PATH, enterInitialContext, switchContext } from '@/shared/lib/accountContext'
 import { formatNumber } from '@/shared/lib/format'
 import { leaveToAuth } from '@/shared/lib/leaveToAuth'
 import { useAuth } from '@/shared/stores/authStore'
@@ -39,12 +34,12 @@ export function UserMenu() {
    * آزمایشی» ۵.۲):
    *
    *   - داشبوردِ مجتمع: اطلاعاتِ کاربری · **مجتمع‌های دیگر** (فقط عضویتِ فعال، و هرگز مجتمعِ همین زمینه) ·
-   *     «ایجادِ حسابِ جدید» (همیشه، حتی تک‌مجتمعی) · خروج.
-   *   - داشبوردِ اولیه: اطلاعاتِ کاربری · مجتمع‌های قبلی برای بازگشتِ بی خروج · خروج — بی «ایجادِ حسابِ جدید».
+   *     «داشبورد اولیه» (همیشه، حتی تک‌مجتمعی) · خروج.
+   *   - داشبوردِ اولیه: اطلاعاتِ کاربری · مجتمع‌های قبلی برای بازگشتِ بی خروج · خروج — بی «داشبورد اولیه».
    *   - سوپر ادمین: فقط اطلاعاتِ کاربری و خروج؛ تنظیماتِ حساب در منوی کناری است.
    *
    * رفتن به مجتمعِ دیگر را سرور از عضویت می‌سنجد و `switchContext` با ناوبریِ کامل همه‌ی دادهٔ مجتمعِ قبلی را از
-   * رابط بیرون می‌برد؛ «ایجادِ حسابِ جدید» هم همان راه را به زمینه‌ی بی‌مجتمع می‌رود (`enterInitialContext`).
+   * رابط بیرون می‌برد؛ «داشبورد اولیه» هم همان راه را به زمینه‌ی بی‌مجتمع می‌رود (`enterInitialContext`).
    */
   const platform = user?.isSuperAdmin === true
   const inCommunity = user?.accountState === 'member'
@@ -54,17 +49,18 @@ export function UserMenu() {
         (m) => m.status === 'active' && !m.current && m.complexId !== user?.complex?.id,
       )
   /*
-   * دعوت‌ها (۱۳/۵؛ ایرادات ۱۱، بندهای ۳.۴ و ۵.۱۳): pendingInvitations همه‌ی دعوت‌های زنده برای گزینه‌ی منو، و
-   * unreadInvitations اعلان‌های دعوتِ **خوانده‌نشده** برای نشانِ آدمک — هر دو از سرور و حسابی، پس در داشبوردِ مجتمع و
-   * داشبوردِ اولیه همان عدد. گزینه به صفحه‌ی دعوت‌های داشبوردِ اولیه می‌برد (از داشبوردِ مجتمع با زمینه‌ی اولیه).
+   * دعوت‌ها و درخواست‌های بی‌پاسخ («جزئیات ۱»، بندهای ۱۰ و ۲۲): یک عدد، روی آدمک و روی «داشبورد اولیه»، تا وقتی پاسخ
+   * نگرفته‌اند. از نظرسنجیِ زنگوله وقتی آمد، وگرنه از /me؛ حسابی است و در هر داشبوردی همان.
    */
-  const invitations = platform ? 0 : (user?.pendingInvitations ?? 0)
-  // از نظرسنجیِ زنگوله وقتی آمد (خواندنِ اعلان و دعوتِ تازه بی بارگذاریِ دوباره)، وگرنه از /me
-  const polled = useNotificationStore((state) => state.unreadInvitations)
-  const freshInvitations = platform ? 0 : (polled ?? user?.unreadInvitations ?? 0)
+  const polled = useNotificationStore((state) => state.pendingInvitations)
+  const invitations = platform ? 0 : (polled ?? user?.pendingInvitations ?? 0)
 
   const switchTo = (complexId: number) => run(() => switchContext(complexId), { key: complexId })
-  const createNewAccount = () => run(enterInitialContext, { key: 'new-account' })
+  // با دعوتِ منتظر، یک‌راست به همان صفحه‌ای که پاسخ می‌گیرد
+  const openInitialDashboard = () =>
+    run(() => enterInitialContext(invitations > 0 ? INVITATIONS_PATH : undefined), {
+      key: 'initial',
+    })
 
   async function handleLogout() {
     /*
@@ -106,7 +102,7 @@ export function UserMenu() {
          * نامِ دسترس‌پذیرِ ثابت (۱۳/۴، ایرادات ۱۱ بندِ ۲.۹): زیرِ `sm` نام و نقش پنهان‌اند و دکمه فقط آواتار بود — صفحه‌خوان
          * «دکمه» ِ بی‌نام می‌خواند.
          */
-        aria-label={`حساب کاربری: ${user?.name ?? 'کاربر'}${freshInvitations > 0 ? `، ${formatNumber(freshInvitations)} دعوت جدید` : ''}`}
+        aria-label={`حساب کاربری: ${user?.name ?? 'کاربر'}${invitations > 0 ? `، ${formatNumber(invitations)} دعوت و درخواست منتظر پاسخ` : ''}`}
         aria-expanded={open}
         aria-haspopup="true"
         // زیرِ ‎۶۴۰px همان قاعده‌ی ابزارهای نوار (`top-bar-tool`): بی حداقلِ ۴۴px ِ لمسی، تا هفت ابزار در ‎۳۲۰px جا شوند
@@ -147,15 +143,15 @@ export function UserMenu() {
               <UserRound size={16} />
             </div>
           )}
-          {/* نشانِ دعوتِ تازه (۱۳/۵) — همان اندازه و رنگِ نشانِ زنگوله؛ عدد در نامِ دسترس‌پذیرِ دکمه هم هست */}
-          {freshInvitations > 0 && (
+          {/* نشانِ دعوت‌ها و درخواست‌های منتظر — همان اندازه و رنگِ نشانِ زنگوله؛ عدد در نامِ دسترس‌پذیرِ دکمه هم هست */}
+          {invitations > 0 && (
             <span
               data-testid="invitation-badge"
               aria-hidden="true"
               className="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-micro font-bold text-white tabular-nums"
               style={{ backgroundColor: 'var(--color-danger)' }}
             >
-              {freshInvitations > 9 ? '۹+' : formatNumber(freshInvitations)}
+              {invitations > 9 ? '۹+' : formatNumber(invitations)}
             </span>
           )}
         </span>
@@ -201,27 +197,30 @@ export function UserMenu() {
                 onPick={(complexId) => void switchTo(complexId)}
               />
             )}
-            {invitations > 0 && (
-              <UserMenuItem
-                icon={Mail}
-                label={`دعوت‌ها (${invitations})`}
-                onClick={() => {
-                  setOpen(false)
-                  openTarget(INVITATIONS_PATH, user, (path) => void navigate(path))
-                }}
-              />
-            )}
             {/*
-              «ایجادِ حسابِ جدید» = همان داشبوردِ اولیه با همان Account (ایرادات ۱۱، بندِ ۵.۶): درخواستِ عضویت، دعوت‌ها،
-              خریدِ مجتمعِ تازه. فقط در داشبوردِ مجتمع، و بعد از هر بار استفاده هم سرِ جایش.
+              «داشبورد اولیه» با همان حساب (ایرادات ۱۱، بندِ ۵.۶): درخواستِ عضویت، دعوت‌ها، خریدِ مجتمعِ تازه. درونِ خودِ
+              داشبوردِ اولیه به‌جای آن، راهِ مستقیم به دعوت‌های منتظر.
             */}
-            {inCommunity && (
+            {inCommunity ? (
               <UserMenuItem
-                icon={UserPlus}
-                label="ایجاد حساب جدید"
+                icon={LayoutDashboard}
+                label="داشبورد اولیه"
+                count={invitations}
                 disabled={pendingKey !== null}
-                onClick={() => void createNewAccount()}
+                onClick={() => void openInitialDashboard()}
               />
+            ) : (
+              invitations > 0 && (
+                <UserMenuItem
+                  icon={Mail}
+                  label="دعوت‌ها و درخواست‌ها"
+                  count={invitations}
+                  onClick={() => {
+                    setOpen(false)
+                    void navigate(INVITATIONS_PATH)
+                  }}
+                />
+              )
             )}
             <div className="h-px" style={{ backgroundColor: 'var(--border-subtle)' }} />
             <UserMenuItem icon={LogOut} label="خروج از حساب" danger onClick={handleLogout} />
@@ -276,12 +275,14 @@ function OtherCommunities({
 function UserMenuItem({
   icon: Icon,
   label,
+  count = 0,
   danger,
   disabled,
   onClick,
 }: {
   icon: LucideIcon
   label: string
+  count?: number
   danger?: boolean
   disabled?: boolean
   onClick?: () => void
@@ -295,6 +296,14 @@ function UserMenuItem({
     >
       <Icon size={16} />
       {label}
+      {count > 0 && (
+        <span
+          className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-micro font-bold text-white tabular-nums"
+          style={{ backgroundColor: 'var(--color-danger)' }}
+        >
+          {formatNumber(count)}
+        </span>
+      )}
     </button>
   )
 }

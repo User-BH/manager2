@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, BellOff, CheckCheck, ChevronLeft, Pin } from 'lucide-react'
+import { Bell, BellOff, CheckCheck, ChevronLeft, Lock, Pin } from 'lucide-react'
 import { IconButton } from '@/shared/ui/IconButton'
 import { TOOL_SIZE } from '@/shared/config/topBar'
 import { useNotifications } from '@/shared/stores/notificationStore'
@@ -38,6 +38,8 @@ export function NotificationBell() {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { user } = useAuth()
+  // مدیر داشبوردِ این عضو را بسته است («جزئیات ۱»، بندِ ۱۲)
+  const disabled = user?.lock?.code === 'disabled'
 
   const { unreadCount, items, markRead, markAllRead } = useNotifications()
 
@@ -172,7 +174,14 @@ export function NotificationBell() {
               )}
             </div>
 
-            {items.length === 0 ? (
+            {disabled ? (
+              <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                <Lock size={22} style={{ color: 'var(--text-tertiary)' }} />
+                <p className="text-[12px] leading-6" style={{ color: 'var(--text-secondary)' }}>
+                  اعلان‌ها بسته است؛ مدیر مجتمع داشبورد شما را غیرفعال کرده است.
+                </p>
+              </div>
+            ) : items.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                 <BellOff size={22} style={{ color: 'var(--text-tertiary)' }} />
                 <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>
@@ -243,20 +252,22 @@ export function NotificationBell() {
               </ul>
             )}
 
-            <button
-              onClick={() => {
-                setOpen(false)
-                void navigate('/announcements/list')
-              }}
-              className="flex w-full items-center justify-center gap-1 py-2.5 text-[12px] font-bold transition-colors hover:bg-(--surface-sunken)"
-              style={{
-                color: 'var(--color-brand-600)',
-                borderTop: '1px solid var(--border-subtle)',
-              }}
-            >
-              نمایش همه اعلان‌ها
-              <ChevronLeft size={14} />
-            </button>
+            {!disabled && (
+              <button
+                onClick={() => {
+                  setOpen(false)
+                  void navigate('/announcements/list')
+                }}
+                className="flex w-full items-center justify-center gap-1 py-2.5 text-[12px] font-bold transition-colors hover:bg-(--surface-sunken)"
+                style={{
+                  color: 'var(--color-brand-600)',
+                  borderTop: '1px solid var(--border-subtle)',
+                }}
+              >
+                نمایش همه اعلان‌ها
+                <ChevronLeft size={14} />
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

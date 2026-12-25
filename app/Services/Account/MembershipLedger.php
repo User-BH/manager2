@@ -100,9 +100,9 @@ class MembershipLedger
      * دلیل می‌ماند. اگر همان مجتمع زمینه‌ی فعال بود، حساب به عضویتِ فعالِ دیگرش می‌رود
      * (تازه‌ترین)، وگرنه به حالتِ اولیه. عضویت‌های دیگر دست نمی‌خورند (بندِ ۱۲).
      */
-    public function end(User $user, string $reason, ?User $by = null, ?int $complexId = null): void
+    public function end(User $user, string $reason, ?User $by = null, ?int $complexId = null, ?string $unitNumber = null): void
     {
-        DB::transaction(function () use ($user, $reason, $by, $complexId): void {
+        DB::transaction(function () use ($user, $reason, $by, $complexId, $unitNumber): void {
             $account = $this->lock($user);
             $target = $complexId ?? $account->complex_id;
 
@@ -110,7 +110,7 @@ class MembershipLedger
                 throw DomainException::invalid('این کاربر عضو مجتمعی نیست.', 'membership.not_member');
             }
 
-            $this->close($account, $reason, $by, $target);
+            $this->close($account, $reason, $by, $target, $unitNumber);
             // اعلامِ واحدِ شخص با عضویتش می‌رود (۱۶/۵)؛ پاک‌سازیِ داده‌ی شخصی از ردیفِ واحد در `UnitDeclarations::forget`
             UnitDeclaration::withoutGlobalScopes()->where('complex_id', $target)->where('user_id', $account->id)->delete();
             AmenityDesk::releaseFor($target, $account->id);
@@ -209,6 +209,24 @@ class MembershipLedger
             $this->sync($user, $account);
 
             return $membership;
+        }, attempts: 3);
+    }
+
+    /**
+     * «غیرفعال کردنِ کاربر» («جزئیات ۱»، بندِ ۱۲): عضو می‌ماند و داشبوردش هم؛ `DashboardLock::DISABLED` همه‌ی بخش‌ها جز
+     * پشتیبانی را می‌بندد. فقط همین مجتمع؛ داشبوردهای دیگرِ همان حساب دست نمی‌خورند. خروجی: حالا غیرفعال است؟
+     */
+    public function toggleDisabled(User $user, int $complexId): bool
+    {
+        return DB::transaction(function () use ($user, $complexId): bool {
+            $membership = $this->activeOf($this->lock($user))->where('complex_id', $complexId)->lockForUpdate()->first();
+            if ($membership === null) {
+                throw DomainException::invalid('عضویت فعالی در این مجتمع نیست.', 'membership.not_active');
+            }
+
+            $membership->forceFill(['disabled_at' => $membership->disabled_at === null ? now() : null])->save();
+
+            return $membership->disabled_at !== null;
         }, attempts: 3);
     }
 
@@ -339,7 +357,7 @@ class MembershipLedger
             : ['complex_id' => $next->complex_id, 'role' => $next->role]);
     }
 
-    private function close(User $account, string $reason, ?User $by, ?int $complexId = null): void
+    private function close(User $account, string $reason, ?User $by, ?int $complexId = null, ?string $unitNumber = null): void
     {
         // پایانِ عضویتِ معلق هم پایان است؛ زمانِ تعلیقش به‌عنوانِ سابقه روی ردیف می‌ماند
         $this->liveOf($account)
@@ -352,6 +370,7 @@ class MembershipLedger
                 // هویتِ همین لحظه (۱۴/۵؛ سندِ مدیر ۷.۵): تغییرِ شماره‌ی بعدیِ حساب به سابقه نمی‌چسبد
                 'ended_name' => $account->name,
                 'ended_phone' => $account->phone,
+                'ended_unit_number' => $unitNumber,
                 'active_key' => null,
                 'updated_at' => now(),
             ]);

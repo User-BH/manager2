@@ -86,19 +86,15 @@ describe('درخواست عضویت با شماره‌ی مدیر', () => {
     })
   })
 
-  it('مدیر دو مجتمع: تا انتخاب دکمه بسته است و مجتمع انتخاب‌شده فرستاده می‌شود', async () => {
+  it('مدیر دو مجتمع: نام‌ها دیده می‌شوند ولی مقصد را خود مدیر انتخاب می‌کند', async () => {
     apiMock.mockImplementation((url: string) =>
       Promise.resolve(url.startsWith('/join-requests/lookup') ? TWO : {}),
     )
     render(<JoinByManagerPhone />)
 
     await typePhone('09120001111')
-    expect(screen.getByText(/مدیر چند مجتمع است/)).toBeTruthy()
-    expect(screen.getAllByRole('radio')).toHaveLength(2)
-    expect((sendButton() as HTMLButtonElement).disabled).toBe(true)
-
-    fireEvent.click(screen.getByRole('radio', { name: /مجتمع مهتاب/ }))
-    expect((sendButton() as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getByText(/مجتمع مهتاب.*خود مدیر هنگام تأیید انتخاب می‌کند/)).toBeTruthy()
+    expect(screen.queryAllByRole('radio')).toHaveLength(0)
 
     await act(async () => {
       fireEvent.click(sendButton())
@@ -107,24 +103,8 @@ describe('درخواست عضویت با شماره‌ی مدیر', () => {
     })
     expect(apiMock).toHaveBeenLastCalledWith('/join-requests', {
       method: 'POST',
-      body: { phone: '09120001111', complex_id: 9 },
+      body: { phone: '09120001111' },
     })
-  })
-
-  it('انتخاب به همان شماره بسته است: شماره‌ی جدید انتخاب قبلی را نمی‌برد', async () => {
-    apiMock.mockImplementation((url: string) =>
-      Promise.resolve(url.startsWith('/join-requests/lookup') ? TWO : {}),
-    )
-    render(<JoinByManagerPhone />)
-
-    await typePhone('09120001111')
-    fireEvent.click(screen.getByRole('radio', { name: /مجتمع مهتاب/ }))
-
-    await typePhone('09120002222')
-    expect((sendButton() as HTMLButtonElement).disabled).toBe(true)
-    expect(
-      screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked),
-    ).toBe(true)
   })
 
   /* ۱۵/۵ (سندِ داشبوردِ اولیه ۹.۴، ۱۰.۲ و ۲.۳) */

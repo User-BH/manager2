@@ -36,8 +36,7 @@ export function StatCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ y: -3 }}
-      className="rounded-2xl border p-5"
+      className="card-lift rounded-2xl border p-5"
       style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
     >
       <div className="flex items-start justify-between gap-3">

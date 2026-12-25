@@ -54,6 +54,8 @@ class SeoTest extends TestCase
          * `Request::create()` با آدرسِ کامل واقعاً میزبان را عوض می‌کند
          * (راستی‌آزمایی شد: `getHost()` برابرِ `evil.example.com` شد).
          */
+        // فهرستِ میزبان‌ها ایستاست و از آزمونِ پیشین می‌ماند
+        Request::setTrustedHosts([]);
         $forged = Request::create('http://evil.example.com/demo');
 
         $this->assertSame('evil.example.com', $forged->getHost(), 'خود ابزار تست میزبان را عوض نکرد.');

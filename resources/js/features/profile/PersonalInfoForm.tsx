@@ -8,9 +8,11 @@ import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { toEnglishDigits } from '@/shared/lib/format'
-import { personNamePart } from '@/shared/lib/personName'
+import { filterNationalId } from '@/shared/lib/formFilters'
+import { filterPersianName, personNamePart } from '@/shared/lib/personName'
 import { optionalNationalId } from '@/shared/lib/validation'
 import { PhoneField } from './PhoneField'
+import { useTypingHints } from './useTypingHints'
 import type { ProfileFields } from './types'
 
 /**
@@ -35,6 +37,14 @@ const schema = z.object({
 
 type Values = z.infer<typeof schema>
 
+/** حسابِ قدیمی که نامش یک‌تکه ثبت شده: دو ورودی با همان نام پر می‌آیند و کاربر فقط نگاهشان می‌کند */
+function nameParts(profile: ProfileFields): [string, string] {
+  if (profile.firstName || profile.lastName)
+    return [profile.firstName ?? '', profile.lastName ?? '']
+  const [first = '', ...rest] = profile.name.trim().split(/\s+/)
+  return [filterPersianName(first).value, filterPersianName(rest.join(' ')).value]
+}
+
 export function PersonalInfoForm({
   profile,
   onSaved,
@@ -42,6 +52,8 @@ export function PersonalInfoForm({
   profile: ProfileFields
   onSaved: () => void
 }) {
+  const [firstName, lastName] = nameParts(profile)
+  const { limit, hintFor } = useTypingHints()
   const {
     register,
     control,
@@ -52,8 +64,8 @@ export function PersonalInfoForm({
     resolver: zodResolver(schema),
     mode: 'onTouched',
     defaultValues: {
-      first_name: profile.firstName ?? '',
-      last_name: profile.lastName ?? '',
+      first_name: firstName,
+      last_name: lastName,
       national_id: profile.nationalId ?? '',
       birth_date: profile.birthDate ?? '',
     },
@@ -102,7 +114,7 @@ export function PersonalInfoForm({
   return (
     <Card
       title="اطلاعات شخصی"
-      subtitle="همه‌ی فیلدهای این فرم لازم‌اند؛ تا تکمیل آن، امکانات داشبورد باز نمی‌شود."
+      subtitle="نام، نام خانوادگی و موبایل از ثبت‌نام شما پر شده است؛ کد ملی و تاریخ تولد را هم کامل کنید."
       delay={0.05}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
@@ -115,22 +127,22 @@ export function PersonalInfoForm({
               color: 'var(--text-primary)',
             }}
           >
-            {profile.needsName && `نام فعلی حساب «${profile.name}» است؛ دو بخشش را جدا بنویسید. `}
-            هنوز مانده: {profile.personalMissing.join('، ')}.
+            {profile.needsName && `نام و نام خانوادگی را بررسی و ذخیره کنید. `}
+            برای باز شدن داشبورد این موارد را کامل کنید: {profile.personalMissing.join('، ')}.
           </p>
         )}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           <TextField
             label="نام"
             autoComplete="given-name"
-            error={errors.first_name?.message}
-            {...register('first_name')}
+            error={errors.first_name?.message ?? hintFor('first_name')}
+            {...limit('first_name', filterPersianName, register('first_name'))}
           />
           <TextField
             label="نام خانوادگی"
             autoComplete="family-name"
-            error={errors.last_name?.message}
-            {...register('last_name')}
+            error={errors.last_name?.message ?? hintFor('last_name')}
+            {...limit('last_name', filterPersianName, register('last_name'))}
           />
           <PhoneField
             key={profile.phone ?? 'none'}
@@ -154,10 +166,9 @@ export function PersonalInfoForm({
           <TextField
             label="کد ملی"
             inputMode="numeric"
-            maxLength={10}
             dir="ltr"
-            error={errors.national_id?.message}
-            {...register('national_id')}
+            error={errors.national_id?.message ?? hintFor('national_id')}
+            {...limit('national_id', filterNationalId, register('national_id'))}
           />
         </div>
 

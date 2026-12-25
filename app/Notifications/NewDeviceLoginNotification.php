@@ -31,13 +31,12 @@ class NewDeviceLoginNotification extends Notification
             'type' => 'security.new_device',
             'title' => 'ورود از دستگاهی جدید',
             'body' => sprintf(
-                '%s، %s%s. اگر خودتان نبودید، همین اعلان را باز کنید و از همه‌ی دستگاه‌های دیگر خارج شوید؛ اگر «ورود با ایمیل» دارید رمزش را هم عوض کنید.',
+                '%s، %s%s. اگر خودتان نبودید، در «اطلاعات کاربری» ایمیل و رمز عبور را عوض کنید؛ همه‌ی دستگاه‌های دیگر خارج می‌شوند.',
                 Jalali::dateTime(now()),
                 $this->device,
                 $this->ip ? ' · IP '.$this->ip : '',
             ),
-            // صفحه‌ی نشست‌ها؛ «اطلاعات کاربری» طبقِ سند فقط سه بخش دارد (۱۶/۴)
-            'url' => '/profile/security',
+            'url' => '/profile',
         ];
     }
 }

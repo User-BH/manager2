@@ -1,14 +1,25 @@
 import { useMemo, type ReactNode } from 'react'
-import { useForm, type FieldError, type UseFormRegister } from 'react-hook-form'
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type Control,
+  type FieldError,
+  type UseFormRegister,
+} from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, Save } from 'lucide-react'
+import { Info, Loader2, Save } from 'lucide-react'
 import { ApiError } from '@/shared/lib/api'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { CheckField, SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
+import { filtered } from '@/shared/lib/formFilters'
+import { PickField } from './PickField'
 import {
   buildSchema,
   formValues,
+  isShown,
   requestBody,
+  typingFilter,
   type SchemaField,
   type SchemaValues,
 } from './formSchema'
@@ -41,6 +52,7 @@ export function SchemaForm({
 }: SchemaFormProps) {
   const schema = useMemo(() => buildSchema(fields), [fields])
   const {
+    control,
     register,
     handleSubmit,
     setError,
@@ -90,12 +102,35 @@ export function SchemaForm({
         )}
       </header>
       {children}
-      <Box title="اطلاعات الزامی" fields={required} register={register} errors={errors} />
-      <Box title="اطلاعات اختیاری" fields={optional} register={register} errors={errors} />
+      <p
+        role="note"
+        className="flex items-start gap-2 rounded-2xl border px-4 py-3 text-body leading-7 font-semibold"
+        style={{
+          borderColor: 'color-mix(in srgb, var(--color-brand-500) 35%, transparent)',
+          backgroundColor: 'color-mix(in srgb, var(--color-brand-500) 9%, transparent)',
+          color: 'var(--text-primary)',
+        }}
+      >
+        <Info size={18} className="mt-1 shrink-0" style={{ color: 'var(--color-brand-600)' }} />
+        بعد از پر کردن یا ویرایش اطلاعات، دکمه‌ی «{submitLabel}» را در پایین فرم بزنید تا تغییرات
+        ثبت شوند.
+      </p>
+      <Box
+        title="اطلاعات الزامی"
+        note="پر کردن همه‌ی این موارد لازم است."
+        fields={required}
+        {...{ register, control, errors }}
+      />
+      <Box
+        title="اطلاعات اختیاری"
+        note="این موارد را هر وقت خواستید کامل کنید."
+        fields={optional}
+        {...{ register, control, errors }}
+      />
       <button
         type="submit"
         disabled={isSubmitting || disabled}
-        className="flex items-center justify-center gap-1.5 self-end rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60 max-sm:w-full"
+        className="flex items-center justify-center gap-1.5 self-start rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60 max-sm:w-full"
         style={{ backgroundColor: 'var(--color-brand-500)' }}
       >
         {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
@@ -107,31 +142,38 @@ export function SchemaForm({
 
 interface BoxProps {
   title: string
+  note: string
+  control: Control<SchemaValues>
   fields: SchemaField[]
   register: UseFormRegister<SchemaValues>
   errors: Partial<Record<string, FieldError | (FieldError | undefined)[]>>
 }
 
-function Box({ title, fields, register, errors }: BoxProps) {
-  const groups = [...new Set(fields.map((field) => field.group))]
+function Box({ title, note, fields, register, control, errors }: BoxProps) {
+  const values = useWatch({ control })
+  const shown = fields.filter((field) => isShown(field, values))
+  const groups = [...new Set(shown.map((field) => field.group))]
 
   return (
     <fieldset
       className="flex min-w-0 flex-col gap-5 rounded-2xl border p-4"
       style={{ borderColor: 'var(--border-subtle)' }}
     >
-      <legend className="px-2 text-sm font-bold" style={{ color: 'var(--color-brand-500)' }}>
+      <legend className="px-2 text-lg font-extrabold" style={{ color: 'var(--color-brand-600)' }}>
         {title}
       </legend>
+      <p className="-mt-3 text-small" style={{ color: 'var(--text-tertiary)' }}>
+        {note}
+      </p>
       {groups.map((group) => (
         <div key={group} className="flex flex-col gap-3">
           {groups.length > 1 && (
-            <h2 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
+            <h2 className="text-small font-bold" style={{ color: 'var(--text-secondary)' }}>
               {group}
             </h2>
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {fields
+            {shown
               .filter((field) => field.group === group)
               .map((field) => {
                 const error = errors[field.name]
@@ -140,6 +182,7 @@ function Box({ title, fields, register, errors }: BoxProps) {
                     key={field.name}
                     field={field}
                     register={register}
+                    control={control}
                     error={Array.isArray(error) ? error[0]?.message : error?.message}
                   />
                 )
@@ -154,13 +197,41 @@ function Box({ title, fields, register, errors }: BoxProps) {
 function Input({
   field,
   register,
+  control,
   error,
 }: {
   field: SchemaField
+  control: Control<SchemaValues>
   register: UseFormRegister<SchemaValues>
   error?: string
 }) {
-  const props = { ...register(field.name), error, disabled: field.readOnly }
+  const registered = register(field.name)
+  const filter = typingFilter(field)
+  const props = {
+    ...registered,
+    // نویسه‌ی نامجاز اصلاً تایپ نمی‌شود؛ پیام فقط برای مقدارِ ناقص یا بیرون از بازه می‌ماند
+    ...(filter ? { onChange: filtered(filter, registered.onChange) } : {}),
+    error,
+    disabled: field.readOnly,
+  }
+
+  if (field.kind === 'pick') {
+    return (
+      <Controller
+        control={control}
+        name={field.name}
+        render={({ field: input }) => (
+          <PickField
+            label={field.label}
+            options={field.options ?? []}
+            value={Array.isArray(input.value) ? input.value : []}
+            onChange={input.onChange}
+            error={error}
+          />
+        )}
+      />
+    )
+  }
 
   if (field.kind === 'multi') {
     return (
@@ -184,7 +255,7 @@ function Input({
   if (field.kind === 'textarea') {
     return (
       <div className="sm:col-span-2">
-        <TextAreaField label={field.label} rows={3} {...props} />
+        <TextAreaField label={field.label} rows={3} maxLength={field.max} {...props} />
       </div>
     )
   }
@@ -194,6 +265,7 @@ function Input({
         label={field.label}
         options={field.options ?? []}
         placeholder="انتخاب کنید"
+        data-auto={field.readOnly || undefined}
         {...props}
       />
     )
@@ -203,6 +275,8 @@ function Input({
     <TextField
       label={field.label}
       placeholder={field.hint}
+      maxLength={field.kind === 'text' ? field.max : undefined}
+      data-auto={field.readOnly || undefined}
       inputMode={
         field.kind === 'integer' && (field.min ?? 0) >= 0
           ? 'numeric'

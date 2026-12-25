@@ -102,12 +102,12 @@ class EmailLoginTest extends TestCase
         $this->attempt('new@example.com', 'Another#77x')->assertOk();
     }
 
-    /** نشستِ دزدیده بی تأییدِ دوباره راهِ ورودِ ماندگار نمی‌سازد */
-    public function test_registering_an_email_needs_a_recent_confirmation(): void
+    /** «جزئیات ۱»، بندِ ۲۳: هیچ رمز یا کدِ دیگری خواسته نمی‌شود؛ تنها کدِ همان ایمیل است و تا آن نیاید چیزی عوض نمی‌شود */
+    public function test_registering_an_email_asks_only_for_the_emailed_code(): void
     {
-        $this->actingAs($this->user)->withSession([])->postJson('/api/v1/profile/email-login', ['email' => self::EMAIL, 'password' => self::PASSWORD])
-            ->assertStatus(403)->assertJsonPath('code', 'auth.reauth_required');
-        Mail::assertNothingSent();
+        $this->actingAs($this->user)->withSession([])->postJson('/api/v1/profile/email-login', ['email' => self::EMAIL, 'password' => 'abcd1234'])->assertOk();
+        Mail::assertSent(EmailCodeMail::class, 1);
+        $this->assertNull($this->user->fresh()->email);
     }
 
     /** @return array<string, array{array<string, mixed>, string}> */
@@ -118,10 +118,6 @@ class EmailLoginTest extends TestCase
             'ایمیل فارسی' => [['email' => 'علی@example.com'], 'email'],
             'ایمیل خالی' => [['email' => ''], 'email'],
             'رمز کوتاه' => [['password' => 'Sa#2026'], 'password'],
-            'بدون حرف بزرگ' => [['password' => 'sakena#2026'], 'password'],
-            'بدون حرف کوچک' => [['password' => 'SAKENA#2026'], 'password'],
-            'بدون رقم' => [['password' => 'Sakena#Sakena'], 'password'],
-            'بدون نماد' => [['password' => 'Sakena2026'], 'password'],
             'رمز با حرف فارسی' => [['password' => 'Sakena#2026رمز'], 'password'],
             'رمز بلندتر از bcrypt' => [['password' => 'Aa1#'.str_repeat('x', 69)], 'password'],
             'شناسه‌ی حساب دیگر' => [['user_id' => 1], 'user_id'],
@@ -186,20 +182,18 @@ class EmailLoginTest extends TestCase
         $this->assertNull($this->user->fresh()->email);
     }
 
-    /** ع-۱۳: مدیرِ سامانه و حسابِ نمونه با ایمیل وارد نمی‌شوند و راهش را هم ثبت نمی‌کنند */
-    public function test_password_accounts_have_no_email_login(): void
+    /** ع-۱۳: مدیرِ سامانه با ایمیل وارد نمی‌شود و راهش را هم ثبت نمی‌کند؛ حسابِ نمونه‌ی Preview همان فرمِ حسابِ واقعی را دارد */
+    public function test_only_the_platform_admin_has_no_email_login(): void
     {
         $admin = User::factory()->create(['role' => UserRole::SuperAdmin, 'complex_id' => null, 'is_active' => true, 'email' => 'admin@example.com', 'email_verified_at' => now(), 'password' => Hash::make(self::PASSWORD)]);
-        $demo = User::factory()->create(['is_active' => true, 'email' => 'demo@example.com', 'email_verified_at' => now(), 'password' => Hash::make(self::PASSWORD)]);
-        $demo->forceFill(['is_demo' => true])->save();
-
-        foreach ([$admin, $demo] as $account) {
-            $this->assertFalse($account->hasEmailLogin());
-            $this->guest();
-            $this->attempt($account->email, self::PASSWORD)->assertStatus(422);
-        }
+        $this->assertFalse($admin->hasEmailLogin());
+        $this->attempt($admin->email, self::PASSWORD)->assertStatus(422);
         $this->actingAs($admin)->withConfirmedPassword()->postJson('/api/v1/profile/email-login', ['email' => self::EMAIL, 'password' => self::PASSWORD])->assertForbidden();
         Mail::assertNothingSent();
+
+        $demo = User::factory()->create(['is_active' => true]);
+        $demo->forceFill(['is_demo' => true])->save();
+        $this->actingAs($demo)->postJson('/api/v1/profile/email-login', ['email' => self::EMAIL, 'password' => self::PASSWORD])->assertOk();
     }
 
     /* ── ورود ─────────────────────────────────────────────────────────────── */
@@ -384,7 +378,7 @@ class EmailLoginTest extends TestCase
         $this->assertStringContainsString(str_replace('\\-', '-', EmailAddress::PATTERN), $client);
         $this->assertStringContainsString('.max('.EmailAddress::MAX.',', $client);
         $this->assertStringContainsString('.max('.StrongPassword::MAX.',', $client);
-        $this->assertStringContainsString('value.length >= '.StrongPassword::MIN, $client);
+        $this->assertStringContainsString('PASSWORD_MIN = '.StrongPassword::MIN, $client);
         // بازه‌ی ASCII ِ چاپی: `\x21-\x7E` همان `!-~` است
         $this->assertSame('/^[\x21-\x7E]+$/', StrongPassword::PATTERN);
         $this->assertStringContainsString('/^[!-~]*$/', $client);

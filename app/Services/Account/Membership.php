@@ -10,13 +10,16 @@ use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
 use App\Models\Unit;
 use App\Models\User;
+use App\Notifications\CapacityFullNotification;
 use App\Notifications\InvitationReceivedNotification;
 use App\Services\Dashboard\CapacityCheck;
+use App\Services\Subscription\PlanGate;
 use App\Services\Units\TenureService;
 use App\Services\Units\UnitDeclarations;
 use App\Support\Phone;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * مسیرِ عضویت در مجتمعِ موجود — مرحلهٔ ۹ · فاز ۶.
@@ -202,15 +205,19 @@ class Membership
      * تأییدِ درخواستِ پیوستن. از ۱۶/۶ بی واحد هم: عضو شماره‌ی واحد و نسبتش را خودش در «اطلاعات واحد» می‌نویسد
      * (`UnitDeclarations`) و تا آن وقت داشبوردش قفل است. مدیر اگر واحد را بدهد، همان می‌ماند.
      */
-    public function approveRequest(ComplexInvitation $request, UserRole $role, ?Unit $unit): void
+    public function approveRequest(ComplexInvitation $request, UserRole $role, ?Unit $unit, ?Complex $destination = null): void
     {
-        DB::transaction(function () use ($request, $role, $unit): void {
+        DB::transaction(function () use ($request, $role, $unit, $destination): void {
             $fresh = ComplexInvitation::lockForUpdate()->find($request->id);
 
             if (! $fresh || $fresh->direction !== ComplexInvitation::REQUEST || $fresh->status !== ComplexInvitation::PENDING) {
                 throw DomainException::invalid('این درخواست دیگر معتبر نیست.', 'invitation.not_pending');
             }
 
+            // درخواست با شماره‌ی مدیر: مجتمع را خودِ مدیر هنگامِ تأیید انتخاب می‌کند
+            if ($destination !== null) {
+                $fresh->complex_id = $destination->id;
+            }
             $applicant = User::withoutGlobalScopes()->lockForUpdate()->find($fresh->user_id);
 
             /*
@@ -278,12 +285,14 @@ class Membership
                 app(ManagerAuthority::class)->assertNotLast($account, $target);
             }
 
+            $number = $this->declarations->numberOf($account, $target);
+
             // پیش از بستنِ دوره: داده‌ی شخصیِ او (کسب‌وکار، تعدادِ ساکنان، …) از ردیفِ واحد پاک شود، مشخصاتِ واحد بماند (۱۶/۵)
             $this->declarations->forget($account, $target);
             $this->tenures->endAllFor($account, null, $target);
 
             // عضویت با زمانِ پایان، پایان‌دهنده و دلیل بسته می‌شود؛ زمینه‌ی حساب جابه‌جا یا اولیه
-            $this->ledger->end($account, ComplexMembership::END_REMOVED, $by, $target);
+            $this->ledger->end($account, ComplexMembership::END_REMOVED, $by, $target, $number);
 
             // جایش باز شد: کسی که همین شماره را نوشته بود و جا نداشت، حالا وصل می‌شود
             $this->declarations->reconcile(Complex::findOrFail($target));
@@ -320,6 +329,20 @@ class Membership
         }
     }
 
+    /** آخرین جا همین حالا گرفته شد: مدیرانِ اصلی یک بار خبر می‌شوند — پس از ثبتِ عضویت، نه پیش از آن */
+    private function announceFull(Complex $complex, UserRole $role): void
+    {
+        if (! in_array($role, self::UNIT_ROLES, true) || $this->capacity->seatsLeft($complex) !== 0) {
+            return;
+        }
+
+        $units = (int) app(PlanGate::class)->purchasedUnits($complex);
+        DB::afterCommit(fn () => rescue(fn () => Notification::send(
+            ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->get(),
+            new CapacityFullNotification($complex->id, $complex->name, $units),
+        )));
+    }
+
     /** دعوت‌های زنده هم جا می‌گیرند؛ دعوتِ دوباره‌ی همان شماره یکی شمرده می‌شود چون قبلی باطل می‌شود */
     private function guardInvitationSeat(Complex $complex, UserRole $role, string $phone): void
     {
@@ -347,6 +370,7 @@ class Membership
 
         // عضویت و زمینه‌ی فعالِ حساب با هم، از دفترِ عضویت (مرحلهٔ ۱۰ · فاز ۲)
         $this->ledger->start($user, $complex, $role, $source, $via, $activate);
+        $this->announceFull($complex, $role);
 
         if ($unit !== null) {
             $this->tenures->open(

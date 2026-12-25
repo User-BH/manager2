@@ -9,6 +9,7 @@ use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Completion\CompletionPolicy;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,7 +76,7 @@ class CompletionLockTest extends TestCase
 
         $this->as($this->manager)->putJson('/api/v1/complex/information', [
             'name' => 'مجتمع تکمیل', 'address' => 'خیابان یک', 'province' => 'تهران', 'city' => 'تهران',
-            'building_type' => 'tower', 'floors_count' => 12,
+            'building_type' => 'tower', 'floors_count' => 12, 'blocks_count' => 1,
         ])->assertOk()->assertJsonPath('completion.missing', []);
         $this->as($this->manager)->postJson('/api/v1/join-link')->assertSuccessful();
 
@@ -88,7 +89,7 @@ class CompletionLockTest extends TestCase
 
     public function test_an_incomplete_unit_leaves_only_the_overview_and_the_15_1_exceptions_open(): void
     {
-        $this->unit->forceFill(['rooms_count' => null, 'bathrooms_count' => null])->save();
+        $this->unit->forceFill(['rooms_count' => null, 'block' => null])->save();
 
         foreach (['/api/v1/my-bills', '/api/v1/messenger', '/api/v1/rules', '/api/v1/announcements', '/api/v1/search?q=x'] as $path) {
             $this->as($this->owner)->getJson($path)->assertStatus(423)
@@ -103,7 +104,7 @@ class CompletionLockTest extends TestCase
         // ۱۵.۱: نمای کلی، خودِ فرم، حساب و امنیت، اعلان، پشتیبانی
         $this->as($this->owner)->getJson('/api/v1/dashboard')->assertOk();
         $this->as($this->owner)->getJson("/api/v1/units/{$this->unit->id}/information")->assertOk()
-            ->assertJsonPath('completion.missing', ['تعداد اتاق', 'تعداد سرویس بهداشتی']);
+            ->assertJsonPath('completion.missing', ['تعداد اتاق', 'بلوک']);
         $this->as($this->owner)->getJson('/api/v1/profile')->assertOk();
         $this->as($this->owner)->getJson('/api/v1/notifications')->assertOk();
         $this->as($this->owner)->getJson('/api/v1/account/memberships')->assertOk();
@@ -116,15 +117,27 @@ class CompletionLockTest extends TestCase
 
         // «۰» پاسخِ معتبر است، نه خالی؛ مساحت لازم است
         $this->as($this->owner)->putJson('/api/v1/my-unit/information', [
-            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'rooms_count' => 2, 'bathrooms_count' => 0,
+            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'rooms_count' => 0, 'block' => '1',
         ])->assertStatus(422)->assertJsonValidationErrors('area');
 
         $this->as($this->owner)->putJson('/api/v1/my-unit/information', [
-            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'area' => 70, 'rooms_count' => 2, 'bathrooms_count' => 0,
+            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'area' => 70, 'rooms_count' => 0, 'block' => '1',
         ])->assertOk()->assertJsonPath('completion.missing', []);
 
         $this->as($this->owner)->getJson('/api/v1/my-bills')->assertOk();
         $this->assertNull($this->as($this->owner)->getJson('/api/v1/me')->json('user.completion.unitId'));
+    }
+
+    /** «جزئیات ۱»: بلوک و تعدادِ بلوک الزامی شدند، ولی فرمی که پیش‌تر کامل شده بود کسی را بی‌خبر قفل نمی‌کند */
+    public function test_a_form_completed_before_a_field_became_required_does_not_lock(): void
+    {
+        $this->complex->forceFill(['details' => ['building_type' => 'apartment', 'floors_count' => 5], 'information_completed_at' => null])->save();
+        $this->assertSame(['تعداد بلوک'], app(CompletionPolicy::class)->complexMissing($this->complex));
+        $this->complex->forceFill(['information_completed_at' => now()->subYear()])->save();
+        $this->assertSame([], app(CompletionPolicy::class)->complexMissing($this->complex));
+
+        $this->unit->forceFill(['block' => null, 'information_completed_at' => now()->subYear()])->save();
+        $this->as($this->owner)->getJson('/api/v1/my-bills')->assertOk();
     }
 
     /** فهرستِ لازم به نوعِ مجتمع بند است (۱۶/۵): نامِ کسب و کار و نبش فقط در تجاری لازم‌اند */

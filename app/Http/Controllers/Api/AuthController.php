@@ -837,6 +837,7 @@ class AuthController extends Controller
         };
 
         $lock = app(DashboardLock::class)->of($user, $complex);
+        $assistant = app(AssistantAccess::class)->denialFor($user);
 
         return [
             'id' => $user->id,
@@ -861,7 +862,8 @@ class AuthController extends Controller
             // نشستِ سوپر ادمینِ Production بی TOTP: رابط فقط راه‌اندازیِ عاملِ دوم را پیش می‌گذارد (`EnsureAdminTwoFactor`)
             'twoFactorSetupRequired' => $this->twoFactor->setupRequired($user),
             // دکمه‌ی دستیار (۱۳/۸): همان دروازه‌ی API — اولیه هرگز، مجتمع فقط با پلنِ پیشرفته (`AssistantAccess`)
-            'assistant' => app(AssistantAccess::class)->allows($user),
+            'assistant' => $assistant === null,
+            'assistantLocked' => $assistant === AssistantAccess::PLAN,
             /*
              * قابلیت‌های پلنِ مجتمعِ همین زمینه (۱۴/۱، `Feature`): رابط از همین پنهان می‌کند و سرور با همین رد می‌کند.
              * سوپر ادمین همه را دارد؛ بی‌مجتمع فقط پایه.
@@ -916,12 +918,8 @@ class AuthController extends Controller
             'accountState' => AccountState::of($user)->value,
             'dashboard' => $dashboard,
             'canWrite' => AccountState::of($user)->canWrite(),
-            // از ۱۰/۴ عضو هم دعوت می‌گیرد؛ ادمینِ کل نه
-            'pendingInvitations' => $user->isSuperAdmin()
-                ? 0
-                : ComplexInvitation::invites()->live()->where('phone', $user->phone)->count(),
-            // نشانِ آدمک (۱۳/۵): اعلان‌های دعوتِ خوانده‌نشده با دعوتِ زنده — حسابی، پس در هر زمینه همان عدد
-            'unreadInvitations' => Notifications::unreadInvitationCount($user),
+            // دعوت‌ها و درخواست‌های بی‌پاسخ برای نشانِ آدمک و «داشبورد اولیه» — حسابی، پس در هر زمینه همان عدد
+            ...Notifications::invitationCounts($user),
 
             /*
              * عضویت‌های فعالِ خودِ حساب برای تعویضِ مجتمع (مرحلهٔ ۱۰ · فاز ۴). یک کوئری؛

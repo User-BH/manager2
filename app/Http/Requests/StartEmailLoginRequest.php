@@ -8,10 +8,10 @@ use App\Support\StrongPassword;
 /** گامِ اولِ ثبتِ «ورود با ایمیل» (مرحلهٔ ۱۶ · فاز ۴): فقط ایمیل و رمزِ خودِ درخواست‌کننده؛ هر شناسه‌ی حسابی رد می‌شود. */
 class StartEmailLoginRequest extends BaseFormRequest
 {
-    /** مدیرِ سامانه (نام کاربری + رمز + Authenticator) و حسابِ نمونه با ایمیل وارد نمی‌شوند (ع-۱۳) */
+    /** مدیرِ سامانه (نام کاربری + رمز + Authenticator) با ایمیل وارد نمی‌شود (ع-۱۳) */
     public function authorize(): bool
     {
-        return $this->user()?->usesPassword() === false;
+        return $this->user()?->isSuperAdmin() === false;
     }
 
     protected function prepareForValidation(): void
@@ -35,6 +35,7 @@ class StartEmailLoginRequest extends BaseFormRequest
         return [
             'email.email' => 'ایمیل معتبر نیست.',
             'email.regex' => 'ایمیل معتبر نیست.',
+            'password.min' => 'رمز عبور باید حداقل ۸ کاراکتر باشد.',
             'password.regex' => 'رمز عبور فقط با حروف انگلیسی، رقم و نماد نوشته شود.',
         ];
     }

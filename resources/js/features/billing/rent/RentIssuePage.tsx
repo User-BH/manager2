@@ -14,7 +14,7 @@ import { TableSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { alertError, alertInfo, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
-import { formatMoney, formatNumber } from '@/shared/lib/format'
+import { formatMoney, formatNumber, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { MonthField, currentPeriod } from '../billParts'
 import { BatchActions, BatchCards } from '../manage/BatchCards'
@@ -231,7 +231,7 @@ export function RentIssueFormPage() {
                         label="واحدها"
                         options={ready.map((unit) => ({
                           value: unit.unitId,
-                          label: `واحد ${unit.unitNumber} · ${unit.payer ?? ''} · ${formatMoney(unit.amount)}`,
+                          label: `واحد ${toPersianDigits(unit.unitNumber)} · ${unit.payer ?? ''} · ${formatMoney(unit.amount)}`,
                         }))}
                         value={watched.unit_ids ?? []}
                         onChange={(ids) => setValue('unit_ids', ids)}
@@ -260,7 +260,7 @@ export function RentIssueFormPage() {
                     <ul className="mt-2 flex flex-col gap-1">
                       {blocked.map((unit) => (
                         <li key={unit.unitId}>
-                          واحد {unit.unitNumber}: {unit.problem}
+                          واحد {toPersianDigits(unit.unitNumber)}: {unit.problem}
                         </li>
                       ))}
                     </ul>

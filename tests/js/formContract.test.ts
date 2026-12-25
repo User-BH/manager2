@@ -27,7 +27,7 @@ import { describe, expect, it } from 'vitest'
 const ROOT = 'resources/js'
 
 /** پرچم‌هایی که «همین حالا در حالِ ارسال است» را نشان می‌دهند. */
-const BUSY_FLAGS = ['isSubmitting', 'saving', 'busy', 'isPending', 'submitting']
+const BUSY_FLAGS = ['isSubmitting', 'saving', 'busy', 'isPending', 'submitting', 'isBusy']
 
 function tsxFiles(directory: string): string[] {
   const out: string[] = []
@@ -46,7 +46,7 @@ function tsxFiles(directory: string): string[] {
 }
 
 /** فرمی که چیزی نمی‌فرستد و فقط نشانیِ صفحه را عوض می‌کند: نه ارسالِ دوباره دارد و نه خطای سرور (۱۶/۶) */
-const LOCAL_ONLY = ['ResidentsPage.tsx']
+const LOCAL_ONLY = ['ResidentsPage.tsx', 'ResidentSearchForm.tsx']
 
 function forms(): { path: string; source: string }[] {
   return tsxFiles(ROOT)

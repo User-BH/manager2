@@ -38,7 +38,7 @@ class ComplexFactory extends Factory
             'province' => 'تهران',
             'city' => 'تهران',
             'address' => 'خیابان نمونه، پلاک ۱',
-            'details' => ['building_type' => 'apartment', 'floors_count' => 5],
+            'details' => ['building_type' => 'apartment', 'floors_count' => 5, 'blocks_count' => 1],
             'currency' => 'toman',
             'charge_due_day' => 10,
             'payment_gateway' => 'none',
@@ -51,7 +51,7 @@ class ComplexFactory extends Factory
     {
         return $this->state(fn (): array => [
             'type' => ComplexType::Commercial->value,
-            'details' => ['building_type' => 'passage', 'floors_count' => 3],
+            'details' => ['building_type' => 'passage', 'floors_count' => 3, 'blocks_count' => 1],
         ]);
     }
 }

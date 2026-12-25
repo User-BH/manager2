@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
  * می‌سازد — پس «لازم» در رابط و سرور هرگز دو چیز نمی‌شود. هر فیلد یا ستونِ خودش را دارد (`COMPLEX_COLUMNS`، `UNIT_COLUMNS`)
  * یا در `details` ِ JSON می‌نشیند؛ نامش در هر دو حال همان کلید است.
  *
- * @phpstan-type Field array{name: string, label: string, kind: string, required: bool, group: string, options?: array<string, string>, min?: int|float, max?: int|float, pattern?: string, patternMessage?: string, hint?: string}
+ * @phpstan-type Field array{name: string, label: string, kind: string, required: bool, group: string, options?: array<string, string>, min?: int|float, max?: int|float, pattern?: string, patternMessage?: string, chars?: string, hint?: string, showWhen?: array{field: string, value: string}}
  */
 final class InformationForms
 {
@@ -30,7 +30,18 @@ final class InformationForms
     ];
 
     /** مالِ شخصِ ساکن، نه خودِ واحد: با رفتنِ او پاک می‌شود (سندِ مدیر: «جای اسم و موبایل و نوع کسب و کار … حذف شود») */
-    public const PERSON_FIELDS = ['residents_count', 'business_name', 'business_type', 'business_hours', 'employees_count', 'plates', 'pets'];
+    public const PERSON_FIELDS = ['residents_count', 'business_name', 'business_type', 'business_hours', 'employees_count', 'plates', 'has_car', 'cars_count', 'pets'];
+
+    /**
+     * با «جزئیات ۱» از اختیاری به الزامی آمدند. مجتمع یا واحدی که فرمش را پیش از آن کامل کرده بی‌خبر قفل نمی‌شود
+     * (`CompletionPolicy`)؛ فرم در ذخیره‌ی بعدی می‌پرسدش.
+     */
+    public const REQUIRED_LATER = ['blocks_count', 'block'];
+
+    /** نویسه‌هایی که رابط اجازه‌ی تایپشان را می‌دهد — کلاسِ regex ِ مشترکِ PHP و JavaScript */
+    private const DIGITS = '0-9۰-۹٠-٩';
+
+    private const LETTERS = "\\p{L}\\p{M}\\s\u{200C}";
 
     public const PROVINCES = [
         'آذربایجان شرقی', 'آذربایجان غربی', 'اردبیل', 'اصفهان', 'البرز', 'ایلام', 'بوشهر', 'تهران', 'چهارمحال و بختیاری',
@@ -66,6 +77,23 @@ final class InformationForms
         'kids_area' => 'فضای بازی کودکان', 'wheelchair_access' => 'رمپ و دسترسی ویلچر',
     ];
 
+    private const RESIDENTIAL_COMMONS = [
+        'stairs' => 'راهرو و راه‌پله', 'landing' => 'پاگرد', 'entrance' => 'ورودی و لابی', 'elevator' => 'آسانسور', 'roof' => 'پشت‌بام',
+        'yard' => 'حیاط و محوطه', 'green_space' => 'فضای سبز', 'parking_area' => 'محوطه‌ی پارکینگ و رمپ', 'shared_storage' => 'انباری مشترک',
+        'boiler_room' => 'موتورخانه', 'meter_room' => 'اتاق کنتور و تأسیسات', 'janitor_room' => 'اتاق سرایداری یا نگهبانی',
+        'hall' => 'سالن اجتماعات', 'pool' => 'استخر و سونا', 'gym' => 'سالن ورزش', 'playground' => 'زمین بازی', 'shared_restroom' => 'سرویس بهداشتی مشترک',
+        'waste_room' => 'اتاق زباله', 'light_well' => 'نورگیر و پاسیو', 'facade' => 'نمای ساختمان', 'other' => 'سایر',
+    ];
+
+    private const COMMERCIAL_COMMONS = [
+        'corridors' => 'راهروها', 'stairs' => 'راه‌پله', 'entrance' => 'ورودی و لابی', 'elevator' => 'آسانسور', 'escalator' => 'پله برقی',
+        'food_court' => 'فودکورت', 'prayer_room' => 'نمازخانه', 'public_restroom' => 'سرویس بهداشتی عمومی', 'atrium' => 'فضای میانی و آتریوم',
+        'parking_area' => 'محوطه‌ی پارکینگ و رمپ', 'loading_dock' => 'محل تخلیه و بارگیری', 'roof' => 'پشت‌بام', 'yard' => 'محوطه‌ی بیرونی',
+        'green_space' => 'فضای سبز', 'shared_storage' => 'انبار مشترک', 'boiler_room' => 'موتورخانه', 'meter_room' => 'اتاق کنتور و تأسیسات',
+        'guard_room' => 'اتاق نگهبانی', 'hall' => 'سالن همایش', 'kids_area' => 'فضای بازی کودکان', 'waste_room' => 'اتاق زباله',
+        'facade' => 'نمای ساختمان و محل تابلوها', 'other' => 'سایر',
+    ];
+
     private const HEATING = ['package' => 'پکیج', 'central' => 'موتورخانه مرکزی', 'heater' => 'بخاری', 'floor' => 'گرمایش از کف', 'fan_coil' => 'فن‌کویل', 'other' => 'سایر'];
 
     private const COOLING = ['evaporative' => 'کولر آبی', 'split' => 'کولر گازی', 'central' => 'چیلر مرکزی', 'fan_coil' => 'فن‌کویل', 'none' => 'ندارد', 'other' => 'سایر'];
@@ -91,11 +119,11 @@ final class InformationForms
                 ? ['mall' => 'مرکز خرید', 'passage' => 'پاساژ', 'office_tower' => 'برج اداری-تجاری', 'bazaar' => 'بازارچه', 'medical' => 'ساختمان پزشکان', 'warehouse' => 'مجموعه انبار و کارگاه', 'other' => 'سایر']
                 : ['apartment' => 'آپارتمان', 'tower' => 'برج', 'townhouse' => 'شهرک یا مجموعه چند بلوک', 'villa' => 'مجموعه ویلایی', 'other' => 'سایر']),
             self::select('province', 'استان', true, 'هویت و آدرس', $provinces),
-            self::text('city', 'شهر', true, 'هویت و آدرس', max: 60),
+            self::text('city', 'شهر', true, 'هویت و آدرس', max: 60, pattern: '^['.self::LETTERS.'\\-]+$', patternMessage: 'نام شهر فقط با حروف نوشته شود.', chars: self::LETTERS.'\\-'),
             self::textarea('address', 'آدرس کامل', true, 'هویت و آدرس', max: 255),
             self::integer('floors_count', 'تعداد طبقات', true, 'ساختار', 1, 200),
+            self::integer('blocks_count', 'تعداد بلوک', true, 'ساختار', 1, 200, 'اگر یک ساختمان است، ۱ بنویسید'),
 
-            self::integer('blocks_count', 'تعداد بلوک', false, 'ساختار', 1, 200),
             self::integer('basements_count', 'تعداد طبقه‌ی زیرزمین', false, 'ساختار', 0, 20),
             self::integer('build_year', 'سال ساخت (شمسی)', false, 'ساختار', 1300, 1500),
             ...($commercial ? [
@@ -108,20 +136,14 @@ final class InformationForms
             ]),
             self::multi('facilities', 'امکانات', $commercial ? self::COMMERCIAL_FACILITIES : self::RESIDENTIAL_FACILITIES, 'امکانات و تأسیسات'),
             self::text('facilities_other', 'امکانات دیگر', false, 'امکانات و تأسیسات', max: 255),
-            self::text('common_areas', $commercial ? 'فضاهای عمومی' : 'مشاعات', false, 'امکانات و تأسیسات', max: 500),
+            self::pick('shared_areas', 'مشاعات', $commercial ? self::COMMERCIAL_COMMONS : self::RESIDENTIAL_COMMONS, 'امکانات و تأسیسات'),
+            [...self::text('common_areas', 'مشاعات دیگر', false, 'امکانات و تأسیسات', max: 500, hint: 'مواردی که در فهرست نیست'), 'showWhen' => ['field' => 'shared_areas', 'value' => 'other']],
             self::select('heating', 'سیستم گرمایش', false, 'امکانات و تأسیسات', self::HEATING),
             self::select('cooling', 'سیستم سرمایش', false, 'امکانات و تأسیسات', self::COOLING),
             self::multi('shared_meters', 'کنتورهای مشترک', ['water' => 'آب', 'electricity' => 'برق', 'gas' => 'گاز'], 'امکانات و تأسیسات'),
 
-            self::text('phone', 'تلفن مدیریت', false, 'مدیریت و تماس', max: 20, pattern: '^[0-9+\\-\\s]{3,20}$', patternMessage: 'تلفن فقط با رقم نوشته شود.'),
-            self::text('response_hours', 'ساعات پاسخ‌گویی', false, 'مدیریت و تماس', max: 150),
-            self::text('board', 'هیئت‌مدیره', false, 'مدیریت و تماس', max: 500),
-            self::textarea('emergency_info', 'اطلاعات اضطراری', false, 'مدیریت و تماس', max: 1000),
-
             self::text('brand_name', 'نام تجاری', false, 'سایر', max: 150),
-            self::text('postal_code', 'کد پستی', false, 'سایر', max: 10, pattern: '^[0-9]{10}$', patternMessage: 'کد پستی ده رقم است.'),
-            self::decimal('latitude', 'عرض جغرافیایی', false, 'سایر', -90, 90),
-            self::decimal('longitude', 'طول جغرافیایی', false, 'سایر', -180, 180),
+            self::text('postal_code', 'کد پستی', false, 'سایر', max: 10, pattern: '^[0-9]{10}$', patternMessage: 'کد پستی ده رقم است.', chars: self::DIGITS),
             self::textarea('description', 'توضیحات', false, 'سایر', max: 2000),
         ];
     }
@@ -135,21 +157,22 @@ final class InformationForms
     {
         $commercial = $type === ComplexType::Commercial;
 
+        $codes = self::DIGITS.self::LETTERS.'،,\\-/';
+        $meter = ['pattern' => '^[0-9A-Za-z\\-/]*$', 'patternMessage' => 'فقط رقم و حرف انگلیسی.', 'chars' => self::DIGITS.'A-Za-z\\-/'];
+        $block = self::text('block', 'بلوک', true, 'مشخصات واحد', max: 20, pattern: '^['.self::DIGITS.self::LETTERS.'\\-]+$', patternMessage: 'بلوک را با عدد یا حرف بنویسید.', chars: self::DIGITS.self::LETTERS.'\\-', hint: 'مثلاً ۲ یا الف؛ اگر یک بلوک است، ۱');
         $common = [
-            self::text('block', 'بلوک', false, 'موقعیت و ساختار', max: 20),
-            self::text('address', 'آدرس واحد', false, 'موقعیت و ساختار', max: 255, hint: 'اگر با آدرس مجتمع فرق دارد'),
             self::integer('parking_count', 'تعداد پارکینگ', false, 'پارکینگ و انباری', 0, 50),
-            self::text('parking_numbers', 'شماره پارکینگ', false, 'پارکینگ و انباری', max: 100),
+            self::text('parking_numbers', 'شماره پارکینگ', false, 'پارکینگ و انباری', max: 100, pattern: '^['.$codes.']+$', patternMessage: 'فقط عدد، حرف و ویرگول.', chars: $codes),
             self::integer('storage_count', $commercial ? 'تعداد انبار' : 'تعداد انباری', false, 'پارکینگ و انباری', 0, 50),
-            self::text('storage_numbers', $commercial ? 'شماره انبار' : 'شماره انباری', false, 'پارکینگ و انباری', max: 100),
+            self::text('storage_numbers', $commercial ? 'شماره انبار' : 'شماره انباری', false, 'پارکینگ و انباری', max: 100, pattern: '^['.$codes.']+$', patternMessage: 'فقط عدد، حرف و ویرگول.', chars: $codes),
         ];
         $systems = [
             self::select('heating', 'گرمایش', false, 'تأسیسات', self::HEATING),
             self::select('cooling', 'سرمایش', false, 'تأسیسات', self::COOLING),
             self::select('flooring', 'کف‌پوش', false, 'تأسیسات', self::FLOORING),
-            self::text('meter_water', 'شماره کنتور آب', false, 'تأسیسات', max: 30, pattern: '^[0-9A-Za-z\\-/]*$', patternMessage: 'فقط رقم و حرف انگلیسی.'),
-            self::text('meter_electricity', 'شماره کنتور برق', false, 'تأسیسات', max: 30, pattern: '^[0-9A-Za-z\\-/]*$', patternMessage: 'فقط رقم و حرف انگلیسی.'),
-            self::text('meter_gas', 'شماره کنتور گاز', false, 'تأسیسات', max: 30, pattern: '^[0-9A-Za-z\\-/]*$', patternMessage: 'فقط رقم و حرف انگلیسی.'),
+            self::text('meter_water', 'شماره کنتور آب', false, 'تأسیسات', 30, ...$meter),
+            self::text('meter_electricity', 'شماره کنتور برق', false, 'تأسیسات', 30, ...$meter),
+            self::text('meter_gas', 'شماره کنتور گاز', false, 'تأسیسات', 30, ...$meter),
         ];
 
         if ($commercial) {
@@ -157,17 +180,13 @@ final class InformationForms
                 self::integer('floor', 'طبقه', true, 'مشخصات واحد', -20, 200, 'همکف ۰ و زیرزمین منفی است'),
                 self::decimal('area', 'متراژ (متر مربع)', true, 'مشخصات واحد', 1, 100_000),
                 self::integer('rooms_count', 'تعداد اتاق', true, 'مشخصات واحد', 0, 50, 'اگر ندارد ۰ بنویسید'),
-                self::integer('bathrooms_count', 'تعداد سرویس بهداشتی', true, 'مشخصات واحد', 0, 50, 'اگر ندارد ۰ بنویسید'),
+                $block,
                 self::select('corners_count', 'چند نبش', true, 'مشخصات واحد', ['1' => 'یک‌نبش', '2' => 'دونبش', '3' => 'سه‌نبش', '4' => 'چهارنبش']),
                 self::select('position', 'موقعیت واحد', true, 'مشخصات واحد', ['main_entrance' => 'کنار ورودی اصلی', 'main_corridor' => 'راهروی اصلی', 'side_corridor' => 'راهروی فرعی', 'escalator' => 'کنار پله برقی یا آسانسور', 'street' => 'رو به خیابان', 'dead_end' => 'انتهای راهرو']),
                 self::text('business_name', 'نام کسب و کار', true, 'کسب و کار', max: 120),
                 self::select('business_type', 'نوع کسب و کار', true, 'کسب و کار', self::BUSINESS_TYPES),
-                self::text('business_hours', 'ساعات کاری', false, 'کسب و کار', max: 120),
-                self::integer('employees_count', 'تعداد کارکنان', false, 'کسب و کار', 0, 1000),
                 ...$common,
-                self::decimal('storefront_width', 'عرض ویترین (متر)', false, 'موقعیت و ساختار', 0, 200),
-                self::decimal('ceiling_height', 'ارتفاع سقف (متر)', false, 'موقعیت و ساختار', 1, 30),
-                self::multi('amenities', 'امکانات واحد', ['showcase' => 'ویترین', 'mezzanine' => 'نیم‌طبقه', 'kitchenette' => 'آبدارخانه', 'restroom' => 'سرویس اختصاصی', 'signboard' => 'محل تابلو', 'security_shutter' => 'کرکره برقی', 'three_phase' => 'برق سه‌فاز', 'phone_line' => 'خط تلفن', 'internet' => 'اینترنت', 'cctv' => 'دوربین', 'alarm' => 'دزدگیر', 'exhaust' => 'هواکش صنعتی', 'balcony' => 'بالکن', 'freight_access' => 'دسترسی باربری'], 'امکانات'),
+                self::multi('amenities', 'امکانات واحد', ['showcase' => 'ویترین', 'mezzanine' => 'نیم‌طبقه', 'kitchenette' => 'آبدارخانه', 'restroom' => 'سرویس بهداشتی', 'bath' => 'حمام', 'signboard' => 'محل تابلو', 'security_shutter' => 'کرکره برقی', 'three_phase' => 'برق سه‌فاز', 'phone_line' => 'خط تلفن', 'internet' => 'اینترنت', 'cctv' => 'دوربین', 'alarm' => 'دزدگیر', 'exhaust' => 'هواکش صنعتی', 'balcony' => 'بالکن', 'freight_access' => 'دسترسی باربری'], 'امکانات'),
                 self::text('amenities_other', 'امکانات دیگر', false, 'امکانات', max: 255),
                 ...$systems,
                 self::textarea('description', 'توضیحات', false, 'سایر', max: 2000),
@@ -178,9 +197,10 @@ final class InformationForms
             self::integer('floor', 'طبقه', true, 'مشخصات واحد', -20, 200, 'همکف ۰ و زیرزمین منفی است'),
             self::decimal('area', 'متراژ (متر مربع)', true, 'مشخصات واحد', 1, 100_000),
             self::integer('rooms_count', 'تعداد اتاق', true, 'مشخصات واحد', 0, 50),
-            self::integer('bathrooms_count', 'تعداد سرویس بهداشتی', true, 'مشخصات واحد', 0, 50),
+            $block,
             self::integer('residents_count', 'تعداد ساکنان', false, 'ساکنان', 1, 50),
-            self::text('plates', 'پلاک خودرو', false, 'ساکنان', max: 120),
+            self::select('has_car', 'خودرو', false, 'ساکنان', ['no' => 'ندارد', 'yes' => 'دارد']),
+            [...self::select('cars_count', 'تعداد خودرو', false, 'ساکنان', ['1' => 'یک خودرو', '2' => 'دو خودرو', '3' => 'سه خودرو', '4' => 'چهار خودرو', '5' => 'پنج خودرو یا بیشتر']), 'showWhen' => ['field' => 'has_car', 'value' => 'yes']],
             self::select('pets', 'حیوان خانگی', false, 'ساکنان', ['no' => 'ندارد', 'yes' => 'دارد']),
             self::integer('bedrooms_count', 'تعداد خواب', false, 'موقعیت و ساختار', 0, 50),
             ...$common,
@@ -210,10 +230,10 @@ final class InformationForms
                 'integer' => [...$base, 'integer', ...$range],
                 'decimal' => [...$base, 'numeric', ...$range],
                 'select' => [...$base, Rule::in(array_keys($field['options'] ?? []))],
-                'multi' => [...$base, 'array', 'max:'.count($field['options'] ?? [])],
+                'multi', 'pick' => [...$base, 'array', 'max:'.count($field['options'] ?? [])],
                 default => [...$base, 'string', 'max:'.($field['max'] ?? 255), ...(isset($field['pattern']) ? ['regex:~'.$field['pattern'].'~u'] : [])],
             };
-            if ($field['kind'] === 'multi') {
+            if (in_array($field['kind'], ['multi', 'pick'], true)) {
                 $rules[$field['name'].'.*'] = ['string', 'distinct', Rule::in(array_keys($field['options'] ?? []))];
             }
         }
@@ -260,9 +280,9 @@ final class InformationForms
     }
 
     /** @return Field */
-    private static function text(string $name, string $label, bool $required, string $group, int $max = 255, ?string $pattern = null, ?string $patternMessage = null, ?string $hint = null): array
+    private static function text(string $name, string $label, bool $required, string $group, int $max = 255, ?string $pattern = null, ?string $patternMessage = null, ?string $chars = null, ?string $hint = null): array
     {
-        return self::clean(['name' => $name, 'label' => $label, 'kind' => 'text', 'required' => $required, 'group' => $group, 'max' => $max, 'pattern' => $pattern, 'patternMessage' => $patternMessage, 'hint' => $hint]);
+        return self::clean(['name' => $name, 'label' => $label, 'kind' => 'text', 'required' => $required, 'group' => $group, 'max' => $max, 'pattern' => $pattern, 'patternMessage' => $patternMessage, 'chars' => $chars, 'hint' => $hint]);
     }
 
     /** @return Field */
@@ -299,6 +319,17 @@ final class InformationForms
     private static function multi(string $name, string $label, array $options, string $group): array
     {
         return ['name' => $name, 'label' => $label, 'kind' => 'multi', 'required' => false, 'group' => $group, 'options' => $options];
+    }
+
+    /**
+     * سلکت‌باکسی که چند گزینه می‌پذیرد؛ داده و قاعده‌اش همان `multi` است.
+     *
+     * @param  array<string, string>  $options
+     * @return Field
+     */
+    private static function pick(string $name, string $label, array $options, string $group): array
+    {
+        return [...self::multi($name, $label, $options, $group), 'kind' => 'pick'];
     }
 
     /**

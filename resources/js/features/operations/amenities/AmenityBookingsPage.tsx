@@ -8,6 +8,7 @@ import type { PageMeta } from '@/shared/ui/Pager'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useApiAction } from '@/shared/hooks/useAction'
 import { useInfiniteList } from '@/shared/hooks/useInfiniteList'
+import { toPersianDigits } from '@/shared/lib/format'
 import { api } from '@/shared/lib/api'
 import { promptText } from '@/shared/lib/alert'
 import { queryKeys } from '@/shared/lib/queryKeys'
@@ -94,7 +95,7 @@ function Bookings() {
               >
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <strong style={{ color: 'var(--text-primary)' }}>{row.person}</strong>
-                  <span>{row.unit}</span>
+                  <span>{toPersianDigits(row.unit)}</span>
                   <span>
                     {row.weekday} {row.date} · {row.time}
                   </span>

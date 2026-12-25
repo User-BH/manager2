@@ -67,7 +67,7 @@ class JoinRequestController extends Controller
 
         return response()->json([
             'found' => $complexes->isNotEmpty(),
-            // یک مجتمع: همان نام. چند مجتمع: کاربر از `complexes` برمی‌گزیند (۱۲/۳)
+            // یک مجتمع: همان نام. چند مجتمع: نام‌ها فقط برای اطمینان از درستیِ شماره؛ انتخاب با مدیر است
             'complexName' => $complexes->count() === 1 ? $complexes->first()?->name : null,
             'complexes' => $complexes->map(fn (Complex $c) => ['id' => $c->id, 'name' => $c->name])->values(),
         ]);
@@ -95,15 +95,8 @@ class JoinRequestController extends Controller
             }
         } else {
             $phone = $request->input('phone');
-            $complex = $this->chosenComplex(is_string($phone) ? $this->managedByPhone($phone) : collect(), $request->input('complex_id'));
-            $channel = 'manager_phone';
-        }
 
-        if ($channel === 'manager_phone' && ComplexMembers::has($user, $complex->id, ComplexMembership::ROLES, withSuspended: true)) {
-            throw DomainException::invalid('شما از قبل عضو همین مجتمع هستید.', 'account.already_member');
-        }
-        if ($channel === 'manager_phone') {
-            return $this->sendByManagerPhone($user, $complex, Phone::normalize((string) $phone));
+            return $this->sendByManagerPhone($user, is_string($phone) ? $phone : '');
         }
 
         // از ۱۰/۴ عضوِ مجتمعِ دیگر هم درخواست می‌دهد؛ عضوِ همین مجتمع نه
@@ -158,9 +151,24 @@ class JoinRequestController extends Controller
         ], 202);
     }
 
-    /** درخواست با شماره‌ی مدیر (۱۵/۵): قاعده‌ی ۷۲ ساعت و یک درخواستِ باز در `JoinRequests`؛ این‌جا ثبتِ رویداد و اعلانِ مدیران */
-    private function sendByManagerPhone(User $user, Complex $complex, string $phone): JsonResponse
+    /**
+     * درخواست با شماره‌ی مدیر (۱۵/۵): قاعده‌ی ۷۲ ساعت و یک درخواستِ باز در `JoinRequests`.
+     *
+     * درخواست به **خودِ صاحبِ شماره** می‌رسد و در داشبوردِ اولیه‌اش می‌نشیند؛ مجتمع را او هنگامِ تأیید انتخاب می‌کند
+     * («جزئیات ۱»، بندِ ۱۰). `complex_id` ِ ردیف تا آن وقت فقط نخستین مجتمعِ ممکن است و جایی نشان داده نمی‌شود.
+     */
+    private function sendByManagerPhone(User $user, string $rawPhone): JsonResponse
     {
+        $managed = $this->managedByPhone($rawPhone);
+        if ($managed->isEmpty()) {
+            throw DomainException::invalid('مدیر مجتمعی با این شماره پیدا نشد.', 'join_request.manager_not_found');
+        }
+        $complex = $managed->first(fn (Complex $c): bool => ! ComplexMembers::has($user, $c->id, ComplexMembership::ROLES, withSuspended: true));
+        if ($complex === null) {
+            throw DomainException::invalid($managed->count() === 1 ? 'شما از قبل عضو همین مجتمع هستید.' : 'شما از قبل عضو مجتمع‌های این مدیر هستید.', 'account.already_member');
+        }
+
+        $phone = Phone::normalize($rawPhone);
         $invitation = app(JoinRequests::class)->sendByManagerPhone($user, $complex, $phone);
 
         Audit::log('join_request.sent', 'ارسال درخواست پیوستن به مجتمع', $invitation, [
@@ -168,10 +176,7 @@ class JoinRequestController extends Controller
             'channel' => 'manager_phone',
         ]);
 
-        ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])
-            ->where('users.is_active', true)
-            ->get()
-            ->each(fn (User $admin) => $admin->notify(new JoinRequestNotification($invitation, $user->name)));
+        $invitation->recipient?->notify(new JoinRequestNotification($invitation, $user->name));
 
         return response()->json([
             'message' => 'درخواست شما با موفقیت ارسال شد. وقتی مدیر مجتمع آن را تأیید کند، عضویتتان فعال می‌شود.',
@@ -187,11 +192,15 @@ class JoinRequestController extends Controller
         $rows = ComplexInvitation::query()->withoutGlobalScopes()
             ->where('user_id', Auth::id())->where('direction', ComplexInvitation::REQUEST)
             ->with('complex:id,name')->latest('created_at')->latest('id')->limit(50)->get();
+        // پیش از تصمیمِ مدیر معلوم نیست به کدام مجتمعش می‌رود؛ فقط مدیرِ تک‌مجتمعی مقصدِ قطعی دارد
+        $several = ComplexMembership::withoutGlobalScopes()->active()->where('role', UserRole::ComplexAdmin->value)
+            ->whereIn('user_id', $rows->pluck('recipient_id')->filter()->unique())
+            ->groupBy('user_id')->havingRaw('count(*) > 1')->pluck('user_id')->all();
 
         return response()->json([
             'data' => $rows->map(fn (ComplexInvitation $r) => [
                 'id' => $r->id,
-                'complexName' => $r->complex?->name,
+                'complexName' => $r->status !== ComplexInvitation::ACCEPTED && in_array($r->recipient_id, $several, true) ? null : $r->complex?->name,
                 'status' => $r->status,
                 'statusLabel' => match ($r->status) {
                     ComplexInvitation::PENDING => 'در انتظار تأیید مدیر',
@@ -215,8 +224,7 @@ class JoinRequestController extends Controller
         $complexId = $this->requireComplex()->id;
 
         $requests = ComplexInvitation::query()
-            ->where('complex_id', $complexId)
-            ->requests()
+            ->inboxOf($complexId)
             ->pending()
             ->with('user:id,name,phone')
             ->latest()
@@ -331,30 +339,6 @@ class JoinRequestController extends Controller
     }
 
     /**
-     * مجتمعِ مقصد از میانِ مجتمع‌های همان مدیر. مدیرِ چند مجتمع: متقاضی باید یکی را برگزیند — درخواست به مجتمعِ
-     * حدسی نمی‌رود، چون نام و شماره‌ی او به مدیرانِ همان مجتمع می‌رسد. شناسه‌ای بیرون از این فهرست همان پاسخِ
-     * «مدیر نیست» را دارد: پاسخ نمی‌گوید آن مجتمع وجود دارد یا نه.
-     *
-     * @param  Collection<int, Complex>  $candidates
-     */
-    private function chosenComplex(Collection $candidates, mixed $chosen): Complex
-    {
-        $notFound = DomainException::invalid('مدیر مجتمعی با این شماره پیدا نشد.', 'join_request.manager_not_found');
-
-        if ($chosen !== null) {
-            $id = is_int($chosen) || (is_string($chosen) && ctype_digit($chosen)) ? (int) $chosen : null;
-
-            return ($id === null ? null : $candidates->firstWhere('id', $id)) ?? throw $notFound;
-        }
-
-        if ($candidates->count() > 1) {
-            throw DomainException::invalid('این شماره مدیر چند مجتمع است؛ مجتمع خودتان را انتخاب کنید.', 'join_request.choose_complex');
-        }
-
-        return $candidates->first() ?? throw $notFound;
-    }
-
-    /**
      * فقط مدیرِ همان مجتمع می‌تواند به این درخواست دست بزند.
      *
      * ⚠️ شرطِ نقش اینجا **تکرارِ** قیدِ `role:` روی مسیر است، و عمدی.
@@ -376,6 +360,8 @@ class JoinRequestController extends Controller
             $user !== null
                 && in_array($user->role, [UserRole::SuperAdmin, UserRole::ComplexAdmin], true)
                 && $invitation->direction === ComplexInvitation::REQUEST
+                // درخواست با شماره‌ی مدیر فقط از داشبوردِ اولیه‌ی همان مدیر پاسخ می‌گیرد
+                && $invitation->recipient_id === null
                 && $invitation->complex_id === ComplexResolver::activeId(),
             404,
         );

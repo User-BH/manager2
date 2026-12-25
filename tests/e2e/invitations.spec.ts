@@ -57,7 +57,6 @@ async function me(page: Page) {
       (await res.json()) as {
         user: {
           dashboard: string
-          unreadInvitations: number
           pendingInvitations: number
           memberships: unknown[]
         }
@@ -81,7 +80,7 @@ test('نشان دعوت ← داشبورد اولیه ← جزئیات ← خو�
   // ── داشبوردِ آفتاب: نشان روی آدمک از عددِ سرور، در دو عرض ──
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 800 })
-    await expect(account).toHaveAccessibleName(/۱ دعوت جدید$/)
+    await expect(account).toHaveAccessibleName(/۱ دعوت و درخواست منتظر پاسخ$/)
     const badge = account.getByTestId('invitation-badge')
     await expect(badge).toHaveText('۱')
     const [b, a] = [(await badge.boundingBox())!, (await account.boundingBox())!]
@@ -94,24 +93,21 @@ test('نشان دعوت ← داشبورد اولیه ← جزئیات ← خو�
   await account.click()
   await Promise.all([
     page.waitForURL(/\/invitations$/, { waitUntil: 'load' }),
-    page.getByRole('button', { name: 'دعوت‌ها (1)' }).click(),
+    page.getByRole('button', { name: /^داشبورد اولیه/ }).click(),
   ])
-  await expect(page.getByRole('heading', { name: 'دعوت‌ها' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'دعوت‌ها و درخواست‌ها' })).toBeVisible()
   await expect(page.getByText(SECOND)).toBeVisible()
   await expect(page.getByText(/به عنوان مدیر مجتمع/)).toBeVisible()
-  expect(await me(page)).toMatchObject({ dashboard: 'initial', unreadInvitations: 1 })
+  expect(await me(page)).toMatchObject({ dashboard: 'initial', pendingInvitations: 1 })
 
   // ── زنگوله‌ی داشبوردِ اولیه: همان اعلان؛ باز کردنش خواندن است، نه عضویت ──
   // کلیک، مثلِ کاربر: پیش از ۱۳/۵ کلیکِ پس از hover همان باکسِ تازه‌بازشده را می‌بست (`NotificationBell`)
   await page.getByRole('banner').getByRole('button', { name: /اعلان/ }).first().click()
   await page.getByText(`دعوت به «${SECOND}»`).first().click()
-  await expect(account.getByTestId('invitation-badge')).toHaveCount(0)
+  // نشان تا **پاسخ** می‌ماند، نه تا خواندن («جزئیات ۱»، بندِ ۲۲)
+  await expect(account.getByTestId('invitation-badge')).toHaveText('۱')
   const afterRead = await me(page)
-  expect([
-    afterRead.unreadInvitations,
-    afterRead.pendingInvitations,
-    afterRead.memberships.length,
-  ]).toEqual([0, 1, 1])
+  expect([afterRead.pendingInvitations, afterRead.memberships.length]).toEqual([1, 1])
 
   // ── رد ← حالتِ خالی؛ عضویتی ساخته نشد ──
   await page.getByRole('button', { name: /^رد$/ }).click()

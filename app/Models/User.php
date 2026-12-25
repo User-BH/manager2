@@ -94,11 +94,11 @@ class User extends Authenticatable
 
     /**
      * «ورود با ایمیل» ثبت شده (مرحلهٔ ۱۶ · فاز ۴): ایمیلِ **تأییدشده** و رمزی که خودِ کاربر همراهش گذاشت (`EmailLogin`).
-     * ایمیلِ تأییدنشده راهِ ورود نیست، و حسابِ رمزدار درِ خودش را دارد (ع-۱۳).
+     * ایمیلِ تأییدنشده راهِ ورود نیست، و مدیرِ سامانه درِ خودش را دارد (ع-۱۳).
      */
     public function hasEmailLogin(): bool
     {
-        return $this->email !== null && $this->email_verified_at !== null && ! $this->usesPassword();
+        return $this->email !== null && $this->email_verified_at !== null && ! $this->isSuperAdmin();
     }
 
     public function signsInByUsername(): bool

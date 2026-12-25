@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { api } from '@/shared/lib/api'
+import { useAuthStore } from './authStore'
 import type { NotificationItem, NotificationsResponse } from '@/shared/types'
 
 /**
@@ -15,14 +16,14 @@ import type { NotificationItem, NotificationsResponse } from '@/shared/types'
 
 interface Counts {
   unreadCount: number
-  unreadInvitations?: number
+  pendingInvitations?: number
 }
 
 /** شمارنده‌های پاسخِ «خوانده شد» — نشانِ آدمک فقط وقتی سرور گفت عوض می‌شود */
 function counts(response: Counts): Partial<NotificationState> {
-  return response.unreadInvitations === undefined
+  return response.pendingInvitations === undefined
     ? { unreadCount: response.unreadCount }
-    : { unreadCount: response.unreadCount, unreadInvitations: response.unreadInvitations }
+    : { unreadCount: response.unreadCount, pendingInvitations: response.pendingInvitations }
 }
 
 /** هر چند وقت یک‌بار شمارنده دوباره خوانده شود. */
@@ -31,10 +32,9 @@ const POLL_MS = 60_000
 interface NotificationState {
   unreadCount: number
   /**
-   * نشانِ آدمک (۱۳/۵): اعلان‌های دعوتِ خوانده‌نشده با دعوتِ زنده، از همان پاسخ‌های زنگوله — تا خواندنِ اعلان و نظرسنجی
-   * نشان را هم به‌روز کنند. null یعنی هنوز پاسخی نیامده (آدمک تا آن وقت عددِ /me را نشان می‌دهد).
+   * نشانِ آدمک: دعوت‌ها و درخواست‌های بی‌پاسخ، از همان پاسخ‌های زنگوله — تا دعوتِ تازه بی بارگذاریِ دوباره دیده شود. null یعنی هنوز پاسخی نیامده (آدمک تا آن وقت عددِ /me را نشان می‌دهد).
    */
-  unreadInvitations: number | null
+  pendingInvitations: number | null
   items: NotificationItem[]
   isLoading: boolean
   refresh: () => Promise<void>
@@ -49,16 +49,21 @@ interface NotificationState {
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   unreadCount: 0,
-  unreadInvitations: null,
+  pendingInvitations: null,
   items: [],
   isLoading: true,
 
   refresh: async () => {
+    // عضوِ غیرفعال‌شده اعلان ندارد (`DashboardLock::CLOSED_WHEN_DISABLED`)؛ درخواستِ بی‌ثمر نمی‌رود
+    if (useAuthStore.getState().user?.lock?.code === 'disabled') {
+      set({ unreadCount: 0, items: [], isLoading: false })
+      return
+    }
     try {
       const response = await api<NotificationsResponse>('/notifications?limit=3')
       set({
         unreadCount: response.unreadCount,
-        unreadInvitations: response.unreadInvitations ?? null,
+        pendingInvitations: response.pendingInvitations ?? null,
         items: response.items,
         isLoading: false,
       })

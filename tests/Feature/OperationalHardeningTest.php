@@ -231,7 +231,7 @@ class OperationalHardeningTest extends TestCase
         $this->actingAs($this->admin)
             ->patchJson("/api/residents/{$this->resident->id}/toggle-active")->assertOk();
 
-        $this->assertDatabaseHas('audit_logs', ['action' => 'membership.suspended', 'subject_id' => $this->resident->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'membership.disabled', 'subject_id' => $this->resident->id]);
     }
 
     public function test_deleting_a_unit_is_recorded(): void

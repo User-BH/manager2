@@ -94,7 +94,7 @@ class DemoSeeder extends Seeder
             'good_payer_enabled' => true,
         ]);
         // اطلاعاتِ لازمِ مجتمع (۱۴/۱، د-۵) — بیرون از `fillable`
-        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران', 'details' => ['building_type' => 'apartment', 'floors_count' => 5]])->save();
+        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران', 'details' => ['building_type' => 'apartment', 'floors_count' => 5, 'blocks_count' => 1]])->save();
 
         $admin = User::create([
             'complex_id' => $complex->id,
@@ -139,7 +139,7 @@ class DemoSeeder extends Seeder
             ]);
 
             // اطلاعاتِ لازمِ واحد (۱۴/۱، د-۵): داده‌ی نمونه کامل است تا داشبوردِ واحد قفل نشود — بیرون از `fillable`
-            $unit->forceFill(['unit_type' => 'residential', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1])->save();
+            $unit->forceFill(['unit_type' => 'residential', 'block' => '1', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1])->save();
 
             $n = $i + 1;
             $owner = User::create([

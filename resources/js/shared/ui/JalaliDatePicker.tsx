@@ -2,6 +2,7 @@ import { useId } from 'react'
 import DatePickerModule, { type DateObject } from 'react-multi-date-picker'
 import persian from 'react-date-object/calendars/persian'
 import persian_fa from 'react-date-object/locales/persian_fa'
+import './jalali.css'
 
 /*
  * react-multi-date-picker یک ماژول CommonJS با `__esModule: true` است و

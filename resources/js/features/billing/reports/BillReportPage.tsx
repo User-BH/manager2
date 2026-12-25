@@ -9,7 +9,7 @@ import { StatCard } from '@/shared/ui/StatCard'
 import { useDocumentTitle } from '@/shared/hooks'
 import { UpgradeNotice, useEntitlement } from '@/shared/layout/DashboardGuards'
 import { api } from '@/shared/lib/api'
-import { formatMoney, formatNumber } from '@/shared/lib/format'
+import { formatMoney, formatNumber, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useAuth } from '@/shared/stores/authStore'
 import { MonthField, currentPeriod } from '../billParts'
@@ -404,7 +404,7 @@ function DetailTable({
                   {row.name}
                 </td>
                 <td className="px-2 py-2.5">{row.period}</td>
-                <td className="px-2 py-2.5">{row.unit}</td>
+                <td className="px-2 py-2.5">{toPersianDigits(row.unit)}</td>
                 {!mine && <td className="px-2 py-2.5">{row.payer ?? '—'}</td>}
                 <td className="px-2 py-2.5 tabular-nums">{formatMoney(row.base)}</td>
                 <td className="px-2 py-2.5 tabular-nums">{formatMoney(row.penalty)}</td>

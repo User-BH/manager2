@@ -246,6 +246,7 @@ class ComplexPurchase
             'amount' => $fresh->amount,
             'months' => $fresh->months,
             'units' => $fresh->units,
+            'unit_price' => $fresh->units > 0 && $fresh->months > 0 && $fresh->list_amount > 0 ? intdiv((int) $fresh->list_amount, $fresh->units * $fresh->months) : null,
             'list_amount' => $fresh->list_amount,
             'discount_percent' => $fresh->discount_percent,
             'gateway' => $fresh->gateway,

@@ -21,7 +21,7 @@ export function Card({ title, subtitle, actions, children, className, delay = 0 
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={cn('rounded-2xl border p-5', className)}
+      className={cn('card-glow rounded-2xl border p-5', className)}
       style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
     >
       {(title || actions) && (
@@ -127,7 +127,7 @@ export function SectionCards({ cards }: { cards: SectionCard[] }) {
           ) : (
             <Link
               to={card.to}
-              className="group flex h-full items-start gap-4 rounded-3xl border p-5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-brand-500)]"
+              className="group flex h-full items-start gap-4 rounded-3xl border p-5 card-lift"
               style={{
                 borderColor: 'var(--border-subtle)',
                 backgroundColor: 'var(--surface-base)',

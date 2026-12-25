@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap'
@@ -38,7 +39,11 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
     }
   }, [open, onClose])
 
-  return (
+  /*
+   * بیرون از جای خودش رسم می‌شود: کارتی که با موس بلند می‌شود (`card-lift`) یا جابه‌جا می‌شود، `fixed` ِ درونش را به خودش می‌بست و
+   * پنجره وسطِ همان کارت می‌افتاد. در محتوای داشبورد می‌ماند تا تمِ همان صفحه را بگیرد.
+   */
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
@@ -91,6 +96,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.getElementById('main-content') ?? document.body,
   )
 }

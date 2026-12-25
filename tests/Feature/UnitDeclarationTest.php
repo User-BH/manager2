@@ -181,8 +181,8 @@ class UnitDeclarationTest extends TestCase
             $this->assertNotEmpty(array_diff($names(ComplexType::Residential), $names(ComplexType::Commercial)), $form);
         }
         $required = fn (ComplexType $type): array => array_keys(InformationForms::labels(InformationForms::unit($type), requiredOnly: true));
-        $this->assertSame(['floor', 'area', 'rooms_count', 'bathrooms_count'], $required(ComplexType::Residential));
-        $this->assertSame(['floor', 'area', 'rooms_count', 'bathrooms_count', 'corners_count', 'position', 'business_name', 'business_type'], $required(ComplexType::Commercial));
+        $this->assertSame(['floor', 'area', 'rooms_count', 'block'], $required(ComplexType::Residential));
+        $this->assertSame(['floor', 'area', 'rooms_count', 'block', 'corners_count', 'position', 'business_name', 'business_type'], $required(ComplexType::Commercial));
 
         // گزینه‌ی هر فهرست رشته است؛ کلیدِ عددیِ PHP به عدد تبدیل می‌شد و فرمِ رابط نمی‌شناختش
         foreach (InformationForms::describe(InformationForms::unit(ComplexType::Commercial)) as $field) {
@@ -208,6 +208,7 @@ class UnitDeclarationTest extends TestCase
             'صفر جلو' => ['007', '7', true],
             'حرف کوچک' => ['5a', '5A', true],
             'حرف دیگر' => ['5A', '5B', false],
+            'با حرف و بی حرف' => ['5', '5 ب', false],
             'عدد دیگر' => ['5', '50', false],
         ];
     }
@@ -221,7 +222,7 @@ class UnitDeclarationTest extends TestCase
     private function save(User $user, array $overrides = []): TestResponse
     {
         return $this->as($user)->putJson('/api/v1/my-unit/information', [
-            'unit_digits' => '1', 'relation' => 'owner', 'floor' => 1, 'area' => 95, 'rooms_count' => 2, 'bathrooms_count' => 1,
+            'unit_digits' => '1', 'relation' => 'owner', 'floor' => 1, 'area' => 95, 'rooms_count' => 2, 'block' => '1',
             'corners_count' => '2', 'position' => 'street', 'business_name' => 'نمونه', 'business_type' => 'food',
             ...$overrides,
         ]);

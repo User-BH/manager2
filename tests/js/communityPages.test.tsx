@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -160,9 +160,13 @@ describe('تابلوی آیین‌نامه', () => {
     show(<RulesPage />)
 
     expect(await screen.findByRole('heading', { name: 'سکوت شبانه' })).toBeInTheDocument()
-    expect(screen.getByText('08:00 تا 20:00')).toBeInTheDocument()
+    expect(screen.getByText('۰۸:۰۰ تا ۲۰:۰۰')).toBeInTheDocument()
     expect(screen.getByText('تعطیل')).toBeInTheDocument()
+    // کارتِ بسته فایل را نشان نمی‌دهد؛ کلیک بازش می‌کند
+    expect(screen.queryByRole('link', { name: 'دانلود' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /سکوت شبانه/ }))
     const link = screen.getByRole('link', { name: 'دانلود' })
+    expect(link).toHaveAttribute('href', '/api/v1/rules/files/4?download=1')
     expect(link).toHaveAttribute('download', 'rules.pdf')
   })
 

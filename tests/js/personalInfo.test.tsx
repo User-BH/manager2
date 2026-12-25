@@ -73,13 +73,27 @@ beforeEach(() => {
 })
 
 describe('فرم «اطلاعات شخصی»', () => {
-  it('حساب ناقص نام فعلی و مانده‌ها را می‌بیند و خالی‌ها را خودش پر می‌کند — بدون شکستن حدسی', () => {
+  it('نام یک‌تکه‌ی قدیمی در دو ورودی پر می‌آید و فقط کد ملی و تاریخ تولد خالی‌اند', () => {
     render(<PersonalInfoForm profile={incomplete()} onSaved={vi.fn()} />)
 
-    expect(screen.getByRole('status')).toHaveTextContent('«وحید حسنعلی پور مرادی»')
     expect(screen.getByRole('status')).toHaveTextContent('تاریخ تولد، کد ملی')
-    expect(screen.getByLabelText('نام')).toHaveValue('')
-    expect(screen.getByLabelText('نام خانوادگی')).toHaveValue('')
+    expect(screen.getByLabelText('نام')).toHaveValue('وحید')
+    expect(screen.getByLabelText('نام خانوادگی')).toHaveValue('حسنعلی پور مرادی')
+    expect(screen.getByLabelText('شماره موبایل')).toHaveValue('09120000002')
+    expect(screen.getByLabelText('شماره موبایل')).toBeDisabled()
+    expect(screen.getByLabelText('کد ملی')).toHaveValue('')
+  })
+
+  it('نویسه‌ی نامجاز اصلاً تایپ نمی‌شود و دلیلش زیر ورودی می‌آید', async () => {
+    const user = userEvent.setup()
+    render(<PersonalInfoForm profile={incomplete()} onSaved={vi.fn()} />)
+
+    await user.clear(screen.getByLabelText('نام'))
+    await user.type(screen.getByLabelText('نام'), 'Sara2سارا!')
+    expect(screen.getByLabelText('نام')).toHaveValue('سارا')
+    expect(screen.getByText(/حروف فارسی/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('کد ملی'), 'ab00۱۲۳۴۵۶۷۹۹۹')
+    expect(screen.getByLabelText('کد ملی')).toHaveValue('0012345679')
   })
 
   it('دو بخش نام، کد ملی و تاریخ را می‌فرستد — نه `name`، نه ایمیل و نه شماره', async () => {
@@ -87,7 +101,7 @@ describe('فرم «اطلاعات شخصی»', () => {
     const onSaved = vi.fn()
     render(<PersonalInfoForm profile={incomplete()} onSaved={onSaved} />)
 
-    await user.type(screen.getByLabelText('نام'), 'وحید')
+    await user.clear(screen.getByLabelText('نام خانوادگی'))
     await user.type(screen.getByLabelText('نام خانوادگی'), 'حسنعلی‌پور مرادی')
     await user.type(screen.getByLabelText('کد ملی'), '۰۰۱۲۳۴۵۶۷۹')
     await user.click(save())
@@ -105,7 +119,7 @@ describe('فرم «اطلاعات شخصی»', () => {
   })
 
   it.each([
-    ['نام', 'Sara2', 'نام فقط با حروف فارسی نوشته شود.'],
+    ['نام', 'س', 'نام حداقل ۲ حرف است.'],
     ['کد ملی', '1234567890', 'کد ملی معتبر نیست.'],
     ['کد ملی', '123', 'کد ملی معتبر نیست.'],
   ])('%s با «%s» قبل از ارسال گرفته می‌شود', async (label, value, message) => {
@@ -158,22 +172,22 @@ describe('صفحه‌ی «اطلاعات کاربری»', () => {
   }
 
   /** سند: «فقط همین‌ها و هیچ آیتمِ دیگری» — فهرستِ صریحِ سند، نه خودِ پیکربندی */
-  it('دقیقاً سه بخش دارد: تصویر با تاریخ عضویت، اطلاعات شخصی، ورود با ایمیل', async () => {
+  it('دقیقاً سه بخش دارد: تصویر با تاریخ عضویت، اطلاعات شخصی، ایمیل و رمز عبور', async () => {
     renderPage()
 
     const photo = await screen.findByRole('region', { name: 'تصویر پروفایل' })
     expect(photo).toHaveTextContent('عضو ساکنا از ۱۴۰۵/۰۷/۱۵')
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'اطلاعات شخصی',
-      'ورود با ایمیل',
+      'ایمیل و رمز عبور',
     ])
     expect(apiMock.mock.calls.map(([path]) => path)).toEqual(['/profile'])
   })
 
   it('مدیر سامانه با ایمیل وارد نمی‌شود: فرم ایمیل نمی‌بیند (ع-۱۳)', async () => {
-    renderPage({ usesPassword: true, isSuperAdmin: false })
+    renderPage({ usesPassword: true, isSuperAdmin: true })
 
     expect(await screen.findByText('تغییر رمز عبور', { selector: 'h2' })).toBeInTheDocument()
-    expect(screen.queryByText('ورود با ایمیل')).toBeNull()
+    expect(screen.queryByText('ایمیل و رمز عبور')).toBeNull()
   })
 })

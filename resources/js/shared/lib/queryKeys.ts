@@ -49,6 +49,7 @@ export const queryKeys = {
     list: (params: { search: string; role: string; sort: string }) =>
       ['residents', 'list', params] as const,
     overview: (id: number) => ['residents', 'overview', id] as const,
+    removed: (search: string) => ['residents', 'removed', search] as const,
   },
 
   managers: {
@@ -154,7 +155,6 @@ export const queryKeys = {
   phoneBook: {
     all: () => ['phone-book'] as const,
     list: (search: string) => ['phone-book', 'list', search] as const,
-    history: (page: number) => ['phone-book', 'history', page] as const,
   },
 
   // ۱۴/۴: تیکتِ پشتیبانی — تیکت‌های خودِ حساب و صفِ سوپر ادمین
@@ -186,9 +186,6 @@ export const queryKeys = {
   // ── حسابِ کاربر ──────────────────────────────────────────────────────────
   profile: {
     all: () => ['profile'] as const,
-    // امنیتِ حساب (فاز ۱۰)
-    sessions: () => ['profile', 'sessions'] as const,
-    loginHistory: () => ['profile', 'login-history'] as const,
   },
 
   // تقویم و یادآورها (۱۳/۷)
@@ -273,6 +270,7 @@ export const queryKeys = {
   // درخواست‌های پیوستن که مدیر باید پاسخ بدهد (R21b)
   joinRequests: {
     all: () => ['join-requests'] as const,
+    received: () => ['join-requests', 'received'] as const,
   },
   // QR ِ دعوت (درخواست) و لینکِ دعوت (عضویتِ مستقیم) ِ همین مجتمع (۱۰/۵، ۱۶/۶)
   joinLink: {

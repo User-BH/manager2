@@ -17,7 +17,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * «ویرایشِ تعدادِ واحدها» (مرحلهٔ ۱۶ · فاز ۳؛ سندِ مدیر، تنظیماتِ اشتراک «پ»؛ تصمیمِ ت-۲).
  *
- *   افزایش: فقط واحدهای افزوده × قیمتِ هر واحد × روزهای مانده ÷ ۳۰، با همان درصدِ تخفیفِ همان دوره — مدت عوض نمی‌شود.
+ *   افزایش: فقط واحدهای افزوده × همان مبلغی که هر واحد هنگامِ خریدِ دوره داشت (قیمتِ ماهانه × همه‌ی ماه‌های دوره، با درصدِ
+ *           تخفیفِ همان دوره). روزهای گذشته چیزی کم نمی‌کند و مدت عوض نمی‌شود (سندِ «جزئیات ۱»، بندِ ۴؛ جایگزینِ ت-۲):
+ *           پایه‌ی تجاریِ یک‌ساله = ۱۰۰٬۰۰۰ × ۱۲ × ۵۰٪ = ۶۰۰٬۰۰۰ تومان برای هر واحدِ افزوده، در هر روزِ سال.
  *   کاهش:  بی پرداخت و بی بازپرداخت؛ ظرفیت فوراً با تعدادِ تازه سنجیده می‌شود.
  *   هر دو: تمدیدِ بعدی با تعدادِ تازه حساب می‌شود (`UnitPricing::renewalUnits`).
  *
@@ -34,9 +36,6 @@ use Illuminate\Support\Facades\DB;
 final class UnitAdjustment
 {
     public const KIND = 'units';
-
-    /** ماهِ تعرفه در محاسبه‌ی روزانه */
-    public const DAYS_PER_MONTH = 30;
 
     public function __construct(
         private readonly PlanGate $gate,
@@ -55,7 +54,7 @@ final class UnitAdjustment
      *
      * @return array{current: int, target: int, registered: int, direction: string, amount: int, listAmount: int,
      *     discountPercent: int, coverageEnds: Carbon|null, periods: list<array{id: int, paidUnits: int, addedUnits: int,
-     *     days: int, unitPrice: int, discountPercent: int, listAmount: int, amount: int, endsAt: Carbon}>}
+     *     months: int, unitPrice: int, discountPercent: int, unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}>}
      */
     public function quote(Complex $complex, int $target): array
     {
@@ -73,7 +72,7 @@ final class UnitAdjustment
             foreach ($this->running($complex) as $period) {
                 $periods[] = $this->periodCharge($complex, $period, $target);
             }
-            $periods = array_values(array_filter($periods, fn (array $p) => $p['addedUnits'] > 0 && $p['days'] > 0));
+            $periods = array_values(array_filter($periods, fn (array $p) => $p['addedUnits'] > 0));
         }
 
         $first = $this->gate->activeSubscription($complex);
@@ -82,7 +81,7 @@ final class UnitAdjustment
         return [
             'current' => $current,
             'target' => $target,
-            'registered' => $this->gate->unitCount($complex),
+            'registered' => $this->gate->occupiedUnits($complex),
             'direction' => $target > $current ? 'increase' : 'decrease',
             'amount' => array_sum(array_column($periods, 'amount')),
             'listAmount' => array_sum(array_column($periods, 'listAmount')),
@@ -233,38 +232,50 @@ final class UnitAdjustment
     }
 
     /**
-     * @return array{id: int, paidUnits: int, addedUnits: int, days: int, unitPrice: int, discountPercent: int,
-     *     listAmount: int, amount: int, endsAt: Carbon}
+     * @return array{id: int, paidUnits: int, addedUnits: int, months: int, unitPrice: int, discountPercent: int,
+     *     unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}
      */
     private function periodCharge(Complex $complex, Subscription $period, int $target): array
     {
         $paid = (int) ($period->units ?? $complex->units_purchased ?? 0);
         $added = max(0, $target - $paid);
-        $starts = $period->starts_at !== null ? Carbon::parse($period->starts_at) : null;
-        $from = $starts !== null && $starts->isFuture() ? $starts : now();
         $ends = Carbon::parse($period->ends_at);
-        // روزِ ناقص یک روز است: کمتر از یک روز هم مدتی است که واحدِ افزوده استفاده می‌شود
-        $days = $ends->gt($from) ? (int) ceil($from->diffInSeconds($ends) / 86400) : 0;
+        $months = $this->monthsOf($period, $ends);
         $unitPrice = $this->unitPriceOf($complex, $period);
         $discount = $this->discountOf($period);
-        $base = $unitPrice * $added * $days;
+        $list = $unitPrice * $added * $months;
 
         return [
             'id' => $period->id,
             'paidUnits' => $paid,
             'addedUnits' => $added,
-            'days' => $days,
+            'months' => $months,
             'unitPrice' => $unitPrice,
             'discountPercent' => $discount,
-            'listAmount' => intdiv($base, self::DAYS_PER_MONTH),
-            'amount' => intdiv($base * (100 - $discount), self::DAYS_PER_MONTH * 100),
+            'unitAmount' => intdiv($unitPrice * $months * (100 - $discount), 100),
+            'listAmount' => $list,
+            'amount' => intdiv($list * (100 - $discount), 100),
             'endsAt' => $ends,
         ];
     }
 
-    /** قیمتِ امروزِ هر واحد برای سطحِ همان دوره — افزایش خریدِ تازه است (فایلِ اجرایی ۲۶۰: قیمتِ تازه فقط برای خریدِ تازه) */
+    /** ماه‌های خریداری‌شده‌ی دوره؛ دوره‌ی بی‌ماه (فعال‌سازیِ دستی) از طولِ خودش، و دست‌کم یک ماه */
+    private function monthsOf(Subscription $period, Carbon $ends): int
+    {
+        if ((int) $period->months > 0) {
+            return (int) $period->months;
+        }
+
+        return max(1, $period->starts_at !== null ? (int) round(Carbon::parse($period->starts_at)->diffInDays($ends) / 30.4) : 1);
+    }
+
+    /** قیمتِ ماهانه‌ی هر واحد در لحظه‌ی خریدِ همان دوره؛ خریدِ بی‌ثبت با قیمتِ امروزِ همان سطح */
     private function unitPriceOf(Complex $complex, Subscription $period): int
     {
+        if ((int) $period->unit_price > 0) {
+            return (int) $period->unit_price;
+        }
+
         $plan = $period->planRef;
         if ($plan instanceof Plan && (int) $plan->unit_price > 0) {
             return (int) $plan->unit_price;

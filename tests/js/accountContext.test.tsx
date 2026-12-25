@@ -106,7 +106,7 @@ describe('تعویض مجتمع', () => {
     expect([cleared, announced.length, replace.mock.calls.length]).toEqual([0, 0, 0])
   })
 
-  it('«ایجاد حساب جدید»: اول سرور (زمینه‌ی بی‌مجتمع)، بعد همان پاک‌سازی و ناوبری کامل', async () => {
+  it('«داشبورد اولیه»: اول سرور (زمینه‌ی بی‌مجتمع)، بعد همان پاک‌سازی و ناوبری کامل', async () => {
     vi.doMock('@/shared/lib/api', () => ({
       api: (path: string, options: { body?: unknown }) => {
         posted.push({ path, body: options.body })
@@ -275,11 +275,11 @@ describe('منوی آدمک', () => {
       .slice(1)
       .map((b) => b.textContent?.trim())
 
-  it('تک‌مجتمعی: اطلاعات کاربری، «ایجاد حساب جدید» و خروج — بدون فهرست تعویض', async () => {
+  it('تک‌مجتمعی: اطلاعات کاربری، «داشبورد اولیه» و خروج — بدون فهرست تعویض', async () => {
     renderMenu(user([membership(1, true)]))
 
     await screen.findByText('اطلاعات کاربری')
-    expect(labels()).toEqual(['اطلاعات کاربری', 'ایجاد حساب جدید', 'خروج از حساب'])
+    expect(labels()).toEqual(['اطلاعات کاربری', 'داشبورد اولیه', 'خروج از حساب'])
     expect(screen.queryByRole('group')).toBeNull()
   })
 
@@ -315,15 +315,15 @@ describe('منوی آدمک', () => {
     expect(screen.queryByRole('group')).toBeNull()
   })
 
-  it('«ایجاد حساب جدید» همان زمینه‌ی بی‌مجتمع است و بعد از استفاده هم سر جایش', async () => {
+  it('«داشبورد اولیه» همان زمینه‌ی بی‌مجتمع است و بعد از استفاده هم سر جایش', async () => {
     renderMenu(user([membership(1, true)]))
 
-    fireEvent.click(await screen.findByText('ایجاد حساب جدید'))
+    fireEvent.click(await screen.findByText('داشبورد اولیه'))
     await waitFor(() => expect(entered).toBe(1))
     expect(switched).toEqual([])
   })
 
-  it('داشبورد اولیه: بی «ایجاد حساب جدید»، با مجتمع‌های قبلی برای بازگشت بدون خروج', async () => {
+  it('داشبورد اولیه: بی «داشبورد اولیه»، با مجتمع‌های قبلی برای بازگشت بدون خروج', async () => {
     renderMenu(
       user([membership(1, false), membership(2, false)], {
         accountState: 'initial',
@@ -336,7 +336,7 @@ describe('منوی آدمک', () => {
     const group = await screen.findByRole('group', { name: 'مجتمع‌های من' })
     expect(group.textContent).toContain('مجتمع 1')
     expect(group.textContent).toContain('مجتمع 2')
-    expect(screen.queryByText('ایجاد حساب جدید')).toBeNull()
+    expect(screen.queryByText('داشبورد اولیه')).toBeNull()
 
     fireEvent.click(screen.getByText('مجتمع 1'))
     await waitFor(() => expect(switched).toEqual([1]))
@@ -368,10 +368,10 @@ describe('منوی آدمک', () => {
     expect(screen.queryByText('تنظیمات حساب')).toBeNull()
   })
 
-  it('«دعوت‌ها» از داشبورد مجتمع به صفحه‌ی دعوت‌های داشبورد اولیه می‌برد (۱۳/۵)', async () => {
+  it('«داشبورد اولیه» با دعوت منتظر یک‌راست به صفحه‌ی دعوت‌ها می‌برد (۱۳/۵)', async () => {
     renderMenu(user([membership(1, true)], { pendingInvitations: 2 }))
 
-    fireEvent.click(await screen.findByText('دعوت‌ها (2)'))
-    expect(enteredAt).toEqual(['/invitations'])
+    fireEvent.click(await screen.findByText('داشبورد اولیه'))
+    await waitFor(() => expect(enteredAt).toEqual(['/invitations']))
   })
 })

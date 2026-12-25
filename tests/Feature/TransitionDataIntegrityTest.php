@@ -69,7 +69,7 @@ class TransitionDataIntegrityTest extends TestCase
     ];
 
     /** تنها ستون‌های حساب که گذار حق دارد عوض کند. */
-    private const TRANSITION_COLUMNS = ['role', 'complex_id', 'updated_at'];
+    private const TRANSITION_COLUMNS = ['last_seen_at', 'role', 'complex_id', 'updated_at'];
 
     private Complex $complexA;
 
@@ -123,8 +123,14 @@ class TransitionDataIntegrityTest extends TestCase
 
         $this->as($this->person->fresh())->postJson('/api/v1/join-requests', ['phone' => $this->managerB->phone])->assertStatus(202);
         $request = ComplexInvitation::where('user_id', $this->person->id)->where('direction', ComplexInvitation::REQUEST)->sole();
-        $this->as($this->managerB)->postJson("/api/v1/join-requests/{$request->id}/approve", ['role' => 'owner', 'unit_id' => $this->unitB->id])
+        $this->as($this->managerB)->postJson("/api/v1/received-requests/{$request->id}/approve", ['complex_id' => $this->complexB->id])
             ->assertOk();
+
+        // تأیید فقط عضویت می‌سازد؛ واحد و نسبت را خودِ عضو در «اطلاعات واحد» می‌نویسد
+        $this->assertSame([], $this->person->fresh()->currentUnits()->pluck('units.id')->all());
+        $this->as($this->person->fresh())->putJson('/api/v1/my-unit/information', [
+            'unit_digits' => '3', 'relation' => 'owner', 'floor' => 1, 'area' => 90, 'block' => '1', 'rooms_count' => 2,
+        ])->assertOk();
 
         $this->assertTransitioned($before, UserRole::Owner, $this->complexB);
         $this->assertSame([$this->unitB->id], $this->person->fresh()->currentUnits()->pluck('units.id')->all());

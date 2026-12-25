@@ -12,6 +12,7 @@ use App\Models\ComplexMembership;
 use App\Models\UnitDeclaration;
 use App\Models\User;
 use App\Notifications\ManagerRoleNotification;
+use App\Services\Units\UnitDeclarations;
 use App\Support\Audit;
 use App\Support\ComplexResolver;
 use Closure;
@@ -31,7 +32,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class ManagerAuthority
 {
-    public function __construct(private readonly MembershipLedger $ledger) {}
+    /** سقفِ مدیرانِ اصلیِ یک مجتمع («جزئیات ۱»، بندِ ۱۲) */
+    public const MAX_PRIMARIES = 5;
+
+    public function __construct(
+        private readonly MembershipLedger $ledger,
+        private readonly UnitDeclarations $declarations,
+    ) {}
 
     public function membership(User $user, int $complexId): ?ComplexMembership
     {
@@ -105,11 +112,20 @@ final class ManagerAuthority
             if ($membership->role === UserRole::ComplexAdmin) {
                 throw DomainException::conflict('این فرد همین حالا مدیر اصلی است.', 'manager.already_primary');
             }
-            if ($membership->status !== ComplexMembership::ACTIVE || ! $member->is_active) {
+            if ($membership->status !== ComplexMembership::ACTIVE || $membership->disabled_at !== null || ! $member->is_active) {
                 throw DomainException::invalid('عضو غیرفعال مدیر نمی‌شود؛ اول از «ساکنین» فعالش کنید.', 'manager.member_inactive');
             }
+            $primaries = ComplexMembership::withoutGlobalScopes()->live()->where('complex_id', $complex->id)
+                ->where('role', UserRole::ComplexAdmin->value)->count();
+            if ($primaries >= self::MAX_PRIMARIES) {
+                throw DomainException::conflict('هر مجتمع حداکثر '.self::MAX_PRIMARIES.' مدیر اصلی دارد؛ برای افزودن این فرد، اول یکی از مدیران اصلی را از مدیریت خارج کنید.', 'manager.primary_limit');
+            }
 
+            // مدیرِ اصلی از شمارِ اعضا بیرون است، پس جایش در واحد هم باز می‌شود
+            $this->declarations->release($member, $complex);
             $this->ledger->changeRole($member, UserRole::ComplexAdmin, $by, $complex->id);
+            // پس از تغییرِ نقش: وگرنه خودش دوباره همان جا را می‌گرفت
+            $this->declarations->reconcile($complex);
             Audit::log('manager.promoted', 'افزودن مدیر اصلی', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
 
             return ManagerRoleNotification::PROMOTED;
@@ -128,6 +144,8 @@ final class ManagerAuthority
             $this->assertNotLast($member, $complex->id);
 
             $this->ledger->changeRole($member, $this->unitRoleOf($member, $complex->id), $by, $complex->id);
+            // دوباره عضوِ واحد است: اگر جای قبلی‌اش هنوز خالی باشد به همان واحد برمی‌گردد
+            $this->declarations->reconcile($complex);
             Audit::log('manager.demoted', 'خارج کردن از مدیریت اصلی', $member, ['complex_id' => $complex->id, 'by' => $by->id]);
 
             return ManagerRoleNotification::DEMOTED;

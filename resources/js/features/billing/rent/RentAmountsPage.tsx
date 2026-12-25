@@ -17,7 +17,7 @@ import { useDocumentTitle } from '@/shared/hooks'
 import { useInfiniteList } from '@/shared/hooks/useInfiniteList'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
-import { formatMoney } from '@/shared/lib/format'
+import { formatMoney, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 
 interface RentRow {
@@ -103,7 +103,7 @@ export function RentAmountsPage() {
                       className="px-2 py-2.5 font-semibold"
                       style={{ color: 'var(--text-primary)' }}
                     >
-                      {row.unitNumber}
+                      {toPersianDigits(row.unitNumber)}
                     </td>
                     <td className="px-2 py-2.5">{row.specs || '—'}</td>
                     <td className="px-2 py-2.5">{row.tenant ?? '—'}</td>

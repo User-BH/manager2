@@ -382,41 +382,6 @@ button:disabled {
 }
 
 /* ==================================================================
-   ۵) سایدبار جمع‌شونده
-   وضعیت جمع/باز روی <html data-sidebar="..."> نگه‌داشته می‌شود و پیش از
-   اولین رنگ‌آمیزی توسط اسکریپت inline در layout ست می‌گردد؛ بنابراین
-   برخلاف روش x-show، هنگام بارگذاری صفحه پرش (flash) دیده نمی‌شود.
-   ================================================================== */
-.sidebar-desktop {
-    width: 17rem; /* ۲۷۲px */
-    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-[data-sidebar='collapsed'] .sidebar-desktop {
-    width: 4.75rem; /* ۷۶px */
-}
-
-[data-sidebar='collapsed'] .sidebar-desktop .sidebar-label,
-[data-sidebar='collapsed'] .sidebar-desktop .sidebar-section-title,
-[data-sidebar='collapsed'] .sidebar-desktop .sidebar-brand-text {
-    display: none;
-}
-
-[data-sidebar='collapsed'] .sidebar-desktop .sidebar-item,
-[data-sidebar='collapsed'] .sidebar-desktop .sidebar-brand {
-    justify-content: center;
-    padding-inline: 0;
-}
-
-[data-sidebar='collapsed'] .sidebar-collapse-chevron {
-    transform: rotate(180deg);
-}
-
-.sidebar-collapse-chevron {
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* ==================================================================
    ۶) نوار بی‌نهایت گالری صفحهٔ فرود (marquee)
    حرکت کاملاً یکنواخت با CSS خام: فاصلهٔ بین آیتم‌ها با margin ثابت روی خود
    آیتم است (نه gap فلکس‌باکس) تا «واحد تکرار» دقیقاً یک عدد px مطلق باشد و
@@ -616,21 +581,6 @@ button:disabled {
 .swiper-button-prev,
 .swiper-button-next {
     cursor: pointer;
-}
-
-.ad-banner-swiper .swiper-pagination-bullet {
-    background: white;
-    opacity: 0.55;
-    width: 7px;
-    height: 7px;
-}
-
-.ad-banner-swiper .swiper-pagination-bullet-active {
-    opacity: 1;
-    background: white;
-    width: 20px;
-    border-radius: 4px;
-    transition: width 0.25s ease;
 }
 
 /* ظاهر شدن تدریجی بخش‌های صفحهٔ فرود هنگام اسکرول (IntersectionObserver در app.js).
@@ -833,17 +783,40 @@ button:disabled {
        متنِ کوتاه دیگر نه می‌شکند و نه به آیکون می‌چسبد. اندازه‌ی خودِ آیکون
        عمداً دست‌نخورده می‌ماند: هندسه‌ی داخلی تیک/ضربدر با اندازه‌ی پیش‌فرض
        تنظیم شده و تغییرِ width آن را خراب می‌کند. */
-    column-gap: 0.5rem;
+    column-gap: 0.65rem;
+    align-items: start;
+    width: auto;
+    max-width: 100%;
+    /* «جزئیات ۱»، بندِ ۲۱: متنِ بلند زیرِ هم می‌شکند؛ پیام هیچ‌وقت نوارِ اسکرول ندارد */
+    overflow: hidden;
+}
+/* پهنای خودِ ظرف: کتابخانه ۳۶۰px می‌گذارد که متن را زود می‌شکست */
+.swal2-container:has(> .swal-app-toast) {
+    width: min(27rem, 100vw - 1rem) !important;
+    overflow: visible !important;
 }
 
-.swal2-toast.swal-app-toast .swal-app-title {
+.swal2-toast.swal-app-toast .swal-app-title,
+.swal2-toast.swal-app-toast .swal-app-text {
     margin: 0;
     padding: 0;
+    text-align: start;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+.swal2-toast.swal-app-toast .swal-app-title {
+    align-self: center;
     font-size: 0.8125rem;
-    font-weight: 600;
-    text-align: right;
-    /* متنِ کوتاه نباید بشکند و زیر آیکون بیفتد */
-    white-space: nowrap;
+    font-weight: 700;
+    line-height: 1.8;
+}
+.swal2-toast.swal-app-toast .swal-app-text {
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+    line-height: 1.85;
+    color: var(--text-secondary);
 }
 
 .swal2-timer-progress-bar {
@@ -858,32 +831,6 @@ button:disabled {
 }
 
 /* ---------------------------------------------------------------------------
-   کلیدهای ماشین حساب
-   ---------------------------------------------------------------------------
-   رنگ پایه و رنگ هاور هر کلید از متغیرهای CSS خوانده می‌شوند، نه از style
-   این‌لاین. دلیلش این است که background-color این‌لاین بر قاعده‌ی :hover در
-   استایل‌شیت غلبه می‌کند، پس هاور بی‌اثر می‌ماند. با گذاشتن مقدارها در متغیر
-   و خواندنشان در همین کلاس، هاور می‌تواند رنگ را عوض کند و دیگر سفیدِ محو
-   نیست بلکه یک تهِ‌رنگ سبز دیده‌شدنی می‌گیرد.
---------------------------------------------------------------------------- */
-.calc-key {
-    background-color: var(--key-bg);
-    color: var(--key-fg);
-    border-color: var(--border-subtle);
-    transition:
-        background-color 0.12s ease,
-        transform 0.1s ease;
-}
-
-.calc-key:hover {
-    background-color: var(--key-hover);
-}
-
-.calc-key:active {
-    transform: scale(0.95);
-}
-
-/* ---------------------------------------------------------------------------
    انتخابگر تاریخ شمسی (react-multi-date-picker)
    ---------------------------------------------------------------------------
    ورودی هم‌شکل با بقیه‌ی فیلدهای فرم می‌شود و تقویمِ بازشونده به توکن‌های
@@ -891,83 +838,6 @@ button:disabled {
 --------------------------------------------------------------------------- */
 .jalali-container {
     width: 100%;
-}
-
-/* رنگ و حاشیه و فوکوس از `.field` می‌آید (مرحلهٔ ۷ · فاز ۱)؛ اینجا فقط اندازه */
-.jalali-input {
-    width: 100%;
-    border-radius: 0.75rem;
-    padding: 0.625rem 0.75rem;
-    font-size: 13.5px;
-    font-family: inherit;
-}
-
-.jalali-input::placeholder {
-    color: var(--text-tertiary);
-}
-
-/* تقویمِ بازشونده */
-.rmdp-wrapper {
-    background-color: var(--surface-overlay);
-    border: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-ambient);
-    border-radius: 0.9rem;
-    color: var(--text-primary);
-}
-
-.rmdp-calendar {
-    padding: 0.35rem;
-}
-
-.rmdp-header-values,
-.rmdp-week-day,
-.rmdp-day span {
-    color: var(--text-primary);
-}
-
-.rmdp-week-day {
-    color: var(--text-tertiary);
-}
-
-.rmdp-day.rmdp-deactive span,
-.rmdp-day.rmdp-disabled span {
-    color: var(--text-tertiary);
-    opacity: 0.5;
-}
-
-.rmdp-arrow {
-    border-color: var(--text-secondary);
-}
-.rmdp-arrow-container:hover {
-    background-color: var(--color-brand-500);
-    box-shadow: none;
-}
-.rmdp-arrow-container:hover .rmdp-arrow {
-    border-color: #fff;
-}
-
-.rmdp-day:not(.rmdp-disabled):not(.rmdp-day-hidden) span:hover {
-    background-color: color-mix(in srgb, var(--color-brand-500) 22%, transparent) !important;
-    color: var(--text-primary) !important;
-}
-
-.rmdp-day.rmdp-today span {
-    background-color: color-mix(in srgb, var(--color-brand-500) 16%, transparent);
-    color: var(--color-brand-600);
-}
-
-.rmdp-day.rmdp-selected span:not(.highlight) {
-    background-color: var(--color-brand-500);
-    box-shadow: none;
-    color: #fff;
-}
-
-.rmdp-header-values span {
-    color: var(--text-primary);
-}
-
-.rmdp-panel-body li {
-    background-color: var(--color-brand-500);
 }
 
 /* ---------------------------------------------------------------------------
@@ -1236,6 +1106,11 @@ html:has(.dashboard-surface) {
     /* متن بلند هیچ ستونی را از عرض گوشی بیرون نمی‌زند («مدیران مجتمع» در ۳۶۰px، ۲۰۲۶-۱۲-۲۴) */
     :where(.grid) > :where(*) {
         min-width: 0;
+    }
+
+    /* `sr-only` ِ درونِ جدولِ پهن مطلق است و بی این از قابِ اسکرولش بیرون می‌زد و کلِ صفحه در گوشی کنار می‌لغزید */
+    .overflow-x-auto {
+        position: relative;
     }
 
     /* کمینه‌ی هدف لمسی ۲۴×۲۴ (WCAG 2.5.8)؛ در لایه‌ی پایه است و هر کلاس اندازه‌ای بر آن می‌چربد */
@@ -2402,45 +2277,6 @@ html:has(.dashboard-surface) {
     }
 }
 
-/*
- * ردیفِ گفت‌وگو (مرحلهٔ ۶ · فاز ۱۲) — مجازی‌سازیِ بی‌کتابخانه.
- *
- * `useVirtualRows` فقط ردیفِ هم‌ارتفاع را می‌شناسد و حباب‌های گفت‌وگو هم‌ارتفاع
- * نیستند. `content-visibility: auto` مرورگر را از رندرِ ردیف‌های بیرون از قاب
- * معاف می‌کند؛ `contain-intrinsic-size` جایشان را نگه می‌دارد تا اسکرول نپرد.
- * مرورگرِ قدیمی‌تر این را نادیده می‌گیرد و فقط همه را رندر می‌کند — همراه با
- * صفحه‌بندیِ نشانگری که هرگز کلِ تاریخچه را یک‌جا نمی‌آورد.
- */
-.chat-row {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 72px;
-}
-
-/*
- * پیامی که به آن پریده‌ایم (پاسخ، سنجاق، جست‌وجو · فاز ۱۴) — فقط حاشیه، بی‌حرکت،
- * تا با `prefers-reduced-motion` هم سازگار باشد.
- */
-.chat-row-flash > div {
-    outline: 2px solid var(--color-brand-500);
-    outline-offset: 3px;
-    border-radius: 1rem;
-}
-
-/*
- * 🔴 ردیفی که منوی پیامش باز است (فاز ۱۴).
- *
- * `content-visibility: auto` مهارِ رنگ‌آمیزی (paint containment) هم می‌آورد:
- * هر چه از قابِ ردیف بیرون بزند بریده و کلیک‌ناپذیر می‌شود. منوی پیام درست همین
- * بود — سفرِ مرورگر نشان داد گزینه‌هایش در مرورگرِ واقعی زده نمی‌شدند (در jsdom
- * CSS اعمال نمی‌شود و تستِ کامپوننت سبز بود). فقط همان یک ردیف، فقط تا منو باز است.
- */
-.chat-row.chat-row-active {
-    content-visibility: visible;
-    contain: none;
-    position: relative;
-    z-index: 10;
-}
-
 /* ==================================================================
    ۳) تمِ «تنظیمات داشبورد» (مرحلهٔ ۱۶ · فاز ۵؛ `DashboardThemes`)
 
@@ -2529,87 +2365,17 @@ html:has(.dashboard-surface) {
 .scene {
   background: linear-gradient(150deg, var(--scene-from), var(--scene-to));
 }
-.scene-pool {
-  --scene-from: #1b8fc4;
-  --scene-to: #0a4a78;
+.ad-banner-swiper .swiper-pagination-bullet {
+  background: white;
+  opacity: 0.55;
+  width: 7px;
+  height: 7px;
 }
-.scene-sauna {
-  --scene-from: #c4713a;
-  --scene-to: #6d3214;
-}
-.scene-gym {
-  --scene-from: #5a4fc0;
-  --scene-to: #2a2468;
-}
-.scene-hall {
-  --scene-from: #b03f7a;
-  --scene-to: #5a1a3e;
-}
-.scene-roof {
-  --scene-from: #d97a35;
-  --scene-to: #7c2f4a;
-}
-.scene-bbq {
-  --scene-from: #b8472a;
-  --scene-to: #541c12;
-}
-.scene-meeting {
-  --scene-from: #2f6f9f;
-  --scene-to: #163650;
-}
-.scene-playground {
-  --scene-from: #c98a12;
-  --scene-to: #7a4a06;
-}
-.scene-sports {
-  --scene-from: #2f8f4e;
-  --scene-to: #124427;
-}
-.scene-parking {
-  --scene-from: #55677a;
-  --scene-to: #263240;
-}
-.scene-cinema {
-  --scene-from: #7a2f8f;
-  --scene-to: #341440;
-}
-.scene-library {
-  --scene-from: #8a5a2f;
-  --scene-to: #432a12;
-}
-.scene-guest {
-  --scene-from: #3f7f8a;
-  --scene-to: #183c43;
-}
-.scene-laundry {
-  --scene-from: #3a8fa8;
-  --scene-to: #174757;
-}
-.scene-garden {
-  --scene-from: #3f8f3f;
-  --scene-to: #17451c;
-}
-.scene-other {
-  --scene-from: #0f6e56;
-  --scene-to: #052b24;
-}
-.scene-board-1 {
-  --scene-from: #0f6e56;
-  --scene-to: #052b24;
-}
-.scene-board-2 {
-  --scene-from: #1f4f8b;
-  --scene-to: #0c2340;
-}
-.scene-board-3 {
-  --scene-from: #7a4a10;
-  --scene-to: #3b2206;
-}
-.scene-board-4 {
-  --scene-from: #5b3a86;
-  --scene-to: #28163f;
-}
-.scene-board-5 {
-  --scene-from: #8b2f3f;
-  --scene-to: #3f121b;
+
+.ad-banner-swiper .swiper-pagination-bullet-active {
+  opacity: 1;
+  background: white;
+  width: 20px;
+  border-radius: 4px;
+  transition: width 0.25s ease;
 }

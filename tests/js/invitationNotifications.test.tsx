@@ -69,7 +69,6 @@ const user = (extra: Partial<CurrentUser> = {}): CurrentUser => ({
   dashboard: 'unit',
   canWrite: true,
   pendingInvitations: 1,
-  unreadInvitations: 1,
   memberships: [],
   ...extra,
 })
@@ -112,25 +111,27 @@ function show(node: React.ReactNode, who: CurrentUser) {
 beforeEach(() => {
   apiMock.mockReset().mockImplementation((path: string) => {
     if (path.startsWith('/notifications'))
-      return Promise.resolve({ unreadCount: 1, unreadInvitations: 1, items: [invitationItem] })
+      return Promise.resolve({ unreadCount: 1, pendingInvitations: 1, items: [invitationItem] })
     return Promise.resolve({})
   })
   replace.mockReset()
-  m.useNotificationStore.setState({ unreadInvitations: null, unreadCount: 0, items: [] })
+  m.useNotificationStore.setState({ pendingInvitations: null, unreadCount: 0, items: [] })
 })
 
 describe('نشان آدمک', () => {
   it('عدد سرور روی آدمک و در نام دسترس‌پذیر دکمه', () => {
-    show(<m.UserMenu />, user({ unreadInvitations: 2 }))
+    show(<m.UserMenu />, user({ pendingInvitations: 2 }))
 
     expect(screen.getByTestId('invitation-badge').textContent).toBe('۲')
     expect(
-      screen.getByRole('button', { name: /^حساب کاربری: سارا مستأجر، ۲ دعوت جدید$/ }),
+      screen.getByRole('button', {
+        name: /^حساب کاربری: سارا مستأجر، ۲ دعوت و درخواست منتظر پاسخ$/,
+      }),
     ).toBeInTheDocument()
   })
 
   it('بدون دعوت جدید آدرس نیست؛ سوپر ادمین هرگز', () => {
-    const { unmount } = show(<m.UserMenu />, user({ unreadInvitations: 0 }))
+    const { unmount } = show(<m.UserMenu />, user({ pendingInvitations: 0 }))
     expect(screen.queryByTestId('invitation-badge')).toBeNull()
     unmount()
 
@@ -140,17 +141,17 @@ describe('نشان آدمک', () => {
         isSuperAdmin: true,
         role: 'super_admin',
         dashboard: 'platform',
-        unreadInvitations: 3,
+        pendingInvitations: 3,
       }),
     )
     expect(screen.queryByTestId('invitation-badge')).toBeNull()
   })
 
   it('پاسخ زنگوله نشان را بدون بارگذاری دوباره به‌روز می‌کند (خواندن اعلان)', () => {
-    show(<m.UserMenu />, user({ unreadInvitations: 1 }))
+    show(<m.UserMenu />, user({ pendingInvitations: 1 }))
     expect(screen.getByTestId('invitation-badge')).toBeInTheDocument()
 
-    act(() => m.useNotificationStore.setState({ unreadInvitations: 0 }))
+    act(() => m.useNotificationStore.setState({ pendingInvitations: 0 }))
     expect(screen.queryByTestId('invitation-badge')).toBeNull()
   })
 
@@ -161,10 +162,12 @@ describe('نشان آدمک', () => {
 })
 
 describe('رفتن به دعوت‌ها', () => {
-  it('از داشبورد مجتمع: «دعوت‌ها» با زمینه‌ی اولیه به صفحه‌ی دعوت‌ها', async () => {
+  it('از داشبورد مجتمع: «داشبورد اولیه» با عدد، یک‌راست به صفحه‌ی دعوت‌ها', async () => {
     show(<m.UserMenu />, user())
     fireEvent.click(screen.getAllByRole('button')[0])
-    fireEvent.click(await screen.findByText('دعوت‌ها (1)'))
+    const item = await screen.findByRole('button', { name: /^داشبورد اولیه/ })
+    expect(item.textContent).toBe('داشبورد اولیه۱')
+    fireEvent.click(item)
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/invitations'))
     expect(apiMock).toHaveBeenCalledWith('/account/context/initial', { method: 'POST' })
@@ -173,7 +176,8 @@ describe('رفتن به دعوت‌ها', () => {
   it('در داشبورد اولیه: مستقیم، بدون تعویض زمینه', async () => {
     show(<m.UserMenu />, initial())
     fireEvent.click(screen.getAllByRole('button')[0])
-    fireEvent.click(await screen.findByText('دعوت‌ها (1)'))
+    expect(screen.queryByText('داشبورد اولیه')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: /^دعوت‌ها و درخواست‌ها/ }))
 
     expect(where).toBe('/invitations')
     expect(apiMock).not.toHaveBeenCalledWith('/account/context/initial', expect.anything())
@@ -258,7 +262,7 @@ describe('صفحه‌ی دعوت‌های داشبورد اولیه', () => {
                 },
               ],
             }
-          : {},
+          : { data: [] },
       ),
     )
     show(<m.RegistrantInvitationsPage />, initial())
@@ -276,5 +280,39 @@ describe('صفحه‌ی دعوت‌های داشبورد اولیه', () => {
     show(<m.RegistrantInvitationsPage />, initial({ pendingInvitations: 0 }))
 
     expect(await screen.findByText('دعوت در انتظاری ندارید.')).toBeInTheDocument()
+  })
+
+  it('درخواست رسیده به مدیر چند مجتمع: تأیید فقط پس از انتخاب مجتمع', async () => {
+    apiMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === '/received-requests'
+          ? {
+              data: [{ id: 4, name: 'زهرا کریمی', phone: '09125556666', createdAt: null }],
+              complexes: [
+                { id: 1, name: 'آفتاب', blocker: null },
+                { id: 2, name: 'مهتاب', blocker: 'ظرفیت «مهتاب» پر است.' },
+              ],
+            }
+          : { data: [], message: 'به «آفتاب» اضافه شد.' },
+      ),
+    )
+    show(<m.RegistrantInvitationsPage />, initial())
+
+    const card = within(await screen.findByRole('article', { name: 'درخواست زهرا کریمی' }))
+    const approve = card.getByRole('button', { name: 'تأیید' })
+    expect(approve).toBeDisabled()
+
+    fireEvent.change(card.getByLabelText('به کدام مجتمع اضافه شود؟'), { target: { value: '2' } })
+    expect(card.getByRole('alert').textContent).toBe('ظرفیت «مهتاب» پر است.')
+    expect(approve).toBeDisabled()
+
+    fireEvent.change(card.getByLabelText('به کدام مجتمع اضافه شود؟'), { target: { value: '1' } })
+    fireEvent.click(approve)
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith('/received-requests/4/approve', {
+        method: 'POST',
+        body: { complex_id: 1 },
+      }),
+    )
   })
 })

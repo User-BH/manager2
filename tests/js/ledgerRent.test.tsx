@@ -201,7 +201,7 @@ describe('اجاره‌بها', () => {
 
     expect(await screen.findByText('۲ واحد')).toBeInTheDocument()
     expect(screen.getByText(formatMoney(8000000))).toBeInTheDocument()
-    expect(screen.getByText(/واحد 3: مبلغ اجاره تعیین نشده است/)).toBeInTheDocument()
+    expect(screen.getByText(/واحد ۳: مبلغ اجاره تعیین نشده است/)).toBeInTheDocument()
 
     await user.click(screen.getByLabelText('برای همه‌ی واحدهای آماده'))
     const list = screen.getByRole('group', { name: 'واحدها' })

@@ -249,7 +249,7 @@ class E2eSeeder extends Seeder
                     UnitDeclaration::withoutGlobalScopes()->firstOrCreate(
                         ['complex_id' => $membership->complex_id, 'user_id' => $membership->user_id],
                         ['relation' => $membership->role === UserRole::Owner ? 'owner' : 'tenant', 'unit_number' => '9000', 'details' => [
-                            'floor' => 1, 'area' => 80, 'rooms_count' => 2, 'bathrooms_count' => 1,
+                            'floor' => 1, 'area' => 80, 'block' => '1', 'rooms_count' => 2, 'bathrooms_count' => 1,
                             'corners_count' => '1', 'position' => 'main_corridor', 'business_name' => 'فروشگاه نمونه', 'business_type' => 'clothing',
                         ]],
                     );
@@ -393,10 +393,10 @@ class E2eSeeder extends Seeder
      */
     private function ready(Complex $complex, ?PlanTier $tier = null): void
     {
-        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران', 'details' => ['building_type' => 'apartment', 'floors_count' => 5]])->save();
+        $complex->forceFill(['province' => 'تهران', 'city' => 'تهران', 'details' => ['building_type' => 'apartment', 'floors_count' => 5, 'blocks_count' => 1]])->save();
         // لازم‌های تجاری هم (۱۶/۵؛ `InformationForms::unit`) — برای مسکونی خوانده نمی‌شوند
         Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('details')->update([
-            'unit_type' => $complex->type->value, 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1,
+            'unit_type' => $complex->type->value, 'block' => '1', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1,
             'details' => json_encode(['corners_count' => '1', 'position' => 'main_corridor', 'business_name' => 'فروشگاه نمونه', 'business_type' => 'clothing']),
         ]);
 

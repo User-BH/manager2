@@ -16,7 +16,7 @@ export type MenuItemState = 'open' | 'locked' | 'soon' | 'blocked'
 
 /** قفلِ فعالِ داشبورد از `/me` (مرحلهٔ ۱۶ · فاز ۱؛ `DashboardLock`) */
 export interface DashboardLockState {
-  code: 'personal' | 'expired' | 'complex_info' | 'unit_info' | 'capacity'
+  code: 'disabled' | 'personal' | 'expired' | 'complex_info' | 'unit_info' | 'capacity'
   title: string
   message: string
   action: { label: string; path: string } | null
@@ -112,6 +112,8 @@ export interface CurrentUser {
   twoFactorSetupRequired?: boolean
   /** دستیارِ داخلی (۱۳/۸) — همان دروازه‌ی API: داشبوردِ اولیه هرگز، مجتمع فقط با پلنِ پیشرفته */
   assistant?: boolean
+  /** دستیار فقط به خاطرِ پلنِ مجتمع بسته است: دکمه می‌ماند و دلیل را می‌گوید («جزئیات ۱»، بندِ ۲۰) */
+  assistantLocked?: boolean
   /** قابلیت‌های پلنِ مجتمعِ همین زمینه (۱۴/۱، `App\Enums\Feature`) — همان کلیدهایی که سرور اعمال می‌کند */
   entitlements?: string[]
   /**
@@ -147,12 +149,8 @@ export interface CurrentUser {
   /** قفلِ فعالِ داشبورد (۱۶/۱)؛ null یعنی بی‌قفل */
   lock?: DashboardLockState | null
   canWrite: boolean
+  /** دعوت‌ها و درخواست‌های عضویتِ بی‌پاسخِ همین حساب، در هر زمینه همان عدد — نشانِ آدمک و «داشبورد اولیه» */
   pendingInvitations: number
-  /**
-   * نشانِ آدمک (۱۳/۵): اعلان‌های دعوتِ خوانده‌نشده که دعوتشان هنوز زنده است — از سرور، در هر زمینه همان عدد.
-   * اختیاری فقط برای پاسخِ سرورِ پیشین.
-   */
-  unreadInvitations?: number
 
   /**
    * عضویت‌های فعالِ حساب (مرحلهٔ ۱۰ · فاز ۴) — یکی برای هر مجتمع؛ `current` زمینه‌ی
@@ -275,7 +273,7 @@ export interface NotificationItem {
 export interface NotificationsResponse {
   unreadCount: number
   /** نشانِ آدمک (۱۳/۵) */
-  unreadInvitations?: number
+  pendingInvitations?: number
   items: NotificationItem[]
 }
 

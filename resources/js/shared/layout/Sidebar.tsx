@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronsRight, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap'
 import { useSidebar } from '@/shared/stores/sidebarStore'
 import { SidebarContent } from './SidebarContent'
@@ -63,26 +63,12 @@ export function Sidebar({ sections, navLabel }: { sections?: NavSection[]; navLa
         className="relative z-30 hidden h-full shrink-0 flex-col border-l lg:flex"
         style={{ backgroundColor: 'var(--surface-base)', borderColor: 'var(--border-subtle)' }}
       >
-        <SidebarContent collapsed={collapsed} sections={sections} navLabel={navLabel} />
-
-        <button
-          onClick={toggleCollapsed}
-          className="absolute -left-3 top-7 flex h-6 w-6 items-center justify-center rounded-full border shadow-sm transition-colors hover:bg-(--surface-sunken)"
-          style={{
-            backgroundColor: 'var(--surface-base)',
-            borderColor: 'var(--border-default)',
-            color: 'var(--text-secondary)',
-          }}
-          aria-label={collapsed ? 'باز کردن منو' : 'جمع کردن منو'}
-        >
-          <motion.span
-            animate={{ rotate: collapsed ? 180 : 0 }}
-            transition={{ duration: 0.25 }}
-            className="flex items-center justify-center"
-          >
-            <ChevronsRight size={14} />
-          </motion.span>
-        </button>
+        <SidebarContent
+          collapsed={collapsed}
+          onToggle={toggleCollapsed}
+          sections={sections}
+          navLabel={navLabel}
+        />
       </motion.aside>
 
       {/* سایدبار موبایل - drawer از سمت راست */}

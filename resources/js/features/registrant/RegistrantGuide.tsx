@@ -105,7 +105,7 @@ function PathCard({
     <button
       type="button"
       onClick={onClick}
-      className="group flex flex-col items-center gap-3 rounded-3xl p-5 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+      className="group flex flex-col items-center gap-3 rounded-3xl p-5 text-center shadow-sm card-lift focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
       style={GRADIENT_CARD}
     >
       <span className="transition-transform duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100">

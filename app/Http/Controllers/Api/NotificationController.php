@@ -90,7 +90,7 @@ class NotificationController extends Controller
             // دوباره اجرا می‌شد (اندازه‌گیریِ R65)
             'unreadCount' => Notifications::unreadCount($user, $messenger),
             // نشانِ آدمک (۱۳/۵) با همان پاسخ به‌روز می‌شود: نظرسنجیِ زنگوله و هر «خوانده شد»
-            'unreadInvitations' => Notifications::unreadInvitationCount($user),
+            ...Notifications::invitationCounts($user),
             'items' => $items,
         ]);
     }
@@ -150,7 +150,7 @@ class NotificationController extends Controller
             'lastPage' => max(1, (int) ceil($items->count() / $perPage)),
             'unreadCount' => Notifications::unreadCount($user),
             // نشانِ آدمک (۱۳/۵) با همان پاسخ به‌روز می‌شود: نظرسنجیِ زنگوله و هر «خوانده شد»
-            'unreadInvitations' => Notifications::unreadInvitationCount($user),
+            ...Notifications::invitationCounts($user),
         ]);
     }
 
@@ -183,7 +183,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'unreadCount' => Notifications::unreadCount($user),
-            'unreadInvitations' => Notifications::unreadInvitationCount($user),
+            ...Notifications::invitationCounts($user),
         ]);
     }
 
@@ -203,7 +203,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'unreadCount' => Notifications::unreadCount($user),
-            'unreadInvitations' => Notifications::unreadInvitationCount($user),
+            ...Notifications::invitationCounts($user),
         ]);
     }
 
@@ -254,7 +254,7 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
 
-        return response()->json([...$extra, 'unreadCount' => Notifications::unreadCount($user), 'unreadInvitations' => Notifications::unreadInvitationCount($user)]);
+        return response()->json([...$extra, 'unreadCount' => Notifications::unreadCount($user), ...Notifications::invitationCounts($user)]);
     }
 
     public function readAll(): JsonResponse
@@ -269,7 +269,7 @@ class NotificationController extends Controller
             'marked' => $marked,
             'unreadCount' => Notifications::unreadCount($user),
             // نشانِ آدمک (۱۳/۵) با همان پاسخ به‌روز می‌شود: نظرسنجیِ زنگوله و هر «خوانده شد»
-            'unreadInvitations' => Notifications::unreadInvitationCount($user),
+            ...Notifications::invitationCounts($user),
         ]);
     }
 }

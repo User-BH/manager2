@@ -135,9 +135,7 @@ describe('PlanLockGate', () => {
 
     expect(screen.queryByText('محتوای صفحه')).toBeNull()
     expect(screen.getByRole('alert')).toHaveAttribute('data-plan-lock', 'calendar')
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'این آیتم برای مجتمع شما فعال نیست و برای استفاده نیاز به پلن پیشرفته دارد.',
-    )
+    expect(screen.getByRole('alert')).toHaveTextContent('این بخش از امکانات پلن پیشرفته است.')
     expect(screen.getByRole('link', { name: 'خرید پلن جدید' })).toHaveAttribute(
       'href',
       '/account?view=upgrade',

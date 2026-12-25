@@ -62,9 +62,10 @@ final class ComplexFiles
         $file->forceFill(['removed_at' => now()])->save();
     }
 
+    /** با `?download=1` همیشه با نامِ اصلی دانلود می‌شود؛ بی آن، تصویر و ویدیو و PDF در خودِ صفحه باز می‌شوند */
     public static function serve(ComplexFile $file): Response
     {
-        return Uploads::serveAttachment($file->path, $file->kind, $file->name);
+        return Uploads::serveAttachment($file->path, $file->kind, $file->name, download: request()->boolean('download'));
     }
 
     /** @return array{id: int, kind: string, name: string, size: int, description: string|null, isPdf: bool, url: string} */

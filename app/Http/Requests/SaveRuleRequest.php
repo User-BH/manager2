@@ -13,8 +13,8 @@ class SaveRuleRequest extends BaseFormRequest
     {
         return [
             'kind' => ['required', Rule::in([RuleEntry::RULE, RuleEntry::POST])],
-            'title' => ['required', 'string', 'min:2', 'max:150'],
-            'body' => ['nullable', 'string', 'max:10000', 'required_if:kind,'.RuleEntry::RULE],
+            'title' => ['required', 'string', 'min:2', 'max:'.RuleEntry::TITLE_MAX],
+            'body' => ['nullable', 'string', 'max:'.RuleEntry::BODY_MAX, 'required_if:kind,'.RuleEntry::RULE],
         ];
     }
 

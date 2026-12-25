@@ -212,7 +212,7 @@ function FolderTile({
 
   return (
     <li
-      className="group flex flex-col rounded-2xl border transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-accent-500)]"
+      className="group flex flex-col rounded-2xl border card-lift hover:border-[var(--color-accent-500)]"
       style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
     >
       <button

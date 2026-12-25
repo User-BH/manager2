@@ -47,9 +47,6 @@ const NotificationsPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('@/features/profile/pages').then((m) => ({ default: m.ProfilePage })),
 )
-const SecurityPage = lazy(() =>
-  import('@/features/profile/pages').then((m) => ({ default: m.SecurityPage })),
-)
 /*
  * «حساب و اشتراک» ِ حسابِ اولیه صفحه‌ی خودش را دارد (مرحلهٔ ۹ · فاز ۵): ساختِ
  * مجتمع و خریدِ آنلاین، بی رسید. `AccountPage` ِ مشترک مالِ مدیر است و دست نمی‌خورد.
@@ -100,7 +97,6 @@ export function RegistrantRouter() {
           <Route path={INVITATIONS_PATH} element={<RegistrantInvitationsPage />} />
           {/* پروفایل از منوی آدمک (۱۵/۱): در سایدبار نیست ولی مسیرش هست */}
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/profile/security" element={<SecurityPage />} />
           <Route path={LEGACY_PURCHASE_PATH} element={<LegacyPurchaseRedirect />} />
           {/* «تاریخچه‌ی پرداخت‌ها» ِ «حساب و اشتراک» (۱۳/۶، بندِ ۲۶) — همان صفحه، محتوای دیگر */}
           <Route path="/account/history" element={<RegistrantPurchasePage />} />

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Lock } from 'lucide-react'
 import { ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { api } from '@/shared/lib/api'
@@ -16,15 +16,7 @@ interface Response {
   unitsPurchased: number | null
   information: { typeLabel: string }
   completion: { missing: string[] }
-  derived: {
-    buildings: number
-    units: number
-    owners: number
-    tenants: number
-    occupiedUnits: number
-    vacantUnits: number
-    managers: string[]
-  }
+  derived: { units: number; owners: number; tenants: number }
 }
 
 /**
@@ -46,11 +38,9 @@ export function ComplexInformationPage() {
   const d = data.derived
   const facts: [string, string][] = [
     ['نوع مجتمع', data.information.typeLabel],
-    ['واحد خریداری‌شده', data.unitsPurchased === null ? '—' : formatNumber(data.unitsPurchased)],
-    ['واحد ثبت‌شده', formatNumber(d.units)],
-    ['واحد پر', formatNumber(d.occupiedUnits)],
-    ['مالک', formatNumber(d.owners)],
-    ['مستأجر', formatNumber(d.tenants)],
+    ['تعداد واحد', formatNumber(data.unitsPurchased ?? d.units)],
+    ['تعداد مالک', formatNumber(d.owners)],
+    ['تعداد مستأجر', formatNumber(d.tenants)],
   ]
 
   return (
@@ -73,29 +63,27 @@ export function ComplexInformationPage() {
         return answer
       }}
     >
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {facts.map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-xl px-3 py-2"
-            style={{ backgroundColor: 'var(--surface-sunken)' }}
-          >
-            <dt className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              {label}
-            </dt>
-            <dd className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <Link
-        to="/account"
-        className="self-start text-xs font-semibold underline"
-        style={{ color: 'var(--color-brand-500)' }}
-      >
-        ویرایش تعداد واحد در «تنظیمات اشتراک»
-      </Link>
+      <section aria-label="اطلاعات خودکار مجتمع" className="flex flex-col gap-2">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {facts.map(([label, value]) => (
+            <div key={label} className="auto-fact rounded-xl px-3 py-2.5">
+              <dt className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                {label}
+              </dt>
+              <dd className="text-base font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p
+          className="flex items-center gap-1.5 text-small"
+          style={{ color: 'var(--text-tertiary)' }}
+        >
+          <Lock size={13} className="shrink-0" />
+          این چهار مورد خودکار پر می‌شوند و اینجا ویرایش نمی‌شوند.
+        </p>
+      </section>
     </SchemaForm>
   )
 }

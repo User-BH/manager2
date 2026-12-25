@@ -277,7 +277,7 @@ describe('صفحه‌ی «پیدا نشد» داشبورد', () => {
       <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
         <Routes>
           <Route path="/dashboard" element={<NavigationType />} />
-          <Route path="/units" element={<p>واحدها</p>} />
+          <Route path="/residents" element={<p>ساکنین</p>} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </MemoryRouter>,
@@ -303,17 +303,17 @@ describe('صفحه‌ی «پیدا نشد» داشبورد', () => {
 
   it('با ناوبری داخلی «صفحه‌ی قبل» همان صفحه را برمی‌گرداند', async () => {
     const user = userEvent.setup()
-    await renderAt(['/units', '/no-such-page'])
+    await renderAt(['/residents', '/no-such-page'])
 
     await user.click(screen.getByRole('button', { name: 'صفحه‌ی قبل' }))
 
-    expect(await screen.findByText('واحدها')).toBeInTheDocument()
+    expect(await screen.findByText('ساکنین')).toBeInTheDocument()
   })
 
   it('رفتن به داشبورد این بن‌بست را جایگزین می‌کند', async () => {
     authState.isAuthenticated = true
     const user = userEvent.setup()
-    await renderAt(['/units', '/no-such-page'])
+    await renderAt(['/residents', '/no-such-page'])
 
     await user.click(screen.getByRole('button', { name: 'داشبورد' }))
 

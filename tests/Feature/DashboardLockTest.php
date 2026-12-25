@@ -46,7 +46,9 @@ class DashboardLockTest extends TestCase
         $this->expire();
         $this->complex->forceFill(['province' => null])->save();
         $this->complex->forceFill(['units_purchased' => 1])->save();
-        Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '2']);
+        $this->owner();
+        $second = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '2']);
+        app(TenureService::class)->open($second, User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Tenant, 'is_active' => true]), ResidentRelation::Tenant);
 
         $this->assertLock('personal', 'account.incomplete');
 

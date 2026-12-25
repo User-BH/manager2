@@ -11,6 +11,9 @@ export interface RuleEntry {
   files: OwnedFile[]
 }
 
+/** همان سقف‌های `RuleEntry` ِ سرور */
+export const RULE_LIMITS = { title: 80, body: 1500, files: 5 } as const
+
 export interface WorkingHours {
   days: { day: number; label: string; from: string | null; to: string | null }[]
   week: Week

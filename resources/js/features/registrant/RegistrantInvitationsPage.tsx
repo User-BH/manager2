@@ -7,6 +7,7 @@ import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { ReceivedInvitations } from '@/shared/ui/invitations/ReceivedInvitations'
 import { JoinByManagerPhone } from './JoinByManagerPhone'
+import { ReceivedMembershipRequests } from './ReceivedMembershipRequests'
 
 /**
  * دعوت‌های مدیرانِ مجتمع‌ها — صفحه‌ی داشبوردِ اولیه (مرحلهٔ ۱۳ · فاز ۵؛ ایرادات ۱۱، بندهای ۳.۴، ۳.۶ و ۵.۱۳).
@@ -16,20 +17,21 @@ import { JoinByManagerPhone } from './JoinByManagerPhone'
  * این صفحه یا خواندنِ اعلان هیچ عضویتی نمی‌سازد (بندِ ۳.۵).
  */
 export function RegistrantInvitationsPage() {
-  useDocumentTitle('دعوت‌ها')
+  useDocumentTitle('دعوت‌ها و درخواست‌ها')
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <header>
         <h1 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
-          دعوت‌ها
+          دعوت‌ها و درخواست‌ها
         </h1>
         <p className="mt-1 text-body leading-6" style={{ color: 'var(--text-secondary)' }}>
-          دعوت‌هایی که مدیران مجتمع‌ها برای شما فرستاده‌اند. پیوستن با کد تأییدی است که به شماره‌ی
-          خودتان می‌رسد؛ تا آن نزنید، عضو نمی‌شوید.
+          دعوت‌هایی که مدیران مجتمع‌ها برای شما فرستاده‌اند و درخواست‌هایی که به شماره شما رسیده
+          است. برای پذیرفتن دعوت، کد تأیید به موبایل خودتان فرستاده می‌شود.
         </p>
       </header>
 
+      <ReceivedMembershipRequests />
       <ReceivedInvitations
         showTitle={false}
         empty={
@@ -65,6 +67,7 @@ export function RegistrantMembershipPage() {
       <h1 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
         درخواست عضویت
       </h1>
+      <ReceivedMembershipRequests />
       <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
         ارسال درخواست
       </h2>
@@ -126,7 +129,7 @@ function MyRequests() {
             >
               <span className="flex flex-col">
                 <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  {row.complexName ?? '—'}
+                  {row.complexName ?? 'مجتمع را مدیر هنگام تأیید انتخاب می‌کند'}
                 </span>
                 <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
                   {`ارسال: ${row.sentAt ?? '—'}${row.respondedAt ? ` · پاسخ: ${row.respondedAt}` : ''}`}

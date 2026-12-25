@@ -104,9 +104,8 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await lock.getByRole('link', { name: 'تکمیل اطلاعات شخصی' }).click()
     await expect(page).toHaveURL(/\/profile$/)
 
-    await expect(
-      page.getByRole('status').filter({ hasText: 'ثبت‌نام‌کننده‌ی سرتاسری' }),
-    ).toBeVisible()
+    // نامِ تک‌تکه‌ی حسابِ قدیمی خودش در دو خانه نشسته است («جزئیات ۱»، بندِ ۲۳)
+    await expect(page.getByLabel('نام خانوادگی')).toHaveValue('سرتاسری')
     await page.getByLabel('نام', { exact: true }).fill('ثبت‌نام‌کننده')
     await page.getByLabel('نام خانوادگی').fill('سرتاسری')
     await completePersonalInfo(page)
@@ -231,9 +230,9 @@ test.describe('ثبت‌نام‌کننده‌ی اولیه', () => {
     await signIn(page, phone)
     await page.goto('/dashboard')
     await expect(page.getByText(NOT_A_MEMBER)).toBeVisible()
-    // دعوت در «درخواست عضویت» است (۱۵/۱)؛ راهنما فقط خبرش را می‌دهد
-    await page.getByRole('link', { name: /دعوت مدیر مجتمع در انتظار پاسخ شماست/ }).click()
-    await expect(page).toHaveURL(/\/membership$/)
+    // دعوت در «دعوت‌ها و درخواست‌ها» است («جزئیات ۱»، بندِ ۲۲)؛ راهنما فقط خبرش را می‌دهد
+    await page.getByRole('link', { name: /در انتظار پاسخ شماست/ }).click()
+    await expect(page).toHaveURL(/\/invitations$/)
     await expect(page.getByText('مجتمع مسکونی آفتاب')).toBeVisible()
 
     // بندِ ۳۴ ِ فایل ۲: پس از گذار همان حساب با همان پروفایل — نه حسابِ تازه

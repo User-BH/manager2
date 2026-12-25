@@ -69,7 +69,7 @@ class MembershipSuspensionTest extends TestCase
 
     public function test_suspending_in_one_complex_leaves_the_account_and_the_other_complex_untouched(): void
     {
-        $this->toggle($this->managerA)->assertOk()->assertJsonPath('resident.isActive', false);
+        $this->suspend();
 
         $person = $this->person->fresh();
         // حساب باز است؛ زمینه به ب رفت
@@ -97,7 +97,7 @@ class MembershipSuspensionTest extends TestCase
         $this->assertSame($this->a->id, $person->complex_id);
         $this->as($person)->getJson('/api/v1/my-bills')->assertOk();
 
-        $this->toggle($this->managerA)->assertOk();
+        $this->suspend();
 
         // همان نشست: دیگر هیچ دادهٔ الف — حساب به حالتِ اولیه رفت و می‌داند کجا معلق است
         $me = $this->actingAs($person->fresh())->getJson('/api/v1/me')->json('user');
@@ -111,7 +111,7 @@ class MembershipSuspensionTest extends TestCase
         $bill = Bill::factory()->create(['complex_id' => $this->a->id, 'unit_id' => $this->unitA->id]);
         $started = $this->membership($this->a)->started_at;
 
-        $this->toggle($this->managerA)->assertOk();
+        $this->suspend();
 
         $membership = $this->membership($this->a);
         $this->assertSame([$this->managerA->id, ComplexMembership::SOURCE_DIRECT], [$membership->suspended_by, $membership->source]);
@@ -119,12 +119,11 @@ class MembershipSuspensionTest extends TestCase
         $this->assertEquals($started, $membership->started_at);
         $this->assertTrue($this->person->units()->withoutGlobalScopes()->whereKey($this->unitA->id)->exists());
         $this->assertTrue(Bill::withoutGlobalScopes()->whereKey($bill->id)->exists());
-        $this->assertDatabaseHas('audit_logs', ['action' => 'membership.suspended', 'subject_id' => $this->person->id]);
     }
 
     public function test_resuming_restores_the_same_membership(): void
     {
-        $this->toggle($this->managerA)->assertOk();
+        $this->suspend();
         $id = $this->membership($this->a)->id;
 
         $this->toggle($this->managerA)->assertOk()->assertJsonPath('resident.isActive', true);
@@ -134,13 +133,13 @@ class MembershipSuspensionTest extends TestCase
         // در ب کار می‌کرد و همان‌جا می‌ماند؛ خودش به الف برمی‌گردد
         $this->assertSame($this->b->id, $this->person->fresh()->complex_id);
         $this->as($this->person->fresh())->postJson('/api/v1/account/context', ['complex_id' => $this->a->id])->assertOk();
-        $this->assertDatabaseHas('audit_logs', ['action' => 'membership.resumed', 'subject_id' => $this->person->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'membership.enabled', 'subject_id' => $this->person->id]);
     }
 
     public function test_an_account_with_no_other_membership_returns_to_the_complex_on_resume(): void
     {
         app(MembershipLedger::class)->end($this->person, ComplexMembership::END_REMOVED, null, $this->b->id);
-        $this->toggle($this->managerA)->assertOk();
+        $this->suspend();
         $this->assertNull($this->person->fresh()->complex_id);
 
         $this->toggle($this->managerA)->assertOk();
@@ -151,7 +150,7 @@ class MembershipSuspensionTest extends TestCase
 
     public function test_a_suspended_member_cannot_slip_back_in_by_invitation_request_or_qr(): void
     {
-        $this->toggle($this->managerA)->assertOk();
+        $this->suspend();
 
         // دعوتِ تازه
         $this->as($this->managerA)->postJson('/api/v1/residents', [
@@ -172,7 +171,7 @@ class MembershipSuspensionTest extends TestCase
 
     public function test_the_manager_can_still_end_a_suspended_membership(): void
     {
-        $this->toggle($this->managerA)->assertOk();
+        $this->suspend();
 
         $this->as($this->managerA)->deleteJson("/api/v1/residents/{$this->person->id}")->assertOk();
 
@@ -182,26 +181,9 @@ class MembershipSuspensionTest extends TestCase
         $this->assertSame(ComplexMembership::ACTIVE, $this->membership($this->b)->status);
     }
 
-    public function test_only_this_complexes_manager_can_suspend_here(): void
-    {
-        // مدیرِ ب عضویتِ «ب» را معلق می‌کند، نه «الف»
-        $this->toggle($this->managerB)->assertOk();
-        $this->assertSame(ComplexMembership::SUSPENDED, $this->membership($this->b)->status);
-        $this->assertSame(ComplexMembership::ACTIVE, $this->membership($this->a)->status);
-
-        // مدیرِ مجتمعِ سوم که او عضوش نیست
-        $c = Complex::factory()->create();
-        $managerC = User::factory()->create(['complex_id' => $c->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
-        $this->toggle($managerC)->assertForbidden();
-
-        // ساکنِ همان مجتمع هم نه
-        $neighbour = User::factory()->create(['complex_id' => $this->a->id, 'role' => UserRole::Owner, 'is_active' => true]);
-        $this->toggle($neighbour)->assertForbidden();
-    }
-
     public function test_suspended_residents_stay_listed_as_inactive_for_their_manager(): void
     {
-        $this->toggle($this->managerA)->assertOk();
+        $this->suspend();
 
         $row = collect($this->as($this->managerA)->getJson('/api/v1/residents')->assertOk()->json('data'))
             ->firstWhere('id', $this->person->id);
@@ -211,7 +193,7 @@ class MembershipSuspensionTest extends TestCase
 
     public function test_blocking_the_whole_account_is_still_the_super_admins_alone(): void
     {
-        $this->toggle($this->managerA)->assertOk();
+        $this->suspend();
         $this->assertTrue($this->person->fresh()->is_active, 'مدیر مجتمع حساب را در کل سکو نبست.');
 
         $super = User::factory()->create(['role' => UserRole::SuperAdmin, 'complex_id' => null, 'is_active' => true]);
@@ -252,6 +234,15 @@ class MembershipSuspensionTest extends TestCase
     }
 
     /* ── کمکی ──────────────────────────────────────────────────────────── */
+
+    /**
+     * تعلیقِ کامل از «جزئیات ۱» دکمه‌ای ندارد («غیرفعال کردنِ کاربر» داشبورد را می‌بندد؛ `MemberDisableTest`)؛ عضوِ معلقِ قبلی
+     * همچنان همین رفتار را دارد و همان دکمه برش می‌گرداند.
+     */
+    private function suspend(): void
+    {
+        app(MembershipLedger::class)->suspend($this->person->fresh(), $this->a->id, $this->managerA);
+    }
 
     private function toggle(User $actor): TestResponse
     {

@@ -118,7 +118,7 @@ test('credential ثبت‌نام‌کننده‌ی اولیه: ورود واقع
   }
 
   // ── درِ مدیر و ساکن: مسیرِ رابط به داشبوردِ خودش برمی‌گردد و API رد می‌کند (سمتِ سرور) ──
-  await page.goto('/units')
+  await page.goto('/residents')
   await expect(page).toHaveURL(/\/dashboard$/)
   // مسیرهای مدیر بسته‌اند؛ خواندنِ ساکن برای حسابِ اولیه باز است ولی دامنه‌اش «هیچ» است (`InitialAccountTest`)
   for (const path of ['/api/v1/units', '/api/v1/residents']) {

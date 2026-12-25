@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ComplexType;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ComplexFileRequest;
@@ -38,7 +39,8 @@ class RuleController extends Controller
 
         $rules = $live(RuleEntry::RULE)->orderBy('id')->limit(self::MAX_RULES)->get();
         $posts = $live(RuleEntry::POST)->latest('id')->paginate(10);
-        $hours = $live(RuleEntry::HOURS)->first();
+        // ساعاتِ کاری فقط برای مجتمعِ تجاری است («جزئیات ۱»، بندِ ۱۱)
+        $hours = $complex->type === ComplexType::Commercial ? $live(RuleEntry::HOURS)->first() : null;
         $files = ComplexFiles::of($complex, ComplexFile::RULE, [...$rules->modelKeys(), ...collect($posts->items())->pluck('id')->all()]);
 
         return response()->json([
@@ -97,6 +99,9 @@ class RuleController extends Controller
     public function hours(SaveWorkingHoursRequest $request): JsonResponse
     {
         $complex = $this->requireComplex();
+        if ($complex->type !== ComplexType::Commercial) {
+            throw DomainException::invalid('ساعات کاری فقط برای مجتمع تجاری ثبت می‌شود.', 'rules.hours_commercial_only');
+        }
         DB::transaction(function () use ($complex, $request): void {
             // یک ردیف برای هر مجتمع؛ قفل تا دو ذخیره‌ی هم‌زمان دو ردیف نسازند
             Complex::query()->whereKey($complex->id)->lockForUpdate()->first();
@@ -125,8 +130,8 @@ class RuleController extends Controller
     {
         $complex = $this->requireComplex();
         $row = $this->find($complex, $entry);
-        if (ComplexFile::query()->where('owner_type', ComplexFile::RULE)->where('owner_id', $row->id)->whereNull('removed_at')->count() >= ComplexFiles::PER_RECORD) {
-            throw DomainException::invalid('هر مورد حداکثر '.Jalali::digits((string) ComplexFiles::PER_RECORD).' فایل دارد.', 'files.limit');
+        if (ComplexFile::query()->where('owner_type', ComplexFile::RULE)->where('owner_id', $row->id)->whereNull('removed_at')->count() >= RuleEntry::MAX_FILES) {
+            throw DomainException::invalid('هر مورد حداکثر '.Jalali::digits((string) RuleEntry::MAX_FILES).' فایل دارد. برای افزودن، یکی از فایل‌های قبلی را حذف کنید.', 'files.limit');
         }
         $file = ComplexFiles::add($complex, ComplexFile::RULE, $row->id, $request->file('file'), $request->validated('description'), $request->user());
         $this->desk->log($complex, 'rule', $row->id, $request->user(), 'افزودن فایل «'.$file->name.'»');

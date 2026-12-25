@@ -57,6 +57,26 @@ final class DashboardPreferences
     }
 
     /**
+     * چینشِ تازه‌ی کارت‌هایی که کاربر روی صفحه جابه‌جا کرد («جزئیات ۱»، بندِ ۱): همان کلیدها در همان جاهای خودشان به ترتیبِ تازه
+     * می‌نشینند؛ نمای پنهان یا بی‌داده سرِ جایش می‌ماند و پنهان‌بودنش عوض نمی‌شود.
+     *
+     * @param  list<string>  $keys
+     */
+    public function reorder(User $user, string $kind, array $keys): void
+    {
+        $rows = array_column(DashboardWidgets::resolve($kind, $this->find($user, $kind)?->widgets), null, 'key');
+        $queue = array_values(array_filter($keys, fn (string $key): bool => isset($rows[$key])));
+        $moving = array_flip($queue);
+
+        $ordered = [];
+        foreach ($rows as $key => $row) {
+            $ordered[] = isset($moving[$key]) ? $rows[(string) array_shift($queue)] : $row;
+        }
+
+        $this->save($user, $kind, array_map(fn (array $w): array => ['key' => $w['key'], 'visible' => $w['visible']], $ordered), null);
+    }
+
+    /**
      * @param  list<array{key: string, visible: bool}>|null  $widgets  null یعنی دست نخورد
      * @param  array<string, array{accent: string, background: string}>|null  $themes
      */

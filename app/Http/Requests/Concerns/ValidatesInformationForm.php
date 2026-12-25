@@ -85,9 +85,16 @@ trait ValidatesInformationForm
                 $value === null => null,
                 $field['kind'] === 'integer' => (int) $value,
                 $field['kind'] === 'decimal' => (float) $value,
-                $field['kind'] === 'multi' => array_values((array) $value),
+                in_array($field['kind'], ['multi', 'pick'], true) => array_values((array) $value),
                 default => $value,
             };
+        }
+        // فیلدِ وابسته بی انتخابِ خودش معنا ندارد: «تعداد خودرو» وقتی خودرو ندارد
+        foreach ($this->formFields() as $field) {
+            $when = $field['showWhen'] ?? null;
+            if ($when !== null && ! in_array($when['value'], (array) ($values[$when['field']] ?? []), true)) {
+                $values[$field['name']] = null;
+            }
         }
 
         return $values;

@@ -415,6 +415,9 @@ class MassAssignmentTest extends TestCase
         // ── ۱۶/۵: «اطلاعات واحد» و «تنظیمات داشبورد» همیشه مالِ خودِ حساب‌اند؛ شناسه‌ها `prohibited` ──
         'UpdateMyUnitInformationRequest.php' => ['user_id'],
         'UpdateDashboardPreferenceRequest.php' => ['user_id'],
+        'ReorderDashboardRequest.php' => ['user_id'],
+        // «جزئیات ۱»، بندِ ۱۰: مقصدِ متقاضی، فقط از میانِ مجتمع‌هایی که خودِ مدیر در آن‌ها مدیرِ اصلی است (`JoinRequests`)
+        'ApproveReceivedRequest.php' => ['complex_id'],
         // ── ۱۶/۴: رمزِ «ورود با ایمیل» ِ خودِ درخواست‌کننده، پس از کدِ همان ایمیل؛ در گامِ کد و برای شناسه‌ها `prohibited` ──
         'StartEmailLoginRequest.php' => ['password', 'user_id'],
         'ConfirmEmailLoginRequest.php' => ['password'],

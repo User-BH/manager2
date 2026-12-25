@@ -24,12 +24,7 @@ class UpdateComplexInformationRequest extends BaseFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $rules = $this->formRules();
-        // مختصات جفت است
-        $rules['latitude'][] = 'required_with:longitude';
-        $rules['longitude'][] = 'required_with:latitude';
-
-        return [...$rules, 'type' => ['prohibited'], 'units_purchased' => ['prohibited']];
+        return [...$this->formRules(), 'type' => ['prohibited'], 'units_purchased' => ['prohibited']];
     }
 
     /** @return array<string, string> */

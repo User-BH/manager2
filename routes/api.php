@@ -47,6 +47,7 @@ use App\Http\Controllers\Api\PhoneBookController;
 use App\Http\Controllers\Api\PhoneChangeController;
 use App\Http\Controllers\Api\PresenceController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\ReceivedRequestController;
 use App\Http\Controllers\Api\ReminderController;
 use App\Http\Controllers\Api\RentController;
 use App\Http\Controllers\Api\ResidentController;
@@ -240,6 +241,7 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     // چینشِ ویجت‌ها و تم‌های داشبورد، تقویم، پیام‌رسان و دستیار (۱۶/۵) — فقط مالِ خودِ حساب
     Route::get('dashboard/preferences', [DashboardPreferenceController::class, 'show'])->name('dashboard.preferences.show');
     Route::put('dashboard/preferences', [DashboardPreferenceController::class, 'update'])->name('dashboard.preferences.update');
+    Route::put('dashboard/preferences/order', [DashboardPreferenceController::class, 'reorder'])->name('dashboard.preferences.order');
 
     // --- مشترک بین همه‌ی نقش‌ها ---
     Route::get('messenger', [MessengerController::class, 'index'])
@@ -383,6 +385,13 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     // تاریخچه‌ی درخواست‌های خودِ حساب (۱۵/۵)
     Route::get('join-requests/mine', [JoinRequestController::class, 'mine'])->name('join-requests.mine');
 
+    // درخواست‌هایی که با شماره‌ی خودِ این مدیر آمده‌اند: داشبوردِ اولیه‌ی او، بی زمینه‌ی مجتمع («جزئیات ۱»، بندِ ۱۰)
+    Route::get('received-requests', [ReceivedRequestController::class, 'index'])->name('received-requests.index');
+    Route::post('received-requests/{invitation}/approve', [ReceivedRequestController::class, 'approve'])
+        ->whereNumber('invitation')->middleware('throttle:bulk-membership')->name('received-requests.approve');
+    Route::post('received-requests/{invitation}/reject', [ReceivedRequestController::class, 'reject'])
+        ->whereNumber('invitation')->middleware('throttle:bulk-membership')->name('received-requests.reject');
+
     /*
      * سمتِ مدیر: صندوقِ درخواست‌ها.
      *
@@ -433,14 +442,14 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     // رمز فقط مالِ دو مدیرِ سامانه و حساب‌های نمونه‌ی Preview است (۲۰۲۶-۱۰-۳۰) — بقیه ۴۰۳ در خودِ کنترلر
     Route::put('profile/password', [ProfileController::class, 'updatePassword'])
         ->middleware('throttle:password-change')->name('profile.password');
-    // تغییرِ شماره توسطِ خودِ کاربر: رمز دوباره + کدِ پیامکیِ شماره‌ی تازه (مرحلهٔ ۹)
+    // تغییرِ شماره توسطِ خودِ کاربر: فقط کدِ پیامکیِ شماره‌ی تازه («جزئیات ۱»، بندِ ۲۳)؛ مدیرِ سامانه رمزش را هم می‌زند
     Route::post('profile/phone', [PhoneChangeController::class, 'start'])
-        ->middleware(['reauth', 'throttle:phone-change', 'throttle:otp-request'])->name('profile.phone.start');
+        ->middleware(['throttle:phone-change', 'throttle:otp-request'])->name('profile.phone.start');
     Route::post('profile/phone/verify', [PhoneChangeController::class, 'confirm'])
         ->middleware('throttle:otp-verify')->name('profile.phone.verify');
-    // ایمیل و رمزِ «ورود با ایمیل» (۱۶/۴): تأییدِ دوباره + کدِ همان ایمیل؛ تا تأیید چیزی عوض نمی‌شود
+    // ایمیل و رمزِ «ورود با ایمیل» (۱۶/۴): کدِ همان ایمیل؛ تا تأیید چیزی عوض نمی‌شود
     Route::post('profile/email-login', [EmailLoginController::class, 'start'])
-        ->middleware(['reauth', 'throttle:email-register'])->name('profile.email-login.start');
+        ->middleware('throttle:email-register')->name('profile.email-login.start');
     Route::post('profile/email-login/verify', [EmailLoginController::class, 'confirm'])
         ->middleware('throttle:otp-verify')->name('profile.email-login.verify');
     // عضویت‌های خودِ حساب و تعویضِ مجتمعِ فعال (مرحلهٔ ۱۰ · فاز ۳)
@@ -649,7 +658,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::post('phone-book/contacts', [PhoneBookController::class, 'store'])->name('phone-book.contacts.store');
     Route::put('phone-book/contacts/{contact}', [PhoneBookController::class, 'update'])->name('phone-book.contacts.update');
     Route::post('phone-book/contacts/{contact}/deactivate', [PhoneBookController::class, 'deactivate'])->name('phone-book.contacts.deactivate');
-    Route::post('phone-book/contacts/{contact}/reactivate', [PhoneBookController::class, 'reactivate'])->name('phone-book.contacts.reactivate');
     // بسته‌ی خروجیِ اطلاعاتِ واحد (۱۴/۱۱): فقط مالک و مستأجر، فقط بسته‌ی خودش
     Route::middleware('role:owner,tenant')->group(function () {
         Route::get('unit-exports', [UnitExportController::class, 'index'])->name('unit-exports.index');
@@ -731,6 +739,7 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::patch('units/{unit}/tenures/{tenure}/end', [UnitController::class, 'endTenure'])
             ->middleware('manager:primary')->name('units.tenures.end');
         Route::apiResource('residents', ResidentController::class)->only(['index'])->middleware('manager:primary');
+        Route::get('residents/removed', [ResidentController::class, 'removed'])->middleware('manager:primary')->name('residents.removed');
         // «نمای کلی» ِ ساکن (۱۶/۶): نوشته‌ی مالک، نوشته‌ی مستأجر و ثبت‌شده‌ی مدیر
         Route::get('residents/{resident}/overview', [ResidentController::class, 'overview'])->middleware('manager:primary')->name('residents.overview');
         Route::apiResource('residents', ResidentController::class)->only(['update', 'destroy'])
@@ -862,9 +871,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             Route::post('ad-spaces/{space}/bookings', [AdSpaceController::class, 'book'])->whereNumber('space')->name('ad-spaces.bookings.store');
             Route::post('ad-spaces/{space}/files', [AdSpaceController::class, 'addFile'])->whereNumber('space')->name('ad-spaces.files.store');
         });
-
-        // ۱۴/۵: نوشتنِ مخاطبانِ غیرِ عضو با «مدیریتِ ساکنان»؛ تاریخی با «مشاهده‌ی ساکنان»؛ نمایشِ شماره‌ی ساکنان با مدیرِ اصلی
-        Route::get('phone-book/history', [PhoneBookController::class, 'history'])->middleware('manager:primary')->name('phone-book.history');
 
         Route::get('payments', [PaymentReviewController::class, 'index'])->middleware('manager:primary')->name('payments.index');
         Route::get('payments/{payment}/receipt', [PaymentReviewController::class, 'receipt'])

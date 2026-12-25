@@ -1,6 +1,4 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
 import axios from 'axios'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -63,69 +61,6 @@ describe('صفحه‌بند', () => {
     )
 
     expect(onChange).toHaveBeenCalledWith(3)
-  })
-})
-
-describe('صفحه‌ی واحدها با بیش از بیست واحد', () => {
-  /*
-   * ⚠️ همان درسِ نمودارها (پایین‌تر): بارِ اولِ صفحه‌ی واحدها زیرِ بارِ کلِ
-   * مجموعه از پنج ثانیه گذشت و تست قرمز شد، در حالی که تنها سبز بود.
-   * بارگذاری جدا و با سقفِ خودش.
-   */
-  beforeAll(async () => {
-    await import('@/features/units/UnitsPage')
-  }, 60_000)
-
-  /*
-   * 🔴 همان نقص: سرور بیست‌تا بیست‌تا می‌داد و صفحه فقط اولی را می‌خواست.
-   * این تست با درخواستِ واقعیِ لایه‌ی API می‌بیند که صفحه‌ی دوم **خواسته**
-   * می‌شود.
-   */
-  it('بعدی صفحه‌ی دوم را از سرور می‌خواهد', async () => {
-    request.mockImplementation((config: { url: string }) => {
-      const page = Number(new URL(config.url, 'http://x').searchParams.get('page') ?? '1')
-      return Promise.resolve({
-        status: 200,
-        data: {
-          data: [
-            {
-              id: page,
-              unitNumber: `U-${page}`,
-              floor: 1,
-              area: 80,
-              residentsCount: 1,
-              occupancyStatus: 'owner',
-              occupancyLabel: '',
-              balance: 0,
-              buildingName: null,
-              owner: null,
-              tenant: null,
-            },
-          ],
-          meta: { currentPage: page, lastPage: 2, perPage: 20, total: 25 },
-        },
-      })
-    })
-
-    const { UnitsPage } = await import('@/features/units/UnitsPage')
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-
-    render(
-      <QueryClientProvider client={client}>
-        <MemoryRouter>
-          <UnitsPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    )
-
-    fireEvent.click(await screen.findByRole('button', { name: 'بعدی' }))
-
-    await waitFor(() =>
-      expect(
-        request.mock.calls.some(([config]) => (config as { url: string }).url.includes('page=2')),
-      ).toBe(true),
-    )
-    expect(await screen.findByText('U-2')).toBeTruthy()
   })
 })
 
@@ -323,12 +258,15 @@ describe('اعلان‌ها', () => {
     const { useNotifications } = await import('@/shared/stores/notificationStore')
     renderHook(() => useNotifications())
 
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
+    // استورِ نشست هم `/me` ِ خودش را می‌پرسد؛ شمارِ همین‌جا فقط اعلان است
+    const asked = () =>
+      request.mock.calls.filter((call) => JSON.stringify(call).includes('/notifications'))
+    await waitFor(() => expect(asked()).toHaveLength(1))
 
     act(() => {
       window.dispatchEvent(new Event('online'))
     })
 
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(asked()).toHaveLength(2))
   })
 })

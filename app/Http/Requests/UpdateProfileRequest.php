@@ -47,7 +47,7 @@ class UpdateProfileRequest extends BaseFormRequest
             'last_name.regex' => 'نام خانوادگی فقط با حروف فارسی نوشته شود.',
             'birth_date.before' => 'تاریخ تولد نمی‌تواند در آینده باشد.',
             'birth_date.after' => 'تاریخ تولد معتبر نیست.',
-            'email.prohibited' => 'ایمیل را از «ورود با ایمیل» و با کد ایمیلی ثبت کنید.',
+            'email.prohibited' => 'ایمیل را از فرم «ایمیل و رمز عبور» و با کد ایمیلی ثبت کنید.',
             'phone.prohibited' => 'شماره را از «تغییر شماره» و با کد پیامکی عوض کنید.',
             'password.prohibited' => 'رمز را از «تغییر رمز عبور» و با رمز فعلی عوض کنید.',
         ];

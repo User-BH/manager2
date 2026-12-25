@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureDashboardUnlocked
 {
     private const CODES = [
+        DashboardLock::DISABLED => 'membership.disabled',
         DashboardLock::PERSONAL => 'account.incomplete',
         DashboardLock::EXPIRED => 'subscription.expired',
         DashboardLock::COMPLEX_INFO => 'complex.incomplete',
@@ -31,7 +32,8 @@ class EnsureDashboardUnlocked
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if ($user === null || $user->isSuperAdmin() || $request->routeIs(...DashboardLock::ALWAYS_OPEN)) {
+        if ($user === null || $user->isSuperAdmin()
+            || ($request->routeIs(...DashboardLock::ALWAYS_OPEN) && ! $request->routeIs(...DashboardLock::CLOSED_WHEN_DISABLED))) {
             return $next($request);
         }
 
@@ -39,6 +41,11 @@ class EnsureDashboardUnlocked
         if (! $complex instanceof Complex) {
             $id = ComplexResolver::idFor($user);
             $complex = $id === null ? null : Complex::withoutGlobalScopes()->find($id);
+        }
+
+        // اعلان‌ها فقط برای کاربرِ غیرفعال بسته‌اند؛ برای بقیه قفل‌ها (و کوئری‌هایشان) سنجیده نمی‌شوند
+        if ($request->routeIs(...DashboardLock::CLOSED_WHEN_DISABLED) && ($complex === null || ! $this->locks->disabled($user, $complex))) {
+            return $next($request);
         }
 
         $lock = $this->locks->of($user, $complex);

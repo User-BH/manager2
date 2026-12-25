@@ -1,12 +1,10 @@
 import { useCallback, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, History, Pencil, Phone, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Copy, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
 import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
-import { Modal } from '@/shared/ui/Modal'
 import { SearchInput } from '@/shared/ui/SearchInput'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
-import { Pager } from '@/shared/ui/Pager'
 import { UserAvatar } from '@/shared/ui/UserAvatar'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { api } from '@/shared/lib/api'
@@ -27,18 +25,6 @@ interface Entry {
   role: string
   avatarUrl: string | null
   canEdit: boolean
-}
-
-interface HistoryEntry {
-  key: string
-  id: number
-  name: string
-  phone: string | null
-  categoryLabel: string
-  units: string[]
-  statusLabel: string
-  endedAt: string | null
-  canReactivate: boolean
 }
 
 interface PageMeta {
@@ -62,7 +48,6 @@ export function PhoneBookPage() {
   const queryClient = useQueryClient()
   const { run, pendingKey } = useAction()
   const [search, setSearch] = useState('')
-  const [showingHistory, setShowingHistory] = useState(false)
   const [form, setForm] = useState<{ contact: (ContactValues & { id: number }) | null } | null>(
     null,
   )
@@ -72,6 +57,8 @@ export function PhoneBookPage() {
     (page, signal) =>
       api<Book>(`/phone-book?page=${page}&q=${encodeURIComponent(search)}`, { signal }),
     (entry) => entry.key,
+    // تغییرِ مدیر، نگهبان یا سرویس بی بارگذاریِ دوباره دیده شود
+    { refetchInterval: 30_000 },
   )
   const manages = list.first?.manages ?? false
   const handleSearch = useCallback((value: string) => setSearch(value), [])
@@ -80,8 +67,7 @@ export function PhoneBookPage() {
     run(() => api(`/phone-book/contacts/${entry.id}/deactivate`, { method: 'POST' }), {
       key: entry.key,
       confirm: {
-        title: `شماره‌ی «${entry.name}» حذف شود؟`,
-        text: manages ? 'از جدول می‌رود و در «شماره‌های قبلی» می‌ماند.' : undefined,
+        title: `شماره «${entry.name}» حذف شود؟`,
         confirmLabel: 'حذف',
         danger: true,
       },
@@ -112,22 +98,11 @@ export function PhoneBookPage() {
         title="دفترچه تلفن"
         text={
           manages
-            ? 'واحدها، سرویس‌ها و نگهبان‌ها خودکار اینجا هستند.'
-            : 'مدیران، طرف دیگر واحد شما، سرویس‌ها و نگهبان‌ها. شماره‌ای که اضافه می‌کنید را فقط خودتان می‌بینید.'
+            ? 'مدیران، ساکنان، سرویس‌های دوره‌ای و نگهبان‌ها خودکار در این فهرست هستند و با هر تغییر به‌روز می‌شوند.'
+            : 'مدیران، سرویس‌های دوره‌ای و نگهبان‌ها خودکار در این فهرست هستند. شماره‌ای را که خودتان اضافه می‌کنید، فقط شما می‌بینید.'
         }
       >
         <SearchInput onSearch={handleSearch} placeholder="نام، شماره یا سمت…" />
-        {manages && (
-          <button
-            type="button"
-            onClick={() => setShowingHistory(true)}
-            className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-small font-semibold"
-            style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-          >
-            <History size={15} />
-            شماره‌های قبلی
-          </button>
-        )}
       </PageHeader>
 
       {list.isLoading && <TableSkeleton />}
@@ -228,9 +203,6 @@ export function PhoneBookPage() {
         </Card>
       )}
 
-      <Modal open={showingHistory} title="شماره‌های قبلی" onClose={() => setShowingHistory(false)}>
-        <PastNumbers />
-      </Modal>
       {form && (
         <ContactFormModal
           contact={form.contact}
@@ -270,69 +242,5 @@ function Tool({
     >
       {children}
     </button>
-  )
-}
-
-/** اعضای رفته با هویتِ همان لحظه، و شماره‌های حذف‌شده‌ی مجتمع — فقط مدیر */
-function PastNumbers() {
-  const [page, setPage] = useState(1)
-  const { run, pendingKey } = useAction()
-  const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.phoneBook.history(page),
-    queryFn: ({ signal }) =>
-      api<{ items: HistoryEntry[]; meta: PageMeta }>(`/phone-book/history?page=${page}`, {
-        signal,
-      }),
-  })
-
-  if (isLoading) return <TableSkeleton />
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
-  if (!data?.items.length) return <EmptyState message="سابقه‌ای نیست." />
-
-  return (
-    <div className="flex flex-col gap-2">
-      {data.items.map((entry) => (
-        <div
-          key={entry.key}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-small"
-          style={{ backgroundColor: 'var(--surface-sunken)' }}
-        >
-          <span className="min-w-0">
-            <span className="block font-bold" style={{ color: 'var(--text-primary)' }}>
-              {entry.name}
-            </span>
-            <span className="block text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-              {[entry.categoryLabel, ...entry.units, entry.statusLabel, entry.endedAt]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-          </span>
-          <span className="flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
-            {entry.phone && <bdi className="tabular-nums">{toPersianDigits(entry.phone)}</bdi>}
-            {entry.canReactivate && (
-              <button
-                type="button"
-                aria-label={`برگرداندن ${entry.name}`}
-                disabled={pendingKey !== null}
-                onClick={() =>
-                  void run(
-                    () => api(`/phone-book/contacts/${entry.id}/reactivate`, { method: 'POST' }),
-                    {
-                      success: 'شماره به دفترچه برگشت.',
-                      invalidate: [queryKeys.phoneBook.all()],
-                    },
-                  )
-                }
-                className="flex h-9 w-9 items-center justify-center rounded-lg"
-                style={{ color: 'var(--color-brand-600)' }}
-              >
-                <RotateCcw size={14} />
-              </button>
-            )}
-          </span>
-        </div>
-      ))}
-      <Pager meta={data.meta} onChange={setPage} noun="سابقه" />
-    </div>
   )
 }

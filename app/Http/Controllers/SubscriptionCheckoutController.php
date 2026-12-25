@@ -63,7 +63,7 @@ class SubscriptionCheckoutController extends Controller
 
         /*
          * مبلغ و مدت سمتِ سرور: تمدید و تغییر از تعرفه‌ی واحدمحور (`SubscriptionRenewal::resolvePlan`)، افزایشِ واحد از
-         * روزهای مانده‌ی هر دوره (`UnitAdjustment::quote`، ۱۶/۳). از درخواست فقط «چه»، نه «چقدر».
+         * مبلغِ خریدِ هر دوره (`UnitAdjustment::quote`). از درخواست فقط «چه»، نه «چقدر».
          */
         try {
             $subscription = $request->wantsUnits()

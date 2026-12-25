@@ -17,7 +17,7 @@ import { isUploadCancelled, useUpload } from '@/shared/hooks/useUpload'
 import { useDocumentTitle } from '@/shared/hooks'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
-import { formatMoney, formatNumber } from '@/shared/lib/format'
+import { formatMoney, formatNumber, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ATTACHMENT_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
 
@@ -551,7 +551,7 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
                       className="border-t"
                       style={{ borderColor: 'var(--border-subtle)' }}
                     >
-                      <td className="px-2 py-2">{row.unitNumber}</td>
+                      <td className="px-2 py-2">{toPersianDigits(row.unitNumber)}</td>
                       <td className="px-2 py-2">{row.basis}</td>
                       <td className="px-2 py-2">
                         {row.payer

@@ -127,10 +127,12 @@ async function login(context, user) {
   }
   // چندمجتمعی اول صفحه‌ی انتخاب را می‌بیند
   const mine = await page
-    .evaluate(() => fetch('/api/v1/account/context').then((r) => r.json()))
+    .evaluate(() => fetch('/api/v1/account/memberships').then((r) => r.json()))
     .catch(() => ({}))
   if (mine.memberships?.length > 1)
-    await post('/api/v1/account/context', { complex_id: mine.memberships[0].complexId })
+    await post('/api/v1/account/context', {
+      complex_id: mine.memberships[Number(process.env.LIVE_PICK ?? 0)].complexId,
+    })
   const state = await context.storageState()
   await page.close()
   return state

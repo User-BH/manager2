@@ -165,12 +165,12 @@ class SearchController extends Controller
             ->limit($this->limit() + 1)
             ->get();
 
-        return $this->group('units', 'واحدها', 'Building2', '/units', $units->map(fn (Unit $u) => [
+        return $this->group('units', 'واحدها', 'Building2', '/residents', $units->map(fn (Unit $u) => [
             'id' => $u->id,
             'title' => 'واحد '.$u->unit_number,
             'subtitle' => trim(($u->building?->name ? $u->building->name.' · ' : '').'طبقه '.$u->floor),
             'badge' => (float) $u->balance > 0 ? 'بدهکار: '.Jalali::money($u->balance) : null,
-            'path' => '/units?search='.rawurlencode($u->unit_number),
+            'path' => '/residents?search='.rawurlencode($u->unit_number),
         ])->all());
     }
 

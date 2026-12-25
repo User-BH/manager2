@@ -7,6 +7,7 @@ use App\Http\Requests\ConfirmPhoneChangeRequest;
 use App\Http\Requests\StartPhoneChangeRequest;
 use App\Models\User;
 use App\Services\Account\PhoneChange;
+use App\Services\Auth\PasswordConfirmation;
 use App\Services\Auth\SessionRegistry;
 use App\Services\Auth\TrustedDeviceService;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +16,7 @@ use Illuminate\Http\JsonResponse;
  * تغییرِ شماره‌ی حساب توسطِ **خودِ** کاربر (مرحلهٔ ۹ · تصمیمِ کارفرما).
  *
  * صاحب همیشه کاربرِ واردشده است؛ هیچ شناسه‌ی حسابی در درخواست پذیرفته نمی‌شود.
- * گامِ اول پشتِ تأییدِ دوباره‌ی رمز (`reauth`) و سقفِ نرخِ کدِ پیامکی است.
+ * از «جزئیات ۱» (بندِ ۲۳) رمزی خواسته نمی‌شود: کد به خودِ شماره‌ی تازه می‌رود و سقفِ نرخ دارد.
  */
 class PhoneChangeController extends Controller
 {
@@ -23,12 +24,17 @@ class PhoneChangeController extends Controller
         private readonly PhoneChange $phoneChange,
         private readonly SessionRegistry $sessions,
         private readonly TrustedDeviceService $devices,
+        private readonly PasswordConfirmation $confirmation,
     ) {}
 
     public function start(StartPhoneChangeRequest $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
+        // کاربران فقط کدِ شماره‌ی تازه را می‌زنند؛ حسابِ مدیرِ سامانه پشتِ رمز می‌ماند
+        if ($user->isSuperAdmin()) {
+            $this->confirmation->ensure($request);
+        }
 
         $result = $this->phoneChange->start($user, $request->validated()['phone']);
 

@@ -3,8 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useQueryClient } from '@tanstack/react-query'
-import { Eye, ListFilter, Loader2, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { Eye, ListFilter, Loader2, RotateCcw, Search, Trash2, History } from 'lucide-react'
 import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
 import { Modal } from '@/shared/ui/Modal'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
@@ -12,9 +11,10 @@ import { TableSkeleton } from '@/shared/ui/Skeleton'
 import { api } from '@/shared/lib/api'
 import { formatNumber, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { useAutoFocus, useDocumentTitle } from '@/shared/hooks'
-import { useAction } from '@/shared/hooks/useAction'
+import { useDocumentTitle } from '@/shared/hooks'
 import { useInfiniteList } from '@/shared/hooks/useInfiniteList'
+import { useRemoveResident } from '@/shared/hooks/useRemoveResident'
+import { ResidentSearchForm } from './ResidentSearchForm'
 
 interface Row {
   id: number
@@ -45,7 +45,7 @@ const ROLES = [
 ]
 
 /**
- * «ساکنین» (مرحلهٔ ۱۶ · فاز ۶): جدولِ خودکارِ اعضا با «نمای کلی» و «حذف». بالای جدول سه دکمه‌ی سند: جستجو، فیلتر و بازگشت.
+ * «ساکنین» (مرحلهٔ ۱۶ · فاز ۶): جدولِ خودکارِ اعضا با «نمای کلی» و «حذف». بالای جدول چهار دکمه‌ی سند: جستجو، فیلتر، بازگشت و «کاربران حذف شده».
  * شماره‌ی واحدی که جا نداشته با نشان دیده می‌شود؛ همان است که داشبوردِ مدیر را قفل کرده.
  */
 export function ResidentsPage() {
@@ -57,8 +57,7 @@ export function ResidentsPage() {
   const sort = params.get('sort') ?? ''
   const [searching, setSearching] = useState(search !== '')
   const [filtering, setFiltering] = useState(false)
-  const { run, pendingKey } = useAction()
-  const queryClient = useQueryClient()
+  const { remove, removing: pendingKey } = useRemoveResident()
 
   const { sentinel, ...list } = useInfiniteList<Row, Omit<Response, 'data'> & { items: Row[] }>(
     queryKeys.residents.list({ search, role, sort }),
@@ -89,20 +88,6 @@ export function ResidentsPage() {
     setSearching(false)
   }
 
-  const remove = (row: Row) =>
-    run(() => api(`/residents/${row.id}`, { method: 'DELETE' }), {
-      key: row.id,
-      confirm: {
-        title: `مطمئنید می‌خواهید ${row.name} را از مجتمع حذف کنید؟`,
-        text: 'دیگر به داشبورد این مجتمع دسترسی ندارد. اطلاعات واحد، سابقه و پرداخت‌ها حفظ می‌شود.',
-        confirmLabel: 'حذف از مجتمع',
-        danger: true,
-      },
-      success: `${row.name} از مجتمع حذف شد.`,
-      // همه‌چیز: جدول، دفترچه، قفلِ ظرفیت و کارت‌های داشبورد
-      onDone: () => void queryClient.invalidateQueries(),
-    })
-
   const button =
     'flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-small font-semibold disabled:opacity-50'
   const buttonStyle = (active: boolean) => ({
@@ -114,15 +99,7 @@ export function ResidentsPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="ساکنین"
-        text={
-          <>
-            {list.isLoading ? 'در حال بارگذاری…' : `${formatNumber(list.total)} نفر`}
-            {' · '}
-            <Link to="/units" className="font-semibold underline underline-offset-4">
-              فهرست واحدها
-            </Link>
-          </>
-        }
+        text={list.isLoading ? 'در حال بارگذاری…' : `${formatNumber(list.total)} نفر`}
       >
         <button
           type="button"
@@ -153,10 +130,18 @@ export function ResidentsPage() {
           <RotateCcw size={15} />
           بازگشت
         </button>
+        <Link to="/residents/removed" className={button} style={buttonStyle(false)}>
+          <History size={15} />
+          کاربران حذف شده
+        </Link>
       </PageHeader>
 
       {searching && (
-        <SearchForm key={search} search={search} onSearch={(value) => apply({ search: value })} />
+        <ResidentSearchForm
+          key={search}
+          search={search}
+          onSearch={(value) => apply({ search: value })}
+        />
       )}
 
       {list.isLoading && <TableSkeleton rows={6} columns={4} />}
@@ -287,41 +272,6 @@ export function ResidentsPage() {
         />
       </Modal>
     </div>
-  )
-}
-
-const searchSchema = z.object({ search: z.string().trim().max(60) })
-
-/** «دکمه جستجو … بعد از نوشتن باید روی دکمه جستجو بزند»: با هر حرف چیزی فرستاده نمی‌شود */
-function SearchForm({ search, onSearch }: { search: string; onSearch: (value: string) => void }) {
-  const box = useAutoFocus<HTMLFormElement>(search === '')
-  const { register, handleSubmit } = useForm({
-    resolver: zodResolver(searchSchema),
-    defaultValues: { search },
-  })
-
-  return (
-    <form
-      role="search"
-      ref={box}
-      onSubmit={handleSubmit((values) => onSearch(values.search))}
-      className="flex gap-2"
-    >
-      <input
-        {...register('search')}
-        maxLength={60}
-        aria-label="نام، شماره تلفن یا شماره واحد"
-        placeholder="نام، شماره تلفن یا شماره واحد"
-        className="field min-w-0 flex-1 rounded-xl px-4 py-3 text-body"
-      />
-      <button
-        type="submit"
-        className="rounded-xl px-6 text-body font-bold text-white"
-        style={{ backgroundColor: 'var(--color-brand-500)' }}
-      >
-        جستجو
-      </button>
-    </form>
   )
 }
 

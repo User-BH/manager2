@@ -116,7 +116,7 @@ describe('بازگشت از خرید مجتمع جدید', () => {
     expect(switched).toEqual([])
   })
 
-  it('عضوی که از «ایجاد حساب جدید» (زمینه‌ی بی‌مجتمع) خرید، به مجتمع جدید می‌رود (۱۳/۳)', async () => {
+  it('عضوی که از «داشبورد اولیه» (زمینه‌ی بی‌مجتمع) خرید، به مجتمع جدید می‌رود (۱۳/۳)', async () => {
     await renderReturn(
       user([membership(1, false), membership(3, false, 'complex_admin')], {
         accountState: 'initial',
@@ -178,16 +178,16 @@ describe('راه خرید در منوی کاربر', () => {
    * از ۱۳/۳ راهِ خریدِ عضو «ایجادِ حسابِ جدید» است — همان داشبوردِ اولیه با همان حساب (ایرادات ۱۱، بندهای ۵.۶ و
    * ۵.۱۱)، نه صفحه‌ی موازیِ `/new-complex` درونِ داشبوردِ مجتمع.
    */
-  it('عضو — حتی تک‌مجتمعی و غیر مدیر — «ایجاد حساب جدید» را می‌بیند، نه خرید موازی', async () => {
+  it('عضو — حتی تک‌مجتمعی و غیر مدیر — «داشبورد اولیه» را می‌بیند، نه خرید موازی', async () => {
     await renderMenu(user([membership(1, true, 'tenant')]))
 
-    expect(screen.getByText('ایجاد حساب جدید')).toBeInTheDocument()
+    expect(screen.getByText('داشبورد اولیه')).toBeInTheDocument()
     expect(screen.queryByText('خرید مجتمع جدید')).toBeNull()
   })
 
   it('ادمین کل نه', async () => {
     await renderMenu(user([], { accountState: 'platform', isSuperAdmin: true }))
-    expect(screen.queryByText('ایجاد حساب جدید')).toBeNull()
+    expect(screen.queryByText('داشبورد اولیه')).toBeNull()
   })
 })
 

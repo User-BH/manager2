@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ReorderDashboardRequest;
 use App\Http\Requests\UpdateDashboardPreferenceRequest;
 use App\Models\User;
 use App\Services\Dashboard\DashboardPreferences;
@@ -37,6 +38,16 @@ class DashboardPreferenceController extends Controller
         $this->preferences->save($request->user(), $kind, $widgets, isset($data['themes']) ? DashboardThemes::resolve($data['themes']) : null);
 
         return response()->json([...$this->payload($request->user()), 'message' => 'تنظیمات داشبورد ذخیره شد.']);
+    }
+
+    /** جابه‌جاییِ کارت‌ها در خودِ داشبورد: فقط ترتیب، نه دیده‌شدن و نه تم */
+    public function reorder(ReorderDashboardRequest $request): JsonResponse
+    {
+        /** @var list<string> $keys */
+        $keys = array_values($request->validated()['widgets']);
+        $this->preferences->reorder($request->user(), $this->kind($request->user()), $keys);
+
+        return response()->json(['message' => 'چینش داشبورد ذخیره شد.']);
     }
 
     private function kind(User $user): string

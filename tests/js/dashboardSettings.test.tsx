@@ -45,7 +45,7 @@ const preferences = {
 describe('صفحه‌ی تنظیمات داشبورد', () => {
   beforeEach(() => vi.mocked(api).mockReset().mockResolvedValue(preferences))
 
-  it('ترتیب، دیده‌شدن و تم هر سطح جدا ذخیره می‌شود', async () => {
+  it('دیده‌شدن و تم هر سطح جدا ذخیره می‌شود و راه ذخیره بالای صفحه گفته شده', async () => {
     const user = userEvent.setup()
     render(
       <QueryClientProvider
@@ -57,10 +57,10 @@ describe('صفحه‌ی تنظیمات داشبورد', () => {
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByRole('button', { name: 'بالا بردن قبوض' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'پایین بردن پیامک' })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'بالا بردن سرویس‌ها' }))
-    await user.click(screen.getByLabelText('قبوض'))
+    await user.click(await screen.findByLabelText('قبوض'))
+    expect(screen.getByRole('note')).toHaveTextContent('ذخیره تنظیمات')
+    // جای کارت‌ها فقط در خودِ داشبورد عوض می‌شود («جزئیات ۱»)
+    expect(screen.queryByRole('button', { name: /بردن/ })).toBeNull()
     const calendar = screen.getByRole('group', { name: 'تقویم' })
     await user.click(within(calendar).getByRole('radio', { name: 'آبی اقیانوس' }))
     await user.click(within(calendar).getByRole('radio', { name: 'هم‌رنگ تم' }))
@@ -73,8 +73,8 @@ describe('صفحه‌ی تنظیمات داشبورد', () => {
         method: 'PUT',
         body: {
           widgets: [
-            { key: 'services', visible: true },
             { key: 'bills', visible: false },
+            { key: 'services', visible: true },
             { key: 'sms', visible: false },
           ],
           themes: { ...themes, calendar: { accent: 'ocean', background: 'tinted' } },

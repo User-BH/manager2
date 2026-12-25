@@ -7,10 +7,12 @@ import { StatCard, type StatCardProps } from '@/shared/ui/StatCard'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { CardListSkeleton, DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { LazyVisible } from '@/shared/ui/LazyVisible'
+import { SortableGrid, type SortableItem } from '@/shared/ui/SortableGrid'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/shared/lib/api'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
+import { useWidgetOrder } from '@/shared/hooks/useWidgetOrder'
 import { useAuth } from '@/shared/stores/authStore'
 import { useCheckoutReturn } from '@/shared/hooks/useCheckoutReturn'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
@@ -124,73 +126,69 @@ function InformationPrompt({ data }: { data: DashboardData }) {
 }
 
 /**
- * نماها به ترتیبِ خودِ کاربر (۱۶/۵). نمای این‌جا یا یکی از «نماهای خودِ صفحه» (`BUILT_IN`) است یا کارتی که `/dashboard/overview`
- * با همان کلید می‌فرستد؛ کارتی که سرور نداده (مجوز، نوعِ مجتمع) جای خالی نمی‌گذارد.
+ * نماها به ترتیبِ خودِ کاربر (۱۶/۵)، که همین‌جا با کشیدنِ کارت عوض می‌شود («جزئیات ۱»، بندِ ۱). نمای این‌جا یا یکی از «نماهای خودِ
+ * صفحه» (`BUILT_IN`) است یا کارتی که `/dashboard/overview` با همان کلید می‌فرستد؛ کارتی که سرور نداده (مجوز، نوعِ مجتمع) جای
+ * خالی نمی‌گذارد. ستون‌ها از عرضِ خودِ صفحه می‌آیند نه پنجره: با جمع‌شدنِ سایدبار هم درست می‌مانند.
  */
 function Widgets({ data }: { data: DashboardData }) {
   const overview = useOverviewCards()
+  const saveOrder = useWidgetOrder<DashboardData>(queryKeys.dashboard.all())
+  // چینشِ مجتمعی که سوپر ادمین نگاه می‌کند مالِ خودش نیست
+  const platform = useAuth().user?.isSuperAdmin ?? false
   const cards = new Map(overview.data?.cards.map((card) => [card.key, card]))
 
+  const items = data.widgets.flatMap((key): SortableItem[] => {
+    const own = BUILT_IN[key]?.(data)
+    if (own !== undefined) return own ? [{ key, ...own }] : []
+    const card = cards.get(key)
+    return card ? [{ key, label: card.title, node: <OverviewTile card={card} /> }] : []
+  })
+
   return (
-    <section
-      aria-label="نمای کلی"
-      className="grid grid-flow-dense grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:h-full [&>div>section]:h-full"
-    >
-      {data.widgets.map((key) => {
-        const own = BUILT_IN[key]?.(data)
-        if (own !== undefined)
-          return (
-            own && (
-              <div key={key} className={own.span}>
-                {own.node}
-              </div>
-            )
-          )
-        const card = cards.get(key)
-        return card && <OverviewTile key={key} card={card} />
-      })}
-      {overview.isLoading && (
-        <div className="col-span-full">
-          <CardListSkeleton items={3} />
-        </div>
+    <section aria-label="نمای کلی" className="@container flex flex-col gap-4">
+      {!platform && items.length > 1 && (
+        <p className="text-tiny leading-6" style={{ color: 'var(--text-tertiary)' }}>
+          برای عوض کردن جای کارت‌ها، آن‌ها را با ماوس بکشید؛ در گوشی انگشتتان را روی کارت نگه دارید
+          و جابه‌جا کنید.
+        </p>
       )}
+      <SortableGrid
+        items={items}
+        label="کارت‌های داشبورد"
+        onReorder={platform ? null : saveOrder}
+        className="grid grid-flow-dense grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4"
+      />
+      {overview.isLoading && <CardListSkeleton items={3} />}
       {overview.error && (
-        <div className="col-span-full">
-          <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />
-        </div>
+        <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />
       )}
       {data.widgets.length === 0 && (
-        <div className="col-span-full">
-          <EmptyState
-            message="همه‌ی نماهای داشبورد پنهان‌اند."
-            hint="از «تنظیمات داشبورد» انتخابشان کنید."
-          />
-        </div>
+        <EmptyState
+          message="همه‌ی نماهای داشبورد پنهان‌اند."
+          hint="از «تنظیمات داشبورد» انتخابشان کنید."
+        />
       )}
     </section>
   )
 }
 
-interface BuiltIn {
-  node: ReactNode
-  span: string
-}
+type BuiltIn = Omit<SortableItem, 'key'>
 
-const FULL = 'col-span-full'
-const wide = (node: ReactNode): BuiltIn => ({ node, span: FULL })
+const wide = (label: string, node: ReactNode): BuiltIn => ({ label, node, span: 'col-span-full' })
 
 /** null یعنی در این حالت چیزی برای نشان‌دادن نیست (نظرسنجیِ باز، یا آمارِ بی‌مجوز) */
 const BUILT_IN: Record<string, ((data: DashboardData) => BuiltIn | null) | undefined> = {
   // نظرسنجیِ باز مهلت دارد؛ پیش‌فرضش بالای همه است
   polls: ({ openPolls, type }) =>
     openPolls?.length
-      ? wide(<OpenPollsCard polls={openPolls} isAdmin={type !== 'resident'} />)
+      ? wide('نظرسنجی‌ها', <OpenPollsCard polls={openPolls} isAdmin={type !== 'resident'} />)
       : null,
-  'finance-summary': (data) => wide(<Summary data={data} />),
+  'finance-summary': (data) => wide('خلاصه مالی', <Summary data={data} />),
   trend: (data) =>
     data.type === 'admin' && data.trend
       ? {
-          span: 'sm:col-span-2',
+          label: 'روند درآمد و هزینه',
+          span: '@xl:col-span-2',
           node: (
             <Card title="روند درآمد و هزینه" subtitle="شش ماه اخیر">
               {/*
@@ -210,7 +208,7 @@ const BUILT_IN: Record<string, ((data: DashboardData) => BuiltIn | null) | undef
   'payment-status': (data) =>
     data.type === 'admin' && data.statusCounts
       ? {
-          span: '',
+          label: 'وضعیت پرداخت',
           node: (
             <Card title="وضعیت پرداخت" subtitle="دوره‌ی جاری">
               <LazyVisible
@@ -224,9 +222,9 @@ const BUILT_IN: Record<string, ((data: DashboardData) => BuiltIn | null) | undef
       : null,
   debtors: (data) =>
     data.type === 'admin' && data.debtors
-      ? { span: '', node: <Debtors rows={data.debtors} /> }
+      ? { label: 'بدهکاران', node: <Debtors rows={data.debtors} /> }
       : null,
-  units: (data) => (data.type === 'resident' ? wide(<MyUnits data={data} />) : null),
+  units: (data) => (data.type === 'resident' ? wide('واحدها', <MyUnits data={data} />) : null),
 }
 
 function Summary({ data }: { data: DashboardData }) {

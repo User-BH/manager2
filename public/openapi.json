@@ -5359,9 +5359,16 @@
                                         "type": "string",
                                         "description": "امکانات دیگر"
                                     },
+                                    "shared_areas": {
+                                        "type": "array",
+                                        "description": "مشاعات"
+                                    },
+                                    "shared_areas.*": {
+                                        "type": "string"
+                                    },
                                     "common_areas": {
                                         "type": "string",
-                                        "description": "مشاعات"
+                                        "description": "مشاعات دیگر"
                                     },
                                     "heating": {
                                         "type": "string",
@@ -5378,22 +5385,6 @@
                                     "shared_meters.*": {
                                         "type": "string"
                                     },
-                                    "phone": {
-                                        "type": "string",
-                                        "description": "تلفن مدیریت"
-                                    },
-                                    "response_hours": {
-                                        "type": "string",
-                                        "description": "ساعات پاسخ‌گویی"
-                                    },
-                                    "board": {
-                                        "type": "string",
-                                        "description": "هیئت‌مدیره"
-                                    },
-                                    "emergency_info": {
-                                        "type": "string",
-                                        "description": "اطلاعات اضطراری"
-                                    },
                                     "brand_name": {
                                         "type": "string",
                                         "description": "نام تجاری"
@@ -5401,14 +5392,6 @@
                                     "postal_code": {
                                         "type": "string",
                                         "description": "کد پستی"
-                                    },
-                                    "latitude": {
-                                        "type": "number",
-                                        "description": "عرض جغرافیایی"
-                                    },
-                                    "longitude": {
-                                        "type": "number",
-                                        "description": "طول جغرافیایی"
                                     },
                                     "description": {
                                         "type": "string",
@@ -5427,7 +5410,8 @@
                                     "province",
                                     "city",
                                     "address",
-                                    "floors_count"
+                                    "floors_count",
+                                    "blocks_count"
                                 ]
                             }
                         }
@@ -6579,6 +6563,87 @@
                                     "widgets.*.visible",
                                     "themes.*.accent",
                                     "themes.*.background"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/preferences/order": {
+            "put": {
+                "summary": "api.dashboard.preferences.order",
+                "tags": [
+                    "dashboard"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "widgets": {
+                                        "type": "array",
+                                        "description": "کارت‌ها"
+                                    },
+                                    "widgets.*": {
+                                        "type": "string",
+                                        "description": "کارت"
+                                    },
+                                    "user_id": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "widgets",
+                                    "widgets.*"
                                 ]
                             }
                         }
@@ -13817,17 +13882,21 @@
                                         "type": "number",
                                         "description": "تعداد اتاق"
                                     },
-                                    "bathrooms_count": {
-                                        "type": "number",
-                                        "description": "تعداد سرویس بهداشتی"
+                                    "block": {
+                                        "type": "string",
+                                        "description": "بلوک"
                                     },
                                     "residents_count": {
                                         "type": "number",
                                         "description": "تعداد ساکنان"
                                     },
-                                    "plates": {
+                                    "has_car": {
                                         "type": "string",
-                                        "description": "پلاک خودرو"
+                                        "description": "خودرو"
+                                    },
+                                    "cars_count": {
+                                        "type": "string",
+                                        "description": "تعداد خودرو"
                                     },
                                     "pets": {
                                         "type": "string",
@@ -13836,14 +13905,6 @@
                                     "bedrooms_count": {
                                         "type": "number",
                                         "description": "تعداد خواب"
-                                    },
-                                    "block": {
-                                        "type": "string",
-                                        "description": "بلوک"
-                                    },
-                                    "address": {
-                                        "type": "string",
-                                        "description": "آدرس واحد"
                                     },
                                     "parking_count": {
                                         "type": "number",
@@ -13921,7 +13982,7 @@
                                     "floor",
                                     "area",
                                     "rooms_count",
-                                    "bathrooms_count"
+                                    "block"
                                 ]
                             }
                         }
@@ -15738,124 +15799,6 @@
                 }
             }
         },
-        "/api/v1/phone-book/contacts/{contact}/reactivate": {
-            "post": {
-                "summary": "api.phone-book.contacts.reactivate",
-                "tags": [
-                    "phone-book"
-                ],
-                "parameters": [
-                    {
-                        "name": "contact",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/phone-book/history": {
-            "get": {
-                "summary": "api.phone-book.history",
-                "tags": [
-                    "phone-book"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقش: super_admin,complex_admin"
-            }
-        },
         "/api/v1/presence/offline": {
             "post": {
                 "summary": "api.presence.offline",
@@ -17294,6 +17237,202 @@
                                         "type": "string",
                                         "description": "کد برنامه"
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/received-requests": {
+            "get": {
+                "summary": "api.received-requests.index",
+                "tags": [
+                    "received-requests"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/received-requests/{invitation}/approve": {
+            "post": {
+                "summary": "api.received-requests.approve",
+                "tags": [
+                    "received-requests"
+                ],
+                "parameters": [
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "complex_id": {
+                                        "type": "number",
+                                        "description": "مجتمع"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/received-requests/{invitation}/reject": {
+            "post": {
+                "summary": "api.received-requests.reject",
+                "tags": [
+                    "received-requests"
+                ],
+                "parameters": [
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         }
@@ -18962,6 +19101,61 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/residents/removed": {
+            "get": {
+                "summary": "api.residents.removed",
+                "tags": [
+                    "residents"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin"
             }
         },
         "/api/v1/residents/{resident}": {
@@ -30734,17 +30928,21 @@
                                         "type": "number",
                                         "description": "تعداد اتاق"
                                     },
-                                    "bathrooms_count": {
-                                        "type": "number",
-                                        "description": "تعداد سرویس بهداشتی"
+                                    "block": {
+                                        "type": "string",
+                                        "description": "بلوک"
                                     },
                                     "residents_count": {
                                         "type": "number",
                                         "description": "تعداد ساکنان"
                                     },
-                                    "plates": {
+                                    "has_car": {
                                         "type": "string",
-                                        "description": "پلاک خودرو"
+                                        "description": "خودرو"
+                                    },
+                                    "cars_count": {
+                                        "type": "string",
+                                        "description": "تعداد خودرو"
                                     },
                                     "pets": {
                                         "type": "string",
@@ -30753,14 +30951,6 @@
                                     "bedrooms_count": {
                                         "type": "number",
                                         "description": "تعداد خواب"
-                                    },
-                                    "block": {
-                                        "type": "string",
-                                        "description": "بلوک"
-                                    },
-                                    "address": {
-                                        "type": "string",
-                                        "description": "آدرس واحد"
                                     },
                                     "parking_count": {
                                         "type": "number",
@@ -30860,7 +31050,7 @@
                                     "floor",
                                     "area",
                                     "rooms_count",
-                                    "bathrooms_count"
+                                    "block"
                                 ]
                             }
                         }

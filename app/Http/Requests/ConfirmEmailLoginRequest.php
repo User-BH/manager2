@@ -9,7 +9,7 @@ class ConfirmEmailLoginRequest extends BaseFormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->usesPassword() === false;
+        return $this->user()?->isSuperAdmin() === false;
     }
 
     protected function prepareForValidation(): void

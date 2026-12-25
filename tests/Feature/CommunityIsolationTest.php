@@ -17,6 +17,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\BillChangedNotification;
 use App\Notifications\BillDueReminderNotification;
+use App\Notifications\CapacityFullNotification;
 use App\Notifications\EmailLoginChangedNotification;
 use App\Notifications\FeedbackReplyNotification;
 use App\Notifications\InvitationReceivedNotification;
@@ -128,6 +129,8 @@ class CommunityIsolationTest extends TestCase
             OperationNotification::class => [new OperationNotification($this->a->id, 'incident', 'حادثه', '/incidents/1'), $this->a->id],
             // یادآورِ تمدید (۱۶/۳): مالِ اشتراکِ همان مجتمع
             SubscriptionRenewalReminder::class => [new SubscriptionRenewalReminder($this->a->id, 1, 5, 'ی'), $this->a->id],
+            // پر شدنِ ظرفیت («جزئیات ۱»): مالِ همان مجتمع
+            CapacityFullNotification::class => [new CapacityFullNotification($this->a->id, 'م', 2), $this->a->id],
             // نقش و دسترسیِ مدیر (۱۶/۷): مالِ همان مجتمع
             ManagerRoleNotification::class => [new ManagerRoleNotification(ManagerRoleNotification::PROMOTED, $this->a->id, 'م'), $this->a->id],
         ];

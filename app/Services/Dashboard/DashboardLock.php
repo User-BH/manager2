@@ -3,7 +3,9 @@
 namespace App\Services\Dashboard;
 
 use App\Enums\UserRole;
+use App\Http\Middleware\SetCurrentComplex;
 use App\Models\Complex;
+use App\Models\ComplexMembership;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Completion\CompletionPolicy;
@@ -13,6 +15,7 @@ use Illuminate\Http\Request;
 /**
  * ترتیبِ قفل‌های داشبورد — یک سرچشمه برای سرور و رابط (مرحلهٔ ۱۶ · فاز ۱).
  *
+ *   ۰. غیرفعال به دستِ مدیر      فقط داشبوردِ همین مجتمع؛ جز پشتیبانی و حسابِ خودِ شخص همه بسته، حتی اعلان، تقویم و دستیار.
  *   ۱. اطلاعاتِ شخصی ناقص        همه‌ی داشبوردها؛ فقط حساب و پروفایل (آدمک) باز.
  *   ۲. اشتراکِ منقضی             «امکانات غیرقابلِ استفاده، داده و تاریخچه می‌ماند»: نمای کلی، تمدید، بکاپ و پشتیبانی.
  *   ۳. اطلاعاتِ مجتمع (مدیر) یا واحد (عضو) ناقص — فقط «نمای کلی».
@@ -25,6 +28,9 @@ use Illuminate\Http\Request;
  */
 final class DashboardLock
 {
+    /** مدیر داشبوردِ این عضو را در همین مجتمع بسته است («جزئیات ۱»، بندِ ۱۲) */
+    public const DISABLED = 'disabled';
+
     public const PERSONAL = 'personal';
 
     public const EXPIRED = 'expired';
@@ -39,10 +45,13 @@ final class DashboardLock
     public const ALWAYS_OPEN = [
         '*.me', '*.logout', '*.csrf-token', '*.features.index', '*.site-settings', '*.ads.index',
         '*.account.*', '*.profile.*', '*.users.avatar',
-        '*.notifications.*', '*.invitations.*', '*.join-requests.lookup', '*.join-requests.store', '*.join-requests.mine', '*.join-link.enter',
+        '*.notifications.*', '*.invitations.*', '*.join-requests.lookup', '*.join-requests.store', '*.join-requests.mine', '*.received-requests.*', '*.join-link.enter',
         '*.presence.offline',
         '*.support.*', '*.feedback.store', '*.client-errors.store', '*.web-vitals.store',
     ];
+
+    /** آن‌چه هیچ قفلِ دیگری نمی‌بندد ولی «غیرفعال کردنِ کاربر» می‌بندد */
+    public const CLOSED_WHEN_DISABLED = ['*.notifications.*'];
 
     /** نمای کلیِ مدیر: داشبورد، اشتراک، اطلاعاتِ مجتمع، اطلاعاتِ بانکی و دعوت */
     private const MANAGER_OVERVIEW_ROUTES = [
@@ -71,6 +80,12 @@ final class DashboardLock
     {
         if ($user->isSuperAdmin()) {
             return null;
+        }
+
+        if ($complex !== null && $this->disabled($user, $complex)) {
+            return $this->lock(self::DISABLED, 'داشبورد شما غیرفعال است',
+                'مدیر مجتمع داشبورد شما را در این مجتمع غیرفعال کرده است. تا فعال شدن دوباره فقط «پشتیبانی» و حساب کاربری در دسترس است. برای پیگیری با مدیر مجتمع تماس بگیرید.',
+                null, ['support'], []);
         }
 
         $manager = $user->role === UserRole::ComplexAdmin;
@@ -118,7 +133,7 @@ final class DashboardLock
                     'تا رفع ناسازگاری، بخش‌های مالی، مدیریت و عمومی بسته‌اند. دلیلش:',
                     ['label' => 'بررسی ساکنین', 'path' => '/residents'],
                     [...self::MANAGER_OVERVIEW_ITEMS, 'rules', 'residents', 'phone-book', 'complex-backup', 'dashboard-settings', 'support'],
-                    [...self::MANAGER_OVERVIEW_ROUTES, '*.units.*', '*.residents.*', '*.phone-book.*', '*.backups.*'],
+                    [...self::MANAGER_OVERVIEW_ROUTES, '*.units.*', '*.residents.*', '*.rules.*', '*.phone-book.*', '*.backups.*'],
                     ['issues' => $issues]);
             }
 
@@ -137,10 +152,28 @@ final class DashboardLock
         return null;
     }
 
-    /** @param  array{routes: list<string>}  $lock */
+    /** @param  array{code: string, routes: list<string>}  $lock */
     public static function allows(array $lock, Request $request): bool
     {
+        if ($lock['code'] === self::DISABLED && $request->routeIs(...self::CLOSED_WHEN_DISABLED)) {
+            return false;
+        }
+
         return $request->routeIs(...self::ALWAYS_OPEN, ...$lock['routes']);
+    }
+
+    /**
+     * از همان ردیفِ عضویتی که `SetCurrentComplex` همین درخواست خواند، بی کوئریِ تازه؛ بیرون از درخواست از دیتابیس.
+     */
+    public function disabled(User $user, Complex $complex): bool
+    {
+        $known = request()->attributes->get(SetCurrentComplex::MANAGER);
+        if (is_array($known) && $known['user_id'] === $user->id && $known['complex_id'] === $complex->id) {
+            return (bool) ($known['disabled'] ?? false);
+        }
+
+        return ComplexMembership::withoutGlobalScopes()->active()->where('user_id', $user->id)
+            ->where('complex_id', $complex->id)->whereNotNull('disabled_at')->exists();
     }
 
     /**

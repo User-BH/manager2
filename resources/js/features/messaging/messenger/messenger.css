@@ -145,30 +145,44 @@
  * چیدمانِ پیام‌رسان — همان کلاس‌هایی که پیش‌تر ابزارِ Tailwind بودند. ابزارِ تازه در `app.css` ِ سراسری ساخته می‌شود و
  * هر صفحه هزینه‌اش را می‌داد؛ این‌جا فقط همراهِ صفحه‌ی پیام‌رسان (بندِ ۴۷).
  */
+/* درست به اندازه‌ی جای خالیِ `#main-content`؛ با `vh` نوارِ نامِ مجتمع حساب نمی‌شد و صفحه بی دلیل اسکرول می‌خورد («جزئیات ۱»، بندِ ۱۶) */
 .messenger-page {
-  height: calc(100vh - 8rem);
+  height: 100%;
+  min-height: 20rem;
 }
 
 /* موبایل (بندِ ۴۵): گفت‌وگوی باز لبه‌به‌لبه و کلِ ارتفاع؛ از `md` همان قابِ قبلی */
 .messenger-page-open {
-  height: calc(100dvh - 4rem);
+  height: calc(100% + 2rem);
   margin: -1rem;
 }
 
 @media (min-width: 40rem) {
   .messenger-page-open {
+    height: calc(100% + 3rem);
     margin: -1.5rem;
   }
 }
 
 @media (min-width: 48rem) {
   .messenger-page-open {
-    height: calc(100vh - 8rem);
+    height: 100%;
     margin: 0;
   }
 
   .messenger-grid {
     gap: 1rem;
+  }
+}
+
+/* دکمه‌ی دستیار روی دکمه‌ی «ارسال» نمی‌افتد: در رایانه بالاتر می‌رود و در گفت‌وگوی تمام‌صفحه‌ی گوشی کنار می‌رود */
+:root:has(.messenger-page-open) {
+  --dock-lift: 4.25rem;
+}
+
+@media (max-width: 47.99rem) {
+  :root:has(.messenger-page-open) .assistant-launcher {
+    display: none;
   }
 }
 
@@ -290,4 +304,43 @@
 .composer-input {
   max-height: 10rem;
   outline: none;
+}
+
+/*
+ * ردیفِ گفت‌وگو (مرحلهٔ ۶ · فاز ۱۲) — مجازی‌سازیِ بی‌کتابخانه.
+ *
+ * `useVirtualRows` فقط ردیفِ هم‌ارتفاع را می‌شناسد و حباب‌های گفت‌وگو هم‌ارتفاع
+ * نیستند. `content-visibility: auto` مرورگر را از رندرِ ردیف‌های بیرون از قاب
+ * معاف می‌کند؛ `contain-intrinsic-size` جایشان را نگه می‌دارد تا اسکرول نپرد.
+ * مرورگرِ قدیمی‌تر این را نادیده می‌گیرد و فقط همه را رندر می‌کند — همراه با
+ * صفحه‌بندیِ نشانگری که هرگز کلِ تاریخچه را یک‌جا نمی‌آورد.
+ */
+.chat-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+
+/*
+ * پیامی که به آن پریده‌ایم (پاسخ، سنجاق، جست‌وجو · فاز ۱۴) — فقط حاشیه، بی‌حرکت،
+ * تا با `prefers-reduced-motion` هم سازگار باشد.
+ */
+.chat-row-flash > div {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 3px;
+  border-radius: 1rem;
+}
+
+/*
+ * 🔴 ردیفی که منوی پیامش باز است (فاز ۱۴).
+ *
+ * `content-visibility: auto` مهارِ رنگ‌آمیزی (paint containment) هم می‌آورد:
+ * هر چه از قابِ ردیف بیرون بزند بریده و کلیک‌ناپذیر می‌شود. منوی پیام درست همین
+ * بود — سفرِ مرورگر نشان داد گزینه‌هایش در مرورگرِ واقعی زده نمی‌شدند (در jsdom
+ * CSS اعمال نمی‌شود و تستِ کامپوننت سبز بود). فقط همان یک ردیف، فقط تا منو باز است.
+ */
+.chat-row.chat-row-active {
+  content-visibility: visible;
+  contain: none;
+  position: relative;
+  z-index: 10;
 }
