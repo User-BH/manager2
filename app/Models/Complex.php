@@ -207,6 +207,12 @@ class Complex extends Model
         return $this->currency === 'rial' ? $rial : intdiv($rial, 10);
     }
 
+    /** یک واحدِ پولِ این مجتمع چند ریال است؛ فرم‌های ریالی با همین به نمایشِ درست می‌رسند */
+    public function rialRate(): int
+    {
+        return $this->currency === 'rial' ? 1 : 10;
+    }
+
     public function currencyLabel(): string
     {
         return $this->currency === 'rial' ? 'ریال' : 'تومان';

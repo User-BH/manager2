@@ -7,7 +7,7 @@ const STATUS_META: Record<BillStatus, { label: string; color: string }> = {
   partial: { label: 'پرداخت جزئی', color: 'var(--color-accent-500)' },
   pending: { label: 'در انتظار تایید', color: 'var(--state-info)' },
   unpaid: { label: 'پرداخت‌نشده', color: 'var(--color-danger)' },
-  void: { label: 'ابطال‌شده', color: 'var(--text-tertiary)' },
+  void: { label: 'حذف شده', color: 'var(--text-tertiary)' },
 }
 
 export function PaymentStatusChart({ counts }: { counts: Partial<Record<BillStatus, number>> }) {

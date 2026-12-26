@@ -47,8 +47,16 @@ test('دادن و گرفتن دسترسی، و مدیر اصلی شدن، در �
   await manager.getByRole('button', { name: `دسترسی‌های ${MEMBER}` }).click()
   await manager.getByRole('checkbox', { name: /نگهبانی/ }).check()
   await manager.getByRole('checkbox', { name: /نظرسنجی/ }).check()
+  // پنجره‌ی تأییدِ ورود (AUTH_PASSWORD_TIMEOUT=5) بسته شود؛ پس از کد، همان درخواستِ ردشده خودکار دوباره می‌رود
+  await manager.waitForTimeout(6_000)
   await manager.getByRole('button', { name: 'ثبت دسترسی‌ها' }).click()
-  await confirmed(manager, manager.getByText('مدیر فرعی، ۲ دسترسی'))
+  const dialog = manager.getByRole('dialog', { name: 'تأیید دوباره' })
+  await dialog.getByRole('button', { name: 'ارسال کد' }).click()
+  const hint = await dialog.getByText(/کد محیط آزمایشی:/).innerText()
+  await dialog.getByLabel('کد پیامک‌شده').fill((hint.match(/\d{6}/) ?? [''])[0])
+  await dialog.getByRole('button', { name: 'تأیید', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(manager.getByText('مدیر فرعی، ۲ دسترسی')).toBeVisible()
 
   // داشبوردِ باز خودش از نو بار می‌شود و همان منوی واحد می‌ماند
   await Promise.all([member.waitForEvent('load'), follow(member, 'مدیران مجتمع')])

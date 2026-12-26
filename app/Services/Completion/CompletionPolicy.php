@@ -63,13 +63,13 @@ final class CompletionPolicy
             : ($complex->details[$name] ?? null));
     }
 
-    /** @return list<string> کمبودِ خودِ ردیفِ واحد؛ مساحتِ صفر یعنی «نوشته نشده» */
+    /** @return list<string> کمبودِ خودِ ردیفِ واحد؛ مساحت و ساکنِ صفر یعنی «نوشته نشده» */
     public function unitMissing(Unit $unit, ComplexType $type): array
     {
         return $this->missing($this->settled(InformationForms::unit($type), $unit->information_completed_at !== null), function (string $name) use ($unit): mixed {
             $value = in_array($name, InformationForms::UNIT_COLUMNS, true) ? $unit->getAttribute($name) : ($unit->details[$name] ?? null);
 
-            return $name === 'area' && (float) $value === 0.0 ? null : $value;
+            return in_array($name, ['area', 'residents_count'], true) && (float) $value === 0.0 ? null : $value;
         });
     }
 

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Card, ListEnd } from '@/shared/ui/Card'
-import { CheckField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { Pager } from '@/shared/ui/Pager'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
@@ -9,7 +8,7 @@ import { useInfiniteList } from '@/shared/hooks/useInfiniteList'
 import { api } from '@/shared/lib/api'
 import { formatMoney } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { MonthField, StatusBadge, currentPeriod } from '../billParts'
+import { MonthField, ReceiptLinks, StatusBadge, currentPeriod, type SentFile } from '../billParts'
 import type { MyBillsResponse } from './myBill'
 
 interface MyPayment {
@@ -23,7 +22,7 @@ interface MyPayment {
   at: string
   trackingCode: string | null
   reviewNote: string | null
-  receiptUrl: string | null
+  receiptFiles: SentFile[]
   pdfUrl: string | null
 }
 
@@ -32,23 +31,14 @@ interface PaymentsPage {
   meta: { currentPage: number; lastPage: number; total: number }
 }
 
-/** تاریخچه‌ی قبض‌ها و پرداخت‌های خودِ واحد؛ همه‌ی ماه‌ها یا یک ماه. هیچ‌کدام پاک‌شدنی نیست. */
+/** تاریخچه‌ی قبض‌ها و پرداخت‌های خودِ واحد در هر ماه، مثلِ تاریخچه‌ی مدیر. هیچ‌کدام پاک‌شدنی نیست. */
 export function MyHistory({ onDetail }: { onDetail: (id: number) => void }) {
-  const [oneMonth, setOneMonth] = useState(false)
-  const [month, setMonth] = useState(currentPeriod)
-  const period = oneMonth ? month : ''
+  const [period, setPeriod] = useState(currentPeriod)
 
   return (
     <div className="flex flex-col gap-5">
-      <Card>
-        <div className="flex flex-col gap-4 sm:max-w-md">
-          <CheckField
-            label="فقط یک ماه"
-            checked={oneMonth}
-            onChange={(e) => setOneMonth(e.target.checked)}
-          />
-          {oneMonth && <MonthField value={month} onChange={setMonth} />}
-        </div>
+      <Card className="sm:max-w-md">
+        <MonthField value={period} onChange={setPeriod} />
       </Card>
       {/* با عوض‌شدنِ ماه، صفحه‌بندیِ قبلی بی‌معناست */}
       <BillsHistory key={period} period={period} onDetail={onDetail} />
@@ -73,7 +63,7 @@ function BillsHistory({ period, onDetail }: { period: string; onDetail: (id: num
       ) : isLoading || !data ? (
         <TableSkeleton rows={4} columns={4} />
       ) : data.data.length === 0 ? (
-        <EmptyState message="در این بازه قبضی ندارید." />
+        <EmptyState message="در این ماه قبضی ندارید." />
       ) : (
         <>
           <ul>
@@ -138,7 +128,7 @@ function PaymentsHistory({ period }: { period: string }) {
       ) : list.isLoading ? (
         <TableSkeleton rows={4} columns={4} />
       ) : list.rows.length === 0 ? (
-        <EmptyState message="در این بازه پرداختی ندارید." />
+        <EmptyState message="در این ماه پرداختی ندارید." />
       ) : (
         <ul>
           {list.rows.map((payment) => (
@@ -167,17 +157,7 @@ function PaymentsHistory({ period }: { period: string }) {
                   {formatMoney(payment.amount)}
                 </b>
                 <StatusBadge status={payment.status} label={payment.statusLabel} />
-                {payment.receiptUrl && (
-                  <a
-                    href={payment.receiptUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline"
-                    style={{ color: 'var(--color-brand-600)' }}
-                  >
-                    رسید من
-                  </a>
-                )}
+                <ReceiptLinks files={payment.receiptFiles} label="رسید من" />
                 {payment.pdfUrl && (
                   <a
                     href={payment.pdfUrl}

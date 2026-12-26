@@ -3,13 +3,12 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 /**
  * امنیتِ نشست در مرورگرِ واقعی (مرحلهٔ ۵ · فاز ۱۰).
  *
- * سه چیز که فقط با دو مرورگر یا دو تبِ واقعی دیده می‌شود:
+ * دو چیز که فقط با دو مرورگر یا دو تبِ واقعی دیده می‌شود:
  *
- * ۱. کارِ حساس («بکاپ واحد») پنجره‌ی تأیید را باز می‌کند، و پس از تأیید «خروج از دستگاه‌های دیگر»
+ * ۱. کارِ حساس بی تأییدِ تازه رد می‌شود، و پس از تأیید «خروج از دستگاه‌های دیگر»
  *    مرورگرِ دیگر را واقعاً بیرون می‌اندازد (صفحه‌اش با «جزئیات ۱»، بندِ ۲۳ برداشته شد؛ API هست).
- * ۲. پنجره‌ی رمز خودکار است: همان درخواستی که سرور رد کرده بود پس از تأیید
- *    دوباره می‌رود و کاربر کارِ دیگری نمی‌کند.
- * ۳. خروج در یک تب، تبِ دیگرِ همان مرورگر را هم به صفحه‌ی ورود می‌برد.
+ *    پنجره‌ی خودکارِ تأیید در `managers.spec.ts` است: از «جزئیات ۲»، بندِ ۱۱ داشبوردِ واحد کارِ پشتِ تأیید ندارد.
+ * ۲. خروج در یک تب، تبِ دیگرِ همان مرورگر را هم به صفحه‌ی ورود می‌برد.
  *
  * ─── پیش‌نیازِ محیط ────────────────────────────────────────────────────────
  * `DemoSeeder` (مثلِ بقیه)، و `AUTH_PASSWORD_TIMEOUT=5`:
@@ -69,16 +68,28 @@ async function status(page: Page, path: string): Promise<number> {
   )
 }
 
-async function post(page: Page, path: string): Promise<number> {
-  return page.evaluate(async (url) => {
-    const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ?? '')
-    const res = await fetch(url, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf },
-    })
-    return res.status
-  }, path)
+async function post(
+  page: Page,
+  path: string,
+  data: object = {},
+): Promise<{ status: number; body: { dev_code?: string } }> {
+  return page.evaluate(
+    async ([url, payload]) => {
+      const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ?? '')
+      const res = await fetch(url, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-XSRF-TOKEN': xsrf,
+        },
+        body: JSON.stringify(payload),
+      })
+      return { status: res.status, body: await res.json() }
+    },
+    [path, data] as const,
+  )
 }
 
 async function freshBrowser(browser: Browser, phone: string): Promise<Page> {
@@ -104,32 +115,17 @@ test.describe('امنیت نشست', () => {
     // پنجره‌ی تأییدِ ورود بسته شود
     await laptop.waitForTimeout(6_000)
 
-    await laptop.goto('/unit-export')
-    await laptop.getByRole('button', { name: 'ساخت خروجی' }).click()
-
-    const dialog = laptop.getByRole('dialog', { name: 'تأیید دوباره' })
-    await expect(
-      dialog,
-      'پنجره‌ی تأیید باز نشد؛ AUTH_PASSWORD_TIMEOUT=5 برای این آزمون لازم است.',
-    ).toBeVisible()
-
-    // کاربر رمز ندارد (۲۰۲۶-۱۰-۳۰): کدی به شماره‌ی خودش؛ با درایورِ log کد در همان پنجره است
-    await dialog.getByRole('button', { name: 'ارسال کد' }).click()
-    const hint = dialog.getByText(/کد محیط آزمایشی:/)
-    const code = ((await hint.innerText()).match(/\d{6}/) ?? [''])[0]
-    await dialog.getByLabel('کد پیامک‌شده').fill(code)
-
-    const repeated = laptop.waitForResponse(
-      (r) => r.url().includes('/unit-exports') && r.request().method() === 'POST' && r.ok(),
-    )
-    await dialog.getByRole('button', { name: 'تأیید' }).click()
-
-    // 🔴 همان درخواستی که سرور رد کرده بود، خودکار دوباره رفت
-    await repeated
-    await expect(dialog).toBeHidden()
+    // کارِ حساس بی تأییدِ تازه رد می‌شود؛ پنجره‌ی همین کد در `managers.spec.ts` سنجیده می‌شود
+    const others = '/api/v1/profile/sessions/end-others'
+    expect((await post(laptop, others)).status).toBe(403)
+    // کاربر رمز ندارد (۲۰۲۶-۱۰-۳۰): کدی به شماره‌ی خودش
+    const sent = await post(laptop, '/api/v1/profile/confirm-code')
+    expect(
+      (await post(laptop, '/api/v1/profile/confirm-password', { code: sent.body.dev_code })).status,
+    ).toBe(200)
 
     // تأیید تازه است؛ همین نشست بقیه را می‌بندد
-    expect(await post(laptop, '/api/v1/profile/sessions/end-others')).toBe(200)
+    expect((await post(laptop, others)).status).toBe(200)
 
     expect(await status(stolen, '/api/v1/profile'), '🔴 مرورگر دیگر هنوز وارد است.').toBe(401)
     expect(await status(laptop, '/api/v1/profile'), 'خود این دستگاه نباید بیرون بیفتد.').toBe(200)

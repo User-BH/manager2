@@ -28,7 +28,7 @@ trait IssuesBills
     {
         return [
             'type' => 'charge', 'total_amount' => 300000, 'split_method' => 'equal', 'all_units' => true,
-            'payer' => 'tenant', 'due_date' => now()->addDays(10)->toDateString(),
+            'payer' => 'tenant_first', 'due_date' => now()->addDays(10)->toDateString(),
         ];
     }
 }

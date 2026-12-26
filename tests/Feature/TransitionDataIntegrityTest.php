@@ -129,7 +129,7 @@ class TransitionDataIntegrityTest extends TestCase
         // تأیید فقط عضویت می‌سازد؛ واحد و نسبت را خودِ عضو در «اطلاعات واحد» می‌نویسد
         $this->assertSame([], $this->person->fresh()->currentUnits()->pluck('units.id')->all());
         $this->as($this->person->fresh())->putJson('/api/v1/my-unit/information', [
-            'unit_digits' => '3', 'relation' => 'owner', 'floor' => 1, 'area' => 90, 'block' => '1', 'rooms_count' => 2,
+            'unit_digits' => '3', 'relation' => 'owner', 'floor' => 1, 'area' => 90, 'block' => '1', 'rooms_count' => 2, 'residents_count' => 2,
         ])->assertOk();
 
         $this->assertTransitioned($before, UserRole::Owner, $this->complexB);

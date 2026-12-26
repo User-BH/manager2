@@ -46,11 +46,15 @@ test('آیین‌نامه، شکایت و رزرو مشاع از دو سو', asy
   const billboard = tenant.getByRole('listitem').filter({ hasText: rule })
   await expect(billboard.getByRole('heading', { name: rule })).toBeVisible()
   await expect(tenant.getByRole('link', { name: /ایجاد/ })).toHaveCount(0)
-  // متن و فایل با کلیک روی خودِ کارت باز می‌شود
+  // کارت با کلیک تمام‌صفحه باز می‌شود، با متن و فایل («جزئیات ۲»، بندِ ۶)
   await billboard.getByRole('button', { name: new RegExp(rule) }).click()
+  const reader = tenant.getByRole('dialog', { name: rule })
+  await expect(reader.getByText('سکوت را رعایت کنیم')).toBeVisible()
   const download = tenant.waitForEvent('download')
-  await billboard.getByRole('link', { name: 'دانلود' }).click()
+  await reader.getByRole('link', { name: 'دانلود' }).click()
   expect((await download).suggestedFilename()).toBe('rules.pdf')
+  await reader.getByRole('button', { name: 'بستن' }).click()
+  await expect(reader).toBeHidden()
 
   // ── شکایت: کارتِ «ایجاد» برای واحد بسته است؛ پاسخِ آماده به او می‌رسد ──
   const complaint = `سر و صدای کارگاه ${run}`

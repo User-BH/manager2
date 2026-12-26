@@ -5,7 +5,7 @@ import { signedIn } from './accounts'
  * قراردادها و فضاهای تبلیغاتیِ مجتمعِ تجاری — ۱۶/۱۱ (سندهای «تجاری - مدیر»، مدیریت ۲ و ۴، و «تجاری - واحد»).
  *
  * مرزِ دسترسی، تداخل و هشدارها در `ContractsTest` و `AdSpacesTest`؛ این‌جا همان راهی که آدم‌ها می‌روند: اجاره‌ی قرارداد خودش در
- * «تعیین اجاره‌بها» می‌نشیند، پوشه‌ی واحد را مدیر نمی‌بیند، و برندِ رزروشده در دفترچه تلفن می‌آید.
+ * «تعیین اجاره‌بها» با دکمه‌ی «اعمال» می‌نشیند، پوشه‌ی واحد را مدیر نمی‌بیند، و برندِ رزروشده در دفترچه تلفن می‌آید.
  *
  * پیش‌نیاز: `E2eSeeder::DOCUMENTS`. یک مجتمع برای همه‌ی موتورها؛ پس نام‌ها یکتا و مبلغ‌ها برای هر موتور جداست.
  */
@@ -32,7 +32,7 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
   await manager.getByRole('link', { name: 'اسناد مستأجر' }).click()
   await manager.getByLabel('اجاره‌بهای ماهانه (ریال)').fill(String(rent))
   await manager.getByRole('button', { name: 'ذخیره‌ی مبالغ' }).click()
-  await expect(manager.getByText(/جدول اجاره‌بهای واحد ۷۱ هم به‌روز شد/)).toBeVisible()
+  await expect(manager.getByText('مبالغ قرارداد ثبت شد.')).toBeVisible()
 
   // ── پوشه در پوشه، با فایل و توضیح ──
   const folder = `اجاره‌نامه ${engine}`
@@ -55,11 +55,29 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
 
   // ── همان مبلغ در «تعیین اجاره‌بها» ──
   await manager.goto('/rent/amounts')
-  await manager.getByRole('button', { name: 'ویرایش اجاره‌ی واحد 71' }).click()
-  await expect(manager.getByLabel('اجاره‌ی ماهانه (ریال)')).toHaveValue(String(rent))
-  await manager.getByLabel('اجاره‌ی ماهانه (ریال)').fill('10000')
-  await manager.getByRole('button', { name: /برداشتن از قراردادها/ }).click()
-  await expect(manager.getByLabel('اجاره‌ی ماهانه (ریال)')).toHaveValue(String(rent))
+  await manager.getByRole('button', { name: 'ویرایش اجاره‌ی واحد ۷۱' }).click()
+  const amount = manager.getByLabel('اجاره ماهانه (ریال)')
+  await amount.fill('۱۲ab')
+  await expect(amount).toHaveValue('12')
+  await manager
+    .getByRole('dialog')
+    .getByRole('button', { name: /^اعمال اجاره‌بها مستأجر/ })
+    .click()
+  await expect(amount).toHaveValue(String(rent))
+  await manager.keyboard.press('Escape')
+  await expect(manager.getByRole('dialog')).toBeHidden()
+  // همه‌ی واحدها با یک دکمه، پس از تأیید
+  await manager.getByRole('button', { name: 'اعمال اجاره‌بها مستأجر' }).click()
+  await manager.getByRole('button', { name: 'بله، اعمال شود' }).click()
+  await expect(manager.getByText(/از قراردادها اعمال شد|با قراردادها یکی است/)).toBeVisible()
+  // واحدهای بی قرارداد نام برده می‌شوند
+  await expect(manager.getByText(/برای این واحدها اجاره‌بهایی نبود/)).toBeVisible()
+  await manager.getByRole('button', { name: 'باشه' }).click()
+  await expect(
+    manager
+      .getByRole('row', { name: /^۷۱ / })
+      .getByText(rent.toLocaleString('fa-IR').replace(/٬/g, ',')),
+  ).toBeVisible()
 
   // ── واحد: پوشه‌ی خودش، نادیدنی برای مدیر ──
   const own = `مدارک من ${engine}`

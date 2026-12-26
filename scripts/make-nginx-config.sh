@@ -61,7 +61,7 @@ server {
     index index.php;
 
     charset utf-8;
-    client_max_body_size 8M;          # آپلود رسید پرداخت تا ۴ مگابایت
+    client_max_body_size 30M;         # رسید و فایل قبض: تا ۵ فایل ۴ مگابایتی
 
     access_log /var/log/nginx/${DOMAIN}.access.log;
     error_log  /var/log/nginx/${DOMAIN}.error.log;

@@ -9,6 +9,7 @@ use App\Models\Concerns\BelongsToComplex;
 use App\Models\Concerns\NeverDeleted;
 use App\Services\Payment\GatewayOrder;
 use App\Support\PrivateFiles;
+use App\Support\Uploads;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property PaymentStatus $status
  * @property PaymentMethod|null $method
  * @property string|null $receipt_path
+ * @property string|null $receipt_original_name
  * @property int|null $bill_id
  * @property list<int>|null $target_bill_ids قبض‌های یک پرداختِ اینترنتیِ چندقبضی (۱۶/۸)؛ پرداختِ تک‌قبض فقط `bill_id` دارد
  */
@@ -139,6 +141,29 @@ class Payment extends Model implements GatewayOrder
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /** @return HasMany<PaymentFile, $this> فایل‌های بعد از اولیِ رسید */
+    public function files(): HasMany
+    {
+        return $this->hasMany(PaymentFile::class)->orderBy('id');
+    }
+
+    /**
+     * همه‌ی فایل‌های رسید؛ نخستین از `receipt_path` است (رسیدهای پیش از «جزئیات ۲» فقط همان را دارند).
+     *
+     * @return list<array{name: string, url: string, isImage: bool}>
+     */
+    public function receiptFiles(string $firstUrl): array
+    {
+        if ($this->receipt_path === null) {
+            return [];
+        }
+
+        return [
+            ['name' => $this->receipt_original_name ?: 'رسید', 'url' => $firstUrl, 'isImage' => Uploads::isImage($this->receipt_path)],
+            ...$this->files->map(fn (PaymentFile $f): array => ['name' => $f->name, 'url' => '/api/v1/payment-files/'.$f->id, 'isImage' => Uploads::isImage($f->path)])->all(),
+        ];
     }
 
     /** @return HasMany<PaymentAllocation, $this> */

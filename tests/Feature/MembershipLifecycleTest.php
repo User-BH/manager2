@@ -470,6 +470,8 @@ class MembershipLifecycleTest extends TestCase
         ]);
         [$invitation] = app(Membership::class)->invite($this->complex, $bob->phone, UserRole::Tenant, $this->unit, $this->manager);
         app(Membership::class)->accept($invitation, $bob);
+        // با رفتنِ مستأجرِ قبلی تعدادِ ساکنان پاک می‌شود؛ تازه‌وارد نوشته است و قفلِ تکمیل موضوعِ این آزمون نیست
+        $this->unit->fresh()->forceFill(['residents_count' => 3])->save();
 
         return $bob->fresh();
     }

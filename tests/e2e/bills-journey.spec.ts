@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { confirmed, pickDate, signedIn } from './accounts'
+import { pickDate, signedIn } from './accounts'
 
 /**
  * قبض از صدور تا تأییدِ پرداخت، در دو داشبوردِ باز — ۱۶/۸ (سندِ «مدیر» و «واحد»، مالی).
@@ -28,6 +28,13 @@ async function issue(page: Page, name: string, total: string) {
   await page.getByLabel(/مبلغ کل/).fill(total)
   await pickDate(page, 'مهلت پرداخت')
   await page.getByLabel('روش تقسیم').selectOption('area')
+  await expect(page.getByText(/^متراژ هر واحد از «اطلاعات واحد»/)).toBeVisible()
+}
+
+/** بی پیش‌نمایش چیزی صادر نمی‌شود («جزئیات ۲»، بندِ ۱۴) */
+async function preview(page: Page) {
+  await page.getByRole('button', { name: 'پیش‌نمایش سهم‌ها' }).click()
+  await expect(page.getByText(/سهم‌ها را پایین ببینید/)).toBeVisible()
 }
 
 test('قبض: صدور، رسید، تأیید، ویرایش و حذف در هر دو داشبورد', async ({ browser }, testInfo) => {
@@ -36,16 +43,19 @@ test('قبض: صدور، رسید، تأیید، ویرایش و حذف در ه�
   const manager = await signedIn(browser, managerPhone)
   const tenant = await signedIn(browser, tenantPhone)
 
-  // ── صدور با پیش‌نمایش: ۱۰۰ متر و ۵۰ متر ──
-  await issue(manager, 'لایروبی چاه', '300000')
+  // ── صدور با پیش‌نمایش: ۱۰۰ متر و ۵۰ متر؛ مبلغ‌ها ریال ──
+  await issue(manager, 'لایروبی چاه', '3000000')
   await manager
-    .locator('input[type=file]')
+    .getByLabel('فایل قبض')
     .setInputFiles({ name: 'bill.png', mimeType: 'image/png', buffer: PNG })
-  await manager.getByRole('button', { name: 'پیش‌نمایش سهم‌ها' }).click()
-  const preview = manager.getByRole('table', { name: 'پیش‌نمایش سهم‌ها' })
-  await expect(preview.getByRole('row').nth(1)).toContainText('پروانه سرتاسری')
-  await expect(preview.getByRole('row').nth(1)).toContainText(/۲۰۰[,٬]۰۰۰/)
-  await expect(preview.getByRole('row').nth(2)).toContainText(/۱۰۰[,٬]۰۰۰/)
+  await manager.getByRole('button', { name: 'صدور قبض' }).click()
+  await expect(manager.getByText('اول پیش‌نمایش سهم‌ها را ببینید')).toBeVisible()
+  await manager.getByRole('button', { name: 'باشه' }).click()
+  await preview(manager)
+  const shares = manager.getByRole('table', { name: 'پیش‌نمایش سهم‌ها' })
+  await expect(shares.getByRole('row').nth(1)).toContainText('پروانه سرتاسری')
+  await expect(shares.getByRole('row').nth(1)).toContainText(/۲[,٬]۰۰۰[,٬]۰۰۰/)
+  await expect(shares.getByRole('row').nth(2)).toContainText(/۱[,٬]۰۰۰[,٬]۰۰۰/)
   await manager.getByRole('button', { name: 'صدور قبض' }).click()
   await expect(manager).toHaveURL(/\/bills$/)
   await expect(manager.getByText('لایروبی چاه')).toBeVisible()
@@ -57,9 +67,10 @@ test('قبض: صدور، رسید، تأیید، ویرایش و حذف در ه�
   await expect(tenant.getByRole('dialog').getByRole('link', { name: 'bill.png' })).toBeVisible()
   await tenant.keyboard.press('Escape')
   await tenant.getByRole('link', { name: 'پرداخت یا ارسال رسید' }).click()
-  await tenant
-    .getByLabel('فایل رسید')
-    .setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG })
+  await tenant.getByLabel('فایل رسید').setInputFiles([
+    { name: 'receipt.png', mimeType: 'image/png', buffer: PNG },
+    { name: 'receipt-2.png', mimeType: 'image/png', buffer: PNG },
+  ])
   await tenant.getByRole('button', { name: 'ثبت رسید' }).click()
   await tenant.getByRole('link', { name: 'بازگشت به صورت‌حساب‌ها' }).last().click()
   await expect(tenant.getByText('رسید در انتظار تایید مدیر')).toBeVisible()
@@ -74,7 +85,9 @@ test('قبض: صدور، رسید، تأیید، ویرایش و حذف در ه�
   const unpaid = manager.getByRole('table', { name: 'پرداخت‌نشده' })
   await expect(unpaid.getByRole('row')).toHaveCount(3)
   await unpaid.getByText('پروانه سرتاسری').click()
-  await expect(manager.getByRole('img', { name: 'رسید پرداخت' })).toBeVisible()
+  await expect(manager.getByRole('img', { name: /رسید پرداخت/ })).toHaveCount(2)
+  // حذف و ویرایش فقط از «قبوض و شارژ» و «اجاره‌بها» («جزئیات ۲»، بندِ ۱۵)
+  await expect(manager.getByText('حذف قبض این واحد')).toHaveCount(0)
   await manager.getByRole('button', { name: 'تایید', exact: true }).click()
   await manager.getByRole('button', { name: 'تایید پرداخت' }).click()
   await expect(manager.getByText('پرداخت تایید شد.')).toBeVisible()
@@ -94,11 +107,16 @@ test('قبض: صدور، رسید، تأیید، ویرایش و حذف در ه�
   await expect(tenant.getByText('لایروبی چاه').first()).toBeVisible()
 
   // ── ویرایش: واحد همان لحظه مبلغِ تازه را می‌بیند ──
-  await issue(manager, 'سم‌پاشی', '150000')
+  await issue(manager, 'سم‌پاشی', '1500000')
+  await preview(manager)
   await manager.getByRole('button', { name: 'صدور قبض' }).click()
   await manager.getByRole('link', { name: 'ویرایش سم‌پاشی' }).click()
   await expect(manager.getByLabel('نام قبض')).toHaveValue('سم‌پاشی')
-  await manager.getByLabel(/مبلغ کل/).fill('240000')
+  // هر دو واحدِ این قبض با مبلغشان آمده‌اند
+  const amounts = manager.getByRole('textbox', { name: /^واحد / })
+  await expect(amounts).toHaveCount(2)
+  await expect(amounts.first()).toHaveValue('1000000')
+  await amounts.first().fill('1600000')
   await manager.getByRole('button', { name: 'ذخیره‌ی تغییرات' }).click()
   await expect(manager).toHaveURL(/\/bills$/)
   await tenant.goto('/my-bills')
@@ -107,7 +125,8 @@ test('قبض: صدور، رسید، تأیید، ویرایش و حذف در ه�
   )
 
   // ── پرداختِ یک‌جای دو قبض از درگاهِ آزمایشی ──
-  await issue(manager, 'روشنایی حیاط', '30000')
+  await issue(manager, 'روشنایی حیاط', '300000')
+  await preview(manager)
   await manager.getByRole('button', { name: 'صدور قبض' }).click()
   await expect(manager.getByText('روشنایی حیاط')).toBeVisible()
   await tenant.goto('/my-bills')
@@ -121,13 +140,14 @@ test('قبض: صدور، رسید، تأیید، ویرایش و حذف در ه�
   await tenant.getByRole('button', { name: 'باشه' }).click()
   await expect(tenant.getByText('صورت‌حساب پرداخت‌نشده‌ای ندارید.')).toBeVisible()
 
-  // ── حذف با دلیل و تأییدِ دوباره؛ پولِ پرداخت‌شده بازپرداختِ معوق است ──
+  // ── حذف، بی رمز و با دلیلِ اختیاری؛ در تاریخچه می‌ماند و پولِ پرداخت‌شده بازپرداختِ معوق است ──
   await manager.goto('/bills')
   await manager.getByRole('button', { name: 'حذف روشنایی حیاط' }).click()
-  await manager.getByPlaceholder('دلیل حذف').fill('اشتباه صادر شد')
   await manager.getByRole('button', { name: 'حذف قبض' }).click()
-  await confirmed(manager, manager.getByText('قبض حذف شد.'))
-  await expect(manager.getByText('روشنایی حیاط')).toHaveCount(0)
+  await expect(manager.getByText('قبض حذف شد.')).toBeVisible()
+  const removed = manager.getByRole('listitem').filter({ hasText: 'روشنایی حیاط' })
+  await expect(removed.getByText('حذف شده', { exact: true })).toBeVisible()
+  await expect(removed.getByRole('button')).toHaveCount(0)
   await tenant.goto('/my-bills')
   await expect(tenant.getByText(/به شما برگرداند/)).toBeVisible()
 

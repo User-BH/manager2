@@ -1,21 +1,27 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { CircleCheck, Clock3, FileText, History, Trash2 } from 'lucide-react'
+import { CircleCheck, Clock3, History } from 'lucide-react'
 import { Card, ListEnd, PageHeader, SectionCards } from '@/shared/ui/Card'
 import { HistoryCard } from '@/shared/ui/DocumentUi'
 import { SelectField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
-import { useApiAction } from '@/shared/hooks/useAction'
 import { useInfiniteList } from '@/shared/hooks/useInfiniteList'
 import { useDocumentTitle } from '@/shared/hooks'
 import { api } from '@/shared/lib/api'
-import { promptText } from '@/shared/lib/alert'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
 import { faDigits, jalaliMonthLength } from '@/shared/lib/jalali'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { Fact, MonthField, StatusBadge, currentPeriod, type BatchCard } from '../billParts'
+import {
+  Fact,
+  MonthField,
+  ReceiptLinks,
+  StatusBadge,
+  currentPeriod,
+  type BatchCard,
+  type SentFile,
+} from '../billParts'
 import { BatchCards } from './BatchCards'
 import { PaymentCard, ReviewButtons, type PaymentDetail } from './PaymentCard'
 import { RefundsCard } from './RefundsCard'
@@ -30,7 +36,7 @@ interface WaitingPayment {
   billName: string | null
   billPeriod: string | null
   method: string | null
-  receiptUrl: string | null
+  receiptFiles: SentFile[]
   createdAt: string
 }
 
@@ -95,18 +101,7 @@ export function PaymentsPage() {
                   >
                     {formatMoney(payment.amount)}
                   </span>
-                  {payment.receiptUrl && (
-                    <a
-                      href={payment.receiptUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1 text-small underline"
-                      style={{ color: 'var(--color-brand-600)' }}
-                    >
-                      <FileText size={13} />
-                      رسید
-                    </a>
-                  )}
+                  <ReceiptLinks files={payment.receiptFiles} />
                   <ReviewButtons
                     id={payment.id}
                     amount={payment.amount}
@@ -191,7 +186,7 @@ export function PaymentHistoryPage() {
         <h2 className="text-body font-bold" style={{ color: 'var(--text-primary)' }}>
           قبض‌های این ماه
         </h2>
-        <BatchCards period={period} />
+        <BatchCards period={period} history />
       </section>
 
       <Card
@@ -276,49 +271,77 @@ export function PaymentHistoryPage() {
   )
 }
 
+interface TrackedBatch extends BatchCard {
+  units: { unitId: number; label: string; amount: number; paid: number }[]
+}
+
 function useBatch(batchId: string) {
   return useQuery({
     queryKey: queryKeys.bills.batch(batchId),
-    queryFn: ({ signal }) => api<{ batch: BatchCard }>(`/bill-batches/${batchId}`, { signal }),
+    queryFn: ({ signal }) =>
+      api<{ currency: string; batch: TrackedBatch }>(`/bill-batches/${batchId}`, { signal }),
   })
 }
 
-/** یک قبض: دو کارتِ «پرداخت‌شده» و «پرداخت‌نشده» */
+/** یک قبض: دو کارتِ «پرداخت‌شده» و «پرداخت‌نشده»؛ قبضِ حذف‌شده سابقه‌ی واحدها و مبلغ‌هایش را نشان می‌دهد */
 export function BatchPage() {
   const { batchId = '' } = useParams()
   const { data, error, refetch } = useBatch(batchId)
-  useDocumentTitle(data?.batch.name ?? 'پیگیری قبض')
+  const batch = data?.batch
+  useDocumentTitle(batch?.name ?? 'پیگیری قبض')
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title={data ? `${data.batch.name} ${data.batch.periodLabel}` : 'پیگیری قبض'}
-        text={data && `صدور ${data.batch.issuedAt} · مهلت ${data.batch.dueDate}`}
-        back="/payments"
+        title={batch ? `${batch.name} ${batch.periodLabel}` : 'پیگیری قبض'}
+        text={batch && `صدور ${batch.issuedAt} · مهلت ${batch.dueDate}`}
+        back={batch?.isVoid ? '/payments/history' : '/payments'}
       />
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {!data && !error && <TableSkeleton rows={2} columns={2} />}
-      {data && (
-        <SectionCards
-          cards={[
-            {
-              to: `/payments/${batchId}/paid`,
-              icon: CircleCheck,
-              title: 'پرداخت‌شده',
-              text: `${formatNumber(data.batch.paidCount)} نفر، با جزئیات و رسید هر پرداخت`,
-            },
-            {
-              to: `/payments/${batchId}/unpaid`,
-              icon: Clock3,
-              title: 'پرداخت‌نشده',
-              text: `${formatNumber(data.batch.unpaidCount)} نفر هنوز پرداخت نکرده‌اند`,
-              badge:
-                data.batch.waitingCount > 0
-                  ? `${formatNumber(data.batch.waitingCount)} رسید`
-                  : undefined,
-            },
-          ]}
-        />
+      {batch?.isVoid ? (
+        <>
+          <Card title="حذف شده">
+            <dl className="flex flex-col gap-2">
+              <Fact label="مبلغ کل" value={`${formatMoney(batch.totalAmount)} ${data?.currency}`} />
+              <Fact label="زمان حذف" value={batch.removed?.at} />
+              <Fact label="حذف‌کننده" value={batch.removed?.by} />
+              <Fact label="دلیل حذف" value={batch.removed?.reason ?? 'نوشته نشده'} />
+            </dl>
+          </Card>
+          <Card title="واحدهایی که این قبض برایشان صادر شده بود">
+            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {batch.units.map((unit) => (
+                <Fact
+                  key={unit.unitId}
+                  label={faDigits(unit.label)}
+                  value={formatMoney(unit.amount)}
+                />
+              ))}
+            </dl>
+          </Card>
+        </>
+      ) : (
+        batch && (
+          <SectionCards
+            cards={[
+              {
+                to: `/payments/${batchId}/paid`,
+                icon: CircleCheck,
+                title: 'پرداخت‌شده',
+                text: `${formatNumber(batch.paidCount)} نفر، با جزئیات و رسید هر پرداخت`,
+              },
+              {
+                to: `/payments/${batchId}/unpaid`,
+                icon: Clock3,
+                title: 'پرداخت‌نشده',
+                text: `${formatNumber(batch.unpaidCount)} نفر هنوز پرداخت نکرده‌اند`,
+                badge:
+                  batch.waitingCount > 0 ? `${formatNumber(batch.waitingCount)} رسید` : undefined,
+              },
+            ]}
+          />
+        )
       )}
     </div>
   )
@@ -490,8 +513,6 @@ interface BillDetail {
 /** پرداختِ یک شخص از یک قبض: رسید یا تراکنش، تأیید یا رد، و تاریخچه‌ی همان سهم */
 export function BatchBillPage() {
   const { batchId = '', billId = '' } = useParams()
-  const navigate = useNavigate()
-  const { call, isBusy } = useApiAction()
   const { data, error, refetch } = useQuery({
     queryKey: queryKeys.bills.detail(billId),
     queryFn: ({ signal }) => api<BillDetail>(`/bills/${billId}`, { signal }),
@@ -499,30 +520,6 @@ export function BatchBillPage() {
   const bill = data?.bill
   useDocumentTitle(bill ? `${bill.name}، ${bill.unitLabel}` : 'پرداخت قبض')
   const list = `/payments/${batchId}/${bill?.status === 'paid' ? 'paid' : 'unpaid'}`
-
-  async function remove() {
-    const reason = await promptText({
-      title: `حذف این قبض برای ${bill?.unitLabel}`,
-      text:
-        (bill?.paidAmount ?? 0) > 0
-          ? 'مبلغ پرداخت‌شده در «بازپرداخت‌های معوق» ثبت می‌شود. دلیلش را بنویسید.'
-          : 'فقط سهم همین واحد حذف می‌شود. دلیل را بنویسید.',
-      placeholder: 'دلیل حذف',
-      confirmLabel: 'حذف',
-      required: true,
-    })
-    if (reason === null) return
-    await call(
-      `/bills/${billId}/void`,
-      { method: 'POST', body: { reason } },
-      {
-        success: 'قبض این واحد حذف شد.',
-        errorFallback: 'حذف ممکن نشد.',
-        invalidate: [queryKeys.bills.all(), queryKeys.payments.all(), queryKeys.dashboard.all()],
-        onDone: () => void navigate('/payments'),
-      },
-    )
-  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -557,18 +554,6 @@ export function BatchBillPage() {
               <Fact label="شماره تلفن" value={bill.payerPhone} />
               <Fact label="دلیل حذف" value={bill.void?.reason} />
             </dl>
-            {!bill.void && (
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => void remove()}
-                className="mt-4 flex items-center gap-1.5 text-small font-semibold disabled:opacity-60"
-                style={{ color: 'var(--color-danger)' }}
-              >
-                <Trash2 size={14} />
-                حذف قبض این واحد
-              </button>
-            )}
           </Card>
 
           <Card title="پرداخت‌ها">

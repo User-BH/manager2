@@ -101,7 +101,7 @@ class PaymentService
          * درگاه عمداً بیرون از قفل انجام می‌شود تا تراکنش دیتابیس پشت یک تماس
          * شبکه‌ای باز نماند.
          */
-        return TrackingCodes::exclusively($tracking, fn (): string => DB::transaction(function () use ($payment, $tracking): string {
+        $outcome = TrackingCodes::exclusively($tracking, fn (): string => DB::transaction(function () use ($payment, $tracking): string {
             $fresh = Payment::withoutGlobalScopes()->lockForUpdate()->find($payment->id);
 
             if (! $fresh || $fresh->status !== PaymentStatus::Pending) {
@@ -149,6 +149,13 @@ class PaymentService
              * وجود ندارد؛ ولی رقابت روی خودِ `Bill` همچنان ممکن است.
              */
         }, attempts: 3));
+
+        // پس از پایانِ تراکنشِ بیرونی و فقط برای همان که تسویه کرد؛ بازگشتِ دومِ بانک خبرِ دوباره نمی‌فرستد
+        if ($outcome === 'settled') {
+            app(PaymentNotices::class)->arrived($payment->refresh());
+        }
+
+        return $outcome;
     }
 
     /** فقط پرداختِ هنوز-در-انتظار ناموفق می‌شود؛ اگر درخواستِ موازی زودتر تسویه‌اش کرده، دست نمی‌خورد */

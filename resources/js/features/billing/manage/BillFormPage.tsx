@@ -3,92 +3,32 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Calculator, FileText, Loader2, Paperclip, Save, Trash2, X } from 'lucide-react'
-import { z } from 'zod'
+import { Calculator, CheckCircle2, FileText, Info, Loader2, Save, Trash2 } from 'lucide-react'
 import { Card, PageHeader } from '@/shared/ui/Card'
-import { CheckList, HistoryCard } from '@/shared/ui/DocumentUi'
-import { CheckField, SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
+import { HistoryCard } from '@/shared/ui/DocumentUi'
+import { SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
-import { ErrorState } from '@/shared/ui/PageState'
+import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { UploadProgress } from '@/shared/ui/UploadProgress'
 import { useApiAction } from '@/shared/hooks/useAction'
 import { isUploadCancelled, useUpload } from '@/shared/hooks/useUpload'
 import { useDocumentTitle } from '@/shared/hooks'
 import { api, ApiError } from '@/shared/lib/api'
-import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
-import { formatMoney, formatNumber, toPersianDigits } from '@/shared/lib/format'
+import { alertError, alertInfo, confirmAction, toastSuccess } from '@/shared/lib/alert'
+import { formatMoney, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { ATTACHMENT_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
-
-interface Option {
-  value: string
-  label: string
-}
-
-interface FormOptions {
-  currency: string
-  types: Option[]
-  splitMethods: Option[]
-  coefficients: Record<string, Option[]>
-  penalties: Option[]
-  units: { value: number; label: string }[]
-}
-
-interface BatchDetail {
-  batch: {
-    id: number
-    name: string
-    collected: number
-    isVoid: boolean
-    type: string
-    title: string | null
-    description: string | null
-    totalAmount: number
-    splitMethod: string
-    coefficients: Record<string, number>
-    allUnits: boolean
-    unitIds: number[]
-    shares: Record<string, number>
-    payer: string
-    dueOn: string
-    penaltyType: string | null
-    penaltyValue: number
-    files: { id: number; name: string; url: string }[]
-  }
-  history: { label: string; details: string; by: string | null; at: string | null }[]
-}
-
-interface PreviewRow {
-  unitId: number
-  unitNumber: string
-  basis: string
-  amount: number
-  payer: string | null
-  payerLabel: string
-}
-
-const MAX_FILES = 5
-const money = (message: string) => z.coerce.number({ message }).int('عدد صحیح بنویسید')
-
-const schema = z.object({
-  type: z.string().min(1, 'نوع قبض را انتخاب کنید'),
-  title: z.string().max(100, 'حداکثر ۱۰۰ کاراکتر').optional(),
-  description: z.string().max(2000, 'حداکثر ۲۰۰۰ کاراکتر').optional(),
-  total_amount: money('مبلغ کل را وارد کنید').min(1000, 'مبلغ باید حداقل ۱۰۰۰ باشد'),
-  split_method: z.string().min(1, 'روش تقسیم را انتخاب کنید'),
-  payer: z.string(),
-  due_date: z.string().min(1, 'مهلت پرداخت را انتخاب کنید'),
-  penalty_type: z.string().optional(),
-  penalty_value: z.string().optional(),
-  all_units: z.boolean(),
-  unit_ids: z.array(z.number()),
-  coefficients: z.record(z.string(), z.string()),
-  shares: z.record(z.string(), z.string()),
-})
-
-type FormInput = z.input<typeof schema>
-type FormValues = z.output<typeof schema>
+import { RialField, UnitsPicker, penaltyInput } from '../billParts'
+import { DocumentPicker } from '../DocumentPicker'
+import {
+  billSchema,
+  billedAmounts,
+  sumOf,
+  type BatchDetail,
+  type BillFormOptions,
+  type BillFormValues,
+  type PreviewRow,
+} from './billForm'
 
 /** «صدور قبض» و «ویرایش قبض» (۱۶/۸؛ سندِ «مدیر»، مالی ۱) — یک فرم. */
 export function BillFormPage() {
@@ -98,7 +38,7 @@ export function BillFormPage() {
 
   const options = useQuery({
     queryKey: queryKeys.bills.options(),
-    queryFn: ({ signal }) => api<FormOptions>('/bill-batches/options', { signal }),
+    queryFn: ({ signal }) => api<BillFormOptions>('/bill-batches/options', { signal }),
   })
   const batch = useQuery({
     queryKey: queryKeys.bills.batch(batchId ?? ''),
@@ -114,7 +54,7 @@ export function BillFormPage() {
         text={
           editing
             ? 'تغییرات بلافاصله در صورت‌حساب واحدها نمایش داده می‌شود.'
-            : 'بعد از صدور، هر واحد سهمش را در داشبورد خودش می‌بیند.'
+            : 'همه‌ی مبلغ‌ها به ریال است. بعد از صدور، هر واحد سهمش را در داشبورد خودش می‌بیند.'
         }
         back="/bills"
       />
@@ -125,6 +65,11 @@ export function BillFormPage() {
         />
       ) : !options.data || (editing && !batch.data) ? (
         <FormSkeleton fields={6} />
+      ) : batch.data?.batch.isVoid ? (
+        <EmptyState
+          message="این قبض حذف شده است و ویرایش نمی‌شود."
+          hint="سابقه‌اش در تاریخچه‌ی همان ماه می‌ماند."
+        />
       ) : (
         <>
           <BillForm options={options.data} detail={batch.data} />
@@ -144,15 +89,18 @@ export function BillFormPage() {
   )
 }
 
-function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDetail }) {
+function BillForm({ options, detail }: { options: BillFormOptions; detail?: BatchDetail }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const upload = useUpload()
   const { call } = useApiAction()
   const batch = detail?.batch
+  const rate = options.rialRate
+  const rial = (amount: number) => String(amount * rate)
   const [files, setFiles] = useState<File[]>([])
   const [fileProblem, setFileProblem] = useState<string | null>(null)
-  const [preview, setPreview] = useState<PreviewRow[] | null>(null)
+  // `key` همان مقدارهایی است که سهم‌ها با آن حساب شد؛ با تغییرِ هرکدام پیش‌نمایش دیگر معتبر نیست
+  const [preview, setPreview] = useState<{ key: string; rows: PreviewRow[] } | null>(null)
   const [previewing, setPreviewing] = useState(false)
 
   const {
@@ -162,82 +110,152 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
     setError,
     control,
     formState: { errors, isSubmitting },
-  } = useForm<FormInput, unknown, FormValues>({
-    resolver: zodResolver(schema),
+  } = useForm<BillFormValues>({
+    resolver: zodResolver(billSchema),
     defaultValues: {
       type: batch?.type ?? options.types[0]?.value ?? '',
       title: batch?.title ?? '',
       description: batch?.description ?? '',
-      total_amount: batch?.totalAmount,
+      split: !batch,
+      total_amount: batch ? rial(batch.splitTotal) : '',
       split_method: batch?.splitMethod ?? 'equal',
-      payer: batch?.payer ?? 'tenant',
+      payer: batch?.payer ?? 'tenant_first',
       due_date: batch?.dueOn ?? '',
       penalty_type: batch?.penaltyType ?? '',
-      penalty_value: batch?.penaltyType ? String(batch.penaltyValue) : '',
+      penalty_value: penaltyInput(batch?.penaltyType, batch?.penaltyValue ?? 0, rate),
       all_units: batch?.allUnits ?? true,
-      unit_ids: batch?.unitIds ?? [],
+      unit_ids: batch?.units.map((unit) => unit.unitId) ?? [],
       coefficients: Object.fromEntries(
         Object.entries(batch?.coefficients ?? {}).map(([key, value]) => [key, String(value)]),
       ),
-      shares: Object.fromEntries(
-        Object.entries(batch?.shares ?? {}).map(([key, value]) => [key, String(value)]),
-      ),
+      shares: Object.fromEntries((batch?.units ?? []).map((u) => [u.unitId, rial(u.amount)])),
+      amounts: Object.fromEntries((batch?.units ?? []).map((u) => [u.unitId, rial(u.amount)])),
     },
   })
-  const watched = useWatch({ control })
-  const method = watched.split_method ?? 'equal'
-  const selected = watched.all_units
-    ? options.units
-    : options.units.filter((unit) => watched.unit_ids?.includes(unit.value))
+  const watched = useWatch({ control }) as BillFormValues
+  const method = watched.split_method
+  const hint = options.splitMethods.find((option) => option.value === method)?.hint
   const coefficients = options.coefficients[method] ?? []
+  const selected = chosenUnits(watched)
   const total = Number(watched.total_amount) || 0
   const assigned = selected.reduce(
-    (sum, unit) => sum + (Number(watched.shares?.[unit.value]) || 0),
+    (sum, unit) => sum + (Number(watched.shares[unit.value]) || 0),
     0,
   )
+  const previewed = preview !== null && preview.key === shareKey(watched)
 
-  /** همان بدنه برای پیش‌نمایش و صدور؛ فقط فیلدهای روشِ انتخاب‌شده فرستاده می‌شود */
-  function body(values: FormValues): FormData {
+  function chosenUnits(values: BillFormValues) {
+    return values.all_units
+      ? options.units
+      : options.units.filter((unit) => values.unit_ids.includes(unit.value))
+  }
+
+  /** هرچه سهمِ یک واحد یا پرداخت‌کننده‌اش را عوض می‌کند */
+  function shareKey(values: BillFormValues): string {
+    return JSON.stringify([
+      Number(values.total_amount),
+      values.split_method,
+      values.payer,
+      chosenUnits(values).map((unit) => [
+        unit.value,
+        values.split_method === 'custom' ? values.shares[unit.value] : null,
+      ]),
+      (options.coefficients[values.split_method] ?? []).map(
+        ({ value }) => values.coefficients[value],
+      ),
+    ])
+  }
+
+  /** بخشِ «چه مبلغی برای کدام واحد» ِ بدنه */
+  function appendShares(form: FormData, values: BillFormValues) {
+    const units = (ids: (number | string)[]) => {
+      form.append('all_units', '0')
+      ids.forEach((id) => form.append('unit_ids[]', String(id)))
+    }
+    const custom = (rows: [string, string][]) =>
+      rows.forEach(([id, amount]) => form.append(`shares[${id}]`, amount))
+    const coefficient = (from: string, read: (key: string) => string | undefined) =>
+      (options.coefficients[from] ?? []).forEach(({ value }) =>
+        form.append(`coefficients[${value}]`, read(value) ?? ''),
+      )
+
+    if (values.split || !batch) {
+      form.append('total_amount', values.total_amount)
+      form.append('split_method', values.split_method)
+      coefficient(values.split_method, (key) => values.coefficients[key])
+      const chosen = chosenUnits(values).map((unit) => String(unit.value))
+      if (values.split_method === 'custom')
+        custom(chosen.map((id) => [id, values.shares[id] ?? '']))
+      // در ویرایش واحدها همیشه نام برده می‌شوند، تا همان چیزی ذخیره شود که پیش‌نمایش نشان داد
+      if (values.all_units && !batch) form.append('all_units', '1')
+      else units(chosen)
+      return
+    }
+
+    const rows = billedAmounts(values.amounts)
+    const untouched =
+      rows.length === batch.units.length &&
+      batch.units.every((unit) => values.amounts[unit.unitId] === rial(unit.amount))
+    if (untouched && batch.splitMethod !== 'custom') {
+      // هیچ مبلغی عوض نشده: روشِ تقسیمِ خودِ قبض می‌ماند
+      form.append('total_amount', rial(batch.splitTotal))
+      form.append('split_method', batch.splitMethod)
+      coefficient(batch.splitMethod, (key) => batch.coefficients[key]?.toString())
+      if (batch.allUnits) form.append('all_units', '1')
+      else units(rows.map(([id]) => id))
+      return
+    }
+    form.append('total_amount', String(sumOf(rows)))
+    form.append('split_method', 'custom')
+    custom(rows)
+    units(rows.map(([id]) => id))
+  }
+
+  /** همان بدنه برای پیش‌نمایش و صدور */
+  function body(values: BillFormValues): FormData {
     const form = new FormData()
+    form.append('amounts_in', 'rial')
     form.append('type', values.type)
-    form.append('total_amount', String(values.total_amount))
-    form.append('split_method', values.split_method)
     form.append('payer', values.payer)
     form.append('due_date', values.due_date)
-    form.append('all_units', values.all_units ? '1' : '0')
-    if (values.type === 'other') form.append('title', values.title ?? '')
+    if (values.type === 'other') form.append('title', values.title)
     if (values.description) form.append('description', values.description)
     if (values.penalty_type) {
       form.append('penalty_type', values.penalty_type)
-      form.append('penalty_value', values.penalty_value ?? '')
+      form.append('penalty_value', values.penalty_value)
     }
-    if (!values.all_units) values.unit_ids.forEach((id) => form.append('unit_ids[]', String(id)))
-    coefficients.forEach(({ value }) =>
-      form.append(`coefficients[${value}]`, values.coefficients[value] ?? ''),
-    )
-    if (values.split_method === 'custom')
-      selected.forEach(({ value }) => form.append(`shares[${value}]`, values.shares[value] ?? ''))
+    appendShares(form, values)
     return form
   }
 
   /** خطای هر فیلد زیرِ خودش؛ آنچه فیلدی ندارد پیامِ کلی می‌شود */
   function showErrors(err: unknown, fallback: string) {
     const fields = err instanceof ApiError ? Object.entries(err.errors) : []
+    // در ویرایشِ مبلغ‌ها همه‌ی خطاهای مبلغ به همان جدول برمی‌گردد؛ این فیلدها آن‌جا دیده نمی‌شوند
+    const amounts = !watched.split && ['total_amount', 'shares', 'split_method', 'unit_ids']
     fields.forEach(([field, [message]]) => {
-      if (field.startsWith('files')) setFileProblem(message)
-      else setError(field as keyof FormInput, { message })
+      const root = field.split('.')[0]
+      if (root === 'files') setFileProblem(message)
+      else if (amounts && amounts.includes(root))
+        setError(
+          (root === 'shares' && field !== root
+            ? field.replace(root, 'amounts')
+            : 'amounts') as 'amounts',
+          { message },
+        )
+      else setError(field as keyof BillFormValues, { message })
     })
     if (fields.length === 0) alertError(err, fallback)
   }
 
-  async function showPreview(values: FormValues) {
+  async function showPreview(values: BillFormValues) {
     setPreviewing(true)
     try {
       const result = await api<{ rows: PreviewRow[] }>('/bill-batches/preview', {
         method: 'POST',
         body: body(values),
       })
-      setPreview(result.rows)
+      setPreview({ key: shareKey(values), rows: result.rows })
     } catch (err) {
       setPreview(null)
       showErrors(err, 'محاسبه‌ی سهم‌ها ممکن نشد.')
@@ -246,7 +264,14 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
     }
   }
 
-  async function save(values: FormValues, acknowledged = false): Promise<void> {
+  async function save(values: BillFormValues, acknowledged = false): Promise<void> {
+    if (values.split && preview?.key !== shareKey(values)) {
+      void alertInfo(
+        'اول پیش‌نمایش سهم‌ها را ببینید',
+        `${preview ? 'مبلغ، واحدها یا روش تقسیم بعد از پیش‌نمایش عوض شده است. ' : ''}دکمه‌ی «پیش‌نمایش سهم‌ها» را بزنید و اگر سهم واحدها درست بود، ${batch ? 'تغییرات را ذخیره' : 'قبض را صادر'} کنید.`,
+      )
+      return
+    }
     const form = body(values)
     files.forEach((file) => form.append('files[]', file))
     if (acknowledged) form.append('acknowledge_payments', '1')
@@ -285,16 +310,6 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
     }
   }
 
-  function addFiles(list: FileList | null) {
-    const next = [...files, ...Array.from(list ?? [])]
-    const problem =
-      next.length + (batch?.files.length ?? 0) > MAX_FILES
-        ? `حداکثر ${formatNumber(MAX_FILES)} فایل برای هر قبض.`
-        : next.map((file) => uploadProblem(file, ATTACHMENT_EXTENSIONS)).find(Boolean)
-    setFileProblem(problem ?? null)
-    if (!problem) setFiles(next)
-  }
-
   const busy = isSubmitting || previewing
 
   return (
@@ -314,14 +329,14 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
           {watched.type === 'other' && (
             <TextField label="نام قبض" error={errors.title?.message} {...register('title')} />
           )}
-          <TextField
-            label={`مبلغ کل (${options.currency})`}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            error={errors.total_amount?.message}
-            {...register('total_amount')}
-          />
+          {watched.split && (
+            <RialField
+              label="مبلغ کل (ریال)"
+              amount={watched.total_amount}
+              error={errors.total_amount?.message}
+              {...register('total_amount')}
+            />
+          )}
           <JalaliDatePicker
             opens="bottom"
             label="مهلت پرداخت"
@@ -331,10 +346,7 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
           />
           <SelectField
             label="پرداخت‌کننده"
-            options={[
-              { value: 'tenant', label: 'مستأجر (واحد بی‌مستأجر: مالک)' },
-              { value: 'owner', label: 'مالک' },
-            ]}
+            options={options.payers}
             error={errors.payer?.message}
             {...register('payer')}
           />
@@ -345,22 +357,25 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
             error={errors.penalty_type?.message}
             {...register('penalty_type')}
           />
-          {watched.penalty_type && (
+          {watched.penalty_type === 'fixed' ? (
+            <RialField
+              key="rial"
+              label="مبلغ جریمه (ریال)"
+              amount={watched.penalty_value}
+              error={errors.penalty_value?.message}
+              {...register('penalty_value')}
+            />
+          ) : watched.penalty_type ? (
             <TextField
-              label={
-                watched.penalty_type === 'fixed'
-                  ? `مبلغ جریمه (${options.currency})`
-                  : watched.penalty_type === 'percent'
-                    ? 'درصد جریمه'
-                    : 'درصد جریمه برای هر روز'
-              }
+              key="percent"
+              label={watched.penalty_type === 'percent' ? 'درصد جریمه' : 'درصد جریمه برای هر روز'}
               type="number"
               step="any"
               min={0}
               error={errors.penalty_value?.message}
               {...register('penalty_value')}
             />
-          )}
+          ) : null}
           <div className="sm:col-span-2">
             <TextAreaField
               label="توضیحات (اختیاری)"
@@ -372,8 +387,11 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
         </div>
       </Card>
 
-      <Card title="تصویر یا فایل قبض" subtitle="عکس یا PDF، تا ۵ فایل ۴ مگابایتی">
-        <ul className="flex flex-col gap-2 text-small" style={{ color: 'var(--text-secondary)' }}>
+      <Card title="تصویر یا فایل قبض (اختیاری)">
+        <ul
+          className="mb-3 flex flex-col gap-2 text-small empty:hidden"
+          style={{ color: 'var(--text-secondary)' }}
+        >
           {batch?.files.map((file) => (
             <li key={file.id} className="flex items-center gap-2">
               <FileText size={14} />
@@ -405,173 +423,260 @@ function BillForm({ options, detail }: { options: FormOptions; detail?: BatchDet
               </button>
             </li>
           ))}
-          {files.map((file, index) => (
-            <li key={`${file.name}-${index}`} className="flex items-center gap-2">
-              <Paperclip size={14} />
-              <span className="flex-1 truncate">{file.name}</span>
-              <button
-                type="button"
-                aria-label={`برداشتن ${file.name}`}
-                onClick={() => setFiles(files.filter((_, i) => i !== index))}
-              >
-                <X size={14} />
-              </button>
-            </li>
-          ))}
         </ul>
-        <label
-          className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-small font-semibold"
-          style={{ color: 'var(--color-brand-600)' }}
-        >
-          <Paperclip size={14} />
-          افزودن فایل
-          <input
-            type="file"
-            multiple
-            accept={acceptFor(ATTACHMENT_EXTENSIONS)}
-            className="sr-only"
-            onChange={(event) => {
-              addFiles(event.target.files)
-              event.target.value = ''
-            }}
-          />
-        </label>
-        {fileProblem && (
-          <p role="alert" className="mt-2 text-small" style={{ color: 'var(--color-danger)' }}>
-            {fileProblem}
-          </p>
-        )}
+        <DocumentPicker
+          label="فایل قبض"
+          title="فایل قبض را اینجا رها کنید یا برای انتخاب بزنید"
+          files={files}
+          onChange={(next) => {
+            setFiles(next)
+            setFileProblem(null)
+          }}
+          taken={batch?.files.length ?? 0}
+          error={fileProblem}
+        />
       </Card>
 
-      <Card title="واحدها و تقسیم" subtitle="سهم هر واحد از مبلغ کل، از روی اطلاعات واحدها">
-        <div className="flex flex-col gap-4">
-          <CheckField label="برای همه‌ی واحدها" {...register('all_units')} />
-          {!watched.all_units && (
-            <CheckList
-              label="واحدها"
+      {batch && !watched.split && (
+        <Card
+          title="مبلغ هر واحد (ریال)"
+          subtitle="همه‌ی واحدهایی که این قبض برایشان صادر شده است. مبلغ هر واحد را عوض کنید یا برای حذف آن واحد از این قبض، خالی بگذارید."
+          actions={
+            <button
+              type="button"
+              onClick={() => setValue('split', true)}
+              className="flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-small font-semibold"
+              style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+            >
+              <Calculator size={14} />
+              تقسیم دوباره‌ی مبلغ کل
+            </button>
+          }
+        >
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {batch.units.map((unit) => (
+              <RialField
+                key={unit.unitId}
+                label={
+                  unit.paid > 0
+                    ? `${toPersianDigits(unit.label)} (${formatMoney(unit.paid * rate)} ریال پرداخت شده)`
+                    : toPersianDigits(unit.label)
+                }
+                amount={watched.amounts[unit.unitId]}
+                error={errors.amounts?.[unit.unitId]?.message}
+                {...register(`amounts.${unit.unitId}`)}
+              />
+            ))}
+          </div>
+          <p
+            role="status"
+            className="mt-4 text-small font-semibold"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            جمع {toPersianDigits(billedAmounts(watched.amounts).length)} واحد:{' '}
+            {formatMoney(sumOf(billedAmounts(watched.amounts)))} ریال
+          </p>
+          {typeof errors.amounts?.message === 'string' && (
+            <p role="alert" className="mt-2 text-small" style={{ color: 'var(--color-danger)' }}>
+              {errors.amounts.message}
+            </p>
+          )}
+        </Card>
+      )}
+
+      {watched.split && (
+        <Card
+          title="واحدها و تقسیم"
+          subtitle="سهم هر واحد از مبلغ کل"
+          actions={
+            batch && (
+              <button
+                type="button"
+                onClick={() => setValue('split', false)}
+                className="text-small font-semibold underline"
+                style={{ color: 'var(--color-brand-600)' }}
+              >
+                برگشت به مبلغ هر واحد
+              </button>
+            )
+          }
+        >
+          <div className="flex flex-col gap-5">
+            <UnitsPicker
+              all={watched.all_units}
+              onAll={(all) => setValue('all_units', all)}
               options={options.units}
-              value={watched.unit_ids ?? []}
+              value={watched.unit_ids}
               onChange={(ids) => setValue('unit_ids', ids, { shouldValidate: true })}
               error={errors.unit_ids?.message}
             />
-          )}
-          <div className="sm:max-w-sm">
-            <SelectField
-              label="روش تقسیم"
-              options={options.splitMethods}
-              error={errors.split_method?.message}
-              {...register('split_method')}
-            />
-          </div>
-
-          {coefficients.length > 0 && (
-            <fieldset className="grid gap-3 sm:grid-cols-3">
-              <legend className="mb-2 text-small" style={{ color: 'var(--text-tertiary)' }}>
-                ضریب هر گروه؛ مثلاً ۲ یعنی دو برابر گروهی که ضریبش ۱ است.
-              </legend>
-              {coefficients.map((option) => (
-                <TextField
-                  key={option.value}
-                  label={option.label}
-                  type="number"
-                  step="any"
-                  min={0}
-                  error={errors.coefficients?.[option.value]?.message}
-                  {...register(`coefficients.${option.value}`)}
-                />
-              ))}
-            </fieldset>
-          )}
-
-          {method === 'custom' && (
-            <fieldset className="flex flex-col gap-3">
-              <legend className="mb-2 text-small" style={{ color: 'var(--text-tertiary)' }}>
-                سهم هر واحد را خودتان بنویسید؛ جمع باید برابر مبلغ کل باشد.
-              </legend>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {selected.map((unit) => (
-                  <TextField
-                    key={unit.value}
-                    label={unit.label}
-                    type="number"
-                    min={0}
-                    error={errors.shares?.[unit.value]?.message}
-                    {...register(`shares.${unit.value}`)}
-                  />
-                ))}
-              </div>
-              <p
-                role="status"
-                className="text-small font-semibold"
-                style={{
-                  color: assigned === total ? 'var(--state-success)' : 'var(--text-secondary)',
-                }}
-              >
-                جمع سهم‌ها: {formatMoney(assigned)} از {formatMoney(total)}
-              </p>
-              {typeof errors.shares?.message === 'string' && (
-                <p role="alert" className="text-small" style={{ color: 'var(--color-danger)' }}>
-                  {errors.shares.message}
+            <div className="grid items-end gap-x-4 gap-y-2 sm:grid-cols-2">
+              <SelectField
+                label="روش تقسیم"
+                options={options.splitMethods}
+                {...register('split_method')}
+              />
+              {hint && (
+                <p
+                  className="flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-small leading-6"
+                  style={{
+                    backgroundColor: 'var(--tone-info-bg)',
+                    color: 'var(--tone-info-fg)',
+                  }}
+                >
+                  <Info size={16} className="mt-1 shrink-0" aria-hidden />
+                  {hint}
                 </p>
               )}
-            </fieldset>
-          )}
+            </div>
+            {errors.split_method?.message && (
+              <p
+                role="alert"
+                className="rounded-xl px-4 py-3 text-small leading-7"
+                style={{ backgroundColor: 'var(--tone-danger-bg)', color: 'var(--tone-danger-fg)' }}
+              >
+                {errors.split_method.message}
+              </p>
+            )}
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleSubmit(showPreview)()}
-            className="flex items-center gap-2 self-start rounded-xl border px-4 py-2.5 text-small font-semibold disabled:opacity-60"
-            style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-          >
-            {previewing ? <Loader2 size={15} className="animate-spin" /> : <Calculator size={15} />}
-            پیش‌نمایش سهم‌ها
-          </button>
+            {coefficients.length > 0 && (
+              <fieldset className="grid gap-3 sm:grid-cols-3">
+                <legend className="mb-2 text-small" style={{ color: 'var(--text-tertiary)' }}>
+                  ضریب هر گروه؛ مثلاً ۲ یعنی دو برابر گروهی که ضریبش ۱ است.
+                </legend>
+                {coefficients.map((option) => (
+                  <TextField
+                    key={option.value}
+                    label={option.label}
+                    type="number"
+                    step="any"
+                    min={0}
+                    error={errors.coefficients?.[option.value]?.message}
+                    {...register(`coefficients.${option.value}`)}
+                  />
+                ))}
+              </fieldset>
+            )}
 
-          {preview && (
-            <div className="overflow-x-auto">
-              <table
-                aria-label="پیش‌نمایش سهم‌ها"
-                className="w-full min-w-[480px] text-start text-small"
+            {method === 'custom' && (
+              <fieldset className="flex flex-col gap-3">
+                <legend className="mb-2 text-small" style={{ color: 'var(--text-tertiary)' }}>
+                  سهم هر واحد را خودتان بنویسید؛ جمع باید برابر مبلغ کل باشد.
+                </legend>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {selected.map((unit) => (
+                    <RialField
+                      key={unit.value}
+                      label={`${toPersianDigits(unit.label)} (ریال)`}
+                      amount={watched.shares[unit.value]}
+                      error={errors.shares?.[unit.value]?.message}
+                      {...register(`shares.${unit.value}`)}
+                    />
+                  ))}
+                </div>
+                <p
+                  role="status"
+                  className="text-small font-semibold"
+                  style={{
+                    color: assigned === total ? 'var(--state-success)' : 'var(--text-secondary)',
+                  }}
+                >
+                  جمع سهم‌ها: {formatMoney(assigned)} از {formatMoney(total)} ریال
+                </p>
+                {typeof errors.shares?.message === 'string' && (
+                  <p role="alert" className="text-small" style={{ color: 'var(--color-danger)' }}>
+                    {errors.shares.message}
+                  </p>
+                )}
+              </fieldset>
+            )}
+
+            <div
+              className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border p-4"
+              style={{
+                borderColor: 'var(--color-accent-500)',
+                backgroundColor: 'color-mix(in srgb, var(--color-accent-500) 8%, transparent)',
+              }}
+            >
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleSubmit(showPreview)()}
+                className="flex items-center gap-2 rounded-xl px-6 py-3.5 text-body font-bold text-white disabled:opacity-60"
+                style={{ backgroundColor: 'var(--color-accent-600)' }}
+              >
+                {previewing ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : (
+                  <Calculator size={18} />
+                )}
+                پیش‌نمایش سهم‌ها
+              </button>
+              <p
+                className="min-w-[220px] flex-1 text-small leading-7"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                <thead style={{ color: 'var(--text-tertiary)' }}>
-                  <tr>
-                    {['واحد', 'مبنای محاسبه', 'پرداخت‌کننده', 'سهم'].map((head) => (
-                      <th key={head} className="px-2 py-2 text-start font-medium">
-                        {head}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.map((row) => (
-                    <tr
-                      key={row.unitId}
-                      className="border-t"
-                      style={{ borderColor: 'var(--border-subtle)' }}
-                    >
-                      <td className="px-2 py-2">{toPersianDigits(row.unitNumber)}</td>
-                      <td className="px-2 py-2">{row.basis}</td>
-                      <td className="px-2 py-2">
-                        {row.payer
-                          ? `${row.payer} (${row.payerLabel})`
-                          : `${row.payerLabel}، ثبت نشده`}
-                      </td>
-                      <td
-                        className="px-2 py-2 font-bold tabular-nums"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        {formatMoney(row.amount)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                {previewed ? (
+                  <span
+                    className="flex items-center gap-1.5 font-semibold"
+                    style={{ color: 'var(--state-success)' }}
+                  >
+                    <CheckCircle2 size={16} className="shrink-0" />
+                    سهم‌ها را پایین ببینید. اگر درست است، {batch ? 'ذخیره' : 'صدور قبض'} را بزنید.
+                  </span>
+                ) : preview ? (
+                  'مقدارها بعد از پیش‌نمایش عوض شد؛ دوباره پیش‌نمایش بگیرید.'
+                ) : (
+                  `اول این دکمه را بزنید و سهم و پرداخت‌کننده‌ی هر واحد را ببینید. اگر تایید کردید، ${batch ? 'تغییرات را ذخیره' : 'قبض را صادر'} کنید.`
+                )}
+              </p>
             </div>
-          )}
-        </div>
-      </Card>
+
+            {preview && previewed && (
+              <div className="overflow-x-auto">
+                <table
+                  aria-label="پیش‌نمایش سهم‌ها"
+                  className="w-full min-w-[480px] text-start text-small"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <thead style={{ color: 'var(--text-tertiary)' }}>
+                    <tr>
+                      {['واحد', 'مبنای محاسبه', 'پرداخت‌کننده', 'سهم (ریال)'].map((head) => (
+                        <th key={head} className="px-2 py-2 text-start font-medium">
+                          {head}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview.rows.map((row) => (
+                      <tr
+                        key={row.unitId}
+                        className="border-t"
+                        style={{ borderColor: 'var(--border-subtle)' }}
+                      >
+                        <td className="px-2 py-2">{toPersianDigits(row.unitNumber)}</td>
+                        <td className="px-2 py-2">{row.basis}</td>
+                        <td className="px-2 py-2">
+                          {row.payer
+                            ? `${row.payer} (${row.payerLabel})`
+                            : `${row.payerLabel}، ثبت نشده`}
+                        </td>
+                        <td
+                          className="px-2 py-2 font-bold tabular-nums"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          {formatMoney(row.amount * rate)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
 
       {upload.progress !== null && files.length > 0 && <UploadProgress upload={upload} />}
 

@@ -51,6 +51,9 @@ class Unit extends Model
     // نرم حذف می‌شود؛ `forceDelete` بسته است (۱۰/۱۴؛ بندِ ۷۹)
     use BelongsToComplex, HasFactory, KeepsHistory, SoftDeletes;
 
+    /** صفر یعنی «نوشته نشده»؛ پیش‌فرضِ ستون (۱) با «یک نفر» یکی بود و در تقسیمِ قبض عدد می‌ساخت */
+    protected $attributes = ['residents_count' => 0];
+
     protected $fillable = [
         'complex_id', 'building_id', 'unit_number', 'floor', 'area',
         'residents_count', 'parking_count', 'storage_count', 'occupancy_status',

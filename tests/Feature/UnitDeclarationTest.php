@@ -151,6 +151,57 @@ class UnitDeclarationTest extends TestCase
         $this->assertSame(10.0, (float) UnitDeclaration::withoutGlobalScopes()->sole()->details['area']);
     }
 
+    /** «جزئیات ۲»، بندِ ۳: واحدی که مدیر داده هم از همان اول نوشتنی است */
+    public function test_a_unit_given_by_the_manager_is_filled_in_and_editable_from_the_start(): void
+    {
+        $unit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '20ب']);
+        $member = $this->member(UserRole::Tenant);
+        app(TenureService::class)->open($unit, $member, ResidentRelation::Tenant);
+
+        $this->as($member)->getJson('/api/v1/my-unit/information')->assertOk()
+            ->assertJsonPath('identity.assigned', false)->assertJsonPath('identity.digits', '20')
+            ->assertJsonPath('identity.suffix', 'ب')->assertJsonPath('identity.relation', 'tenant');
+
+        // همان شماره و نسبت: جایش و دوره‌اش می‌ماند
+        $this->save($member, ['unit_digits' => '20', 'unit_suffix' => 'ب', 'relation' => 'tenant'])->assertOk();
+        $this->assertSame(1, UnitTenure::withoutGlobalScopes()->where('user_id', $member->id)->count());
+
+        $this->save($member, ['unit_digits' => '21', 'unit_suffix' => 'الف', 'relation' => 'tenant'])->assertOk()
+            ->assertJsonPath('identity.digits', '21')->assertJsonPath('identity.suffix', 'الف');
+        $this->assertFalse(UnitTenure::withoutGlobalScopes()->current()->where('unit_id', $unit->id)->exists());
+    }
+
+    /** نوشتنِ شماره‌ی پرِ دیگری چیزی باز نمی‌کند، حتی برای کسی که مدیر واحد داده */
+    public function test_an_assigned_member_never_gets_into_a_taken_unit(): void
+    {
+        [$mine, $theirs] = [Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '1']), Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => '2'])];
+        [$member, $other] = [$this->member(UserRole::Owner), $this->member(UserRole::Owner)];
+        app(TenureService::class)->open($mine, $member, ResidentRelation::Owner);
+        app(TenureService::class)->open($theirs, $other, ResidentRelation::Owner);
+
+        $this->save($member, ['unit_digits' => '2', 'relation' => 'owner'])->assertOk();
+        $this->assertSame([$other->id], UnitTenure::withoutGlobalScopes()->current()->where('unit_id', $theirs->id)->pluck('user_id')->all());
+        $this->assertNull(UnitDeclaration::withoutGlobalScopes()->where('user_id', $member->id)->sole()->unit_id);
+    }
+
+    /** «جزئیات ۲»، بندِ ۷ و ۱۴: دکمه‌ی هر نفر فقط نوشته‌ی خودش برای همین واحد است؛ شمارِ ساکنان از مستأجر است */
+    public function test_the_overview_shows_exactly_what_each_side_wrote_for_this_very_unit(): void
+    {
+        [$owner, $tenant] = [$this->member(UserRole::Owner), $this->member(UserRole::Tenant)];
+        $this->save($tenant, ['unit_digits' => '7', 'unit_suffix' => 'ب', 'relation' => 'tenant', 'area' => 81, 'residents_count' => 4])->assertOk();
+        $this->save($owner, ['unit_digits' => '7', 'unit_suffix' => 'ب', 'relation' => 'owner', 'area' => 82, 'residents_count' => 1])->assertOk();
+        // همان عدد با حرفِ دیگر واحدِ دیگری است
+        $this->save($this->member(UserRole::Owner), ['unit_digits' => '7', 'relation' => 'owner', 'area' => 99])->assertOk();
+
+        $overview = $this->as($this->manager)->getJson("/api/v1/residents/{$tenant->id}/overview")->assertOk();
+        $this->assertSame([82, 81], [$overview->json('sources.owner.values.area'), $overview->json('sources.tenant.values.area')]);
+        $this->assertSame(4, (int) Unit::withoutGlobalScopes()->findOrFail($overview->json('unit.id'))->residents_count);
+
+        // نوشته‌ای که مالِ واحدِ دیگری بوده زیرِ این واحد نمی‌آید
+        UnitDeclaration::withoutGlobalScopes()->where('user_id', $owner->id)->update(['unit_id' => null, 'unit_number' => '9']);
+        $this->as($this->manager)->getJson("/api/v1/residents/{$tenant->id}/overview")->assertOk()->assertJsonPath('sources.owner.values', null);
+    }
+
     public function test_changing_the_number_moves_the_member_and_closes_the_old_tenure(): void
     {
         $member = $this->member(UserRole::Owner);
@@ -181,7 +232,7 @@ class UnitDeclarationTest extends TestCase
             $this->assertNotEmpty(array_diff($names(ComplexType::Residential), $names(ComplexType::Commercial)), $form);
         }
         $required = fn (ComplexType $type): array => array_keys(InformationForms::labels(InformationForms::unit($type), requiredOnly: true));
-        $this->assertSame(['floor', 'area', 'rooms_count', 'block'], $required(ComplexType::Residential));
+        $this->assertSame(['floor', 'area', 'rooms_count', 'block', 'residents_count'], $required(ComplexType::Residential));
         $this->assertSame(['floor', 'area', 'rooms_count', 'block', 'corners_count', 'position', 'business_name', 'business_type'], $required(ComplexType::Commercial));
 
         // گزینه‌ی هر فهرست رشته است؛ کلیدِ عددیِ PHP به عدد تبدیل می‌شد و فرمِ رابط نمی‌شناختش
@@ -222,7 +273,7 @@ class UnitDeclarationTest extends TestCase
     private function save(User $user, array $overrides = []): TestResponse
     {
         return $this->as($user)->putJson('/api/v1/my-unit/information', [
-            'unit_digits' => '1', 'relation' => 'owner', 'floor' => 1, 'area' => 95, 'rooms_count' => 2, 'block' => '1',
+            'unit_digits' => '1', 'relation' => 'owner', 'floor' => 1, 'area' => 95, 'rooms_count' => 2, 'block' => '1', 'residents_count' => 2,
             'corners_count' => '2', 'position' => 'street', 'business_name' => 'نمونه', 'business_type' => 'food',
             ...$overrides,
         ]);

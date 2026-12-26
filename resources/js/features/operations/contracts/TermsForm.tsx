@@ -54,13 +54,13 @@ const schema = z
 
 type Values = z.infer<typeof schema>
 
-/** مبالغِ قراردادِ یک نفر برای یک واحد؛ اجاره‌ی قرارداد جدولِ «تعیین اجاره‌بها» را خودکار پر می‌کند (۱۶/۱۱) */
+/** مبالغِ قراردادِ یک نفر برای یک واحد؛ در «تعیین اجاره‌بها» با دکمه‌های «اعمال اجاره‌بها» برداشته می‌شود («جزئیات ۲») */
 export function TermsCard({ person, unit }: { person: number; unit: UnitTerms }) {
   const history = unit.terms?.history ?? []
   return (
     <Card
       title={`مبالغ قرارداد · ${unit.label}`}
-      subtitle="همه‌ی مبلغ‌ها به ریال است؛ اجاره‌بها خودکار در «تعیین اجاره‌بها» می‌نشیند."
+      subtitle="همه‌ی مبلغ‌ها به ریال است؛ اجاره‌بها را در «تعیین اجاره‌بها» با یک دکمه اعمال کنید."
       actions={
         unit.current ? (
           unit.relation && <ToneBadge label={unit.relation} color="sky" />

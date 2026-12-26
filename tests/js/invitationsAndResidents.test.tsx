@@ -86,7 +86,6 @@ describe('ارسال دعوت', () => {
     await waitFor(() => expect(sent('POST', '/sent-invitations/bulk')).toHaveLength(1))
     expect(sent('POST', '/sent-invitations/bulk')[0].options?.body).toEqual({
       rows: [{ phone: '09121111111' }, { phone: '09122222222' }],
-      send_sms: false,
     })
   })
 
@@ -290,10 +289,10 @@ describe('نمای کلی ساکن', () => {
 
     // تا مدیر سرچشمه‌ای را برنگزیند فرم خالی است؛ فقط نام، شماره‌ی واحد و نسبت خودکار پرند («جزئیات ۱»، بندِ ۱۲)
     expect(await screen.findByLabelText(/متراژ/)).toHaveValue('')
-    await user.click(screen.getByRole('button', { name: 'اطلاعات مستأجر' }))
+    await user.click(screen.getByRole('button', { name: /^اطلاعات مستأجر/ }))
     expect(screen.getByLabelText(/متراژ/)).toHaveValue('۱۲۰')
-    expect(screen.getByRole('button', { name: 'اطلاعات ثبت شده' })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'اطلاعات مالک' }))
+    expect(screen.getByRole('button', { name: /^اطلاعات ثبت شده/ })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: /^اطلاعات مالک/ }))
     expect(screen.getByLabelText(/متراژ/)).toHaveValue('۹۰')
 
     await user.click(screen.getByRole('button', { name: 'ثبت اطلاعات واحد' }))

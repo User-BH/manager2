@@ -21,17 +21,23 @@ import { PaidMeter, type BatchCard, type BatchList } from '../billParts'
 export function BatchCards({
   period,
   kind = '',
+  history = false,
   actions,
 }: {
   period: string
   /** `bill` یا `rent`؛ خالی یعنی هر دو («بررسی پرداخت‌ها») */
   kind?: 'bill' | 'rent' | ''
+  /** تاریخچه: قبض‌های حذف‌شده هم می‌آیند، با نشانِ خودشان */
+  history?: boolean
   actions?: (batch: BatchCard) => ReactNode
 }) {
   const list = useInfiniteList<BatchCard, BatchList>(
-    queryKeys.bills.batches(period, kind),
+    queryKeys.bills.batches(period, kind, history),
     (page, signal) =>
-      api<BatchList>(`/bill-batches?period=${period}&kind=${kind}&page=${page}`, { signal }),
+      api<BatchList>(
+        `/bill-batches?period=${period}&kind=${kind}&page=${page}${history ? '&with_removed=1' : ''}`,
+        { signal },
+      ),
     (batch) => batch.id,
   )
 
@@ -58,8 +64,11 @@ export function BatchCards({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: Math.min(index * 0.05, 0.3) }}
-            className="flex flex-col rounded-3xl border"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
+            className={`flex flex-col rounded-3xl border ${batch.isVoid ? 'border-dashed' : ''}`}
+            style={{
+              borderColor: batch.isVoid ? 'var(--color-danger)' : 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-base)',
+            }}
           >
             <Link
               to={`/payments/${batch.id}`}
@@ -70,7 +79,9 @@ export function BatchCards({
                 <span className="text-body font-bold" style={{ color: 'var(--text-primary)' }}>
                   {batch.name}
                 </span>
-                {batch.waitingCount > 0 ? (
+                {batch.isVoid ? (
+                  <ToneBadge label="حذف شده" color="rose" />
+                ) : batch.waitingCount > 0 ? (
                   <ToneBadge
                     label={`${formatNumber(batch.waitingCount)} رسید در انتظار`}
                     color="sky"
@@ -91,17 +102,33 @@ export function BatchCards({
                 {formatMoney(batch.totalAmount)}{' '}
                 <span className="text-tiny font-normal">{list.first?.currency}</span>
               </span>
-              <PaidMeter
-                paid={batch.collected}
-                total={batch.totalAmount}
-                label={`${formatMoney(batch.collected)} از ${formatMoney(batch.totalAmount)} پرداخت شده`}
-              />
-              <span className="text-small">
-                {formatNumber(batch.paidCount)} نفر از {formatNumber(batch.unitsCount)} پرداخت
-                کرده‌اند
-              </span>
+              {batch.removed ? (
+                <span className="text-small leading-6">
+                  برای {formatNumber(batch.removed.unitsCount)} واحد صادر شده بود ·{' '}
+                  {[batch.removed.at && `حذف ${batch.removed.at}`, batch.removed.by]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {batch.removed.reason && (
+                    <span className="block" style={{ color: 'var(--text-primary)' }}>
+                      دلیل حذف: {batch.removed.reason}
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <>
+                  <PaidMeter
+                    paid={batch.collected}
+                    total={batch.totalAmount}
+                    label={`${formatMoney(batch.collected)} از ${formatMoney(batch.totalAmount)} پرداخت شده`}
+                  />
+                  <span className="text-small">
+                    {formatNumber(batch.paidCount)} نفر از {formatNumber(batch.unitsCount)} پرداخت
+                    کرده‌اند
+                  </span>
+                </>
+              )}
             </Link>
-            {actions && (
+            {actions && !batch.isVoid && (
               <div
                 className="flex flex-wrap items-center gap-2 border-t px-5 py-3"
                 style={{ borderColor: 'var(--border-subtle)' }}
@@ -134,17 +161,16 @@ export function BatchActions({
       title: `حذف ${noun} «${batch.name}»`,
       text:
         batch.collected > 0
-          ? `این ${noun} از صورت‌حساب همه‌ی واحدها حذف می‌شود و مبلغ‌های پرداخت‌شده در «بازپرداخت‌های معوق» ثبت می‌شود. دلیلش را بنویسید.`
-          : `این ${noun} از صورت‌حساب همه‌ی واحدها حذف می‌شود. دلیل را بنویسید.`,
-      placeholder: 'دلیل حذف',
+          ? `این ${noun} از صورت‌حساب همه‌ی واحدها حذف می‌شود و مبلغ‌های پرداخت‌شده در «بازپرداخت‌های معوق» ثبت می‌شود. در تاریخچه‌ی همین ماه با نشان «حذف شده» می‌ماند.`
+          : `این ${noun} از صورت‌حساب همه‌ی واحدها حذف می‌شود و در تاریخچه‌ی همین ماه با نشان «حذف شده» می‌ماند.`,
+      placeholder: 'دلیل حذف (اختیاری)',
       confirmLabel: `حذف ${noun}`,
-      required: true,
     })
     if (reason === null) return
 
     await call(
       `/bill-batches/${batch.id}`,
-      { method: 'DELETE', body: { reason } },
+      { method: 'DELETE', body: { reason: reason.trim() || null } },
       {
         success: `${noun} حذف شد.`,
         errorFallback: `حذف ${noun} ممکن نشد.`,

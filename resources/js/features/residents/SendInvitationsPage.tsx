@@ -34,8 +34,6 @@ const schema = z.object({
 
 interface Options {
   maxRows: number
-  canSendSms: boolean
-  smsBlockReason: string | null
 }
 
 interface RowResult {
@@ -43,13 +41,11 @@ interface RowResult {
   status: 'invited' | 'duplicate' | 'invalid' | 'failed'
   message: string | null
   link: string | null
-  sms: 'not_requested' | 'sent' | 'failed' | 'skipped'
 }
 
 interface Outcome {
   message: string
   results: RowResult[]
-  smsNote: string | null
 }
 
 interface Preview {
@@ -67,7 +63,6 @@ interface Preview {
 export function SendInvitationsPage() {
   useDocumentTitle('ارسال دعوت')
   const queryClient = useQueryClient()
-  const [withSms, setWithSms] = useState(true)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [showingHistory, setShowingHistory] = useState(false)
 
@@ -83,7 +78,6 @@ export function SendInvitationsPage() {
           method: 'POST',
           body: {
             rows: phones.map((phone) => ({ phone })),
-            send_sms: withSms && Boolean(options?.canSendSms),
           },
         }),
       )
@@ -112,27 +106,6 @@ export function SendInvitationsPage() {
           تاریخچه ارسال دعوت
         </button>
       </PageHeader>
-
-      {options &&
-        (options.canSendSms ? (
-          <label
-            className="flex items-start gap-2 text-small leading-6"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            <input
-              type="checkbox"
-              checked={withSms}
-              onChange={(event) => setWithSms(event.target.checked)}
-              className="mt-1"
-            />
-            پیامک خبر هم برود (هر ارسال، یک بار از سهمیه‌ی پیامک این ماه)
-          </label>
-        ) : (
-          <p className="text-small leading-6" style={{ color: 'var(--text-tertiary)' }}>
-            پیامک در دسترس نیست: {options.smsBlockReason} گیرنده دعوت را در داشبوردش می‌بیند. اگر
-            خواستید، لینک دعوت را هم خودتان برایش بفرستید.
-          </p>
-        ))}
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <ManualInvite max={options?.maxRows ?? 20} onSend={send} />
@@ -428,13 +401,6 @@ function SheetInvite({ onSend }: { onSend: (phones: string[]) => Promise<boolean
   )
 }
 
-const SMS_LABEL: Record<RowResult['sms'], string | null> = {
-  not_requested: null,
-  sent: 'پیامک رفت',
-  failed: 'پیامک نرفت',
-  skipped: 'پیامک فرستاده نشد',
-}
-
 /** نتیجه‌ی هر شماره؛ پیوندِ شخصی فقط همین یک بار دیده می‌شود (توکنِ خام جایی ذخیره نیست) */
 function OutcomeModal({ outcome, onClose }: { outcome: Outcome; onClose: () => void }) {
   const [copied, setCopied] = useState<string | null>(null)
@@ -450,11 +416,6 @@ function OutcomeModal({ outcome, onClose }: { outcome: Outcome; onClose: () => v
         <p className="text-body font-semibold" style={{ color: 'var(--text-primary)' }}>
           {outcome.message}
         </p>
-        {outcome.smsNote && (
-          <p className="text-small" style={{ color: 'var(--color-danger)' }}>
-            {outcome.smsNote}
-          </p>
-        )}
         <ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
           {outcome.results.map((row, index) => (
             <li
@@ -475,11 +436,6 @@ function OutcomeModal({ outcome, onClose }: { outcome: Outcome; onClose: () => v
                 >
                   {row.message}
                 </span>
-                {SMS_LABEL[row.sms] && (
-                  <span className="ms-2" style={{ color: 'var(--text-tertiary)' }}>
-                    {SMS_LABEL[row.sms]}
-                  </span>
-                )}
               </span>
               {row.link && (
                 <button

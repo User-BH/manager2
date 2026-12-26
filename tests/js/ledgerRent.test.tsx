@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const calls = vi.hoisted((): { path: string; init?: { method?: string; body?: unknown } }[] => [])
 const routes = vi.hoisted((): { map: Record<string, unknown> } => ({ map: {} }))
 const entitlements = vi.hoisted(() => ({ list: ['expenses', 'incomes', 'reports'] }))
+const confirmAction = vi.hoisted(() => vi.fn(() => Promise.resolve(true)))
 const promptText = vi.hoisted(() => vi.fn(() => Promise.resolve<string | null>('تکراری بود')))
 
 vi.mock('@/shared/lib/api', () => ({
@@ -28,7 +29,7 @@ vi.mock('@/shared/lib/alert', () => ({
   alertInfo: vi.fn(() => Promise.resolve()),
   alertError: vi.fn(),
   toastSuccess: vi.fn(),
-  confirmAction: vi.fn(),
+  confirmAction,
   promptText,
 }))
 vi.mock('@/shared/layout/DashboardGuards', () => ({
@@ -39,6 +40,7 @@ vi.mock('@/shared/layout/DashboardGuards', () => ({
 const { ExpensesPage, MyIncomesPage } = await import('@/features/billing/ledger/LedgerPage')
 const { TypeDonut, MonthBars } = await import('@/features/billing/ledger/LedgerCharts')
 const { RentIssueFormPage } = await import('@/features/billing/rent/RentIssuePage')
+const { RentAmountsPage } = await import('@/features/billing/rent/RentAmountsPage')
 const { RentEditPage } = await import('@/features/billing/rent/RentEditPage')
 
 const meta = { currentPage: 1, lastPage: 1, total: 1 }
@@ -186,6 +188,7 @@ describe('نمودارها', () => {
 describe('اجاره‌بها', () => {
   const candidates = {
     currency: 'تومان',
+    rialRate: 10,
     penalties: [{ value: 'fixed', label: 'مبلغ ثابت' }],
     units: [
       { unitId: 1, unitNumber: '1', amount: 5000000, payer: 'سارا', problem: null },
@@ -200,11 +203,12 @@ describe('اجاره‌بها', () => {
     show(<RentIssueFormPage />)
 
     expect(await screen.findByText('۲ واحد')).toBeInTheDocument()
-    expect(screen.getByText(formatMoney(8000000))).toBeInTheDocument()
+    expect(screen.getByText(formatMoney(80000000))).toBeInTheDocument()
     expect(screen.getByText(/واحد ۳: مبلغ اجاره تعیین نشده است/)).toBeInTheDocument()
 
-    await user.click(screen.getByLabelText('برای همه‌ی واحدهای آماده'))
-    const list = screen.getByRole('group', { name: 'واحدها' })
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    await user.selectOptions(screen.getByLabelText('واحدها'), 'واحدهای انتخابی')
+    const list = screen.getByRole('group', { name: /^انتخاب واحدها/ })
     await user.click(within(list).getAllByRole('checkbox')[1])
     expect(await screen.findByText('۱ واحد')).toBeInTheDocument()
 
@@ -217,9 +221,11 @@ describe('اجاره‌بها', () => {
     const user = userEvent.setup()
     routes.map['/bill-batches/4'] = {
       currency: 'تومان',
+      rialRate: 10,
       penalties: [],
       batch: {
         id: 4,
+        isVoid: false,
         periodLabel: 'دی ۱۴۰۵',
         description: null,
         payer: 'tenant',
@@ -235,12 +241,99 @@ describe('اجاره‌بها', () => {
     }
     show(<RentEditPage />, '/rent/issue/4/edit', '/rent/issue/:batchId/edit')
 
-    await user.clear(await screen.findByLabelText('واحد ۲'))
+    // مبلغ به ریال دیده و فرستاده می‌شود؛ سرور یک بار تبدیل می‌کند
+    expect(await screen.findByLabelText('واحد ۱')).toHaveValue('50000000')
+    await user.clear(screen.getByLabelText('واحد ۲'))
     await user.click(screen.getByRole('button', { name: 'ذخیره‌ی تغییرات' }))
     expect(await screen.findByText('فهرست اجاره‌ها')).toBeInTheDocument()
     expect(sent('PUT')[0]).toMatchObject({
       path: '/rents/batches/4',
-      init: { body: { amounts: { '1': 5000000 }, acknowledge_payments: false } },
+      init: {
+        body: { amounts_in: 'rial', amounts: { '1': 50000000 }, acknowledge_payments: false },
+      },
+    })
+  })
+
+  describe('تعیین اجاره‌بها', () => {
+    const contract = (amountRial: number, person: string) => ({ amountRial, person })
+    const row = {
+      unitId: 5,
+      unitNumber: '20 ب',
+      business: 'کافه',
+      owner: 'سارا',
+      tenant: null,
+      amountRial: null,
+      ownerContract: contract(70000000, 'سارا'),
+      tenantContract: null,
+    }
+
+    beforeEach(() => {
+      confirmAction.mockClear()
+      confirmAction.mockResolvedValue(true)
+      routes.map['/rents?'] = { items: [row], meta }
+      routes.map['/rents/from-contracts'] = { message: 'اعمال شد', without: ['7'] }
+    })
+
+    it('ستون‌ها و خط تیره‌ی خانه‌های خالی', async () => {
+      show(<RentAmountsPage />)
+      const cells = (await screen.findAllByRole('row'))[1]
+      expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+        'واحد',
+        'کسب و کار',
+        'مالک',
+        'مستأجر',
+        'اجاره ماهانه (ریال)',
+        'ویرایش',
+      ])
+      expect(
+        within(cells)
+          .getAllByRole('cell')
+          .slice(0, 5)
+          .map((c) => c.textContent),
+      ).toEqual(['۲۰ ب', 'کافه', 'سارا', '—', '—'])
+    })
+
+    it('هر سه دکمه اول تایید می‌گیرد و منبع خودش را می‌فرستد', async () => {
+      const user = userEvent.setup()
+      show(<RentAmountsPage />)
+      const buttons = {
+        'اعمال اجاره‌بها': 'any',
+        'اعمال اجاره‌بها مالک': 'owner',
+        'اعمال اجاره‌بها مستأجر': 'tenant',
+      }
+      confirmAction.mockResolvedValueOnce(false)
+      await user.click(await screen.findByRole('button', { name: 'اعمال اجاره‌بها' }))
+      expect(sent('POST')).toHaveLength(0)
+
+      for (const [name, source] of Object.entries(buttons)) {
+        await user.click(screen.getByRole('button', { name }))
+        await waitFor(() => expect(sent('POST').at(-1)?.init?.body).toEqual({ source }))
+        await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled())
+      }
+      expect(confirmAction).toHaveBeenCalledTimes(4)
+    })
+
+    it('پنجره‌ی ویرایش: قرارداد بدون تایید می‌نشیند و فیلد فقط رقم می‌پذیرد', async () => {
+      const user = userEvent.setup()
+      show(<RentAmountsPage />)
+      await user.click(await screen.findByRole('button', { name: 'ویرایش اجاره‌ی واحد ۲۰ ب' }))
+      const dialog = within(await screen.findByRole('dialog'))
+      expect(dialog.getAllByRole('textbox')).toHaveLength(1)
+      const amount = dialog.getByLabelText('اجاره ماهانه (ریال)')
+
+      await user.type(amount, 'a۱۲سه-3.')
+      expect(amount).toHaveValue('123')
+
+      expect(dialog.getByRole('button', { name: /^اعمال اجاره‌بها مستأجر/ })).toBeDisabled()
+      await user.click(dialog.getByRole('button', { name: /^اعمال اجاره‌بها مالک/ }))
+      expect(amount).toHaveValue('70000000')
+      expect(confirmAction).not.toHaveBeenCalled()
+      await user.click(dialog.getByRole('button', { name: 'ذخیره' }))
+      await waitFor(() => expect(sent('PUT')).toHaveLength(1))
+      expect(sent('PUT')[0]).toMatchObject({
+        path: '/rents/units/5',
+        init: { body: { amount_rial: 70000000 } },
+      })
     })
   })
 })

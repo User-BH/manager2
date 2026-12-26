@@ -3268,6 +3268,9 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "amounts_in": {
+                                        "type": "string"
+                                    },
                                     "type": {
                                         "type": "string",
                                         "description": "نوع قبض"
@@ -3470,6 +3473,9 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "amounts_in": {
+                                        "type": "string"
+                                    },
                                     "type": {
                                         "type": "string",
                                         "description": "نوع قبض"
@@ -3688,6 +3694,9 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "amounts_in": {
+                                        "type": "string"
+                                    },
                                     "type": {
                                         "type": "string",
                                         "description": "نوع قبض"
@@ -3836,7 +3845,7 @@
                 },
                 "description": "فقط برای نقش: super_admin,complex_admin",
                 "requestBody": {
-                    "required": true,
+                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -3844,12 +3853,9 @@
                                 "properties": {
                                     "reason": {
                                         "type": "string",
-                                        "description": "دلیل ابطال"
+                                        "description": "دلیل حذف"
                                     }
-                                },
-                                "required": [
-                                    "reason"
-                                ]
+                                }
                             }
                         }
                     }
@@ -4172,7 +4178,7 @@
                 },
                 "description": "فقط برای نقش: super_admin,complex_admin",
                 "requestBody": {
-                    "required": true,
+                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -4180,12 +4186,9 @@
                                 "properties": {
                                     "reason": {
                                         "type": "string",
-                                        "description": "دلیل ابطال"
+                                        "description": "دلیل حذف"
                                     }
-                                },
-                                "required": [
-                                    "reason"
-                                ]
+                                }
                             }
                         }
                     }
@@ -5350,7 +5353,7 @@
                                     },
                                     "facilities": {
                                         "type": "array",
-                                        "description": "امکانات"
+                                        "description": "امکانات و تأسیسات"
                                     },
                                     "facilities.*": {
                                         "type": "string"
@@ -13982,7 +13985,8 @@
                                     "floor",
                                     "area",
                                     "rooms_count",
-                                    "block"
+                                    "block",
+                                    "residents_count"
                                 ]
                             }
                         }
@@ -15130,6 +15134,14 @@
                                     "description": {
                                         "type": "string"
                                     },
+                                    "receipts": {
+                                        "type": "array",
+                                        "description": "فایل‌های رسید"
+                                    },
+                                    "receipts.*": {
+                                        "type": "string",
+                                        "description": "فایل رسید"
+                                    },
                                     "receipt": {
                                         "type": "string",
                                         "description": "فایل رسید"
@@ -15137,8 +15149,71 @@
                                 },
                                 "required": [
                                     "amount",
-                                    "receipt"
+                                    "receipts.*"
                                 ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/payment-files/{paymentFile}": {
+            "get": {
+                "summary": "api.payment-files.show",
+                "tags": [
+                    "payment-files"
+                ],
+                "parameters": [
+                    {
+                        "name": "paymentFile",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
                             }
                         }
                     }
@@ -18390,6 +18465,9 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "amounts_in": {
+                                        "type": "string"
+                                    },
                                     "payer": {
                                         "type": "string",
                                         "description": "پرداخت‌کننده"
@@ -18513,6 +18591,80 @@
                 }
             }
         },
+        "/api/v1/rents/from-contracts": {
+            "post": {
+                "summary": "api.rents.from-contracts",
+                "tags": [
+                    "rents"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "source": {
+                                        "type": "string",
+                                        "description": "قرارداد مبنا"
+                                    }
+                                },
+                                "required": [
+                                    "source"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/rents/issue": {
             "post": {
                 "summary": "api.rents.issue",
@@ -18573,6 +18725,9 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "amounts_in": {
+                                        "type": "string"
+                                    },
                                     "payer": {
                                         "type": "string",
                                         "description": "پرداخت‌کننده"
@@ -18734,6 +18889,9 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "amounts_in": {
+                                        "type": "string"
+                                    },
                                     "payer": {
                                         "type": "string",
                                         "description": "پرداخت‌کننده"
@@ -18859,18 +19017,6 @@
                                     "amount_rial": {
                                         "type": "number",
                                         "description": "مبلغ اجاره"
-                                    },
-                                    "starts_on": {
-                                        "type": "string",
-                                        "description": "شروع اجاره"
-                                    },
-                                    "ends_on": {
-                                        "type": "string",
-                                        "description": "پایان اجاره"
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "description": "توضیحات"
                                     }
                                 }
                             }
@@ -31050,7 +31196,8 @@
                                     "floor",
                                     "area",
                                     "rooms_count",
-                                    "block"
+                                    "block",
+                                    "residents_count"
                                 ]
                             }
                         }

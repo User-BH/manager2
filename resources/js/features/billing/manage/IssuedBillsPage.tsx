@@ -34,6 +34,7 @@ export function IssuedBillsPage() {
       <BatchCards
         period={period}
         kind="bill"
+        history
         actions={(batch) => (
           <BatchActions batch={batch} edit={`/bills/${batch.id}/edit`} noun="قبض" />
         )}

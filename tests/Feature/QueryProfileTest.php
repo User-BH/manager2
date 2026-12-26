@@ -85,6 +85,7 @@ class QueryProfileTest extends TestCase
     /*
      * ۱۶/۱: قفلِ داشبورد (`DashboardLock`) روی هر درخواستِ واردشده یک کوئریِ ثابت می‌زند — آخرین دوره‌ی اشتراک برای
      * «منقضی؟». سقف‌های units، residents، bills، payments و finance یکی بالا رفتند؛ با ردیف رشد نمی‌کند.
+     * «جزئیات ۲»، بندِ ۱۶: payments یک کوئریِ دیگر برای فایل‌های بعدیِ همه‌ی رسیدها.
      */
     private function assertQueryBudget(array $profile, int $budget, string $endpoint): void
     {
@@ -170,7 +171,7 @@ class QueryProfileTest extends TestCase
             fn () => $this->actingAs($this->admin)->getJson('/api/v1/payments')->assertOk(),
         );
 
-        $this->assertQueryBudget($profile, 10, 'GET /payments');
+        $this->assertQueryBudget($profile, 11, 'GET /payments');
     }
 
     public function test_finance_summary_does_not_scale_queries_with_rows(): void

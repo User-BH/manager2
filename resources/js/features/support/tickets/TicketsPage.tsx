@@ -25,7 +25,7 @@ interface TicketsResponse {
  * حساب؛ مدیرِ مجتمع هم تیکتِ ساکنانش را نمی‌بیند (سرور).
  */
 export function TicketsPage() {
-  useDocumentTitle('پشتیبانی')
+  useDocumentTitle('پشتیبانی سامانه')
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [adding, setAdding] = useState(false)
@@ -40,7 +40,7 @@ export function TicketsPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-            پشتیبانی
+            پشتیبانی سامانه
           </h1>
           <p className="mt-1 text-body" style={{ color: 'var(--text-tertiary)' }}>
             پرسش یا مشکلتان را برای تیم ساکنا بفرستید؛ پاسخ را همین‌جا و در اعلان‌ها می‌بینید.

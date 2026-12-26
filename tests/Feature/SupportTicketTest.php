@@ -6,12 +6,14 @@ use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Complex;
+use App\Models\ComplexMembership;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\SupportTicketAdminNotification;
 use App\Notifications\SupportTicketNotification;
+use App\Services\Account\MembershipLedger;
 use App\Services\Units\TenureService;
 use App\Support\PrivateFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,6 +71,21 @@ class SupportTicketTest extends TestCase
         Notification::assertSentToTimes($this->admin, SupportTicketAdminNotification::class, 3);
         // متن در حسابرسی نیست
         $this->assertStringNotContainsString('متن کامل درخواست', (string) json_encode(AuditLog::all()->toArray(), JSON_UNESCAPED_UNICODE));
+    }
+
+    /** «جزئیات ۲»، بندِ ۱۰: «پشتیبانی سامانه» مالِ حساب است؛ تیکت در همه‌ی داشبوردهای همان شخص یکی است */
+    public function test_a_ticket_follows_the_account_into_every_dashboard(): void
+    {
+        $other = Complex::factory()->create();
+        app(MembershipLedger::class)->start($this->resident, $other, UserRole::ComplexAdmin, ComplexMembership::SOURCE_DIRECT);
+        $id = $this->open($this->resident)->assertCreated()->json('ticket.id');
+        $seen = fn (): array => array_column($this->as($this->resident)->getJson('/api/v1/support/tickets')->assertOk()->json('data'), 'id');
+
+        foreach ([$this->complex->id, $other->id, $this->complex->id] as $complexId) {
+            $this->as($this->resident)->postJson('/api/v1/account/context', ['complex_id' => $complexId])->assertOk();
+            $this->assertSame([$id], $seen());
+            $this->as($this->resident)->getJson("/api/v1/support/tickets/{$id}")->assertOk();
+        }
     }
 
     public function test_a_resident_with_an_incomplete_unit_can_still_ask_for_help(): void

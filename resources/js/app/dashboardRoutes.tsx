@@ -131,7 +131,6 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   // ۱۴/۳: مالیِ مجتمع برای ساکن (سیاستِ نمایشِ مدیر، سمتِ سرور)
   // منوی واحد (۱۴/۱۱): «اطلاعات واحد» و بسته‌ی خروجی، یک چانک
   { path: '/my-unit', page: page(information, 'MyUnitPage') },
-  { path: '/unit-export', page: page(information, 'UnitExportPage') },
   {
     path: '/pay/:billId',
     page: page(() => import('@/features/billing/my-bills/pages'), 'PayBillPage'),
@@ -257,10 +256,6 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   {
     path: '/settings/complex',
     page: page(() => import('@/features/settings/ComplexSettingsPage'), 'ComplexSettingsPage'),
-  },
-  {
-    path: '/settings/backup',
-    page: page(() => import('@/features/settings/ComplexBackupPage'), 'ComplexBackupPage'),
   },
 ]
 

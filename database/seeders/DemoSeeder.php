@@ -211,9 +211,9 @@ class DemoSeeder extends Seeder
             'type' => $type, 'total_amount' => $total, 'split_method' => $split, 'all_units' => true, 'payer' => $payer, 'period' => $billPeriod,
             'due_date' => ($billPeriod === $period ? now()->addDays(10) : now()->addDay())->toDateString(),
         ], null);
-        $issue($prevPeriod, 'charge', 4_200_000, 'area', 'tenant');
-        $issue($period, 'charge', 4_500_000, 'area', 'tenant');
-        $issue($period, 'water', 1_800_000, 'persons', 'tenant');
+        $issue($prevPeriod, 'charge', 4_200_000, 'area', 'tenant_first');
+        $issue($period, 'charge', 4_500_000, 'area', 'tenant_first');
+        $issue($period, 'water', 1_800_000, 'persons', 'tenant_first');
         $issue($period, 'renovation', 6_000_000, 'equal', 'owner');
 
         // --- Sample payments: one paid online, one receipt pending ---

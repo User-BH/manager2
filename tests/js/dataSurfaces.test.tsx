@@ -119,27 +119,27 @@ describe('سنجش فایل قبل از ارسال', () => {
     new File([new Uint8Array(Math.round(mb * 1024 * 1024))], name, { type })
 
   it('عکس ۸ مگابایتی دوربین قبل از ارسال رد می‌شود', async () => {
-    const { RECEIPT_EXTENSIONS, uploadProblem } = await import('@/shared/lib/upload')
+    const { DOCUMENT_EXTENSIONS, uploadProblem } = await import('@/shared/lib/upload')
 
-    expect(uploadProblem(file('photo.jpg', 'image/jpeg', 8), RECEIPT_EXTENSIONS)).toMatch(
+    expect(uploadProblem(file('photo.jpg', 'image/jpeg', 8), DOCUMENT_EXTENSIONS)).toMatch(
       /حداکثر ۴ مگابایت/,
     )
-    expect(uploadProblem(file('photo.jpg', 'image/jpeg', 3), RECEIPT_EXTENSIONS)).toBeNull()
+    expect(uploadProblem(file('photo.jpg', 'image/jpeg', 3), DOCUMENT_EXTENSIONS)).toBeNull()
   })
 
-  /** همان دو فهرستِ سرور: رسید webp نمی‌پذیرد، پیوست می‌پذیرد. */
+  /** همان دو فهرستِ سرور: رسید و فایلِ قبض آفیس هم می‌پذیرد (`DocumentFile`)، پیوستِ پیام نه. */
   it('قالب‌ها با سرور یکی‌اند', async () => {
-    const { ATTACHMENT_EXTENSIONS, RECEIPT_EXTENSIONS, uploadProblem } =
+    const { ATTACHMENT_EXTENSIONS, DOCUMENT_EXTENSIONS, uploadProblem } =
       await import('@/shared/lib/upload')
-    const webp = file('shot.webp', 'image/webp', 1)
+    const sheet = file('list.xlsx', '', 1)
 
-    expect(uploadProblem(webp, RECEIPT_EXTENSIONS)).not.toBeNull()
-    expect(uploadProblem(webp, ATTACHMENT_EXTENSIONS)).toBeNull()
+    expect(uploadProblem(sheet, DOCUMENT_EXTENSIONS)).toBeNull()
+    expect(uploadProblem(sheet, ATTACHMENT_EXTENSIONS)).not.toBeNull()
     expect(
       uploadProblem(file('run.exe', 'application/x-msdownload', 1), ATTACHMENT_EXTENSIONS),
     ).not.toBeNull()
     // مرورگری که نوع را خالی می‌دهد؛ پسوند کافی است
-    expect(uploadProblem(file('scan.pdf', '', 1), RECEIPT_EXTENSIONS)).toBeNull()
+    expect(uploadProblem(file('scan.pdf', '', 1), DOCUMENT_EXTENSIONS)).toBeNull()
   })
 })
 

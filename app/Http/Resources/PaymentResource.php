@@ -46,6 +46,7 @@ class PaymentResource extends JsonResource
             'receiptUrl' => filled($payment->receipt_path)
                 ? route('api.payments.receipt', $payment)
                 : null,
+            'receiptFiles' => $payment->receiptFiles(route('api.payments.receipt', $payment)),
             'createdAt' => Jalali::dateTime($payment->created_at),
             'paidAt' => $payment->paid_at ? Jalali::dateTime($payment->paid_at) : null,
         ];

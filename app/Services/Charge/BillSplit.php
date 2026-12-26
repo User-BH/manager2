@@ -126,14 +126,22 @@ final class BillSplit
         if ($missing !== []) {
             $what = match ($method) {
                 SplitMethod::Area => 'متراژ',
-                SplitMethod::Persons => 'تعداد نفرات',
+                SplitMethod::Persons => 'تعداد ساکنان',
                 SplitMethod::Position => 'موقعیت',
                 default => 'تعداد نبش',
             };
-            throw ValidationException::withMessages(['split_method' => $what.' این واحدها در «اطلاعات واحد» ثبت نشده است: '.implode('، ', array_slice($missing, 0, 20)).'.']);
+            throw ValidationException::withMessages(['split_method' => $what.' این واحدها در «اطلاعات واحد» ثبت نشده است: '.self::unitList($missing).'. از «ساکنین»، «نمای کلی» تکمیل کنید یا روش دیگری انتخاب کنید.']);
         }
 
         return [$weights, $basis];
+    }
+
+    /** @param  list<string>  $numbers */
+    public static function unitList(array $numbers): string
+    {
+        $more = count($numbers) - 20;
+
+        return implode('، ', array_slice($numbers, 0, 20)).($more > 0 ? ' و '.Jalali::digits($more).' واحد دیگر' : '');
     }
 
     /** @param  array<string, int|float|string>  $coefficients */

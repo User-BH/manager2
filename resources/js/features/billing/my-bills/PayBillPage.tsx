@@ -1,18 +1,18 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, Upload, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { Upload, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { z } from 'zod'
-import { Card } from '@/shared/ui/Card'
+import { Card, PageHeader } from '@/shared/ui/Card'
 import { TextField } from '@/shared/ui/Field'
+import { DocumentPicker } from '../DocumentPicker'
 import { GatewayForm, useGatewayError } from './GatewayForm'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { UploadProgress } from '@/shared/ui/UploadProgress'
 import { isUploadCancelled, useUpload } from '@/shared/hooks/useUpload'
-import { RECEIPT_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
@@ -56,7 +56,8 @@ export function PayBillPage() {
   const queryClient = useQueryClient()
   const [done, setDone] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [files, setFiles] = useState<File[]>([])
+  const [fileError, setFileError] = useState<string | null>(null)
   // پیشرفت و لغوِ ارسالِ رسید (مرحلهٔ ۵ · فاز ۶)
   const upload = useUpload()
 
@@ -80,43 +81,24 @@ export function PayBillPage() {
   } = useForm<ReceiptInput, unknown, ReceiptValues>({ resolver: zodResolver(receiptSchema) })
   const paidOn = useWatch({ control, name: 'paid_on' })
 
-  /*
-   * ⚠️ `handleSubmit(onSubmit)` اینجا **بسته** می‌شود، نه در JSX.
-   *
-   * صورتِ مستقیمِ `onSubmit={handleSubmit(onSubmit)}` هنگامِ **رندر**
-   * فراخوانی می‌شود. و چون `onSubmit` یک ref می‌خواند
-   * (`fileRef.current`), کامپایلرِ React آن را خواندنِ زمانِ رندر
-   * می‌بیند — که ناخالص است و کامپوننت را از حافظه‌سپاری بیرون می‌گذارد.
-   *
-   * با این پوشش، فراخوانی به لحظه‌ی ارسالِ فرم موکول می‌شود؛ همان‌جا که
-   * ref واقعاً مقدار دارد.
-   */
   function submitForm(event: React.FormEvent<HTMLFormElement>) {
     void handleSubmit(onSubmit)(event)
   }
 
   async function onSubmit(values: ReceiptValues) {
-    const file = fileRef.current?.files?.[0]
-
-    if (!file) {
-      setFormError('فایل رسید را انتخاب کنید.')
+    if (files.length === 0) {
+      setFileError('فایل رسید را انتخاب کنید.')
       return
     }
 
-    // 🔴 پیش از فرستادن (مرحلهٔ ۵ · فاز ۶): عکسِ ۸ مگابایتیِ دوربین کامل آپلود و بعد رد می‌شد
-    const problem = uploadProblem(file, RECEIPT_EXTENSIONS)
-    if (problem) {
-      setFormError(problem)
-      return
-    }
-
+    setFileError(null)
     setFormError(null)
 
     const form = new FormData()
     form.append('amount', String(values.amount))
     if (values.paid_on) form.append('paid_on', values.paid_on)
     if (values.description) form.append('description', values.description)
-    form.append('receipt', file)
+    files.forEach((file) => form.append('receipts[]', file))
 
     try {
       const result = await upload.send((options) =>
@@ -139,8 +121,8 @@ export function PayBillPage() {
       if (err instanceof ApiError) {
         let handled = false
         for (const [field, messages] of Object.entries(err.errors)) {
-          if (field === 'receipt') {
-            setFormError(messages[0])
+          if (field.startsWith('receipt')) {
+            setFileError(messages[0])
             handled = true
             continue
           }
@@ -161,17 +143,12 @@ export function PayBillPage() {
   // پاسخِ پیش از ۱۴/۲ سهم ندارد: همان مانده‌ی قبض
   const due = data.bill.yourDue ?? data.bill.remaining
 
+  const title = `پرداخت ${data.bill.name} ${data.bill.periodLabel}`
+
   if (due <= 0) {
     return (
       <div className="flex flex-col gap-5">
-        <Link
-          to="/my-bills"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          <ArrowRight size={15} />
-          بازگشت به صورت‌حساب‌ها
-        </Link>
+        <PageHeader title={title} text={data.bill.unitLabel} back="/my-bills" />
         <Card>
           <p
             role="status"
@@ -189,24 +166,13 @@ export function PayBillPage() {
 
   return (
     <div className="flex flex-col gap-5" data-money-flow>
-      <header>
-        <Link
-          to="/my-bills"
-          className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          <ArrowRight size={15} />
-          بازگشت به صورت‌حساب‌ها
-        </Link>
-
-        <h1 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-          پرداخت {data.bill.name} {data.bill.periodLabel}
-        </h1>
-        <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          {data.bill.unitLabel}
-          {data.bill.dueDate && ` · سررسید ${data.bill.dueDate}`}
-        </p>
-      </header>
+      <PageHeader
+        title={title}
+        text={[data.bill.unitLabel, data.bill.dueDate && `سررسید ${data.bill.dueDate}`]
+          .filter(Boolean)
+          .join(' · ')}
+        back="/my-bills"
+      />
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -334,25 +300,20 @@ export function PayBillPage() {
               {...register('description')}
             />
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="pay-receipt-file"
-                className="text-[13px] font-medium"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                فایل رسید
-              </label>
-              <input
-                id="pay-receipt-file"
-                ref={fileRef}
-                type="file"
-                accept={acceptFor(RECEIPT_EXTENSIONS)}
-                className="field w-full rounded-xl px-3 py-2.5 text-[13px] file:ml-3 file:rounded-lg file:border-0 file:px-3 file:py-1.5 file:text-white"
-              />
-              <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-                تصویر یا PDF، حداکثر ۴ مگابایت
-              </p>
-            </div>
+            <DocumentPicker
+              label="فایل رسید"
+              title="رسید را اینجا رها کنید یا برای انتخاب بزنید"
+              files={files}
+              onChange={(next) => {
+                setFiles(next)
+                setFileError(null)
+              }}
+              error={fileError}
+            />
+            <p className="text-small leading-6" style={{ color: 'var(--text-tertiary)' }}>
+              رسید برای مدیر فرستاده می‌شود. تا تایید مدیر این صورت‌حساب باز می‌ماند و بعد از تایید
+              «پرداخت‌شده» می‌شود.
+            </p>
 
             <UploadProgress upload={upload} />
 

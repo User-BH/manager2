@@ -70,7 +70,7 @@ class CrossTenantReferenceTest extends TestCase
     {
         return [
             'type' => 'water', 'total_amount' => 50000, 'split_method' => 'equal', 'all_units' => false, 'unit_ids' => [$unitId],
-            'payer' => 'tenant', 'due_date' => now()->addDays(5)->toDateString(),
+            'payer' => 'tenant_first', 'due_date' => now()->addDays(5)->toDateString(),
         ];
     }
 

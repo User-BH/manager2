@@ -73,6 +73,7 @@ final class BackupManifest
         'bill_files',
         'bills',
         'payments',
+        'payment_files',
         // تاریخچه‌ی تغییراتِ قبض (۱۴/۲) — پس از قبض
         'bill_events',
         'payment_allocations',
@@ -270,6 +271,7 @@ final class BackupManifest
      */
     public const PATH_COLUMNS = [
         'payments.receipt_path' => 'receipts',
+        'payment_files.path' => 'receipts',
         'subscriptions.receipt_path' => 'subscription-receipts',
         'messages.attachment_path' => 'messages',
         'service_requests.attachment_path' => 'requests',

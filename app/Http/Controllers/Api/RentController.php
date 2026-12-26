@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\SplitMethod;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ApplyContractRentsRequest;
 use App\Http\Requests\IssueRentRequest;
 use App\Http\Requests\RentCandidatesRequest;
 use App\Http\Requests\SaveRentScheduleRequest;
@@ -13,9 +13,7 @@ use App\Models\BillBatch;
 use App\Models\RentSchedule;
 use App\Models\Unit;
 use App\Models\UnitRent;
-use App\Services\Charge\BillSplit;
 use App\Services\Charge\RentDesk;
-use App\Services\Documents\ContractDesk;
 use App\Support\Audit;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
@@ -32,30 +30,29 @@ class RentController extends Controller
     public function __construct(private readonly RentDesk $rents) {}
 
     /** جدولِ «تعیین اجاره‌بها» */
-    public function index(Request $request, ContractDesk $contracts): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $complex = $this->requireComplex();
         $page = $this->rents->units($complex, (string) $request->query('q', ''));
-        $rents = UnitRent::query()->whereIn('unit_id', array_map(fn (Unit $u) => $u->id, $page->items()))->get()->keyBy('unit_id');
-        $fromContract = $contracts->rentOf($complex, array_map(fn (Unit $u) => $u->id, $page->items()));
-        $positions = array_column(BillSplit::coefficientOptions(SplitMethod::Position), 'label', 'value');
-        $corners = array_column(BillSplit::coefficientOptions(SplitMethod::Corners), 'label', 'value');
+        $ids = array_values(array_map(fn (Unit $u) => $u->id, $page->items()));
+        $rents = UnitRent::query()->whereIn('unit_id', $ids)->get()->keyBy('unit_id');
+        $contracts = $this->rents->contractRents($complex, $ids);
+        $business = $this->rents->businessNames($complex, $page->items());
 
         return response()->json([
             'items' => array_map(fn (Unit $unit): array => [
-                ...$this->present($rents[$unit->id] ?? null),
+                // کلیدهای نسخه‌ی پیش، یک چرخه برای تبِ باز (`docs/API_COMPATIBILITY.md`)
+                'specs' => $business[$unit->id] ?? '', 'startsOn' => null, 'endsOn' => null, 'startLabel' => null, 'endLabel' => null,
+                'ended' => false, 'note' => null, 'revisions' => [], 'contract' => null,
                 'unitId' => $unit->id,
                 'unitNumber' => $unit->unit_number,
-                'specs' => implode('، ', array_filter([
-                    $unit->details['business_name'] ?? null,
-                    $unit->area > 0 ? Jalali::digits(rtrim(rtrim((string) $unit->area, '0'), '.')).' متر' : null,
-                    $positions[(string) ($unit->details['position'] ?? '')] ?? null,
-                    $corners[(string) ($unit->details['corners_count'] ?? '')] ?? null,
-                ])),
-                'tenant' => RentDesk::person($unit, BillBatch::TENANT),
+                'business' => $business[$unit->id],
                 'owner' => RentDesk::person($unit, BillBatch::OWNER),
-                // «مبلغ اجاره را می‌توان از آیتمِ قراردادها برداشت» (۱۶/۱۱)
-                'contract' => $fromContract[$unit->id] ?? null,
+                'tenant' => RentDesk::person($unit, BillBatch::TENANT),
+                'amountRial' => ($rents[$unit->id] ?? null)?->amount_rial,
+                // اجاره‌ی ثبت‌شده در «قراردادها»، برای دو دکمه‌ی پنجره‌ی ویرایش
+                'ownerContract' => $contracts[$unit->id]['owner'] ?? null,
+                'tenantContract' => $contracts[$unit->id]['tenant'] ?? null,
             ], $page->items()),
             'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
         ]);
@@ -63,10 +60,23 @@ class RentController extends Controller
 
     public function set(SaveUnitRentRequest $request, Unit $unit): JsonResponse
     {
-        $data = $request->validated();
-        $this->rents->set($unit, ['amount_rial' => isset($data['amount_rial']) ? (int) $data['amount_rial'] : null] + $data, $request->user());
+        $amount = $request->validated('amount_rial');
+        $this->rents->set($unit, $amount !== null ? (int) $amount : null, $request->user());
 
         return response()->json(['message' => 'اجاره‌بهای واحد ذخیره شد.']);
+    }
+
+    /** سه دکمه‌ی بالای جدول («جزئیات ۲»، بندِ ۱۲) */
+    public function applyContracts(ApplyContractRentsRequest $request): JsonResponse
+    {
+        $result = $this->rents->applyContracts($this->requireComplex(), $request->validated('source'), $request->user());
+        $message = match (true) {
+            $result['applied'] > 0 => 'اجاره‌بهای '.Jalali::digits($result['applied']).' واحد از قراردادها اعمال شد.',
+            $result['same'] > 0 => 'اجاره‌بهای واحدها همین حالا با قراردادها یکی است.',
+            default => 'در «قراردادها» اجاره‌بهایی برای این انتخاب ثبت نشده است.',
+        };
+
+        return response()->json(['message' => $message, ...$result]);
     }
 
     /** واحدهای یک ماه با مبلغ و آماده‌بودن یا نبودنشان، برای فرمِ صدور */
@@ -77,6 +87,7 @@ class RentController extends Controller
 
         return response()->json([
             'currency' => $complex->currencyLabel(),
+            'rialRate' => $complex->rialRate(),
             'penalties' => BillBatch::penaltyOptions(),
             'units' => $this->rents->candidates($complex, $data['period'], $data['payer']),
         ]);
@@ -107,6 +118,7 @@ class RentController extends Controller
 
         return response()->json([
             'currency' => $complex->currencyLabel(),
+            'rialRate' => $complex->rialRate(),
             'penalties' => BillBatch::penaltyOptions(),
             'units' => Unit::query()->where('complex_id', $complex->id)->where('is_active', true)->orderByRaw('length(unit_number), unit_number')
                 ->get(['id', 'unit_number'])->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number]),
@@ -157,22 +169,5 @@ class RentController extends Controller
         }
 
         return Jalali::digits($row->day).' '.Jalali::periodLabel($period);
-    }
-
-    /** @return array<string, mixed> */
-    private function present(?UnitRent $rent): array
-    {
-        $ended = $rent?->ends_on !== null && $rent->ends_on->toDateString() < now(Jalali::zone())->toDateString();
-
-        return [
-            'amountRial' => $rent?->amount_rial,
-            'startsOn' => $rent?->starts_on?->toDateString(),
-            'endsOn' => $rent?->ends_on?->toDateString(),
-            'startLabel' => $rent?->starts_on ? Jalali::date($rent->starts_on->toDateString()) : null,
-            'endLabel' => $rent?->ends_on ? Jalali::date($rent->ends_on->toDateString()) : null,
-            'ended' => $ended,
-            'note' => $rent?->note,
-            'revisions' => $rent->revisions ?? [],
-        ];
     }
 }

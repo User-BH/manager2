@@ -28,7 +28,7 @@ export function TicketDetailPage() {
     queryFn: ({ signal }) =>
       api<TicketResponse>(`/support/tickets/${encodeURIComponent(id)}`, { signal }),
   })
-  useDocumentTitle(data ? `${data.ticket.number} · پشتیبانی` : 'پشتیبانی')
+  useDocumentTitle(data ? `${data.ticket.number} · پشتیبانی سامانه` : 'پشتیبانی سامانه')
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.tickets.all() })
 

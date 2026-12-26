@@ -9,9 +9,11 @@ use App\Enums\UserRole;
 use App\Models\Bill;
 use App\Models\BillBatch;
 use App\Models\Complex;
+use App\Models\ContractTerm;
 use App\Models\RentSchedule;
 use App\Models\Subscription;
 use App\Models\Unit;
+use App\Models\UnitDeclaration;
 use App\Models\UnitRent;
 use App\Models\User;
 use App\Notifications\OperationNotification;
@@ -72,8 +74,54 @@ class RentTest extends TestCase
 
         $this->assertSame([50_000_000, null], [$rows['1']['amountRial'], $rows['3']['amountRial']]);
         $this->assertSame($this->tenant->name, $rows['1']['tenant']);
-        $this->assertCount(1, $rows['1']['revisions']);
         $this->assertSame(['1'], array_column($this->as($this->manager)->getJson('/api/v1/rents?q='.urlencode($this->tenant->name))->json('items'), 'unitNumber'));
+    }
+
+    /** «جزئیات ۲»، بندِ ۱۲: نامِ کسب‌وکار از فرمِ مالک، بعد مستأجر، بعد ثبت‌شده‌ی مدیر */
+    public function test_the_business_name_follows_the_forms_with_the_owner_first(): void
+    {
+        $name = fn (string $q = ''): ?string => collect($this->as($this->manager)->getJson('/api/v1/rents?q='.urlencode($q))->json('items'))->firstWhere('unitId', $this->rented->id)['business'] ?? null;
+        $write = fn (User $who, string $relation, string $business) => (new UnitDeclaration)->forceFill([
+            'complex_id' => $this->complex->id, 'user_id' => $who->id, 'unit_id' => $this->rented->id, 'relation' => $relation, 'unit_number' => '1', 'details' => ['business_name' => $business],
+        ])->save();
+
+        $this->rented->forceFill(['details' => []])->save();
+        $this->assertNull($name());
+        $this->rented->forceFill(['details' => ['business_name' => 'ثبت مدیر']])->save();
+        $this->assertSame('ثبت مدیر', $name());
+        $write($this->tenant, 'tenant', 'کافه مستأجر');
+        $this->assertSame('کافه مستأجر', $name());
+        $write(User::where('phone', '09120000011')->sole(), 'owner', 'پوشاک مالک');
+        $this->assertSame('پوشاک مالک', $name());
+        $this->assertSame('پوشاک مالک', $name('پوشاک'));
+    }
+
+    /** سه دکمه‌ی بالای جدول و دو دکمه‌ی پنجره‌ی ویرایش */
+    public function test_contract_rents_fill_the_table_by_the_chosen_side_and_leave_the_rest_alone(): void
+    {
+        $owner = User::where('phone', '09120000011')->sole();
+        $contract = fn (User $who, Unit $unit, ?int $rial) => (new ContractTerm)->forceFill(['complex_id' => $this->complex->id, 'user_id' => $who->id, 'unit_id' => $unit->id, 'rent_rial' => $rial])->save();
+        $contract($owner, $this->rented, 70_000_000);
+        $contract($this->tenant, $this->rented, 80_000_000);
+        $contract(User::where('phone', '09120000014')->sole(), $this->unpriced, 90_000_000);
+        // قراردادِ کسی که در این واحد نیست حساب نمی‌شود
+        $contract($this->tenant, $this->ownerOnly, 1_000_000);
+        $apply = fn (string $source) => $this->as($this->manager)->postJson('/api/v1/rents/from-contracts', ['source' => $source]);
+        $table = fn (): array => collect($this->as($this->manager)->getJson('/api/v1/rents')->json('items'))->pluck('amountRial', 'unitNumber')->all();
+
+        $row = collect($this->as($this->manager)->getJson('/api/v1/rents')->json('items'))->firstWhere('unitId', $this->rented->id);
+        $this->assertSame([70_000_000, 80_000_000], [$row['ownerContract']['amountRial'], $row['tenantContract']['amountRial']]);
+
+        $this->assertSame([1, ['2', '3']], [$apply('owner')->assertOk()->json('applied'), $apply('owner')->json('without')]);
+        $this->assertSame(['1' => 70_000_000, '2' => 30_000_000, '3' => null], $table());
+        $apply('tenant')->assertOk()->assertJsonPath('applied', 2);
+        $this->assertSame(['1' => 80_000_000, '2' => 30_000_000, '3' => 90_000_000], $table());
+        $apply('any')->assertOk()->assertJsonPath('applied', 1)->assertJsonPath('same', 1)->assertJsonPath('without', ['2']);
+        $this->assertSame(['1' => 70_000_000, '2' => 30_000_000, '3' => 90_000_000], $table());
+
+        $this->assertStringContainsString('از قرارداد '.$owner->name, (string) json_encode(UnitRent::query()->where('unit_id', $this->rented->id)->sole()->revisions, JSON_UNESCAPED_UNICODE));
+        $apply('someone')->assertStatus(422);
+        $this->as($this->tenant)->postJson('/api/v1/rents/from-contracts', ['source' => 'any'])->assertForbidden();
     }
 
     public function test_setting_a_rent_is_validated_and_traced(): void
@@ -81,10 +129,10 @@ class RentTest extends TestCase
         $url = "/api/v1/rents/units/{$this->rented->id}";
         // مجتمعِ تومانی قبضِ کسری ندارد
         $this->as($this->manager)->putJson($url, ['amount_rial' => 50_000_005])->assertStatus(422)->assertJsonValidationErrors('amount_rial');
-        $this->as($this->manager)->putJson($url, ['amount_rial' => 50_000_000, 'starts_on' => '2026-10-01', 'ends_on' => '2026-09-01'])->assertStatus(422)->assertJsonValidationErrors('ends_on');
+        $this->as($this->manager)->putJson($url, ['amount_rial' => 'abc'])->assertStatus(422);
 
-        $this->as($this->manager)->putJson($url, ['amount_rial' => 60_000_000, 'ends_on' => '2027-09-01'])->assertOk();
-        $this->as($this->manager)->putJson($url, ['amount_rial' => 60_000_000, 'ends_on' => '2027-09-01'])->assertOk();
+        $this->as($this->manager)->putJson($url, ['amount_rial' => 60_000_000])->assertOk();
+        $this->as($this->manager)->putJson($url, ['amount_rial' => 60_000_000])->assertOk();
         $rent = UnitRent::query()->where('unit_id', $this->rented->id)->sole();
         $this->assertCount(2, $rent->revisions, 'ذخیره‌ی بی‌تغییر ردپا نمی‌سازد.');
         $this->as($this->manager)->putJson($url, ['amount_rial' => null])->assertOk();
@@ -116,7 +164,7 @@ class RentTest extends TestCase
         $this->assertSame(2, Bill::count());
 
         $batch = BillBatch::query()->where('period', '1405-08')->sole();
-        $this->as($this->manager)->withConfirmedPassword()->deleteJson("/api/v1/bill-batches/{$batch->id}", ['reason' => 'اشتباه بود'])->assertOk();
+        $this->as($this->manager)->deleteJson("/api/v1/bill-batches/{$batch->id}", ['reason' => 'اشتباه بود'])->assertOk();
         $this->issue()->assertCreated();
     }
 
@@ -143,16 +191,14 @@ class RentTest extends TestCase
         $this->assertSame(3_000_000.0, (float) Bill::sole()->total_amount);
     }
 
-    public function test_a_lease_outside_the_month_is_not_billed(): void
+    public function test_the_candidates_say_why_a_unit_is_not_ready(): void
     {
-        $this->price($this->rented, 50_000_000, ['ends_on' => (new Jalalian(1405, 7, 30))->toCarbon()->toDateString()]);
         $problems = collect($this->as($this->manager)->getJson('/api/v1/rents/candidates?period=1405-08&payer=tenant')->assertOk()->json('units'))->pluck('problem', 'unitNumber');
 
-        $this->assertSame('مدت اجاره تمام شده است', $problems['1']);
-        $this->assertSame('مستأجری ثبت نشده است', $problems['2']);
-        $this->assertSame('مبلغ اجاره تعیین نشده است', $problems['3']);
-        // در ماهِ پایانی هنوز صادر می‌شود
-        $this->issue(['period' => '1405-07'])->assertCreated();
+        $this->assertSame([null, 'مستأجری ثبت نشده است', 'مبلغ اجاره تعیین نشده است'], [$problems['1'], $problems['2'], $problems['3']]);
+        // مدتی که پیش از «جزئیات ۲» نوشته شده و دیگر جایی ویرایش نمی‌شود جلوی صدور را نمی‌گیرد
+        UnitRent::query()->where('unit_id', $this->rented->id)->sole()->forceFill(['ends_on' => '2020-01-01'])->save();
+        $this->issue()->assertCreated();
     }
 
     /* ── اصلاح ─────────────────────────────────────────────────────────── */
@@ -279,10 +325,9 @@ class RentTest extends TestCase
         ]);
     }
 
-    /** @param  array<string, mixed>  $extra */
-    private function price(Unit $unit, int $rial, array $extra = []): void
+    private function price(Unit $unit, int $rial): void
     {
-        app(RentDesk::class)->set($unit, ['amount_rial' => $rial] + $extra, $this->manager);
+        app(RentDesk::class)->set($unit, $rial, $this->manager);
     }
 
     private function user(string $phone, UserRole $role): User

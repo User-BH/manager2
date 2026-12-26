@@ -37,6 +37,7 @@ use App\Models\Message;
 use App\Models\MessagePoll;
 use App\Models\MessageReport;
 use App\Models\Payment;
+use App\Models\PaymentFile;
 use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\PollOption;
@@ -620,6 +621,7 @@ class BolaSweepTest extends TestCase
         ]);
         $bill->forceFill(['batch_id' => $batch->getKey()])->save();
         $billFile = $this->forged(new BillFile, ['complex_id' => $complex->id, 'batch_id' => $batch->getKey(), 'path' => $file('bill.jpg', 'BILL-FILE'), 'name' => 'bill.jpg']);
+        $paymentFile = $this->forged(new PaymentFile, ['complex_id' => $complex->id, 'payment_id' => $payment->id, 'path' => $file('receipt2.jpg', 'RECEIPT-FILE-2'), 'name' => 'r.jpg']);
         $contact = $this->forged(new PhoneBookContact, ['complex_id' => $complex->id, 'category' => 'other', 'name' => "{$tag}-CONTACT", 'phone' => '09350000002']);
         $refund = $this->forged(new Refund, [
             'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id, 'bill_id' => $bill->id, 'payment_id' => $payment->id,
@@ -639,7 +641,7 @@ class BolaSweepTest extends TestCase
                 'person' => $resident->id, 'shelf' => 'person-'.$resident->id, 'folder' => (int) $folder->getKey(), 'contractFile' => (int) $contractFile->getKey(),
                 'space' => (int) $space->getKey(), 'adBooking' => (int) $adBooking->getKey(), 'adFile' => (int) $adFile->getKey(),
                 'ticket' => (int) $ticket->getKey(), 'ticketMessage' => (int) $ticketMessage->getKey(),
-                'contact' => (int) $contact->getKey(), 'batch' => (int) $batch->getKey(), 'file' => (int) $billFile->getKey(), 'refund' => (int) $refund->getKey(),
+                'contact' => (int) $contact->getKey(), 'batch' => (int) $batch->getKey(), 'file' => (int) $billFile->getKey(), 'paymentFile' => (int) $paymentFile->getKey(), 'refund' => (int) $refund->getKey(),
                 'export' => (int) $export->getKey(), 'user' => $resident->id,
             ],
             'markers' => [

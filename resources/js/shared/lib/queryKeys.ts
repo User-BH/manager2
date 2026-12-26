@@ -83,7 +83,8 @@ export const queryKeys = {
     mineOpen: (page: number) => ['bills', 'mine-open', page] as const,
     myDetail: (id: number) => ['bills', 'my-detail', id] as const,
     // قبض‌های صادرشده‌ی مدیر، فرمشان و جدولِ افرادِ هر قبض
-    batches: (period: string, kind = '') => ['bills', 'batches', period, kind] as const,
+    batches: (period: string, kind = '', history = false) =>
+      ['bills', 'batches', period, kind, history] as const,
     // اجاره‌بها (۱۶/۹): زیرِ همان ریشه، چون صدورش قبض می‌سازد
     rents: (q: string) => ['bills', 'rents', q] as const,
     rentCandidates: (period: string, payer: string) =>

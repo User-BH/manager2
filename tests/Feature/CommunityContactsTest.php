@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\ManagerPermission;
 use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
-use App\Enums\SmsTemplate;
 use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
@@ -22,7 +21,6 @@ use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Sms\SmsManager;
 use App\Services\Units\TenureService;
-use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Mockery;
@@ -303,7 +301,6 @@ class CommunityContactsTest extends TestCase
         $this->assertSame(4, $response->json('failed'));
         $this->assertStringContainsString('/invite#', $response->json('results.0.link'));
         $this->assertNull($response->json('results.1.link'));
-        $this->assertSame('not_requested', $response->json('results.0.sms'));
 
         $this->assertSame(1, ComplexInvitation::where('phone', '09120000401')->count());
         $this->assertSame(0, User::where('phone', '09120000401')->count(), 'دعوت حساب نمی‌سازد.');
@@ -319,56 +316,21 @@ class CommunityContactsTest extends TestCase
         $this->as($this->owner)->postJson('/api/v1/sent-invitations/bulk', ['rows' => [$this->row('09120000401', $this->unitC)]])->assertForbidden();
     }
 
-    public function test_invitation_sms_uses_one_quota_unit_and_never_carries_the_token(): void
-    {
-        $sent = [];
-        $sms = Mockery::mock(SmsManager::class);
-        $sms->shouldReceive('sendTemplate')->andReturnUsing(function (string $phone, SmsTemplate $template, array $values) use (&$sent) {
-            $sent[] = [$phone, $template, $values];
-
-            return $phone !== '09120000402';
-        });
-        $this->app->instance(SmsManager::class, $sms);
-
-        $response = $this->invite([$this->row('09120000401', $this->unitC), $this->row('09120000402', $this->unitB), $this->row('bad', $this->unitC)], true)->assertOk();
-
-        $this->assertSame(['sent', 'failed', 'not_requested'], array_column($response->json('results'), 'sms'));
-        $this->assertSame(2, $response->json('invited'), 'شکست پیامک دعوت را باطل نمی‌کند.');
-        $this->assertSame(1, SmsCampaign::count(), 'یک ارسال به این گروه یک واحد سهمیه است.');
-        $this->assertSame(1, SmsCampaign::sole()->delivered);
-        $this->assertSame(1, SmsCampaign::sole()->failed);
-        $this->assertCount(2, $sent);
-        $this->assertSame(SmsTemplate::Invitation, $sent[0][1]);
-        $this->assertStringNotContainsString('#', (string) $sent[0][2]['link']);
-        $this->assertStringNotContainsString('invite', (string) $sent[0][2]['link']);
-    }
-
-    public function test_an_exhausted_quota_or_missing_permission_skips_sms_but_keeps_the_invitations(): void
+    /** «جزئیات ۲»، بندِ ۵: دعوت فقط درون‌برنامه‌ای است — حتی اگر کلاینتِ قدیمی پیامک بخواهد */
+    public function test_an_invitation_never_sends_an_sms_or_spends_the_quota(): void
     {
         $sms = Mockery::mock(SmsManager::class);
         $sms->shouldNotReceive('sendTemplate');
         $this->app->instance(SmsManager::class, $sms);
 
-        // پلنِ پایه: ۱ بار در ماه
-        $basic = Complex::factory()->create();
-        $manager = User::factory()->create(['complex_id' => $basic->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09120000500']);
-        $unit = Unit::factory()->create(['complex_id' => $basic->id, 'unit_number' => '1']);
-        SmsCampaign::create(['complex_id' => $basic->id, 'period' => Jalali::currentPeriod(), 'sequence' => 1, 'sent_by' => $manager->id, 'recipients' => 1, 'template' => 'x']);
+        $this->invite([$this->row('09120000501', $this->unitC)], sms: true)->assertOk()->assertJsonPath('results.0.status', 'invited');
+        $this->as($this->primary)->getJson('/api/v1/sent-invitations/bulk')->assertOk()->assertJsonPath('canSendSms', false);
+        $this->assertSame(0, SmsCampaign::where('complex_id', $this->complex->id)->count());
 
-        $options = $this->as($manager)->getJson('/api/v1/sent-invitations/bulk')->assertOk();
-        $this->assertFalse($options->json('canSendSms'));
-
-        $response = $this->as($manager)->postJson('/api/v1/sent-invitations/bulk', ['rows' => [$this->row('09120000501', $unit)], 'send_sms' => true])->assertOk();
-        $this->assertSame('skipped', $response->json('results.0.sms'));
-        $this->assertSame('invited', $response->json('results.0.status'));
-        $this->assertNotNull($response->json('smsNote'));
-        $this->assertSame(1, SmsCampaign::where('complex_id', $basic->id)->count());
-
-        // دعوت و پیامک فقط با مدیرِ اصلی است (۱۶/۱): مدیرِ فرعی نه دعوت می‌فرستد نه سهمیه را مصرف می‌کند
+        // دعوت فقط با مدیرِ اصلی است (۱۶/۱)
         $this->grant(ManagerPermission::values());
         $this->as($this->sub)->getJson('/api/v1/sent-invitations/bulk')->assertForbidden();
-        $this->as($this->sub)->postJson('/api/v1/sent-invitations/bulk', ['rows' => [$this->row('09120000502', $this->unitC)], 'send_sms' => true])->assertForbidden();
-        $this->assertSame(0, SmsCampaign::where('complex_id', $this->complex->id)->count());
+        $this->as($this->sub)->postJson('/api/v1/sent-invitations/bulk', ['rows' => [$this->row('09120000502', $this->unitC)]])->assertForbidden();
     }
 
     /* ── تاریخچه و QR ──────────────────────────────────────────────────── */

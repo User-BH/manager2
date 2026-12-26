@@ -33,10 +33,10 @@ final class InformationForms
     public const PERSON_FIELDS = ['residents_count', 'business_name', 'business_type', 'business_hours', 'employees_count', 'plates', 'has_car', 'cars_count', 'pets'];
 
     /**
-     * با «جزئیات ۱» از اختیاری به الزامی آمدند. مجتمع یا واحدی که فرمش را پیش از آن کامل کرده بی‌خبر قفل نمی‌شود
+     * با «جزئیات ۱» و «جزئیات ۲» از اختیاری به الزامی آمدند. مجتمع یا واحدی که فرمش را پیش از آن کامل کرده بی‌خبر قفل نمی‌شود
      * (`CompletionPolicy`)؛ فرم در ذخیره‌ی بعدی می‌پرسدش.
      */
-    public const REQUIRED_LATER = ['blocks_count', 'block'];
+    public const REQUIRED_LATER = ['blocks_count', 'block', 'residents_count'];
 
     /** نویسه‌هایی که رابط اجازه‌ی تایپشان را می‌دهد — کلاسِ regex ِ مشترکِ PHP و JavaScript */
     private const DIGITS = '0-9۰-۹٠-٩';
@@ -55,42 +55,39 @@ final class InformationForms
         'northeast' => 'شمال‌شرقی', 'northwest' => 'شمال‌غربی', 'southeast' => 'جنوب‌شرقی', 'southwest' => 'جنوب‌غربی',
     ];
 
-    /** ده کلیدِ نخستِ هر فهرست همان کلیدهای پیش از ۱۶/۵ است، تا داده‌ی ثبت‌شده معنا داشته باشد */
+    /**
+     * امکانات و تأسیسات: دستگاه، شبکه و خدمتی که مجتمع دارد. فضایی که ساکنان با هم در آن شریک‌اند «مشاعات» است و این‌جا نمی‌آید؛
+     * هیچ کلیدی در هر دو فهرست نیست («جزئیات ۲»، بندِ ۲).
+     */
     private const RESIDENTIAL_FACILITIES = [
-        'elevator' => 'آسانسور', 'parking' => 'پارکینگ', 'storage' => 'انباری', 'lobby' => 'لابی', 'guard' => 'نگهبانی',
-        'hall' => 'سالن اجتماعات', 'pool' => 'استخر', 'gym' => 'باشگاه', 'green_space' => 'فضای سبز',
-        'access_control' => 'کنترل ورود', 'guest_parking' => 'پارکینگ مهمان', 'playground' => 'زمین بازی کودکان',
-        'sauna' => 'سونا و جکوزی', 'roof_garden' => 'روف‌گاردن', 'barbecue' => 'باربیکیو', 'cctv' => 'دوربین مداربسته',
-        'video_intercom' => 'آیفون تصویری', 'central_antenna' => 'آنتن مرکزی', 'emergency_power' => 'برق اضطراری',
-        'fire_system' => 'اعلام و اطفای حریق', 'water_pump' => 'پمپ و مخزن آب', 'car_wash' => 'کارواش', 'laundry' => 'اتاق لباس‌شویی',
-        'wheelchair_access' => 'رمپ و دسترسی ویلچر',
+        'elevator' => 'آسانسور', 'boiler_room' => 'موتورخانه مرکزی', 'meter_room' => 'اتاق کنتور و تأسیسات', 'emergency_power' => 'برق اضطراری', 'fire_system' => 'اعلام و اطفای حریق',
+        'water_pump' => 'پمپ و مخزن آب', 'water_treatment' => 'تصفیه آب', 'guard' => 'نگهبانی', 'janitor' => 'سرایداری', 'cctv' => 'دوربین مداربسته',
+        'access_control' => 'کنترل ورود', 'parking_gate' => 'در برقی پارکینگ', 'video_intercom' => 'آیفون تصویری', 'central_antenna' => 'آنتن مرکزی',
+        'internet' => 'اینترنت مرکزی', 'waste_chute' => 'شوتینگ زباله', 'ev_charger' => 'شارژر خودروی برقی', 'solar_panel' => 'پنل خورشیدی',
+        'wheelchair_access' => 'رمپ و دسترسی ویلچر', 'other' => 'سایر',
     ];
 
     private const COMMERCIAL_FACILITIES = [
-        'elevator' => 'آسانسور', 'parking' => 'پارکینگ', 'storage' => 'انبار', 'lobby' => 'لابی', 'guard' => 'نگهبانی',
-        'hall' => 'سالن همایش', 'green_space' => 'فضای سبز', 'access_control' => 'کنترل ورود',
-        'escalator' => 'پله برقی', 'freight_elevator' => 'آسانسور باربری', 'customer_parking' => 'پارکینگ مشتریان',
-        'loading_dock' => 'محل تخلیه و بارگیری', 'food_court' => 'فودکورت', 'prayer_room' => 'نمازخانه',
-        'public_restroom' => 'سرویس بهداشتی عمومی', 'atm' => 'خودپرداز', 'information_desk' => 'میز اطلاعات',
-        'central_hvac' => 'تهویه مطبوع مرکزی', 'cctv' => 'دوربین مداربسته', 'emergency_power' => 'برق اضطراری',
-        'fire_system' => 'اعلام و اطفای حریق', 'billboards' => 'فضای تبلیغاتی', 'public_wifi' => 'اینترنت عمومی',
-        'kids_area' => 'فضای بازی کودکان', 'wheelchair_access' => 'رمپ و دسترسی ویلچر',
+        'elevator' => 'آسانسور', 'freight_elevator' => 'آسانسور باربری', 'escalator' => 'پله برقی', 'boiler_room' => 'موتورخانه مرکزی', 'meter_room' => 'اتاق کنتور و تأسیسات',
+        'central_hvac' => 'تهویه مطبوع مرکزی', 'emergency_power' => 'برق اضطراری', 'fire_system' => 'اعلام و اطفای حریق', 'water_pump' => 'پمپ و مخزن آب',
+        'guard' => 'نگهبانی', 'cleaning' => 'خدمات نظافت', 'cctv' => 'دوربین مداربسته', 'access_control' => 'کنترل ورود', 'parking_gate' => 'در برقی پارکینگ',
+        'public_wifi' => 'اینترنت عمومی', 'paging' => 'سیستم صوتی و پیج', 'atm' => 'خودپرداز', 'billboards' => 'تابلوی تبلیغاتی', 'ev_charger' => 'شارژر خودروی برقی',
+        'solar_panel' => 'پنل خورشیدی', 'wheelchair_access' => 'رمپ و دسترسی ویلچر', 'other' => 'سایر',
     ];
 
     private const RESIDENTIAL_COMMONS = [
-        'stairs' => 'راهرو و راه‌پله', 'landing' => 'پاگرد', 'entrance' => 'ورودی و لابی', 'elevator' => 'آسانسور', 'roof' => 'پشت‌بام',
-        'yard' => 'حیاط و محوطه', 'green_space' => 'فضای سبز', 'parking_area' => 'محوطه‌ی پارکینگ و رمپ', 'shared_storage' => 'انباری مشترک',
-        'boiler_room' => 'موتورخانه', 'meter_room' => 'اتاق کنتور و تأسیسات', 'janitor_room' => 'اتاق سرایداری یا نگهبانی',
-        'hall' => 'سالن اجتماعات', 'pool' => 'استخر و سونا', 'gym' => 'سالن ورزش', 'playground' => 'زمین بازی', 'shared_restroom' => 'سرویس بهداشتی مشترک',
-        'waste_room' => 'اتاق زباله', 'light_well' => 'نورگیر و پاسیو', 'facade' => 'نمای ساختمان', 'other' => 'سایر',
+        'stairs' => 'راهرو و راه‌پله', 'landing' => 'پاگرد', 'entrance' => 'ورودی و لابی', 'roof' => 'پشت‌بام', 'yard' => 'حیاط و محوطه', 'green_space' => 'فضای سبز',
+        'parking_area' => 'پارکینگ مشترک و رمپ', 'guest_parking' => 'پارکینگ مهمان', 'shared_storage' => 'انباری مشترک', 'janitor_room' => 'اتاق سرایداری یا نگهبانی',
+        'hall' => 'سالن اجتماعات', 'gym' => 'باشگاه', 'pool' => 'استخر', 'sauna' => 'سونا و جکوزی', 'playground' => 'زمین بازی کودکان', 'roof_garden' => 'روف‌گاردن',
+        'barbecue' => 'محل باربیکیو', 'car_wash' => 'کارواش', 'laundry' => 'اتاق لباس‌شویی', 'shared_restroom' => 'سرویس بهداشتی مشترک', 'waste_room' => 'اتاق زباله',
+        'light_well' => 'نورگیر و پاسیو', 'facade' => 'نمای ساختمان', 'other' => 'سایر',
     ];
 
     private const COMMERCIAL_COMMONS = [
-        'corridors' => 'راهروها', 'stairs' => 'راه‌پله', 'entrance' => 'ورودی و لابی', 'elevator' => 'آسانسور', 'escalator' => 'پله برقی',
-        'food_court' => 'فودکورت', 'prayer_room' => 'نمازخانه', 'public_restroom' => 'سرویس بهداشتی عمومی', 'atrium' => 'فضای میانی و آتریوم',
-        'parking_area' => 'محوطه‌ی پارکینگ و رمپ', 'loading_dock' => 'محل تخلیه و بارگیری', 'roof' => 'پشت‌بام', 'yard' => 'محوطه‌ی بیرونی',
-        'green_space' => 'فضای سبز', 'shared_storage' => 'انبار مشترک', 'boiler_room' => 'موتورخانه', 'meter_room' => 'اتاق کنتور و تأسیسات',
-        'guard_room' => 'اتاق نگهبانی', 'hall' => 'سالن همایش', 'kids_area' => 'فضای بازی کودکان', 'waste_room' => 'اتاق زباله',
+        'corridors' => 'راهروها', 'stairs' => 'راه‌پله', 'entrance' => 'ورودی و لابی', 'atrium' => 'فضای میانی و آتریوم', 'roof' => 'پشت‌بام', 'yard' => 'محوطه‌ی بیرونی',
+        'green_space' => 'فضای سبز', 'parking_area' => 'پارکینگ مشترک و رمپ', 'customer_parking' => 'پارکینگ مشتریان', 'loading_dock' => 'محل تخلیه و بارگیری',
+        'shared_storage' => 'انبار مشترک', 'food_court' => 'فودکورت', 'prayer_room' => 'نمازخانه', 'public_restroom' => 'سرویس بهداشتی عمومی', 'hall' => 'سالن همایش',
+        'kids_area' => 'فضای بازی کودکان', 'information_desk' => 'میز اطلاعات', 'guard_room' => 'اتاق نگهبانی', 'waste_room' => 'اتاق زباله',
         'facade' => 'نمای ساختمان و محل تابلوها', 'other' => 'سایر',
     ];
 
@@ -134,10 +131,10 @@ final class InformationForms
                 self::integer('units_per_floor', 'واحد در هر طبقه', false, 'ساختار', 1, 200),
                 self::select('facade', 'نمای ساختمان', false, 'ساختار', ['stone' => 'سنگ', 'brick' => 'آجر', 'composite' => 'کامپوزیت', 'cement' => 'سیمان', 'glass' => 'شیشه', 'other' => 'سایر']),
             ]),
-            self::multi('facilities', 'امکانات', $commercial ? self::COMMERCIAL_FACILITIES : self::RESIDENTIAL_FACILITIES, 'امکانات و تأسیسات'),
-            self::text('facilities_other', 'امکانات دیگر', false, 'امکانات و تأسیسات', max: 255),
+            self::pick('facilities', 'امکانات و تأسیسات', $commercial ? self::COMMERCIAL_FACILITIES : self::RESIDENTIAL_FACILITIES, 'امکانات و تأسیسات'),
+            self::otherOf('facilities', self::text('facilities_other', 'امکانات دیگر', false, 'امکانات و تأسیسات', max: 255, hint: 'مواردی که در فهرست نیست')),
             self::pick('shared_areas', 'مشاعات', $commercial ? self::COMMERCIAL_COMMONS : self::RESIDENTIAL_COMMONS, 'امکانات و تأسیسات'),
-            [...self::text('common_areas', 'مشاعات دیگر', false, 'امکانات و تأسیسات', max: 500, hint: 'مواردی که در فهرست نیست'), 'showWhen' => ['field' => 'shared_areas', 'value' => 'other']],
+            self::otherOf('shared_areas', self::text('common_areas', 'مشاعات دیگر', false, 'امکانات و تأسیسات', max: 500, hint: 'مواردی که در فهرست نیست')),
             self::select('heating', 'سیستم گرمایش', false, 'امکانات و تأسیسات', self::HEATING),
             self::select('cooling', 'سیستم سرمایش', false, 'امکانات و تأسیسات', self::COOLING),
             self::multi('shared_meters', 'کنتورهای مشترک', ['water' => 'آب', 'electricity' => 'برق', 'gas' => 'گاز'], 'امکانات و تأسیسات'),
@@ -186,8 +183,8 @@ final class InformationForms
                 self::text('business_name', 'نام کسب و کار', true, 'کسب و کار', max: 120),
                 self::select('business_type', 'نوع کسب و کار', true, 'کسب و کار', self::BUSINESS_TYPES),
                 ...$common,
-                self::multi('amenities', 'امکانات واحد', ['showcase' => 'ویترین', 'mezzanine' => 'نیم‌طبقه', 'kitchenette' => 'آبدارخانه', 'restroom' => 'سرویس بهداشتی', 'bath' => 'حمام', 'signboard' => 'محل تابلو', 'security_shutter' => 'کرکره برقی', 'three_phase' => 'برق سه‌فاز', 'phone_line' => 'خط تلفن', 'internet' => 'اینترنت', 'cctv' => 'دوربین', 'alarm' => 'دزدگیر', 'exhaust' => 'هواکش صنعتی', 'balcony' => 'بالکن', 'freight_access' => 'دسترسی باربری'], 'امکانات'),
-                self::text('amenities_other', 'امکانات دیگر', false, 'امکانات', max: 255),
+                self::pick('amenities', 'امکانات واحد', ['showcase' => 'ویترین', 'mezzanine' => 'نیم‌طبقه', 'kitchenette' => 'آبدارخانه', 'restroom' => 'سرویس بهداشتی', 'bath' => 'حمام', 'signboard' => 'محل تابلو', 'security_shutter' => 'کرکره برقی', 'three_phase' => 'برق سه‌فاز', 'phone_line' => 'خط تلفن', 'internet' => 'اینترنت', 'cctv' => 'دوربین', 'alarm' => 'دزدگیر', 'exhaust' => 'هواکش صنعتی', 'balcony' => 'بالکن', 'freight_access' => 'دسترسی باربری', 'other' => 'سایر'], 'امکانات'),
+                self::otherOf('amenities', self::text('amenities_other', 'امکانات دیگر', false, 'امکانات', max: 255, hint: 'مواردی که در فهرست نیست')),
                 ...$systems,
                 self::textarea('description', 'توضیحات', false, 'سایر', max: 2000),
             ];
@@ -198,7 +195,8 @@ final class InformationForms
             self::decimal('area', 'متراژ (متر مربع)', true, 'مشخصات واحد', 1, 100_000),
             self::integer('rooms_count', 'تعداد اتاق', true, 'مشخصات واحد', 0, 50),
             $block,
-            self::integer('residents_count', 'تعداد ساکنان', false, 'ساکنان', 1, 50),
+            // مبنای «تقسیم بر اساس تعداد نفرات» ِ قبض است؛ پس لازم است («جزئیات ۲»، بندِ ۱۴)
+            self::integer('residents_count', 'تعداد ساکنان', true, 'مشخصات واحد', 1, 50, 'چند نفر در این واحد زندگی می‌کنند'),
             self::select('has_car', 'خودرو', false, 'ساکنان', ['no' => 'ندارد', 'yes' => 'دارد']),
             [...self::select('cars_count', 'تعداد خودرو', false, 'ساکنان', ['1' => 'یک خودرو', '2' => 'دو خودرو', '3' => 'سه خودرو', '4' => 'چهار خودرو', '5' => 'پنج خودرو یا بیشتر']), 'showWhen' => ['field' => 'has_car', 'value' => 'yes']],
             self::select('pets', 'حیوان خانگی', false, 'ساکنان', ['no' => 'ندارد', 'yes' => 'دارد']),
@@ -206,8 +204,8 @@ final class InformationForms
             ...$common,
             self::select('orientation', 'جهت واحد', false, 'موقعیت و ساختار', self::ORIENTATIONS),
             self::select('kitchen', 'آشپزخانه', false, 'موقعیت و ساختار', ['open' => 'اپن', 'closed' => 'بسته']),
-            self::multi('amenities', 'امکانات واحد', ['balcony' => 'بالکن', 'terrace' => 'تراس', 'yard' => 'حیاط اختصاصی', 'master_room' => 'اتاق مستر', 'jacuzzi' => 'جکوزی', 'wardrobe' => 'کمد دیواری', 'video_intercom' => 'آیفون تصویری', 'security_door' => 'در ضدسرقت', 'phone_line' => 'خط تلفن', 'internet' => 'اینترنت', 'alarm' => 'دزدگیر', 'fireplace' => 'شومینه', 'smart_home' => 'خانه هوشمند', 'western_toilet' => 'توالت فرنگی', 'iranian_toilet' => 'توالت ایرانی', 'bath' => 'حمام'], 'امکانات'),
-            self::text('amenities_other', 'امکانات دیگر', false, 'امکانات', max: 255),
+            self::pick('amenities', 'امکانات واحد', ['balcony' => 'بالکن', 'terrace' => 'تراس', 'yard' => 'حیاط اختصاصی', 'master_room' => 'اتاق مستر', 'jacuzzi' => 'جکوزی', 'wardrobe' => 'کمد دیواری', 'video_intercom' => 'آیفون تصویری', 'security_door' => 'در ضدسرقت', 'phone_line' => 'خط تلفن', 'internet' => 'اینترنت', 'alarm' => 'دزدگیر', 'fireplace' => 'شومینه', 'smart_home' => 'خانه هوشمند', 'western_toilet' => 'توالت فرنگی', 'iranian_toilet' => 'توالت ایرانی', 'bath' => 'حمام', 'other' => 'سایر'], 'امکانات'),
+            self::otherOf('amenities', self::text('amenities_other', 'امکانات دیگر', false, 'امکانات', max: 255, hint: 'مواردی که در فهرست نیست')),
             ...$systems,
             self::textarea('description', 'توضیحات', false, 'سایر', max: 2000),
         ];
@@ -330,6 +328,17 @@ final class InformationForms
     private static function pick(string $name, string $label, array $options, string $group): array
     {
         return [...self::multi($name, $label, $options, $group), 'kind' => 'pick'];
+    }
+
+    /**
+     * خانه‌ی «دیگر» ِ یک فهرست: فقط وقتی «سایر» انتخاب شده دیده می‌شود.
+     *
+     * @param  Field  $field
+     * @return Field
+     */
+    private static function otherOf(string $list, array $field): array
+    {
+        return [...$field, 'showWhen' => ['field' => $list, 'value' => 'other']];
     }
 
     /**

@@ -58,7 +58,7 @@ test('مدیر مسکونی چینش پیش‌فرض را می‌بیند و ک�
   await page.context().close()
 })
 
-test('واحد: منوی شش‌بخشی سند، کارت‌های بدون کیف، اطلاعات واحد و بکاپ', async ({ browser }) => {
+test('واحد: منوی شش‌بخشی سند، کارت‌های بدون کیف، و اطلاعات واحد', async ({ browser }) => {
   const page = await signedIn(browser, TENANT)
   await page.goto('/dashboard')
 
@@ -71,7 +71,6 @@ test('واحد: منوی شش‌بخشی سند، کارت‌های بدون ک�
 
   const menu = page.getByRole('navigation').first()
   // منوی سندِ «مسکونی - واحد» (۱۶/۱، `DashboardMenu`)
-  await expect(menu.getByRole('link', { name: 'بکاپ واحد' })).toBeVisible()
   await expect(menu.getByRole('link', { name: 'اطلاعات واحد', exact: true })).toBeVisible()
   for (const title of ['نمای کلی', 'مشخصات', 'مالی', 'مدیریت', 'عمومی', 'تنظیمات']) {
     await expect(menu.getByText(title, { exact: true })).toBeVisible()
@@ -95,12 +94,9 @@ test('واحد: منوی شش‌بخشی سند، کارت‌های بدون ک�
   await expect(overview.getByRole('heading', { name: 'صورت‌حساب‌ها', exact: true })).toBeVisible()
   await expect(overview.getByRole('heading', { name: 'نگهبانی' })).toHaveCount(0)
 
-  await page.goto('/unit-export')
-  await expect(page.getByText(/چه چیزی نمی‌آید/)).toBeVisible()
-  await expect(page.getByText(/پیام‌های پیام‌رسان/)).toBeVisible()
-  await expect(page.getByText(/نسخه‌ی پشتیبان نیست/)).toBeVisible()
-  await expect(page.getByText(/لینک دانلود ۷ روز/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'ساخت خروجی' })).toBeEnabled()
+  // «بکاپ واحد» از داشبورد برداشته شد و پشتیبانی نامِ تازه دارد («جزئیات ۲»، بندهای ۱۰ و ۱۱)
+  await expect(menu.getByRole('link', { name: 'بکاپ واحد' })).toHaveCount(0)
+  await expect(menu.getByRole('link', { name: 'پشتیبانی سامانه' })).toHaveCount(1)
 
   await page.context().close()
 })

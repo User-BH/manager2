@@ -25,7 +25,7 @@ interface Response {
 
 const GROUP = 'واحد شما'
 
-/** شماره با دو ورودی (عدد + حرف) تا «۱۲ ب» و «12B» دو چیز نشوند؛ واحدی که مدیر داده فقط دیده می‌شود */
+/** شماره با دو ورودی (عدد + حرف) تا «۱۲ ب» و «12B» دو چیز نشوند؛ فقط شماره‌ی آزادی که در این دو نمی‌گنجد («QR-1») قفل است */
 function identityFields(assigned: boolean): SchemaField[] {
   const readOnly = assigned
   return [

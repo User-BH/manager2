@@ -9,7 +9,6 @@ use App\Models\ContractTerm;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\ComplexMembers;
-use App\Services\Charge\RentDesk;
 use App\Services\Finance\Revisions;
 use App\Support\Audit;
 use App\Support\Digits;
@@ -24,14 +23,12 @@ use stdClass;
 /**
  * قراردادِ افراد با مدیر (۱۶/۱۱؛ «تجاری - مدیر»، مدیریت ۲): جدولِ افراد و مبالغِ هر قرارداد.
  *
- * اجاره‌بهای قرارداد جدولِ «تعیین اجاره‌بها» را خودکار پر می‌کند، و فقط وقتی همین‌جا عوض شده باشد: ویرایشِ یک مبلغِ دیگر نباید
- * اجاره‌ای را که مدیر بعداً دستی اصلاح کرده برگرداند. در واحدی که مستأجر دارد قراردادِ مستأجر ملاک است، نه مالک.
+ * ثبتِ قرارداد به جدولِ «تعیین اجاره‌بها» دست نمی‌زند («جزئیات ۲»، بندِ ۱۲): مدیر از همان جدول با دکمه‌های «اعمال اجاره‌بها» و با
+ * تأیید می‌گوید مبلغِ مالک یا مستأجر بنشیند (`RentDesk::applyContracts`).
  */
 final class ContractDesk
 {
     private const PER_PAGE = 20;
-
-    public function __construct(private readonly RentDesk $rents) {}
 
     /** @return LengthAwarePaginator<int, stdClass> مالک‌ها و مستأجرها به ترتیبِ واحد، و رفته‌هایی که قرارداد دارند */
     public function people(Complex $complex, string $search): LengthAwarePaginator
@@ -89,11 +86,10 @@ final class ContractDesk
 
     /**
      * @param  array{rent_rial: int|null, increase_rial: int|null, extras: list<array{label: string, amount: int}>, starts_on: string|null, ends_on: string|null, note: string|null}  $data
-     * @return bool آیا جدولِ اجاره‌بها هم به‌روز شد
      */
-    public function save(Complex $complex, User $person, ?Unit $unit, array $data, User $by): bool
+    public function save(Complex $complex, User $person, ?Unit $unit, array $data, User $by): void
     {
-        return DB::transaction(function () use ($complex, $person, $unit, $data, $by): bool {
+        DB::transaction(function () use ($complex, $person, $unit, $data, $by): void {
             // قفلِ حسابِ همان نفر: نخستین ثبت ردیفی برای قفل ندارد
             User::withoutGlobalScopes()->whereKey($person->id)->lockForUpdate()->firstOrFail();
             $term = ContractTerm::query()->where('complex_id', $complex->id)->where('user_id', $person->id)->where('unit_id', $unit?->id)->first()
@@ -104,54 +100,12 @@ final class ContractDesk
             $after = self::readable($term);
             $changes = Revisions::diff($before, $after);
             if ($changes === []) {
-                return false;
+                return;
             }
 
             $term->forceFill(['revisions' => Revisions::append($term->revisions, $by, $changes)])->save();
             Audit::log('contract.terms', 'ثبت مبالغ قرارداد '.$person->name, $person, ['changes' => $changes]);
-
-            $moved = array_filter(['اجاره‌بها', 'شروع', 'پایان'], fn (string $k) => ($before[$k] ?? null) !== $after[$k]) !== [];
-            if ($unit === null || $term->rent_rial === null || ! $moved || ! $this->governs($unit, $person)) {
-                return false;
-            }
-            $this->rents->set($unit, [
-                'amount_rial' => $term->rent_rial, 'starts_on' => $term->starts_on?->toDateString(), 'ends_on' => $term->ends_on?->toDateString(), 'note' => 'از قرارداد '.$person->name,
-            ], $by);
-
-            return true;
         }, attempts: 3);
-    }
-
-    /**
-     * قراردادِ ملاکِ اجاره‌ی چند واحد، برای «برداشتن از قراردادها» در تعیینِ اجاره‌بها.
-     *
-     * @param  list<int>  $unitIds
-     * @return array<int, array{amountRial: int, startsOn: string|null, endsOn: string|null, person: string}>
-     */
-    public function rentOf(Complex $complex, array $unitIds): array
-    {
-        $current = DB::table('unit_user')->where('complex_id', $complex->id)->whereIn('unit_id', $unitIds)->where('is_current', true)->get(['unit_id', 'user_id', 'relation'])->groupBy('unit_id');
-        $result = [];
-        foreach (ContractTerm::query()->where('complex_id', $complex->id)->whereIn('unit_id', $unitIds)->whereNotNull('rent_rial')->with('user:id,name')->get() as $term) {
-            $people = $current->get((int) $term->unit_id, collect());
-            $tenants = $people->where('relation', ResidentRelation::Tenant->value);
-            if (($tenants->isNotEmpty() ? $tenants : $people)->contains('user_id', $term->user_id)) {
-                $result[(int) $term->unit_id] = [
-                    'amountRial' => (int) $term->rent_rial, 'startsOn' => $term->starts_on?->toDateString(),
-                    'endsOn' => $term->ends_on?->toDateString(), 'person' => $term->user->name ?? '—',
-                ];
-            }
-        }
-
-        return $result;
-    }
-
-    private function governs(Unit $unit, User $person): bool
-    {
-        $current = DB::table('unit_user')->where('unit_id', $unit->id)->where('is_current', true)->get(['user_id', 'relation']);
-        $tenants = $current->where('relation', ResidentRelation::Tenant->value);
-
-        return ($tenants->isNotEmpty() ? $tenants : $current)->contains('user_id', $person->id);
     }
 
     /** @return array<string, string|null> */

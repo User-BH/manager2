@@ -14,6 +14,8 @@ use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\Unit;
 use App\Models\User;
+use App\Notifications\PaymentArrivedNotification;
+use App\Notifications\PaymentReviewedNotification;
 use App\Services\Finance\FinancialInvariants;
 use App\Services\Payment\PaymentService;
 use App\Services\Units\TenureService;
@@ -173,6 +175,52 @@ class BillPaymentTest extends TestCase
         $this->as($this->tenant)->get("/api/v1/my-payments/{$payment->id}/receipt")->assertOk();
         $this->as($this->neighbour)->get("/api/v1/my-payments/{$payment->id}/receipt")->assertForbidden();
         $this->assertSame([], $this->as($this->neighbour)->getJson('/api/v1/my-payments')->json('items'));
+    }
+
+    /** «جزئیات ۲»، بندهای ۱۵ و ۱۶: تا پنج فایل؛ مدیر خبر می‌شود؛ قبض تا تأیید باز می‌ماند */
+    public function test_a_receipt_with_several_files_reaches_the_manager_and_the_bill_stays_open_until_approval(): void
+    {
+        $bill = $this->billFor('water', 100000);
+        $share = (int) $bill->total_amount;
+        $files = [UploadedFile::fake()->image('r.jpg'), UploadedFile::fake()->createWithContent('جزئیات.xlsx', "PK\x03\x04".str_repeat("\0", 60))];
+        $url = "/api/v1/pay/{$bill->id}/receipt";
+        $this->as($this->tenant)->post($url, ['amount' => $share, 'receipts' => array_map(fn (int $i) => UploadedFile::fake()->image("{$i}.jpg"), range(1, 6))], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->as($this->tenant)->post($url, ['amount' => $share], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('receipts');
+        $this->as($this->tenant)->post($url, ['amount' => $share, 'receipts' => $files], ['Accept' => 'application/json'])->assertCreated();
+        $this->assertCount(2, Storage::disk('local')->allFiles('receipts'));
+
+        $notice = $this->manager->notifications()->where('type', PaymentArrivedNotification::class)->sole()->data;
+        $this->assertSame(['payment.receipt', 'واحد ۱ رسید واریز فرستاد'], [$notice['type'], $notice['title']]);
+        $this->assertSame("/payments/{$bill->batch_id}/bills/{$bill->id}", $notice['operationUrl']);
+        $this->assertSame(0, $this->neighbour->notifications()->where('type', PaymentArrivedNotification::class)->count());
+
+        $this->assertSame([[$bill->id, true]], collect($this->as($this->tenant)->getJson('/api/v1/my-bills?state=open')->json('data'))->map(fn (array $b) => [$b['id'], $b['receiptWaiting']])->all());
+        $sent = $this->as($this->manager)->getJson("/api/v1/bills/{$bill->id}")->json('payments.0.receiptFiles');
+        $this->assertSame([['r.jpg', true], ['جزئیات.xlsx', false]], array_map(fn (array $f) => [$f['name'], $f['isImage']], $sent));
+
+        $second = $sent[1]['url'];
+        $this->as($this->manager)->get($second)->assertOk();
+        $this->as($this->tenant)->get($second)->assertOk();
+        $this->as($this->neighbour)->get($second)->assertForbidden();
+
+        $this->as($this->manager)->postJson('/api/v1/payments/'.Payment::withoutGlobalScopes()->sole()->id.'/approve')->assertOk();
+        $this->assertSame([], $this->as($this->tenant)->getJson('/api/v1/my-bills?state=open')->json('data'));
+        $this->assertSame('paid', $bill->fresh()->status->value);
+    }
+
+    public function test_the_manager_hears_of_an_online_payment_once(): void
+    {
+        $bill = $this->billFor('water', 100000);
+        $payment = Payment::withoutGlobalScopes()->create([
+            'complex_id' => $bill->complex_id, 'unit_id' => $bill->unit_id, 'bill_id' => $bill->id, 'user_id' => $this->tenant->id,
+            'amount' => $bill->total_amount, 'method' => 'online', 'status' => 'pending', 'period' => $bill->period,
+        ]);
+        app(PaymentService::class)->completeOnline($payment, 'TRK-1');
+        app(PaymentService::class)->completeOnline($payment, 'TRK-1');
+
+        $notice = $this->manager->notifications()->where('type', PaymentArrivedNotification::class)->sole()->data;
+        $this->assertSame(['payment.online', 'واحد ۱ از درگاه پرداخت کرد'], [$notice['type'], $notice['title']]);
+        $this->assertSame('پرداخت شما ثبت شد', $this->tenant->notifications()->where('type', PaymentReviewedNotification::class)->sole()->data['title']);
     }
 
     /* ── گزارش ──────────────────────────────────────────────────────────── */

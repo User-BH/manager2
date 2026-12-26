@@ -68,7 +68,7 @@ class CommunityAndUnitInformationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('information.city', 'تهران')
             ->assertJsonPath('information.postalCode', '1234567890')
-            ->assertJsonPath('information.facilities', ['elevator', 'parking'])
+            ->assertJsonPath('information.facilities', ['elevator', 'cctv'])
             ->assertJsonPath('values.building_type', 'apartment')
             ->assertJsonPath('values.floors_count', 6);
 
@@ -228,7 +228,7 @@ class CommunityAndUnitInformationTest extends TestCase
         return [
             'name' => 'مجتمع اطلاعات', 'address' => 'خیابان اول، پلاک ۲', 'province' => 'تهران', 'city' => 'تهران',
             'building_type' => 'apartment', 'floors_count' => '۶', 'blocks_count' => '۲',
-            'postal_code' => '1234567890', 'facilities' => ['elevator', 'parking'],
+            'postal_code' => '1234567890', 'facilities' => ['elevator', 'cctv'],
             'shared_areas' => ['roof', 'other'], 'common_areas' => 'انبار دوچرخه',
         ];
     }
@@ -237,7 +237,7 @@ class CommunityAndUnitInformationTest extends TestCase
     private function unitPayload(): array
     {
         return [
-            'unit_digits' => '5', 'relation' => 'tenant', 'floor' => 2, 'area' => '۹۵.۵', 'rooms_count' => 3, 'block' => 'الف',
+            'unit_digits' => '5', 'relation' => 'tenant', 'floor' => 2, 'area' => '۹۵.۵', 'rooms_count' => 3, 'block' => 'الف', 'residents_count' => 2,
             'has_car' => 'no', 'cars_count' => '2',
             'orientation' => 'south', 'parking_numbers' => 'P-12', 'meter_water' => '۱۲۳۴۵', 'meter_electricity' => 'E-778',
         ];

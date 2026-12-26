@@ -20,7 +20,7 @@ use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * «صورت‌حساب‌های من» (۱۶/۸؛ سندِ «واحد»، مالی ۱): قبض‌های باز برای پرداختِ یکی، چند یا همه، و تاریخچه‌ی کاملِ قبض‌ها و
@@ -82,7 +82,7 @@ class MyBillController extends Controller
             // پرداختِ اینترنتیِ رهاشده پرداخت نیست؛ ناموفق می‌ماند تا کاربر بداند چه شد
             ->whereNot(fn ($q) => $q->where('method', PaymentMethod::Online->value)->where('status', PaymentStatus::Pending->value))
             ->when($period, fn ($q) => $q->whereBetween('created_at', Jalali::periodRange($period)))
-            ->with(['allocations.bill.batch', 'bill.batch', 'unit'])
+            ->with(['allocations.bill.batch', 'bill.batch', 'unit', 'files'])
             ->orderByDesc('id')->paginate(20);
 
         return response()->json([
@@ -101,6 +101,7 @@ class MyBillController extends Controller
                     'trackingCode' => $p->tracking_code,
                     'reviewNote' => $p->status === PaymentStatus::Rejected ? $p->review_note : null,
                     'receiptUrl' => filled($p->receipt_path) ? '/api/v1/my-payments/'.$p->id.'/receipt' : null,
+                    'receiptFiles' => $p->receiptFiles('/api/v1/my-payments/'.$p->id.'/receipt'),
                     'pdfUrl' => $p->status === PaymentStatus::Success ? route('payments.receipt', $p) : null,
                 ];
             }, $page->items()),
@@ -109,12 +110,12 @@ class MyBillController extends Controller
     }
 
     /** رسیدی که خودش فرستاده */
-    public function receipt(Payment $payment): StreamedResponse
+    public function receipt(Payment $payment): Response
     {
         $this->authorize('viewReceipt', $payment);
         abort_if(! $payment->receipt_path || ! PrivateFiles::disk()->exists($payment->receipt_path), 404);
 
-        return Uploads::serve($payment->receipt_path);
+        return Uploads::serveDocument($payment->receipt_path, $payment->receipt_original_name);
     }
 
     public function show(Bill $bill): JsonResponse

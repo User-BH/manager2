@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Charge\BillIssuer;
 use App\Support\Jalali;
+use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -70,7 +71,7 @@ class BillController extends Controller
     public function void(VoidBillRequest $request, Bill $bill, BillIssuer $issuer): JsonResponse
     {
         $paid = (float) $bill->paid_amount;
-        $row = $issuer->removeBill($bill, $request->user(), $request->validated('reason'));
+        $row = $issuer->removeBill($bill, $request->user(), trim((string) $request->validated('reason')) ?: null);
 
         return response()->json([
             'message' => $paid > 0
@@ -88,7 +89,7 @@ class BillController extends Controller
      */
     private function payments(Bill $bill): array
     {
-        $rows = Payment::query()->with(['user:id,name', 'reviewer:id,name', 'allocations' => fn ($q) => $q->where('bill_id', $bill->id)])
+        $rows = Payment::query()->with(['user:id,name', 'reviewer:id,name', 'files', 'allocations' => fn ($q) => $q->where('bill_id', $bill->id)])
             ->where(fn ($q) => $q->where('bill_id', $bill->id)->orWhereHas('allocations', fn ($a) => $a->where('bill_id', $bill->id)))
             // پرداختِ اینترنتیِ رهاشده یا ناتمام «پرداخت» نیست
             ->where(fn ($q) => $q->where('method', '!=', PaymentMethod::Online->value)->orWhere('status', PaymentStatus::Success->value))
@@ -111,7 +112,8 @@ class BillController extends Controller
             'reviewedBy' => $p->reviewer?->name,
             'reviewNote' => $p->review_note,
             'receiptUrl' => filled($p->receipt_path) ? route('api.payments.receipt', $p) : null,
-            'receiptIsImage' => $p->receipt_path !== null && ! str_ends_with(strtolower($p->receipt_path), '.pdf'),
+            'receiptIsImage' => $p->receipt_path !== null && Uploads::isImage($p->receipt_path),
+            'receiptFiles' => $p->receiptFiles(route('api.payments.receipt', $p)),
             'pdfUrl' => $p->status === PaymentStatus::Success ? route('payments.receipt', $p) : null,
             'canReview' => $p->status === PaymentStatus::Pending && $p->method === PaymentMethod::Receipt,
         ])->values()->all();

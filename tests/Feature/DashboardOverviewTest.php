@@ -270,7 +270,8 @@ class DashboardOverviewTest extends TestCase
         $this->unit->forceFill(['rooms_count' => null, 'block' => null])->save();
 
         $this->as($this->owner)->getJson('/api/v1/dashboard/overview')->assertOk()->assertExactJson(['locked' => true, 'cards' => []]);
-        $this->assertSame(50, $this->as($this->owner)->getJson('/api/v1/dashboard')->assertOk()->json('informationPercent'));
+        // دو کمبود از پنج فیلدِ لازم (تعدادِ ساکنان هم لازم است: «جزئیات ۲»، بندِ ۱۴)
+        $this->assertSame(60, $this->as($this->owner)->getJson('/api/v1/dashboard')->assertOk()->json('informationPercent'));
     }
 
     /**

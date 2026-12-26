@@ -10,12 +10,16 @@ use App\Http\Controllers\GatewayController;
 use App\Http\Requests\UploadPaymentReceiptRequest;
 use App\Models\Bill;
 use App\Models\Payment;
+use App\Models\PaymentFile;
 use App\Services\Payment\GatewayManager;
+use App\Services\Payment\PaymentNotices;
 use App\Support\Jalali;
+use App\Support\PrivateFiles;
 use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * صفحه‌ی پرداخت یک قبض.
@@ -70,7 +74,7 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function uploadReceipt(UploadPaymentReceiptRequest $request, Bill $bill): JsonResponse
+    public function uploadReceipt(UploadPaymentReceiptRequest $request, Bill $bill, PaymentNotices $notices): JsonResponse
     {
         $this->authorizeBill($bill);
 
@@ -95,10 +99,10 @@ class PaymentController extends Controller
          * مگابایتی‌اش برای همیشه روی دیسک می‌ماند بی‌آنکه هیچ ردیفی به آن
          * اشاره کند — و با سقفِ ۲۰ آپلود در ساعت، ساعتی ۸۰ مگابایت زباله.
          */
-        Uploads::keepIf(
-            $request->file('receipt'),
+        $payment = Uploads::keepAll(
+            $request->receipts(),
             'receipts/'.$bill->complex_id,
-            function (string $path) use ($bill, $data, $request): void {
+            function (array $files) use ($bill, $data): Payment {
                 /*
                  * بررسیِ «رسیدِ در انتظار» و ساختِ رسید باید **اتمیک** باشند.
                  *
@@ -112,7 +116,7 @@ class PaymentController extends Controller
                  * چون قبض ردیفی است که قطعاً وجود دارد؛ روی چیزی که هنوز ساخته
                  * نشده نمی‌شود قفل گرفت.
                  */
-                DB::transaction(function () use ($bill, $data, $request, $path): void {
+                return DB::transaction(function () use ($bill, $data, $files): Payment {
                     Bill::withoutGlobalScopes()->lockForUpdate()->find($bill->id);
 
                     $alreadyPending = Payment::where('bill_id', $bill->id)
@@ -127,7 +131,7 @@ class PaymentController extends Controller
                         );
                     }
 
-                    Payment::create([
+                    $payment = Payment::create([
                         'complex_id' => $bill->complex_id,
                         'unit_id' => $bill->unit_id,
                         'bill_id' => $bill->id,
@@ -136,18 +140,34 @@ class PaymentController extends Controller
                         'method' => PaymentMethod::Receipt,
                         'status' => PaymentStatus::Pending,
                         'period' => $bill->period,
-                        'receipt_path' => $path,
-                        'receipt_original_name' => Uploads::safeOriginalName($request->file('receipt')),
+                        'receipt_path' => $files[0]['path'],
+                        'receipt_original_name' => $files[0]['name'],
                         'receipt_paid_on' => $data['paid_on'] ?? now(),
                         'description' => $data['description'] ?? null,
                     ]);
+                    foreach (array_slice($files, 1) as $file) {
+                        (new PaymentFile)->forceFill(['complex_id' => $bill->complex_id, 'payment_id' => $payment->id, ...$file])->save();
+                    }
+
+                    return $payment;
                 }, attempts: 3);
             },
         );
+        // قبض باز می‌ماند تا مدیر تأیید کند؛ خبرش همین حالا به او می‌رسد («جزئیات ۲»، بندهای ۱۵ و ۱۶)
+        $notices->arrived($payment);
 
         return response()->json([
             'message' => 'رسید پرداخت ثبت شد و در انتظار تایید مدیر است.',
         ], 201);
+    }
+
+    /** فایلِ دوم تا پنجمِ رسید، برای فرستنده و مدیرِ همان مجتمع */
+    public function file(PaymentFile $paymentFile): Response
+    {
+        $this->authorize('viewReceipt', Payment::query()->findOrFail($paymentFile->payment_id));
+        abort_unless(PrivateFiles::disk()->exists($paymentFile->path), 404);
+
+        return Uploads::serveDocument($paymentFile->path, $paymentFile->name);
     }
 
     private function authorizeBill(Bill $bill): void

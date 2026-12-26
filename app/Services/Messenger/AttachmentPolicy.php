@@ -46,6 +46,7 @@ final class AttachmentPolicy
         'pptx' => ['file', ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip']],
         'doc' => ['file', ['application/msword', 'application/x-ole-storage', 'application/CDFV2']],
         'xls' => ['file', ['application/vnd.ms-excel', 'application/x-ole-storage', 'application/CDFV2']],
+        'ppt' => ['file', ['application/vnd.ms-powerpoint', 'application/x-ole-storage', 'application/CDFV2']],
     ];
 
     /** پیامِ صوتی و ویدیوییِ ضبط‌شده — MediaRecorder: WebM/Ogg در کرومیوم و فایرفاکس، MP4 در Safari */

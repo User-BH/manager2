@@ -546,7 +546,7 @@ class PreviewSeeder extends Seeder
 
         app(BillIssuer::class)->issue($complex, [
             'type' => 'charge', 'total_amount' => 2_000_000, 'split_method' => 'area', 'all_units' => true,
-            'payer' => 'tenant', 'due_date' => now()->addDays(10)->toDateString(),
+            'payer' => 'tenant_first', 'due_date' => now()->addDays(10)->toDateString(),
         ], $admin);
 
         Announcement::create([

@@ -27,6 +27,21 @@ enum SplitMethod: string
         };
     }
 
+    /** عددِ هر واحد از کجا می‌آید («جزئیات ۲»، بندِ ۱۴)؛ کنارِ انتخابِ روش به مدیر گفته می‌شود */
+    public function source(): string
+    {
+        $from = fn (string $what): string => $what.' هر واحد از «اطلاعات واحد» خوانده می‌شود: آن‌چه شما در «ساکنین»، «نمای کلی» ثبت کرده‌اید، و اگر ثبت نکرده باشید نوشته‌ی خود ساکن. واحدی که این مورد را ندارد باید اول تکمیل شود.';
+
+        return match ($this) {
+            self::Equal => 'مبلغ کل به یک اندازه بین واحدهای انتخاب‌شده تقسیم می‌شود و به اطلاعات واحد نیازی نیست.',
+            self::Area => $from('متراژ'),
+            self::Persons => $from('تعداد ساکنان'),
+            self::Position => $from('موقعیت'),
+            self::Corners => $from('تعداد نبش'),
+            self::Custom => 'سهم هر واحد را خودتان می‌نویسید؛ جمع سهم‌ها باید برابر مبلغ کل باشد.',
+        };
+    }
+
     public function availableFor(ComplexType $type): bool
     {
         return match ($this) {
@@ -42,11 +57,11 @@ enum SplitMethod: string
         return $this === self::Position || $this === self::Corners;
     }
 
-    /** @return list<array{value: string, label: string}> */
+    /** @return list<array{value: string, label: string, hint: string}> */
     public static function options(ComplexType $type): array
     {
         return array_values(array_map(
-            fn (self $m) => ['value' => $m->value, 'label' => $m->label()],
+            fn (self $m) => ['value' => $m->value, 'label' => $m->label(), 'hint' => $m->source()],
             array_filter(self::cases(), fn (self $m) => $m->availableFor($type)),
         ));
     }

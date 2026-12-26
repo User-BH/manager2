@@ -40,6 +40,14 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'registered', label: 'اطلاعات ثبت شده' },
 ]
 
+/** زیرِ هر دکمه: نوشته‌ی چه کسی می‌آید، یا چرا چیزی نیست. سرچشمه‌ها با شماره و حرفِ واحد به هم وصل‌اند (سرور). */
+function sourceNote(tab: Tab, { sources, registered }: Overview, number: string | null): string {
+  if (tab === 'registered') return registered ? registered.at : 'هنوز ثبت نکرده‌اید'
+  const source = sources[tab]
+  if (source) return source.values ? source.name : `${source.name} هنوز فرمش را پر نکرده`
+  return `${number ? `واحد ${toPersianDigits(number)}` : 'این واحد'} ${tab === 'owner' ? 'مالک' : 'مستأجر'} ندارد`
+}
+
 /**
  * «نمای کلی» ِ یک ساکن (۱۶/۶؛ «جزئیات ۱»، بندِ ۱۲): فرمِ «اطلاعات واحد» همیشه هست و خالی باز می‌شود — جز نام، شماره‌ی واحد
  * و نسبت که خودکارند. سه دکمه آن را با نوشته‌ی مالک، نوشته‌ی مستأجر یا ثبت‌شده‌ی مدیر پر می‌کنند. «ثبت» همیشه ثبت‌شده‌ی
@@ -185,6 +193,9 @@ export function ResidentOverviewPage() {
             }
           >
             {label}
+            <span className="mt-0.5 block text-tiny font-normal opacity-80">
+              {sourceNote(value, data, number)}
+            </span>
           </button>
         ))}
       </div>

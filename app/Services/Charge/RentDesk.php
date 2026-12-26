@@ -10,6 +10,7 @@ use App\Models\Bill;
 use App\Models\BillBatch;
 use App\Models\Complex;
 use App\Models\Unit;
+use App\Models\UnitDeclaration;
 use App\Models\UnitRent;
 use App\Models\User;
 use App\Services\Finance\Revisions;
@@ -17,20 +18,20 @@ use App\Support\Audit;
 use App\Support\Jalali;
 use App\Support\SearchTerm;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * اجاره‌بها (۱۶/۹؛ «تجاری - مدیر»، مالی ۱): تعیینِ مبلغ و مدتِ هر واحد، و صدور از روی همان جدول.
+ * اجاره‌بها (۱۶/۹؛ «تجاری - مدیر»، مالی ۱): تعیینِ مبلغِ ماهانه‌ی هر واحد، و صدور از روی همان جدول.
  *
  *   • مبلغ به **ریال** نوشته می‌شود و هنگامِ صدور به واحدِ پولِ مجتمع درمی‌آید.
  *   • اجاره‌ی صادرشده یک `BillBatch` از نوعِ `rent` است؛ پس صورت‌حساب، پرداخت، رسید، جریمه، حذف، تاریخچه و گزارشش همان
  *     قبض است و مسیرِ پولیِ دومی ساخته نمی‌شود.
- *   • واحدی که مبلغ، پرداخت‌کننده یا مدتِ اجاره‌ی معتبر ندارد صادر نمی‌شود و دلیلش گفته می‌شود. اجاره‌ی «مستأجر» در واحدِ
+ *   • واحدی که مبلغ یا پرداخت‌کننده ندارد صادر نمی‌شود و دلیلش گفته می‌شود. اجاره‌ی «مستأجر» در واحدِ
  *     بی مستأجر گردنِ مالک نمی‌افتد (برخلافِ قبض: آن‌جا هزینه‌ی واحد است، این‌جا اجاره‌ای نیست).
+ *   • مدتِ اجاره این‌جا نیست («جزئیات ۲»، بندِ ۱۲)؛ پایانِ قرارداد را «قراردادها» یادآوری می‌کند.
  *   • هر واحد در هر ماه یک اجاره؛ مرزش زیرِ قفلِ مجتمع در `BillIssuer`.
  */
 final class RentDesk
@@ -39,7 +40,7 @@ final class RentDesk
 
     public function __construct(private readonly BillIssuer $issuer) {}
 
-    /** @return LengthAwarePaginator<int, Unit> جدولِ «تعیین اجاره‌بها» با جستجوی شماره‌ی واحد، نام و صنف */
+    /** @return LengthAwarePaginator<int, Unit> جدولِ «تعیین اجاره‌بها» با جستجوی شماره‌ی واحد، نامِ مالک یا مستأجر و نامِ کسب‌وکار */
     public function units(Complex $complex, string $search): LengthAwarePaginator
     {
         $term = SearchTerm::parse($search);
@@ -47,36 +48,128 @@ final class RentDesk
         return Unit::query()->where('complex_id', $complex->id)->where('is_active', true)
             ->when($term->text !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('unit_number', 'like', '%'.($term->unit ?? $term->digits).'%')
-                ->orWhereHas('residents', fn ($r) => $r->where('unit_user.is_current', true)->where('users.name', 'like', "%{$term->text}%"))))
+                ->orWhereHas('residents', fn ($r) => $r->where('unit_user.is_current', true)->where('users.name', 'like', "%{$term->text}%"))
+                ->orWhere('details->business_name', 'like', "%{$term->text}%")
+                ->orWhereIn('id', UnitDeclaration::query()->where('complex_id', $complex->id)->whereNotNull('unit_id')
+                    ->where('details->business_name', 'like', "%{$term->text}%")->select('unit_id'))))
             ->with(['owners:id,name', 'tenants:id,name'])
             ->orderByRaw('length(unit_number), unit_number')->paginate(self::PER_PAGE);
     }
 
-    /** @param  array{amount_rial: int|null, starts_on?: string|null, ends_on?: string|null, note?: string|null}  $data */
-    public function set(Unit $unit, array $data, User $by): UnitRent
+    /**
+     * نامِ کسب‌وکارِ چند واحد: نوشته‌ی مالک، بعد مستأجر، بعد ثبت‌شده‌ی مدیر («جزئیات ۲»، بندِ ۱۲). هر بار از خودِ فرم‌ها خوانده
+     * می‌شود، پس با نوشتنِ هر کدام جدول هم پر است.
+     *
+     * @param  array<int, Unit>  $units  با رابطه‌ی `owners` و `tenants`
+     * @return array<int, string|null>
+     */
+    public function businessNames(Complex $complex, array $units): array
     {
-        return DB::transaction(function () use ($unit, $data, $by): UnitRent {
+        $people = collect($units)->flatMap(fn (Unit $u) => [...$u->owners->modelKeys(), ...$u->tenants->modelKeys()])->unique()->values();
+        $written = UnitDeclaration::query()->where('complex_id', $complex->id)->whereIn('user_id', $people)->get()->keyBy('user_id');
+
+        $names = [];
+        foreach ($units as $unit) {
+            $name = null;
+            foreach ([...$unit->owners->modelKeys(), ...$unit->tenants->modelKeys()] as $id) {
+                $form = $written->get($id);
+                $name ??= $form !== null && $form->describes($unit) ? (trim((string) ($form->details['business_name'] ?? '')) ?: null) : null;
+            }
+            $names[$unit->id] = $name ?? (trim((string) ($unit->details['business_name'] ?? '')) ?: null);
+        }
+
+        return $names;
+    }
+
+    /**
+     * اجاره‌بهای ثبت‌شده در «قراردادها» برای مالک و مستأجرِ **امروزِ** هر واحد؛ قراردادِ کسی که رفته حساب نیست. از چند مالکِ یک
+     * واحد، نخستین کسی که اجاره‌بها دارد.
+     *
+     * @param  list<int>|null  $unitIds  null یعنی همه‌ی واحدهای فعال
+     * @return array<int, array{owner?: array{amountRial: int, person: string}, tenant?: array{amountRial: int, person: string}}>
+     */
+    public function contractRents(Complex $complex, ?array $unitIds = null): array
+    {
+        $rows = DB::table('unit_user as uu')
+            ->join('contract_terms as ct', fn ($join) => $join->on('ct.user_id', '=', 'uu.user_id')->on('ct.unit_id', '=', 'uu.unit_id')->on('ct.complex_id', '=', 'uu.complex_id'))
+            ->join('users as u', 'u.id', '=', 'uu.user_id')
+            ->where('uu.complex_id', $complex->id)->where('uu.is_current', true)->whereNotNull('ct.rent_rial')
+            ->when($unitIds !== null, fn ($q) => $q->whereIn('uu.unit_id', $unitIds))
+            ->orderBy('uu.id')->get(['uu.unit_id', 'uu.relation', 'ct.rent_rial', 'u.name']);
+
+        $rents = [];
+        foreach ($rows as $row) {
+            $rents[(int) $row->unit_id][(string) $row->relation] ??= ['amountRial' => (int) $row->rent_rial, 'person' => (string) $row->name];
+        }
+
+        return $rents;
+    }
+
+    public function set(Unit $unit, ?int $amountRial, User $by): UnitRent
+    {
+        return DB::transaction(function () use ($unit, $amountRial, $by): UnitRent {
             // قفلِ خودِ واحد: نخستین ثبت ردیفی برای قفل ندارد و دو درخواستِ هم‌زمان به قیدِ یکتا می‌خوردند
             Unit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
-            $rent = UnitRent::query()->where('unit_id', $unit->id)->first()
-                ?? (new UnitRent)->forceFill(['complex_id' => $unit->complex_id, 'unit_id' => $unit->id]);
-
-            $before = $this->readable($rent);
-            $rent->forceFill([
-                'amount_rial' => $data['amount_rial'],
-                'starts_on' => $data['starts_on'] ?? null,
-                'ends_on' => $data['ends_on'] ?? null,
-                'note' => $data['note'] ?? null,
-            ]);
-            $changes = Revisions::diff($before, $this->readable($rent));
-
-            if ($changes !== []) {
-                $rent->forceFill(['revisions' => Revisions::append($rent->revisions, $by, $changes)])->save();
-                Audit::log('rent.set', 'تعیین اجاره‌بهای واحد '.$unit->unit_number, $unit, ['changes' => $changes]);
+            $rent = UnitRent::query()->where('unit_id', $unit->id)->first();
+            if ($rent === null || $rent->amount_rial !== $amountRial) {
+                $rent = $this->write($unit, $rent, $amountRial, null, $by);
+                Audit::log('rent.set', 'تعیین اجاره‌بهای واحد '.$unit->unit_number, $unit, ['amount_rial' => $amountRial]);
             }
 
             return $rent;
         }, attempts: 3);
+    }
+
+    /**
+     * پر کردنِ یک‌جای جدول از «قراردادها» («جزئیات ۲»، بندِ ۱۲). `any` یعنی قراردادِ مالک و اگر نبود مستأجر. واحدی که قراردادِ
+     * خواسته‌شده را ندارد دست نمی‌خورد: مبلغی که مدیر دستی نوشته با این کار پاک نمی‌شود.
+     *
+     * @param  'any'|'owner'|'tenant'  $source
+     * @return array{applied: int, same: int, without: list<string>}
+     */
+    public function applyContracts(Complex $complex, string $source, User $by): array
+    {
+        return DB::transaction(function () use ($complex, $source, $by): array {
+            // همان قفلِ مجتمع که صدور می‌گیرد: جدول وسطِ صدورِ اجاره عوض نمی‌شود
+            Complex::query()->whereKey($complex->id)->lockForUpdate()->firstOrFail();
+            $units = Unit::query()->where('complex_id', $complex->id)->where('is_active', true)
+                ->orderByRaw('length(unit_number), unit_number')->lockForUpdate()->get();
+            $rents = UnitRent::query()->where('complex_id', $complex->id)->get()->keyBy('unit_id');
+            $contracts = $this->contractRents($complex);
+            $applied = $same = 0;
+            $without = [];
+
+            foreach ($units as $unit) {
+                $contract = $source === 'any'
+                    ? $contracts[$unit->id]['owner'] ?? $contracts[$unit->id]['tenant'] ?? null
+                    : $contracts[$unit->id][$source] ?? null;
+                $rent = $rents->get($unit->id);
+                if ($contract === null) {
+                    $without[] = $unit->unit_number;
+                } elseif ($rent?->amount_rial === $contract['amountRial']) {
+                    $same++;
+                } else {
+                    $this->write($unit, $rent, $contract['amountRial'], 'از قرارداد '.$contract['person'], $by);
+                    $applied++;
+                }
+            }
+
+            if ($applied > 0) {
+                Audit::log('rent.applied', 'اعمال اجاره‌بها از قراردادها برای '.$applied.' واحد', $complex, ['source' => $source, 'applied' => $applied, 'without' => count($without)]);
+            }
+
+            return ['applied' => $applied, 'same' => $same, 'without' => $without];
+        }, attempts: 3);
+    }
+
+    private function write(Unit $unit, ?UnitRent $rent, ?int $amountRial, ?string $note, User $by): UnitRent
+    {
+        $rent ??= (new UnitRent)->forceFill(['complex_id' => $unit->complex_id, 'unit_id' => $unit->id]);
+        $before = self::readable($rent);
+        $rent->forceFill(['amount_rial' => $amountRial, 'note' => $note]);
+        $rent->forceFill(['revisions' => Revisions::append($rent->revisions, $by, Revisions::diff($before, self::readable($rent)))])->save();
+
+        return $rent;
     }
 
     /**
@@ -96,10 +189,9 @@ final class RentDesk
 
         $rents = UnitRent::query()->where('complex_id', $complex->id)->get()->keyBy('unit_id');
         $issued = $this->issuedUnits($complex, $period);
-        [$first, $last] = array_map(fn (CarbonInterface $day) => $day->copy()->setTimezone(Jalali::zone())->toDateString(), Jalali::periodRange($period));
 
         /** @var Collection<int, array{unitId: int, unitNumber: string, amount: int, payer: string|null, problem: string|null}> $rows */
-        $rows = collect($units->all())->map(function (Unit $unit) use ($complex, $payer, $rents, $issued, $first, $last): array {
+        $rows = collect($units->all())->map(function (Unit $unit) use ($complex, $payer, $rents, $issued): array {
             $rent = $rents[$unit->id] ?? null;
             $person = self::person($unit, $payer);
 
@@ -111,8 +203,6 @@ final class RentDesk
                 'problem' => match (true) {
                     isset($issued[$unit->id]) => 'اجاره‌ی این ماه صادر شده است',
                     (int) $rent?->amount_rial === 0 => 'مبلغ اجاره تعیین نشده است',
-                    $rent?->ends_on !== null && $rent->ends_on->toDateString() < $first => 'مدت اجاره تمام شده است',
-                    $rent?->starts_on !== null && $rent->starts_on->toDateString() > $last => 'مدت اجاره هنوز شروع نشده است',
                     $person === null => $payer === BillBatch::OWNER ? 'مالکی ثبت نشده است' : 'مستأجری ثبت نشده است',
                     default => null,
                 },
@@ -215,14 +305,9 @@ final class RentDesk
     }
 
     /** @return array<string, string|null> */
-    private function readable(UnitRent $rent): array
+    private static function readable(UnitRent $rent): array
     {
-        return [
-            'مبلغ' => $rent->amount_rial !== null ? Jalali::money($rent->amount_rial).' ریال' : null,
-            'شروع' => $rent->starts_on ? Jalali::date($rent->starts_on->toDateString()) : null,
-            'پایان' => $rent->ends_on ? Jalali::date($rent->ends_on->toDateString()) : null,
-            'توضیحات' => $rent->note,
-        ];
+        return ['مبلغ' => $rent->amount_rial !== null ? Jalali::money($rent->amount_rial).' ریال' : null, 'توضیحات' => $rent->note];
     }
 
     /** اجاره از مسیرِ خودش اصلاح می‌شود، نه از فرمِ قبض (نوع و تقسیمش مالِ جدولِ اجاره است) */

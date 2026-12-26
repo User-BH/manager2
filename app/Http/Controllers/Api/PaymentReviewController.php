@@ -19,7 +19,7 @@ use App\Support\PrivateFiles;
 use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class PaymentReviewController extends Controller
 {
@@ -30,7 +30,7 @@ class PaymentReviewController extends Controller
         $complex = $this->requireComplex();
 
         $pending = Payment::where('status', PaymentStatus::Pending)
-            ->with(['unit', 'user', 'bill.batch'])
+            ->with(['unit', 'user'])
             ->latest()
             ->get();
 
@@ -39,6 +39,8 @@ class PaymentReviewController extends Controller
             ->latest()
             ->limit(20)
             ->get();
+        // قبض و فایل‌ها یک بار برای هر دو فهرست
+        $pending->concat($recent)->loadMissing(['bill.batch', 'files']);
 
         return response()->json([
             'currency' => $complex->currencyLabel(),
@@ -60,7 +62,7 @@ class PaymentReviewController extends Controller
 
         $query = Payment::query()->where('status', PaymentStatus::Success->value)->whereBetween('paid_at', Jalali::periodRange($period, $day));
         $total = (float) (clone $query)->sum('amount');
-        $page = $query->with(['unit', 'user:id,name', 'allocations.bill.batch', 'bill.batch'])->orderByDesc('paid_at')->orderByDesc('id')->paginate(30);
+        $page = $query->with(['unit', 'user:id,name', 'allocations.bill.batch', 'bill.batch', 'files'])->orderByDesc('paid_at')->orderByDesc('id')->paginate(30);
 
         return response()->json([
             'periodLabel' => ($day !== null ? Jalali::digits($day).' ' : '').Jalali::periodLabel($period),
@@ -135,7 +137,7 @@ class PaymentReviewController extends Controller
     }
 
     /** فایل رسید روی دیسک خصوصی است و فقط از این مسیر سرو می‌شود. */
-    public function receipt(Payment $payment): StreamedResponse
+    public function receipt(Payment $payment): Response
     {
         $this->authorize('viewReceipt', $payment);
 
@@ -145,7 +147,7 @@ class PaymentReviewController extends Controller
         );
 
         // نوعِ محتوا صریح فرستاده می‌شود، نه حدسِ لحظه‌ی سرو (R19)
-        return Uploads::serve($payment->receipt_path);
+        return Uploads::serveDocument($payment->receipt_path, $payment->receipt_original_name);
     }
 
     public function approve(Payment $payment): JsonResponse

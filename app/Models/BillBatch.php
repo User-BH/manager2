@@ -51,6 +51,19 @@ class BillBatch extends Model
 
     public const TENANT = 'tenant';
 
+    /** مالک، و اگر واحد مالک نداشت مستأجر («جزئیات ۲»، بندِ ۱۴). روی خودِ سهم (`bills.payer`) همیشه مالک یا مستأجر می‌نشیند. */
+    public const OWNER_FIRST = 'owner_first';
+
+    public const TENANT_FIRST = 'tenant_first';
+
+    /** @var array<string, string> */
+    public const PAYERS = [
+        self::TENANT => 'مستأجر',
+        self::OWNER => 'مالک',
+        self::OWNER_FIRST => 'مالک؛ اگر واحد مالک نداشت، مستأجر',
+        self::TENANT_FIRST => 'مستأجر؛ اگر واحد مستأجر نداشت، مالک',
+    ];
+
     /** @var array<string, string> */
     public const PENALTIES = [
         'fixed' => 'مبلغ ثابت',
@@ -83,7 +96,13 @@ class BillBatch extends Model
 
     public static function payerLabel(string $payer): string
     {
-        return $payer === self::OWNER ? 'مالک' : 'مستأجر';
+        return self::PAYERS[$payer] ?? self::PAYERS[self::TENANT];
+    }
+
+    /** @return list<array{value: string, label: string}> */
+    public static function payerOptions(): array
+    {
+        return array_map(fn (string $value, string $label) => compact('value', 'label'), array_keys(self::PAYERS), array_values(self::PAYERS));
     }
 
     /** @return list<array{value: string, label: string}> گزینه‌های فرم */
@@ -135,5 +154,11 @@ class BillBatch extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function remover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
     }
 }

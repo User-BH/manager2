@@ -3,6 +3,7 @@ import { PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { LogoMark } from '@/shared/common/LogoMark'
 import { BRAND_NAME } from '@/shared/config/brand'
 import { useAuth } from '@/shared/stores/authStore'
+import { Tooltip } from '@/shared/ui/Tooltip'
 import { cn } from '@/shared/lib/cn'
 
 /**
@@ -52,20 +53,20 @@ export function SidebarBrand({
       </AnimatePresence>
 
       {onToggle && (
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={collapsed ? 'باز کردن منو' : 'جمع کردن منو'}
-          title={collapsed ? 'باز کردن منو' : 'جمع کردن منو'}
-          aria-expanded={!collapsed}
-          className={cn(
-            'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-(--surface-sunken)',
-            !collapsed && 'ms-auto',
-          )}
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          {collapsed ? <PanelRightOpen size={19} /> : <PanelRightClose size={19} />}
-        </button>
+        <div className={collapsed ? undefined : 'ms-auto'}>
+          <Tooltip label={collapsed ? 'باز کردن منو' : 'جمع کردن منو'}>
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-label={collapsed ? 'باز کردن منو' : 'جمع کردن منو'}
+              aria-expanded={!collapsed}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-(--surface-sunken)"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {collapsed ? <PanelRightOpen size={19} /> : <PanelRightClose size={19} />}
+            </button>
+          </Tooltip>
+        </div>
       )}
     </div>
   )

@@ -78,9 +78,9 @@ class ContractController extends Controller
             throw ValidationException::withMessages(['unit_id' => 'این واحد مال همین نفر نیست.']);
         }
         $unit = $unitId !== null ? Unit::query()->where('complex_id', $complex->id)->findOrFail($unitId) : null;
-        $fed = $this->contracts->save($complex, $user, $unit, $request->terms(), $request->user());
+        $this->contracts->save($complex, $user, $unit, $request->terms(), $request->user());
 
-        return response()->json(['message' => $fed ? 'مبالغ قرارداد ثبت شد و جدول اجاره‌بهای واحد '.Jalali::digits($unit->unit_number ?? '').' هم به‌روز شد.' : 'مبالغ قرارداد ثبت شد.']);
+        return response()->json(['message' => 'مبالغ قرارداد ثبت شد.']);
     }
 
     public function shelf(Request $request, string $shelf): JsonResponse

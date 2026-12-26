@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Payment;
+use App\Models\PaymentFile;
 use App\Models\Subscription;
 use App\Support\PrivateFiles;
 use Illuminate\Console\Command;
@@ -33,6 +34,7 @@ class PruneReceipts extends Command
 
         // مسیرهای زنده را یک‌بار می‌خوانیم تا برای هر فایل کوئری نزنیم
         $referenced = Payment::whereNotNull('receipt_path')->pluck('receipt_path')
+            ->merge(PaymentFile::pluck('path'))
             ->merge(Subscription::whereNotNull('receipt_path')->pluck('receipt_path'))
             ->flip();
 

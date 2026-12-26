@@ -28,20 +28,20 @@ final class BillVoiding
 {
     public function __construct(private readonly RefundLedger $refunds) {}
 
-    public function void(Bill $bill, User $by, string $reason): Bill
+    public function void(Bill $bill, User $by, ?string $reason): Bill
     {
         return DB::transaction(function () use ($bill, $by, $reason): Bill {
             $row = Bill::withoutGlobalScopes()->lockForUpdate()->findOrFail($bill->id);
 
             if ($row->status === BillStatus::Void) {
-                throw DomainException::conflict('این قبض پیش‌تر ابطال شده است.', 'bill.already_void');
+                throw DomainException::conflict('این قبض پیش‌تر حذف شده است.', 'bill.already_void');
             }
 
             $total = (float) $row->total_amount;
             $paid = (float) $row->paid_amount;
 
             if ($paid > 0) {
-                $this->refunds->oweBillReduction($row, $paid, 'حذف قبض «'.$row->name().'»: '.$reason);
+                $this->refunds->oweBillReduction($row, $paid, 'حذف قبض «'.$row->name().'»'.($reason !== null ? ': '.$reason : ''));
             }
 
             Payment::withoutGlobalScopes()->where('bill_id', $row->id)
@@ -59,7 +59,7 @@ final class BillVoiding
             ])->save();
 
             BillEvent::record($row, BillEvent::VOIDED, $total, 0, $reason);
-            Audit::log('bill.voided', 'ابطال قبض', $row, [
+            Audit::log('bill.voided', 'حذف قبض', $row, [
                 'period' => $row->period, 'unit_id' => $row->unit_id, 'total' => $total, 'paid_owed_back' => $paid, 'reason' => $reason,
             ]);
 

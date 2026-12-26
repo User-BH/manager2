@@ -16,7 +16,7 @@ class UpdateRentRequest extends RentTermsRequest
         return [
             ...$this->terms(),
             'amounts' => ['required', 'array', 'max:2000'],
-            'amounts.*' => ['required', 'integer', 'min:1', 'max:100000000000'],
+            'amounts.*' => ['required', ...$this->money(1, 100_000_000_000)],
             'due_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$earliest, 'before:'.today()->addYears(2)->toDateString()],
             'acknowledge_payments' => ['nullable', 'boolean'],
         ];

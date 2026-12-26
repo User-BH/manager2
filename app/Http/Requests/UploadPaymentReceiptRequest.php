@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Bill;
+use App\Rules\DocumentFile;
+use Illuminate\Http\UploadedFile;
 
 /**
  * رسیدِ پرداختِ قبض که ساکن آپلود می‌کند.
@@ -47,8 +49,17 @@ class UploadPaymentReceiptRequest extends BaseFormRequest
             'amount' => ['required', 'numeric', 'min:1000', 'max:'.$this->maxAmount()],
             'paid_on' => ['nullable', 'date', 'before_or_equal:today'],
             'description' => ['nullable', 'string', 'max:500'],
-            'receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
+            'receipts' => ['required_without:receipt', 'array', 'min:1', 'max:'.DocumentFile::MAX_FILES],
+            'receipts.*' => ['required', new DocumentFile],
+            // تک‌فایلِ نسخه‌ی پیش، یک چرخه برای تبِ باز
+            'receipt' => ['required_without:receipts', new DocumentFile],
         ];
+    }
+
+    /** @return list<UploadedFile> */
+    public function receipts(): array
+    {
+        return array_values(array_filter($this->file('receipts') ?? [$this->file('receipt')], fn ($f) => $f instanceof UploadedFile));
     }
 
     /**
@@ -59,8 +70,9 @@ class UploadPaymentReceiptRequest extends BaseFormRequest
         return [
             'amount.max' => 'مبلغ رسید نمی‌تواند بیشتر از مانده‌ی قبض باشد.',
             'paid_on.before_or_equal' => 'تاریخ واریز نمی‌تواند در آینده باشد.',
-            'receipt.mimes' => 'فایل رسید باید تصویر (jpg/png) یا PDF باشد.',
-            'receipt.max' => 'حجم فایل رسید نباید از ۴ مگابایت بیشتر باشد.',
+            'receipts.required_without' => 'فایل رسید را انتخاب کنید.',
+            'receipts.max' => 'حداکثر ۵ فایل برای هر رسید.',
+            'receipt.required_without' => 'فایل رسید را انتخاب کنید.',
         ];
     }
 
@@ -73,6 +85,8 @@ class UploadPaymentReceiptRequest extends BaseFormRequest
             'amount' => 'مبلغ',
             'paid_on' => 'تاریخ واریز',
             'receipt' => 'فایل رسید',
+            'receipts' => 'فایل‌های رسید',
+            'receipts.*' => 'فایل رسید',
         ];
     }
 

@@ -25,6 +25,7 @@ use App\Notifications\JoinRequestNotification;
 use App\Notifications\ManagerRoleNotification;
 use App\Notifications\NewDeviceLoginNotification;
 use App\Notifications\OperationNotification;
+use App\Notifications\PaymentArrivedNotification;
 use App\Notifications\PaymentReviewedNotification;
 use App\Notifications\PhoneChangedNotification;
 use App\Notifications\ReminderDueNotification;
@@ -122,6 +123,8 @@ class CommunityIsolationTest extends TestCase
             BillChangedNotification::class => [new BillChangedNotification($this->billB, (new BillBatch)->forceFill(['type' => 'water', 'period' => '1405-04', 'due_date' => now()]), 'issued'), $this->b->id],
             BillDueReminderNotification::class => [new BillDueReminderNotification($this->billB, 3), $this->b->id],
             JoinRequestNotification::class => [new JoinRequestNotification($this->joinA, 'م'), $this->a->id],
+            // رسید یا پرداختِ تازه برای مدیرِ همان مجتمع («جزئیات ۲»، بندِ ۱۵)
+            PaymentArrivedNotification::class => [new PaymentArrivedNotification($payment), $this->b->id],
             PaymentReviewedNotification::class => [new PaymentReviewedNotification($payment, true), $this->b->id],
             // یادآور (۱۳/۷): مالِ زمینه‌ای که در آن ساخته شد
             ReminderDueNotification::class => [new ReminderDueNotification((new Reminder)->forceFill(['complex_id' => $this->b->id, 'title' => 'ی', 'target_date' => '2031-01-01']), '2031-01-01'), $this->b->id],

@@ -69,9 +69,8 @@ final class DashboardMenu
         'incidents' => ['label' => 'ثبت خسارات و حوادث', 'path' => '/incidents', 'feature' => Feature::Incidents],
         'complaints' => ['label' => 'ثبت شکایات', 'path' => '/complaints', 'feature' => Feature::Complaints],
         'amenities' => ['label' => 'رزرو مشاعات', 'path' => '/amenities', 'feature' => Feature::Amenities],
-        'complex-backup' => ['label' => 'بکاپ مجتمع', 'path' => '/settings/backup'],
         'dashboard-settings' => ['label' => 'تنظیمات داشبورد', 'path' => '/settings/dashboard'],
-        'support' => ['label' => 'پشتیبانی', 'path' => '/tickets'],
+        'support' => ['label' => 'پشتیبانی سامانه', 'path' => '/tickets'],
 
         // ── واحد ──────────────────────────────────────────────────────────────────────────
         'unit-information' => ['label' => 'اطلاعات واحد', 'path' => '/my-unit'],
@@ -83,7 +82,6 @@ final class DashboardMenu
         'community-managers' => ['label' => 'مدیران مجتمع', 'path' => '/community-managers', 'feature' => Feature::Managers],
         // ع-۱۱: پیامکِ داشبوردِ واحد «قبلاً گفته شده» ولی در اسنادِ پیشین جزئیاتی نیست — OPEN
         'unit-sms' => ['label' => 'پیامک', 'path' => null],
-        'unit-backup' => ['label' => 'بکاپ واحد', 'path' => '/unit-export'],
 
         // ── سوپر ادمین ────────────────────────────────────────────────────────────────────
         'platform-account' => ['label' => 'تنظیمات حساب', 'path' => '/system/plans'],
@@ -124,7 +122,7 @@ final class DashboardMenu
         'finance' => ['rent', 'bills', 'payments', 'expenses', 'incomes', 'reports'],
         'management' => ['managers', 'contracts', 'services', 'ad-spaces', 'guards'],
         'general' => ['announcements', 'notifications', 'sms', 'messenger', 'incidents', 'complaints', 'amenities'],
-        'settings' => ['complex-backup', 'dashboard-settings', 'support'],
+        'settings' => ['dashboard-settings', 'support'],
     ];
 
     /** @var array<string, list<string>> */
@@ -134,7 +132,7 @@ final class DashboardMenu
         'finance' => ['my-bills', 'unit-expenses', 'unit-incomes', 'unit-reports'],
         'management' => ['community-managers', 'contracts', 'services', 'guards'],
         'general' => ['announcements', 'notifications', 'unit-sms', 'messenger', 'incidents', 'complaints', 'amenities'],
-        'settings' => ['unit-backup', 'dashboard-settings', 'support'],
+        'settings' => ['dashboard-settings', 'support'],
     ];
 
     /** @var array<string, list<string>> */

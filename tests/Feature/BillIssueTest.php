@@ -147,7 +147,7 @@ class BillIssueTest extends TestCase
     public function test_a_bill_belongs_only_to_the_chosen_payer(): void
     {
         $water = $this->billOf($this->issueBatch($this->complex, ['type' => 'water', 'total_amount' => 200000]));
-        $repair = $this->billOf($this->issueBatch($this->complex, ['type' => 'renovation', 'payer' => 'owner', 'total_amount' => 100000]));
+        $repair = $this->billOf($this->issueBatch($this->complex, ['type' => 'renovation', 'payer' => 'owner_first', 'total_amount' => 100000]));
 
         $this->assertSame([null, $this->tenant->id], [$water->owner_payer_id, $water->tenant_payer_id]);
         $this->assertSame([$this->owner->id, null], [$repair->owner_payer_id, $repair->tenant_payer_id]);
@@ -164,17 +164,68 @@ class BillIssueTest extends TestCase
         $this->assertSame(0, Payment::withoutGlobalScopes()->count());
     }
 
-    public function test_a_unit_without_a_tenant_falls_to_its_owner_but_an_owner_bill_never_to_the_tenant(): void
+    /** «جزئیات ۲»، بندِ ۱۴: چهار پرداخت‌کننده روی چهار جورِ واحد */
+    public function test_each_payer_choice_reaches_exactly_the_right_person(): void
     {
-        $this->endTenure($this->tenant);
-        $this->assertSame($this->owner->id, $this->billOf($this->issueBatch($this->complex))->owner_payer_id);
+        $unit = fn (string $n): Unit => Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => $n]);
+        [$ownerOnly, $tenantOnly, $empty] = [$unit('21'), $unit('22'), $unit('23')];
+        $owner = $this->resident(UserRole::Owner, ResidentRelation::Owner, $ownerOnly);
+        $tenant = $this->resident(UserRole::Tenant, ResidentRelation::Tenant, $tenantOnly);
+        $payers = function (string $payer, Unit ...$units): array {
+            $batch = $this->issueBatch($this->complex, ['payer' => $payer, 'all_units' => false, 'unit_ids' => array_map(fn (Unit $u) => $u->id, $units)]);
 
-        $this->endTenure($this->owner);
-        $newTenant = $this->resident(UserRole::Tenant, ResidentRelation::Tenant);
-        $ownerBill = $this->billOf($this->issueBatch($this->complex, ['payer' => 'owner', 'type' => 'renovation']));
-        $this->assertNull($ownerBill->owner_payer_id);
-        $this->assertSame(0.0, $ownerBill->dueFor($newTenant));
-        $this->assertSame(0.0, app(ResidentDebt::class)->total($newTenant));
+            return $batch->bills()->orderBy('unit_id')->get()->map(fn (Bill $b) => [$b->payer, $b->owner_payer_id ?? $b->tenant_payer_id])->all();
+        };
+
+        $this->assertSame([['owner', $this->owner->id], ['owner', $owner->id]], $payers('owner', $this->unit, $ownerOnly));
+        $this->assertSame([['tenant', $this->tenant->id], ['tenant', $tenant->id]], $payers('tenant', $this->unit, $tenantOnly));
+        $this->assertSame([['owner', $this->owner->id], ['owner', $owner->id], ['tenant', $tenant->id]], $payers('owner_first', $this->unit, $ownerOnly, $tenantOnly));
+        $this->assertSame([['tenant', $this->tenant->id], ['owner', $owner->id], ['tenant', $tenant->id]], $payers('tenant_first', $this->unit, $ownerOnly, $tenantOnly));
+        // واحدِ خالی در حالتِ «اول … بعد …» بی پرداخت‌کننده می‌ماند تا نخستین ساکنش
+        $this->assertSame([[null, null]], $payers('tenant_first', $empty));
+
+        // انتخابِ دقیق هیچ‌وقت گردنِ دیگری نمی‌افتد: صدور رد می‌شود و واحد نام برده می‌شود
+        $count = Bill::withoutGlobalScopes()->count();
+        foreach (['owner' => [$tenantOnly, '۲۲'], 'tenant' => [$ownerOnly, '۲۱']] as $payer => [$lacking, $number]) {
+            $form = ['payer' => $payer, 'all_units' => false, 'unit_ids' => [$this->unit->id, $lacking->id]] + $this->billForm();
+            foreach (['bill-batches/preview', 'bill-batches'] as $path) {
+                $message = $this->as($this->manager)->postJson('/api/v1/'.$path, $form)->assertStatus(422)->json('errors.payer.0');
+                $this->assertStringContainsString('ندارند: '.$number.'.', $message);
+            }
+        }
+        $this->assertSame($count, Bill::withoutGlobalScopes()->count());
+    }
+
+    /** مبلغِ فرم ریال است و قبض به واحدِ پولِ مجتمع می‌نشیند؛ درخواستِ بی `amounts_in` همان معنای پیشین را دارد */
+    public function test_amounts_written_in_rial_are_converted_exactly_once(): void
+    {
+        $form = ['total_amount' => 3_000_000, 'amounts_in' => 'rial', 'penalty_type' => 'fixed', 'penalty_value' => 50_000] + $this->billForm();
+        $this->assertEquals(300_000, $this->as($this->manager)->postJson('/api/v1/bill-batches/preview', $form)->assertOk()->json('total'));
+        $this->as($this->manager)->postJson('/api/v1/bill-batches', $form)->assertCreated();
+        $batch = BillBatch::withoutGlobalScopes()->sole();
+        $this->assertSame([300_000.0, 5_000.0], [(float) $batch->total_amount, (float) $batch->penalty_value]);
+        $this->assertSame(10, $this->as($this->manager)->getJson('/api/v1/bill-batches/options')->assertOk()->json('rialRate'));
+
+        $this->as($this->manager)->postJson('/api/v1/bill-batches', ['total_amount' => 3_000_005] + $form)->assertStatus(422)->assertJsonValidationErrors('total_amount');
+        $shares = [$this->unit->id => 1_000_000, $this->second->id => 2_000_000];
+        $this->as($this->manager)->postJson('/api/v1/bill-batches', ['split_method' => 'custom', 'shares' => $shares, 'type' => 'water'] + $form)->assertCreated();
+        $this->assertEquals([100_000, 200_000], BillBatch::withoutGlobalScopes()->latest('id')->first()->bills()->orderBy('unit_id')->pluck('base_amount')->map(fn ($v) => (int) $v)->all());
+
+        // مجتمعِ ریالی ضریب ندارد
+        $this->complex->forceFill(['currency' => 'rial'])->save();
+        $this->assertEquals(3_000_000, $this->as($this->manager)->postJson('/api/v1/bill-batches/preview', $form)->assertOk()->json('total'));
+    }
+
+    /** روشِ تقسیم عدد نمی‌سازد: واحدِ بی متراژ یا بی تعدادِ ساکن نام برده می‌شود */
+    public function test_a_split_with_missing_unit_information_is_refused_by_name(): void
+    {
+        $this->second->forceFill(['area' => 0, 'residents_count' => 0])->save();
+        foreach (['area' => 'متراژ', 'persons' => 'تعداد ساکنان'] as $method => $what) {
+            $message = $this->as($this->manager)->postJson('/api/v1/bill-batches', ['split_method' => $method] + $this->billForm())->assertStatus(422)->json('errors.split_method.0');
+            $this->assertStringContainsString($what.' این واحدها در «اطلاعات واحد» ثبت نشده است: ۱۰.', $message);
+        }
+        // واحدِ تازه هم تا کسی ننویسد «یک نفر» نیست
+        $this->assertSame(0, (int) Unit::create(['complex_id' => $this->complex->id, 'unit_number' => '30'])->fresh()->residents_count);
     }
 
     public function test_a_new_tenant_never_inherits_the_previous_tenants_bill(): void
@@ -299,7 +350,7 @@ class BillIssueTest extends TestCase
     public function test_the_payer_is_locked_once_money_or_a_receipt_arrived(): void
     {
         $batch = $this->issueBatch($this->complex);
-        $this->as($this->manager)->postJson("/api/v1/bill-batches/{$batch->id}", ['payer' => 'owner'] + $this->billForm())->assertOk();
+        $this->as($this->manager)->postJson("/api/v1/bill-batches/{$batch->id}", ['payer' => 'owner_first'] + $this->billForm())->assertOk();
         $bill = $this->billOf($batch);
         $this->assertSame([$this->owner->id, null], [$bill->owner_payer_id, $bill->tenant_payer_id]);
 
@@ -329,9 +380,8 @@ class BillIssueTest extends TestCase
         $this->pay($bill, $this->tenant, 100000);
         $receipt = $this->receipt($bill, $this->tenant, 50000);
 
-        $this->as($this->manager)->withConfirmedPassword()->deleteJson("/api/v1/bill-batches/{$batch->id}")->assertStatus(422);
-        $this->as($this->manager)->withConfirmedPassword()->deleteJson("/api/v1/bill-batches/{$batch->id}", ['reason' => 'اشتباه بود'])->assertOk();
-        $this->as($this->manager)->withConfirmedPassword()->deleteJson("/api/v1/bill-batches/{$batch->id}", ['reason' => 'دوباره'])->assertStatus(409);
+        $this->as($this->manager)->deleteJson("/api/v1/bill-batches/{$batch->id}", ['reason' => 'اشتباه بود'])->assertOk();
+        $this->as($this->manager)->deleteJson("/api/v1/bill-batches/{$batch->id}", ['reason' => 'دوباره'])->assertStatus(409);
         $this->as($this->manager)->postJson("/api/v1/bill-batches/{$batch->id}", $this->billForm())->assertStatus(409);
 
         $fresh = $bill->fresh();
@@ -340,6 +390,11 @@ class BillIssueTest extends TestCase
         $this->assertSame(PaymentStatus::Rejected, $receipt->fresh()->status);
         $this->assertSame([], $this->as($this->tenant)->getJson('/api/v1/my-bills')->json('data'));
         $this->assertSame([], $this->as($this->manager)->getJson('/api/v1/bill-batches')->json('items'));
+        // در تاریخچه می‌ماند، با مبلغ و دلیل
+        $removed = $this->as($this->manager)->getJson('/api/v1/bill-batches?with_removed=1')->json('items.0');
+        $this->assertTrue($removed['isVoid']);
+        $this->assertEquals([300000, 'اشتباه بود', $this->manager->name, 2], [$removed['totalAmount'], $removed['removed']['reason'], $removed['removed']['by'], $removed['removed']['unitsCount']]);
+        $this->assertEquals([150000, 150000], array_column($this->as($this->manager)->getJson("/api/v1/bill-batches/{$batch->id}")->json('batch.units'), 'amount'));
         // سابقه می‌ماند: ردیف‌ها، پرداخت و رویدادها
         $this->assertSame(2, Bill::withoutGlobalScopes()->count());
         $this->assertSame(1, Payment::withoutGlobalScopes()->where('status', 'success')->count());
@@ -361,12 +416,15 @@ class BillIssueTest extends TestCase
         $this->assertTrue($batch->fresh()->isVoid(), 'قبض بدون سهم باز ماند.');
     }
 
-    public function test_deleting_needs_a_fresh_confirmation(): void
+    /** «جزئیات ۲»، بندهای ۱۳ و ۱۴: نه رمز، نه دلیلِ اجباری */
+    public function test_deleting_asks_for_neither_a_password_nor_a_reason(): void
     {
         $batch = $this->issueBatch($this->complex);
 
-        $this->as($this->manager)->deleteJson("/api/v1/bill-batches/{$batch->id}", ['reason' => 'اشتباه'])->assertForbidden()->assertJsonPath('code', 'auth.reauth_required');
-        $this->assertFalse($batch->fresh()->isVoid());
+        $this->as($this->manager)->deleteJson("/api/v1/bill-batches/{$batch->id}", ['reason' => '  '])->assertOk();
+        $this->assertTrue($batch->fresh()->isVoid());
+        $this->assertNull($batch->fresh()->void_reason);
+        $this->as($this->owner)->deleteJson('/api/v1/bill-batches/'.$this->issueBatch($this->complex, ['type' => 'water'])->id)->assertForbidden();
     }
 
     /* ── فایل ───────────────────────────────────────────────────────────── */
@@ -390,6 +448,25 @@ class BillIssueTest extends TestCase
 
         $this->as($this->manager)->deleteJson("/api/v1/bill-files/{$file->id}")->assertOk();
         Storage::disk('local')->assertMissing($file->path);
+    }
+
+    public function test_office_files_are_accepted_by_content_and_a_disguised_file_is_not(): void
+    {
+        $send = fn (UploadedFile ...$files) => $this->as($this->manager)->post('/api/v1/bill-batches', ['files' => $files, 'type' => ['water', 'gas', 'charge'][count($files) % 3]] + $this->billForm(), ['Accept' => 'application/json']);
+        $zip = "PK\x03\x04".str_repeat("\0", 60);
+        $ole = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1".str_repeat("\0", 600);
+
+        $send(
+            UploadedFile::fake()->createWithContent('a.docx', $zip), UploadedFile::fake()->createWithContent('b.xlsx', $zip),
+            UploadedFile::fake()->createWithContent('c.pptx', $zip), UploadedFile::fake()->createWithContent('d.ppt', $ole),
+        )->assertCreated();
+        $file = BillFile::withoutGlobalScopes()->orderBy('id')->firstOrFail();
+        $this->assertStringEndsWith('.docx', $file->path);
+        $this->assertStringContainsString('attachment', (string) $this->as($this->manager)->get("/api/v1/bill-files/{$file->id}")->assertOk()->headers->get('Content-Disposition'));
+
+        $send(UploadedFile::fake()->createWithContent('x.docx', '<html><script>alert(1)</script></html>'))->assertStatus(422);
+        $send(UploadedFile::fake()->createWithContent('x.php', $zip))->assertStatus(422);
+        $send(...array_map(fn (int $i) => UploadedFile::fake()->image("{$i}.jpg"), range(1, 6)))->assertStatus(422)->assertJsonValidationErrors('files');
     }
 
     public function test_a_refused_bill_leaves_no_file_behind(): void

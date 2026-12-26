@@ -46,13 +46,14 @@ final class UnitDeclarations
     }
 
     /**
-     * واحدی که **مدیر** (با دعوت یا تخصیص) به این عضو داده: شماره و نسبتش را عضو عوض نمی‌کند.
+     * جایی که عضو نمی‌تواند عوضش کند: واحدی با شماره‌ی آزادِ مدیر («QR-1») که در دو خانه‌ی عدد و حرف نوشتنی نیست. هر واحدِ دیگری —
+     * حتی آن‌چه مدیر داده — از همان اول در «اطلاعات واحد» ویرایش می‌شود («جزئیات ۲»، بندِ ۳).
      */
-    public function assignedTenure(User $user, int $complexId, ?UnitDeclaration $declaration): ?UnitTenure
+    public function fixedTenure(User $user, int $complexId): ?UnitTenure
     {
         $tenure = $this->currentTenure($user, $complexId);
 
-        return $tenure !== null && $tenure->unit_id !== $declaration?->unit_id ? $tenure : null;
+        return $tenure?->unit !== null && UnitNumber::parse($tenure->unit->unit_number) === null ? $tenure : null;
     }
 
     public function currentTenure(User $user, int $complexId): ?UnitTenure
@@ -71,23 +72,22 @@ final class UnitDeclarations
             Complex::withoutGlobalScopes()->lockForUpdate()->findOrFail($complex->id);
 
             $declaration = $this->of($user, $complex->id) ?? new UnitDeclaration(['complex_id' => $complex->id, 'user_id' => $user->id]);
-            $assigned = $this->assignedTenure($user, $complex->id, $declaration->exists ? $declaration : null);
-            if ($assigned !== null) {
-                $number = (string) $assigned->unit?->unit_number;
-                $relation = $assigned->relation;
+            $tenure = $this->currentTenure($user, $complex->id);
+            if ($tenure?->unit !== null && UnitNumber::parse($tenure->unit->unit_number) === null) {
+                $number = $tenure->unit->unit_number;
+                $relation = $tenure->relation;
             }
 
-            $moved = $declaration->exists
-                && (UnitNumber::key($declaration->unit_number) !== UnitNumber::key($number) || $declaration->relation !== $relation);
-            if ($moved && $declaration->unit_id !== null && $assigned === null) {
-                $this->leave($user, $complex->id);
-                $declaration->unit_id = null;
+            // همان جای امروزش (مدیر داده یا پیش‌تر نوشته) می‌ماند؛ شماره یا نسبتِ دیگر یعنی آن جا خالی و جای تازه جسته می‌شود
+            $stays = $tenure?->unit !== null && $tenure->relation === $relation
+                && UnitNumber::key($tenure->unit->unit_number) === UnitNumber::key($number);
+            if ($tenure !== null && ! $stays) {
+                $this->tenures->close($tenure);
+                $this->clearIfEmpty($tenure->unit_id, $user);
             }
 
             $declaration->fill(['relation' => $relation, 'unit_number' => $number, 'details' => $details]);
-            if ($assigned !== null) {
-                $declaration->unit_id = $assigned->unit_id;
-            }
+            $declaration->unit_id = $stays ? $tenure->unit_id : null;
             $declaration->save();
 
             $this->attach($declaration, $user, $complex);
@@ -143,11 +143,18 @@ final class UnitDeclarations
         $unitIds = array_filter([$declaration?->unit_id, $this->currentTenure($user, $complexId)?->unit_id]);
         $declaration?->delete();
 
-        foreach (Unit::withoutGlobalScopes()->whereIn('id', $unitIds)->get() as $unit) {
-            $others = UnitTenure::withoutGlobalScopes()->current()->where('unit_id', $unit->id)->where('user_id', '!=', $user->id)->exists();
-            if (! $others) {
-                $this->clearPerson($unit);
-            }
+        foreach (array_unique($unitIds) as $unitId) {
+            $this->clearIfEmpty($unitId, $user);
+        }
+    }
+
+    /** داده‌ی شخصیِ واحدی که پس از رفتنِ این عضو کسی در آن نمانده پاک می‌شود */
+    private function clearIfEmpty(int $unitId, User $user): void
+    {
+        $unit = Unit::withoutGlobalScopes()->find($unitId);
+        $others = UnitTenure::withoutGlobalScopes()->current()->where('unit_id', $unitId)->where('user_id', '!=', $user->id)->exists();
+        if ($unit !== null && ! $others) {
+            $this->clearPerson($unit);
         }
     }
 
@@ -239,14 +246,19 @@ final class UnitDeclarations
         $registered = $unit->registered_at !== null;
         $details = $unit->details ?? [];
         $columns = [];
+        // ساکنِ واحد مستأجر است؛ نوشته‌ی مالک شمارِ او را عوض نمی‌کند
+        $residentCounts = $declaration->relation === ResidentRelation::Tenant || (int) $unit->residents_count === 0
+            || ! UnitTenure::withoutGlobalScopes()->current()->where('unit_id', $unit->id)->where('relation', ResidentRelation::Tenant)->exists();
 
         foreach (InformationForms::labels(InformationForms::unit($type)) as $name => $label) {
             $value = $declaration->details[$name] ?? null;
             $column = in_array($name, InformationForms::UNIT_COLUMNS, true);
             $current = $column ? $unit->getAttribute($name) : ($details[$name] ?? null);
-            $blank = $current === null || $current === '' || $current === [] || ($name === 'area' && (float) $current === 0.0);
+            $blank = $current === null || $current === '' || $current === [] || (in_array($name, ['area', 'residents_count'], true) && (float) $current === 0.0);
 
-            if ($value === null || ($registered && ! $blank && ! in_array($name, InformationForms::PERSON_FIELDS, true))) {
+            // تعدادِ ساکنان مبنای تقسیمِ قبض است: پس از ثبتِ مدیر، مثلِ متراژ با نوشته‌ی عضو عوض نمی‌شود
+            $personal = $name !== 'residents_count' && in_array($name, InformationForms::PERSON_FIELDS, true);
+            if ($value === null || ($registered && ! $blank && ! $personal) || ($name === 'residents_count' && ! $residentCounts)) {
                 continue;
             }
             $column ? $columns[$name] = $value : $details[$name] = $value;
@@ -264,16 +276,8 @@ final class UnitDeclarations
     {
         $unit->forceFill([
             'details' => array_diff_key($unit->details ?? [], array_flip(InformationForms::PERSON_FIELDS)) ?: null,
-            'residents_count' => 1,
+            'residents_count' => 0,
         ])->save();
-    }
-
-    private function leave(User $user, int $complexId): void
-    {
-        $tenure = $this->currentTenure($user, $complexId);
-        if ($tenure !== null) {
-            $this->tenures->close($tenure);
-        }
     }
 
     /** نقشِ عضویت همان نسبتِ واحد است؛ بی این، مستأجر با نقشِ مالک قبضِ مالک را می‌دید */

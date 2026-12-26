@@ -8,16 +8,25 @@
  * دوربینِ گوشی اغلب ۳ تا ۸ مگابایت است و سقفِ سرور ۴؛ ساکن با اینترنتِ همراه
  * کلِ فایل را می‌فرستاد و **پس از آن** «حجم زیاد است» می‌گرفت.
  *
- * ⚠️ دو فهرست، مثلِ خودِ سرور: رسید `webp` نمی‌پذیرد
- * (`mimes:jpg,jpeg,png,pdf`)، پیوستِ پیام و درخواست می‌پذیرد. یک فهرستِ
- * مشترک یعنی رسیدِ webp از مرورگر رد می‌شد و در سرور رد می‌شد.
+ * ⚠️ دو فهرست، مثلِ خودِ سرور: رسید و فایلِ قبض آفیس هم می‌پذیرد (`DocumentFile`)، پیوستِ پیام و درخواست فقط تصویر و PDF.
  */
 
 /** همان `max:4096`ِ سرور برای رسید و پیوست. */
 export const MAX_UPLOAD_MB = 4
 
-export const RECEIPT_EXTENSIONS = ['jpg', 'jpeg', 'png', 'pdf'] as const
 export const ATTACHMENT_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'pdf'] as const
+/** سندِ مالی: رسیدِ واریز و فایلِ قبض — همان `DocumentFile::EXTENSIONS` ِ سرور */
+export const DOCUMENT_EXTENSIONS = [
+  ...ATTACHMENT_EXTENSIONS,
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+] as const
+/** همان `DocumentFile::MAX_FILES` */
+export const MAX_DOCUMENTS = 5
 /** تصویرِ تیکتِ پشتیبانی (۱۴/۴) — همان `mimes:jpg,jpeg,png,webp` ِ سرور؛ PDF نه */
 export const TICKET_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'] as const
 

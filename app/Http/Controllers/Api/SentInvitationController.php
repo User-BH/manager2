@@ -116,11 +116,10 @@ class SentInvitationController extends Controller
     }
 
     /** آنچه فرمِ دعوتِ چندشماره پیش از ارسال باید بداند (۸.۴) */
-    public function bulkOptions(Request $request, BulkInvitations $bulk): JsonResponse
+    public function bulkOptions(): JsonResponse
     {
-        $reason = $bulk->smsBlocker($this->requireComplex(), $request->user());
-
-        return response()->json(['maxRows' => BulkInvitations::MAX_ROWS, 'canSendSms' => $reason === null, 'smsBlockReason' => $reason]);
+        // دو کلیدِ پیامک یک چرخه برای تبِ باز می‌مانند («جزئیات ۲»، بندِ ۵: دعوت پیامک ندارد)
+        return response()->json(['maxRows' => BulkInvitations::MAX_ROWS, 'canSendSms' => false, 'smsBlockReason' => null]);
     }
 
     /** دعوت به چند شماره (۸.۴) — نتیجه‌ی هر شماره جدا؛ پیوندِ هر دعوت فقط در همین پاسخ */
@@ -128,7 +127,7 @@ class SentInvitationController extends Controller
     {
         /** @var list<array{phone: string, role?: string, unit_id?: int|string|null}> $rows */
         $rows = $request->validated('rows');
-        $outcome = $bulk->invite($this->requireComplex(), $request->user(), $rows, $request->boolean('send_sms'));
+        $outcome = $bulk->invite($this->requireComplex(), $request->user(), $rows);
 
         return response()->json([
             ...$outcome,

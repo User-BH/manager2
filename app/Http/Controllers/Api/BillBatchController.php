@@ -28,8 +28,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * «قبوض و شارژ» و «بررسی پرداخت‌ها» ِ مدیر (۱۶/۸؛ سندِ «مدیر»، مالی ۱ و ۲): قبض‌های صادرشده‌ی هر ماه، فرمِ صدور با
@@ -47,7 +46,9 @@ class BillBatchController extends Controller
         $complex = $this->requireComplex();
         $period = $this->period($request);
         $kind = $request->query('kind');
-        $page = $this->withCounts(BillBatch::query())->whereNull('voided_at')
+        $page = $this->withCounts(BillBatch::query())->with('remover:id,name')
+            // حذف‌شده‌ها در تاریخچه می‌مانند («جزئیات ۲»، بندهای ۱۳ و ۱۴)؛ فهرستِ پیگیریِ همین ماه فقط قبض‌های زنده است
+            ->when(! $request->boolean('with_removed'), fn (Builder $q) => $q->whereNull('voided_at'))
             // «قبوض و شارژ» و «اجاره‌بها» هرکدام مالِ خودش؛ «بررسی پرداخت‌ها» هر دو (۱۶/۹)
             ->when(in_array($kind, [BillBatch::BILL, BillBatch::RENT], true), fn (Builder $q) => $q->where('kind', $kind))
             ->where('period', $period)
@@ -72,6 +73,8 @@ class BillBatchController extends Controller
 
         return response()->json([
             'currency' => $complex->currencyLabel(),
+            'rialRate' => $complex->rialRate(),
+            'payers' => BillBatch::payerOptions(),
             'types' => BillType::options($type),
             'splitMethods' => SplitMethod::options($type),
             'coefficients' => (object) array_column(array_map(fn (SplitMethod $m) => [$m->value, BillSplit::coefficientOptions($m)], $methods), 1, 0),
@@ -101,12 +104,17 @@ class BillBatchController extends Controller
     public function show(BillBatch $batch): JsonResponse
     {
         $complex = $this->requireComplex();
-        $row = $this->withCounts(BillBatch::query())->with(['files', 'creator:id,name'])->findOrFail($batch->id);
+        $row = $this->withCounts(BillBatch::query())->with(['files', 'creator:id,name', 'remover:id,name'])->findOrFail($batch->id);
+        // قبضِ حذف‌شده همان واحدها و مبلغ‌های لحظه‌ی حذف را نشان می‌دهد
+        $bills = ($row->isVoid() ? $row->bills() : $row->activeBills())->with('unit:id,unit_number')->get()
+            ->sortBy(fn (Bill $b) => [mb_strlen((string) $b->unit?->unit_number), (string) $b->unit?->unit_number])->values();
+        $active = $row->isVoid() ? $bills->take(0) : $bills;
         $history = AuditLog::query()->where('complex_id', $complex->id)->where('subject_type', $row->getMorphClass())
             ->where('subject_id', $row->id)->with('user:id,name')->orderByDesc('id')->limit(50)->get();
 
         return response()->json([
             'currency' => $complex->currencyLabel(),
+            'rialRate' => $complex->rialRate(),
             'penalties' => BillBatch::penaltyOptions(),
             'batch' => [
                 ...$this->card($row),
@@ -116,12 +124,17 @@ class BillBatchController extends Controller
                 'splitMethod' => $row->split_method->value,
                 'splitLabel' => $row->split_method->label(),
                 'coefficients' => (object) ($row->split_config['coefficients'] ?? []),
-                // فرمِ اصلاحِ اجاره: واحد و مبلغِ فعلی
-                'units' => $row->activeBills()->with('unit:id,unit_number')->get()->map(fn (Bill $b) => ['unitId' => $b->unit_id, 'label' => 'واحد '.$b->unit?->unit_number, 'amount' => (int) $b->base_amount, 'paid' => (float) $b->paid_amount])->values(),
+                // مبلغِ نوشته‌شده هنگامِ صدور؛ `totalAmount` ِ کارت جریمه‌ها را هم دارد
+                'splitTotal' => (int) $row->total_amount,
+                // همه‌ی واحدهایی که این قبض برایشان صادر شده، با مبلغِ فعلی
+                'units' => $bills->map(fn (Bill $b) => [
+                    'unitId' => $b->unit_id, 'label' => 'واحد '.$b->unit?->unit_number,
+                    'amount' => $row->isVoid() ? (int) ($b->void_total ?? $b->base_amount) : (int) $b->base_amount, 'paid' => (float) $b->paid_amount,
+                ])->values(),
                 'allUnits' => $row->all_units,
-                'unitIds' => $row->activeBills()->pluck('unit_id'),
+                'unitIds' => $active->pluck('unit_id'),
                 // سهم‌های فعلی، برای بازکردنِ فرمِ «دلخواه»
-                'shares' => (object) $row->activeBills()->pluck('base_amount', 'unit_id')->map(fn ($v) => (int) $v)->all(),
+                'shares' => (object) $active->pluck('base_amount', 'unit_id')->map(fn ($v) => (int) $v)->all(),
                 'payer' => $row->payer,
                 'dueOn' => $row->due_date->toDateString(),
                 'penaltyType' => $row->penalty_type,
@@ -151,9 +164,9 @@ class BillBatchController extends Controller
 
     public function destroy(VoidBillRequest $request, BillBatch $batch): JsonResponse
     {
-        $this->issuer->remove($batch, $request->user(), $request->validated('reason'));
+        $this->issuer->remove($batch, $request->user(), trim((string) $request->validated('reason')) ?: null);
 
-        return response()->json(['message' => 'قبض از صورت‌حساب همه‌ی واحدها حذف شد.']);
+        return response()->json(['message' => ($batch->kind === BillBatch::RENT ? 'اجاره‌بها' : 'قبض').' از صورت‌حساب همه‌ی واحدها حذف شد.']);
     }
 
     /** جدولِ «پرداخت‌شده» یا «پرداخت‌نشده» ِ یک قبض، به ترتیبِ واحد */
@@ -200,13 +213,13 @@ class BillBatchController extends Controller
         ]);
     }
 
-    /** تصویر یا PDF ِ قبض (`BillFilePolicy`)؛ نشانیِ فایل به‌تنهایی کافی نیست */
-    public function file(BillFile $file): StreamedResponse
+    /** فایلِ قبض (`BillFilePolicy`)؛ نشانیِ فایل به‌تنهایی کافی نیست */
+    public function file(BillFile $file): Response
     {
         $this->authorize('view', $file);
         abort_unless(PrivateFiles::disk()->exists($file->path), 404);
 
-        return Uploads::serve($file->path);
+        return Uploads::serveDocument($file->path, $file->name);
     }
 
     public function destroyFile(BillFile $file): JsonResponse
@@ -219,22 +232,10 @@ class BillBatchController extends Controller
         return response()->json(['message' => 'فایل حذف شد.']);
     }
 
-    /**
-     * فایل‌ها فقط وقتی می‌مانند که کل کار موفق شود (`Uploads::keepIf`، یکی درونِ دیگری).
-     *
-     * @param  Closure(list<array{path: string, name: string}>): BillBatch  $save
-     */
+    /** @param  Closure(list<array{path: string, name: string}>): BillBatch  $save */
     private function withFiles(SaveBillBatchRequest $request, Complex $complex, Closure $save): BillBatch
     {
-        $store = function (array $uploads, array $kept) use (&$store, $complex, $save): BillBatch {
-            $next = array_shift($uploads);
-
-            return $next instanceof UploadedFile
-                ? Uploads::keepIf($next, 'bills/'.$complex->id, fn (string $path) => $store($uploads, [...$kept, ['path' => $path, 'name' => Uploads::safeOriginalName($next)]]))
-                : $save($kept);
-        };
-
-        return $store(array_values($request->file('files') ?? []), []);
+        return Uploads::keepAll(array_values($request->file('files') ?? []), 'bills/'.$complex->id, $save);
     }
 
     /** @return array<string, mixed> */
@@ -252,13 +253,20 @@ class BillBatchController extends Controller
             'dueDate' => Jalali::date($batch->due_date),
             'isOverdue' => $batch->due_date->lt(today()) && $count('unpaid_count') > 0,
             'payerLabel' => BillBatch::payerLabel($batch->payer),
-            'totalAmount' => (float) $batch->getAttribute('billed_total'),
+            // سهم‌های حذف‌شده صفرند؛ کارتِ حذف‌شده مبلغِ خودِ صدور را نشان می‌دهد
+            'totalAmount' => $batch->isVoid() ? (float) $batch->total_amount : (float) $batch->getAttribute('billed_total'),
             'collected' => (float) $batch->getAttribute('collected_total'),
             'unitsCount' => $count('units_count'),
             'paidCount' => $count('paid_count'),
             'unpaidCount' => $count('unpaid_count'),
             'waitingCount' => $count('waiting_count'),
             'isVoid' => $batch->isVoid(),
+            'removed' => $batch->isVoid() ? [
+                'at' => $batch->voided_at !== null ? Jalali::dateTime($batch->voided_at) : null,
+                'by' => $batch->remover?->name,
+                'reason' => $batch->void_reason,
+                'unitsCount' => $count('all_units_count'),
+            ] : null,
         ];
     }
 
@@ -272,6 +280,7 @@ class BillBatchController extends Controller
 
         return $query->withCount([
             'bills as units_count' => $active,
+            'bills as all_units_count',
             'bills as paid_count' => fn (Builder $q) => $q->where('bills.status', BillStatus::Paid->value),
             'bills as unpaid_count' => fn (Builder $q) => $q->whereNotIn('bills.status', [BillStatus::Paid->value, BillStatus::Void->value]),
             'bills as waiting_count' => fn (Builder $q) => $q->whereHas('payments', fn (Builder $p) => $p->where('payments.status', PaymentStatus::Pending->value)->whereNotNull('receipt_path')),

@@ -17,7 +17,7 @@ enum BillStatus: string
             self::Partial => 'پرداخت جزئی',
             self::Pending => 'در انتظار تایید',
             self::Paid => 'تسویه‌شده',
-            self::Void => 'ابطال‌شده',
+            self::Void => 'حذف شده',
         };
     }
 

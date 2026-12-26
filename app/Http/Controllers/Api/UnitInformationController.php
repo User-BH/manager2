@@ -77,9 +77,10 @@ class UnitInformationController extends Controller
     {
         $fields = InformationForms::unit($complex->type);
         $declaration = $declarations->of($user, $complex->id);
-        $assigned = $declarations->assignedTenure($user, $complex->id, $declaration);
-        $unit = $assigned->unit ?? $declaration?->unit;
-        $number = $assigned?->unit->unit_number ?? $declaration?->unit_number;
+        // جای امروزش در واحد (چه مدیر داده، چه خودش نوشته) بر نوشته‌ی قدیمی مقدم است
+        $tenure = $declarations->currentTenure($user, $complex->id);
+        $unit = $tenure->unit ?? $declaration?->unit;
+        $number = $tenure?->unit->unit_number ?? $declaration?->unit_number;
         $parts = $number !== null ? UnitNumber::parse($number) : null;
 
         return [
@@ -87,10 +88,10 @@ class UnitInformationController extends Controller
             'identity' => [
                 'digits' => $parts['digits'] ?? '',
                 'suffix' => $parts['suffix'] ?? '',
-                // شماره‌ای که مدیر آزاد نوشته («QR-1») در دو خانه‌ی عدد و حرف جا نمی‌شود؛ همان‌طور که هست دیده می‌شود
                 'number' => $number,
-                'relation' => ($assigned->relation ?? $declaration?->relation)?->value,
-                'assigned' => $assigned !== null,
+                'relation' => ($tenure->relation ?? $declaration?->relation)?->value,
+                // فقط شماره‌ای که مدیر آزاد نوشته («QR-1») و در دو خانه‌ی عدد و حرف جا نمی‌شود قفل است؛ بقیه از همان اول نوشتنی‌اند («جزئیات ۲»، بندِ ۳)
+                'assigned' => $declarations->fixedTenure($user, $complex->id) !== null,
             ],
             'fields' => InformationForms::describe($fields),
             // نوشته‌ی خودش؛ و اگر هنوز چیزی ننوشته، آن‌چه از واحد معلوم است
@@ -137,7 +138,7 @@ class UnitInformationController extends Controller
     {
         $columns = array_intersect_key($values, array_flip(InformationForms::UNIT_COLUMNS));
         // ستون‌های شمارشی `NOT NULL` ‌اند: خالی یعنی مقدارِ پیش‌فرض، نه null
-        foreach (['residents_count' => 1, 'parking_count' => 0, 'storage_count' => 0] as $column => $default) {
+        foreach (['residents_count' => 0, 'parking_count' => 0, 'storage_count' => 0] as $column => $default) {
             if (array_key_exists($column, $columns)) {
                 $columns[$column] ??= $default;
             }
@@ -188,7 +189,7 @@ class UnitInformationController extends Controller
     }
 
     /**
-     * مقدارهای یک واحد با نامِ همان فیلدها. مساحتِ صفر یعنی «نوشته نشده».
+     * مقدارهای یک واحد با نامِ همان فیلدها. مساحت و ساکنِ صفر یعنی «نوشته نشده».
      *
      * @return array<string, mixed>
      */
@@ -199,7 +200,11 @@ class UnitInformationController extends Controller
             $value = in_array($name, InformationForms::UNIT_COLUMNS, true)
                 ? $unit->getAttribute($name)
                 : ($unit->details[$name] ?? null);
-            $values[$name] = $name === 'area' ? ((float) $value ?: null) : $value;
+            $values[$name] = match ($name) {
+                'area' => (float) $value ?: null,
+                'residents_count' => (int) $value ?: null,
+                default => $value,
+            };
         }
 
         return $values;

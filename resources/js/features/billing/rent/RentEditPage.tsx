@@ -5,10 +5,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Save } from 'lucide-react'
 import { z } from 'zod'
 import { Card, PageHeader } from '@/shared/ui/Card'
-import { CheckList, HistoryCard } from '@/shared/ui/DocumentUi'
+import { HistoryCard } from '@/shared/ui/DocumentUi'
 import { CheckField, SelectField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
-import { ErrorState } from '@/shared/ui/PageState'
+import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
@@ -16,11 +16,13 @@ import { api, ApiError } from '@/shared/lib/api'
 import { faDigits } from '@/shared/lib/jalali'
 import { formatMoney } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
+import { RialField, UnitsPicker, penaltyInput } from '../billParts'
 import { RentTermsFields, termsBody, termsShape, type RentOptions } from './RentTerms'
 
 interface RentBatch extends RentOptions {
   batch: {
     id: number
+    isVoid: boolean
     periodLabel: string
     description: string | null
     payer: string
@@ -61,6 +63,11 @@ export function RentEditPage() {
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !data ? (
         <FormSkeleton fields={5} />
+      ) : data.batch.isVoid ? (
+        <EmptyState
+          message="این اجاره‌بها حذف شده است و ویرایش نمی‌شود."
+          hint="برای همین ماه می‌توانید از «صدور اجاره‌ی ماه» دوباره صادر کنید."
+        />
       ) : (
         <>
           <RentEditForm data={data} />
@@ -81,7 +88,7 @@ export function RentEditPage() {
 }
 
 function RentEditForm({ data }: { data: RentBatch }) {
-  const { batch } = data
+  const { batch, rialRate } = data
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const form = useForm<EditValues>({
@@ -90,9 +97,11 @@ function RentEditForm({ data }: { data: RentBatch }) {
       payer: batch.payer,
       due_date: batch.dueOn,
       penalty_type: batch.penaltyType ?? '',
-      penalty_value: batch.penaltyType ? String(batch.penaltyValue) : '',
+      penalty_value: penaltyInput(batch.penaltyType, batch.penaltyValue, rialRate),
       description: batch.description ?? '',
-      amounts: Object.fromEntries(batch.units.map((u) => [String(u.unitId), String(u.amount)])),
+      amounts: Object.fromEntries(
+        batch.units.map((u) => [String(u.unitId), String(u.amount * rialRate)]),
+      ),
     },
   })
   const {
@@ -103,7 +112,7 @@ function RentEditForm({ data }: { data: RentBatch }) {
     control,
     formState: { errors, isSubmitting },
   } = form
-  const dueDate = useWatch({ control, name: 'due_date' })
+  const [dueDate, amounts] = useWatch({ control, name: ['due_date', 'amounts'] })
 
   async function save(values: EditValues, acknowledged = false): Promise<void> {
     const amounts = Object.fromEntries(
@@ -162,7 +171,7 @@ function RentEditForm({ data }: { data: RentBatch }) {
               onChange={(value) => setValue('due_date', value, { shouldValidate: true })}
               error={errors.due_date?.message}
             />
-            <RentTermsFields currency={data.currency} penalties={data.penalties} />
+            <RentTermsFields penalties={data.penalties} />
             <TextField
               label="توضیحات (اختیاری)"
               error={errors.description?.message}
@@ -171,19 +180,19 @@ function RentEditForm({ data }: { data: RentBatch }) {
           </div>
         </Card>
         <Card
-          title={`مبلغ هر واحد (${data.currency})`}
+          title="مبلغ هر واحد (ریال)"
           subtitle="واحدی که مبلغش را خالی کنید از این اجاره حذف می‌شود."
         >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {batch.units.map((unit) => (
-              <TextField
+              <RialField
                 key={unit.unitId}
                 label={
                   unit.paid > 0
-                    ? `${unit.label} (${formatMoney(unit.paid)} پرداخت شده)`
-                    : unit.label
+                    ? `${faDigits(unit.label)} (${formatMoney(unit.paid * rialRate)} ریال پرداخت شده)`
+                    : faDigits(unit.label)
                 }
-                inputMode="numeric"
+                amount={amounts?.[unit.unitId]}
                 error={errors.amounts?.[unit.unitId]?.message}
                 {...register(`amounts.${unit.unitId}`)}
               />
@@ -291,7 +300,11 @@ function ScheduleForm({ data }: { data: ScheduleData }) {
       all_units: schedule?.allUnits ?? true,
       unit_ids: schedule?.unitIds ?? [],
       penalty_type: schedule?.penaltyType ?? '',
-      penalty_value: schedule?.penaltyType ? String(schedule.penaltyValue) : '',
+      penalty_value: penaltyInput(
+        schedule?.penaltyType,
+        schedule?.penaltyValue ?? 0,
+        data.rialRate,
+      ),
     },
   })
   const {
@@ -354,21 +367,19 @@ function ScheduleForm({ data }: { data: ScheduleData }) {
                 error={errors.due_days?.message}
                 {...register('due_days')}
               />
-              <RentTermsFields currency={data.currency} penalties={data.penalties} />
+              <RentTermsFields penalties={data.penalties} />
             </div>
             <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
               اگر ماهی این روز را نداشته باشد، روز آخرش صادر می‌شود.
             </p>
-            <CheckField label="برای همه‌ی واحدها" {...register('all_units')} />
-            {!watched.all_units && (
-              <CheckList
-                label="واحدها"
-                options={data.units}
-                value={watched.unit_ids ?? []}
-                onChange={(ids) => setValue('unit_ids', ids, { shouldValidate: true })}
-                error={errors.unit_ids?.message}
-              />
-            )}
+            <UnitsPicker
+              all={watched.all_units ?? true}
+              onAll={(all) => setValue('all_units', all)}
+              options={data.units}
+              value={watched.unit_ids ?? []}
+              onChange={(ids) => setValue('unit_ids', ids, { shouldValidate: true })}
+              error={errors.unit_ids?.message}
+            />
           </div>
         </Card>
         <SubmitButton busy={isSubmitting} label="ذخیره" />

@@ -108,12 +108,12 @@ final class DashboardLock
                 ? $this->lock(self::EXPIRED, 'اشتراک مجتمع به پایان رسیده',
                     'تا تمدید اشتراک، امکانات داشبورد در دسترس نیست؛ همه‌ی اطلاعات و سابقه‌ی شما محفوظ است.',
                     ['label' => 'تمدید اشتراک', 'path' => '/account'],
-                    ['dashboard', 'subscription', 'complex-information', 'complex-backup', 'support'],
+                    ['dashboard', 'subscription', 'complex-information', 'support'],
                     ['*.dashboard', '*.dashboard.overview', '*.dashboard.preferences.*', '*.subscription.*', '*.complex.information.show', '*.settings.show', '*.backups.*'])
                 : $this->lock(self::EXPIRED, 'اشتراک مجتمع به پایان رسیده',
                     'تا مدیر مجتمع اشتراک را تمدید نکند، امکانات داشبورد در دسترس نیست؛ اطلاعات شما محفوظ است.',
                     null,
-                    ['dashboard', 'unit-information', 'unit-backup', 'support'],
+                    ['dashboard', 'unit-information', 'support'],
                     [...self::UNIT_OVERVIEW_ROUTES, '*.unit-exports.*']);
         }
 
@@ -132,7 +132,7 @@ final class DashboardLock
                 return $this->lock(self::CAPACITY, 'ناسازگاری در ظرفیت مجتمع',
                     'تا رفع ناسازگاری، بخش‌های مالی، مدیریت و عمومی بسته‌اند. دلیلش:',
                     ['label' => 'بررسی ساکنین', 'path' => '/residents'],
-                    [...self::MANAGER_OVERVIEW_ITEMS, 'rules', 'residents', 'phone-book', 'complex-backup', 'dashboard-settings', 'support'],
+                    [...self::MANAGER_OVERVIEW_ITEMS, 'rules', 'residents', 'phone-book', 'dashboard-settings', 'support'],
                     [...self::MANAGER_OVERVIEW_ROUTES, '*.units.*', '*.residents.*', '*.rules.*', '*.phone-book.*', '*.backups.*'],
                     ['issues' => $issues]);
             }

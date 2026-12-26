@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
-import { ChevronDown, ChevronLeft, ChevronRight, FileText, Megaphone, Play } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText, Maximize2, Megaphone, Play } from 'lucide-react'
 import { formatNumber } from '@/shared/lib/format'
-import { FileGallery } from '../communityParts'
+import type { Reading } from './EntryReader'
 import type { RuleEntry } from './rulesData'
 import './posts.css'
 
@@ -18,10 +17,12 @@ export function PostCarousel({
   posts,
   total,
   sentinel,
+  onRead,
 }: {
   posts: RuleEntry[]
   total: number
   sentinel: (element: HTMLElement | null) => void
+  onRead: (reading: Reading) => void
 }) {
   const track = useRef<HTMLUListElement>(null)
   const [active, setActive] = useState(0)
@@ -129,7 +130,7 @@ export function PostCarousel({
             ref={index === Math.max(0, posts.length - 2) ? sentinel : undefined}
             className="post-slide w-[84%] max-w-[26rem] shrink-0"
           >
-            <Post post={post} tone={(index % TONES) + 1} />
+            <Post post={post} tone={(index % TONES) + 1} onRead={onRead} />
           </li>
         ))}
       </ul>
@@ -188,9 +189,16 @@ function Turn({
   )
 }
 
-/** اندازه‌ی بسته‌ی همه‌ی پست‌ها یکی است: تصویر ۴ به ۳، عنوان یک خط و متن دو خط */
-function Post({ post, tone }: { post: RuleEntry; tone: number }) {
-  const [open, setOpen] = useState(false)
+/** اندازه‌ی همه‌ی پست‌ها یکی است: تصویر ۴ به ۳، عنوان یک خط و متن دو خط؛ کاملش با کلیک تمام‌صفحه */
+function Post({
+  post,
+  tone,
+  onRead,
+}: {
+  post: RuleEntry
+  tone: number
+  onRead: (reading: Reading) => void
+}) {
   const cover = post.files.find((file) => file.kind === 'image')
   const video = post.files.some((file) => file.kind === 'video')
   const Icon = video ? Play : post.files.length > 0 ? FileText : Megaphone
@@ -202,8 +210,8 @@ function Post({ post, tone }: { post: RuleEntry; tone: number }) {
     >
       <button
         type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        aria-haspopup="dialog"
+        onClick={() => onRead({ entry: post, tone, icon: Icon, kind: 'پست' })}
         className="block w-full text-start"
       >
         <span className="flex items-center gap-3 px-4 py-3">
@@ -217,7 +225,7 @@ function Post({ post, tone }: { post: RuleEntry; tone: number }) {
             <span
               role="heading"
               aria-level={3}
-              className={`block text-body font-extrabold ${open ? '' : 'truncate'}`}
+              className="block truncate text-body font-extrabold"
               style={{ color: 'var(--text-primary)' }}
             >
               {post.title}
@@ -255,35 +263,19 @@ function Post({ post, tone }: { post: RuleEntry; tone: number }) {
         </span>
 
         <span
-          className={`block whitespace-pre-line px-4 pt-3 text-body leading-7 ${open ? '' : 'line-clamp-2 h-[4.25rem]'}`}
+          className="line-clamp-2 h-[4.25rem] whitespace-pre-line px-4 pt-3 text-body leading-7"
           style={{ color: 'var(--text-secondary)' }}
         >
           {post.body}
         </span>
         <span
-          className="flex items-center gap-1 px-4 py-3 text-small font-bold"
+          className="flex items-center gap-1.5 px-4 py-3 text-small font-bold"
           style={{ color: 'var(--color-brand-600)' }}
         >
-          {open ? 'نمایش کمتر' : 'نمایش کامل'}
-          <ChevronDown
-            size={15}
-            className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
-          />
+          <Maximize2 size={14} />
+          نمایش کامل
         </span>
       </button>
-
-      <motion.div
-        initial={false}
-        animate={{ height: open && post.files.length > 0 ? 'auto' : 0 }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="overflow-hidden"
-      >
-        {open && post.files.length > 0 && (
-          <div className="px-4 pb-4">
-            <FileGallery files={post.files} />
-          </div>
-        )}
-      </motion.div>
     </article>
   )
 }

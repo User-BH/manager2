@@ -60,6 +60,7 @@ class Uploads
         'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
         'doc' => 'application/msword',
         'xls' => 'application/vnd.ms-excel',
+        'ppt' => 'application/vnd.ms-powerpoint',
     ];
 
     /**
@@ -107,6 +108,26 @@ class Uploads
 
             throw $e;
         }
+    }
+
+    /**
+     * چند فایلِ یک رکورد: همه می‌مانند یا هیچ‌کدام (`keepIf`، یکی درونِ دیگری). پسوند از نامی است که `DocumentFile` با محتوا سنجیده.
+     *
+     * @template T
+     *
+     * @param  list<UploadedFile>  $files
+     * @param  Closure(list<array{path: string, name: string}>): T  $then
+     * @param  list<array{path: string, name: string}>  $kept
+     * @return T
+     */
+    public static function keepAll(array $files, string $directory, Closure $then, array $kept = []): mixed
+    {
+        $next = array_shift($files);
+
+        return $next === null
+            ? $then($kept)
+            : self::keepIf($next, $directory, fn (string $path) => self::keepAll($files, $directory, $then, [...$kept, ['path' => $path, 'name' => self::safeOriginalName($next)]]),
+                extension: strtolower($next->getClientOriginalExtension()));
     }
 
     /**
@@ -165,6 +186,17 @@ class Uploads
         }
 
         return Storage::disk($disk)->response($path, null, $headers);
+    }
+
+    /** سندِ مالی: تصویر و PDF در مرورگر باز می‌شود، ورد و اکسل و پاورپوینت دانلود */
+    public static function serveDocument(string $path, ?string $name): Response
+    {
+        return self::serveAttachment($path, self::isImage($path) ? 'image' : 'file', $name);
+    }
+
+    public static function isImage(string $path): bool
+    {
+        return in_array(Str::lower(pathinfo($path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
     }
 
     public static function serve(string $path, array $headers = [], ?string $disk = null): StreamedResponse

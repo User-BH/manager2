@@ -692,6 +692,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::post('operation-reports/{report}/respond', [OperationReportController::class, 'respond'])
         ->middleware('manager:periodic_services|guards')->name('operation-reports.respond');
     // تصویر و PDF ِ قبض برای مدیر و کسی که سهمی از همان قبض دارد (۱۶/۸؛ مجوز در کنترلر)
+    // فایلِ دوم تا پنجمِ یک رسید («جزئیات ۲»، بندِ ۱۶)
+    Route::get('payment-files/{paymentFile}', [PaymentController::class, 'file'])->whereNumber('paymentFile')->name('payment-files.show');
     Route::get('bill-files/{file}', [BillBatchController::class, 'file'])->whereNumber('file')->name('bill-files.show');
 
     // صفحه‌ی پرداخت یک قبض و ثبت رسید
@@ -797,8 +799,7 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             Route::get('bill-batches/{batch}', [BillBatchController::class, 'show'])->whereNumber('batch')->name('bill-batches.show');
             Route::post('bill-batches/{batch}', [BillBatchController::class, 'update'])->whereNumber('batch')
                 ->middleware('throttle:bills-generate')->name('bill-batches.update');
-            Route::delete('bill-batches/{batch}', [BillBatchController::class, 'destroy'])->whereNumber('batch')
-                ->middleware('reauth')->name('bill-batches.destroy');
+            Route::delete('bill-batches/{batch}', [BillBatchController::class, 'destroy'])->whereNumber('batch')->name('bill-batches.destroy');
             Route::get('bill-batches/{batch}/bills', [BillBatchController::class, 'bills'])->whereNumber('batch')->name('bill-batches.bills');
             Route::delete('bill-files/{file}', [BillBatchController::class, 'destroyFile'])->whereNumber('file')->name('bill-files.destroy');
             Route::get('bills/{bill}', [BillController::class, 'show'])->whereNumber('bill')->name('bills.show');
@@ -816,6 +817,7 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             Route::get('rents/schedule', [RentController::class, 'schedule'])->name('rents.schedule');
             Route::put('rents/schedule', [RentController::class, 'saveSchedule'])->middleware('complex-complete')->name('rents.schedule.save');
             Route::post('rents/issue', [RentController::class, 'issue'])->middleware(['throttle:bills-generate', 'complex-complete'])->name('rents.issue');
+            Route::post('rents/from-contracts', [RentController::class, 'applyContracts'])->middleware('throttle:ledger')->name('rents.from-contracts');
             Route::put('rents/units/{unit}', [RentController::class, 'set'])->whereNumber('unit')->name('rents.set');
             Route::put('rents/batches/{batch}', [RentController::class, 'update'])->whereNumber('batch')->middleware('throttle:bills-generate')->name('rents.update');
         });

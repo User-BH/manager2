@@ -6,8 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, ClipboardList, FilePlus2, Loader2, Plus } from 'lucide-react'
 import { z } from 'zod'
 import { Card, PageHeader, SectionCards } from '@/shared/ui/Card'
-import { CheckList } from '@/shared/ui/DocumentUi'
-import { CheckField, TextField } from '@/shared/ui/Field'
+import { TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
@@ -16,7 +15,7 @@ import { alertError, alertInfo, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
 import { formatMoney, formatNumber, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { MonthField, currentPeriod } from '../billParts'
+import { MonthField, UnitsPicker, currentPeriod } from '../billParts'
 import { BatchActions, BatchCards } from '../manage/BatchCards'
 import { RentTermsFields, termsBody, termsShape, type RentOptions } from './RentTerms'
 
@@ -38,7 +37,7 @@ export function RentPage() {
             to: '/rent/amounts',
             icon: ClipboardList,
             title: 'تعیین اجاره‌بها',
-            text: 'مبلغ و مدت اجاره‌ی هر واحد',
+            text: 'مبلغ اجاره‌ی ماهانه‌ی هر واحد، دستی یا از روی قراردادها',
           },
         ]}
       />
@@ -76,6 +75,7 @@ export function RentIssuedPage() {
       <BatchCards
         period={period}
         kind="rent"
+        history
         actions={(batch) => (
           <BatchActions batch={batch} edit={`/rent/issue/${batch.id}/edit`} noun="اجاره‌بها" />
         )}
@@ -146,7 +146,8 @@ export function RentIssueFormPage() {
   const chosen = watched.all_units
     ? ready
     : ready.filter((unit) => watched.unit_ids?.includes(unit.unitId))
-  const total = chosen.reduce((sum, unit) => sum + unit.amount, 0)
+  const rate = data?.rialRate ?? 1
+  const total = chosen.reduce((sum, unit) => sum + unit.amount, 0) * rate
 
   async function issue(values: FormValues) {
     try {
@@ -180,7 +181,7 @@ export function RentIssueFormPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="صدور اجاره‌ی ماه"
-        text="مبلغ هر واحد از «تعیین اجاره‌بها» خوانده می‌شود."
+        text="مبلغ هر واحد از «تعیین اجاره‌بها» خوانده می‌شود و همه‌ی مبلغ‌ها به ریال است."
         back="/rent/issue"
       />
       <FormProvider {...form}>
@@ -199,7 +200,7 @@ export function RentIssueFormPage() {
                 onChange={(value) => setValue('due_date', value, { shouldValidate: true })}
                 error={errors.due_date?.message}
               />
-              <RentTermsFields currency={data?.currency ?? ''} penalties={data?.penalties ?? []} />
+              <RentTermsFields penalties={data?.penalties ?? []} />
               <TextField
                 label="توضیحات (اختیاری)"
                 error={errors.description?.message}
@@ -225,25 +226,23 @@ export function RentIssueFormPage() {
                   />
                 ) : (
                   <>
-                    <CheckField label="برای همه‌ی واحدهای آماده" {...register('all_units')} />
-                    {!watched.all_units && (
-                      <CheckList
-                        label="واحدها"
-                        options={ready.map((unit) => ({
-                          value: unit.unitId,
-                          label: `واحد ${toPersianDigits(unit.unitNumber)} · ${unit.payer ?? ''} · ${formatMoney(unit.amount)}`,
-                        }))}
-                        value={watched.unit_ids ?? []}
-                        onChange={(ids) => setValue('unit_ids', ids)}
-                      />
-                    )}
+                    <UnitsPicker
+                      all={watched.all_units ?? true}
+                      onAll={(all) => setValue('all_units', all)}
+                      options={ready.map((unit) => ({
+                        value: unit.unitId,
+                        label: `واحد ${toPersianDigits(unit.unitNumber)} · ${unit.payer ?? ''} · ${formatMoney(unit.amount * rate)} ریال`,
+                      }))}
+                      value={watched.unit_ids ?? []}
+                      onChange={(ids) => setValue('unit_ids', ids)}
+                    />
                     <p
                       role="status"
                       className="text-small"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       <strong>{formatNumber(chosen.length)} واحد</strong>، جمعاً{' '}
-                      <strong className="tabular-nums">{formatMoney(total)}</strong> {data.currency}
+                      <strong className="tabular-nums">{formatMoney(total)}</strong> ریال
                     </p>
                   </>
                 )}
@@ -253,7 +252,12 @@ export function RentIssueFormPage() {
                   </p>
                 )}
                 {blocked.length > 0 && (
-                  <details className="text-small" style={{ color: 'var(--text-secondary)' }}>
+                  <details
+                    // واحدِ آماده‌ای نیست؛ دلیل‌ها همان لحظه دیده شوند
+                    open={ready.length === 0}
+                    className="text-small"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
                     <summary className="cursor-pointer font-semibold">
                       {formatNumber(blocked.length)} واحد در این صدور نیست
                     </summary>

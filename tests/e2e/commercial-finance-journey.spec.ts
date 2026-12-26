@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { confirmed, pickDate, signedIn } from './accounts'
+import { pickDate, signedIn } from './accounts'
 
 /**
  * مالیِ تجاری در دو داشبوردِ باز — ۱۶/۹ (سندهای «تجاری - مدیر» و «تجاری - واحد»، مالی): تعیین و صدورِ اجاره، اصلاح و
@@ -22,8 +22,8 @@ test('اجاره‌بها، هزینه و درآمد، و گزارش‌ها در
   // ── تعیین: مبلغ به ریال ──
   await manager.goto('/rent')
   await manager.getByRole('link', { name: /تعیین اجاره‌بها/ }).click()
-  await manager.getByRole('button', { name: 'ویرایش اجاره‌ی واحد 1' }).click()
-  await manager.getByLabel('اجاره‌ی ماهانه (ریال)').fill('50000000')
+  await manager.getByRole('button', { name: 'ویرایش اجاره‌ی واحد ۱' }).click()
+  await manager.getByLabel('اجاره ماهانه (ریال)').fill('50000000')
   await manager.getByRole('button', { name: 'ذخیره', exact: true }).click()
   await expect(manager.getByRole('cell', { name: /۵۰[,٬]۰۰۰[,٬]۰۰۰/ })).toBeVisible()
 
@@ -43,9 +43,10 @@ test('اجاره‌بها، هزینه و درآمد، و گزارش‌ها در
     /۵[,٬]۰۰۰[,٬]۰۰۰/,
   )
 
-  // ── اصلاح ──
+  // ── اصلاح، به ریال ──
   await manager.getByRole('link', { name: 'ویرایش اجاره‌بها' }).click()
-  await manager.getByLabel('واحد 1').fill('4500000')
+  await expect(manager.getByLabel('واحد ۱')).toHaveValue('50000000')
+  await manager.getByLabel('واحد ۱').fill('45000000')
   await manager.getByRole('button', { name: 'ذخیره‌ی تغییرات' }).click()
   await expect(manager).toHaveURL(/\/rent\/issue$/)
   await tenant.goto('/my-bills')
@@ -128,9 +129,20 @@ test('اجاره‌بها، هزینه و درآمد، و گزارش‌ها در
   // ── حذفِ اجاره: از داشبوردِ واحد هم می‌رود ──
   await manager.goto('/rent/issue')
   await manager.getByRole('button', { name: 'حذف اجاره‌بها' }).click()
-  await manager.getByPlaceholder('دلیل حذف').fill('اشتباه صادر شد')
+  await manager.getByPlaceholder('دلیل حذف (اختیاری)').fill('اشتباه صادر شد')
   await manager.getByRole('dialog').getByRole('button', { name: 'حذف اجاره‌بها' }).click()
-  await confirmed(manager, manager.getByText('اجاره‌بها حذف شد.'))
+  await expect(manager.getByText('اجاره‌بها حذف شد.')).toBeVisible()
+  await expect(manager.getByText('دلیل حذف: اشتباه صادر شد')).toBeVisible()
   await tenant.goto('/my-bills')
   await expect(tenant.getByText('صورت‌حساب پرداخت‌نشده‌ای ندارید.')).toBeVisible()
+
+  // ── همان ماه دوباره صادر می‌شود، برای واحدِ انتخابی ──
+  await manager.getByRole('link', { name: 'صدور اجاره‌ی ماه' }).click()
+  await pickDate(manager, 'مهلت پرداخت')
+  await manager.getByLabel('واحدها', { exact: true }).selectOption('some')
+  await manager.getByRole('checkbox', { name: /^واحد ۱ / }).check()
+  await manager.getByRole('button', { name: 'صدور اجاره‌بها' }).click()
+  await expect(manager.getByRole('link', { name: 'ویرایش اجاره‌بها' })).toBeVisible()
+  await tenant.goto('/my-bills')
+  await expect(tenant.getByRole('listitem').filter({ hasText: 'اجاره‌بها' })).toHaveCount(1)
 })

@@ -3,7 +3,7 @@ import { useApiAction } from '@/shared/hooks/useAction'
 import { promptText } from '@/shared/lib/alert'
 import { formatMoney } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { Fact, StatusBadge } from '../billParts'
+import { Fact, StatusBadge, type SentFile } from '../billParts'
 
 export interface PaymentDetail {
   id: number
@@ -21,7 +21,8 @@ export interface PaymentDetail {
   reviewedBy: string | null
   reviewNote: string | null
   receiptUrl: string | null
-  receiptIsImage: boolean
+  /** تا پنج فایل: تصویر، PDF یا آفیس */
+  receiptFiles: SentFile[]
   pdfUrl: string | null
   canReview: boolean
 }
@@ -116,31 +117,39 @@ export function PaymentCard({ payment, currency }: { payment: PaymentDetail; cur
         )}
       </dl>
 
-      {payment.receiptUrl && (
-        <a
-          href={payment.receiptUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1.5 self-start text-small font-semibold underline"
-          style={{ color: 'var(--color-brand-600)' }}
-        >
-          {payment.receiptIsImage ? (
-            /* cls-safe: ظرف قدِ ثابت دارد؛ ابعادِ رسیدِ کاربر از پیش معلوم نیست */
-            <span className="block h-72">
-              <img
-                src={payment.receiptUrl}
-                alt="رسید پرداخت"
-                loading="lazy"
-                className="h-full rounded-xl object-contain"
-              />
-            </span>
-          ) : (
-            <>
-              <FileText size={14} />
-              مشاهده‌ی رسید
-            </>
-          )}
-        </a>
+      {payment.receiptFiles.length > 0 && (
+        <ul className="flex flex-wrap items-end gap-3" aria-label="فایل‌های رسید">
+          {payment.receiptFiles.map((file) => (
+            <li key={file.url} className="min-w-0 max-w-full">
+              <a
+                href={file.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex max-w-full items-center gap-1.5 text-small font-semibold underline"
+                style={{ color: 'var(--color-brand-600)' }}
+              >
+                {file.isImage ? (
+                  /* cls-safe: ظرف قدِ ثابت دارد؛ ابعادِ رسیدِ کاربر از پیش معلوم نیست */
+                  <span
+                    className={`block max-w-full ${payment.receiptFiles.length > 1 ? 'h-44' : 'h-72'}`}
+                  >
+                    <img
+                      src={file.url}
+                      alt={`رسید پرداخت: ${file.name}`}
+                      loading="lazy"
+                      className="h-full rounded-xl object-contain"
+                    />
+                  </span>
+                ) : (
+                  <>
+                    <FileText size={14} className="shrink-0" />
+                    <bdi className="truncate">{file.name}</bdi>
+                  </>
+                )}
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">

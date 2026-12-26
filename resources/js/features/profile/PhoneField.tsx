@@ -87,6 +87,8 @@ export function PhoneField({
             inputMode="tel"
             autoComplete="tel"
             dir="ltr"
+            // حسابِ بی شماره (نمونه‌ی Preview) خالیِ بی‌توضیح دیده نمی‌شود
+            placeholder={editing ? '۰۹۱۲۳۴۵۶۷۸۹' : 'شماره‌ای ثبت نشده است'}
             disabled={!editing}
             error={errors.phone?.message ?? hintFor('phone')}
             onKeyDown={(event) => {

@@ -122,7 +122,17 @@ class ResidentController extends Controller
         $sources = ['owner' => null, 'tenant' => null];
         if ($unit !== null) {
             foreach (UnitTenure::query()->current()->where('unit_id', $unit->id)->with('user:id,name,phone')->orderBy('id')->get() as $row) {
-                $sources[$row->relation->value] ??= $row->user !== null ? $this->source($row->user, $this->declarations->of($row->user, $complex->id)) : null;
+                if ($row->user === null) {
+                    continue;
+                }
+                // فقط نوشته‌ی همین واحد (شماره و حرف)؛ فرمی که برای واحدِ دیگری نوشته این‌جا نمی‌آید
+                $written = $this->declarations->of($row->user, $complex->id);
+                $source = $this->source($row->user, $written?->describes($unit) === true ? $written : null);
+                // از چند مالکِ یک واحد، آن که فرمش را نوشته
+                $current = $sources[$row->relation->value];
+                if ($current === null || ($current['values'] === null && $source['values'] !== null)) {
+                    $sources[$row->relation->value] = $source;
+                }
             }
         } elseif ($own !== null) {
             $sources[$own->relation->value] = $this->source($resident, $own);

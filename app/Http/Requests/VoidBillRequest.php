@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 /**
- * ابطالِ قبض با دلیل (۱۴/۲؛ سندِ مدیر ۱۱.۱۱: «ابطال باید شاملِ دلیل… باشد»).
+ * حذفِ قبض یا اجاره‌بها؛ دلیل اختیاری است («جزئیات ۲»، بندهای ۱۳ و ۱۴).
  */
 class VoidBillRequest extends BaseFormRequest
 {
@@ -12,7 +12,7 @@ class VoidBillRequest extends BaseFormRequest
      */
     public function rules(): array
     {
-        return ['reason' => ['required', 'string', 'min:3', 'max:255']];
+        return ['reason' => ['nullable', 'string', 'max:255']];
     }
 
     /**
@@ -20,6 +20,6 @@ class VoidBillRequest extends BaseFormRequest
      */
     public function attributes(): array
     {
-        return ['reason' => 'دلیل ابطال'];
+        return ['reason' => 'دلیل حذف'];
     }
 }

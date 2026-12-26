@@ -117,11 +117,11 @@ class CompletionLockTest extends TestCase
 
         // «۰» پاسخِ معتبر است، نه خالی؛ مساحت لازم است
         $this->as($this->owner)->putJson('/api/v1/my-unit/information', [
-            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'rooms_count' => 0, 'block' => '1',
+            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'rooms_count' => 0, 'block' => '1', 'residents_count' => 2,
         ])->assertStatus(422)->assertJsonValidationErrors('area');
 
         $this->as($this->owner)->putJson('/api/v1/my-unit/information', [
-            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'area' => 70, 'rooms_count' => 0, 'block' => '1',
+            'unit_digits' => '12', 'relation' => 'owner', 'floor' => 0, 'area' => 70, 'rooms_count' => 0, 'block' => '1', 'residents_count' => 2,
         ])->assertOk()->assertJsonPath('completion.missing', []);
 
         $this->as($this->owner)->getJson('/api/v1/my-bills')->assertOk();

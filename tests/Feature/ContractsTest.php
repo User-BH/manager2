@@ -68,38 +68,22 @@ class ContractsTest extends TestCase
         $this->assertSame(['واحد ۲۱', 'مستاجر', '09123334455', false], [$row['unit'], $row['relation'], $row['phone'], $row['ended']]);
     }
 
-    public function test_the_contract_rent_fills_the_rent_table_only_when_it_changes(): void
+    /** «جزئیات ۲»، بندِ ۱۲: قرارداد جدولِ اجاره‌بها را بی‌خبر عوض نمی‌کند؛ مبلغش آن‌جا آماده‌ی برداشتن است */
+    public function test_a_contract_never_changes_the_rent_table_by_itself(): void
     {
         $this->terms($this->tenant, ['rent_rial' => 500_000_000, 'increase_rial' => 50_000_000, 'starts_on' => '2026-03-21', 'ends_on' => '2027-03-20',
-            'extras' => [['label' => 'ودیعه', 'amount' => 2_000_000_000]]])->assertOk()->assertJsonPath('message', 'مبالغ قرارداد ثبت شد و جدول اجاره‌بهای واحد ۲۱ هم به‌روز شد.');
-
-        $rent = UnitRent::query()->where('unit_id', $this->ownerUnit->id)->sole();
-        $this->assertSame([500_000_000, '2026-03-21', '2027-03-20'], [$rent->amount_rial, $rent->starts_on?->toDateString(), $rent->ends_on?->toDateString()]);
-
-        // مدیر جدول را دستی اصلاح کرده؛ ویرایشِ یک مبلغِ دیگرِ قرارداد آن را برنمی‌گرداند
-        $this->as($this->primary)->putJson('/api/v1/rents/units/'.$this->ownerUnit->id, ['amount_rial' => 450_000_000])->assertOk();
+            'extras' => [['label' => 'ودیعه', 'amount' => 2_000_000_000]]])->assertOk()->assertJsonPath('message', 'مبالغ قرارداد ثبت شد.');
         $this->terms($this->tenant, ['rent_rial' => 500_000_000, 'increase_rial' => 60_000_000, 'starts_on' => '2026-03-21', 'ends_on' => '2027-03-20'])->assertOk();
-        $this->assertSame(450_000_000, $rent->fresh()->amount_rial);
+        $this->assertSame(0, UnitRent::query()->count());
 
-        // و پنجره‌ی تعیینِ اجاره‌بها مبلغِ قرارداد را برای برداشتن دارد
         $row = collect($this->as($this->primary)->getJson('/api/v1/rents')->assertOk()->json('items'))->firstWhere('unitId', $this->ownerUnit->id);
-        $this->assertSame([500_000_000, 'مستأجر یک'], [$row['contract']['amountRial'], $row['contract']['person']]);
+        $this->assertSame([null, 500_000_000, 'مستأجر یک'], [$row['ownerContract'], $row['tenantContract']['amountRial'], $row['tenantContract']['person']]);
 
         $units = $this->as($this->primary)->getJson('/api/v1/contracts/people/'.$this->tenant->id)->assertOk()->json('units');
         $this->assertCount(1, $units);
         $this->assertSame(60_000_000, $units[0]['terms']['increaseRial']);
         $this->assertCount(2, $units[0]['terms']['history']);
         $this->assertStringContainsString('افزایش سالانه', $units[0]['terms']['history'][0]['text']);
-    }
-
-    /** واحدی که مستأجر دارد اجاره‌اش از قراردادِ مستأجر است، نه مالک */
-    public function test_an_owner_contract_does_not_set_the_rent_of_a_rented_unit(): void
-    {
-        $this->terms($this->owner, ['rent_rial' => 100_000_000])->assertOk()->assertJsonPath('message', 'مبالغ قرارداد ثبت شد.');
-        $this->assertSame(0, UnitRent::query()->count());
-
-        $this->terms($this->neighbor, ['rent_rial' => 100_000_000], $this->neighborUnit->id)->assertOk();
-        $this->assertSame(100_000_000, UnitRent::query()->where('unit_id', $this->neighborUnit->id)->sole()->amount_rial);
     }
 
     public function test_terms_are_validated_on_the_server(): void

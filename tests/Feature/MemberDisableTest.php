@@ -242,7 +242,7 @@ class MemberDisableTest extends TestCase
     private function declare(User $user, Complex $complex, string $unit, string $relation): void
     {
         app(UnitDeclarations::class)->save($user, $complex->fresh(), $unit, ResidentRelation::from($relation), [
-            'floor' => 1, 'area' => 80, 'rooms_count' => 2, 'block' => '1',
+            'floor' => 1, 'area' => 80, 'rooms_count' => 2, 'block' => '1', 'residents_count' => 2,
         ]);
     }
 

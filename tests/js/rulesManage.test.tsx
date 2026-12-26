@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -207,5 +208,41 @@ describe('تابلو', () => {
     expect(within(strip).getAllByRole('article')).toHaveLength(2)
     expect(within(strip).getByRole('button', { name: 'پست قبلی' })).toBeDisabled()
     expect(within(strip).getByRole('button', { name: 'پست بعدی' })).toBeEnabled()
+  })
+
+  it('شش قانون دیده می‌شود و بقیه با یک دکمه باز و بسته می‌شوند', async () => {
+    const original = board.rules as object[]
+    board.rules = Array.from({ length: 8 }, (_, i) => ({
+      ...original[0],
+      id: 100 + i,
+      title: `rule ${i + 1}`,
+    }))
+    show('/rules/board')
+    const more = await screen.findByRole('button', { name: 'نمایش ۲ قانون دیگر' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(document.getElementById('more-rules')).toHaveAttribute('inert')
+    await userEvent.click(more)
+    expect(screen.getByRole('button', { name: 'بستن قوانین بیشتر' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(document.getElementById('more-rules')).not.toHaveAttribute('inert')
+    board.rules = original
+  })
+
+  it('قانون و پست با کلیک تمام‌صفحه باز می‌شوند و با دکمه و Escape بسته', async () => {
+    show('/rules/board')
+    const rule = await screen.findByRole('heading', { name: 'rule 1' })
+    expect(screen.queryByRole('button', { name: /قانون دیگر/ })).toBeNull()
+    await userEvent.click(rule)
+    const reader = await screen.findByRole('dialog', { name: 'rule 1' })
+    await userEvent.click(within(reader).getByRole('button', { name: 'بستن' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    const post = screen.getAllByRole('article')[0]
+    await userEvent.click(within(post).getByRole('button'))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })

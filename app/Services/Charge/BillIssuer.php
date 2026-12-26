@@ -69,11 +69,7 @@ final class BillIssuer
                 'basis' => $shares[$unit->id]['basis'],
                 'amount' => $shares[$unit->id]['amount'],
                 'payer' => $names[$owner ?? $tenant] ?? null,
-                'payerLabel' => BillBatch::payerLabel(match (true) {
-                    $owner !== null => BillBatch::OWNER,
-                    $tenant !== null => BillBatch::TENANT,
-                    default => (string) $data['payer'],
-                }),
+                'payerLabel' => BillBatch::payerLabel(self::side($owner, $tenant) ?? (string) $data['payer']),
             ];
         })->values()->all();
     }
@@ -154,7 +150,8 @@ final class BillIssuer
                 $touched['removed'][] = $removed->id;
             }
 
-            $payers = $payerChanged ? $this->payersOf($bills->keys()->all(), $row->payer) : [];
+            // فقط واحدهایی که می‌مانند؛ واحدِ برداشته‌شده بی مستأجر هم مانع نیست
+            $payers = $payerChanged ? $this->payersOf(array_map('intval', $bills->intersectByKeys($shares)->keys()->all()), $row->payer) : [];
             foreach ($bills->intersectByKeys($shares) as $unitId => $bill) {
                 if ($this->rewrite($bill, $row, $shares[$unitId], $payers[$unitId] ?? null, $termsChanged, $changes)) {
                     $touched['edited'][] = $bill->id;
@@ -180,7 +177,7 @@ final class BillIssuer
     }
 
     /** حذفِ همه‌ی قبض: سهم‌ها باطل، پولِ پرداخت‌شده بازپرداختِ معوق */
-    public function remove(BillBatch $batch, User $by, string $reason): BillBatch
+    public function remove(BillBatch $batch, User $by, ?string $reason): BillBatch
     {
         $ids = [];
         $row = DB::transaction(function () use ($batch, $by, $reason, &$ids): BillBatch {
@@ -201,7 +198,7 @@ final class BillIssuer
     }
 
     /** حذفِ سهمِ یک واحد؛ با رفتنِ آخرین سهم، خودِ قبض هم بسته می‌شود */
-    public function removeBill(Bill $bill, User $by, string $reason): Bill
+    public function removeBill(Bill $bill, User $by, ?string $reason): Bill
     {
         $void = DB::transaction(function () use ($bill, $by, $reason): Bill {
             $batch = $bill->batch_id !== null ? BillBatch::withoutGlobalScopes()->lockForUpdate()->find($bill->batch_id) : null;
@@ -225,7 +222,7 @@ final class BillIssuer
         return $void;
     }
 
-    private function close(BillBatch $batch, User $by, string $reason): void
+    private function close(BillBatch $batch, User $by, ?string $reason): void
     {
         $batch->forceFill(['voided_at' => now(), 'voided_by' => $by->id, 'void_reason' => $reason])->save();
         $this->audit($batch, 'bill.removed', 'حذف قبض', ['reason' => $reason]);
@@ -390,7 +387,7 @@ final class BillIssuer
                 'unit_id' => $unitId,
                 'batch_id' => $batch->id,
                 'period' => $batch->period,
-                'payer' => $batch->payer,
+                'payer' => self::side($owner, $tenant),
                 'owner_payer_id' => $owner,
                 'tenant_payer_id' => $tenant,
                 'paid_amount' => 0,
@@ -413,7 +410,6 @@ final class BillIssuer
     private function amounts(BillBatch $batch, array $share, float $penalty, bool $ownerPays): array
     {
         $total = $share['amount'] + $penalty;
-        $ownerPays = $ownerPays || $batch->payer === BillBatch::OWNER;
 
         return [
             'base_amount' => $share['amount'],
@@ -439,7 +435,7 @@ final class BillIssuer
         $settled = $bill->status === BillStatus::Paid;
 
         if ($payer !== null) {
-            $bill->forceFill(['payer' => $batch->payer, 'owner_payer_id' => $payer[0], 'tenant_payer_id' => $payer[1]]);
+            $bill->forceFill(['payer' => self::side(...$payer), 'owner_payer_id' => $payer[0], 'tenant_payer_id' => $payer[1]]);
         }
 
         $penalty = (float) $bill->penalty_amount;
@@ -505,8 +501,12 @@ final class BillIssuer
     }
 
     /**
-     * پرداخت‌کننده‌ی هر واحد در همین لحظه: مالکِ بیشترین سهم یا مستأجرِ فعلی. واحدِ بی مستأجر را مالکش می‌پردازد؛ قبضِ
-     * «مالک» هیچ‌گاه گردنِ مستأجر نمی‌افتد.
+     * پرداخت‌کننده‌ی هر واحد در همین لحظه («جزئیات ۲»، بندِ ۱۴): مالکِ بیشترین سهم، یا مستأجرِ فعلی.
+     *
+     *   • «مالک» و «مستأجر» دقیق‌اند: قبضِ مستأجر هیچ‌گاه گردنِ مالک نمی‌افتد و برعکس. واحدی که آن نفر را ندارد صدور را با نامِ
+     *     خودش رد می‌کند.
+     *   • دو حالتِ «اول … بعد …» در نبودِ اولی سراغِ دومی می‌روند. واحدی که هیچ‌کدام را ندارد سهمش بی پرداخت‌کننده می‌ماند و به
+     *     نخستین ساکنش می‌رسد؛ در پیش‌نمایش «ثبت نشده» دیده می‌شود.
      *
      * @param  list<int>  $unitIds
      * @return array<int, array{0: int|null, 1: int|null}> [مالک، مستأجر] — همیشه حداکثر یکی پر است
@@ -515,16 +515,47 @@ final class BillIssuer
     {
         $rows = DB::table('unit_user')->whereIn('unit_id', $unitIds)->where('is_current', true)
             ->orderByDesc('share_percent')->orderBy('id')->get(['unit_id', 'user_id', 'relation'])->groupBy('unit_id');
+        $order = match ($payer) {
+            BillBatch::OWNER => [BillBatch::OWNER],
+            BillBatch::OWNER_FIRST => [BillBatch::OWNER, BillBatch::TENANT],
+            BillBatch::TENANT_FIRST => [BillBatch::TENANT, BillBatch::OWNER],
+            default => [BillBatch::TENANT],
+        };
 
-        $payers = [];
+        $payers = $missing = [];
         foreach ($unitIds as $id) {
-            $current = $rows[$id] ?? collect();
-            $owner = $current->firstWhere('relation', 'owner')?->user_id;
-            $tenant = $payer === BillBatch::TENANT ? $current->firstWhere('relation', 'tenant')?->user_id : null;
-            $payers[$id] = $tenant !== null ? [null, (int) $tenant] : [$owner !== null ? (int) $owner : null, null];
+            $payers[$id] = [null, null];
+            foreach ($order as $relation) {
+                $person = ($rows[$id] ?? collect())->firstWhere('relation', $relation)?->user_id;
+                if ($person !== null) {
+                    $payers[$id] = $relation === BillBatch::OWNER ? [(int) $person, null] : [null, (int) $person];
+
+                    continue 2;
+                }
+            }
+            if (count($order) === 1) {
+                $missing[] = $id;
+            }
+        }
+
+        if ($missing !== []) {
+            $numbers = Unit::withoutGlobalScopes()->whereIn('id', $missing)->orderByRaw('length(unit_number), unit_number')->pluck('unit_number')
+                ->map(fn (string $n): string => Jalali::digits($n))->all();
+            throw ValidationException::withMessages(['payer' => 'این واحدها '.($payer === BillBatch::OWNER ? 'مالک' : 'مستأجر').' ثبت‌شده ندارند: '.BillSplit::unitList($numbers)
+                .'. این واحدها را از انتخاب بردارید یا پرداخت‌کننده را «'.BillBatch::payerLabel($payer === BillBatch::OWNER ? BillBatch::OWNER_FIRST : BillBatch::TENANT_FIRST).'» بگذارید.']);
         }
 
         return $payers;
+    }
+
+    /** پرداخت‌کننده‌ی واقعیِ یک سهم؛ null یعنی واحد هنوز کسی ندارد */
+    private static function side(?int $owner, ?int $tenant): ?string
+    {
+        return match (true) {
+            $owner !== null => BillBatch::OWNER,
+            $tenant !== null => BillBatch::TENANT,
+            default => null,
+        };
     }
 
     /** @param  list<array{path: string, name: string}>  $files */

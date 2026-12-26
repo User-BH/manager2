@@ -38,10 +38,8 @@ class UpdateMyUnitInformationRequest extends BaseFormRequest
             'unit_suffix' => $suffix === '' ? null : $suffix,
         ]);
 
-        // واحدی که مدیر داده: شماره و نسبت از خودِ تخصیص، نه از درخواست («QR-1» هم در قالبِ عدد + حرف نمی‌گنجد)
-        $declarations = app(UnitDeclarations::class);
-        $complex = $this->activeComplex();
-        $assigned = $declarations->assignedTenure($this->user(), $complex->id, $declarations->of($this->user(), $complex->id));
+        // شماره‌ای که در قالبِ عدد + حرف نمی‌گنجد («QR-1»): شماره و نسبت از خودِ تخصیص، نه از درخواست
+        $assigned = app(UnitDeclarations::class)->fixedTenure($this->user(), $this->activeComplex()->id);
         if ($assigned !== null) {
             $this->merge(['unit_digits' => '1', 'unit_suffix' => null, 'relation' => $assigned->relation->value]);
         }

@@ -28,6 +28,7 @@ use App\Models\Message;
 use App\Models\MessageReport;
 use App\Models\OperationReport;
 use App\Models\Payment;
+use App\Models\PaymentFile;
 use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\Refund;
@@ -118,6 +119,7 @@ class TenantIsolationTest extends TestCase
         ]);
 
         Storage::disk(PrivateFiles::name())->put("receipts/{$slug}.jpg", 'x');
+        Storage::disk(PrivateFiles::name())->put("receipts/{$slug}-2.jpg", 'x');
         Storage::disk(PrivateFiles::name())->put("messenger/{$slug}.jpg", 'x');
         // سندِ قبض (۱۴/۲) — تا مسیرِ دانلودِ پیوست روی رکوردِ خودی واقعاً پاسخ دهد
         Storage::disk(PrivateFiles::name())->put("bills/{$slug}.jpg", 'x');
@@ -173,11 +175,14 @@ class TenantIsolationTest extends TestCase
             'phone_book_contact' => tap(new PhoneBookContact, fn (PhoneBookContact $c) => $c->forceFill([
                 'complex_id' => $complex->id, 'category' => 'guard', 'name' => 'نگهبان', 'phone' => '02100000001',
             ])->save()),
-            'payment' => Payment::withoutGlobalScopes()->create([
+            'payment' => $payment = Payment::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id,
                 'amount' => 1000, 'method' => PaymentMethod::Receipt, 'status' => PaymentStatus::Pending,
                 'receipt_path' => "receipts/{$slug}.jpg",
             ]),
+            'payment_file' => tap(new PaymentFile, fn (PaymentFile $f) => $f->forceFill([
+                'complex_id' => $complex->id, 'payment_id' => $payment->id, 'path' => "receipts/{$slug}-2.jpg", 'name' => 'r.jpg',
+            ])->save()),
             'refund' => tap(new Refund, fn (Refund $refund) => $refund->forceFill([
                 'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id,
                 'amount' => 1000, 'reason' => Refund::REASON_SURPLUS, 'status' => Refund::PENDING,
@@ -330,6 +335,7 @@ class TenantIsolationTest extends TestCase
             'حذف فایل قبض مجتمع دیگر' => ['DELETE', 'bill-files/%d', 'bill_file', []],
             'رسید پرداخت خودم با شناسه‌ی مجتمع دیگر' => ['GET', 'my-payments/%d/receipt', 'payment', []],
             'فایل قبض مجتمع دیگر' => ['GET', 'bill-files/%d', 'bill_file', []],
+            'فایل رسید مجتمع دیگر' => ['GET', 'payment-files/%d', 'payment_file', []],
             'پیوست پیام مجتمع دیگر' => ['GET', 'messenger/%d/attachment', 'message', []],
             // پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲)
             'خواندن گفت‌وگوی مجتمع دیگر' => ['GET', 'messenger/conversations/%d/messages', 'conversation', []],
