@@ -300,6 +300,28 @@ class BackupCoverageTest extends TestCase
     }
 
     /**
+     * بکاپِ استقرار پیش از migration است: جدولی که هنوز ساخته نشده کم‌بود نیست، ولی جدولی که هست و در فایل نیست چرا.
+     */
+    public function test_verify_warns_only_about_tables_that_already_exist(): void
+    {
+        $this->seedComplex();
+        Schema::drop('payment_files');
+        $this->makeDatabaseBackup();
+        $this->makeFileArchiveRecord();
+
+        $this->artisan('backups:verify')
+            ->expectsOutputToContain('هنوز ساخته نشده‌اند و در بکاپ بعدی می‌آیند: payment_files')
+            ->doesntExpectOutputToContain('این جدول‌ها در فایل بکاپ نیستند')
+            ->assertExitCode(0);
+
+        Schema::create('payment_files', fn ($table) => $table->id());
+
+        $this->artisan('backups:verify')
+            ->expectsOutputToContain('این جدول‌ها در فایل بکاپ نیستند: payment_files')
+            ->assertExitCode(0);
+    }
+
+    /**
      * 🔴 اصلی‌ترین چیزی که این دستور باید بگیرد.
      *
      * `BackupCipher` به `APP_KEY` گره خورده (R20). اگر کلید عوض شود،

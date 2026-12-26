@@ -12,6 +12,7 @@ use App\Services\Health\HealthAlerter;
 use App\Services\Health\HealthReport;
 use App\Support\PrivateFiles;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 use ZipArchive;
 
@@ -145,12 +146,19 @@ class VerifyBackups extends Command
             array_keys($payload['tables'] ?? []),
         ));
 
+        /*
+         * بکاپِ استقرار **پیش از** migration گرفته می‌شود، پس جدولی که همان migration می‌سازد هنوز در پایگاه‌داده هم نیست و
+         * چیزی از دست نرفته. هشدار فقط برای جدولی است که هست و در فایل نیست: یا بکاپ از پیش از ساختنش مانده، یا
+         * پشتیبان‌گیری بی‌صدا ردش کرده.
+         */
+        $pending = array_values(array_filter($missing, fn (string $table): bool => ! Schema::hasTable($table)));
+        $missing = array_values(array_diff($missing, $pending));
+
+        if ($pending !== []) {
+            $this->line('  این جدول‌ها هنوز ساخته نشده‌اند و در بکاپ بعدی می‌آیند: '.implode('، ', $pending));
+        }
+
         if ($missing !== []) {
-            /*
-             * ⚠️ هشدار است نه خطا: جدولی که هنگامِ ساختِ آن بکاپ هنوز وجود
-             * نداشته، طبیعی است که در فایل نباشد. ولی اگر روی بکاپِ **دیروز**
-             * هم دیده شود، یعنی `Schema::hasTable` بی‌صدا ردش کرده.
-             */
             $this->warnings[] = 'این جدول‌ها در فایل بکاپ نیستند: '.implode('، ', $missing);
         }
 
