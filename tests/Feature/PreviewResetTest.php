@@ -51,7 +51,7 @@ class PreviewResetTest extends TestCase
         $this->assertSame(['demo.admin', 'demo.initial', 'demo.multi', 'demo.single'], array_keys($this->sorted($accounts)));
         $this->assertSame('super_admin', $accounts['demo.admin']['role']);
         $this->assertSame('complex_admin', $accounts['demo.multi']['role']);
-        $this->assertSame('owner', $accounts['demo.single']['role']);
+        $this->assertSame('tenant', $accounts['demo.single']['role']);
         $this->assertSame('owner', $accounts['demo.initial']['role']);
         $this->assertNull($accounts['demo.initial']['complex_id'], 'حساب اولیه مجتمع گرفت.');
         foreach ($accounts as $username => $row) {
@@ -61,7 +61,7 @@ class PreviewResetTest extends TestCase
         }
 
         $memberships = fn (string $username): int => (int) $db->query("select count(*) from complex_memberships where status = 'active' and user_id = ".(int) $accounts[$username]['id'])->fetchColumn();
-        $this->assertSame(5, $memberships('demo.multi'), 'حساب چندمجتمعی باید پنج عضویت مستقل داشته باشد.');
+        $this->assertSame(6, $memberships('demo.multi'), 'حساب چندمجتمعی باید شش عضویت مستقل داشته باشد.');
         $this->assertSame(1, $memberships('demo.single'), 'حساب تک‌مجتمعی باید دقیقاً یک عضویت داشته باشد.');
         $this->assertSame(0, $memberships('demo.initial'), 'حساب اولیه نباید عضویت داشته باشد.');
         $this->assertSame(0, (int) $db->query('select count(*) from users where is_demo = 0')->fetchColumn(), 'حساب بی‌نشانگر در Preview ساخته شد.');

@@ -177,10 +177,24 @@ describe('قراردادها', () => {
 const space = {
   id: 2,
   name: 'بیلبورد ورودی',
+  kind: 'billboard',
+  kindLabel: 'بیلبورد',
+  code: null,
   location: 'لابی',
+  floor: null,
+  widthCm: 300,
+  heightCm: 150,
+  isLit: true,
   description: null,
+  capacity: 1,
+  dailyRial: null,
   monthlyRial: 20_000_000,
   isActive: true,
+  usedToday: 0,
+  freeFrom: '2026-12-28',
+  freeFromLabel: '۱۴۰۵/۱۰/۰۷',
+  sold30: 0,
+  freeDays30: 30,
   status: 'free',
   statusLabel: 'آزاد',
   statusColor: 'emerald',
@@ -200,6 +214,7 @@ describe('فضاهای تبلیغاتی', () => {
   it('فهرست با وضعیت پالایش می‌شود', async () => {
     serve({
       '/ad-spaces': {
+        kinds: [{ value: 'billboard', label: 'بیلبورد' }],
         data: [
           space,
           { ...space, id: 3, name: 'آسانسور', status: 'running', statusLabel: 'در حال نمایش' },
@@ -214,20 +229,20 @@ describe('فضاهای تبلیغاتی', () => {
 
   it('مدت با یک دکمه تاریخ و مبلغ را پر می‌کند و رزرو بدون برند نمی‌رود', async () => {
     serve({
-      '/ad-spaces/2/bookings': { message: 'رزرو شد.' },
+      '/ad-spaces/2/bookings': { message: 'ثبت شد.' },
       '/ad-spaces/2': { space, bookings: [], history: [] },
     })
     show(<AdSpaceDetailPage />, '/ad-spaces/:id', '/ad-spaces/2?book=1', 'complex_admin')
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'سه ماه' }))
     expect(within(dialog).getByLabelText('مبلغ کل به ریال (اختیاری)')).toHaveValue('60000000')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'ثبت رزرو' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'ثبت قرارداد' }))
     expect(await within(dialog).findByText('نام برند را بنویسید')).toBeInTheDocument()
     expect(sent('POST')).toHaveLength(0)
 
     await userEvent.type(within(dialog).getByLabelText('نام برند'), 'کافه')
     await userEvent.type(within(dialog).getByLabelText('شماره تماس'), '02155')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'ثبت رزرو' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'ثبت قرارداد' }))
     await waitFor(() => expect(sent('POST')).toHaveLength(1))
     expect(sent('POST')[0][1]).toMatchObject({ brand: 'کافه', amount_rial: 60_000_000 })
   })

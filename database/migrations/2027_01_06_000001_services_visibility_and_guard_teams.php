@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Schema;
  *
  * نگهبانِ موجود یک نفر در کارتِ خودش می‌شود. شیفت‌های دستیِ پیشین می‌مانند و تا وقتی کارت برنامه‌ی تازه ندارد همان‌ها نشان داده
  * می‌شوند.
+ *
+ * @destructive فقط جای نامِ کارت از ۱۲۰ به ۵۰۰ نویسه بزرگ می‌شود (`->change()`؛ در SQLite یعنی بازسازیِ جدول با همان ردیف‌ها). چیزی
+ * کوتاه یا حذف نمی‌شود؛ برگشت نامِ بلندتر از ۱۲۰ نویسه را کوتاه می‌کند.
  */
 return new class extends Migration
 {
@@ -64,7 +67,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('guard_people');
+        DB::table('complex_guards')->whereRaw('length(name) > 120')->update(['name' => DB::raw('substr(name, 1, 120)')]);
         Schema::table('complex_guards', function (Blueprint $table) {
+            $table->string('name', 120)->change();
             $table->dropColumn(['employed_from', 'employed_to', 'shift_pattern', 'shift_weekdays', 'shift_start', 'shift_gap', 'shift_from', 'shift_to']);
         });
         Schema::table('periodic_services', function (Blueprint $table) {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountContextController;
+use App\Http\Controllers\Api\AdContractController;
 use App\Http\Controllers\Api\AdSpaceController;
 use App\Http\Controllers\Api\AdvertisementController;
 use App\Http\Controllers\Api\AmenityController;
@@ -866,6 +867,12 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::middleware(['manager:primary', 'entitled:ad_spaces'])->group(function () {
             Route::get('ad-spaces', [AdSpaceController::class, 'index'])->name('ad-spaces.index');
             Route::post('ad-spaces', [AdSpaceController::class, 'store'])->name('ad-spaces.store');
+            Route::post('ad-spaces/identify', [AdSpaceController::class, 'identify'])->name('ad-spaces.identify');
+            Route::get('ad-spaces/contracts', [AdContractController::class, 'index'])->name('ad-spaces.contracts');
+            Route::get('ad-spaces/schedule', [AdContractController::class, 'schedule'])->name('ad-spaces.schedule');
+            Route::get('ad-spaces/report', [AdContractController::class, 'report'])->name('ad-spaces.report');
+            Route::post('ad-spaces/bookings/{booking}/payments', [AdContractController::class, 'pay'])->whereNumber('booking')->name('ad-spaces.payments.store');
+            Route::post('ad-spaces/payments/{payment}/void', [AdContractController::class, 'voidPayment'])->whereNumber('payment')->name('ad-spaces.payments.void');
             Route::get('ad-spaces/files/{file}', [AdSpaceController::class, 'file'])->whereNumber('file')->name('ad-spaces.files.show');
             Route::delete('ad-spaces/files/{file}', [AdSpaceController::class, 'removeFile'])->whereNumber('file')->name('ad-spaces.files.destroy');
             Route::put('ad-spaces/bookings/{booking}', [AdSpaceController::class, 'updateBooking'])->whereNumber('booking')->name('ad-spaces.bookings.update');

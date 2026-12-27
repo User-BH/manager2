@@ -1408,13 +1408,13 @@ class PhaseRegressionMapTest extends TestCase
             ],
             // ساختارِ نهاییِ ۲۰۲۶-۱۰-۲۵: تک‌مجتمعی، چندمجتمعی با دقیقاً پنج زمینه‌ی جدول، بی حسابِ «اولیه»
             '🔴 ۱۳/۱: پنج زمینه‌ی حساب چندمجتمعی دقیقاً طبق جدول' => [
-                'DemoDataTest', 'test_the_multi_community_account_has_exactly_the_five_contexts_of_the_table', '۱۳',
+                'DemoDataTest', 'test_the_multi_community_account_has_exactly_the_six_contexts_of_the_table', '۱۳',
             ],
-            '🔴 ۱۳/۱: حساب تک‌مجتمعی دقیقاً یک زمینه‌ی مسکونی · پیشرفته · واحد' => [
-                'DemoDataTest', 'test_the_single_community_account_has_exactly_one_residential_advanced_unit_membership', '۱۳',
+            '🔴 ۱۳/۱: حساب تک‌مجتمعی دقیقاً یک زمینه‌ی تجاری · پیشرفته · مستأجر' => [
+                'DemoDataTest', 'test_the_single_community_account_rents_a_unit_of_the_commercial_complex_the_multi_account_manages', '۱۳',
             ],
             '🔴 ۱۳/۱: نقش هر زمینه با تعویض واقعی، بدون نشت نقش یا داده' => [
-                'DemoDataTest', 'test_switching_through_the_five_contexts_applies_each_role_and_isolates_the_data', '۱۳',
+                'DemoDataTest', 'test_switching_through_the_six_contexts_applies_each_role_and_isolates_the_data', '۱۳',
             ],
             '🔴 ۱۳/۱: روی Production «شامل دادهٔ آزمایشی» بی‌اثر است' => [
                 'DemoDataTest', 'test_on_production_include_demo_is_ignored_and_the_demo_section_is_absent', '۱۳',

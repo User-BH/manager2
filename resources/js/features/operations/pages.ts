@@ -27,3 +27,7 @@ export { ContractPersonPage, ContractsPage, GeneralContractsPage } from './contr
 export { AdSpacesHome, AdSpacesPage } from './ads/AdSpacesPages'
 export { AdSpaceFormPage } from './ads/AdSpaceFormPage'
 export { AdSpaceDetailPage } from './ads/AdSpaceDetailPage'
+export { AdIdentifyPage } from './ads/IdentifyPage'
+export { AdContractsPage } from './ads/AdContractsPage'
+export { AdSchedulePage } from './ads/AdSchedulePage'
+export { AdReportPage } from './ads/AdReportPage'

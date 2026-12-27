@@ -37,10 +37,10 @@ test('اجاره‌بها، هزینه و درآمد، و گزارش‌ها در
   await manager.getByRole('button', { name: 'باشه' }).click()
   await expect(manager.getByRole('link', { name: 'ویرایش اجاره‌بها' })).toBeVisible()
 
-  // ── واحد: همان لحظه، به واحدِ پولِ مجتمع (تومان) ──
+  // ── واحد: همان لحظه، به ریال ──
   await tenant.goto('/my-bills')
   await expect(tenant.getByRole('listitem').filter({ hasText: 'اجاره‌بها' })).toContainText(
-    /۵[,٬]۰۰۰[,٬]۰۰۰/,
+    /۵۰[,٬]۰۰۰[,٬]۰۰۰/,
   )
 
   // ── اصلاح، به ریال ──
@@ -51,7 +51,7 @@ test('اجاره‌بها، هزینه و درآمد، و گزارش‌ها در
   await expect(manager).toHaveURL(/\/rent\/issue$/)
   await tenant.goto('/my-bills')
   await expect(tenant.getByRole('listitem').filter({ hasText: 'اجاره‌بها' })).toContainText(
-    /۴[,٬]۵۰۰[,٬]۰۰۰/,
+    /۴۵[,٬]۰۰۰[,٬]۰۰۰/,
   )
 
   // ── صدورِ خودکار ──
@@ -62,48 +62,30 @@ test('اجاره‌بها، هزینه و درآمد، و گزارش‌ها در
 
   // ── هزینه‌ی مدیر: ثبت، ویرایش با تاریخچه ──
   await manager.goto('/expenses')
+  await manager.getByRole('link', { name: 'ثبت هزینه' }).click()
+  await manager.getByLabel('نام هزینه').fill('تعمیر پله‌برقی')
+  await manager.getByLabel('مبلغ (ریال)').fill('7000000')
+  await manager.getByLabel('دسته‌بندی').selectOption({ label: 'تعمیرات' })
   await manager.getByRole('button', { name: 'ثبت هزینه' }).click()
-  const dialog = manager.getByRole('dialog')
-  await dialog.getByLabel('نام هزینه').fill('تعمیر پله‌برقی')
-  await dialog.getByLabel('مبلغ (تومان)').fill('700000')
-  await dialog.getByLabel('دسته‌بندی').selectOption({ label: 'تعمیرات' })
-  await dialog.getByRole('button', { name: 'ثبت هزینه' }).click()
   await expect(manager.getByRole('cell', { name: 'تعمیر پله‌برقی', exact: true })).toBeVisible()
-  await manager.getByRole('button', { name: 'ویرایش تعمیر پله‌برقی' }).click()
-  await dialog.getByLabel('مبلغ (تومان)').fill('900000')
-  await dialog.getByRole('button', { name: 'ذخیره‌ی تغییرات' }).click()
+  await manager.getByRole('link', { name: 'ویرایش تعمیر پله‌برقی' }).click()
+  await manager.getByLabel('مبلغ (ریال)').fill('9000000')
+  await manager.getByRole('button', { name: 'ذخیره‌ی تغییرات' }).click()
   await manager.getByRole('button', { name: 'تاریخچه‌ی تعمیر پله‌برقی' }).click()
-  await expect(dialog.getByText(/مبلغ: .*۷۰۰[,٬]۰۰۰.*۹۰۰[,٬]۰۰۰/)).toBeVisible()
-  await manager.keyboard.press('Escape')
-
-  // ── همان هزینه به یک سرویسِ دوره‌ای پیوند می‌خورد (۱۴/۶)؛ برنامه خودش هزینه نمی‌سازد ──
-  await manager.goto('/services/manage')
-  await manager.getByRole('button', { name: 'ایجاد', exact: true }).click()
-  const service = manager.getByRole('dialog')
-  await service.getByLabel('عنوان').fill('سرویس پله‌برقی')
-  await service.getByLabel('نوع', { exact: true }).selectOption('elevator')
-  await service.getByLabel('تکرار').selectOption('once')
-  await service.getByRole('button', { name: 'ذخیره' }).click()
-  await expect(service).toBeHidden()
-  await manager.getByRole('button', { name: 'جزئیات سرویس پله‌برقی' }).first().click()
-  const details = manager.getByRole('dialog')
-  await details.getByLabel('هزینه‌ی ثبت‌شده').selectOption({ index: 1 })
-  await details.getByRole('button', { name: 'لینک به این سرویس' }).click()
   await expect(
-    details.getByRole('list', { name: 'هزینه‌های پیوندشده' }).getByRole('listitem'),
-  ).toHaveCount(1)
-  await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('لینک به هزینه')
+    manager.getByRole('dialog').getByText(/مبلغ: .*۷[,٬]۰۰۰[,٬]۰۰۰.*۹[,٬]۰۰۰[,٬]۰۰۰/),
+  ).toBeVisible()
+  await manager.keyboard.press('Escape')
 
   // ── دفترِ واحد جداست: نه هزینه‌ی مدیر را می‌بیند، نه مدیر مالِ او را ──
   await tenant.goto('/my-expenses')
   await expect(tenant.getByText('هزینه‌ای با این فیلترها نیست.')).toBeVisible()
   await tenant.goto('/my-incomes')
+  await tenant.getByRole('link', { name: 'ثبت درآمد' }).click()
+  await tenant.getByLabel('نام درآمد').fill('فروش روز')
+  await tenant.getByLabel('مبلغ (ریال)').fill('12000000')
+  await tenant.getByLabel('دسته‌بندی').selectOption({ label: 'فروش حضوری' })
   await tenant.getByRole('button', { name: 'ثبت درآمد' }).click()
-  const mine = tenant.getByRole('dialog')
-  await mine.getByLabel('نام درآمد').fill('فروش روز')
-  await mine.getByLabel('مبلغ (تومان)').fill('1200000')
-  await mine.getByLabel('دسته‌بندی').selectOption({ label: 'فروش حضوری' })
-  await mine.getByRole('button', { name: 'ثبت درآمد' }).click()
   await expect(tenant.getByRole('cell', { name: 'فروش روز', exact: true })).toBeVisible()
   await manager.goto('/incomes')
   await expect(manager.getByText('درآمدی با این فیلترها نیست.')).toBeVisible()

@@ -142,7 +142,7 @@ test.describe('سفر مالی', () => {
      * چیزی را اثبات نمی‌کرد جز اینکه صفحه بالا می‌آید.
      */
     await expect(
-      page.getByText(/تومان/).first(),
+      page.getByText(/ریال/).first(),
       'هیچ مبلغی رندر نشد؛ احتمالاً DemoSeeder اجرا نشده.',
     ).toBeVisible()
   })
@@ -152,7 +152,7 @@ test.describe('سفر مالی', () => {
     expect(login.status, `ورود ناموفق: ${login.body}`).toBe(200)
 
     await page.goto('/my-bills')
-    await expect(page.getByText(/تومان/).first()).toBeVisible()
+    await expect(page.getByText(/ریال/).first()).toBeVisible()
 
     /*
      * ─── 🔴 این همان چسبی است که هیچ تستِ PHP نمی‌سنجید ────────────────

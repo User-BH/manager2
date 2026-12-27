@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, MapPin, Pencil, Phone, Plus, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Card, PageHeader } from '@/shared/ui/Card'
 import { HistoryCard, ToneBadge, type HistoryRow } from '@/shared/ui/DocumentUi'
 import { Modal } from '@/shared/ui/Modal'
@@ -9,9 +9,9 @@ import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useApiAction } from '@/shared/hooks/useAction'
-import { promptText } from '@/shared/lib/alert'
 import { api } from '@/shared/lib/api'
 import { formatMoney, formatNumber, toPersianDigits } from '@/shared/lib/format'
+import { isoTodayInTehran } from '@/shared/lib/jalali'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import {
   ActionButton,
@@ -21,12 +21,13 @@ import {
   useFileRemoval,
   useFileSender,
 } from '../communityParts'
-import { AdCover, type AdBooking, type AdSpace } from './adParts'
+import { AdCover, roomLabel, sizeLabel, type AdContract, type AdSpace } from './adParts'
 import { BookingForm } from './BookingForm'
+import { ContractCard } from './ContractCard'
 
 interface Detail {
   space: AdSpace
-  bookings: AdBooking[]
+  bookings: AdContract[]
   history: HistoryRow[]
 }
 
@@ -45,7 +46,7 @@ export function AdSpaceDetailPage() {
       {data && (
         <div className="flex flex-col gap-5">
           <Overview space={data.space} />
-          <Bookings space={data.space} bookings={data.bookings} />
+          <Contracts space={data.space} contracts={data.bookings} />
           <Card title="تصویرها و فایل‌های فضا">
             <Files files={data.space.files} upload={`/ad-spaces/${data.space.id}/files`} />
           </Card>
@@ -67,7 +68,7 @@ function Overview({ space }: { space: AdSpace }) {
       {
         confirm: {
           title: `«${space.name}» حذف شود؟`,
-          text: 'رزروهای جاری و آینده‌اش لغو می‌شوند.',
+          text: 'قراردادهای جاری و آینده‌اش لغو می‌شوند.',
           confirmLabel: 'حذف کن',
           danger: true,
         },
@@ -108,16 +109,34 @@ function Overview({ space }: { space: AdSpace }) {
         >
           <span className="flex flex-wrap items-center gap-3">
             <ToneBadge label={space.statusLabel} color={space.statusColor} />
-            {space.location && (
-              <span className="flex items-center gap-1.5">
-                <MapPin size={13} />
-                {space.location}
-              </span>
-            )}
-            {space.monthlyRial !== null && (
-              <span>تعرفه‌ی ماهانه {formatMoney(space.monthlyRial)} ریال</span>
-            )}
+            <ToneBadge label={space.kindLabel} />
+            {space.isActive && <span>{roomLabel(space)}</span>}
           </span>
+          <dl className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2 xl:grid-cols-3">
+            <Spec label="کد" value={space.code && toPersianDigits(space.code)} />
+            <Spec
+              label="محل"
+              value={[space.location, space.floor && `طبقه ${toPersianDigits(space.floor)}`]
+                .filter(Boolean)
+                .join('، ')}
+            />
+            <Spec label="ابعاد" value={sizeLabel(space)} />
+            <Spec label="نور" value={space.isLit ? 'دارد' : 'ندارد'} />
+            <Spec label="ظرفیت" value={`${formatNumber(space.capacity)} تبلیغ همزمان`} />
+            <Spec label="سی روز آینده" value={`${formatNumber(space.sold30)}٪ فروخته شده`} />
+            <Spec
+              label="تعرفه‌ی روزانه"
+              value={space.dailyRial !== null && `${formatMoney(space.dailyRial)} ریال`}
+            />
+            <Spec
+              label="تعرفه‌ی ماهانه"
+              value={space.monthlyRial !== null && `${formatMoney(space.monthlyRial)} ریال`}
+            />
+            <Spec
+              label="اولین روز خالی"
+              value={space.isActive && space.usedToday >= space.capacity && space.freeFromLabel}
+            />
+          </dl>
           {space.description && <p className="whitespace-pre-line">{space.description}</p>}
         </div>
       </section>
@@ -125,117 +144,99 @@ function Overview({ space }: { space: AdSpace }) {
   )
 }
 
-function Bookings({ space, bookings }: { space: AdSpace; bookings: AdBooking[] }) {
+function Spec({ label, value }: { label: string; value: string | false | null }) {
+  if (!value) return null
+  return (
+    <div className="flex gap-1.5">
+      <dt>{label}:</dt>
+      <dd className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+        {value}
+      </dd>
+    </div>
+  )
+}
+
+type FormState = { contract: AdContract | null; from?: string; copy?: AdContract }
+
+function Contracts({ space, contracts }: { space: AdSpace; contracts: AdContract[] }) {
+  // پیوندِ «قرارداد از این روز» ِ زمان‌بندی و «ویرایش» ِ فهرستِ قراردادها همین‌جا باز می‌شوند
   const [params, setParams] = useSearchParams()
-  const [editing, setEditing] = useState<AdBooking | null>(null)
-  const creating = params.get('book') !== null && space.isActive
+  const [form, setForm] = useState<FormState | null>(null)
+  const asked = contracts.find((row) => String(row.id) === params.get('edit') && row.canEdit)
+  const open: FormState | null =
+    form ??
+    (asked
+      ? { contract: asked }
+      : params.get('book') !== null && space.isActive
+        ? { contract: null, from: params.get('from') ?? undefined }
+        : null)
   const close = () => {
-    setEditing(null)
+    setForm(null)
     setParams({}, { replace: true })
   }
 
   return (
     <Card
-      title="رزروها"
-      subtitle="شماره‌ی تماس رزروهای جاری و آینده خودکار به دفترچه تلفن اضافه می‌شود."
+      title="قراردادها"
+      subtitle="شماره‌ی تماس قراردادهای جاری و آینده خودکار به دفترچه تلفن اضافه می‌شود."
       actions={
         space.isActive && (
           <ActionButton
-            label="رزرو جدید"
+            label="قرارداد تازه"
             icon={<Plus size={14} />}
-            onClick={() => setParams({ book: '1' }, { replace: true })}
+            onClick={() => setForm({ contract: null })}
           />
         )
       }
     >
-      {bookings.length === 0 && <EmptyState message="هنوز رزروی ثبت نشده است." />}
-      <ul aria-label="رزروها" className="flex flex-col gap-3">
-        {bookings.map((booking) => (
-          <BookingCard key={booking.id} booking={booking} onEdit={() => setEditing(booking)} />
+      {contracts.length === 0 && <EmptyState message="هنوز قراردادی ثبت نشده است." />}
+      <ul aria-label="قراردادها" className="flex flex-col gap-3">
+        {contracts.map((contract) => (
+          <ContractCard
+            key={contract.id}
+            contract={contract}
+            onEdit={() => setForm({ contract })}
+            onRenew={
+              space.isActive && contract.canEdit
+                ? () => setForm({ contract: null, from: nextDay(contract.endsOn), copy: contract })
+                : undefined
+            }
+          >
+            <Files
+              files={contract.files ?? []}
+              upload={`/ad-spaces/bookings/${contract.id}/files`}
+            />
+          </ContractCard>
         ))}
       </ul>
-      <Modal
-        open={creating || editing !== null}
-        title={editing ? `رزرو ${editing.brand}` : `رزرو ${space.name}`}
-        onClose={close}
-      >
-        {(creating || editing) && (
-          <BookingForm key={editing?.id ?? 'new'} space={space} booking={editing} onDone={close} />
-        )}
-      </Modal>
+      {open && (
+        <Modal
+          open
+          title={open.contract ? `قرارداد ${open.contract.brand}` : `قرارداد ${space.name}`}
+          onClose={close}
+        >
+          <BookingForm
+            key={open.contract?.id ?? open.copy?.id ?? 'new'}
+            space={space}
+            booking={open.contract}
+            from={open.from}
+            copy={open.copy}
+            onDone={close}
+          />
+        </Modal>
+      )}
     </Card>
   )
 }
 
-function BookingCard({ booking, onEdit }: { booking: AdBooking; onEdit: () => void }) {
-  const { call, isBusy } = useApiAction()
-
-  async function cancel() {
-    const reason = await promptText({
-      title: `لغو رزرو «${booking.brand}»`,
-      text: 'دلیل در تاریخچه می‌ماند.',
-      placeholder: 'دلیل لغو',
-      confirmLabel: 'لغو رزرو',
-      required: true,
-    })
-    if (reason === null) return
-    await call(
-      `/ad-spaces/bookings/${booking.id}/cancel`,
-      { method: 'POST', body: { reason } },
-      { success: 'رزرو لغو شد.', invalidate: [queryKeys.adSpaces.all()] },
-    )
-  }
-
-  return (
-    <li
-      className="flex flex-col gap-3 rounded-2xl p-4 text-small leading-6"
-      style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
-    >
-      <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-2">
-          <strong className="text-body" style={{ color: 'var(--text-primary)' }}>
-            {booking.brand}
-          </strong>
-          <ToneBadge label={booking.statusLabel} color={booking.statusColor} />
-        </span>
-        {booking.canEdit && (
-          <span className="flex gap-2">
-            <ActionButton
-              label="ویرایش"
-              ariaLabel={`ویرایش رزرو ${booking.brand}`}
-              icon={<Pencil size={13} />}
-              onClick={onEdit}
-            />
-            <ActionButton
-              label="لغو"
-              ariaLabel={`لغو رزرو ${booking.brand}`}
-              danger
-              busy={isBusy}
-              icon={<X size={13} />}
-              onClick={() => void cancel()}
-            />
-          </span>
-        )}
-      </span>
-      <span className="flex flex-wrap gap-x-5 gap-y-1">
-        <span className="flex items-center gap-1.5">
-          <CalendarDays size={13} />
-          {booking.startLabel} تا {booking.endLabel} ({formatNumber(booking.days)} روز)
-        </span>
-        <a href={`tel:${booking.contactPhone}`} className="flex items-center gap-1.5">
-          <Phone size={13} />
-          {[booking.contactName, toPersianDigits(booking.contactPhone)].filter(Boolean).join(' · ')}
-        </a>
-        {booking.amountRial !== null && <span>مبلغ {formatMoney(booking.amountRial)} ریال</span>}
-      </span>
-      {booking.note && <p className="whitespace-pre-line">{booking.note}</p>}
-      {booking.cancelReason && <p>دلیل لغو: {booking.cancelReason}</p>}
-      <Files files={booking.files ?? []} upload={`/ad-spaces/bookings/${booking.id}/files`} />
-    </li>
-  )
+/** تمدید از فردای پایانِ قرارداد، یا از امروز اگر گذشته */
+function nextDay(iso: string): string {
+  const next = new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+  const today = isoTodayInTehran()
+  return next > today ? next : today
 }
 
-/** فایل‌های فضا یا یک رزرو: انتخاب، فرستادن، دیدن و حذف */
+/** فایل‌های فضا یا یک قرارداد: انتخاب، فرستادن، دیدن و حذف */
 function Files({ files, upload }: { files: AdSpace['files']; upload: string }) {
   const [staged, setStaged] = useState<File[]>([])
   const { run, isBusy } = useApiAction()

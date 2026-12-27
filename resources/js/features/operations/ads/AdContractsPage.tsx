@@ -1,0 +1,142 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
+import { Card, PageHeader } from '@/shared/ui/Card'
+import { SelectField } from '@/shared/ui/Field'
+import { Modal } from '@/shared/ui/Modal'
+import { EmptyState, ErrorState } from '@/shared/ui/PageState'
+import { Pager, type PageMeta } from '@/shared/ui/Pager'
+import { SearchInput } from '@/shared/ui/SearchInput'
+import { CardListSkeleton } from '@/shared/ui/Skeleton'
+import { useDocumentTitle } from '@/shared/hooks'
+import { api } from '@/shared/lib/api'
+import { queryKeys } from '@/shared/lib/queryKeys'
+import { ActionButton, FeatureGate } from '../communityParts'
+import { Chips, roomLabel, type AdContract, type AdSpacesResponse } from './adParts'
+import { ContractCard } from './ContractCard'
+
+type Row = AdContract & { spaceId: number; spaceName: string | null; spaceRemoved: boolean }
+
+const STATUSES = [
+  { value: '', label: 'همه' },
+  { value: 'running', label: 'در حال نمایش' },
+  { value: 'reserved', label: 'رزرو شده' },
+  { value: 'owed', label: 'مانده‌دار' },
+  { value: 'ended', label: 'پایان‌یافته' },
+  { value: 'cancelled', label: 'لغو شده' },
+]
+
+/** همه‌ی قراردادهای تبلیغ در یک جا: جست‌وجو، وضعیت و حسابِ هر کدام («جزئیات ۳»، بندِ ۱۹) */
+export function AdContractsPage() {
+  useDocumentTitle('قراردادهای تبلیغ')
+  const navigate = useNavigate()
+  const [filter, setFilter] = useState({ q: '', status: '', page: 1 })
+  const [creating, setCreating] = useState(false)
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: queryKeys.adSpaces.contracts(filter),
+    queryFn: ({ signal }) =>
+      api<{ data: Row[]; meta: PageMeta }>(
+        `/ad-spaces/contracts?q=${encodeURIComponent(filter.q)}&status=${filter.status}&page=${filter.page}`,
+        { signal },
+      ),
+    placeholderData: keepPreviousData,
+  })
+
+  return (
+    <FeatureGate feature="ad_spaces" label="فضاهای تبلیغاتی">
+      <div className="flex flex-col gap-5">
+        <PageHeader
+          title="قراردادهای تبلیغ"
+          text="همه‌ی قراردادها با مبلغ، دریافتی و مانده‌شان."
+          back="/ad-spaces"
+        >
+          <ActionButton
+            label="قرارداد تازه"
+            icon={<Plus size={14} />}
+            onClick={() => setCreating(true)}
+          />
+        </PageHeader>
+        <Card title="قراردادها">
+          <div className="mb-4 flex flex-col gap-3">
+            <SearchInput
+              placeholder="برند، شماره قرارداد، تماس یا فضا…"
+              onSearch={(q) => setFilter((f) => ({ ...f, q, page: 1 }))}
+            />
+            <Chips
+              label="وضعیت قرارداد"
+              options={STATUSES}
+              value={filter.status}
+              onChange={(status) => setFilter((f) => ({ ...f, status, page: 1 }))}
+            />
+          </div>
+          {isLoading && <CardListSkeleton items={3} />}
+          {error && <ErrorState error={error} onRetry={() => void refetch()} />}
+          {data?.data.length === 0 && <EmptyState message="قراردادی پیدا نشد." />}
+          <ul aria-label="قراردادها" className="flex flex-col gap-3">
+            {data?.data.map((row) => (
+              <ContractCard
+                key={row.id}
+                contract={row}
+                heading={
+                  row.spaceRemoved ? (
+                    <span>{row.spaceName} (حذف شده)</span>
+                  ) : (
+                    <Link className="name-link" to={`/ad-spaces/${row.spaceId}`}>
+                      {row.spaceName}
+                    </Link>
+                  )
+                }
+                onEdit={
+                  row.spaceRemoved
+                    ? undefined
+                    : () => void navigate(`/ad-spaces/${row.spaceId}?edit=${row.id}`)
+                }
+              />
+            ))}
+          </ul>
+          {data && (
+            <Pager
+              meta={data.meta}
+              noun="قرارداد"
+              onChange={(page) => setFilter((f) => ({ ...f, page }))}
+            />
+          )}
+        </Card>
+        {creating && <PickSpace onClose={() => setCreating(false)} />}
+      </div>
+    </FeatureGate>
+  )
+}
+
+/** قراردادِ تازه از انتخابِ فضا شروع می‌شود */
+function PickSpace({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate()
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: queryKeys.adSpaces.list(),
+    queryFn: ({ signal }) => api<AdSpacesResponse>('/ad-spaces', { signal }),
+  })
+  const spaces = data?.data.filter((space) => space.isActive) ?? []
+
+  return (
+    <Modal open title="قرارداد برای کدام فضا؟" onClose={onClose}>
+      {isLoading && <CardListSkeleton items={2} />}
+      {error && <ErrorState error={error} onRetry={() => void refetch()} />}
+      {data &&
+        (spaces.length === 0 ? (
+          <EmptyState message="فضای فعالی ندارید." hint="اول یک فضای تبلیغاتی ایجاد کنید." />
+        ) : (
+          <SelectField
+            label="فضا"
+            placeholder="انتخاب کنید…"
+            defaultValue=""
+            options={spaces.map((space) => ({
+              value: space.id,
+              label: `${space.name}، ${roomLabel(space)}`,
+            }))}
+            onChange={(event) => void navigate(`/ad-spaces/${event.target.value}?book=1`)}
+          />
+        ))}
+    </Modal>
+  )
+}

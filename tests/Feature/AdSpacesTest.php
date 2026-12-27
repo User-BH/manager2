@@ -10,7 +10,9 @@ use App\Models\Complex;
 use App\Models\User;
 use App\Notifications\OperationNotification;
 use App\Services\Operations\ServiceSchedule;
+use App\Support\Jalali;
 use App\Support\PrivateFiles;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +50,7 @@ class AdSpacesTest extends TestCase
 
         $detail = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk();
         $detail->assertJsonPath('bookings.0.statusLabel', 'پایان‌یافته')->assertJsonPath('bookings.0.days', 31)->assertJsonPath('space.booking', null);
-        $this->assertSame(['ایجاد فضا', 'رزرو برای «کافه نمونه»'], array_column($detail->json('history'), 'summary'));
+        $this->assertSame(['ایجاد فضا', 'قرارداد با «کافه نمونه»'], array_column($detail->json('history'), 'summary'));
 
         $this->as($this->primary)->putJson("/api/v1/ad-spaces/{$id}", ['name' => 'بیلبورد ورودی', 'is_active' => false])->assertOk();
         $this->assertSame('out', $status());
@@ -121,7 +123,7 @@ class AdSpacesTest extends TestCase
     {
         $id = $this->space();
         $booking = $this->book($id, 0, 5)->assertCreated()->json('id');
-        $this->as($this->primary)->deleteJson("/api/v1/ad-spaces/{$id}")->assertOk()->assertJsonPath('message', 'فضا حذف شد و ۱ رزروش لغو شد.');
+        $this->as($this->primary)->deleteJson("/api/v1/ad-spaces/{$id}")->assertOk()->assertJsonPath('message', 'فضا حذف شد و ۱ قراردادش لغو شد.');
         $this->assertSame([], $this->as($this->primary)->getJson('/api/v1/ad-spaces')->json('data'));
         $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertNotFound();
         $this->as($this->primary)->putJson("/api/v1/ad-spaces/bookings/{$booking}", $this->body(0, 9))->assertNotFound();
@@ -168,14 +170,138 @@ class AdSpacesTest extends TestCase
         Notification::assertSentToTimes($this->primary, OperationNotification::class, 1);
     }
 
-    private function space(): int
+    public function test_capacity_counts_only_ads_that_are_shown_together(): void
     {
-        return (int) $this->as($this->primary)->postJson('/api/v1/ad-spaces', ['name' => 'بیلبورد ورودی', 'location' => 'لابی', 'monthly_rial' => 50_000_000, 'is_active' => true])->assertCreated()->json('id');
+        $id = $this->space(['kind' => 'screen', 'capacity' => 2]);
+        $this->book($id, 0, 29)->assertCreated();
+        $this->book($id, 10, 19)->assertCreated();
+        $this->book($id, 15, 40)->assertStatus(422)->assertJsonValidationErrors('starts_on');
+        // از روزِ بیستم یک جا خالی است
+        $this->book($id, 20, 40)->assertCreated();
+
+        $row = $this->as($this->primary)->getJson('/api/v1/ad-spaces')->assertOk()->json('data.0');
+        $this->assertSame([2, 1, ServiceSchedule::today()->toDateString()], [$row['capacity'], $row['usedToday'], $row['freeFrom']]);
+        // ۳۰ روز × ۲ جا؛ ۳۰ + ۱۰ + ۱۰ روزِ فروخته
+        $this->assertSame([83, 10], [$row['sold30'], $row['freeDays30']]);
+
+        $save = fn (int $capacity) => $this->as($this->primary)->putJson("/api/v1/ad-spaces/{$id}", ['name' => 'نمایشگر', 'capacity' => $capacity, 'is_active' => true]);
+        $save(1)->assertStatus(422)->assertJsonValidationErrors('capacity');
+        $save(3)->assertOk();
+        $this->book($id, 15, 18)->assertCreated();
     }
 
-    private function book(int $space, int $from, int $to): TestResponse
+    public function test_ads_on_different_hours_or_weekdays_share_one_place(): void
     {
-        return $this->as($this->primary)->postJson("/api/v1/ad-spaces/{$space}/bookings", $this->body($from, $to));
+        $id = $this->space();
+        $this->book($id, 0, 30, ['show_from' => '08:00', 'show_to' => '14:00'])->assertCreated();
+        $this->book($id, 0, 30, ['show_from' => '13:00', 'show_to' => '20:00'])->assertStatus(422);
+        $this->book($id, 0, 30, ['show_from' => '14:00', 'show_to' => '20:00', 'show_weekdays' => [6, 0]])->assertCreated();
+        $this->book($id, 0, 30, ['show_from' => '14:00', 'show_to' => '20:00', 'show_weekdays' => [1, 2]])->assertCreated();
+        $this->book($id, 0, 30, ['show_from' => '14:00', 'show_to' => '20:00', 'show_weekdays' => [2, 3]])->assertStatus(422);
+        $this->book($id, 40, 50, ['show_from' => '14:00'])->assertStatus(422)->assertJsonValidationErrors('show_to');
+        $this->book($id, 40, 50, ['show_from' => '14:00', 'show_to' => '09:00'])->assertStatus(422)->assertJsonValidationErrors('show_to');
+        $this->book($id, 40, 4000)->assertStatus(422)->assertJsonValidationErrors('ends_on');
+
+        $rows = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk()->json('bookings');
+        $this->assertContains('شنبه، یکشنبه؛ ۱۴:۰۰ تا ۲۰:۰۰', array_column($rows, 'showLabel'));
+    }
+
+    public function test_the_schedule_shows_who_is_on_each_day_of_the_month(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-22 09:00', Jalali::zone()));
+        $id = $this->space(['capacity' => 2]);
+        $this->book($id, 0, 9)->assertCreated();
+        $this->book($id, 5, 60, ['show_weekdays' => [6]])->assertCreated();
+
+        $month = $this->as($this->primary)->getJson('/api/v1/ad-spaces/schedule')->assertOk();
+        $month->assertJsonPath('month', '1405-10')->assertJsonPath('label', 'دی ۱۴۰۵')->assertJsonCount(30, 'dates')->assertJsonPath('dates.0', '2026-12-22');
+        // ۱ دی سه‌شنبه است؛ شنبه‌ها ۵، ۱۲، ۱۹ و ۲۶ — و قراردادِ دوم از ۶ دی
+        $this->assertSame(['2027-01-02', '2027-01-09', '2027-01-16'], $month->json('spaces.0.bookings.1.shows'));
+        $this->assertSame([1, 1, 0, 1], [$month->json('spaces.0.used.0'), $month->json('spaces.0.used.9'), $month->json('spaces.0.used.10'), $month->json('spaces.0.used.11')]);
+        $this->as($this->primary)->getJson('/api/v1/ad-spaces/schedule?month=1405-13')->assertStatus(422);
+    }
+
+    public function test_money_is_received_up_to_the_contract_and_a_mistake_is_voided(): void
+    {
+        $id = $this->space();
+        $booking = $this->book($id, 0, 29, ['contract_no' => 'ق-۱۲'])->assertCreated()->json('id');
+        $pay = fn (int $amount, int $day = 0): TestResponse => $this->as($this->primary)->postJson("/api/v1/ad-spaces/bookings/{$booking}/payments", ['amount_rial' => $amount, 'paid_on' => ServiceSchedule::today()->addDays($day)->toDateString()]);
+        $first = $pay(60_000_000)->assertCreated()->json('id');
+        $pay(40_000_000)->assertStatus(422)->assertJsonPath('errors.amount_rial.0', 'مانده‌ی این قرارداد ۳۰,۰۰۰,۰۰۰ ریال است.');
+        $pay(10_000, 1)->assertStatus(422)->assertJsonValidationErrors('paid_on');
+
+        $list = fn (string $query = ''): TestResponse => $this->as($this->primary)->getJson('/api/v1/ad-spaces/contracts'.$query)->assertOk();
+        $list('?status=owed')->assertJsonPath('data.0.leftRial', 30_000_000)->assertJsonPath('data.0.paidRial', 60_000_000)->assertJsonPath('data.0.spaceName', 'بیلبورد ورودی');
+        $list('?q='.urlencode('كافه نمونه'))->assertJsonPath('meta.total', 1);
+        $list('?q='.urlencode('ق-12'))->assertJsonPath('meta.total', 1);
+        $list('?q='.urlencode('ناموجود'))->assertJsonPath('meta.total', 0);
+        $list('?status=reserved')->assertJsonPath('meta.total', 0);
+
+        // مبلغ زیرِ پولِ رسیده نمی‌رود
+        $this->as($this->primary)->putJson("/api/v1/ad-spaces/bookings/{$booking}", ['amount_rial' => 50_000_000] + $this->body(0, 29))->assertStatus(422)->assertJsonValidationErrors('amount_rial');
+
+        $this->as($this->primary)->postJson("/api/v1/ad-spaces/payments/{$first}/void", ['reason' => ''])->assertStatus(422);
+        $this->as($this->primary)->postJson("/api/v1/ad-spaces/payments/{$first}/void", ['reason' => 'چک برگشت خورد'])->assertOk();
+        $this->as($this->primary)->postJson("/api/v1/ad-spaces/payments/{$first}/void", ['reason' => 'باز'])->assertStatus(409);
+        $list()->assertJsonPath('data.0.paidRial', 0)->assertJsonPath('data.0.payments.0.voidReason', 'چک برگشت خورد');
+        $pay(90_000_000)->assertCreated();
+        $list('?status=owed')->assertJsonPath('meta.total', 0);
+    }
+
+    public function test_the_yearly_report_splits_income_by_days_and_measures_use(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-12 09:00', Jalali::zone())); // ۲۱ آذر ۱۴۰۵
+        $id = $this->space(['daily_rial' => 1_000_000]);
+        $empty = $this->space(['name' => 'راهرو']);
+        // ۲۱ آذر تا ۱۰ دی: ۱۰ روز در آذر و ۱۰ روز در دی
+        $booking = $this->book($id, 0, 19)->assertCreated()->json('id');
+        $this->as($this->primary)->postJson("/api/v1/ad-spaces/bookings/{$booking}/payments", ['amount_rial' => 20_000_000, 'paid_on' => '2026-12-12'])->assertCreated();
+        $this->travel(39)->days(); // چهل روز از ثبت؛ ۲۰ روزِ آخر خالی
+
+        $report = $this->as($this->primary)->getJson('/api/v1/ad-spaces/report?year=1405')->assertOk();
+        $report->assertJsonPath('totals', ['contractedRial' => 90_000_000, 'receivedRial' => 20_000_000, 'owedRial' => 70_000_000, 'contracts' => 1, 'occupancy' => 25, 'missedRial' => 20_000_000 + 40 * intdiv(50_000_000, 30)]);
+        $this->assertSame([45_000_000, 45_000_000], [$report->json('months.8.contractedRial'), $report->json('months.9.contractedRial')]);
+        $this->assertSame(20_000_000, $report->json('months.8.receivedRial'));
+        $report->assertJsonPath('spaces.0.id', $id)->assertJsonPath('spaces.0.occupancy', 50)->assertJsonPath('spaces.1.id', $empty)->assertJsonPath('spaces.1.occupancy', 0)
+            ->assertJsonPath('brands.0', ['brand' => 'کافه نمونه', 'contracts' => 1, 'contractedRial' => 90_000_000]);
+        $this->as($this->primary)->getJson('/api/v1/ad-spaces/report?year=1404')->assertOk()->assertJsonPath('totals.contractedRial', 0)->assertJsonPath('totals.occupancy', null);
+    }
+
+    public function test_a_cancelled_contract_counts_until_the_day_it_was_cancelled(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-22 09:00', Jalali::zone()));
+        $booking = $this->book($this->space(), 0, 9)->assertCreated()->json('id');
+        $this->travel(5)->days();
+        $this->as($this->primary)->postJson("/api/v1/ad-spaces/bookings/{$booking}/cancel", ['reason' => 'انصراف'])->assertOk();
+        $this->as($this->primary)->getJson('/api/v1/ad-spaces/report')->assertOk()
+            ->assertJsonPath('totals.contractedRial', 45_000_000)->assertJsonPath('totals.owedRial', 0)->assertJsonPath('spaces.0.soldDays', 5);
+    }
+
+    public function test_common_places_are_added_together_with_numbered_names(): void
+    {
+        $identify = fn (array $items): TestResponse => $this->as($this->primary)->postJson('/api/v1/ad-spaces/identify', ['items' => $items]);
+        $identify([['kind' => 'elevator', 'count' => 2], ['kind' => 'facade', 'count' => 1]])->assertCreated();
+        $identify([['kind' => 'elevator', 'count' => 1]])->assertCreated();
+        $data = $this->as($this->primary)->getJson('/api/v1/ad-spaces')->assertOk();
+        $this->assertEqualsCanonicalizing(['آسانسور ۱', 'آسانسور ۲', 'آسانسور ۳', 'نمای بیرونی ۱'], $data->json('data.*.name'));
+        $identify([['kind' => 'roof', 'count' => 1]])->assertStatus(422);
+        $identify([['kind' => 'stand', 'count' => 31]])->assertStatus(422);
+        foreach (['stand', 'screen', 'parking', 'corridor', 'escalator', 'entrance'] as $kind) {
+            $identify([['kind' => $kind, 'count' => 30]])->assertCreated();
+        }
+        $identify([['kind' => 'billboard', 'count' => 17]])->assertStatus(422)->assertJsonPath('code', 'ads.limit');
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function space(array $extra = []): int
+    {
+        return (int) $this->as($this->primary)->postJson('/api/v1/ad-spaces', [...['name' => 'بیلبورد ورودی', 'location' => 'لابی', 'monthly_rial' => 50_000_000, 'is_active' => true], ...$extra])->assertCreated()->json('id');
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function book(int $space, int $from, int $to, array $extra = []): TestResponse
+    {
+        return $this->as($this->primary)->postJson("/api/v1/ad-spaces/{$space}/bookings", [...$this->body($from, $to), ...$extra]);
     }
 
     /** @return array<string, mixed> */

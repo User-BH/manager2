@@ -11,7 +11,7 @@ import { api } from '@/shared/lib/api'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { MonthField, currentPeriod } from '../billParts'
-import { MonthBars, TypeDonut } from './LedgerCharts'
+import { MonthBars, TypeDonut } from '@/shared/ui/MoneyCharts'
 import { LEDGER_TEXT, type LedgerKind, type LedgerReport } from './ledgerData'
 
 export const ExpensesReportPage = () => <Gate kind="expenses" />

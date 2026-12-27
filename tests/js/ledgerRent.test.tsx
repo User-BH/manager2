@@ -39,7 +39,7 @@ vi.mock('@/shared/layout/DashboardGuards', () => ({
 
 const { ExpensesPage, MyIncomesPage } = await import('@/features/billing/ledger/LedgerPage')
 const { dayShares, daysBetween } = await import('@/features/billing/ledger/ledgerData')
-const { TypeDonut, MonthBars } = await import('@/features/billing/ledger/LedgerCharts')
+const { TypeDonut, MonthBars } = await import('@/shared/ui/MoneyCharts')
 const { RentIssueFormPage } = await import('@/features/billing/rent/RentIssuePage')
 const { RentAmountsPage } = await import('@/features/billing/rent/RentAmountsPage')
 const { RentEditPage } = await import('@/features/billing/rent/RentEditPage')

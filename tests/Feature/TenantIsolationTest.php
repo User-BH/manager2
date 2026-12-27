@@ -9,6 +9,7 @@ use App\Enums\PlanTier;
 use App\Enums\UserRole;
 use App\Http\Middleware\SetCurrentComplex;
 use App\Models\AdBooking;
+use App\Models\AdPayment;
 use App\Models\AdSpace;
 use App\Models\Amenity;
 use App\Models\AmenityBooking;
@@ -168,7 +169,8 @@ class TenantIsolationTest extends TestCase
             'folder' => $folder = tap(new DocumentFolder, fn (DocumentFolder $d) => $d->forceFill(['complex_id' => $complex->id, 'shelf' => 'contract', 'owner_id' => $resident->id, 'name' => 'پوشه'])->save()),
             'contract_file' => tap($file('contract', $resident->id), fn (ComplexFile $f) => $f->forceFill(['folder_id' => $folder->id])->save()),
             'ad_space' => $space = tap(new AdSpace(['name' => 'بیلبورد', 'is_active' => true]), fn (AdSpace $a) => $a->forceFill(['complex_id' => $complex->id])->save()),
-            'ad_booking' => tap(new AdBooking(['brand' => 'برند', 'contact_phone' => '02100000009', 'starts_on' => '2031-01-01', 'ends_on' => '2031-02-01']), fn (AdBooking $b) => $b->forceFill(['complex_id' => $complex->id, 'ad_space_id' => $space->id])->save()),
+            'ad_booking' => $adBooking = tap(new AdBooking(['brand' => 'برند', 'contact_phone' => '02100000009', 'starts_on' => '2031-01-01', 'ends_on' => '2031-02-01']), fn (AdBooking $b) => $b->forceFill(['complex_id' => $complex->id, 'ad_space_id' => $space->id])->save()),
+            'ad_payment' => tap(new AdPayment(['amount_rial' => 10000, 'paid_on' => '2026-01-01']), fn (AdPayment $p) => $p->forceFill(['complex_id' => $complex->id, 'ad_booking_id' => $adBooking->id])->save()),
             'ad_file' => $file('ad_space', $space->id),
             'attachment' => IncidentAttachment::create(['incident_id' => $incident->id, 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg']),
             // مخاطبِ غیرِ عضوِ دفترچه‌ی تلفن (۱۴/۵)
@@ -387,6 +389,8 @@ class TenantIsolationTest extends TestCase
             'رزرو فضای تبلیغاتی مجتمع دیگر' => ['POST', 'v1/ad-spaces/%d/bookings', 'ad_space', ['brand' => 'حمله', 'contact_phone' => '02100000001', 'starts_on' => '2032-01-01', 'ends_on' => '2032-01-02']],
             'ویرایش رزرو تبلیغ مجتمع دیگر' => ['PUT', 'v1/ad-spaces/bookings/%d', 'ad_booking', ['brand' => 'حمله', 'contact_phone' => '02100000001', 'starts_on' => '2031-01-01', 'ends_on' => '2031-01-02']],
             'لغو رزرو تبلیغ مجتمع دیگر' => ['POST', 'v1/ad-spaces/bookings/%d/cancel', 'ad_booking', ['reason' => 'حمله']],
+            'دریافتی قرارداد تبلیغ مجتمع دیگر' => ['POST', 'v1/ad-spaces/bookings/%d/payments', 'ad_booking', ['amount_rial' => 10000, 'paid_on' => '2026-01-01']],
+            'باطل کردن دریافتی مجتمع دیگر' => ['POST', 'v1/ad-spaces/payments/%d/void', 'ad_payment', ['reason' => 'حمله']],
             'فایل تبلیغ مجتمع دیگر' => ['GET', 'v1/ad-spaces/files/%d', 'ad_file', []],
             'حذف فایل تبلیغ مجتمع دیگر' => ['DELETE', 'v1/ad-spaces/files/%d', 'ad_file', []],
             'حذف فضای تبلیغاتی مجتمع دیگر' => ['DELETE', 'v1/ad-spaces/%d', 'ad_space', []],

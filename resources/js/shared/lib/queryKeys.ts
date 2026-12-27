@@ -122,6 +122,10 @@ export const queryKeys = {
     all: () => ['ad-spaces'] as const,
     list: () => ['ad-spaces', 'list'] as const,
     one: (id: string) => ['ad-spaces', 'one', id] as const,
+    contracts: (filter: { q: string; status: string; page: number }) =>
+      ['ad-spaces', 'contracts', filter] as const,
+    schedule: (month: string) => ['ad-spaces', 'schedule', month] as const,
+    report: (year: number) => ['ad-spaces', 'report', year] as const,
   },
 
   // ۱۴/۶: عملیاتِ مجتمع

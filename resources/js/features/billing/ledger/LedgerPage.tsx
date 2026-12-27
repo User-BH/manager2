@@ -18,7 +18,7 @@ import { api } from '@/shared/lib/api'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { MonthField, currentPeriod } from '../billParts'
-import { MonthBars, TypeDonut } from './LedgerCharts'
+import { MonthBars, TypeDonut } from '@/shared/ui/MoneyCharts'
 import { LedgerFormPage } from './LedgerFormPage'
 import { LEDGER_TEXT, type LedgerEntry, type LedgerKind, type LedgerPageData } from './ledgerData'
 

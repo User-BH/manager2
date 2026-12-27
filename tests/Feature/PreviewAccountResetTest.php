@@ -93,9 +93,9 @@ class PreviewAccountResetTest extends TestCase
 
     /**
      * حسابِ چندمجتمعی پس از دستکاریِ بازبین — یک عضویتِ جدول پایان یافته، یکی معلق، نقشِ یکی عوض‌شده، عضویتِ اضافه
-     * بیرون از جدول، زمینه‌ی پیش‌فرضِ دیگر — دقیقاً به پنج زمینه‌ی جدول با همان نقش‌ها برمی‌گردد.
+     * بیرون از جدول، زمینه‌ی پیش‌فرضِ دیگر — دقیقاً به شش زمینه‌ی جدول با همان نقش‌ها برمی‌گردد.
      */
-    public function test_the_multi_account_returns_to_exactly_the_five_contexts_of_the_table(): void
+    public function test_the_multi_account_returns_to_exactly_the_six_contexts_of_the_table(): void
     {
         $multi = $this->account(PreviewSeeder::MULTI);
         $slug = fn (string $s): int => (int) Complex::where('slug', $s)->value('id');
@@ -103,7 +103,8 @@ class PreviewAccountResetTest extends TestCase
         app(Membership::class)->end($multi, null, $slug('demo-com-basic'));
         app(MembershipLedger::class)->suspend($this->account(PreviewSeeder::MULTI), $slug('demo-com-pro'));
         app(MembershipLedger::class)->changeRole($this->account(PreviewSeeder::MULTI), UserRole::Tenant, null, $slug('demo-res-pro'));
-        app(MembershipLedger::class)->start($this->account(PreviewSeeder::MULTI), Complex::where('slug', PreviewSeeder::SINGLE_CONTEXT)->firstOrFail(), UserRole::Tenant, ComplexMembership::SOURCE_DIRECT, activate: false);
+        $extra = app(ComplexUpgrader::class)->upgrade($this->account(PreviewSeeder::INITIAL), 'مجتمع بیرون از جدول', null, ComplexType::Residential);
+        app(MembershipLedger::class)->start($this->account(PreviewSeeder::MULTI), $extra, UserRole::Tenant, ComplexMembership::SOURCE_DIRECT, activate: false);
         app(MembershipLedger::class)->switchTo($this->account(PreviewSeeder::MULTI), $slug('demo-com-advanced'));
         $single = $this->snapshotOthers(PreviewSeeder::MULTI);
 
@@ -113,7 +114,7 @@ class PreviewAccountResetTest extends TestCase
         $live = ComplexMembership::where('user_id', $fresh->id)->whereIn('status', ComplexMembership::LIVE)->get()
             ->mapWithKeys(fn (ComplexMembership $m) => [Complex::findOrFail($m->complex_id)->slug => [$m->role, $m->status]])->all();
         $expected = [];
-        foreach (array_diff_key(PreviewSeeder::CONTEXTS, [PreviewSeeder::SINGLE_CONTEXT => true]) as $s => $spec) {
+        foreach (PreviewSeeder::CONTEXTS as $s => $spec) {
             $expected[$s] = [$spec['role'], ComplexMembership::ACTIVE];
         }
         $this->assertEquals($expected, $live);

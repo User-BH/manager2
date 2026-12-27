@@ -346,13 +346,45 @@
                                         "type": "string",
                                         "description": "نام فضا"
                                     },
+                                    "kind": {
+                                        "type": "string",
+                                        "description": "نوع فضا"
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "description": "کد فضا"
+                                    },
                                     "location": {
                                         "type": "string",
                                         "description": "محل قرارگیری"
                                     },
+                                    "floor": {
+                                        "type": "string",
+                                        "description": "طبقه"
+                                    },
+                                    "width_cm": {
+                                        "type": "number",
+                                        "description": "عرض"
+                                    },
+                                    "height_cm": {
+                                        "type": "number",
+                                        "description": "ارتفاع"
+                                    },
+                                    "is_lit": {
+                                        "type": "boolean",
+                                        "description": "نور"
+                                    },
+                                    "capacity": {
+                                        "type": "number",
+                                        "description": "ظرفیت"
+                                    },
                                     "description": {
                                         "type": "string",
                                         "description": "توضیحات"
+                                    },
+                                    "daily_rial": {
+                                        "type": "number",
+                                        "description": "تعرفه‌ی روزانه"
                                     },
                                     "monthly_rial": {
                                         "type": "number",
@@ -446,6 +478,10 @@
                                         "type": "string",
                                         "description": "نام برند"
                                     },
+                                    "contract_no": {
+                                        "type": "string",
+                                        "description": "شماره‌ی قرارداد"
+                                    },
                                     "contact_name": {
                                         "type": "string",
                                         "description": "نام رابط"
@@ -465,6 +501,21 @@
                                     "ends_on": {
                                         "type": "string",
                                         "description": "تاریخ پایان"
+                                    },
+                                    "show_weekdays": {
+                                        "type": "array",
+                                        "description": "روزهای نمایش"
+                                    },
+                                    "show_weekdays.*": {
+                                        "type": "number"
+                                    },
+                                    "show_from": {
+                                        "type": "string",
+                                        "description": "شروع نمایش"
+                                    },
+                                    "show_to": {
+                                        "type": "string",
+                                        "description": "پایان نمایش"
                                     },
                                     "note": {
                                         "type": "string",
@@ -650,6 +701,184 @@
                 }
             }
         },
+        "/api/v1/ad-spaces/bookings/{booking}/payments": {
+            "post": {
+                "summary": "api.ad-spaces.payments.store",
+                "tags": [
+                    "ad-spaces"
+                ],
+                "parameters": [
+                    {
+                        "name": "booking",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "amount_rial": {
+                                        "type": "number",
+                                        "description": "مبلغ"
+                                    },
+                                    "paid_on": {
+                                        "type": "string",
+                                        "description": "تاریخ دریافت"
+                                    },
+                                    "note": {
+                                        "type": "string",
+                                        "description": "توضیح"
+                                    }
+                                },
+                                "required": [
+                                    "amount_rial",
+                                    "paid_on"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ad-spaces/contracts": {
+            "get": {
+                "summary": "api.ad-spaces.contracts",
+                "tags": [
+                    "ad-spaces"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "q": {
+                                        "type": "string",
+                                        "description": "جستجو"
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "description": "وضعیت"
+                                    },
+                                    "page": {
+                                        "type": "number"
+                                    },
+                                    "month": {
+                                        "type": "string",
+                                        "description": "ماه"
+                                    },
+                                    "year": {
+                                        "type": "number",
+                                        "description": "سال"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/ad-spaces/files/{file}": {
             "get": {
                 "summary": "api.ad-spaces.files.show",
@@ -774,6 +1003,342 @@
                     }
                 },
                 "description": "فقط برای نقش: super_admin,complex_admin"
+            }
+        },
+        "/api/v1/ad-spaces/identify": {
+            "post": {
+                "summary": "api.ad-spaces.identify",
+                "tags": [
+                    "ad-spaces"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "items": {
+                                        "type": "array",
+                                        "description": "فضاها"
+                                    },
+                                    "items.*.kind": {
+                                        "type": "string",
+                                        "description": "نوع فضا"
+                                    },
+                                    "items.*.count": {
+                                        "type": "number",
+                                        "description": "تعداد"
+                                    }
+                                },
+                                "required": [
+                                    "items",
+                                    "items.*.kind",
+                                    "items.*.count"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ad-spaces/payments/{payment}/void": {
+            "post": {
+                "summary": "api.ad-spaces.payments.void",
+                "tags": [
+                    "ad-spaces"
+                ],
+                "parameters": [
+                    {
+                        "name": "payment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "description": "دلیل"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ad-spaces/report": {
+            "get": {
+                "summary": "api.ad-spaces.report",
+                "tags": [
+                    "ad-spaces"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "q": {
+                                        "type": "string",
+                                        "description": "جستجو"
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "description": "وضعیت"
+                                    },
+                                    "page": {
+                                        "type": "number"
+                                    },
+                                    "month": {
+                                        "type": "string",
+                                        "description": "ماه"
+                                    },
+                                    "year": {
+                                        "type": "number",
+                                        "description": "سال"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ad-spaces/schedule": {
+            "get": {
+                "summary": "api.ad-spaces.schedule",
+                "tags": [
+                    "ad-spaces"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "q": {
+                                        "type": "string",
+                                        "description": "جستجو"
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "description": "وضعیت"
+                                    },
+                                    "page": {
+                                        "type": "number"
+                                    },
+                                    "month": {
+                                        "type": "string",
+                                        "description": "ماه"
+                                    },
+                                    "year": {
+                                        "type": "number",
+                                        "description": "سال"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/ad-spaces/{space}": {
@@ -911,13 +1476,45 @@
                                         "type": "string",
                                         "description": "نام فضا"
                                     },
+                                    "kind": {
+                                        "type": "string",
+                                        "description": "نوع فضا"
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "description": "کد فضا"
+                                    },
                                     "location": {
                                         "type": "string",
                                         "description": "محل قرارگیری"
                                     },
+                                    "floor": {
+                                        "type": "string",
+                                        "description": "طبقه"
+                                    },
+                                    "width_cm": {
+                                        "type": "number",
+                                        "description": "عرض"
+                                    },
+                                    "height_cm": {
+                                        "type": "number",
+                                        "description": "ارتفاع"
+                                    },
+                                    "is_lit": {
+                                        "type": "boolean",
+                                        "description": "نور"
+                                    },
+                                    "capacity": {
+                                        "type": "number",
+                                        "description": "ظرفیت"
+                                    },
                                     "description": {
                                         "type": "string",
                                         "description": "توضیحات"
+                                    },
+                                    "daily_rial": {
+                                        "type": "number",
+                                        "description": "تعرفه‌ی روزانه"
                                     },
                                     "monthly_rial": {
                                         "type": "number",
@@ -1073,6 +1670,10 @@
                                         "type": "string",
                                         "description": "نام برند"
                                     },
+                                    "contract_no": {
+                                        "type": "string",
+                                        "description": "شماره‌ی قرارداد"
+                                    },
                                     "contact_name": {
                                         "type": "string",
                                         "description": "نام رابط"
@@ -1092,6 +1693,21 @@
                                     "ends_on": {
                                         "type": "string",
                                         "description": "تاریخ پایان"
+                                    },
+                                    "show_weekdays": {
+                                        "type": "array",
+                                        "description": "روزهای نمایش"
+                                    },
+                                    "show_weekdays.*": {
+                                        "type": "number"
+                                    },
+                                    "show_from": {
+                                        "type": "string",
+                                        "description": "شروع نمایش"
+                                    },
+                                    "show_to": {
+                                        "type": "string",
+                                        "description": "پایان نمایش"
                                     },
                                     "note": {
                                         "type": "string",

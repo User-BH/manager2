@@ -94,12 +94,13 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
   await tenant.getByRole('button', { name: 'حذف کن' }).click()
   await expect(tenant.getByRole('button', { name: `بازکردن پوشه‌ی ${own}` })).toHaveCount(0)
 
-  // ── فضای تبلیغاتی: ایجاد، رزروِ سه‌ماهه و دفترچه تلفن ──
+  // ── فضای تبلیغاتی: ایجاد، قراردادِ سه‌ماهه و دفترچه تلفن ──
   const board = `بیلبورد ${engine}`
   const brand = `برند ${engine}`
   await manager.goto('/ad-spaces')
   await manager.getByRole('link', { name: /ایجاد فضای تبلیغاتی/ }).click()
   await manager.getByLabel('نام فضا').fill(board)
+  await manager.getByLabel('نوع فضا').selectOption('billboard')
   await manager.getByLabel('تعرفه‌ی ماهانه به ریال (اختیاری)').fill('20000000')
   await manager.getByRole('button', { name: 'ایجاد فضا' }).click()
   const booking = manager.getByRole('dialog')
@@ -107,11 +108,26 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
   await booking.getByLabel('شماره تماس').fill('02155667788')
   await booking.getByRole('button', { name: 'سه ماه' }).click()
   await expect(booking.getByLabel('مبلغ کل به ریال (اختیاری)')).toHaveValue('60000000')
-  await booking.getByRole('button', { name: 'ثبت رزرو' }).click()
+  await booking.getByRole('button', { name: 'ثبت قرارداد' }).click()
   await expect(booking).toBeHidden()
+  const deals = manager.getByRole('list', { name: 'قراردادها' })
+  await expect(deals.getByText('در حال نمایش')).toBeVisible()
+
+  // ── دریافتی، زمان‌بندی و گزارش («جزئیات ۳»، بندِ ۱۹) ──
+  await deals.getByRole('button', { name: `ثبت دریافتی ${brand}` }).click()
+  await booking.getByLabel('مبلغ به ریال').fill('20000000')
+  await booking.getByRole('button', { name: 'ثبت دریافتی' }).click()
+  await expect(booking).toBeHidden()
+  await expect(deals.getByText(/مانده ۴۰.۰۰۰.۰۰۰ ریال/)).toBeVisible()
+  await manager.goto('/ad-spaces/schedule')
   await expect(
-    manager.getByRole('list', { name: 'رزروها' }).getByText('در حال نمایش'),
+    manager.getByRole('list', { name: 'تبلیغ‌های این روز' }).getByText(brand),
   ).toBeVisible()
+  await manager.goto('/ad-spaces/report')
+  await expect(manager.getByRole('row', { name: new RegExp(board) })).toContainText('۲۰')
+  await manager.goto('/ad-spaces/contracts')
+  await manager.getByPlaceholder(/برند، شماره قرارداد/).fill(brand)
+  await expect(manager.getByRole('listitem', { name: brand })).toBeVisible()
   await manager.goto('/phone-book')
   await manager
     .getByPlaceholder(/جستجو|نام/)
@@ -119,7 +135,7 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
     .fill(brand)
   await expect(manager.getByText(new RegExp(`تبلیغات ${brand}`)).first()).toBeVisible()
 
-  // ── حذفِ فضا رزروش را هم می‌بندد ──
+  // ── حذفِ فضا قراردادش را هم می‌بندد ──
   await manager.goto('/ad-spaces/list')
   await manager.getByRole('link', { name: new RegExp(board) }).click()
   await manager.getByRole('button', { name: 'حذف فضا' }).click()

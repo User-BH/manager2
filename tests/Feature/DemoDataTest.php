@@ -15,6 +15,8 @@ use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\ComplexUpgrader;
+use App\Services\Account\Membership;
+use App\Services\Account\MembershipLedger;
 use App\Services\Auth\AdminTwoFactor;
 use App\Services\Auth\Totp;
 use App\Support\SessionContext;
@@ -33,8 +35,8 @@ use Tests\TestCase;
  * دادهٔ نمونه‌ی Preview و جداییِ آن از فهرست و آمارِ عملیاتی (مرحلهٔ ۱۳ · فاز ۱؛ ساختارِ نهاییِ «دستورِ یکپارچه‌ی ادامه‌ی
  * مرحلهٔ ۱۳»، ۲۰۲۶-۱۰-۲۵، بخش‌های اول و دوم).
  *
- * ساختار از متنِ «حفره ها۲» (۲۰۲۶-۱۰-۲۶، بخشِ ۴): حسابِ ثبت‌نامِ اولیه بی عضویت، حسابِ تک‌مجتمعی (مسکونی · پیشرفته ·
- * واحد)، حسابِ چندمجتمعی با **دقیقاً** پنج عضویتِ جدولِ بندِ ۴.۳، سوپر ادمینِ آزمایشی. نقشِ هر زمینه از عضویتِ همان
+ * ساختار از متنِ «حفره ها۲» (۲۰۲۶-۱۰-۲۶، بخشِ ۴): حسابِ ثبت‌نامِ اولیه بی عضویت، حسابِ تک‌مجتمعی (تجاری · پیشرفته ·
+ * مستأجر، در مجتمعی که مدیرش حسابِ چندمجتمعی است)، حسابِ چندمجتمعی با **دقیقاً** پنج عضویتِ جدولِ بندِ ۴.۳ و سطرِ ششمِ «جزئیات ۳»، سوپر ادمینِ آزمایشی. نقشِ هر زمینه از عضویتِ همان
  * مجتمع، نه از حساب.
  */
 class DemoDataTest extends TestCase
@@ -48,6 +50,7 @@ class DemoDataTest extends TestCase
         [ComplexType::Commercial, 'basic', UserRole::Owner],
         [ComplexType::Commercial, 'plus', UserRole::Owner],
         [ComplexType::Commercial, 'business', UserRole::ComplexAdmin],
+        [ComplexType::Residential, 'business', UserRole::Tenant],
     ];
 
     protected function setUp(): void
@@ -136,22 +139,26 @@ class DemoDataTest extends TestCase
         $this->assertSame(['مجتمع واقعی'], $listed, 'مجتمع ساخته‌ی حساب آزمایشی در فهرست عادی آمد.');
     }
 
-    /** بندِ ۱.۱: دقیقاً یک مجتمع، مسکونی، پیشرفته، نقشِ واحد — و داشبوردِ واحد از سرور */
-    public function test_the_single_community_account_has_exactly_one_residential_advanced_unit_membership(): void
+    /** «جزئیات ۳»، بندِ ۱۶: دقیقاً یک مجتمع، تجاری، پیشرفته، مستأجر — همان مجتمعی که حسابِ چندمجتمعی مدیرش است */
+    public function test_the_single_community_account_rents_a_unit_of_the_commercial_complex_the_multi_account_manages(): void
     {
         $single = $this->account(PreviewSeeder::SINGLE);
         $memberships = $this->live($single)->get();
 
         $this->assertCount(1, $memberships);
-        $this->assertSame([ComplexType::Residential, 'business', UserRole::Owner], $this->shape($memberships->first()));
+        $this->assertSame([ComplexType::Commercial, 'business', UserRole::Tenant], $this->shape($memberships->first()));
 
         $me = $this->inContext($single, PreviewSeeder::SINGLE_CONTEXT)->getJson('/api/v1/me')->assertOk()->json('user');
         $this->assertSame('unit', $me['dashboard']);
         $this->assertCount(1, $me['memberships']);
+        // قبضِ واحد به نامِ خودش است، و چیزی که مدیر می‌سازد همان‌جا دیده می‌شود
+        $this->assertCount(1, $this->inContext($single, PreviewSeeder::SINGLE_CONTEXT)->getJson('/api/v1/my-bills')->assertOk()->json('data'));
+        $this->inContext($this->account(PreviewSeeder::MULTI), PreviewSeeder::SINGLE_CONTEXT)->postJson('/api/v1/announcements', ['title' => 'از مدیر', 'body' => 'برای واحدها', 'audience' => 'all'])->assertCreated();
+        $this->assertContains('از مدیر', array_column($this->inContext($single, PreviewSeeder::SINGLE_CONTEXT)->getJson('/api/v1/announcements')->assertOk()->json('data'), 'title'));
 
         // «دستکاری رد؛ بی زمینه‌ی دوم» (سندِ آزمایشی، بندِ ۲.۲؛ آشتیِ ماتریس در ۱۳/۹): تعویض به مجتمعِ آزمایشیِ دیگر رد،
         // و هیچ عضویتی ساخته نمی‌شود
-        $other = Complex::where('slug', 'demo-com-advanced')->firstOrFail();
+        $other = Complex::where('slug', 'demo-res-advanced')->firstOrFail();
         $this->inContext($single, PreviewSeeder::SINGLE_CONTEXT)->postJson('/api/v1/account/context', ['complex_id' => $other->id])
             ->assertUnprocessable();
         $this->assertCount(1, $this->live($single)->get());
@@ -186,13 +193,14 @@ class DemoDataTest extends TestCase
 
         sort($combinations);
         $this->assertSame([
-            'commercial·advanced', 'commercial·basic', 'commercial·professional',
+            // یک بار مدیر و یک بار مستأجرِ همان مجتمع
+            'commercial·advanced', 'commercial·advanced', 'commercial·basic', 'commercial·professional',
             'residential·advanced', 'residential·basic', 'residential·professional',
         ], $combinations);
     }
 
-    /** بندِ ۱.۲: یک Account، دقیقاً پنج عضویت، دقیقاً جدول — نه شش، نه پنج حساب، نه ترکیبِ دیگر */
-    public function test_the_multi_community_account_has_exactly_the_five_contexts_of_the_table(): void
+    /** بندِ ۱.۲: یک Account، دقیقاً شش عضویت، دقیقاً جدول — نه شش حساب، نه ترکیبِ دیگر */
+    public function test_the_multi_community_account_has_exactly_the_six_contexts_of_the_table(): void
     {
         $multi = $this->account(PreviewSeeder::MULTI);
 
@@ -201,21 +209,21 @@ class DemoDataTest extends TestCase
             array_map(fn (array $row) => [$row[0], $row[1], $row[2]], self::MULTI_TABLE),
             $contexts,
         );
-        $this->assertCount(5, $contexts);
-        $this->assertSame(1, User::withoutGlobalScopes()->where('username', PreviewSeeder::MULTI)->count(), 'پنج زمینه پنج حساب شد.');
+        $this->assertCount(6, $contexts);
+        $this->assertSame(1, User::withoutGlobalScopes()->where('username', PreviewSeeder::MULTI)->count(), 'شش زمینه شش حساب شد.');
 
         // هیچ عضویتِ معلق یا اضافه‌ای هم نیست
-        $this->assertSame(5, ComplexMembership::where('user_id', $multi->id)->count());
+        $this->assertSame(6, ComplexMembership::where('user_id', $multi->id)->count());
     }
 
     /**
      * بندِ ۱.۲: نقشِ هر زمینه مستقل است و با تعویضِ واقعیِ زمینه (`/account/context`) عوض می‌شود؛ مدیرِ یک مجتمع در
      * مجتمعِ دیگر مدیر نیست و داده‌ی زمینه‌ی قبلی در زمینه‌ی تازه نمی‌آید.
      */
-    public function test_switching_through_the_five_contexts_applies_each_role_and_isolates_the_data(): void
+    public function test_switching_through_the_six_contexts_applies_each_role_and_isolates_the_data(): void
     {
         $multi = $this->account(PreviewSeeder::MULTI);
-        $slugs = array_keys(array_diff_key(PreviewSeeder::CONTEXTS, [PreviewSeeder::SINGLE_CONTEXT => true]));
+        $slugs = array_keys(PreviewSeeder::CONTEXTS);
 
         foreach ($slugs as $i => $slug) {
             $complex = Complex::where('slug', $slug)->firstOrFail();
@@ -254,7 +262,7 @@ class DemoDataTest extends TestCase
         $this->assertSame(0, User::withoutGlobalScopes()->whereNotNull('phone')->count());
         $this->assertSame(0, Subscription::where('method', '!=', 'manual')->count(), 'اشتراکی با پرداخت ساخته شد.');
         $this->assertSame(0, (int) Subscription::sum('amount'), 'اشتراک نمونه مبلغ دارد.');
-        // شش مجتمع: پنج زمینه‌ی جدول و مجتمعِ تک‌مجتمعی — بی مجتمعِ اضافه
+        // شش مجتمع، یکی برای هر زمینه — بی مجتمعِ اضافه
         $this->assertSame(6, Complex::where('is_demo', true)->count());
 
         // «داده‌ی نمونه‌ی کافی در هر زمینه» (سندِ آزمایشی، بندِ ۶.۱؛ آشتیِ ماتریس در ۱۳/۹): هر شش مجتمع واحد، قبض،
@@ -281,6 +289,36 @@ class DemoDataTest extends TestCase
         $this->assertSame($before, [User::withoutGlobalScopes()->count(), Complex::count(), ComplexMembership::count(), Subscription::count()]);
         $this->assertSame([], $again->issued(), 'رمز حساب موجود دوباره صادر شد.');
         $this->assertTrue(Hash::check('changed-by-the-reviewer', $single->fresh()->password));
+    }
+
+    /** پایگاه‌داده‌ی Preview ِ پیش از «جزئیات ۳»: مجتمعِ مسکونیِ تک‌مجتمعی سطرِ ششم می‌شود و حسابش به مجتمعِ تجاری می‌رود؛ داده و رمز می‌ماند */
+    public function test_an_older_preview_moves_the_single_account_without_losing_data(): void
+    {
+        $single = $this->account(PreviewSeeder::SINGLE);
+        $multi = $this->account(PreviewSeeder::MULTI);
+        $home = Complex::where('slug', 'demo-res-advanced')->sole();
+        app(Membership::class)->end($single, null, Complex::where('slug', PreviewSeeder::SINGLE_CONTEXT)->value('id'));
+        app(Membership::class)->end($multi, null, $home->id);
+        Unit::withoutGlobalScopes()->where('complex_id', $home->id)->where('unit_number', '1')->sole()->residents()->detach();
+        $home->forceFill(['slug' => 'demo-single', 'name' => 'مجتمع قدیمی'])->save();
+        $single = $this->account(PreviewSeeder::SINGLE);
+        app(MembershipLedger::class)->start($single, $home, UserRole::Owner, ComplexMembership::SOURCE_DIRECT);
+        $password = $single->password;
+        $bills = Bill::withoutGlobalScopes()->count();
+
+        $again = new PreviewSeeder;
+        $again->run();
+
+        $single = $this->account(PreviewSeeder::SINGLE);
+        $this->assertSame([ComplexType::Commercial, 'business', UserRole::Tenant], $this->shape($this->live($single)->sole()));
+        $this->assertSame(PreviewSeeder::SINGLE_CONTEXT, Complex::findOrFail($single->complex_id)->slug);
+        $this->assertSame([$password, $bills, 6], [$single->password, Bill::withoutGlobalScopes()->count(), Complex::count()]);
+        $this->assertSame('demo-res-advanced', $home->fresh()->slug);
+        $this->assertCount(6, $this->live($this->account(PreviewSeeder::MULTI))->get());
+
+        $before = [User::withoutGlobalScopes()->count(), ComplexMembership::count()];
+        (new PreviewSeeder)->run();
+        $this->assertSame($before, [User::withoutGlobalScopes()->count(), ComplexMembership::count()]);
     }
 
     /** حسابِ ساختارِ پیشینِ ۱۳/۱ روی پایگاه‌داده‌ی مانده غیرفعال می‌شود — نه حذف — و دیگر وارد نمی‌شود */
@@ -430,7 +468,7 @@ class DemoDataTest extends TestCase
 
         $this->assertEqualsCanonicalizing([PreviewSeeder::INITIAL, PreviewSeeder::MULTI, PreviewSeeder::SINGLE], $section->keys()->all());
         $this->assertSame(0, $section[PreviewSeeder::INITIAL]['communities']);
-        $this->assertSame(5, $section[PreviewSeeder::MULTI]['communities']);
+        $this->assertSame(6, $section[PreviewSeeder::MULTI]['communities']);
         $this->assertSame(1, $section[PreviewSeeder::SINGLE]['communities']);
         $this->assertSame('داشبورد آزمایشی چندمجتمعی', $section[PreviewSeeder::MULTI]['name']);
     }

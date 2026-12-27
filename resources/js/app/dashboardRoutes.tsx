@@ -173,6 +173,10 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   { path: '/ad-spaces', page: page(operations, 'AdSpacesHome') },
   { path: '/ad-spaces/list', page: page(operations, 'AdSpacesPage') },
   { path: '/ad-spaces/new', page: page(operations, 'AdSpaceFormPage') },
+  { path: '/ad-spaces/identify', page: page(operations, 'AdIdentifyPage') },
+  { path: '/ad-spaces/contracts', page: page(operations, 'AdContractsPage') },
+  { path: '/ad-spaces/schedule', page: page(operations, 'AdSchedulePage') },
+  { path: '/ad-spaces/report', page: page(operations, 'AdReportPage') },
   { path: '/ad-spaces/:id', page: page(operations, 'AdSpaceDetailPage') },
   { path: '/ad-spaces/:id/edit', page: page(operations, 'AdSpaceFormPage') },
   /*

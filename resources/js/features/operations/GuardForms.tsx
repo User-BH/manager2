@@ -11,7 +11,7 @@ import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
 import { normalizeDigits } from '@/shared/lib/calculator'
 import { formatNumber } from '@/shared/lib/format'
-import { ActionButton, WEEKDAYS, type Rating } from './communityParts'
+import { ActionButton, WeekdaySelect, type Rating } from './communityParts'
 import { nextShiftDays, PATTERNS, type Pattern } from './guardShifts'
 import { FilePicker, today } from './operationsParts'
 
@@ -384,55 +384,6 @@ function Group({
       )}
       {children}
     </fieldset>
-  )
-}
-
-/** چک‌باکسِ روزها درونِ یک سلکتِ بازشو */
-function WeekdaySelect({
-  value,
-  onChange,
-  error,
-}: {
-  value: number[]
-  onChange: (days: number[]) => void
-  error?: string
-}) {
-  const chosen = WEEKDAYS.filter(([day]) => value.includes(day)).map(([, label]) => label)
-  return (
-    <div className="flex flex-col gap-1.5">
-      <details className="rounded-xl border" style={{ borderColor: 'var(--border-default)' }}>
-        <summary
-          className="flex min-h-11 cursor-pointer items-center px-3.5 text-small font-semibold"
-          style={{ color: 'var(--text-primary)' }}
-        >
-          {chosen.length > 0 ? chosen.join('، ') : 'روزهای هفته را انتخاب کنید'}
-        </summary>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1 px-3.5 pb-3">
-          {WEEKDAYS.map(([day, label]) => (
-            <label
-              key={day}
-              className="flex min-h-10 items-center gap-2 text-small"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <input
-                type="checkbox"
-                className="h-4 w-4"
-                checked={value.includes(day)}
-                onChange={(event) =>
-                  onChange(event.target.checked ? [...value, day] : value.filter((d) => d !== day))
-                }
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-      </details>
-      {error && (
-        <p role="alert" className="text-small" style={{ color: 'var(--color-danger)' }}>
-          {error}
-        </p>
-      )}
-    </div>
   )
 }
 

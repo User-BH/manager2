@@ -10,6 +10,7 @@ use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\AdBooking;
+use App\Models\AdPayment;
 use App\Models\AdSpace;
 use App\Models\Amenity;
 use App\Models\AmenityBooking;
@@ -608,6 +609,7 @@ class BolaSweepTest extends TestCase
         $this->forged(new ContractTerm, ['complex_id' => $complex->id, 'user_id' => $resident->id, 'unit_id' => $unit->id, 'note' => "{$tag}-CONTRACT-NOTE"]);
         $space = $this->forged(new AdSpace(['name' => "{$tag}-AD-SPACE", 'is_active' => true]), ['complex_id' => $complex->id]);
         $adBooking = $this->forged(new AdBooking(['brand' => "{$tag}-AD-BRAND", 'contact_phone' => '02100000009', 'starts_on' => $today, 'ends_on' => $today]), ['complex_id' => $complex->id, 'ad_space_id' => $space->getKey()]);
+        $adPayment = $this->forged(new AdPayment(['amount_rial' => 10000, 'paid_on' => $today, 'note' => "{$tag}-AD-PAYMENT"]), ['complex_id' => $complex->id, 'ad_booking_id' => $adBooking->getKey()]);
         $adFile = $ownedFile('ad_space', (int) $space->getKey(), 'ad');
         $ticket = $this->forged(new SupportTicket, [
             'user_id' => $resident->id, 'complex_id' => $complex->id, 'title' => "{$tag}-TICKET", 'topic' => 'account', 'status' => 'new', 'priority' => 'normal', 'last_activity_at' => now(),
@@ -641,18 +643,18 @@ class BolaSweepTest extends TestCase
                 'complaint' => (int) $complaint->getKey(), 'complaintFile' => (int) $complaintFile->getKey(), 'ruleEntry' => (int) $rule->getKey(), 'ruleFile' => (int) $ruleFile->getKey(),
                 'amenity' => (int) $amenity->getKey(), 'amenityFile' => (int) $amenityFile->getKey(), 'booking' => (int) $booking->getKey(),
                 'person' => $resident->id, 'shelf' => 'person-'.$resident->id, 'folder' => (int) $folder->getKey(), 'contractFile' => (int) $contractFile->getKey(),
-                'space' => (int) $space->getKey(), 'adBooking' => (int) $adBooking->getKey(), 'adFile' => (int) $adFile->getKey(),
+                'space' => (int) $space->getKey(), 'adBooking' => (int) $adBooking->getKey(), 'adFile' => (int) $adFile->getKey(), 'adPayment' => (int) $adPayment->getKey(),
                 'ticket' => (int) $ticket->getKey(), 'ticketMessage' => (int) $ticketMessage->getKey(),
                 'contact' => (int) $contact->getKey(), 'batch' => (int) $batch->getKey(), 'file' => (int) $billFile->getKey(), 'paymentFile' => (int) $paymentFile->getKey(), 'refund' => (int) $refund->getKey(),
                 'export' => (int) $export->getKey(), 'user' => $resident->id,
             ],
             'markers' => [
-                "{$tag}-INCIDENT", "{$tag}-COMPLAINT", "{$tag}-BOOKING", "{$tag}-CONTRACT", "{$tag}-AD-SPACE", "{$tag}-AD-BRAND", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",
+                "{$tag}-INCIDENT", "{$tag}-COMPLAINT", "{$tag}-BOOKING", "{$tag}-CONTRACT", "{$tag}-AD-SPACE", "{$tag}-AD-BRAND", "{$tag}-AD-PAYMENT", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",
                 ...($tag === 'ZQB' ? ["{$tag}-SERVICE-PLAN", "{$tag}-SERVICE-NOTE", "{$tag}-SERVICE-FILE", "{$tag}-GUARD", "{$tag}-FUND-REASON", "{$tag}-CONTACT", "{$tag}-RULE", "{$tag}-AMENITY"] : []),
             ],
             'children' => [
                 'reporter_id' => [$resident->id], 'incident_id' => [(int) $incident->getKey(), (int) $complaint->getKey()], 'amenity_id' => [(int) $amenity->getKey()], 'owner_id' => [(int) $rule->getKey(), (int) $amenity->getKey(), $resident->id],
-                'ad_space_id' => [(int) $space->getKey()], 'support_ticket_id' => [(int) $ticket->getKey()],
+                'ad_space_id' => [(int) $space->getKey()], 'ad_booking_id' => [(int) $adBooking->getKey()], 'support_ticket_id' => [(int) $ticket->getKey()],
             ],
         ];
     }
@@ -811,6 +813,7 @@ class BolaSweepTest extends TestCase
             $name === 'file' && str_starts_with($uri, 'contracts') => 'contractFile',
             $name === 'file' && str_starts_with($uri, 'ad-spaces') => 'adFile',
             $name === 'booking' && str_starts_with($uri, 'ad-spaces') => 'adBooking',
+            $name === 'payment' && str_starts_with($uri, 'ad-spaces') => 'adPayment',
             $name === 'attachment' && str_starts_with($uri, 'incidents') => 'incidentFile',
             $name === 'case' => str_starts_with($uri, 'complaints') ? 'complaint' : 'incident',
             $name === 'attachment' && str_starts_with($uri, 'complaints') => 'complaintFile',

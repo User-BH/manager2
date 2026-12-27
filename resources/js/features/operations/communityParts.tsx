@@ -183,6 +183,55 @@ export const WEEKDAYS: [number, string][] = [
   [5, 'جمعه'],
 ]
 
+/** چک‌باکسِ روزها درونِ یک سلکتِ بازشو */
+export function WeekdaySelect({
+  value,
+  onChange,
+  error,
+}: {
+  value: number[]
+  onChange: (days: number[]) => void
+  error?: string
+}) {
+  const chosen = WEEKDAYS.filter(([day]) => value.includes(day)).map(([, label]) => label)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <details className="rounded-xl border" style={{ borderColor: 'var(--border-default)' }}>
+        <summary
+          className="flex min-h-11 cursor-pointer items-center px-3.5 text-small font-semibold"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          {chosen.length > 0 ? chosen.join('، ') : 'روزهای هفته را انتخاب کنید'}
+        </summary>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 px-3.5 pb-3">
+          {WEEKDAYS.map(([day, label]) => (
+            <label
+              key={day}
+              className="flex min-h-10 items-center gap-2 text-small"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                checked={value.includes(day)}
+                onChange={(event) =>
+                  onChange(event.target.checked ? [...value, day] : value.filter((d) => d !== day))
+                }
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </details>
+      {error && (
+        <p role="alert" className="text-small" style={{ color: 'var(--color-danger)' }}>
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export type Week = Partial<Record<number, { from: string; to: string }>>
 
 /** روزهای هفته با ساعتِ هرکدام — ساعاتِ کاریِ مجتمع و برنامه‌ی مشاع */

@@ -143,7 +143,7 @@ class BackupBuilder
             // قراردادها و تبلیغات (۱۶/۱۱)؛ پوشه و فایلِ خصوصیِ واحدها مالِ مدیر نیست و در پشتیبانِ او نمی‌آید
             'contract_terms' => ContractTerm::query()->where('complex_id', $complex->id)->get()->toArray(),
             'document_folders' => DocumentFolder::query()->where('complex_id', $complex->id)->where('shelf', '!=', ContractShelves::MINE)->get()->toArray(),
-            'ad_spaces' => AdSpace::query()->where('complex_id', $complex->id)->with('bookings')->get()->toArray(),
+            'ad_spaces' => AdSpace::query()->where('complex_id', $complex->id)->with('bookings.payments')->get()->toArray(),
             'complex_files' => ComplexFile::query()->where('complex_id', $complex->id)->where('owner_type', '!=', ContractShelves::MINE)->get()->toArray(),
             'operation_reports' => OperationReport::query()->where('complex_id', $complex->id)->get()->toArray(),
             // ⚠️ قراردادِ خصوصیِ مالک و مستأجر (واحد ۸۶) در پشتیبانِ مدیر نمی‌رود: نه ردیف، نه طرف‌ها، نه پیوست و نه تاریخچه

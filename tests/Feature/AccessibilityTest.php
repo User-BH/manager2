@@ -141,7 +141,6 @@ class AccessibilityTest extends TestCase
             'focus-visible' => 'حلقه‌ی فوکوس',
             'pointer:coarse' => 'قاعده‌ی ناحیه‌ی لمسی',
             'prefers-reduced-motion' => 'کاهش حرکت',
-            'safe-area-inset-bottom' => 'فاصله‌ی امن آیفون',
             'skip-link' => 'لینک پرش',
         ] as $needle => $label) {
             $this->assertStringContainsString(
@@ -150,6 +149,10 @@ class AccessibilityTest extends TestCase
                 "{$label} در CSS ساخته‌شده نیست.",
             );
         }
+
+        // فاصله‌ی امنِ آیفون روی خودِ عنصرهای چسبیده به کفِ صفحه نوشته می‌شود (نوارِ نصب، صفحه‌ی خواندنِ قانون)، نه با کلاس
+        $scripts = implode('', array_map(fn (string $file): string => (string) file_get_contents($file), glob(public_path('build/assets/*.js')) ?: []));
+        $this->assertStringContainsString('safe-area-inset-bottom', $scripts, 'فاصله‌ی امن آیفون در بیلد نیست.');
     }
 
     /**

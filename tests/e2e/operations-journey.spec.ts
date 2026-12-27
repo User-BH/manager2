@@ -1,10 +1,11 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { pickDate } from './accounts'
 
 /**
  * عملیاتِ مجتمع در مرورگرِ واقعی — ۱۴/۶ (سندِ مدیر ۱۸–۲۰، سندِ واحد ۵۹–۷۷).
  *
  * قواعدِ دسترسی، تداخل و سیاستِ نمایش در PHPUnit سنجیده می‌شوند (`ComplexOperationsTest`)؛ این‌جا این‌که صفحه‌ها باز می‌شوند و
- * یک سفرِ کامل کار می‌کند: مدیر سرویس و شیفت می‌گذارد، ساکن می‌بیند و امتیاز می‌دهد، تقویم نشان می‌دهد، ساکن حادثه ثبت می‌کند
+ * یک سفرِ کامل کار می‌کند: مدیر سرویس و نگهبان می‌گذارد، ساکن می‌بیند و امتیاز می‌دهد، تقویم نشان می‌دهد، ساکن حادثه ثبت می‌کند
  * و مدیر رسیدگی.
  *
  * پیش‌نیاز: `DemoSeeder` (مدیر 09120000000؛ مستأجرِ واحدِ ۴: 09122222204). یک ورود برای هر نقش: کدِ ورود سقفِ نرخ دارد.
@@ -58,34 +59,53 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await serviceForm.getByLabel('عنوان').fill(service)
   await serviceForm.getByLabel('نوع', { exact: true }).selectOption('elevator')
   await serviceForm.getByLabel('تکرار').selectOption('once')
+  await serviceForm.getByLabel('شماره‌ی تماس', { exact: true }).fill('02155512345')
+  await serviceForm.getByLabel('شرکت (اختیاری)').fill('آسانبر نمونه')
+  await serviceForm.getByLabel('واحدها نام شرکت را ببینند').uncheck()
   await serviceForm.getByRole('button', { name: 'ذخیره' }).click()
   await expect(serviceForm).toBeHidden()
   await expect(manager.getByText(service)).toBeVisible()
 
-  // ── مدیر: نگهبان و شیفت ──
+  // ── مدیر: دو نگهبان با هم، هر روزِ هفته ──
   await manager.goto('/guards/manage')
   await manager.getByRole('button', { name: 'ایجاد', exact: true }).click()
   const guardForm = manager.getByRole('dialog')
-  await guardForm.getByLabel('نام', { exact: true }).fill(guard)
+  await guardForm.getByRole('button', { name: 'افزودن نگهبان دیگر' }).click()
+  for (const [index, name] of [guard, `همکار ${engine}`].entries()) {
+    await guardForm.getByLabel('نام و نام خانوادگی').nth(index).fill(name)
+    await guardForm.getByLabel('شماره موبایل (کاری)').nth(index).fill(`0912000070${index}`)
+  }
+  // شماره‌ی نفرِ دوم به ساکنان نشان داده نمی‌شود
+  await guardForm.getByLabel('ساکنین این شماره را ببینند').nth(1).uncheck()
+  await pickDate(manager, 'تا تاریخ')
+  await guardForm.getByLabel('روزهای شیفت').selectOption('weekdays')
+  await guardForm.getByText('روزهای هفته را انتخاب کنید').click()
+  for (const day of ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'])
+    await guardForm.getByRole('checkbox', { name: day, exact: true }).check()
+  await guardForm.getByLabel('از ساعت').fill('00:01')
+  await guardForm.getByLabel('تا ساعت').fill('23:59')
+  await expect(guardForm.getByRole('status')).toContainText('شیفت‌های پیش رو')
   await guardForm.getByRole('button', { name: 'ذخیره' }).click()
   await expect(guardForm).toBeHidden()
-  await manager.getByRole('button', { name: `شیفت برای ${guard}` }).click()
-  await manager.getByRole('dialog').getByRole('button', { name: 'ثبت شیفت‌ها' }).click()
-  await expect(manager.getByRole('dialog')).toBeHidden()
-  await expect(manager.getByText(guard).nth(1)).toBeVisible()
+  const card = manager.getByRole('listitem', { name: new RegExp(guard) })
+  await expect(card.getByText(/الان شیفت است/)).toBeVisible()
+  await expect(card.getByRole('button', { name: /^شیفت/ })).toHaveCount(0)
 
-  // ── مدیر: تغییرِ شیفت ──
-  await manager.getByRole('button', { name: new RegExp(`تغییر شیفت ${guard}`) }).click()
-  const shiftForm = manager.getByRole('dialog')
-  await shiftForm.getByLabel('ساعت پایان').fill('21:30')
-  await shiftForm.getByRole('button', { name: 'ذخیره‌ی تغییر' }).click()
-  await expect(shiftForm).toBeHidden()
-  await expect(manager.getByText(/تا 21:30/).first()).toBeVisible()
+  // ── ویرایش همان فرم است ──
+  await card.getByRole('button', { name: /^ویرایش/ }).click()
+  await expect(guardForm.getByLabel('نام و نام خانوادگی').first()).toHaveValue(guard)
+  await guardForm.getByLabel('سمت (اختیاری)').fill('نگهبان در اصلی')
+  await guardForm.getByRole('button', { name: 'ذخیره' }).click()
+  await expect(guardForm).toBeHidden()
+  await expect(card.getByText('نگهبان در اصلی')).toBeVisible()
 
   // ── ساکن: می‌بیند، امتیاز می‌دهد؛ دکمه‌ی مدیریتی ندارد ──
   const tenant = await signedIn(browser, TENANT)
   await tenant.goto('/services/list')
   await expect(tenant.getByText(service)).toBeVisible()
+  const seen = tenant.getByRole('listitem').filter({ hasText: service })
+  await expect(seen).toContainText('۰۲۱۵۵۵۱۲۳۴۵')
+  await expect(seen).not.toContainText('آسانبر نمونه')
   await expect(tenant.getByRole('button', { name: 'ایجاد', exact: true })).toHaveCount(0)
   await tenant.getByRole('button', { name: `امتیاز ۵ به ${service}` }).click()
   await tenant.getByRole('button', { name: 'ثبت امتیاز' }).click()
@@ -97,18 +117,19 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   const details = manager.getByRole('dialog')
   await expect(details.getByRole('list', { name: 'امتیازها' }).getByRole('listitem')).toHaveCount(1)
   await expect(details.getByRole('list', { name: 'تاریخچه' })).toContainText('ثبت سرویس')
-  // دفترِ هزینه فقط در مجتمعِ تجاری است (ت-۱)؛ پیوندش در `commercial-finance-journey`
-  await expect(details.getByLabel('هزینه‌ی ثبت‌شده')).toHaveCount(0)
 
   await tenant.goto('/guards/list')
-  await expect(tenant.getByText(guard).first()).toBeVisible()
+  const today = tenant.getByRole('list', { name: 'نگهبان‌های این روز' })
+  await expect(today.getByText(guard)).toBeVisible()
+  await expect(today.getByText('۰۹۱۲۰۰۰۰۷۰۰')).toBeVisible()
+  await expect(tenant.getByText('۰۹۱۲۰۰۰۰۷۰۱')).toHaveCount(0)
   await expect(tenant.getByRole('button', { name: 'ایجاد', exact: true })).toHaveCount(0)
 
   // ── تقویم: برنامه‌ی امروزِ مجتمع ──
   await tenant.goto('/calendar')
   const plan = tenant.getByRole('list', { name: 'برنامه‌ی مجتمع' })
   await expect(plan.getByText(service)).toBeVisible()
-  await expect(plan.getByText(`نگهبانی: ${guard}`)).toBeVisible()
+  await expect(plan.getByText(new RegExp(guard))).toBeVisible()
 
   // ── ساکن حادثه ثبت می‌کند، مدیر رسیدگی ──
   await tenant.goto('/incidents/list')

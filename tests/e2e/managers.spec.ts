@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { confirmed, signedIn } from './accounts'
+import { signedIn } from './accounts'
 
 /**
  * «مدیران مجتمع» در مرورگرِ واقعی — ۱۶/۷ (سندِ مدیر، «مدیران مجتمع»).
@@ -47,15 +47,9 @@ test('دادن و گرفتن دسترسی، و مدیر اصلی شدن، در �
   await manager.getByRole('button', { name: `دسترسی‌های ${MEMBER}` }).click()
   await manager.getByRole('checkbox', { name: /نگهبانی/ }).check()
   await manager.getByRole('checkbox', { name: /نظرسنجی/ }).check()
-  // پنجره‌ی تأییدِ ورود (AUTH_PASSWORD_TIMEOUT=5) بسته شود؛ پس از کد، همان درخواستِ ردشده خودکار دوباره می‌رود
-  await manager.waitForTimeout(6_000)
   await manager.getByRole('button', { name: 'ثبت دسترسی‌ها' }).click()
-  const dialog = manager.getByRole('dialog', { name: 'تأیید دوباره' })
-  await dialog.getByRole('button', { name: 'ارسال کد' }).click()
-  const hint = await dialog.getByText(/کد محیط آزمایشی:/).innerText()
-  await dialog.getByLabel('کد پیامک‌شده').fill((hint.match(/\d{6}/) ?? [''])[0])
-  await dialog.getByRole('button', { name: 'تأیید', exact: true }).click()
-  await expect(dialog).toBeHidden()
+  // فقط تأیید؛ رمز خواسته نمی‌شود («جزئیات ۳»، بندِ ۱۱)
+  await manager.getByRole('button', { name: 'مدیر فرعی شود' }).click()
   await expect(manager.getByText('مدیر فرعی، ۲ دسترسی')).toBeVisible()
 
   // داشبوردِ باز خودش از نو بار می‌شود و همان منوی واحد می‌ماند
@@ -81,7 +75,7 @@ test('دادن و گرفتن دسترسی، و مدیر اصلی شدن، در �
   await manager.getByRole('button', { name: 'خارج کردن از مدیریت فرعی' }).click()
   await manager.getByRole('button', { name: 'خارج کردن', exact: true }).click()
   const choose = manager.getByRole('button', { name: `دسترسی‌های ${MEMBER}` })
-  await confirmed(manager, choose.filter({ hasText: 'انتخاب' }))
+  await expect(choose.filter({ hasText: 'انتخاب' })).toBeVisible()
   await expect(manager.getByText(/مدیر فرعی، /)).toHaveCount(0)
   await member.goto('/guards/manage')
   await expect(member.getByText('این بخش برای شما باز نیست.')).toBeVisible()
@@ -92,13 +86,13 @@ test('دادن و گرفتن دسترسی، و مدیر اصلی شدن، در �
   const row = manager.getByRole('row', { name: new RegExp(MEMBER) })
   await row.getByRole('button', { name: 'انتخاب' }).click()
   await manager.getByRole('button', { name: 'مدیر اصلی شود' }).click()
-  await confirmed(manager, row.getByText('مدیر اصلی', { exact: true }))
+  await expect(row.getByText('مدیر اصلی', { exact: true }).first()).toBeVisible()
   await member.goto('/managers/assign/primary')
   await expect(member.getByText('شما، مدیر اصلی')).toBeVisible()
 
   await row.getByRole('button', { name: 'خارج کردن' }).click()
   await manager.getByRole('dialog').getByRole('button', { name: 'خارج کردن' }).click()
-  await confirmed(manager, row.getByRole('button', { name: 'انتخاب' }))
+  await expect(row.getByRole('button', { name: 'انتخاب' })).toBeVisible()
   await member.goto('/managers/assign/primary')
   await expect(member).toHaveURL(/\/forbidden$/)
 })

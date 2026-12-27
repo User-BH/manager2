@@ -14,6 +14,8 @@ use App\Enums\ResidentRelation;
 use App\Enums\ServiceCategory;
 use App\Enums\SubscriptionPlan;
 use App\Enums\UserRole;
+use App\Models\AdBooking;
+use App\Models\AdSpace;
 use App\Models\Announcement;
 use App\Models\Building;
 use App\Models\Complex;
@@ -49,11 +51,13 @@ use RuntimeException;
  *
  *   demo.initial «داشبوردِ آزمایشیِ ثبت‌نامِ اولیه»: Account ِ مستقل **بی هیچ عضویت** — با هر ورود به داشبوردِ اولیه
  *                می‌رسد و مسیرهای واقعیِ بی‌عضویت (درخواستِ پیوستن، خرید) را می‌آزماید (بندِ ۴.۱)
- *   demo.single  «داشبوردِ آزمایشیِ تک‌مجتمعی» (Single-community test dashboard): دقیقاً یک مجتمعِ مسکونی با پلنِ
- *                پیشرفته، نقشِ واحد (بندِ ۴.۲)
- *   demo.multi   «داشبوردِ آزمایشیِ چندمجتمعی» (Multi-community test dashboard): یک Account با پنج عضویتِ مستقل (بندِ ۴.۳):
+ *   demo.single  «داشبوردِ آزمایشیِ تک‌مجتمعی» (Single-community test dashboard): دقیقاً یک عضویت، مستأجرِ واحدِ ۱ در
+ *                مجتمعِ تجاریِ پیشرفته — همان مجتمعی که `demo.multi` مدیرش است، تا کارِ مدیر در داشبوردِ واحد دیده شود
+ *                («جزئیات ۳»، بندِ ۱۶)
+ *   demo.multi   «داشبوردِ آزمایشیِ چندمجتمعی» (Multi-community test dashboard): یک Account با شش عضویتِ مستقل (بندِ ۴.۳؛ ششم از «جزئیات ۳»):
  *                  ۱ مسکونی · پایه · مدیر        ۲ مسکونی · حرفه‌ای · مدیر
  *                  ۳ تجاری · پایه · واحد          ۴ تجاری · حرفه‌ای · واحد        ۵ تجاری · پیشرفته · مدیر
+ *                  ۶ مسکونی · پیشرفته · واحد (مستأجر)
  *   demo.admin   «سوپر ادمینِ آزمایشی» برای بررسیِ قابلیت‌های مدیریتی، فقط در Preview (بندِ ۴.۵)
  *
  * ⚠️ تا ۲۰۲۶-۱۰-۲۵ داشبوردِ اولیه «وضعیت، نه حساب» بود و `demo.initial` غیرفعال می‌شد. «حفره ها۲» (بندِ ۳.۱) صریحاً
@@ -87,13 +91,18 @@ class PreviewSeeder extends Seeder
     /** حساب‌های ساختارِ پیشینِ ۱۳/۱ که دیگر در سند نیستند */
     public const LEGACY = ['demo.unit', 'demo.manager'];
 
-    /** مجتمعِ تکِ حسابِ تک‌مجتمعی */
-    public const SINGLE_CONTEXT = 'demo-single';
+    /** مجتمعِ حسابِ تک‌مجتمعی: همان مجتمعِ تجاریِ پیشرفته‌ی حسابِ چندمجتمعی */
+    public const SINGLE_CONTEXT = 'demo-com-advanced';
+
+    public const SINGLE_ROLE = UserRole::Tenant;
+
+    /** مجتمعِ ساختارِ پیشینِ حسابِ تک‌مجتمعی؛ روی پایگاه‌داده‌ی مانده سطرِ ششم می‌شود */
+    private const FORMER_SINGLE = 'demo-single';
 
     /**
      * مجتمع‌های آزمایشی. `plan` همان slug ِ پلن‌های پیش‌فرض است: basic = پایه، plus = حرفه‌ای، business = سطحِ سوم
-     * («پیشرفته» ِ اسناد). `role` نقشِ **حسابِ آزمایشی** در همان مجتمع است: مدیر (`ComplexAdmin`) یا واحد (`Owner`).
-     * پنج سطرِ اول دقیقاً جدولِ بندِ ۱.۲ و به همان ترتیب‌اند؛ سطرِ آخر مجتمعِ حسابِ تک‌مجتمعی (بندِ ۱.۱).
+     * («پیشرفته» ِ اسناد). `role` نقشِ **حسابِ چندمجتمعی** در همان مجتمع است: مدیر (`ComplexAdmin`) یا واحد (`Owner` و `Tenant`).
+     * پنج سطرِ اول دقیقاً جدولِ بندِ ۱.۲ و به همان ترتیب‌اند؛ سطرِ ششم از «جزئیات ۳» آمد (بندِ ۱۶).
      *
      * @var array<string, array{name: string, type: ComplexType, plan: string, role: UserRole}>
      */
@@ -103,7 +112,7 @@ class PreviewSeeder extends Seeder
         'demo-com-basic' => ['name' => 'مجتمع تجاری آزمایشی ۳ (پایه)', 'type' => ComplexType::Commercial, 'plan' => 'basic', 'role' => UserRole::Owner],
         'demo-com-pro' => ['name' => 'مجتمع تجاری آزمایشی ۴ (حرفه‌ای)', 'type' => ComplexType::Commercial, 'plan' => 'plus', 'role' => UserRole::Owner],
         'demo-com-advanced' => ['name' => 'مجتمع تجاری آزمایشی ۵ (پیشرفته)', 'type' => ComplexType::Commercial, 'plan' => 'business', 'role' => UserRole::ComplexAdmin],
-        self::SINGLE_CONTEXT => ['name' => 'مجتمع مسکونی آزمایشی تک‌مجتمعی (پیشرفته)', 'type' => ComplexType::Residential, 'plan' => 'business', 'role' => UserRole::Owner],
+        'demo-res-advanced' => ['name' => 'مجتمع مسکونی آزمایشی ۶ (پیشرفته)', 'type' => ComplexType::Residential, 'plan' => 'business', 'role' => UserRole::Tenant],
     ];
 
     /** @var list<array{label: string, username: string, password: string}> */
@@ -112,6 +121,9 @@ class PreviewSeeder extends Seeder
     /** @var list<string> */
     private array $retired = [];
 
+    /** @var array<string, User|null> مجتمع‌هایی که همین اجرا ساخت، با مدیرِ نمونه‌شان */
+    private array $built = [];
+
     public function run(): void
     {
         if (app()->environment('production')) {
@@ -119,6 +131,7 @@ class PreviewSeeder extends Seeder
         }
 
         $this->retireLegacy();
+        $moved = $this->adoptFormerSingle();
 
         $complexes = [];
         foreach (self::CONTEXTS as $slug => $spec) {
@@ -130,20 +143,32 @@ class PreviewSeeder extends Seeder
         // بی مجتمع و بی عضویت: همان نقش و حالتی که ثبت‌نامِ واقعی می‌دهد (`AuthController::registerVerify`)
         $this->persona(self::INITIAL, 'داشبورد آزمایشی ثبت‌نام اولیه', UserRole::Owner, null);
 
-        $single = $this->persona(self::SINGLE, 'داشبورد آزمایشی تک‌مجتمعی', UserRole::Owner, $complexes[self::SINGLE_CONTEXT]);
-        $this->ensureResident($single, $complexes[self::SINGLE_CONTEXT], UserRole::Owner, '1');
-
-        // زمینه‌ی اولِ جدول زمینه‌ی پیش‌فرضِ حساب است؛ چهار تای دیگر عضویتِ مستقلِ همان Account
-        $multiContexts = array_keys(array_diff_key(self::CONTEXTS, [self::SINGLE_CONTEXT => true]));
-        $first = array_shift($multiContexts);
+        // زمینه‌ی اولِ جدول زمینه‌ی پیش‌فرضِ حساب است؛ بقیه عضویتِ مستقلِ همان Account
+        $slugs = array_keys(self::CONTEXTS);
+        $first = array_shift($slugs);
         $multi = $this->persona(self::MULTI, 'داشبورد آزمایشی چندمجتمعی', self::CONTEXTS[$first]['role'], $complexes[$first]);
-        foreach ($multiContexts as $slug) {
+        foreach ($slugs as $slug) {
             $this->ensureMembership($multi, $complexes[$slug], self::CONTEXTS[$slug]['role']);
         }
-        foreach (array_keys(array_diff_key(self::CONTEXTS, [self::SINGLE_CONTEXT => true])) as $slug) {
-            if (self::CONTEXTS[$slug]['role'] !== UserRole::ComplexAdmin) {
-                $this->ensureResident($multi, $complexes[$slug], self::CONTEXTS[$slug]['role'], '1');
+        foreach (self::CONTEXTS as $slug => $spec) {
+            if ($spec['role'] !== UserRole::ComplexAdmin) {
+                $this->ensureResident($multi, $complexes[$slug], $spec['role'], '1');
             }
+        }
+
+        $single = $this->persona(self::SINGLE, 'داشبورد آزمایشی تک‌مجتمعی', self::SINGLE_ROLE, $complexes[self::SINGLE_CONTEXT]);
+        if ($moved) {
+            $this->restoreMemberships($single);
+        } else {
+            $this->ensureResident($single, $complexes[self::SINGLE_CONTEXT], self::SINGLE_ROLE, '1');
+        }
+
+        // پس از نشستنِ حساب‌های آزمایشی: قبضِ «اول مستأجر» به نامِ خودشان می‌افتد
+        foreach ($this->built as $slug => $admin) {
+            app(BillIssuer::class)->issue($complexes[$slug], [
+                'type' => 'charge', 'total_amount' => 20_000_000, 'split_method' => 'area', 'all_units' => true,
+                'payer' => 'tenant_first', 'due_date' => now()->addDays(10)->toDateString(),
+            ], $admin);
         }
 
         // پیامِ گروه در زمینه‌هایی که مدیرشان خودِ حسابِ چندمجتمعی است — یک بار
@@ -262,13 +287,11 @@ class PreviewSeeder extends Seeder
      */
     private static function targets(string $username): array
     {
-        $contexts = match ($username) {
-            self::SINGLE => [self::SINGLE_CONTEXT => self::CONTEXTS[self::SINGLE_CONTEXT]],
-            self::MULTI => array_diff_key(self::CONTEXTS, [self::SINGLE_CONTEXT => true]),
+        return match ($username) {
+            self::SINGLE => [self::SINGLE_CONTEXT => self::SINGLE_ROLE],
+            self::MULTI => array_map(fn (array $spec): UserRole => $spec['role'], self::CONTEXTS),
             default => [],
         };
-
-        return array_map(fn (array $spec): UserRole => $spec['role'], $contexts);
     }
 
     /** @return list<string> */
@@ -339,6 +362,41 @@ class PreviewSeeder extends Seeder
             $user->forceFill(['is_active' => false])->save();
             $this->retired[] = (string) $user->username;
         }
+    }
+
+    /**
+     * مجتمعِ مسکونیِ پیشینِ حسابِ تک‌مجتمعی سطرِ ششمِ حسابِ چندمجتمعی می‌شود («جزئیات ۳»، بندِ ۱۶): داده‌اش می‌ماند، نام و شناسه‌اش
+     * تازه می‌شود و واحدِ ۱ مالکِ نمونه می‌گیرد. `true` یعنی حسابِ تک‌مجتمعی هم باید به مجتمعِ تازه‌اش برود.
+     */
+    private function adoptFormerSingle(): bool
+    {
+        $former = Complex::where('slug', self::FORMER_SINGLE)->where('is_demo', true)->first();
+        if ($former === null) {
+            return false;
+        }
+
+        $former->forceFill(['slug' => 'demo-res-advanced', 'name' => self::CONTEXTS['demo-res-advanced']['name']])->save();
+        $unit = Unit::withoutGlobalScopes()->where('complex_id', $former->id)->where('unit_number', '1')->first();
+        if ($unit !== null) {
+            $owner = $this->sample($former, 'مالک نمونه‌ی واحد 1', UserRole::Owner);
+            $unit->residents()->attach($owner->id, [
+                'complex_id' => $former->id, 'relation' => ResidentRelation::Owner->value,
+                'share_percent' => 100, 'is_current' => true, 'start_date' => now()->subYear(),
+            ]);
+        }
+
+        return true;
+    }
+
+    /** دو فضای تبلیغاتی با یک قراردادِ جاری («جزئیات ۳»، بندِ ۱۹) */
+    private function sampleAds(Complex $complex): void
+    {
+        $space = fn (array $data): AdSpace => tap(new AdSpace([...$data, 'is_active' => true]), fn (AdSpace $s) => $s->forceFill(['complex_id' => $complex->id])->save());
+        $screen = $space(['name' => 'نمایشگر لابی', 'kind' => 'screen', 'location' => 'روبه‌روی آسانسورها', 'floor' => 'همکف', 'width_cm' => 180, 'height_cm' => 100, 'is_lit' => true, 'capacity' => 3, 'daily_rial' => 3_000_000, 'monthly_rial' => 60_000_000]);
+        $space(['name' => 'بیلبورد ورودی', 'kind' => 'billboard', 'location' => 'بالای در اصلی', 'width_cm' => 400, 'height_cm' => 150, 'monthly_rial' => 120_000_000]);
+        (new AdBooking(['brand' => 'کافه نمونه', 'contract_no' => '1', 'contact_name' => 'رابط نمونه', 'contact_phone' => '02100000106', 'amount_rial' => 180_000_000,
+            'starts_on' => now()->subDays(20)->toDateString(), 'ends_on' => now()->addDays(69)->toDateString(), 'show_from' => '10:00', 'show_to' => '22:00']))
+            ->forceFill(['complex_id' => $complex->id, 'ad_space_id' => $screen->id])->save();
     }
 
     /** @return array{first_name: string, last_name: string, birth_date: string, national_id: string} */
@@ -422,6 +480,9 @@ class PreviewSeeder extends Seeder
             'is_current' => true,
             'start_date' => now()->subMonths(3),
         ]);
+        if ($role === UserRole::Tenant) {
+            $unit->forceFill(['occupancy_status' => OccupancyStatus::Rented])->save();
+        }
 
         return true;
     }
@@ -455,6 +516,10 @@ class PreviewSeeder extends Seeder
         $admin = $spec['role'] === UserRole::ComplexAdmin
             ? null
             : $this->sample($complex, 'مدیر نمونه‌ی '.$spec['name'], UserRole::ComplexAdmin);
+        $this->built[$slug] = $admin;
+        if ($spec['type'] === ComplexType::Commercial && $spec['plan'] === 'business') {
+            $this->sampleAds($complex);
+        }
 
         $building = Building::create(['complex_id' => $complex->id, 'name' => 'بلوک A', 'floors_count' => 3]);
 
@@ -517,8 +582,8 @@ class PreviewSeeder extends Seeder
                     : null,
             ])->save();
 
-            // واحدِ ۱ مالِ حسابِ آزمایشی است هر جا نقشش «واحد» است؛ بقیه ساکنِ نمونه دارند
-            if ($spec2['no'] === '1' && $spec['role'] !== UserRole::ComplexAdmin) {
+            // واحدِ ۱ مالِ حسابِ آزمایشی است هر جا مالک است؛ جایی که مستأجر است و در بقیه، ساکنِ نمونه دارند
+            if ($spec2['no'] === '1' && $spec['role'] === UserRole::Owner) {
                 continue;
             }
 
@@ -547,11 +612,6 @@ class PreviewSeeder extends Seeder
             'complex_id' => $complex->id, 'title' => 'درآمد نمونه', 'amount' => 12_000_000,
             'source' => 'دادهٔ آزمایشی', 'period' => $period, 'received_date' => now(),
         ]);
-
-        app(BillIssuer::class)->issue($complex, [
-            'type' => 'charge', 'total_amount' => 20_000_000, 'split_method' => 'area', 'all_units' => true,
-            'payer' => 'tenant_first', 'due_date' => now()->addDays(10)->toDateString(),
-        ], $admin);
 
         Announcement::create([
             'complex_id' => $complex->id, 'title' => 'اطلاعیه‌ی نمونه',

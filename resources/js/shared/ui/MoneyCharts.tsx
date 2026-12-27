@@ -1,13 +1,23 @@
 import { useState } from 'react'
 import { Card } from '@/shared/ui/Card'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
-import type { MonthTotal, Slice } from './ledgerData'
+
+export interface Share {
+  label: string
+  total: number
+}
+
+export interface MonthTotal {
+  period: string
+  label: string
+  total: number
+}
 
 const SLOTS = 6
 const REST = 'color-mix(in srgb, var(--text-tertiary) 70%, transparent)'
 
 /** شش دسته‌ی بزرگ رنگِ خودشان را دارند و بقیه با هم خاکستری‌اند؛ رنگِ ساختگیِ هفتم خواندنی نیست */
-function sliced(rows: Slice[]) {
+function sliced(rows: Share[]) {
   const sum = Math.max(
     1,
     rows.reduce((total, row) => total + row.total, 0),
@@ -33,7 +43,7 @@ function sliced(rows: Slice[]) {
 }
 
 /** نمودارِ دایره‌ایِ دسته‌ها (سند: «نمودار دایره‌ای و میله‌ای»)؛ نام و مبلغِ هر رنگ کنارش نوشته شده */
-export function TypeDonut({ rows, currency }: { rows: Slice[]; currency: string }) {
+export function TypeDonut({ rows, currency }: { rows: Share[]; currency: string }) {
   const slices = sliced(rows)
   return (
     <Card title="به تفکیک دسته">
