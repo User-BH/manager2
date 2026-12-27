@@ -41,8 +41,8 @@ test('نمای کلی، جزئیات مجتمع و حساب، گزارش و رو
   await page.getByRole('button', { name: '۷ روز' }).click()
   expect((await refreshed).status()).toBe(200)
 
-  // ── «تنظیمات داشبورد»: پنهان‌کردنِ یک کارت در نمای کلی دیده می‌شود، و برگرداندنش هم ──
-  for (const visible of [false, true]) {
+  // ── «تنظیمات داشبورد»: آوردنِ یک کارت در نمای کلی دیده می‌شود، و پنهان‌کردنش هم؛ آخرش همان پیش‌فرض است تا تلاشِ دوباره هم ۹ کارت ببیند ──
+  for (const visible of [true, false]) {
     await page.goto('/settings/dashboard')
     await page.getByRole('checkbox', { name: 'کل واحدها' }).setChecked(visible)
     const stored = page.waitForResponse(

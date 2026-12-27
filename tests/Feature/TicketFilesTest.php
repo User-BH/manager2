@@ -106,7 +106,7 @@ class TicketFilesTest extends TestCase
             'الگوی بیرونی' => $this->office('a.docx', $main, ['word/_rels/settings.xml.rels' => sprintf($rels, 'attachedTemplate')]),
             'پسوند دیگر' => $this->office('a.xlsx', $main),
             'خروج از پوشه' => $this->office('a.docx', $main, ['../../evil.txt' => 'x']),
-            'بمب زیپ' => $this->office('a.docx', $main, ['word/big.xml' => str_repeat('0', 90 * 1024 * 1024)]),
+            'بمب زیپ' => $this->office('a.docx', $main, [], 90 * 1024 * 1024),
         ] as $case => $file) {
             $this->assertNotNull(FileInspector::problem($file), $case);
         }
@@ -183,13 +183,19 @@ class TicketFilesTest extends TestCase
     }
 
     /** @param  array<string, string>  $extra */
-    private function office(string $name, string $main, array $extra = []): UploadedFile
+    private function office(string $name, string $main, array $extra = [], int $bomb = 0): UploadedFile
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'tkt');
         $zip = new ZipArchive;
         $zip->open($path, ZipArchive::OVERWRITE);
         foreach (['[Content_Types].xml' => '<Types/>', $main => '<x/>', ...$extra] as $entry => $content) {
             $zip->addFromString($entry, $content);
+        }
+        // حجمِ بزرگ از فایلِ خالی می‌آید، نه از رشته‌ای در حافظه (CI ِ e87654c حافظه کم آورد)
+        $big = tmpfile();
+        if ($bomb > 0) {
+            ftruncate($big, $bomb);
+            $zip->addFile(stream_get_meta_data($big)['uri'], 'word/big.xml');
         }
         $zip->close();
 

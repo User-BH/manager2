@@ -388,4 +388,17 @@ class ManagerSearchTest extends TestCase
 
         return $this->actingAs($user);
     }
+
+    /** SQLite ِ پیش از ۳٫۴۶ عبارتِ خیلی تودرتو را رد می‌کند؛ ویندوز نسخه‌ی تازه دارد و آن را نشان نمی‌داد (CI ِ e87654c) */
+    public function test_the_loose_search_never_nests_too_deep(): void
+    {
+        foreach (['مستأجر', 'علی کیوانی آبادی', '۰۹۱۲۳۴۵۶۷۸', 'مجتمع اسناد سرتاسری'] as $term) {
+            $sql = SearchTerm::loose(DB::table('users'), ['name'], $term)->toSql();
+            preg_match_all('/(?:replace\()+/', $sql, $chains);
+            $deepest = max(array_map(fn (string $chain): int => substr_count($chain, 'replace('), $chains[0]));
+
+            $this->assertGreaterThan(0, $deepest);
+            $this->assertLessThanOrEqual(16, $deepest, $term);
+        }
+    }
 }

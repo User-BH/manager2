@@ -221,12 +221,22 @@ final class SearchTerm
         return array_slice(array_values(array_unique(array_filter($words, fn (string $w): bool => $w !== ''))), 0, 6);
     }
 
-    /** @param  Builder  $query */
+    /**
+     * ستون فقط تا جایی یکدست می‌شود که به همین واژه مربوط است: شکل‌های حرفی که در واژه نیست نتیجه را عوض نمی‌کنند.
+     *
+     * ⚠️ همه‌ی جایگزینی‌ها با هم ۲۷ پرانتزِ تودرتو بودند و SQLite ِ پیش از ۳٫۴۶ با «parser stack overflow» رد می‌کرد (CI ِ e87654c)؛
+     * MySQL هم برای هر ردیف کارِ بیهوده می‌کرد.
+     *
+     * @param  Builder  $query
+     */
     private static function orContains($query, string|Expression $column, string $word): void
     {
         $sql = $query->getGrammar()->wrap($column);
         $bindings = [];
         foreach (self::SAME as $from => $to) {
+            if ($to !== '' && ! str_contains($word, $to)) {
+                continue;
+            }
             $sql = 'replace('.$sql.', ?, ?)';
             array_push($bindings, $from, $to);
         }
