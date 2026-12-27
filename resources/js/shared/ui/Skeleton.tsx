@@ -14,13 +14,7 @@
  */
 
 function Bar({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
-  return (
-    <div
-      aria-hidden
-      className={`animate-pulse rounded-lg ${className}`}
-      style={{ backgroundColor: 'var(--surface-sunken)', ...style }}
-    />
-  )
+  return <div aria-hidden className={`shimmer rounded-lg ${className}`} style={style} />
 }
 
 function Frame({ children }: { children: React.ReactNode }) {

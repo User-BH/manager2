@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Save } from 'lucide-react'
 import { Modal } from '@/shared/ui/Modal'
-import { SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
+import { ToggleCard } from '@/shared/ui/DocumentUi'
+import { CheckField, SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
+import { normalizeDigits } from '@/shared/lib/calculator'
 import { WEEKDAYS, type Rating } from './communityParts'
 import { FilePicker, today } from './operationsParts'
 
@@ -35,10 +37,15 @@ export interface Service extends Rating {
   next: string | null
   hasAttachment: boolean
   hasImage: boolean
+  link: string | null
+  estimatedCost: number | null
   adminNote?: string | null
-  estimatedCost?: number | null
   contractEndsOn?: string | null
-  expensesTotal?: number
+  visibleToUnits?: boolean
+  showPhone?: boolean
+  showLink?: boolean
+  showCompany?: boolean
+  showCost?: boolean
 }
 
 export interface ServicesResponse {
@@ -46,7 +53,6 @@ export interface ServicesResponse {
   can: { manage: boolean; rate: boolean }
   categories: { value: string; label: string }[]
   currency: string
-  canLinkExpense: boolean
 }
 
 const schema = z
@@ -62,7 +68,16 @@ const schema = z
     duration_minutes: z.string().optional(),
     provider_company: z.string().max(120).optional(),
     contact_name: z.string().max(120).optional(),
-    contact_phone: z.string().max(30).optional(),
+    contact_phone: z
+      .string()
+      .transform((value) => normalizeDigits(value).replace(/[\s-]/g, ''))
+      .refine((value) => /^\+?\d{3,15}$/.test(value), 'شماره‌ی تماس را درست بنویسید'),
+    link: z.string().trim().max(500).optional(),
+    visible_to_units: z.boolean(),
+    show_phone: z.boolean(),
+    show_link: z.boolean(),
+    show_company: z.boolean(),
+    show_cost: z.boolean(),
     location: z.string().max(120).optional(),
     description: z.string().max(1000).optional(),
     admin_note: z.string().max(500).optional(),
@@ -73,17 +88,19 @@ const schema = z
     message: 'نوع سرویس را بنویسید',
   })
 
-type Values = z.infer<typeof schema>
+type Values = z.input<typeof schema>
 
 /** ثبت و ویرایشِ سرویس؛ برنامه هزینه نمی‌سازد و تصویر با بارگذاریِ دوباره عوض می‌شود */
 export function ServiceForm({
   service,
   categories,
+  currency,
   onClose,
   onSaved,
 }: {
   service: Service | null
   categories: { value: string; label: string }[]
+  currency: string
   onClose: () => void
   onSaved: () => void
 }) {
@@ -96,7 +113,7 @@ export function ServiceForm({
     setError,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<Values>({
+  } = useForm<Values, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
       title: service?.title ?? '',
@@ -111,6 +128,12 @@ export function ServiceForm({
       provider_company: service?.providerCompany ?? '',
       contact_name: service?.contactName ?? '',
       contact_phone: service?.contactPhone ?? '',
+      link: service?.link ?? '',
+      visible_to_units: service?.visibleToUnits ?? true,
+      show_phone: service?.showPhone ?? true,
+      show_link: service?.showLink ?? true,
+      show_company: service?.showCompany ?? true,
+      show_cost: service?.showCost ?? true,
       location: service?.location ?? '',
       description: service?.description ?? '',
       admin_note: service?.adminNote ?? '',
@@ -121,11 +144,13 @@ export function ServiceForm({
   const category = useWatch({ control, name: 'category' })
   const startDate = useWatch({ control, name: 'start_date' })
   const endDate = useWatch({ control, name: 'end_date' })
+  const visible = useWatch({ control, name: 'visible_to_units' })
 
-  async function onSubmit(values: Values) {
+  async function onSubmit(values: z.output<typeof schema>) {
     const form = new FormData()
     Object.entries(values).forEach(([key, value]) => {
-      if (value) form.append(key, value)
+      if (typeof value === 'boolean') form.append(key, value ? '1' : '0')
+      else if (value) form.append(key, value)
     })
     if (repeat === 'weekly') weekdays.forEach((d) => form.append('weekdays[]', String(d)))
     if (file) form.append('attachment', file)
@@ -149,7 +174,18 @@ export function ServiceForm({
 
   return (
     <Modal open title={service ? 'ویرایش سرویس' : 'ایجاد سرویس دوره‌ای'} onClose={onClose}>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
+      <form
+        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+        className="flex flex-col gap-3"
+        noValidate
+      >
+        <ToggleCard
+          title="نمایش به واحدها"
+          on="واحدها این سرویس را در صفحه‌ی سرویس‌ها و روی تقویم خود می‌بینند."
+          off="فقط مدیران این سرویس را می‌بینند؛ واحدها از آن خبر ندارند."
+          checked={visible}
+          onChange={(next) => setValue('visible_to_units', next)}
+        />
         <TextField label="عنوان" error={errors.title?.message} {...register('title')} />
         <SelectField
           label="نوع"
@@ -165,6 +201,23 @@ export function ServiceForm({
             {...register('category_other')}
           />
         )}
+        <TextField
+          label="شماره‌ی تماس"
+          dir="ltr"
+          inputMode="tel"
+          error={errors.contact_phone?.message}
+          {...register('contact_phone')}
+        />
+        <Shown field={register('show_phone')} what="شماره‌ی تماس" disabled={!visible} />
+        <TextField
+          label="لینک اینترنتی (اختیاری)"
+          dir="ltr"
+          inputMode="url"
+          placeholder="example.com"
+          error={errors.link?.message}
+          {...register('link')}
+        />
+        <Shown field={register('show_link')} what="لینک" disabled={!visible} />
         <SelectField
           label="تکرار"
           options={[
@@ -227,22 +280,18 @@ export function ServiceForm({
         />
         <TextField label="مدت به دقیقه (اختیاری)" type="number" {...register('duration_minutes')} />
         <TextField label="شرکت (اختیاری)" {...register('provider_company')} />
+        <Shown field={register('show_company')} what="نام شرکت" disabled={!visible} />
         <TextField label="نام مسئول (اختیاری)" {...register('contact_name')} />
-        <TextField
-          label="شماره‌ی تماس (اختیاری)"
-          dir="ltr"
-          inputMode="tel"
-          error={errors.contact_phone?.message}
-          {...register('contact_phone')}
-        />
         <TextField label="مکان (اختیاری)" {...register('location')} />
         <TextAreaField label="توضیحات (اختیاری)" rows={2} {...register('description')} />
         <TextAreaField label="یادداشت مدیر؛ ساکن نمی‌بیند" rows={2} {...register('admin_note')} />
         <TextField
-          label="هزینه‌ی برآوردی؛ هزینه‌ی ثبت‌شده نمی‌سازد"
+          label={`هزینه‌ی برآوردی، ${currency} (اختیاری)`}
           type="number"
+          error={errors.estimated_cost?.message}
           {...register('estimated_cost')}
         />
+        <Shown field={register('show_cost')} what="هزینه‌ی برآوردی" disabled={!visible} />
         <FilePicker
           file={file}
           onChange={setFile}
@@ -259,5 +308,22 @@ export function ServiceForm({
         </button>
       </form>
     </Modal>
+  )
+}
+
+/** چک‌باکسِ زیرِ هر مورد: واحدها همین یکی را ببینند یا نه */
+function Shown({
+  field,
+  what,
+  disabled,
+}: {
+  field: UseFormRegisterReturn
+  what: string
+  disabled: boolean
+}) {
+  return (
+    <span className={disabled ? 'opacity-50' : undefined}>
+      <CheckField label={`واحدها ${what} را ببینند`} {...field} />
+    </span>
   )
 }

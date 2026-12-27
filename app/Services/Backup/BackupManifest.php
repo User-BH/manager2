@@ -91,6 +91,7 @@ final class BackupManifest
         // بی این، بازگردانی هشدارِ امروز را دوباره می‌فرستد
         'operation_notices',
         'complex_guards',
+        'guard_people',
         'guard_ratings',
         'guard_shifts',
         'operation_reports',
@@ -285,6 +286,7 @@ final class BackupManifest
         'support_ticket_files.path' => 'tickets',
         'periodic_services.attachment_path' => 'operations',
         'complex_guards.photo_path' => 'operations',
+        'guard_people.photo_path' => 'operations',
         'complex_files.path' => 'operations',
         'operation_reports.attachment_path' => 'operations',
         'incident_attachments.attachment_path' => 'operations',

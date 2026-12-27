@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Messenger\ConversationRights;
 use App\Services\Messenger\MessageActions;
 use App\Support\Jalali;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -117,7 +118,7 @@ class MessageActionController extends Controller
             ->visibleTo($user)
             ->whereNull('deleted_at')
             ->when(! $user->isAdmin(), fn ($q) => $q->where('is_hidden', false))
-            ->where('body', 'like', "%{$term}%")
+            ->where(fn ($q) => SearchTerm::loose($q, ['body', 'author_name'], $term))
             ->orderByDesc('id')
             ->limit(self::SEARCH_LIMIT)
             ->get()

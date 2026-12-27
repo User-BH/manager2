@@ -21,7 +21,7 @@ use App\Models\ComplexGuard;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
 use App\Models\Expense;
-use App\Models\GuardShift;
+use App\Models\GuardPerson;
 use App\Models\Incident;
 use App\Models\Income;
 use App\Models\Message;
@@ -463,11 +463,15 @@ class PreviewSeeder extends Seeder
             'complex_id' => $complex->id, 'title' => 'سرویس ماهانه‌ی آسانسور', 'category' => ServiceCategory::Elevator, 'provider_company' => 'شرکت نمونه',
             'contact_phone' => '02100000103', 'repeat' => PeriodicService::MONTHLY, 'start_date' => now()->startOfMonth()->addDays(2)->toDateString(), 'start_time' => '10:00', 'status' => PeriodicService::ACTIVE,
         ])->save();
-        $guard = (new ComplexGuard)->forceFill(['complex_id' => $complex->id, 'name' => 'نگهبان شب', 'phone' => '02100000104', 'title' => 'نگهبان']);
+        // دو نگهبان با هم، شب‌های فردِ ماه («جزئیات ۳»، بندِ ۱۸)
+        $guard = (new ComplexGuard)->forceFill([
+            'complex_id' => $complex->id, 'name' => 'رحیم نمونه، سعید نمونه', 'title' => 'نگهبان شب', 'employed_from' => now()->subYear()->toDateString(), 'employed_to' => now()->addYear()->toDateString(),
+            'shift_pattern' => 'odd', 'shift_from' => '20:00', 'shift_to' => '08:00',
+        ]);
         $guard->save();
-        (new GuardShift)->forceFill([
-            'complex_id' => $complex->id, 'complex_guard_id' => $guard->id, 'starts_at' => now()->addDay()->setTime(20, 0), 'ends_at' => now()->addDays(2)->setTime(8, 0), 'status' => GuardShift::SCHEDULED,
-        ])->save();
+        foreach (['رحیم نمونه' => '02100000104', 'سعید نمونه' => '02100000105'] as $name => $phone) {
+            (new GuardPerson)->forceFill(['complex_id' => $complex->id, 'complex_guard_id' => $guard->id, 'name' => $name, 'phone' => $phone])->save();
+        }
         (new Incident)->forceFill([
             'complex_id' => $complex->id, 'title' => 'نشتی لوله در پارکینگ', 'category' => IncidentCategory::Water, 'description' => 'نمونه: آب از سقف پارکینگ می‌چکد.', 'occurred_on' => now()->toDateString(),
             'severity' => IncidentSeverity::Normal, 'status' => IncidentStatus::UnderReview, 'visibility' => Incident::ALL,

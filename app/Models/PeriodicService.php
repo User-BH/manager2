@@ -34,6 +34,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $admin_note
  * @property string|null $estimated_cost
  * @property Carbon|null $contract_ends_on
+ * @property string|null $link
+ * @property bool $visible_to_units
+ * @property bool $show_phone
+ * @property bool $show_link
+ * @property bool $show_company
+ * @property bool $show_cost
  * @property string|null $attachment_path
  * @property string|null $attachment_name
  */
@@ -63,6 +69,7 @@ class PeriodicService extends Model
     protected $fillable = [
         'title', 'category', 'category_other', 'description', 'provider_company', 'contact_name', 'contact_phone', 'location', 'repeat', 'weekdays',
         'every_days', 'start_date', 'end_date', 'start_time', 'duration_minutes', 'admin_note', 'estimated_cost', 'contract_ends_on', 'created_by',
+        'link', 'visible_to_units', 'show_phone', 'show_link', 'show_company', 'show_cost',
     ];
 
     protected function casts(): array
@@ -74,6 +81,11 @@ class PeriodicService extends Model
             'end_date' => 'date',
             'contract_ends_on' => 'date',
             'ended_at' => 'datetime',
+            'visible_to_units' => 'boolean',
+            'show_phone' => 'boolean',
+            'show_link' => 'boolean',
+            'show_company' => 'boolean',
+            'show_cost' => 'boolean',
         ];
     }
 
@@ -93,11 +105,5 @@ class PeriodicService extends Model
     public function ratings(): HasMany
     {
         return $this->hasMany(ServiceRating::class);
-    }
-
-    /** @return HasMany<Expense, $this> */
-    public function expenses(): HasMany
-    {
-        return $this->hasMany(Expense::class);
     }
 }

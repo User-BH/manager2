@@ -180,7 +180,31 @@ function CardFace({ card }: { card: SectionCard }) {
   )
 }
 
-/** انتهای جدولِ «infinite scroll» (`useInfiniteList`): نشانه‌ای که دیده‌شدنش صفحه‌ی بعد را می‌آورد */
+/**
+ * قابِ جدولِ بلند («جزئیات ۳»، بندِ ۱۳): فقط ردیف‌ها اسکرول می‌خورند؛ سرستون‌ها می‌چسبند و جست‌وجو و دکمه‌های بالای جدول سرِ
+ * جایشان می‌مانند. با کیبورد هم اسکرول می‌شود.
+ */
+export function TableRegion({
+  label,
+  list,
+  children,
+}: {
+  label: string
+  /** جدولِ «infinite scroll»: نتیجه‌ی `useInfiniteList` */
+  list?: { sentinel: (element: HTMLElement | null) => void; isLoadingMore: boolean }
+  children: ReactNode
+}) {
+  return (
+    // Safari ناحیه‌ی اسکرول را خودش با کیبورد دسترس‌پذیر نمی‌کند
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div role="region" aria-label={label} tabIndex={0} className="table-region scrollbar-thin">
+      {children}
+      {list && <ListEnd sentinel={list.sentinel} loading={list.isLoadingMore} />}
+    </div>
+  )
+}
+
+/** انتهای فهرستِ «infinite scroll» (`useInfiniteList`): نشانه‌ای که دیده‌شدنش صفحه‌ی بعد را می‌آورد */
 export function ListEnd({
   sentinel,
   loading,
@@ -192,14 +216,27 @@ export function ListEnd({
     <>
       <div ref={sentinel} aria-hidden className="h-px" />
       {loading && (
-        <p role="status" className="flex justify-center py-4">
-          <Loader2
-            size={18}
-            className="animate-spin"
-            aria-label="در حال بارگذاری"
-            style={{ color: 'var(--color-brand-500)' }}
-          />
-        </p>
+        <div role="status" aria-label="در حال بارگذاری" className="flex flex-col gap-2.5 py-3">
+          {[92, 100, 84].map((width) => (
+            <span
+              key={width}
+              aria-hidden
+              className="shimmer block h-9 rounded-xl"
+              style={{ width: `${width}%` }}
+            />
+          ))}
+          <span
+            className="flex items-center justify-center gap-2 text-small"
+            style={{ color: 'var(--text-tertiary)' }}
+          >
+            <Loader2
+              size={15}
+              className="animate-spin"
+              style={{ color: 'var(--color-brand-500)' }}
+            />
+            ردیف‌های بیشتر می‌آید…
+          </span>
+        </div>
       )}
     </>
   )

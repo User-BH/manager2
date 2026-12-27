@@ -185,7 +185,7 @@ function PurchaseList({
         </div>
       )}
       <Card title={`جزئیات خریدها${data ? ` — ${data.periodLabel}` : ''}`}>
-        <div className="mb-4 grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+        <div className="sticky-tools mb-4 grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr]">
           <SearchInput
             placeholder="نام یا موبایل خریدار، مجتمع، شناسه تراکنش"
             onSearch={(search) => change({ search })}

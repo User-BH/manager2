@@ -21,6 +21,7 @@ use App\Services\Subscription\PlanGate;
 use App\Support\Audit;
 use App\Support\DemoData;
 use App\Support\Jalali;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,10 +49,9 @@ class ComplexController extends Controller
         $complexes = Complex::withCount(['units', 'users'])
             ->when(! DemoData::included($request), fn ($q) => $q->operational())
             ->when($term !== '', fn ($q) => $q->where(function ($w) use ($term) {
-                $like = '%'.addcslashes($term, '%_\\').'%';
-                $w->where('name', 'like', $like)->orWhere('brand_name', 'like', $like)
+                $w->where(fn ($own) => SearchTerm::loose($own, ['name', 'brand_name', 'province', 'city'], $term))
                     ->orWhereIn('id', DB::table('complex_memberships')->where('role', UserRole::ComplexAdmin->value)
-                        ->whereIn('user_id', User::query()->where('name', 'like', $like)->orWhere('phone', 'like', $like)->select('id'))->select('complex_id'));
+                        ->whereIn('user_id', SearchTerm::loose(User::query(), ['name', 'phone'], $term)->select('id'))->select('complex_id'));
                 if (ctype_digit($term)) {
                     $w->orWhere('id', (int) $term);
                 }

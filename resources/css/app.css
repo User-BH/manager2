@@ -321,6 +321,31 @@ button:disabled {
 /* ==================================================================
    ۴) کلاس‌های کمکی مشترک
    ================================================================== */
+/* اسکلتونِ بارگذاری: موجی که آرام از روی جای خالی می‌گذرد */
+@utility shimmer {
+    background: linear-gradient(
+            90deg,
+            transparent 30%,
+            color-mix(in srgb, var(--surface-base) 75%, transparent) 50%,
+            transparent 70%
+        )
+        0 / 220% 100% var(--surface-sunken);
+    animation: shimmer 1.5s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes shimmer {
+    from {
+        background-position-x: -60%;
+    }
+    to {
+        background-position-x: 160%;
+    }
+}
+
 @utility scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--border-default) transparent;
@@ -1226,7 +1251,12 @@ html:has(.dashboard-surface) {
      * یک پاراگراف در صفحه‌ی قوانین) استثنای صریحِ استاندارد دارد و
      * بزرگ‌کردنش خطوطِ متن را از هم باز می‌کند.
      */
-    :where(nav, footer) :where(a[href], button) {
+    /* منوی کنارِ داشبورد ستونی است: آیتمش هم‌عرضِ منو و راست‌چین می‌ماند («جزئیات ۳»، بندِ ۱۷) */
+    :where(.side-nav a[href]) {
+        min-height: 44px;
+    }
+
+    :where(nav:not(.side-nav), footer) :where(a[href], button) {
         display: inline-flex;
         align-items: center;
         justify-content: center;

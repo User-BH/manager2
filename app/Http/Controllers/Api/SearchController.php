@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\BillStatus;
+use App\Enums\BillType;
 use App\Enums\ComplexType;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -20,6 +21,7 @@ use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -109,7 +111,7 @@ class SearchController extends Controller
             $user->isAdmin() ? $this->bills($parsed) : null,
             // هزینه‌ها فقط در تجاری صفحه دارند (۱۶/۹)
             $user->isAdmin() && $this->currentComplex()?->type === ComplexType::Commercial ? $this->expenses($text) : null,
-            $user->isAdmin() ? null : $this->myBills($user, $parsed->digits),
+            $user->isAdmin() ? null : $this->myBills($user, $text),
             $this->announcements($user, $text),
             $this->messages($user, $text),
         ], fn (?array $group) => $group !== null && $group['items'] !== []));
@@ -155,9 +157,7 @@ class SearchController extends Controller
             ->when(
                 $matching,
                 fn ($q, $ids) => $q->whereIn('units.id', $ids),
-                fn ($q) => $q->where(fn ($w) => $w
-                    ->where('unit_number', 'like', "%{$term->digits}%")
-                    ->orWhere('notes', 'like', "%{$term->text}%")),
+                fn ($q) => SearchTerm::loose($q, ['unit_number', 'notes', DB::raw("'واحد'")], $term->text),
             )
             ->orderBy('unit_number')
             ->orderBy('id')
@@ -217,6 +217,22 @@ class SearchController extends Controller
         ])->all());
     }
 
+    /**
+     * قبض با نام یا نوعش («شارژ»، «آب»)، ماهش («دی ۱۴۰۵»)، وضعیتش و شماره‌ی واحد پیدا می‌شود.
+     *
+     * @return array<int|string, mixed>
+     */
+    private static function billColumns(): array
+    {
+        $labels = fn (array $cases): array => array_combine(array_column($cases, 'value'), array_map(fn ($case): string => $case->label(), $cases));
+
+        return [
+            'bills.period', SearchTerm::periodLabel('bills.period'), SearchTerm::labels('bills.status', $labels(BillStatus::cases())),
+            'batch' => ['title', SearchTerm::labels('type', $labels(BillType::cases()))],
+            'unit' => ['unit_number', DB::raw("'واحد'")],
+        ];
+    }
+
     private function bills(SearchTerm $term): array
     {
         $complex = $this->currentComplex();
@@ -226,9 +242,7 @@ class SearchController extends Controller
             ->when(
                 $exactUnit,
                 fn ($q, $ids) => $q->whereIn('unit_id', $ids),
-                fn ($q) => $q->where(fn ($w) => $w
-                    ->where('period', 'like', "%{$term->digits}%")
-                    ->orWhereHas('unit', fn ($u) => $u->where('unit_number', 'like', "%{$term->digits}%"))),
+                fn ($q) => SearchTerm::loose($q, self::billColumns(), $term->text),
             )
             ->orderByDesc('period')
             ->orderByDesc('id')
@@ -247,9 +261,7 @@ class SearchController extends Controller
 
     private function expenses(string $term): array
     {
-        $expenses = Expense::where(fn ($q) => $q
-            ->where('title', 'like', "%{$term}%")
-            ->orWhere('description', 'like', "%{$term}%"))
+        $expenses = SearchTerm::loose(Expense::query(), ['title', 'description', 'type_note'], $term)
             ->orderByDesc('spend_date')
             ->orderByDesc('id')
             ->offset($this->offset())
@@ -275,7 +287,7 @@ class SearchController extends Controller
         // فقط دوره‌های سکونتِ خودش (مرحلهٔ ۹ · فاز ۶، F4)
         $bills = Bill::with(['unit', 'batch'])
             ->billedTo($user)
-            ->where('period', 'like', "%{$term}%")
+            ->where(fn ($q) => SearchTerm::loose($q, self::billColumns(), $term))
             ->orderByDesc('period')
             ->orderByDesc('id')
             ->offset($this->offset())
@@ -295,9 +307,7 @@ class SearchController extends Controller
     {
         $announcements = Announcement::query()
             ->visibleTo($user)
-            ->where(fn ($q) => $q
-                ->where('title', 'like', "%{$term}%")
-                ->orWhere('body', 'like', "%{$term}%"))
+            ->where(fn ($q) => SearchTerm::loose($q, ['title', 'body'], $term))
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->offset($this->offset())
@@ -333,9 +343,7 @@ class SearchController extends Controller
          * پیام‌های پنهان‌شده توسط مدیر نباید از راه جستجو دوباره پیدا شوند.
          */
         $messages = Message::query()->visibleTo($user)->where('is_hidden', false)->whereNull('deleted_at')
-            ->where(fn ($q) => $q
-                ->where('body', 'like', "%{$term}%")
-                ->orWhere('author_name', 'like', "%{$term}%"))
+            ->where(fn ($q) => SearchTerm::loose($q, ['body', 'author_name'], $term))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->offset($this->offset())

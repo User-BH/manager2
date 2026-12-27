@@ -4,6 +4,7 @@ namespace App\Services\Search;
 
 use App\Enums\UserRole;
 use App\Models\ComplexMembership;
+use App\Services\Account\ComplexMembers;
 use App\Support\SearchTerm;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -99,9 +100,10 @@ final class CommunityLookup
             ->where('cm.complex_id', $complexId)
             ->where('cm.status', ComplexMembership::ACTIVE)
             ->whereIn('cm.role', array_map(fn (UserRole $role) => $role->value, $roles))
-            ->where(fn (Builder $q) => $q
-                ->where('users.name', 'like', "%{$term->text}%")
-                ->orWhere('users.phone', 'like', "%{$term->digits}%")
-                ->orWhere('users.national_id', 'like', "%{$term->digits}%"));
+            ->where(fn (Builder $q) => SearchTerm::people($q, [
+                'name' => 'users.name', 'phone' => 'users.phone', 'unit' => ComplexMembers::unitNumberSql('users.id', 'cm.complex_id'), 'role' => 'cm.role',
+                'labels' => [UserRole::Owner->value => 'مالک', UserRole::Tenant->value => 'مستأجر', UserRole::ComplexAdmin->value => 'مدیر'],
+                'extra' => ['users.national_id'],
+            ], $term->text));
     }
 }

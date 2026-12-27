@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { z } from 'zod'
 import { Card } from '@/shared/ui/Card'
-import { HistoryCard, ToneBadge } from '@/shared/ui/DocumentUi'
+import { ToneBadge } from '@/shared/ui/DocumentUi'
 import { TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
@@ -24,7 +24,6 @@ export interface UnitTerms {
     startsOn: string | null
     endsOn: string | null
     note: string | null
-    history: { at: string; by: string | null; text: string }[]
   } | null
 }
 
@@ -56,7 +55,6 @@ type Values = z.infer<typeof schema>
 
 /** مبالغِ قراردادِ یک نفر برای یک واحد؛ در «تعیین اجاره‌بها» با دکمه‌های «اعمال اجاره‌بها» برداشته می‌شود («جزئیات ۲») */
 export function TermsCard({ person, unit }: { person: number; unit: UnitTerms }) {
-  const history = unit.terms?.history ?? []
   return (
     <Card
       title={`مبالغ قرارداد · ${unit.label}`}
@@ -69,14 +67,7 @@ export function TermsCard({ person, unit }: { person: number; unit: UnitTerms })
         )
       }
     >
-      <div className="flex flex-col gap-5">
-        <TermsForm person={person} unit={unit} />
-        {history.length > 0 && (
-          <HistoryCard
-            rows={history.map((r) => ({ at: r.at, summary: r.text, note: null, actor: r.by }))}
-          />
-        )}
-      </div>
+      <TermsForm person={person} unit={unit} />
     </Card>
   )
 }

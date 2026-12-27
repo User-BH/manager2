@@ -15,6 +15,7 @@ use App\Models\UnitRent;
 use App\Models\User;
 use App\Services\Finance\Revisions;
 use App\Support\Audit;
+use App\Support\Information\UnitNumber;
 use App\Support\Jalali;
 use App\Support\SearchTerm;
 use Carbon\CarbonImmutable;
@@ -46,12 +47,17 @@ final class RentDesk
         $term = SearchTerm::parse($search);
 
         return Unit::query()->where('complex_id', $complex->id)->where('is_active', true)
-            ->when($term->text !== '', fn ($q) => $q->where(fn ($w) => $w
-                ->where('unit_number', 'like', '%'.($term->unit ?? $term->digits).'%')
-                ->orWhereHas('residents', fn ($r) => $r->where('unit_user.is_current', true)->where('users.name', 'like', "%{$term->text}%"))
-                ->orWhere('details->business_name', 'like', "%{$term->text}%")
-                ->orWhereIn('id', UnitDeclaration::query()->where('complex_id', $complex->id)->whereNotNull('unit_id')
-                    ->where('details->business_name', 'like', "%{$term->text}%")->select('unit_id'))))
+            ->when($term->exactUnit, fn ($q) => $q->where('unit_number', UnitNumber::key((string) $term->unit)))
+            ->when(! $term->exactUnit, function ($q) use ($complex, $search): void {
+                foreach (SearchTerm::words($search) as $word) {
+                    // رقمِ کوتاه شماره‌ی واحد است، نه تکه‌ای از هر موبایلی
+                    $person = preg_match('/^\d{1,3}$/', $word) === 1 ? ['users.name'] : ['users.name', 'users.phone'];
+                    $q->where(fn ($any) => $any
+                        ->where(fn ($unit) => SearchTerm::loose($unit, ['unit_number', DB::raw("'واحد'"), 'details->business_name'], $word))
+                        ->orWhereHas('residents', fn ($r) => SearchTerm::loose($r->where('unit_user.is_current', true), $person, $word))
+                        ->orWhereIn('id', SearchTerm::loose(UnitDeclaration::query()->where('complex_id', $complex->id)->whereNotNull('unit_id'), ['details->business_name'], $word)->select('unit_id')));
+                }
+            })
             ->with(['owners:id,name', 'tenants:id,name'])
             ->orderByRaw('length(unit_number), unit_number')->paginate(self::PER_PAGE);
     }

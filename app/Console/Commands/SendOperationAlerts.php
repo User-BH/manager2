@@ -8,10 +8,10 @@ use App\Models\AdBooking;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\ContractTerm;
-use App\Models\GuardShift;
 use App\Models\PeriodicService;
 use App\Notifications\OperationNotification;
 use App\Services\Account\ComplexMembers;
+use App\Services\Operations\GuardRoster;
 use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
 use App\Services\Subscription\Entitlements;
@@ -25,9 +25,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * «هشدارِ خودکارِ روزهای سرویس‌های دوره‌ای و نگهبانی» (۱۶/۱۰) — قابلیتِ پلنِ پیشرفته (سندِ «اولیه»).
  *
- *   • سرویسِ امروز ← همه‌ی اعضا.
- *   • سرویسِ سه روزِ دیگر ← مدیران («۳ روز مانده به زمانِ سرویس»). سرویسی که زودتر از آن هم نوبت دارد (مثلاً هرروزه) این
- *     هشدار را نمی‌سازد؛ وگرنه هر روز یکی می‌آمد.
+ *   • سرویسِ امروز ← همه‌ی اعضا؛ سرویسی که مدیر نمایشش را برای واحدها خاموش کرده فقط مدیران.
+ *   • سرویسِ سه روزِ دیگر ← مدیران («۳ روز مانده به زمانِ سرویس»)، برای هر نوبت؛ فقط سرویسِ هرروزه این هشدار را نمی‌سازد.
  *   • شیفت‌های امروز ← مدیران، یک خبر برای هر مجتمع.
  *   • پایانِ قراردادِ افراد (۳۰ و ۷ روز مانده) و پایانِ رزروِ فضای تبلیغاتی (۷ روز مانده) ← مدیرِ اصلی (۱۶/۱۱). تمدید تاریخِ تازه
  *     است و آستانه‌ها را از نو می‌سازد.
@@ -41,6 +40,11 @@ class SendOperationAlerts extends Command
     protected $description = 'هشدار سرویس‌های امروز و سه روز دیگر، شیفت‌های نگهبانی امروز، و قرارداد و تبلیغ رو به پایان';
 
     private int $sent = 0;
+
+    public function __construct(private readonly GuardRoster $roster)
+    {
+        parent::__construct();
+    }
 
     public function handle(ServiceSchedule $schedule, OperationsDesk $desk, Entitlements $entitlements): int
     {
@@ -71,17 +75,19 @@ class SendOperationAlerts extends Command
         foreach ($services as $service) {
             if ($schedule->occursOn($service, $today) && $this->claim('service_today', $service->id, $today)) {
                 $desk->notify(
-                    ComplexMembers::query($complex->id, ComplexMembership::ROLES)->where('users.is_active', true)->get(),
+                    $service->visible_to_units
+                        ? ComplexMembers::query($complex->id, ComplexMembership::ROLES)->where('users.is_active', true)->get()
+                        : $desk->managers($complex, ManagerPermission::PeriodicServices),
                     new OperationNotification($complex->id, 'service_today', 'برنامه‌ی امروز: '.$service->title.' ساعت '.$service->start_time, '/services/list'),
                 );
             }
 
             $soon = $today->addDays(3);
-            $sooner = $schedule->occursOn($service, $today->addDay()) || $schedule->occursOn($service, $today->addDays(2));
-            if (! $sooner && $schedule->occursOn($service, $soon) && $this->claim('service_upcoming', $service->id, $soon)) {
+            $daily = $schedule->occursOn($service, $today->addDay()) && $schedule->occursOn($service, $today->addDays(2));
+            if (! $daily && $schedule->occursOn($service, $soon) && $this->claim('service_upcoming', $service->id, $soon)) {
                 $desk->notify(
                     $desk->managers($complex, ManagerPermission::PeriodicServices),
-                    new OperationNotification($complex->id, 'service_upcoming', 'سه روز تا «'.$service->title.'»: '.Jalali::date($soon->toDateString()).' ساعت '.$service->start_time, '/services/list'),
+                    new OperationNotification($complex->id, 'service_upcoming', 'سه روز تا «'.$service->title.'»: '.Jalali::longDate($soon->toDateString()).' ساعت '.$service->start_time, '/services/list'),
                 );
             }
         }
@@ -89,15 +95,13 @@ class SendOperationAlerts extends Command
 
     private function guards(Complex $complex, OperationsDesk $desk, CarbonImmutable $today): void
     {
-        $shifts = GuardShift::withoutGlobalScopes()->where('complex_id', $complex->id)->where('status', GuardShift::SCHEDULED)
-            ->where('starts_at', '>=', ServiceSchedule::stored($today))->where('starts_at', '<', ServiceSchedule::stored($today->addDay()))
-            ->with(['guardMember' => fn ($q) => $q->withoutGlobalScopes()->select(['id', 'name'])])->orderBy('starts_at')->get();
+        $shifts = $this->roster->between($complex, $today, $today);
 
-        if ($shifts->isEmpty() || ! $this->claim('guard_today', $complex->id, $today)) {
+        if ($shifts === [] || ! $this->claim('guard_today', $complex->id, $today)) {
             return;
         }
 
-        $names = $shifts->take(4)->map(fn (GuardShift $s) => ($s->guardMember->name ?? '—').' '.ServiceSchedule::local($s->starts_at)->format('H:i'))->implode('، ');
+        $names = implode('، ', array_map(fn (array $s): string => $s['guard']->name.' '.$s['start']->format('H:i'), array_slice($shifts, 0, 4)));
         $desk->notify(
             $desk->managers($complex, ManagerPermission::Guards),
             new OperationNotification($complex->id, 'guard_today', 'نگهبانی امروز: '.$names, '/guards/list'),

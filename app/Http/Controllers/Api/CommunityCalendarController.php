@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ManagerPermission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ReminderRangeRequest;
+use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
 use App\Support\Jalali;
 use Carbon\CarbonImmutable;
@@ -15,14 +17,16 @@ use Illuminate\Http\JsonResponse;
  */
 class CommunityCalendarController extends Controller
 {
-    public function index(ReminderRangeRequest $request, ServiceSchedule $schedule): JsonResponse
+    public function index(ReminderRangeRequest $request, ServiceSchedule $schedule, OperationsDesk $desk): JsonResponse
     {
         $data = $request->validated();
+        $complex = $this->requireComplex();
 
         return response()->json(['data' => $schedule->events(
-            $this->requireComplex(),
+            $complex,
             CarbonImmutable::parse($data['from'], Jalali::zone()),
             CarbonImmutable::parse($data['to'], Jalali::zone()),
+            $desk->canManage($complex, $request->user(), ManagerPermission::PeriodicServices),
         )]);
     }
 }

@@ -12,6 +12,7 @@ use App\Services\System\PlatformRange;
 use App\Support\Audit;
 use App\Support\Jalali;
 use App\Support\Pdf;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
@@ -69,7 +70,7 @@ class PlatformPanelController extends Controller
             ->when($request->query('severity'), fn ($q, $s) => $q->where('severity', $s))
             ->when($request->query('type'), fn ($q, $t) => $q->where('type', $t))
             ->when($request->boolean('unread'), fn ($q) => $q->whereDoesntHave('reads', fn ($r) => $r->where('user_id', $user->id)->whereNotNull('read_at')))
-            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', '%'.addcslashes($term, '%_\\').'%')->orWhere('request_id', $term)))
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where(fn ($t) => SearchTerm::loose($t, ['title'], $term))->orWhere('request_id', $term)))
             ->withExists(['reads as is_read' => fn ($q) => $q->where('user_id', $user->id)->whereNotNull('read_at')])
             ->latest('occurred_at')->latest('id')->paginate(25);
 

@@ -85,41 +85,64 @@ class PrimaryManagerTest extends TestCase
         $this->assertSame([], app(MembershipLedger::class)->violations());
     }
 
-    public function test_the_complex_never_loses_its_last_primary(): void
+    /** «جزئیات ۳»، بندِ ۱۱: هیچ‌کس خودش را خارج نمی‌کند و نخستین مدیر را هیچ‌کس */
+    public function test_nobody_removes_oneself_and_nobody_removes_the_first_manager(): void
     {
-        $this->demote($this->primary, $this->primary)->assertStatus(422)->assertJsonPath('code', 'manager.last_primary');
-
-        try {
-            app(Membership::class)->end($this->primary, $this->primary, $this->complex->id);
-            $this->fail('عضویت آخرین مدیر بسته شد.');
-        } catch (DomainException $e) {
-            $this->assertSame('manager.last_primary', $e->errorCode);
-        }
-
-        // مدیرِ غیرفعال جانشین حساب نمی‌شود
+        $this->assertSame($this->primary->id, $this->complex->fresh()->founder_id);
         $this->promote($this->primary, $this->owner)->assertOk();
-        DB::table('users')->where('id', $this->owner->id)->update(['is_active' => false]);
-        $this->demote($this->primary, $this->primary)->assertStatus(422);
+        $this->promote($this->owner, $this->tenant)->assertOk();
 
-        DB::table('users')->where('id', $this->owner->id)->update(['is_active' => true]);
-        $this->demote($this->primary, $this->primary)->assertOk();
+        $this->demote($this->primary, $this->primary)->assertStatus(422)->assertJsonPath('code', 'manager.self');
+        $this->demote($this->owner, $this->owner)->assertStatus(422)->assertJsonPath('code', 'manager.self');
+        $this->demote($this->owner, $this->primary)->assertStatus(422)->assertJsonPath('code', 'manager.founder');
+
+        $members = collect($this->as($this->owner)->getJson('/api/v1/managers/members')->assertOk()->json('data'))->keyBy('id');
+        $this->assertTrue($members[$this->primary->id]['isFounder']);
+        $this->assertFalse($members[$this->owner->id]['isFounder']);
+
+        // مدیرِ اصلیِ دیگر را هم مدیرِ دوم خارج می‌کند هم نخستین مدیر
+        $this->demote($this->owner, $this->tenant)->assertOk();
+        $this->demote($this->primary, $this->owner)->assertOk();
         $this->assertSame(1, $this->primaries());
 
         // و کسی که کنار رفت دیگر نمی‌تواند دیگری را خارج کند
         // (۴۲۳: داشبوردِ واحدش تا نوشتنِ مشخصاتِ واحد قفل است)
-        $this->assertContains($this->demote($this->primary, $this->owner)->status(), [403, 423]);
+        $this->assertContains($this->demote($this->owner, $this->primary)->status(), [403, 423]);
         $this->assertSame(1, $this->primaries());
+    }
+
+    public function test_the_last_primary_cannot_end_the_membership(): void
+    {
+        $this->expectExceptionObject(new DomainException('مجتمع باید حداقل یک مدیر اصلی داشته باشد؛ اول یک نفر دیگر را مدیر اصلی کنید.', 'manager.last_primary', 422));
+        app(Membership::class)->end($this->primary, $this->primary, $this->complex->id);
     }
 
     /** زیرِ قفل دوباره سنجیده می‌شود: دو مدیر که هم‌زمان یکدیگر را خارج می‌کنند مجتمع را بی مدیر نمی‌گذارند */
     public function test_a_stale_primary_is_refused_inside_the_lock(): void
     {
         $this->promote($this->primary, $this->owner)->assertOk();
-        $stale = User::withoutGlobalScopes()->findOrFail($this->primary->id);
-        $this->demote($this->owner, $this->primary)->assertOk();
+        $this->promote($this->primary, $this->tenant)->assertOk();
+        $stale = User::withoutGlobalScopes()->findOrFail($this->owner->id);
+        $this->demote($this->primary, $this->owner)->assertOk();
 
         $this->expectExceptionObject(new DomainException('فقط مدیر اصلی مجتمع مدیران را تعیین می‌کند.', 'manager.primary_only', 403));
-        app(ManagerAuthority::class)->demote($stale, $this->owner, $this->complex);
+        app(ManagerAuthority::class)->demote($stale, $this->tenant, $this->complex);
+    }
+
+    /** بندهای ۱۱ و ۱۲: نام، نقش، واحد و موبایل، با هر نوشتاری */
+    public function test_the_search_finds_people_the_way_they_are_written_on_the_page(): void
+    {
+        $find = fn (string $path, string $text): array => array_column(
+            $this->as($this->primary)->getJson("/api/v1/managers/{$path}?search=".urlencode($text))->assertOk()->json('data'), 'name');
+
+        foreach (['مستاجر', 'مستأجر', 'بهار مستأجر', 'مستاجر واحد ۲', 'واحد ۲', '۲', '0912 000 0003', '+98 912 000 0003', '۰۰۰۳', 'بهار‌'] as $text) {
+            $this->assertSame(['بهار'], $find('unit-members', $text), $text);
+        }
+        $this->assertSame(['آرش'], $find('members', 'ارش'));
+        $this->assertSame(['پریسا'], $find('members', 'مدیر اصلی'));
+        $this->assertSame([], $find('members', 'بهار مالک'));
+        // تکه‌ی کوتاهِ موبایل همه را نمی‌آورد
+        $this->assertSame([], $find('members', '912'));
     }
 
     public function test_repeated_suspended_and_outside_people_are_refused(): void

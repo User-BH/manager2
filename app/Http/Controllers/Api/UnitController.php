@@ -16,8 +16,10 @@ use App\Services\Subscription\PlanGate;
 use App\Services\Units\TenureService;
 use App\Services\Units\UnitDeclarations;
 use App\Support\Jalali;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class UnitController extends Controller
 {
@@ -27,9 +29,7 @@ class UnitController extends Controller
 
         $units = Unit::with('building')
             ->when($request->string('search')->trim()->value(), function ($query, string $search) {
-                $query->where(fn ($q) => $q
-                    ->where('unit_number', 'like', "%{$search}%")
-                    ->orWhere('notes', 'like', "%{$search}%"));
+                SearchTerm::loose($query, ['unit_number', 'notes', DB::raw("'واحد'")], $search);
             })
             ->when($request->string('occupancy')->value(), fn ($q, $s) => $q->where('occupancy_status', $s))
             ->orderByRaw('length(unit_number), unit_number') // ترتیبِ عددیِ طبیعی (۱۴/۲؛ سندِ مدیر ۹)

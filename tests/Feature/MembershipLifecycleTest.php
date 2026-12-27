@@ -221,9 +221,9 @@ class MembershipLifecycleTest extends TestCase
         $this->assertSame(UserRole::Owner, $fresh->role);
         $this->assertDatabaseHas('audit_logs', ['action' => 'manager.demoted']);
 
-        // آخرین مدیر کنار نمی‌رود
+        // هیچ مدیری خودش را کنار نمی‌گذارد
         $this->as($this->manager)->withConfirmedPassword()->deleteJson("/api/v1/managers/{$this->manager->id}/primary")
-            ->assertStatus(422)->assertJsonPath('code', 'manager.last_primary');
+            ->assertStatus(422)->assertJsonPath('code', 'manager.self');
         $this->assertSame(UserRole::ComplexAdmin, $this->manager->fresh()->role);
     }
 

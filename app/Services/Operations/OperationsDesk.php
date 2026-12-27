@@ -9,6 +9,7 @@ use App\Exceptions\DomainException;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
 use App\Models\Expense;
+use App\Models\GuardPerson;
 use App\Models\GuardShift;
 use App\Models\NotificationSetting;
 use App\Models\OperationEvent;
@@ -17,15 +18,15 @@ use App\Notifications\OperationNotification;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
 use App\Support\Jalali;
-use Carbon\CarbonImmutable;
+use App\Support\Uploads;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 /**
- * قاعده‌های مشترکِ عملیاتِ مجتمع (۱۴/۶): مجوزِ بیننده، تاریخچه، گیرندگان و اعلان، و برنامه‌ریزیِ شیفت.
+ * قاعده‌های مشترکِ عملیاتِ مجتمع (۱۴/۶): مجوزِ بیننده، تاریخچه، گیرندگان و اعلان، و نفراتِ نگهبانی.
  */
 final class OperationsDesk
 {
@@ -93,96 +94,42 @@ final class OperationsDesk
     }
 
     /**
-     * شیفت‌های یک بازه‌ی تاریخی برای یک نگهبان (مدیر ۱۹.۲): نتیجه‌ی هر روز جدا. زیرِ قفلِ ردیفِ نگهبان، پس دو درخواستِ هم‌زمان
-     * تداخل نمی‌سازند؛ اجرای دوباره همان روز «از پیش برنامه دارد» می‌گیرد و شیفتِ تکراری نمی‌سازد.
+     * نفراتِ یک کارت: موجودها به‌روز، تازه‌ها اضافه، و کسی که دیگر در فرم نیست برداشته می‌شود. شناسه‌ی نفرِ کارتِ دیگر نادیده است و
+     * نفرِ تازه می‌سازد.
      *
-     * @param  array{from: string, to: string, weekdays?: list<int>|null, start_time: string, end_time: string, post?: string|null, note?: string|null}  $plan
-     * @return list<array{date: string, ok: bool, message: string}>
+     * @param  list<array{id: int|null, name: string, phone: string, show_phone: bool, photo: UploadedFile|null}>  $people
      */
-    public function planShifts(Complex $complex, ComplexGuard $guard, User $actor, array $plan): array
+    public function saveGuardPeople(ComplexGuard $guard, array $people): void
     {
-        $results = [];
-        $weekdays = $plan['weekdays'] ?? null;
-
-        $zone = Jalali::zone();
-        for ($day = CarbonImmutable::parse($plan['from'], $zone); $day->lte(CarbonImmutable::parse($plan['to'], $zone)); $day = $day->addDay()) {
-            if ($weekdays && ! in_array($day->dayOfWeek, array_map('intval', $weekdays), true)) {
-                continue;
+        $current = $guard->people()->lockForUpdate()->get()->keyBy('id');
+        $kept = [];
+        foreach ($people as $data) {
+            $person = $current->get($data['id'] ?? 0) ?? new GuardPerson;
+            $person->fill(['name' => $data['name'], 'phone' => $data['phone'], 'show_phone' => $data['show_phone']]);
+            $person->forceFill(['complex_id' => $guard->complex_id, 'complex_guard_id' => $guard->id])->save();
+            if ($data['photo'] !== null) {
+                Uploads::keepIf($data['photo'], 'operations/'.$guard->complex_id, fn (string $path) => $person->forceFill(['photo_path' => $path])->save());
             }
-
-            [$start, $end] = $this->window($day, $plan['start_time'], $plan['end_time']);
-            $date = $day->toDateString();
-
-            try {
-                $results[] = ['date' => $date, ...DB::transaction(function () use ($complex, $guard, $actor, $plan, $start, $end): array {
-                    ComplexGuard::query()->whereKey($guard->id)->lockForUpdate()->first();
-
-                    if ($this->overlaps($guard->id, $start, $end)) {
-                        return ['ok' => false, 'message' => 'با شیفت دیگر همین نگهبان تداخل دارد.'];
-                    }
-
-                    $shift = new GuardShift(['complex_guard_id' => $guard->id, 'starts_at' => $start, 'ends_at' => $end, 'post' => $plan['post'] ?? null, 'note' => $plan['note'] ?? null, 'created_by' => $actor->id]);
-                    $shift->forceFill(['complex_id' => $complex->id, 'status' => GuardShift::SCHEDULED, 'live_key' => GuardShift::liveKey($guard->id, $start)])->save();
-                    $this->log($complex, 'shift', $shift->id, $actor, 'ثبت شیفت');
-
-                    return ['ok' => true, 'message' => 'ثبت شد.'];
-                }, attempts: 3)];
-            } catch (UniqueConstraintViolationException) {
-                $results[] = ['date' => $date, 'ok' => false, 'message' => 'از پیش همین شیفت برنامه دارد.'];
-            }
+            $kept[] = $person->id;
         }
-
-        return $results;
+        $guard->people()->whereKeyNot($kept)->update(['removed_at' => now(), 'updated_at' => now()]);
+        $guard->unsetRelation('people');
     }
 
-    /** تغییرِ شیفت — همان سنجشِ تداخل، بی شمردنِ خودش؛ لغوشده تغییر نمی‌کند */
-    public function changeShift(Complex $complex, GuardShift $shift, User $actor, string $date, string $startTime, string $endTime, ?string $post, ?string $note): GuardShift
+    /** لغوِ شیفت‌های دستیِ پیشِ رو (کارت‌های پیش از برنامه‌ی خودکار)؛ گذشته می‌ماند */
+    public function cancelShiftsAhead(ComplexGuard $guard, string $reason): void
     {
-        [$start, $end] = $this->window(CarbonImmutable::parse($date, Jalali::zone()), $startTime, $endTime);
-
-        return DB::transaction(function () use ($complex, $shift, $actor, $start, $end, $post, $note): GuardShift {
-            ComplexGuard::query()->whereKey($shift->complex_guard_id)->lockForUpdate()->first();
-            $row = GuardShift::query()->lockForUpdate()->findOrFail($shift->id);
-
-            if ($row->status !== GuardShift::SCHEDULED) {
-                throw DomainException::conflict('شیفت لغوشده تغییر نمی‌کند؛ شیفت تازه ثبت کنید.', 'shift.cancelled');
-            }
-            if ($this->overlaps($row->complex_guard_id, $start, $end, $row->id)) {
-                throw DomainException::invalid('با شیفت دیگر همین نگهبان تداخل دارد.', 'shift.overlap', ['start_time' => ['این بازه با شیفت دیگری تداخل دارد.']]);
-            }
-
-            $from = Jalali::dateTime($row->starts_at).' تا '.ServiceSchedule::local($row->ends_at)->format('H:i');
-            $row->fill(['starts_at' => $start, 'ends_at' => $end, 'post' => $post, 'note' => $note]);
-            $row->forceFill(['live_key' => GuardShift::liveKey($row->complex_guard_id, $start)])->save();
-            $this->log($complex, 'shift', $row->id, $actor, 'تغییر شیفت', 'قبل از این: '.$from);
-
-            return $row;
-        }, attempts: 3);
+        GuardShift::query()->where('complex_guard_id', $guard->id)->where('status', GuardShift::SCHEDULED)->where('starts_at', '>', now())
+            ->update(['status' => GuardShift::CANCELLED, 'cancel_reason' => $reason, 'cancelled_at' => now(), 'live_key' => null, 'updated_at' => now()]);
     }
 
-    public function cancelShift(Complex $complex, GuardShift $shift, User $actor, string $reason): void
+    public function removeGuard(Complex $complex, ComplexGuard $guard, User $actor): void
     {
-        DB::transaction(function () use ($complex, $shift, $actor, $reason): void {
-            $row = GuardShift::query()->lockForUpdate()->findOrFail($shift->id);
-            if ($row->status !== GuardShift::SCHEDULED) {
-                throw DomainException::conflict('این شیفت پیش‌تر لغو شده است.', 'shift.cancelled');
-            }
-            $row->forceFill(['status' => GuardShift::CANCELLED, 'cancel_reason' => $reason, 'cancelled_at' => now(), 'live_key' => null])->save();
-            $this->log($complex, 'shift', $row->id, $actor, 'لغو شیفت', $reason);
-        }, attempts: 3);
-    }
-
-    /** @return int شمارِ شیفت‌های پیشِ رویی که لغو شد */
-    public function removeGuard(Complex $complex, ComplexGuard $guard, User $actor): int
-    {
-        return DB::transaction(function () use ($complex, $guard, $actor): int {
+        DB::transaction(function () use ($complex, $guard, $actor): void {
             $row = ComplexGuard::query()->lockForUpdate()->findOrFail($guard->id);
             $row->forceFill(['removed_at' => now(), 'is_active' => false, 'deactivated_at' => $row->deactivated_at ?? now()])->save();
-            $cancelled = GuardShift::query()->where('complex_guard_id', $row->id)->where('status', GuardShift::SCHEDULED)->where('starts_at', '>', now())
-                ->update(['status' => GuardShift::CANCELLED, 'cancel_reason' => 'حذف نگهبان', 'cancelled_at' => now(), 'live_key' => null, 'updated_at' => now()]);
+            $this->cancelShiftsAhead($row, 'حذف نگهبان');
             $this->log($complex, 'guard', $row->id, $actor, 'حذف نگهبان');
-
-            return $cancelled;
         }, attempts: 3);
     }
 
@@ -191,21 +138,5 @@ final class OperationsDesk
     {
         return Expense::query()->find($id)
             ?? throw DomainException::invalid('این هزینه در هزینه‌های ثبت‌شده‌ی این مجتمع نیست.', 'operations.expense', ['expense_id' => ['هزینه‌ی معتبر انتخاب کنید.']]);
-    }
-
-    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} به وقتِ برنامه؛ پایانِ پیش از شروع یعنی روزِ بعد (شیفتِ شب) */
-    private function window(CarbonImmutable $day, string $startTime, string $endTime): array
-    {
-        $start = $day->setTimeFromTimeString($startTime);
-        $end = $day->setTimeFromTimeString($endTime);
-
-        return [ServiceSchedule::stored($start), ServiceSchedule::stored($end->lte($start) ? $end->addDay() : $end)];
-    }
-
-    private function overlaps(int $guardId, CarbonImmutable $start, CarbonImmutable $end, ?int $except = null): bool
-    {
-        return GuardShift::query()->where('complex_guard_id', $guardId)->where('status', GuardShift::SCHEDULED)
-            ->where('starts_at', '<', $end)->where('ends_at', '>', $start)
-            ->when($except, fn ($q, $id) => $q->whereKeyNot($id))->exists();
     }
 }

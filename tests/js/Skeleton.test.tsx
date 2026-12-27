@@ -39,7 +39,7 @@ describe('اسکلتون‌ها — دسترس‌پذیری', () => {
   it.each(skeletons)('%s بلوک‌های تزئینی را از صفحه‌خوان پنهان می‌کند', (_name, element) => {
     const { container } = render(element)
 
-    const bars = container.querySelectorAll('.animate-pulse')
+    const bars = container.querySelectorAll('.shimmer')
     expect(bars.length).toBeGreaterThan(0)
     // اگر یکی از این‌ها aria-hidden نداشته باشد، صفحه‌خوان نویز می‌خواند
     expect([...bars].every((bar) => bar.hasAttribute('aria-hidden'))).toBe(true)
@@ -51,27 +51,27 @@ describe('اسکلتون‌ها — شکل‌پذیری', () => {
     const { container } = render(<TableSkeleton rows={5} columns={3} />)
 
     // ۵ ردیف × ۳ ستون + ۳ سرستون
-    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(5 * 3 + 3)
+    expect(container.querySelectorAll('.shimmer')).toHaveLength(5 * 3 + 3)
   })
 
   it('FormSkeleton برای هر فیلد یک برچسب و یک ورودی می‌گذارد', () => {
     const { container } = render(<FormSkeleton fields={4} />)
 
     // ۴ × (برچسب + ورودی) + دکمه‌ی ثبت
-    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(4 * 2 + 1)
+    expect(container.querySelectorAll('.shimmer')).toHaveLength(4 * 2 + 1)
   })
 
   it('CardListSkeleton به تعداد خواسته‌شده کارت می‌سازد', () => {
     const { container } = render(<CardListSkeleton items={3} />)
 
     // هر کارت ۴ بلوک دارد (عنوان، تاریخ، دو خط متن)
-    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(3 * 4)
+    expect(container.querySelectorAll('.shimmer')).toHaveLength(3 * 4)
   })
 
   it('DashboardSkeleton چهار کارت آمار و دو نمودار دارد', () => {
     const { container } = render(<DashboardSkeleton />)
 
     // ۴ کارت × ۲ بلوک + ۲ نمودار
-    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(4 * 2 + 2)
+    expect(container.querySelectorAll('.shimmer')).toHaveLength(4 * 2 + 2)
   })
 })

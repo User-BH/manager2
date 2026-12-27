@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import {
+  Banknote,
   CalendarDays,
   Info,
+  Link2,
   MapPin,
   MessageSquareWarning,
   Pencil,
@@ -17,11 +19,11 @@ import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useApiAction } from '@/shared/hooks/useAction'
 import { api } from '@/shared/lib/api'
-import { formatMoney } from '@/shared/lib/format'
+import { formatMoney, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ActionButton, ManageGate, RatingRow } from './communityParts'
 import { Badge, PhoneLink, ReportModal, ReportsCard } from './operationsParts'
-import { ServiceDetailsModal } from './ServiceDetailsModal'
+import { RatingDetailsModal } from './RatingDetailsModal'
 import { ServiceForm, type Service, type ServicesResponse } from './ServiceForm'
 
 export const ServicesPage = () => <Services manage={false} />
@@ -95,7 +97,7 @@ function Services({ manage }: { manage: boolean }) {
               color: 'var(--text-secondary)',
             }}
           >
-            <ServiceFace service={service} />
+            <ServiceFace service={service} currency={data?.currency ?? ''} />
             <RatingRow
               value={service}
               name={service.title}
@@ -126,7 +128,7 @@ function Services({ manage }: { manage: boolean }) {
                 className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
-                <InternalNotes service={service} data={data} />
+                <InternalNotes service={service} />
                 <ActionButton
                   label="ویرایش"
                   ariaLabel={`ویرایش ${service.title}`}
@@ -196,6 +198,7 @@ function Services({ manage }: { manage: boolean }) {
         <ServiceForm
           service={form.service}
           categories={data.categories}
+          currency={data.currency}
           onClose={() => setForm(null)}
           onSaved={() => {
             setForm(null)
@@ -203,12 +206,12 @@ function Services({ manage }: { manage: boolean }) {
           }}
         />
       )}
-      {details && data && (
-        <ServiceDetailsModal
-          serviceId={details.id}
+      {details && (
+        <RatingDetailsModal
+          kind="services"
+          id={details.id}
           title={details.title}
-          currency={data.currency}
-          canLinkExpense={data.canLinkExpense}
+          rating={details}
           onClose={() => setDetails(null)}
         />
       )}
@@ -224,7 +227,7 @@ function Services({ manage }: { manage: boolean }) {
   )
 }
 
-function ServiceFace({ service }: { service: Service }) {
+function ServiceFace({ service, currency }: { service: Service; currency: string }) {
   const image = `/api/v1/services/${service.id}/attachment`
   const people = [service.providerCompany, service.contactName].filter(Boolean).join(' · ')
   return (
@@ -267,10 +270,30 @@ function ServiceFace({ service }: { service: Service }) {
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="flex items-center gap-1.5">
           <CalendarDays size={13} />
-          {service.repeatLabel} · ساعت {service.startTime}
+          {service.repeatLabel} · ساعت {toPersianDigits(service.startTime)}
         </span>
         {service.next && (
           <strong style={{ color: 'var(--color-brand-600)' }}>نوبت بعد: {service.next}</strong>
+        )}
+        {service.link && (
+          <a
+            href={service.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex max-w-full items-center gap-1.5 font-bold"
+            style={{ color: 'var(--color-brand-600)' }}
+          >
+            <Link2 size={13} className="shrink-0" />
+            <span dir="ltr" className="truncate">
+              {service.link.replace(/^https?:\/\//, '')}
+            </span>
+          </a>
+        )}
+        {service.estimatedCost !== null && (
+          <span className="flex items-center gap-1.5">
+            <Banknote size={13} />
+            هزینه‌ی برآوردی: {formatMoney(service.estimatedCost)} {currency}
+          </span>
         )}
         {service.location && (
           <span className="flex items-center gap-1.5">
@@ -295,14 +318,19 @@ function ServiceFace({ service }: { service: Service }) {
   )
 }
 
-/** فقط در «ایجاد»: یادداشت و برآورد. هزینه‌های پیوندشده فقط برای مدیرِ اصلیِ مجتمعِ دارای دفترِ هزینه */
-function InternalNotes({ service, data }: { service: Service; data: ServicesResponse }) {
+/** فقط در «ایجاد»: یادداشتِ مدیر و آنچه واحدها نمی‌بینند */
+function InternalNotes({ service }: { service: Service }) {
+  const hidden = [
+    service.showPhone === false && 'شماره‌ی تماس',
+    service.showLink === false && service.link && 'لینک',
+    service.showCompany === false && service.providerCompany && 'نام شرکت',
+    service.showCost === false && service.estimatedCost !== null && 'هزینه‌ی برآوردی',
+  ].filter(Boolean)
   const notes = [
     service.adminNote && `یادداشت: ${service.adminNote}`,
-    service.estimatedCost != null &&
-      `برآورد: ${formatMoney(service.estimatedCost)} ${data.currency}`,
-    data.canLinkExpense &&
-      `هزینه‌های پیوندشده: ${formatMoney(service.expensesTotal ?? 0)} ${data.currency}`,
+    service.visibleToUnits === false
+      ? 'به واحدها نشان داده نمی‌شود.'
+      : hidden.length > 0 && `واحدها نمی‌بینند: ${hidden.join('، ')}`,
   ].filter(Boolean)
   return notes.length > 0 ? <p className="w-full leading-6">{notes.join(' · ')}</p> : null
 }

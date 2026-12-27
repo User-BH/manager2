@@ -7,7 +7,7 @@ use App\Enums\IncidentStatus;
 use App\Models\Amenity;
 use App\Models\AmenityBooking;
 use App\Models\Complex;
-use App\Models\GuardShift;
+use App\Models\GuardPerson;
 use App\Models\Incident;
 use App\Models\User;
 use App\Services\Operations\CaseDesk;
@@ -107,10 +107,10 @@ abstract class OverviewBuilder
      *
      * @return array<string, mixed>
      */
-    protected function servicesCard(Complex $complex): array
+    protected function servicesCard(Complex $complex, bool $hidden = false): array
     {
         $today = ServiceSchedule::today();
-        $events = collect($this->schedule->events($complex, $today, $today->addDays(7)))->where('kind', 'service')->values();
+        $events = collect($this->schedule->events($complex, $today, $today->addDays(7), $hidden))->where('kind', 'service')->values();
         $todayCount = $events->where('date', $today->toDateString())->count();
 
         return $this->card('services', 'سرویس‌های دوره‌ای', '/services', [
@@ -129,22 +129,17 @@ abstract class OverviewBuilder
      */
     protected function guardCard(Complex $complex, bool $seesPhone): array
     {
-        $now = ServiceSchedule::stored(ServiceSchedule::local(now()));
-        $shifts = GuardShift::query()->where('complex_id', $complex->id)->where('status', GuardShift::SCHEDULED)
-            ->where('ends_at', '>=', $now)->with('guardMember:id,name,phone,show_phone')
-            ->orderBy('starts_at')->limit(4)->get();
-        $current = $shifts->first(fn (GuardShift $s) => $s->starts_at->lte($now));
-        $guard = $current?->guardMember;
-        $phone = $guard && ($seesPhone || $guard->show_phone) ? $guard->phone : null;
+        $outlook = collect($this->schedule->roster->outlook($complex));
+        $current = $outlook->pluck('now')->filter()->sortBy('start')->first()['guard'] ?? null;
+        $phone = $current?->people->first(fn (GuardPerson $p): bool => $p->phone !== null && ($seesPhone || $p->show_phone))?->phone;
 
         return $this->card('guards', 'نگهبانی', '/guards', [
-            ['label' => 'شیفت جاری', 'value' => $guard->name ?? 'شیفتی ثبت نشده'],
+            ['label' => 'شیفت جاری', 'value' => $current->name ?? 'الان کسی شیفت نیست'],
             ...($phone ? [['label' => 'تماس', 'value' => $phone]] : []),
-        ], $shifts->reject(fn (GuardShift $s) => $current !== null && $s->id === $current->id)->take(2)->map(function (GuardShift $s) {
-            $start = ServiceSchedule::local($s->starts_at);
-
-            return ['title' => $s->guardMember->name ?? '—', 'meta' => Jalali::date($start->toDateString()).' · '.$start->format('H:i')];
-        })->values()->all());
+        ], $outlook->pluck('next')->filter()->sortBy('start')->take(2)->map(fn (array $s): array => [
+            'title' => $s['guard']->name,
+            'meta' => Jalali::longDate($s['start']->toDateString()).' · '.$s['start']->format('H:i'),
+        ])->values()->all());
     }
 
     /**

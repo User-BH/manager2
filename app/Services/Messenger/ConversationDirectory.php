@@ -229,13 +229,13 @@ class ConversationDirectory
         $groupName = 'گروه '.$complex->name;
 
         $query->where(function (Builder $q) use ($viewer, $search, $complexId, $text, $groupName): void {
-            $q->where(fn (Builder $g) => $g->where('type', Conversation::GROUP)->where('title', 'like', "%{$text}%"));
+            $q->where(fn (Builder $g) => $g->where('type', Conversation::GROUP)->where(fn (Builder $t) => SearchTerm::loose($t, ['title'], $text)));
 
             // گروهِ مجتمع با نامِ خودش (و نامِ پیش از ۱۰/۹)؛ «ذخیره‌شده» با نامش — `visibleTo` فقط مالِ خودِ بیننده را دارد
-            if (str_contains($groupName, $text) || str_contains(str_replace('گروه', 'گروه', $groupName), $text) || str_contains('همه‌ی اهالی', $text)) {
+            if (SearchTerm::matches($groupName.' همه‌ی اهالی', $text)) {
                 $q->orWhere('type', Conversation::CHANNEL);
             }
-            if (str_contains('پیام‌های ذخیره‌شده', $text) || str_contains('پیام های ذخیره شده', $text)) {
+            if (SearchTerm::matches('پیام‌های ذخیره‌شده', $text)) {
                 $q->orWhere('type', Conversation::SAVED);
             }
 

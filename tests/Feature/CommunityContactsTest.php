@@ -10,6 +10,7 @@ use App\Models\Complex;
 use App\Models\ComplexGuard;
 use App\Models\ComplexInvitation;
 use App\Models\ComplexMembership;
+use App\Models\GuardPerson;
 use App\Models\PeriodicService;
 use App\Models\PhoneBookContact;
 use App\Models\SmsCampaign;
@@ -185,7 +186,8 @@ class CommunityContactsTest extends TestCase
         ]))->save();
         $cleaner = $service(['title' => 'علی احمدی', 'category' => 'cleaning', 'contact_phone' => '09121110001']);
         $service(['title' => 'سرویس ماهانه', 'category' => 'other', 'category_other' => 'کلیدساز', 'contact_name' => 'رضا کریمی', 'contact_phone' => '09121110002']);
-        $guard = tap((new ComplexGuard)->forceFill(['complex_id' => $this->complex->id, 'name' => 'مراد نوری', 'phone' => '09121110003', 'show_phone' => true, 'is_active' => true]))->save();
+        $guard = tap((new ComplexGuard)->forceFill(['complex_id' => $this->complex->id, 'name' => 'مراد نوری', 'is_active' => true]))->save();
+        (new GuardPerson)->forceFill(['complex_id' => $this->complex->id, 'complex_guard_id' => $guard->id, 'name' => 'مراد نوری', 'phone' => '09121110003', 'show_phone' => true])->save();
 
         $rows = fn (User $by, array $query = []): array => collect($this->book($by, $query)->json('items'))
             ->map(fn (array $r): string => $r['name'].'|'.$r['phone'].'|'.$r['role'])->all();

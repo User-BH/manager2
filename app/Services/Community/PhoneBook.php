@@ -13,8 +13,6 @@ use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Account\ProfilePhoto;
-use App\Support\Digits;
-use App\Support\Information\UnitNumber;
 use App\Support\Jalali;
 use App\Support\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -74,7 +72,7 @@ final class PhoneBook
 
         $paginator = $this->searched(DB::query()->fromSub(
             $this->members($complex, $viewer, $manages)
-                ->unionAll($this->services($complex))
+                ->unionAll($this->services($complex, $manages))
                 ->unionAll($this->guards($complex, $manages))
                 ->unionAll($this->contacts($complex, $viewer, $manages))
                 ->when($manages, fn (Builder $q) => $q->unionAll($this->advertisers($complex))),
@@ -136,12 +134,14 @@ final class PhoneBook
      * سرویس‌های دوره‌ای («جزئیات ۱»، بندِ ۱۳): سمت همان «نوع» ِ فرم است و نام، مسئولِ نوشته‌شده یا وگرنه «عنوان». پیش از این سمت
      * هم از عنوان می‌آمد و هر دو یکی می‌شد.
      */
-    private function services(Complex $complex): Builder
+    private function services(Complex $complex, bool $manages): Builder
     {
         $labels = implode(' ', array_map(fn (ServiceCategory $c): string => "WHEN '{$c->value}' THEN '{$c->label()}'", ServiceCategory::cases()));
 
         return DB::table('periodic_services as s')->where('s.complex_id', $complex->id)
             ->whereNotIn('s.status', ['ended', 'removed'])->whereNotNull('s.contact_phone')
+            // سرویس یا شماره‌ای که مدیر برای واحدها خاموش کرده («جزئیات ۳»، بندِ ۱۵)
+            ->when(! $manages, fn (Builder $q) => $q->where('s.visible_to_units', true)->where('s.show_phone', true))
             ->selectRaw("'service' as source, s.id as ref_id, COALESCE(NULLIF(s.contact_name, ''), s.title) as name, s.contact_phone as phone, 'service_provider' as category")
             ->selectRaw("COALESCE(NULLIF(CASE WHEN s.category = 'other' THEN s.category_other END, ''), CASE s.category {$labels} END) as role_text, NULL as unit_number, 0 as is_sub, 4 as rank_no");
     }
@@ -149,9 +149,10 @@ final class PhoneBook
     /** نگهبان‌ها؛ شماره‌ای که مدیر برای ساکنان باز نگذاشته در نمای واحد نیست (۱۴/۶) */
     private function guards(Complex $complex, bool $manages): Builder
     {
-        return DB::table('complex_guards as g')->where('g.complex_id', $complex->id)->where('g.is_active', true)->whereNull('g.removed_at')->whereNotNull('g.phone')
-            ->when(! $manages, fn (Builder $q) => $q->where('g.show_phone', true))
-            ->selectRaw("'guard' as source, g.id as ref_id, g.name as name, g.phone as phone, 'guard' as category, COALESCE(g.title, 'نگهبان') as role_text, NULL as unit_number, 0 as is_sub, 5 as rank_no");
+        return DB::table('guard_people as p')->join('complex_guards as g', 'g.id', '=', 'p.complex_guard_id')
+            ->where('p.complex_id', $complex->id)->where('g.is_active', true)->whereNull('g.removed_at')->whereNull('p.removed_at')->whereNotNull('p.phone')
+            ->when(! $manages, fn (Builder $q) => $q->where('p.show_phone', true))
+            ->selectRaw("'guard' as source, p.id as ref_id, p.name as name, p.phone as phone, 'guard' as category, COALESCE(g.title, 'نگهبان') as role_text, NULL as unit_number, 0 as is_sub, 5 as rank_no");
     }
 
     /** رابط‌های فضاهای تبلیغاتیِ جاری و رزروشده (۱۶/۱۱) — فقط در دفترچه‌ی مدیر؛ با پایان یا لغوِ رزرو خودش می‌رود */
@@ -177,39 +178,10 @@ final class PhoneBook
      */
     private function searched(Builder $query, ?string $search): Builder
     {
-        $term = SearchTerm::parse((string) $search);
-        if ($term->text === '') {
-            return $query;
-        }
-
-        if ($term->exactUnit) {
-            return $query->where('unit_number', UnitNumber::key((string) $term->unit))
-                ->when($term->relation, fn (Builder $q, $relation) => $q->where('category', $relation->value));
-        }
-
-        // تلفنی که با فاصله یا خط تیره نوشته شده یک شماره است، نه چند واژه
-        if (preg_match('/^[\d\s\-+()]{5,}$/', $term->digits) === 1) {
-            return $query->where('phone', 'like', '%'.preg_replace('/^(?:\+?98|0098)/', '', (string) preg_replace('/[^\d+]/', '', $term->digits)).'%');
-        }
-
-        foreach (preg_split('/\s+/u', $term->text) ?: [] as $word) {
-            $digits = (string) Digits::toLatin($word);
-            $query->where(function (Builder $q) use ($word, $digits): void {
-                $q->where('name', 'like', "%{$word}%")
-                    ->orWhere('role_text', 'like', '%'.strtr($word, ['أ' => 'ا', 'إ' => 'ا']).'%')
-                    ->orWhere('role_text', 'like', "%{$word}%");
-                if (preg_match('/\d/', $digits) === 1) {
-                    $q->orWhere('unit_number', UnitNumber::key($digits))->orWhere('name', 'like', "%{$digits}%");
-                    // شماره‌های کوتاه (۱۲۵) کامل‌اند؛ چهار رقمِ آخرِ موبایل هم نشانه‌ی رایجی است
-                    $q->orWhere('phone', $digits);
-                    if (preg_match('/^\d{4}$/', $digits) === 1) {
-                        $q->orWhere('phone', 'like', "%{$digits}");
-                    }
-                }
-            });
-        }
-
-        return $query;
+        return SearchTerm::people($query, [
+            'name' => 'name', 'phone' => 'phone', 'unit' => 'unit_number', 'role' => 'category', 'labels' => self::MEMBER_LABELS,
+            'extra' => ['role_text', DB::raw("case when is_sub = 1 then 'مدیر فرعی' else '' end")],
+        ], (string) $search);
     }
 
     private static function role(stdClass $row): string

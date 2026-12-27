@@ -80,7 +80,7 @@ export function SystemEventsPage() {
         </button>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 text-small">
+      <div className="sticky-tools flex flex-wrap items-center gap-2 text-small">
         <input
           aria-label="جست‌وجو"
           placeholder="عنوان یا شناسه‌ی درخواست"

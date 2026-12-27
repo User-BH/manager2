@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { FileSignature, Loader2, Pencil, Save } from 'lucide-react'
 import { z } from 'zod'
-import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
+import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { Modal } from '@/shared/ui/Modal'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import type { PageMeta } from '@/shared/ui/Pager'
@@ -143,21 +143,12 @@ export function RentAmountsPage() {
           />
         )}
         {list.rows.length > 0 && (
-          /* فقط ردیف‌ها اسکرول می‌خورند؛ جستجو بیرون است و سرِ جدول می‌چسبد */
-          <div
-            role="region"
-            aria-label="جدول اجاره‌بها"
-            className="scrollbar-thin max-h-[70vh] overflow-auto rounded-xl border"
-            style={{ borderColor: 'var(--border-subtle)' }}
-          >
+          <TableRegion label="جدول اجاره‌بها" list={list}>
             <table
               className="w-full min-w-[680px] text-small"
               style={{ color: 'var(--text-secondary)' }}
             >
-              <thead
-                className="sticky top-0 z-10"
-                style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
-              >
+              <thead style={{ color: 'var(--text-tertiary)' }}>
                 <tr>
                   {['واحد', 'کسب و کار', 'مالک', 'مستأجر', 'اجاره ماهانه (ریال)', ''].map(
                     (head) => (
@@ -206,8 +197,7 @@ export function RentAmountsPage() {
                 ))}
               </tbody>
             </table>
-            <ListEnd sentinel={list.sentinel} loading={list.isLoadingMore} />
-          </div>
+          </TableRegion>
         )}
       </Card>
 

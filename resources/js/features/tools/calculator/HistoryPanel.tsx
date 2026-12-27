@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Delete, History, Search, Trash2 } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { useDebounce } from '@/shared/hooks'
-import { normalizeDigits } from '@/shared/lib/calculator'
+import { looseMatch } from '@/shared/lib/looseMatch'
 import { formatJalaliDateTime, formatRelative, toPersianDigits } from '@/shared/lib/format'
 import type { HistoryEntry } from './types'
 
@@ -36,12 +36,7 @@ export function HistoryPanel({
   const debounced = useDebounce(query, 250)
 
   const filtered = useMemo(() => {
-    const term = normalizeDigits(debounced.trim().toLowerCase())
-    if (!term) return history
-
-    return history.filter(
-      (entry) => entry.expression.toLowerCase().includes(term) || entry.result.includes(term),
-    )
+    return history.filter((entry) => looseMatch(`${entry.expression} ${entry.result}`, debounced))
   }, [history, debounced])
 
   return (

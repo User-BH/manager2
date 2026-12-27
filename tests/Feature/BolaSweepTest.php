@@ -28,7 +28,7 @@ use App\Models\ComplexMembership;
 use App\Models\ContractTerm;
 use App\Models\DocumentFolder;
 use App\Models\Expense;
-use App\Models\GuardShift;
+use App\Models\GuardPerson;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
 use App\Models\IncidentMessage;
@@ -207,7 +207,7 @@ class BolaSweepTest extends TestCase
         // نظرسنجیِ گروهِ عمومیِ الف مالِ همه‌ی اهالیِ الف است؛ در «الف۲» فقط دادهٔ خصوصی
         unset($a2['targets']['poll'], $a2['targets']['option'], $a2['targets']['announcement']);
         // سرویس، نگهبان، شیفت، ردیفِ صندوق و دفترچه مالِ کلِ مجتمع‌اند؛ مرزِ بینِ مجتمعی‌شان در مجموعه‌ی «ب» سنجیده می‌شود
-        unset($a2['targets']['service'], $a2['targets']['guard'], $a2['targets']['shift'], $a2['targets']['contact']);
+        unset($a2['targets']['service'], $a2['targets']['guard'], $a2['targets']['guardPerson'], $a2['targets']['contact']);
         // تصویرِ پروفایلِ همسایه برای هم‌مجتمعی‌ها باز است (`ProfilePhoto::canView`)
         unset($a2['targets']['user']);
         $a2['children']['message_id'] = array_slice($a2['children']['message_id'], 0, 1);
@@ -575,9 +575,9 @@ class BolaSweepTest extends TestCase
             'start_date' => $today, 'start_time' => '09:00', 'admin_note' => "{$tag}-SERVICE-NOTE",
             'attachment_path' => $file('service.jpg', 'SERVICE-FILE'), 'attachment_name' => 'service.jpg',
         ]);
-        $guard = $this->forged(new ComplexGuard, ['complex_id' => $complex->id, 'name' => "{$tag}-GUARD", 'phone' => '09350000001', 'show_phone' => false]);
-        $shift = $this->forged(new GuardShift, [
-            'complex_id' => $complex->id, 'complex_guard_id' => $guard->getKey(), 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHours(8),
+        $guard = $this->forged(new ComplexGuard, ['complex_id' => $complex->id, 'name' => "{$tag}-GUARD"]);
+        $guardPerson = $this->forged(new GuardPerson, [
+            'complex_id' => $complex->id, 'complex_guard_id' => $guard->getKey(), 'name' => "{$tag}-GUARD", 'phone' => '09350000001', 'show_phone' => false, 'photo_path' => $file('guard.jpg', 'GUARD-FILE'),
         ]);
         $incident = $this->forged(new Incident, [
             'complex_id' => $complex->id, 'reporter_id' => $resident->id, 'unit_id' => $unit->id, 'title' => "{$tag}-INCIDENT",
@@ -636,7 +636,7 @@ class BolaSweepTest extends TestCase
 
         return [
             'targets' => [
-                'service' => (int) $service->getKey(), 'guard' => (int) $guard->getKey(), 'shift' => (int) $shift->getKey(),
+                'service' => (int) $service->getKey(), 'guard' => (int) $guard->getKey(), 'guardPerson' => (int) $guardPerson->getKey(),
                 'incident' => (int) $incident->getKey(), 'incidentFile' => (int) $incidentFile->getKey(),
                 'complaint' => (int) $complaint->getKey(), 'complaintFile' => (int) $complaintFile->getKey(), 'ruleEntry' => (int) $rule->getKey(), 'ruleFile' => (int) $ruleFile->getKey(),
                 'amenity' => (int) $amenity->getKey(), 'amenityFile' => (int) $amenityFile->getKey(), 'booking' => (int) $booking->getKey(),

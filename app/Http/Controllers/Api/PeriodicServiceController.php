@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\ComplexType;
 use App\Enums\ManagerPermission;
 use App\Enums\ServiceCategory;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\LinkExpenseRequest;
 use App\Http\Requests\RateServiceRequest;
 use App\Http\Requests\SavePeriodicServiceRequest;
 use App\Http\Requests\SetServiceStatusRequest;
@@ -40,9 +38,8 @@ class PeriodicServiceController extends Controller
         $period = Jalali::currentPeriod();
 
         $services = PeriodicService::query()->where('complex_id', $complex->id)->where('status', '!=', PeriodicService::REMOVED)
-            ->when(! $manage, fn ($q) => $q->where('status', '!=', PeriodicService::ENDED))
+            ->when(! $manage, fn ($q) => $q->where('status', '!=', PeriodicService::ENDED)->where('visible_to_units', true))
             ->withAvg('ratings', 'score')->withCount('ratings')
-            ->withSum('expenses as expenses_total', 'amount')
             ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END")->orderBy('title')
             ->limit(200)->get();
         $mine = ServiceRating::query()->where('user_id', $user->id)->where('period', $period)
@@ -56,9 +53,12 @@ class PeriodicServiceController extends Controller
                 'categoryOther' => $s->category_other,
                 'categoryLabel' => $s->categoryLabel(),
                 'description' => $s->description,
-                'providerCompany' => $s->provider_company,
+                // چهار موردی که مدیر می‌تواند از واحدها پنهان کند
+                'providerCompany' => $manage || $s->show_company ? $s->provider_company : null,
                 'contactName' => $s->contact_name,
-                'contactPhone' => $s->contact_phone,
+                'contactPhone' => $manage || $s->show_phone ? $s->contact_phone : null,
+                'link' => $manage || $s->show_link ? $s->link : null,
+                'estimatedCost' => $s->estimated_cost !== null && ($manage || $s->show_cost) ? (float) $s->estimated_cost : null,
                 'location' => $s->location,
                 'startTime' => $s->start_time,
                 'durationMinutes' => $s->duration_minutes,
@@ -81,16 +81,17 @@ class PeriodicServiceController extends Controller
                 // فقط مدیر
                 ...($manage ? [
                     'adminNote' => $s->admin_note,
-                    'estimatedCost' => $s->estimated_cost !== null ? (float) $s->estimated_cost : null,
+                    'visibleToUnits' => $s->visible_to_units,
+                    'showPhone' => $s->show_phone,
+                    'showLink' => $s->show_link,
+                    'showCompany' => $s->show_company,
+                    'showCost' => $s->show_cost,
                     'contractEndsOn' => $s->contract_ends_on?->toDateString(),
-                    'expensesTotal' => (float) ($s->expenses_total ?? 0),
                 ] : []),
             ])->values(),
             'can' => ['manage' => $manage, 'rate' => in_array($user->role->value, ['owner', 'tenant'], true)],
             'categories' => ServiceCategory::options(),
             'currency' => $complex->currencyLabel(),
-            // دفترِ هزینه فقط در تجاری هست و فقط با مدیرِ اصلی (۱۶/۹)؛ در مسکونی (`ComplexType::Residential`) پیوندی نیست
-            'canLinkExpense' => $complex->type === ComplexType::Commercial && $user->isAdmin(),
         ]);
     }
 
@@ -148,14 +149,12 @@ class PeriodicServiceController extends Controller
         return response()->json(['message' => 'سرویس حذف شد.']);
     }
 
-    /** مدیر: امتیازها با نام، گزارش‌ها جدا؛ تاریخچه و هزینه‌های پیوندشده */
-    public function details(Request $request, PeriodicService $service): JsonResponse
+    /** مدیر: امتیازها با نام، گزارش‌ها جدا؛ تاریخچه */
+    public function details(PeriodicService $service): JsonResponse
     {
         return response()->json([
             'ratings' => ServiceRating::query()->where('periodic_service_id', $service->id)->with('user:id,name')->latest('id')->limit(50)->get()
                 ->map(fn (ServiceRating $r) => ['id' => $r->id, 'name' => $r->user?->name, 'score' => $r->score, 'comment' => $r->comment, 'period' => Jalali::periodLabel($r->period)])->values(),
-            'expenses' => $this->requireComplex()->type !== ComplexType::Commercial || ! $request->user()->isAdmin() ? [] : Expense::query()->where('periodic_service_id', $service->id)->latest('id')->get()
-                ->map(fn (Expense $e) => ['id' => $e->id, 'title' => $e->title, 'amount' => (float) $e->amount, 'date' => $e->spend_date ? Jalali::date($e->spend_date) : null])->values(),
             'history' => $this->desk->history('service', $service->id, true),
         ]);
     }
@@ -166,6 +165,7 @@ class PeriodicServiceController extends Controller
      */
     public function rate(RateServiceRequest $request, PeriodicService $service): JsonResponse
     {
+        abort_unless($service->visible_to_units, 404);
         abort_if($service->status === PeriodicService::ENDED || $service->start_date->toDateString() > ServiceSchedule::today()->toDateString(), 422, 'این سرویس هنوز شروع نشده یا پایان یافته است.');
 
         $rating = ServiceRating::query()->firstOrNew(['periodic_service_id' => $service->id, 'user_id' => $request->user()->id, 'period' => Jalali::currentPeriod()]);
@@ -175,17 +175,7 @@ class PeriodicServiceController extends Controller
         return response()->json(['message' => 'امتیاز شما ثبت شد.']);
     }
 
-    /** پیوند به هزینه‌ی ثبت‌شده (مدیر ۱۸.۵) — هزینه این‌جا ساخته نمی‌شود و دوباره شمرده هم نمی‌شود */
-    public function linkExpense(LinkExpenseRequest $request, PeriodicService $service): JsonResponse
-    {
-        $expense = $this->desk->validExpense((int) $request->validated('expense_id'));
-        $expense->forceFill(['periodic_service_id' => $service->id])->save();
-        $this->desk->log($this->requireComplex(), 'service', $service->id, $request->user(), 'لینک به هزینه‌ی «'.$expense->title.'»');
-
-        return response()->json(['message' => 'هزینه به این سرویس پیوند خورد.']);
-    }
-
-    /** هزینه‌های ثبت‌شده‌ی همین مجتمع برای پیوند (`Expense` فقط تأییدشده و ابطال‌نشده را می‌دهد) */
+    /** هزینه‌های ثبت‌شده‌ی همین مجتمع برای پیوند به یک خسارت (`Expense` فقط تأییدشده و ابطال‌نشده را می‌دهد) */
     public function expenseOptions(): JsonResponse
     {
         $this->requireComplex();
@@ -194,9 +184,10 @@ class PeriodicServiceController extends Controller
             ->map(fn (Expense $e) => ['id' => $e->id, 'title' => $e->title, 'amount' => (float) $e->amount, 'serviceId' => $e->getAttribute('periodic_service_id')])->values()]);
     }
 
-    public function attachment(PeriodicService $service): Response
+    public function attachment(Request $request, PeriodicService $service): Response
     {
         abort_if($service->attachment_path === null, 404);
+        abort_unless($service->visible_to_units || $this->desk->canManage($this->requireComplex(), $request->user(), ManagerPermission::PeriodicServices), 404);
 
         return Uploads::serveAttachment($service->attachment_path, 'image', $service->attachment_name);
     }
@@ -206,7 +197,7 @@ class PeriodicServiceController extends Controller
     {
         $dates = $this->schedule->datesBetween($service, $today, $today->addDays(92));
 
-        return isset($dates[0]) ? Jalali::date($dates[0]) : null;
+        return isset($dates[0]) ? Jalali::longDate($dates[0]) : null;
     }
 
     private static function statusLabel(string $status): string

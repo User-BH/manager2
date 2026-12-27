@@ -13,6 +13,7 @@ use App\Services\Blog\BlogWriter;
 use App\Support\Jalali;
 use App\Support\PersianText;
 use App\Support\PrivateFiles;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ class BlogPostController extends Controller
 
         $posts = BlogPost::with('category')
             ->when(in_array($status, [BlogPost::DRAFT, BlogPost::PUBLISHED], true), fn ($q) => $q->where('status', $status))
-            ->when($term !== '', fn ($q) => $q->where('title', 'like', "%{$term}%"))
+            ->when($term !== '', fn ($q) => SearchTerm::loose($q, ['title'], $term))
             ->latest('updated_at')
             ->paginate(20)
             ->withQueryString();

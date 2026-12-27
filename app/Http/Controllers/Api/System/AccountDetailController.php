@@ -18,6 +18,7 @@ use App\Support\Audit;
 use App\Support\Iban;
 use App\Support\Jalali;
 use App\Support\PlatformMoney;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -116,7 +117,7 @@ class AccountDetailController extends Controller
         $term = trim((string) $request->query('q', ''));
 
         $page = Unit::withoutGlobalScopes()->where('complex_id', $row->id)
-            ->when($term !== '', fn ($q) => $q->where('unit_number', 'like', '%'.addcslashes($term, '%_\\').'%'))
+            ->when($term !== '', fn ($q) => SearchTerm::loose($q, ['unit_number', DB::raw("'واحد'"), 'residents' => ['users.name']], $term))
             ->with(['residents' => fn ($q) => $q->withoutGlobalScopes()->select('users.id', 'users.name')])
             ->orderByRaw('length(unit_number), unit_number')->paginate(20);
 

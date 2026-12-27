@@ -132,7 +132,7 @@ class BackupBuilder
             'phone_book_contacts' => PhoneBookContact::query()->where('complex_id', $complex->id)->whereNull('owner_user_id')->get()->toArray(),
             // عملیاتِ مجتمع (۱۴/۶)
             'periodic_services' => PeriodicService::query()->where('complex_id', $complex->id)->get()->toArray(),
-            'complex_guards' => ComplexGuard::query()->where('complex_id', $complex->id)->get()->toArray(),
+            'complex_guards' => ComplexGuard::query()->where('complex_id', $complex->id)->with('people')->get()->toArray(),
             'guard_shifts' => GuardShift::query()->where('complex_id', $complex->id)->get()->toArray(),
             'incidents' => Incident::query()->where('complex_id', $complex->id)->with(['attachments', 'messages', 'visibleUnits:units.id', 'people:users.id'])->get()->toArray(),
             'service_ratings' => ServiceRating::query()->where('complex_id', $complex->id)->get()->toArray(),

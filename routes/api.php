@@ -586,7 +586,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::post('services/{service}/rate', [PeriodicServiceController::class, 'rate'])
         ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('services.rate');
     Route::get('guards', [GuardController::class, 'index'])->name('guards.index');
-    Route::get('guards/{guard}/photo', [GuardController::class, 'photo'])->name('guards.photo');
+    Route::get('guards/day', [GuardController::class, 'day'])->name('guards.day');
+    Route::get('guard-people/{guardPerson}/photo', [GuardController::class, 'photo'])->name('guards.photo');
     Route::post('guards/{guard}/rate', [GuardController::class, 'rate'])
         ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('guards.rate');
     Route::get('operation-reports', [OperationReportController::class, 'index'])->name('operation-reports.index');
@@ -690,9 +691,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::delete('guards/{guard}', [GuardController::class, 'destroy'])->name('guards.destroy');
         Route::get('guards/{guard}/details', [GuardController::class, 'details'])->name('guards.details');
         Route::post('guards/{guard}/active', [GuardController::class, 'active'])->name('guards.active');
-        Route::post('guards/{guard}/shifts', [GuardController::class, 'plan'])->name('guards.shifts.plan');
-        Route::put('guard-shifts/{shift}', [GuardController::class, 'updateShift'])->name('guard-shifts.update');
-        Route::post('guard-shifts/{shift}/cancel', [GuardController::class, 'cancelShift'])->name('guard-shifts.cancel');
     });
     Route::post('operation-reports/{report}/respond', [OperationReportController::class, 'respond'])
         ->middleware('manager:periodic_services|guards')->name('operation-reports.respond');
@@ -848,16 +846,15 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             Route::get('managers/members', [ManagerController::class, 'members'])->name('managers.members');
             Route::get('managers/unit-members', [ManagerController::class, 'unitMembers'])->name('managers.unit-members');
             Route::post('managers/{manager}/primary', [ManagerController::class, 'promote'])
-                ->middleware(['reauth', 'entitled:managers'])->name('managers.promote');
-            Route::delete('managers/{manager}/primary', [ManagerController::class, 'demote'])->middleware('reauth')->name('managers.demote');
-            Route::put('managers/{manager}/permissions', [ManagerController::class, 'permissions'])->middleware('reauth')->name('managers.permissions');
+                ->middleware('entitled:managers')->name('managers.promote');
+            Route::delete('managers/{manager}/primary', [ManagerController::class, 'demote'])->name('managers.demote');
+            Route::put('managers/{manager}/permissions', [ManagerController::class, 'permissions'])->name('managers.permissions');
             Route::put('managers/{manager}/duties', [ManagerController::class, 'duties'])->name('managers.duties');
         });
 
         // پیوندِ سرویس به هزینه مالی است و فقط با مدیرِ اصلی (۱۶/۱)
         Route::middleware('manager:primary')->group(function () {
             Route::get('services/expense-options', [PeriodicServiceController::class, 'expenseOptions'])->name('services.expense-options');
-            Route::post('services/{service}/expense', [PeriodicServiceController::class, 'linkExpense'])->name('services.expense');
         });
 
         // ۱۶/۱۱: قراردادِ افراد و فضاهای تبلیغاتی — فقط تجاری، فقط مدیرِ اصلی

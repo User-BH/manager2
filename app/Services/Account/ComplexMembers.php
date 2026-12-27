@@ -5,6 +5,7 @@ namespace App\Services\Account;
 use App\Enums\UserRole;
 use App\Models\ComplexMembership;
 use App\Models\User;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -112,6 +113,22 @@ final class ComplexMembers
     {
         return self::query($complexId, ComplexMembership::ROLES)
             ->where(fn ($q) => $q->where('cm.role', UserRole::ComplexAdmin->value)->orWhereNotNull('cm.permissions'));
+    }
+
+    /**
+     * جست‌وجو در فهرستِ اعضا (`query`): نام، موبایل، «واحد ۱۰» و نقش («مستأجر»، «مدیر اصلی»، «مدیر فرعی»).
+     *
+     * @param  Builder<User>  $query
+     * @param  list<string>  $extra  ستون‌های دیگری که در همین فهرست جست‌وجو می‌شوند
+     * @return Builder<User>
+     */
+    public static function search(Builder $query, string $raw, array $extra = []): Builder
+    {
+        return SearchTerm::people($query, [
+            'name' => 'users.name', 'phone' => 'users.phone', 'unit' => self::unitNumberSql('users.id', 'cm.complex_id'), 'role' => 'cm.role',
+            'labels' => [UserRole::Owner->value => 'مالک ساکن', UserRole::Tenant->value => 'مستأجر ساکن', UserRole::ComplexAdmin->value => 'مدیر اصلی'],
+            'extra' => [DB::raw("case when cm.permissions is not null and cm.role <> 'complex_admin' then 'مدیر فرعی' else '' end"), ...$extra],
+        ], mb_substr($raw, 0, 60));
     }
 
     /**

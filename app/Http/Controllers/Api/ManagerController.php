@@ -12,8 +12,6 @@ use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Account\ProfilePhoto;
-use App\Support\Phone;
-use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -34,7 +32,7 @@ class ManagerController extends Controller
             ->orderByRaw("case when cm.role = 'complex_admin' then 0 else 1 end")->orderBy('users.name')->orderBy('users.id')->get();
 
         return response()->json([
-            'data' => $managers->map(fn (User $m): array => $this->present($m))
+            'data' => $managers->map(fn (User $m): array => $this->present($m, $complex->founder_id))
                 ->filter(fn (array $m): bool => $m['permissions'] !== [])->values(),
             'canManage' => $request->user()->isAdmin(),
         ]);
@@ -43,12 +41,16 @@ class ManagerController extends Controller
     /** نامزدهای مدیریتِ اصلی: همه‌ی اعضا به ترتیبِ الفبا، صفحه‌بندی‌شده */
     public function members(Request $request): JsonResponse
     {
+        $founder = $this->requireComplex()->founder_id;
         $page = $this->people($request, ComplexMembership::ROLES)->orderBy('users.name')->orderBy('users.id')->paginate(20)->withQueryString();
 
         return response()->json([
             'data' => array_map(fn (User $u): array => [
                 ...$this->person($u),
                 'isPrimary' => $u->getAttribute('membership_role') === UserRole::ComplexAdmin->value,
+                'isFounder' => $u->id === $founder,
+                'unit' => $u->getAttribute('unit_number'),
+                'roleLabel' => UserRole::from((string) $u->getAttribute('membership_role'))->label(),
                 'isSelf' => $u->id === $request->user()->id,
             ], $page->items()),
             'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
@@ -119,17 +121,12 @@ class ManagerController extends Controller
     {
         $complex = $this->requireComplex();
         $unitSql = ComplexMembers::unitNumberSql('users.id', 'cm.complex_id');
-        $term = SearchTerm::parse(mb_substr($request->string('search')->value(), 0, 60));
 
-        return ComplexMembers::query($complex->id, $roles)
+        $people = ComplexMembers::query($complex->id, $roles)
             ->where('users.is_active', true)
-            ->selectRaw($unitSql.' as unit_number')
-            ->when($term->text !== '', fn ($query) => $query->where(function ($q) use ($term): void {
-                $q->where('users.name', 'like', "%{$term->text}%");
-                if (preg_match('/^[\d\s\-+]{4,}$/', $term->digits) === 1) {
-                    $q->orWhere('users.phone', 'like', '%'.Phone::normalize($term->digits).'%');
-                }
-            }));
+            ->selectRaw($unitSql.' as unit_number');
+
+        return ComplexMembers::search($people, $request->string('search')->value());
     }
 
     /** @return array<string, mixed> */
@@ -139,13 +136,14 @@ class ManagerController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function present(User $manager): array
+    private function present(User $manager, ?int $founder): array
     {
         $primary = $manager->getAttribute('membership_role') === UserRole::ComplexAdmin->value;
 
         return [
             ...$this->person($manager),
             'isPrimary' => $primary,
+            'isFounder' => $founder === $manager->id,
             'roleLabel' => $primary ? 'مدیر اصلی' : 'مدیر فرعی',
             'isActive' => (bool) $manager->is_active,
             'permissions' => array_map(fn (string $key): array => [

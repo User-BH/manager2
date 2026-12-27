@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Banknote, CalendarDays, Hash } from 'lucide-react'
-import { Card, ExportBar, PageHeader } from '@/shared/ui/Card'
+import { Card, ExportBar, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { StatCard } from '@/shared/ui/StatCard'
@@ -106,7 +106,7 @@ function Report({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
               )}
             </div>
             <Card title="جزئیات">
-              <div className="overflow-x-auto">
+              <TableRegion label="جزئیات">
                 <table
                   className="w-full min-w-[620px] text-small"
                   style={{ color: 'var(--text-secondary)' }}
@@ -141,7 +141,7 @@ function Report({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableRegion>
               {data.truncated && (
                 <p className="mt-2 text-small" style={{ color: 'var(--color-danger)' }}>
                   ردیف‌ها به سقف گزارش رسید؛ بازه را کوتاه‌تر کنید.

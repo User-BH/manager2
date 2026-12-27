@@ -149,7 +149,7 @@ class UnitOverview extends OverviewBuilder
         $card = $this->servicesCard($complex);
         $today = ServiceSchedule::today();
         $past = collect($this->schedule->events($complex, $today->subDays(7), $today->subDay()))->where('kind', 'service')->count();
-        $paused = PeriodicService::query()->where('complex_id', $complex->id)->where('status', PeriodicService::PAUSED)->count();
+        $paused = PeriodicService::query()->where('complex_id', $complex->id)->where('status', PeriodicService::PAUSED)->where('visible_to_units', true)->count();
 
         $card['lines'] = [
             ...$card['lines'],

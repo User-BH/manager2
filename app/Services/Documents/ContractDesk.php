@@ -3,6 +3,7 @@
 namespace App\Services\Documents;
 
 use App\Enums\ResidentRelation;
+use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\ContractTerm;
@@ -11,8 +12,6 @@ use App\Models\User;
 use App\Services\Account\ComplexMembers;
 use App\Services\Finance\Revisions;
 use App\Support\Audit;
-use App\Support\Digits;
-use App\Support\Information\UnitNumber;
 use App\Support\Jalali;
 use App\Support\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -45,16 +44,10 @@ final class ContractDesk
             ->selectRaw($unit.' as unit_number');
 
         $query = DB::query()->fromSub($people, 'people');
-        $term = SearchTerm::parse($search);
-        if ($term->exactUnit) {
-            $query->where('unit_number', UnitNumber::key((string) $term->unit));
-        } elseif ($term->text !== '') {
-            $digits = (string) preg_replace('/\D/', '', (string) Digits::toLatin($term->text));
-            $query->where(fn (Builder $q) => $q->where('name', 'like', "%{$term->text}%")
-                // رقمِ کوتاه شماره‌ی واحد است، نه تکه‌ای از هر موبایلی
-                ->when($digits !== '', fn (Builder $d) => $d->orWhere('unit_number', UnitNumber::key($digits)))
-                ->when(strlen($digits) >= 4, fn (Builder $d) => $d->orWhere('phone', 'like', "%{$digits}%")));
-        }
+        SearchTerm::people($query, [
+            'name' => 'name', 'phone' => 'phone', 'unit' => 'unit_number', 'role' => 'role',
+            'labels' => [UserRole::Owner->value => 'مالک', UserRole::Tenant->value => 'مستأجر', UserRole::ComplexAdmin->value => 'مدیر'],
+        ], $search);
 
         return $query->orderByRaw("CASE WHEN status = 'ended' THEN 1 ELSE 0 END, CASE WHEN unit_number IS NULL THEN 1 ELSE 0 END, LENGTH(unit_number), unit_number")
             ->orderBy('role')->orderBy('id')->paginate(self::PER_PAGE);

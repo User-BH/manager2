@@ -11,9 +11,9 @@ use App\Models\Complex;
 use App\Models\ComplexGuard;
 use App\Models\ComplexMembership;
 use App\Models\Expense;
+use App\Models\GuardPerson;
 use App\Models\GuardShift;
 use App\Models\Incident;
-use App\Models\OperationEvent;
 use App\Models\OperationReport;
 use App\Models\PeriodicService;
 use App\Models\ServiceRating;
@@ -21,8 +21,8 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\OperationNotification;
 use App\Services\Account\MembershipLedger;
+use App\Services\Operations\GuardRoster;
 use App\Services\Operations\ServiceSchedule;
-use App\Services\ReportService;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
 use App\Support\NotificationPreferences;
@@ -127,7 +127,7 @@ class ComplexOperationsTest extends TestCase
         $text = (string) json_encode($view->json(), JSON_UNESCAPED_UNICODE);
         $this->assertStringContainsString('سرویس آسانسور', $text);
         $this->assertStringNotContainsString('محرمانه', $text);
-        $this->assertArrayNotHasKey('estimatedCost', $view->json('data.0'));
+        $this->assertArrayNotHasKey('adminNote', $view->json('data.0'));
         $this->assertFalse($view->json('can.manage'));
 
         $this->assertEquals(5000000, $this->as($this->primary)->getJson('/api/v1/services')->json('data.0.estimatedCost'));
@@ -148,25 +148,49 @@ class ComplexOperationsTest extends TestCase
         $this->assertContains('تغییر برنامه', array_column($history, 'summary'));
     }
 
-    public function test_recording_a_schedule_creates_no_expense_and_a_linked_expense_is_not_counted_twice(): void
+    public function test_recording_a_schedule_creates_no_expense(): void
     {
         $id = $this->as($this->primary)->postJson('/api/v1/services', $this->serviceBody(['estimated_cost' => 9000000]))->assertCreated()->json('id');
         $this->assertSame(0, Expense::count());
-        $period = Jalali::currentPeriod();
-        $this->assertSame(0.0, (new ReportService($this->complex))->monthlyExpense($period));
+        $this->assertSame(['ratings', 'history'], array_keys($this->as($this->primary)->getJson("/api/v1/services/{$id}/details")->assertOk()->json()));
+    }
 
-        $expense = Expense::factory()->create(['complex_id' => $this->complex->id, 'amount' => 700000, 'period' => $period]);
-        $this->as($this->primary)->postJson("/api/v1/services/{$id}/expense", ['expense_id' => $expense->id])->assertOk();
+    /** «جزئیات ۳»، بندِ ۱۵: تلفن اجباری، و مدیر برای هر مورد می‌گوید واحدها ببینند یا نه */
+    public function test_the_manager_chooses_what_units_see_of_a_service(): void
+    {
+        $this->as($this->primary)->postJson('/api/v1/services', $this->serviceBody(['contact_phone' => '']))->assertStatus(422)->assertJsonValidationErrors('contact_phone');
+        $this->as($this->primary)->postJson('/api/v1/services', $this->serviceBody(['link' => 'javascript:alert(1)']))->assertStatus(422)->assertJsonValidationErrors('link');
 
-        $this->assertEquals(700000, $this->as($this->primary)->getJson('/api/v1/services')->json('data.0.expensesTotal'));
-        $this->assertSame(700000.0, (new ReportService($this->complex))->monthlyExpense($period), 'لینک هزینه را دوبار نشمرد.');
+        $body = ['provider_company' => 'آسان‌بر', 'link' => 'asanbar.example', 'estimated_cost' => 7000000, 'contact_phone' => '02155551234'];
+        $service = $this->service($body);
+        $row = fn (User $user): ?array => $this->as($user)->getJson('/api/v1/services')->assertOk()->json('data.0');
+        $seen = fn (User $user): array => array_map(fn (string $key) => $row($user)[$key], ['providerCompany', 'contactPhone', 'link', 'estimatedCost']);
+        $book = fn (User $user): bool => in_array('02155551234', array_column($this->as($user)->getJson('/api/v1/phone-book')->json('items'), 'phone'), true);
 
-        // فرمِ پیوند می‌داند هزینه به کدام سرویس وصل است؛ جزئیات همان را نشان می‌دهد
-        $this->assertSame($id, $this->as($this->primary)->getJson('/api/v1/services/expense-options')->json('data.0.serviceId'));
-        $this->assertSame([$expense->id], array_column($this->as($this->primary)->getJson("/api/v1/services/{$id}/details")->json('expenses'), 'id'));
+        // پیش‌فرض: همه دیده می‌شود، و نشانیِ بی پیشوند پیوندِ درست می‌شود
+        $this->assertEquals(['آسان‌بر', '02155551234', 'https://asanbar.example', 7000000], $seen($this->owner));
+        $this->assertTrue($book($this->owner));
 
-        $foreign = Expense::factory()->create(['complex_id' => Complex::factory()->create()->id]);
-        $this->as($this->primary)->postJson("/api/v1/services/{$id}/expense", ['expense_id' => $foreign->id])->assertStatus(422);
+        $this->as($this->primary)->postJson("/api/v1/services/{$service->id}", $this->serviceBody([...$body, 'show_phone' => false, 'show_link' => false, 'show_company' => false, 'show_cost' => false]))->assertOk();
+        $this->assertSame([null, null, null, null], $seen($this->owner));
+        $this->assertFalse($book($this->owner));
+        $this->assertEquals(['آسان‌بر', '02155551234', 'https://asanbar.example', 7000000], $seen($this->primary));
+        $this->assertTrue($book($this->primary));
+
+        // خاموش: برای واحدها نه در فهرست، نه تقویم، نه امتیاز؛ برای مدیر همه‌جا
+        $this->as($this->primary)->postJson("/api/v1/services/{$service->id}", $this->serviceBody([...$body, 'visible_to_units' => false]))->assertOk();
+        $today = ServiceSchedule::today()->toDateString();
+        $calendar = fn (User $user): int => count($this->as($user)->getJson("/api/v1/community-calendar?from={$today}&to={$today}")->assertOk()->json('data'));
+        $this->assertNull($row($this->owner));
+        $this->assertNotNull($row($this->primary));
+        $this->assertSame([0, 1], [$calendar($this->owner), $calendar($this->primary)]);
+        $this->as($this->owner)->postJson("/api/v1/services/{$service->id}/rate", ['score' => 4])->assertNotFound();
+        $this->assertFalse($book($this->owner));
+
+        Notification::fake();
+        Artisan::call('operations:alerts');
+        Notification::assertNotSentTo($this->owner, OperationNotification::class);
+        Notification::assertSentTo($this->primary, OperationNotification::class);
     }
 
     public function test_a_resident_rates_once_a_period_and_only_managers_see_who(): void
@@ -204,9 +228,7 @@ class ComplexOperationsTest extends TestCase
         $this->service(['title' => 'فردا', 'start_date' => ServiceSchedule::today()->addDay()->toDateString()]);
         $removed = $this->service(['title' => 'حذف‌شده']);
         $this->as($this->primary)->deleteJson("/api/v1/services/{$removed->id}")->assertOk();
-        $guard = $this->guardRow();
-        $shift = new GuardShift;
-        $shift->forceFill(['complex_id' => $this->complex->id, 'complex_guard_id' => $guard->id, 'starts_at' => ServiceSchedule::stored(ServiceSchedule::today()->setTime(8, 0)), 'ends_at' => ServiceSchedule::stored(ServiceSchedule::today()->setTime(16, 0)), 'status' => 'scheduled'])->save();
+        $this->guardRow();
         Notification::fake();
 
         DB::table('subscriptions')->update(['plan_id' => TestPlans::plan(PlanTier::Professional)->id]);
@@ -257,8 +279,8 @@ class ComplexOperationsTest extends TestCase
 
     public function test_a_guard_is_rated_monthly_shown_with_a_photo_and_removed_with_the_shifts_ahead(): void
     {
-        $id = $this->as($this->primary)->post('/api/v1/guards', ['name' => 'رضا', 'photo' => UploadedFile::fake()->image('g.jpg', 20, 20)], ['Accept' => 'application/json'])->assertCreated()->json('id');
-        $this->as($this->primary)->post('/api/v1/guards', ['name' => 'بد', 'photo' => UploadedFile::fake()->create('g.svg', 1, 'image/svg+xml')], ['Accept' => 'application/json'])->assertStatus(422);
+        $id = $this->as($this->primary)->post('/api/v1/guards', $this->guardBody([['name' => 'رضا', 'phone' => '09120001111', 'photo' => UploadedFile::fake()->image('g.jpg', 20, 20)]]), ['Accept' => 'application/json'])->assertCreated()->json('id');
+        $this->as($this->primary)->post('/api/v1/guards', $this->guardBody([['name' => 'بد نام', 'phone' => '09120001112', 'photo' => UploadedFile::fake()->create('g.svg', 1, 'image/svg+xml')]]), ['Accept' => 'application/json'])->assertStatus(422);
         $this->as($this->primary)->postJson("/api/v1/guards/{$id}/rate", ['score' => 5])->assertForbidden();
         $this->as($this->owner)->postJson("/api/v1/guards/{$id}/rate", ['score' => 2])->assertOk();
         $this->as($this->owner)->postJson("/api/v1/guards/{$id}/rate", ['score' => 5])->assertOk();
@@ -266,74 +288,108 @@ class ComplexOperationsTest extends TestCase
 
         $row = $this->as($this->owner)->getJson('/api/v1/guards')->json('guards.0');
         $this->assertSame([90, 2, 5], [$row['ratingPercent'], $row['ratingCount'], $row['myScore']]);
-        $this->as($this->owner)->get($row['photoUrl'])->assertOk();
+        $this->as($this->owner)->get($row['people'][0]['photoUrl'])->assertOk();
         $this->as($this->owner)->getJson("/api/v1/guards/{$id}/details")->assertForbidden();
         $this->assertContains('مؤدب', array_column($this->as($this->primary)->getJson("/api/v1/guards/{$id}/details")->json('ratings'), 'comment'));
 
-        $day = ServiceSchedule::today()->addDay()->toDateString();
-        $this->as($this->primary)->postJson("/api/v1/guards/{$id}/shifts", ['from' => $day, 'to' => $day, 'start_time' => '08:00', 'end_time' => '16:00'])->assertCreated();
+        $this->assertNotSame([], $this->as($this->owner)->getJson('/api/v1/guards/day')->assertOk()->json('shifts'));
         $this->as($this->owner)->deleteJson("/api/v1/guards/{$id}")->assertForbidden();
         $this->as($this->primary)->deleteJson("/api/v1/guards/{$id}")->assertOk();
         $this->assertSame([], $this->as($this->primary)->getJson('/api/v1/guards')->json('guards'));
-        $this->assertSame('cancelled', GuardShift::sole()->status);
+        $this->assertSame([], $this->as($this->primary)->getJson('/api/v1/guards/day')->json('shifts'));
         $this->as($this->owner)->postJson("/api/v1/guards/{$id}/rate", ['score' => 1])->assertNotFound();
         $this->assertSame(1, ComplexGuard::count());
     }
 
     /* ── نگهبان و شیفت ─────────────────────────────────────────────────── */
 
-    public function test_shifts_refuse_overlap_and_rerunning_a_plan_creates_nothing_new(): void
+    /** چهار الگوی «روزهای شیفت»، در بازه‌ی استخدام */
+    public function test_the_shift_days_come_from_the_pattern_inside_the_employment(): void
     {
-        $guard = $this->guardRow();
-        $day = ServiceSchedule::today()->addDay()->toDateString();
-        $last = ServiceSchedule::today()->addDays(3)->toDateString();
-        $plan = ['from' => $day, 'to' => $last, 'start_time' => '08:00', 'end_time' => '16:00'];
+        $roster = app(GuardRoster::class);
+        // ۱ تا ۱۰ دی ۱۴۰۵ = ۲۲ تا ۳۱ دسامبرِ ۲۰۲۶؛ ۱ دی سه‌شنبه است
+        $first = CarbonImmutable::parse('2026-12-22', Jalali::zone());
+        $days = function (array $card) use ($roster, $first): array {
+            $guard = new ComplexGuard(['employed_from' => '2026-12-22', 'employed_to' => '2026-12-31', 'shift_from' => '08:00', 'shift_to' => '20:00', ...$card]);
 
-        $first = $this->as($this->primary)->postJson("/api/v1/guards/{$guard->id}/shifts", $plan)->assertCreated();
-        $this->assertCount(3, array_filter($first->json('results'), fn ($r) => $r['ok']));
+            return array_values(array_filter(range(1, 12), fn (int $d): bool => $roster->worksOn($guard, $first->addDays($d - 1))));
+        };
 
-        $again = $this->as($this->primary)->postJson("/api/v1/guards/{$guard->id}/shifts", $plan)->assertOk();
-        $this->assertSame([], array_filter($again->json('results'), fn ($r) => $r['ok']));
-        $this->assertSame(3, GuardShift::count());
-
-        // نیمه‌تداخل با همان نگهبان رد؛ نگهبانِ دیگر آزاد
-        $overlap = $this->as($this->primary)->postJson("/api/v1/guards/{$guard->id}/shifts", ['from' => $day, 'to' => $day, 'start_time' => '15:00', 'end_time' => '18:00'])->assertOk();
-        $this->assertFalse($overlap->json('results.0.ok'));
-        $other = $this->guardRow('نگهبان دو');
-        $this->as($this->primary)->postJson("/api/v1/guards/{$other->id}/shifts", ['from' => $day, 'to' => $day, 'start_time' => '15:00', 'end_time' => '18:00'])->assertCreated();
-
-        // شیفتِ شب به روزِ بعد می‌رود و با شیفتِ صبحِ فردا تداخل دارد
-        $night = $this->guardRow('نگهبان شب');
-        $this->as($this->primary)->postJson("/api/v1/guards/{$night->id}/shifts", ['from' => $day, 'to' => $day, 'start_time' => '22:00', 'end_time' => '06:00'])->assertCreated();
-        $nextDay = ServiceSchedule::today()->addDays(2)->toDateString();
-        $clash = $this->as($this->primary)->postJson("/api/v1/guards/{$night->id}/shifts", ['from' => $nextDay, 'to' => $nextDay, 'start_time' => '05:00', 'end_time' => '07:00'])->assertOk();
-        $this->assertFalse($clash->json('results.0.ok'));
+        $this->assertSame([1, 3, 5, 7, 9], $days(['shift_pattern' => 'odd']));
+        $this->assertSame([2, 4, 6, 8, 10], $days(['shift_pattern' => 'even']));
+        // سه‌شنبه و جمعه
+        $this->assertSame([1, 4, 8], $days(['shift_pattern' => 'weekdays', 'shift_weekdays' => [2, 5]]));
+        // «۳ روز در میان»: روزِ ۲ سرِ کار، ۳ و ۴ و ۵ نه، ۶ دوباره
+        $this->assertSame([2, 6, 10], $days(['shift_pattern' => 'interval', 'shift_start' => '2026-12-23', 'shift_gap' => 3]));
+        $this->assertSame([1, 3], $days(['shift_pattern' => 'odd', 'employed_to' => '2026-12-24']));
     }
 
-    public function test_a_shift_is_changed_with_history_and_a_cancelled_one_leaves_the_calendar(): void
+    public function test_every_field_of_the_shift_is_required_and_belongs_to_its_pattern(): void
     {
-        $guard = $this->guardRow();
-        $day = ServiceSchedule::today()->addDay()->toDateString();
-        $this->as($this->primary)->postJson("/api/v1/guards/{$guard->id}/shifts", ['from' => $day, 'to' => $day, 'start_time' => '08:00', 'end_time' => '16:00'])->assertCreated();
-        $shift = GuardShift::sole();
+        $send = fn (array $extra) => $this->as($this->primary)->postJson('/api/v1/guards', [...$this->guardBody(), ...$extra]);
 
-        $this->as($this->owner)->putJson("/api/v1/guard-shifts/{$shift->id}", ['date' => $day, 'start_time' => '09:00', 'end_time' => '17:00'])->assertForbidden();
-        $this->as($this->primary)->putJson("/api/v1/guard-shifts/{$shift->id}", ['date' => $day, 'start_time' => '09:00', 'end_time' => '17:00'])->assertOk();
-        $this->assertSame('09:00', $this->as($this->owner)->getJson('/api/v1/guards')->json('shifts.0.startTime'));
-        $this->assertSame(1, OperationEvent::where('subject_type', 'shift')->where('summary', 'تغییر شیفت')->count());
+        foreach (['employed_from', 'employed_to', 'shift_pattern', 'shift_from', 'shift_to', 'people'] as $field) {
+            $send([$field => null])->assertStatus(422)->assertJsonValidationErrors($field);
+        }
+        $send(['people' => [['name' => 'بی شماره']]])->assertJsonValidationErrors('people.0.phone');
+        $send(['shift_pattern' => 'weekdays', 'shift_weekdays' => []])->assertJsonValidationErrors('shift_weekdays');
+        $send(['shift_pattern' => 'interval'])->assertJsonValidationErrors(['shift_start', 'shift_gap']);
+        $send(['shift_pattern' => 'interval', 'shift_start' => '2026-12-22', 'shift_gap' => 0])->assertJsonValidationErrors('shift_gap');
+        $send(['employed_from' => '2027-01-01', 'employed_to' => '2026-01-01'])->assertJsonValidationErrors('employed_to');
+        $this->as($this->owner)->postJson('/api/v1/guards', $this->guardBody())->assertForbidden();
+        $this->assertSame(0, ComplexGuard::count());
+    }
 
-        $events = fn () => $this->as($this->owner)->getJson("/api/v1/community-calendar?from={$day}&to={$day}")->json('data');
-        $this->assertCount(1, $events());
+    /** چند نگهبان در یک کارت با هم سرِ کارند؛ ویرایش همان کارت را عوض می‌کند و تقویم و «نگهبان‌های یک روز» همراهش می‌آیند */
+    public function test_a_team_shares_one_schedule_and_the_card_is_the_only_way_to_change_it(): void
+    {
+        $today = ServiceSchedule::today();
+        $day = $today->toDateString();
+        $this->travelTo($today->setTime(9, 0));
+        $id = $this->as($this->primary)->postJson('/api/v1/guards', $this->guardBody([
+            ['name' => 'رضا کریمی', 'phone' => '09120001111'], ['name' => 'علی سعیدی', 'phone' => '09120002222', 'show_phone' => false],
+        ]))->assertCreated()->json('id');
 
-        $this->as($this->primary)->postJson("/api/v1/guard-shifts/{$shift->id}/cancel", ['reason' => 'مرخصی نگهبان'])->assertOk();
-        $this->as($this->primary)->postJson("/api/v1/guard-shifts/{$shift->id}/cancel", ['reason' => 'مرخصی نگهبان'])->assertStatus(409);
-        $this->assertSame([], $events());
-        $this->assertSame([], $this->as($this->owner)->getJson('/api/v1/guards')->json('shifts'));
-        $this->assertSame('cancelled', $this->as($this->primary)->getJson('/api/v1/guards')->json('shifts.0.status'));
-        $this->as($this->primary)->putJson("/api/v1/guard-shifts/{$shift->id}", ['date' => $day, 'start_time' => '09:00', 'end_time' => '17:00'])->assertStatus(409);
+        $card = fn (User $user): array => $this->as($user)->getJson('/api/v1/guards')->assertOk()->json('guards.0');
+        $this->assertSame(['رضا کریمی، علی سعیدی', '20:00'], [$card($this->owner)['name'], $card($this->owner)['onShiftUntil']]);
+        $this->assertSame(['09120001111', null], array_column($card($this->owner)['people'], 'phone'));
+        $this->assertSame(['09120001111', '09120002222'], array_column($card($this->primary)['people'], 'phone'));
+        $this->assertSame($today->addDay()->toDateString(), $card($this->owner)['next']['date']);
 
-        // لغو جای همان ساعت را آزاد می‌کند
-        $this->as($this->primary)->postJson("/api/v1/guards/{$guard->id}/shifts", ['from' => $day, 'to' => $day, 'start_time' => '09:00', 'end_time' => '17:00'])->assertCreated();
+        $shifts = fn (string $date): array => $this->as($this->owner)->getJson('/api/v1/guards/day?date='.$date)->assertOk()->json('shifts');
+        $this->assertSame([true, '08:00', '20:00'], [$shifts($day)[0]['isNow'], $shifts($day)[0]['startTime'], $shifts($day)[0]['endTime']]);
+        $events = fn (string $date): array => array_column($this->as($this->owner)->getJson("/api/v1/community-calendar?from={$date}&to={$date}")->json('data'), 'title');
+        $this->assertSame(['نگهبانی: رضا کریمی، علی سعیدی'], $events($day));
+        $this->as($this->owner)->getJson('/api/v1/guards/day?date=bad')->assertStatus(422);
+
+        // ویرایش: یک نفر می‌ماند، نفرِ تازه می‌آید، شیفتِ شب به فردا می‌رود
+        $kept = $card($this->primary)['people'][0]['id'];
+        $this->as($this->primary)->postJson("/api/v1/guards/{$id}", $this->guardBody([
+            ['id' => $kept, 'name' => 'رضا کریمی', 'phone' => '09120001111'], ['name' => 'حسن نوری', 'phone' => '09120003333'],
+        ], ['shift_from' => '20:00', 'shift_to' => '08:00']))->assertOk();
+        $this->assertSame(['رضا کریمی', 'حسن نوری'], array_column($card($this->primary)['people'], 'name'));
+        $this->assertSame($kept, $card($this->primary)['people'][0]['id']);
+        $this->assertTrue($shifts($day)[0]['endsNextDay']);
+        $this->assertSame(3, GuardPerson::count(), 'سابقه‌ی نفرِ رفته پاک شد.');
+        $this->assertContains('تغییر برنامه‌ی شیفت', array_column($this->as($this->primary)->getJson("/api/v1/guards/{$id}/details")->json('history'), 'summary'));
+
+        // غیرفعال یعنی بی شیفت
+        $this->as($this->primary)->postJson("/api/v1/guards/{$id}/active", ['active' => false])->assertOk();
+        $this->assertSame([[], []], [$shifts($day), $events($day)]);
+    }
+
+    /** کارتِ پیش از برنامه‌ی خودکار با شیفت‌های دستیِ خودش می‌ماند تا مدیر برنامه بنویسد */
+    public function test_an_old_card_keeps_its_manual_shifts_until_it_gets_a_schedule(): void
+    {
+        $guard = tap(new ComplexGuard(['name' => 'نگهبان قدیمی']), fn (ComplexGuard $g) => $g->forceFill(['complex_id' => $this->complex->id])->save());
+        $tomorrow = ServiceSchedule::today()->addDay();
+        $shift = tap(new GuardShift, fn (GuardShift $s) => $s->forceFill(['complex_id' => $this->complex->id, 'complex_guard_id' => $guard->id, 'starts_at' => ServiceSchedule::stored($tomorrow->setTime(7, 0)), 'ends_at' => ServiceSchedule::stored($tomorrow->setTime(15, 0)), 'status' => GuardShift::SCHEDULED])->save());
+        $times = fn (): array => array_column($this->as($this->owner)->getJson('/api/v1/guards/day?date='.$tomorrow->toDateString())->assertOk()->json('shifts'), 'startTime');
+
+        $this->assertSame(['07:00'], $times());
+        $this->as($this->primary)->postJson("/api/v1/guards/{$guard->id}", $this->guardBody())->assertOk();
+        $this->assertSame(['08:00'], $times());
+        $this->assertSame(GuardShift::CANCELLED, $shift->fresh()->status);
     }
 
     public function test_guard_phone_follows_the_managers_choice_and_inactive_guards_leave_the_resident_view(): void
@@ -342,9 +398,9 @@ class ComplexOperationsTest extends TestCase
         $hidden = $this->guardRow('نگهبان بسته', '02155550002', false);
 
         $guards = collect($this->as($this->owner)->getJson('/api/v1/guards')->assertOk()->json('guards'))->keyBy('name');
-        $this->assertSame('02155550001', $guards['نگهبان باز']['phone']);
-        $this->assertNull($guards['نگهبان بسته']['phone']);
-        $this->assertSame('02155550002', collect($this->as($this->primary)->getJson('/api/v1/guards')->json('guards'))->firstWhere('name', 'نگهبان بسته')['phone']);
+        $this->assertSame('02155550001', $guards['نگهبان باز']['people'][0]['phone']);
+        $this->assertNull($guards['نگهبان بسته']['people'][0]['phone']);
+        $this->assertSame('02155550002', collect($this->as($this->primary)->getJson('/api/v1/guards')->json('guards'))->firstWhere('name', 'نگهبان بسته')['people'][0]['phone']);
 
         // دفترچه‌ی تلفن: همان مرز
         $book = array_column($this->as($this->owner)->getJson('/api/v1/phone-book')->assertOk()->json('items'), 'phone');
@@ -499,7 +555,7 @@ class ComplexOperationsTest extends TestCase
      */
     private function serviceBody(array $extra = []): array
     {
-        return ['title' => 'سرویس آسانسور', 'category' => 'elevator', 'repeat' => 'once', 'start_date' => ServiceSchedule::today()->toDateString(), 'start_time' => '09:00', ...$extra];
+        return ['title' => 'سرویس آسانسور', 'category' => 'elevator', 'repeat' => 'once', 'start_date' => ServiceSchedule::today()->toDateString(), 'start_time' => '09:00', 'contact_phone' => '02155550099', ...$extra];
     }
 
     /** @param  array<string, mixed>  $extra */
@@ -518,9 +574,25 @@ class ComplexOperationsTest extends TestCase
         return $service;
     }
 
-    private function guardRow(string $name = 'نگهبان یک', ?string $phone = '02155550000', bool $show = true): ComplexGuard
+    /**
+     * هر روزِ هفته، ۸ تا ۲۰
+     *
+     * @param  list<array<string, mixed>>|null  $people
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function guardBody(?array $people = null, array $extra = []): array
     {
-        $id = $this->as($this->primary)->postJson('/api/v1/guards', ['name' => $name, 'phone' => $phone, 'show_phone' => $show])->assertCreated()->json('id');
+        return [
+            'people' => $people ?? [['name' => 'نگهبان یک', 'phone' => '02155550000']],
+            'employed_from' => ServiceSchedule::today()->subMonth()->toDateString(), 'employed_to' => ServiceSchedule::today()->addYear()->toDateString(),
+            'shift_pattern' => 'weekdays', 'shift_weekdays' => [0, 1, 2, 3, 4, 5, 6], 'shift_from' => '08:00', 'shift_to' => '20:00', ...$extra,
+        ];
+    }
+
+    private function guardRow(string $name = 'نگهبان یک', string $phone = '02155550000', bool $show = true): ComplexGuard
+    {
+        $id = $this->as($this->primary)->postJson('/api/v1/guards', $this->guardBody([['name' => $name, 'phone' => $phone, 'show_phone' => $show]]))->assertCreated()->json('id');
 
         return ComplexGuard::findOrFail($id);
     }

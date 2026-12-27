@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
-import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
+import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { Modal } from '@/shared/ui/Modal'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { SearchInput } from '@/shared/ui/SearchInput'
@@ -39,7 +39,7 @@ export function SubManagersPage() {
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<Member | null>(null)
   const handleSearch = useCallback((value: string) => setSearch(value), [])
-  const { sentinel, ...list } = useInfiniteList<Member, MembersPage>(
+  const list = useInfiniteList<Member, MembersPage>(
     queryKeys.managers.unitMembers(search),
     async (page, signal) => {
       const { data, ...rest } = await api<Omit<MembersPage, 'items'> & { data: Member[] }>(
@@ -62,7 +62,7 @@ export function SubManagersPage() {
         بسته می‌شود. امور مالی، ساکنین، دعوت و اشتراک هرگز به مدیر فرعی نمی‌رسد.
       </Explanation>
 
-      <SearchInput onSearch={handleSearch} placeholder="نام یا شماره موبایل…" />
+      <SearchInput onSearch={handleSearch} placeholder="نام، موبایل، واحد یا نقش…" />
 
       {list.isLoading && <TableSkeleton />}
       {list.error && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
@@ -73,70 +73,71 @@ export function SubManagersPage() {
               message={search ? 'عضوی با این مشخصات نیست.' : 'هنوز مالک یا مستأجری عضو نشده است.'}
             />
           ) : (
-            <table className="w-full text-start text-small">
-              <thead className="max-sm:sr-only">
-                <tr style={{ color: 'var(--text-tertiary)' }}>
-                  <th className="px-3 pb-3 text-start font-medium">نام و نام خانوادگی</th>
-                  <th className="px-3 pb-3 text-start font-medium">واحد</th>
-                  <th className="px-3 pb-3 text-start font-medium">شماره موبایل</th>
-                  <th className="px-3 pb-3 text-end font-medium">دسترسی‌ها</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.rows.map((member) => (
-                  <tr
-                    key={member.id}
-                    className="odd:bg-[var(--surface-sunken)] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:rounded-2xl max-sm:p-3"
-                  >
-                    <td
-                      className="rounded-s-xl text-body font-bold max-sm:w-full sm:px-3 sm:py-2.5"
-                      style={{ color: 'var(--text-primary)' }}
+            <TableRegion label="اعضا" list={list}>
+              <table className="w-full text-start text-small">
+                <thead className="max-sm:sr-only">
+                  <tr style={{ color: 'var(--text-tertiary)' }}>
+                    <th className="px-3 pb-3 text-start font-medium">نام و نام خانوادگی</th>
+                    <th className="px-3 pb-3 text-start font-medium">واحد</th>
+                    <th className="px-3 pb-3 text-start font-medium">شماره موبایل</th>
+                    <th className="px-3 pb-3 text-end font-medium">دسترسی‌ها</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.rows.map((member) => (
+                    <tr
+                      key={member.id}
+                      className="odd:bg-[var(--surface-sunken)] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:rounded-2xl max-sm:p-3"
                     >
-                      {member.name}
-                      {member.permissions.length > 0 && (
-                        <span
-                          className="ms-2 rounded-full px-2 py-0.5 text-tiny font-bold"
+                      <td
+                        className="rounded-s-xl text-body font-bold max-sm:w-full sm:px-3 sm:py-2.5"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {member.name}
+                        {member.permissions.length > 0 && (
+                          <span
+                            className="ms-2 rounded-full px-2 py-0.5 text-tiny font-bold"
+                            style={{
+                              backgroundColor:
+                                'color-mix(in srgb, var(--color-brand-500) 14%, transparent)',
+                              color: 'var(--color-brand-600)',
+                            }}
+                          >
+                            مدیر فرعی، {toPersianDigits(String(member.permissions.length))} دسترسی
+                          </span>
+                        )}
+                      </td>
+                      <td className="sm:px-3 sm:py-2.5" style={{ color: 'var(--text-secondary)' }}>
+                        {member.roleLabel}
+                        {member.unit && ` واحد ${toPersianDigits(member.unit)}`}
+                      </td>
+                      <td
+                        className="tabular-nums sm:px-3 sm:py-2.5"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        <bdi>{toPersianDigits(member.phone ?? '—')}</bdi>
+                      </td>
+                      <td className="rounded-e-xl max-sm:mt-1 max-sm:w-full sm:px-3 sm:py-2.5">
+                        <button
+                          type="button"
+                          aria-label={`دسترسی‌های ${member.name}`}
+                          onClick={() => setEditing(member)}
+                          className="ms-auto flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 font-semibold max-sm:w-full"
                           style={{
-                            backgroundColor:
-                              'color-mix(in srgb, var(--color-brand-500) 14%, transparent)',
-                            color: 'var(--color-brand-600)',
+                            borderColor: 'var(--border-default)',
+                            color: 'var(--text-primary)',
                           }}
                         >
-                          مدیر فرعی، {toPersianDigits(String(member.permissions.length))} دسترسی
-                        </span>
-                      )}
-                    </td>
-                    <td className="sm:px-3 sm:py-2.5" style={{ color: 'var(--text-secondary)' }}>
-                      {member.roleLabel}
-                      {member.unit && ` واحد ${toPersianDigits(member.unit)}`}
-                    </td>
-                    <td
-                      className="tabular-nums sm:px-3 sm:py-2.5"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      <bdi>{toPersianDigits(member.phone ?? '—')}</bdi>
-                    </td>
-                    <td className="rounded-e-xl max-sm:mt-1 max-sm:w-full sm:px-3 sm:py-2.5">
-                      <button
-                        type="button"
-                        aria-label={`دسترسی‌های ${member.name}`}
-                        onClick={() => setEditing(member)}
-                        className="ms-auto flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 font-semibold max-sm:w-full"
-                        style={{
-                          borderColor: 'var(--border-default)',
-                          color: 'var(--text-primary)',
-                        }}
-                      >
-                        <KeyRound size={14} />
-                        {member.permissions.length > 0 ? 'تغییر دسترسی‌ها' : 'انتخاب'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          <KeyRound size={14} />
+                          {member.permissions.length > 0 ? 'تغییر دسترسی‌ها' : 'انتخاب'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableRegion>
           )}
-          <ListEnd sentinel={sentinel} loading={list.isLoadingMore} />
         </Card>
       )}
 

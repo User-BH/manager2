@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Services\Account\MembershipLedger;
 use App\Support\Audit;
 use App\Support\DemoData;
-use App\Support\Phone;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,18 +37,11 @@ class MemberController extends Controller
             ->when(! DemoData::included($request), fn ($q) => $q->operational());
 
         if ($search !== '') {
-            $normalized = Phone::normalize($search);
-            $query->where(function ($q) use ($search, $normalized) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-                /*
-                 * ⚠️ متنِ بی رقم (مثلاً «آزمایشی») به رشته‌ی خالی normalize می‌شود و `like '%%'` همه را
-                 * می‌گرفت — جست‌وجوی نام همه‌ی کاربران را برمی‌گرداند (پیدا شده در ۲۰۲۶-۱۰-۲۵).
-                 */
-                if ($normalized !== '') {
-                    $q->orWhere('phone', 'like', "%{$normalized}%");
-                }
-            });
+            SearchTerm::people($query, [
+                'name' => 'users.name', 'phone' => 'users.phone', 'unit' => 'null', 'role' => 'users.role',
+                'labels' => array_combine(array_column(UserRole::cases(), 'value'), array_map(fn (UserRole $role): string => $role->label(), UserRole::cases())),
+
+            ], $search);
         }
 
         $users = $query->paginate(20)->withQueryString();

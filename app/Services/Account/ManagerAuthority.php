@@ -95,6 +95,12 @@ final class ManagerAuthority
         return array_intersect(array_column($any, 'value'), $granted) !== [];
     }
 
+    /** زیرِ قفلِ مجتمع هم درست است: از خودِ دیتابیس خوانده می‌شود، نه از مدلی که شاید کهنه باشد */
+    public function isFounder(User $user, int $complexId): bool
+    {
+        return Complex::withoutGlobalScopes()->whereKey($complexId)->where('founder_id', $user->id)->exists();
+    }
+
     /** قدیمی‌ترین مدیرِ اصلی — برای جایی که یک نام لازم است (کارتِ داشبورد) */
     public function primaryOf(int $complexId): ?User
     {
@@ -133,13 +139,20 @@ final class ManagerAuthority
     }
 
     /**
-     * مدیرِ اصلی را به عضوِ واحد برمی‌گرداند (خودِ شخص هم می‌تواند کنار برود). مجتمع همیشه یک مدیرِ اصلی دارد.
+     * مدیرِ اصلی را به عضوِ واحد برمی‌گرداند. هیچ مدیری خودش را خارج نمی‌کند (مدیرِ اصلیِ دیگری باید این کار را بکند) و نخستین
+     * مدیرِ مجتمع را هیچ‌کس («جزئیات ۳»، بندِ ۱۱).
      */
     public function demote(User $by, User $member, Complex $complex): void
     {
         $this->change($by, $member, $complex, function (ComplexMembership $membership) use ($by, $member, $complex): string {
             if ($membership->role !== UserRole::ComplexAdmin) {
                 throw DomainException::conflict('این فرد مدیر اصلی نیست.', 'manager.not_primary');
+            }
+            if ($by->id === $member->id) {
+                throw DomainException::invalid('خودتان را نمی‌توانید از مدیریت خارج کنید؛ مدیر اصلی دیگری باید این کار را بکند.', 'manager.self');
+            }
+            if ($this->isFounder($member, $complex->id)) {
+                throw DomainException::invalid('نخستین مدیر مجتمع از مدیریت خارج نمی‌شود.', 'manager.founder');
             }
             $this->assertNotLast($member, $complex->id);
 

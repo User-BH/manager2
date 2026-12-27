@@ -4,48 +4,43 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\ManagerPermission;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\PlanShiftsRequest;
+use App\Http\Requests\GuardDayRequest;
 use App\Http\Requests\RateServiceRequest;
-use App\Http\Requests\RemoveReasonRequest;
 use App\Http\Requests\SaveGuardRequest;
-use App\Http\Requests\UpdateShiftRequest;
 use App\Models\ComplexGuard;
+use App\Models\GuardPerson;
 use App\Models\GuardRating;
-use App\Models\GuardShift;
+use App\Services\Operations\GuardRoster;
 use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
 use App\Support\Audit;
 use App\Support\Jalali;
 use App\Support\Uploads;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * نگهبانی و شیفت (۱۴/۶؛ سندِ مدیر ۱۹، سندِ واحد ۶۶–۷۰). دیدن برای هر عضو: نگهبانِ فعال و شیفت‌های برقرارِ امروز و آینده، و شماره
- * فقط اگر مدیر برای ساکنان باز گذاشته. نوشتن با «مدیریتِ عملیات». شیفتِ لغوشده برای ساکن نیست، برای مدیر با دلیلش هست.
+ * نگهبانی (۱۴/۶؛ سندِ مدیر ۱۹، سندِ واحد ۶۶–۷۰؛ «جزئیات ۳»، بندِ ۱۸). دیدن برای هر عضو: کارت‌های فعال با همه‌ی جزئیات، نوبتِ بعدی و
+ * اینکه الان شیفت است یا نه؛ شماره‌ی هر نفر فقط اگر مدیر برای ساکنان باز گذاشته. شیفت‌ها از برنامه‌ی کارت محاسبه می‌شوند
+ * (`GuardRoster`) و فقط با ویرایشِ همان کارت عوض می‌شوند.
  */
 class GuardController extends Controller
 {
-    public function __construct(private readonly OperationsDesk $desk) {}
+    public function __construct(private readonly OperationsDesk $desk, private readonly GuardRoster $roster) {}
 
     public function index(Request $request): JsonResponse
     {
         $complex = $this->requireComplex();
         $manage = $this->desk->canManage($complex, $request->user(), ManagerPermission::Guards);
-        $today = ServiceSchedule::today();
 
         $guards = ComplexGuard::query()->where('complex_id', $complex->id)
             ->whereNull('removed_at')->when(! $manage, fn ($q) => $q->where('is_active', true))
-            ->withAvg('ratings', 'score')->withCount('ratings')
+            ->with('people')->withAvg('ratings', 'score')->withCount('ratings')
             ->orderByDesc('is_active')->orderBy('name')->limit(200)->get();
-        $shifts = GuardShift::query()->where('complex_id', $complex->id)
-            ->when(! $manage, fn ($q) => $q->where('status', GuardShift::SCHEDULED))
-            ->where('ends_at', '>=', ServiceSchedule::stored($today))
-            ->where('starts_at', '<', ServiceSchedule::stored($today->addDays(31)))
-            ->with('guardMember:id,name')->orderBy('starts_at')->limit(300)->get();
-
+        $outlook = $this->roster->outlook($complex);
         $mine = GuardRating::query()->where('user_id', $request->user()->id)->where('period', Jalali::currentPeriod())
             ->whereIn('complex_guard_id', $guards->modelKeys())->pluck('score', 'complex_guard_id');
 
@@ -53,63 +48,104 @@ class GuardController extends Controller
             'guards' => $guards->map(fn (ComplexGuard $g) => [
                 'id' => $g->id,
                 'name' => $g->name,
-                'phone' => $manage || $g->show_phone ? $g->phone : null,
+                'people' => $this->people($g, $manage),
                 'company' => $g->company,
                 'title' => $g->title,
                 'note' => $g->note,
                 'isActive' => $g->is_active,
-                'photoUrl' => $g->photo_path ? '/api/v1/guards/'.$g->id.'/photo?v='.substr(md5($g->photo_path), 0, 8) : null,
+                'employedFrom' => $g->employed_from?->toDateString(),
+                'employedTo' => $g->employed_to?->toDateString(),
+                'employment' => $g->employed_from && $g->employed_to ? 'از '.Jalali::longDate($g->employed_from).' تا '.Jalali::longDate($g->employed_to) : null,
+                'shiftPattern' => $g->shift_pattern,
+                'shiftWeekdays' => $g->shift_weekdays,
+                'shiftStart' => $g->shift_start?->toDateString(),
+                'shiftGap' => $g->shift_gap,
+                'shiftFrom' => $g->shift_from,
+                'shiftTo' => $g->shift_to,
+                'shiftLabel' => GuardRoster::label($g),
+                'onShiftUntil' => isset($outlook[$g->id]['now']) ? self::moment($outlook[$g->id]['now']['end']) : null,
+                'next' => isset($outlook[$g->id]['next']) ? self::shift($outlook[$g->id]['next']) : null,
                 'ratingAverage' => $g->getAttribute('ratings_avg_score') !== null ? round((float) $g->getAttribute('ratings_avg_score'), 1) : null,
                 'ratingPercent' => $g->getAttribute('ratings_avg_score') !== null ? (int) round((float) $g->getAttribute('ratings_avg_score') * 20) : null,
                 'ratingCount' => (int) $g->getAttribute('ratings_count'),
                 'myScore' => $mine[$g->id] ?? null,
-                ...($manage ? ['showPhone' => $g->show_phone] : []),
             ])->values(),
-            'shifts' => $shifts->map(fn (GuardShift $s) => $this->presentShift($s))->values(),
             'can' => ['manage' => $manage, 'rate' => in_array($request->user()->role->value, ['owner', 'tenant'], true), 'report' => in_array($request->user()->role->value, ['owner', 'tenant'], true)],
+        ]);
+    }
+
+    /** نگهبان‌های یک روز؛ فقط دیدن */
+    public function day(GuardDayRequest $request): JsonResponse
+    {
+        $complex = $this->requireComplex();
+        $manage = $this->desk->canManage($complex, $request->user(), ManagerPermission::Guards);
+        $date = $request->validated('date');
+        $day = $date === null ? ServiceSchedule::today() : CarbonImmutable::parse($date, Jalali::zone());
+
+        return response()->json([
+            'date' => $day->toDateString(),
+            'dateLabel' => Jalali::longDate($day->toDateString()),
+            'shifts' => array_map(fn (array $shift): array => [
+                'guardId' => $shift['guard']->id,
+                'people' => $this->people($shift['guard'], $manage),
+                'title' => $shift['guard']->title,
+                'note' => $shift['guard']->note,
+                ...self::shift($shift),
+            ], $this->roster->between($complex, $day, $day)),
         ]);
     }
 
     public function store(SaveGuardRequest $request): JsonResponse
     {
         $complex = $this->requireComplex();
-        $guard = new ComplexGuard([...$request->safe()->except('photo'), 'created_by' => $request->user()->id]);
-        $guard->forceFill(['complex_id' => $complex->id])->save();
-        $this->keepPhoto($guard, $request->file('photo'));
-        $this->desk->log($complex, 'guard', $guard->id, $request->user(), 'ثبت نگهبان');
+        $guard = new ComplexGuard([...$request->card(), 'created_by' => $request->user()->id]);
+        DB::transaction(function () use ($guard, $complex, $request): void {
+            $guard->forceFill(['complex_id' => $complex->id])->save();
+            $this->desk->saveGuardPeople($guard, $request->people());
+            $this->desk->log($complex, 'guard', $guard->id, $request->user(), 'ثبت نگهبان');
+        });
         Audit::log('guard.created', 'ثبت نگهبان', $guard);
 
-        return response()->json(['message' => 'نگهبان ثبت شد.', 'id' => $guard->id], 201);
+        return response()->json(['message' => 'نگهبانی ثبت شد و شیفت‌هایش روی تقویم می‌نشیند.', 'id' => $guard->id], 201);
     }
 
     public function update(SaveGuardRequest $request, ComplexGuard $guard): JsonResponse
     {
-        $guard->update($request->safe()->except('photo'));
-        $this->keepPhoto($guard, $request->file('photo'));
-        $this->desk->log($this->requireComplex(), 'guard', $guard->id, $request->user(), 'ویرایش نگهبان');
+        $complex = $this->requireComplex();
+        $before = GuardRoster::label($guard);
+        DB::transaction(function () use ($guard, $complex, $request, $before): void {
+            // برنامه‌ی تازه جای شیفت‌های دستیِ پیشین می‌نشیند؛ گذشته می‌ماند
+            if ($guard->shift_pattern === null) {
+                $this->desk->cancelShiftsAhead($guard, 'برنامه‌ی تازه‌ی نگهبانی');
+            }
+            $guard->update($request->card());
+            $this->desk->saveGuardPeople($guard, $request->people());
+            $changed = $before !== null && $before !== GuardRoster::label($guard);
+            $this->desk->log($complex, 'guard', $guard->id, $request->user(), $changed ? 'تغییر برنامه‌ی شیفت' : 'ویرایش نگهبان', $changed ? 'قبل از این: '.$before : null);
+        });
         Audit::log('guard.updated', 'ویرایش نگهبان', $guard);
 
-        return response()->json(['message' => 'نگهبان به‌روز شد.']);
+        return response()->json(['message' => 'نگهبانی به‌روز شد.']);
     }
 
-    /** غیرفعال‌سازی به‌جای حذف؛ شیفت‌های آینده‌اش خودکار لغو نمی‌شوند و مدیر می‌بیندشان */
+    /** غیرفعال‌سازی به‌جای حذف؛ تا فعال شدنِ دوباره شیفتی ندارد */
     public function active(Request $request, ComplexGuard $guard): JsonResponse
     {
         $active = $request->boolean('active');
         $guard->forceFill(['is_active' => $active, 'deactivated_at' => $active ? null : now()])->save();
         $this->desk->log($this->requireComplex(), 'guard', $guard->id, $request->user(), $active ? 'فعال‌شدن' : 'غیرفعال‌شدن');
 
-        return response()->json(['message' => $active ? 'نگهبان فعال شد.' : 'نگهبان غیرفعال شد و شیفت‌های آینده‌اش را بررسی کنید.']);
+        return response()->json(['message' => $active ? 'نگهبان فعال شد.' : 'نگهبان غیرفعال شد و تا فعال شدن دوباره شیفتی ندارد.']);
     }
 
     /** حذف (۱۶/۱۰): از فهرست و دفترچه‌ی تلفن می‌رود و شیفت‌های پیشِ رویش لغو می‌شوند؛ گذشته و امتیازها می‌مانند */
     public function destroy(Request $request, ComplexGuard $guard): JsonResponse
     {
         $complex = $this->requireComplex();
-        $cancelled = $this->desk->removeGuard($complex, $guard, $request->user());
+        $this->desk->removeGuard($complex, $guard, $request->user());
         Audit::log('guard.removed', 'حذف نگهبان', $guard);
 
-        return response()->json(['message' => $cancelled > 0 ? 'نگهبان حذف و '.Jalali::digits((string) $cancelled).' شیفت پیش رویش لغو شد.' : 'نگهبان حذف شد.']);
+        return response()->json(['message' => 'نگهبانی حذف شد و شیفتی روی تقویم ندارد.']);
     }
 
     /** امتیازِ این ماه؛ همان قاعده‌ی سرویس: یک ردیف برای هر حساب، ثبتِ دوباره همان را عوض می‌کند */
@@ -134,66 +170,45 @@ class GuardController extends Controller
         ]);
     }
 
-    public function photo(ComplexGuard $guard): Response
+    public function photo(GuardPerson $guardPerson): Response
     {
-        abort_if($guard->photo_path === null, 404);
+        abort_if($guardPerson->photo_path === null, 404);
 
-        return Uploads::serveAttachment($guard->photo_path, 'image');
+        return Uploads::serveAttachment($guardPerson->photo_path, 'image');
     }
 
-    private function keepPhoto(ComplexGuard $guard, ?UploadedFile $photo): void
+    /** @return list<array<string, mixed>> نفراتِ کارت؛ شماره‌ی بسته برای ساکن اصلاً در پاسخ نیست */
+    private function people(ComplexGuard $guard, bool $manage): array
     {
-        if ($photo) {
-            Uploads::keepIf($photo, 'operations/'.$guard->complex_id, fn (string $path) => $guard->forceFill(['photo_path' => $path])->save());
-        }
+        return $guard->people->map(fn (GuardPerson $p): array => [
+            'id' => $p->id,
+            'name' => $p->name,
+            'phone' => $manage || $p->show_phone ? $p->phone : null,
+            'photoUrl' => $p->photo_path ? '/api/v1/guard-people/'.$p->id.'/photo?v='.substr(md5($p->photo_path), 0, 8) : null,
+            ...($manage ? ['showPhone' => $p->show_phone] : []),
+        ])->values()->all();
     }
 
-    /** نتیجه‌ی هر روز جدا: تداخل یا تکرار فقط همان روز را رد می‌کند */
-    public function plan(PlanShiftsRequest $request, ComplexGuard $guard): JsonResponse
+    /**
+     * @param  array{guard: ComplexGuard, start: CarbonImmutable, end: CarbonImmutable}  $shift
+     * @return array{date: string, dateLabel: string, startTime: string, endTime: string, endsNextDay: bool, isNow: bool}
+     */
+    private static function shift(array $shift): array
     {
-        abort_unless($guard->is_active, 422, 'این نگهبان غیرفعال است.');
-        $results = $this->desk->planShifts($this->requireComplex(), $guard, $request->user(), $request->validated());
-        $created = count(array_filter($results, fn (array $r) => $r['ok']));
-
-        return response()->json([
-            'message' => Jalali::digits((string) $created).' شیفت ثبت شد'.($created < count($results) ? ' و '.Jalali::digits((string) (count($results) - $created)).' روز انجام نشد.' : '.'),
-            'results' => $results,
-        ], $created > 0 ? 201 : 200);
-    }
-
-    public function updateShift(UpdateShiftRequest $request, GuardShift $shift): JsonResponse
-    {
-        $data = $request->validated();
-        $this->desk->changeShift($this->requireComplex(), $shift, $request->user(), $data['date'], $data['start_time'], $data['end_time'], $data['post'] ?? null, $data['note'] ?? null);
-
-        return response()->json(['message' => 'شیفت تغییر کرد.']);
-    }
-
-    public function cancelShift(RemoveReasonRequest $request, GuardShift $shift): JsonResponse
-    {
-        $this->desk->cancelShift($this->requireComplex(), $shift, $request->user(), (string) $request->validated('reason'));
-
-        return response()->json(['message' => 'شیفت لغو شد و از تقویم بیرون رفت.']);
-    }
-
-    /** @return array<string, mixed> */
-    private function presentShift(GuardShift $shift): array
-    {
-        $start = ServiceSchedule::local($shift->starts_at);
-        $end = ServiceSchedule::local($shift->ends_at);
+        $now = CarbonImmutable::now(Jalali::zone());
 
         return [
-            'id' => $shift->id,
-            'guardId' => $shift->complex_guard_id,
-            'guardName' => $shift->guardMember->name ?? '—',
-            'date' => $start->toDateString(),
-            'dateLabel' => Jalali::date($start->toDateString()),
-            'startTime' => $start->format('H:i'),
-            'endTime' => $end->format('H:i'),
-            'post' => $shift->post,
-            'note' => $shift->note,
-            'status' => $shift->status,
-            'cancelReason' => $shift->cancel_reason,
+            'date' => $shift['start']->toDateString(),
+            'dateLabel' => Jalali::longDate($shift['start']->toDateString()),
+            'startTime' => $shift['start']->format('H:i'),
+            'endTime' => $shift['end']->format('H:i'),
+            'endsNextDay' => ! $shift['end']->isSameDay($shift['start']),
+            'isNow' => $shift['start']->lte($now) && $shift['end']->gt($now),
         ];
+    }
+
+    private static function moment(CarbonImmutable $at): string
+    {
+        return $at->isSameDay(CarbonImmutable::now(Jalali::zone())) ? $at->format('H:i') : 'فردا '.$at->format('H:i');
     }
 }

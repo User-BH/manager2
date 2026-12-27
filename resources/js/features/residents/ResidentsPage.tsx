@@ -4,7 +4,7 @@ import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Eye, ListFilter, Loader2, RotateCcw, Search, Trash2, History } from 'lucide-react'
-import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
+import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { Modal } from '@/shared/ui/Modal'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
@@ -59,7 +59,7 @@ export function ResidentsPage() {
   const [filtering, setFiltering] = useState(false)
   const { remove, removing: pendingKey } = useRemoveResident()
 
-  const { sentinel, ...list } = useInfiniteList<Row, Omit<Response, 'data'> & { items: Row[] }>(
+  const list = useInfiniteList<Row, Omit<Response, 'data'> & { items: Row[] }>(
     queryKeys.residents.list({ search, role, sort }),
     async (page, signal) => {
       const query = new URLSearchParams({ page: String(page), search, role, sort })
@@ -155,109 +155,111 @@ export function ResidentsPage() {
               hint={changed ? undefined : 'از «دعوت» در منو شروع کنید؛ این جدول خودش پر می‌شود.'}
             />
           ) : (
-            <table className="w-full text-start text-small">
-              <thead className="max-sm:sr-only">
-                <tr style={{ color: 'var(--text-tertiary)' }}>
-                  <th className="px-3 pb-3 text-start font-medium">نام و نام خانوادگی</th>
-                  <th className="px-3 pb-3 text-start font-medium">شماره واحد</th>
-                  <th className="px-3 pb-3 text-start font-medium">مالک یا مستأجر</th>
-                  {commercial && (
-                    <th className="px-3 pb-3 text-start font-medium">نوع و نام کسب و کار</th>
-                  )}
-                  <th className="px-3 pb-3 text-end font-medium">عملیات</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="odd:bg-[var(--surface-sunken)] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:rounded-2xl max-sm:p-3"
-                  >
-                    <td
-                      className="rounded-s-xl text-body font-bold max-sm:w-full sm:px-3 sm:py-3"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {row.name}
-                      {!row.isActive && (
-                        <span
-                          className="ms-2 rounded-full px-2 py-0.5 text-tiny font-medium"
-                          style={{
-                            backgroundColor: 'var(--surface-sunken)',
-                            color: 'var(--text-tertiary)',
-                          }}
-                        >
-                          غیرفعال
-                        </span>
-                      )}
-                    </td>
-                    <td className="sm:px-3 sm:py-3" style={{ color: 'var(--text-secondary)' }}>
-                      {row.unit ? (
-                        <>
-                          <span className="sm:hidden">واحد </span>
-                          {toPersianDigits(row.unit.number)}
-                          {!row.unit.linked && (
-                            <span
-                              className="ms-2 rounded-full px-2 py-0.5 text-tiny font-bold"
-                              style={{
-                                backgroundColor:
-                                  'color-mix(in srgb, var(--color-danger) 12%, transparent)',
-                                color: 'var(--color-danger)',
-                              }}
-                            >
-                              نیاز به بررسی
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        'واحد ننوشته'
-                      )}
-                    </td>
-                    <td className="sm:px-3 sm:py-3" style={{ color: 'var(--text-secondary)' }}>
-                      {row.roleLabel}
-                    </td>
+            <TableRegion label="ساکنین" list={list}>
+              <table className="w-full text-start text-small">
+                <thead className="max-sm:sr-only">
+                  <tr style={{ color: 'var(--text-tertiary)' }}>
+                    <th className="px-3 pb-3 text-start font-medium">نام و نام خانوادگی</th>
+                    <th className="px-3 pb-3 text-start font-medium">شماره واحد</th>
+                    <th className="px-3 pb-3 text-start font-medium">مالک یا مستأجر</th>
                     {commercial && (
-                      <td className="sm:px-3 sm:py-3" style={{ color: 'var(--text-secondary)' }}>
-                        {[row.businessType, row.businessName].filter(Boolean).join(' · ') || '—'}
-                      </td>
+                      <th className="px-3 pb-3 text-start font-medium">نوع و نام کسب و کار</th>
                     )}
-                    <td className="rounded-e-xl max-sm:mt-2 max-sm:w-full sm:px-3 sm:py-2">
-                      <span className="flex justify-end gap-2">
-                        <Link
-                          to={`/residents/${row.id}`}
-                          className="flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 font-semibold max-sm:flex-1"
-                          style={{
-                            borderColor: 'var(--border-default)',
-                            color: 'var(--text-primary)',
-                          }}
-                        >
-                          <Eye size={14} />
-                          نمای کلی
-                        </Link>
-                        <button
-                          type="button"
-                          disabled={pendingKey !== null}
-                          onClick={() => void remove(row)}
-                          className="flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 font-semibold disabled:opacity-60 max-sm:flex-1"
-                          style={{
-                            borderColor: 'color-mix(in srgb, var(--color-danger) 35%, transparent)',
-                            color: 'var(--color-danger)',
-                          }}
-                        >
-                          {pendingKey === row.id ? (
-                            <Loader2 size={14} className="animate-spin" />
-                          ) : (
-                            <Trash2 size={14} />
-                          )}
-                          حذف
-                        </button>
-                      </span>
-                    </td>
+                    <th className="px-3 pb-3 text-end font-medium">عملیات</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {list.rows.map((row) => (
+                    <tr
+                      key={row.id}
+                      className="odd:bg-[var(--surface-sunken)] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:rounded-2xl max-sm:p-3"
+                    >
+                      <td
+                        className="rounded-s-xl text-body font-bold max-sm:w-full sm:px-3 sm:py-3"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {row.name}
+                        {!row.isActive && (
+                          <span
+                            className="ms-2 rounded-full px-2 py-0.5 text-tiny font-medium"
+                            style={{
+                              backgroundColor: 'var(--surface-sunken)',
+                              color: 'var(--text-tertiary)',
+                            }}
+                          >
+                            غیرفعال
+                          </span>
+                        )}
+                      </td>
+                      <td className="sm:px-3 sm:py-3" style={{ color: 'var(--text-secondary)' }}>
+                        {row.unit ? (
+                          <>
+                            <span className="sm:hidden">واحد </span>
+                            {toPersianDigits(row.unit.number)}
+                            {!row.unit.linked && (
+                              <span
+                                className="ms-2 rounded-full px-2 py-0.5 text-tiny font-bold"
+                                style={{
+                                  backgroundColor:
+                                    'color-mix(in srgb, var(--color-danger) 12%, transparent)',
+                                  color: 'var(--color-danger)',
+                                }}
+                              >
+                                نیاز به بررسی
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          'واحد ننوشته'
+                        )}
+                      </td>
+                      <td className="sm:px-3 sm:py-3" style={{ color: 'var(--text-secondary)' }}>
+                        {row.roleLabel}
+                      </td>
+                      {commercial && (
+                        <td className="sm:px-3 sm:py-3" style={{ color: 'var(--text-secondary)' }}>
+                          {[row.businessType, row.businessName].filter(Boolean).join(' · ') || '—'}
+                        </td>
+                      )}
+                      <td className="rounded-e-xl max-sm:mt-2 max-sm:w-full sm:px-3 sm:py-2">
+                        <span className="flex justify-end gap-2">
+                          <Link
+                            to={`/residents/${row.id}`}
+                            className="flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 font-semibold max-sm:flex-1"
+                            style={{
+                              borderColor: 'var(--border-default)',
+                              color: 'var(--text-primary)',
+                            }}
+                          >
+                            <Eye size={14} />
+                            نمای کلی
+                          </Link>
+                          <button
+                            type="button"
+                            disabled={pendingKey !== null}
+                            onClick={() => void remove(row)}
+                            className="flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 font-semibold disabled:opacity-60 max-sm:flex-1"
+                            style={{
+                              borderColor:
+                                'color-mix(in srgb, var(--color-danger) 35%, transparent)',
+                              color: 'var(--color-danger)',
+                            }}
+                          >
+                            {pendingKey === row.id ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <Trash2 size={14} />
+                            )}
+                            حذف
+                          </button>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableRegion>
           )}
-          <ListEnd sentinel={sentinel} loading={list.isLoadingMore} />
         </Card>
       )}
 

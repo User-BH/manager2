@@ -6761,7 +6761,35 @@
                         }
                     }
                 },
-                "description": "فقط برای نقش: super_admin,complex_admin"
+                "description": "فقط برای نقش: super_admin,complex_admin",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "from": {
+                                        "type": "string",
+                                        "description": "از ماه"
+                                    },
+                                    "to": {
+                                        "type": "string",
+                                        "description": "تا ماه"
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "description": "وضعیت پرداخت"
+                                    },
+                                    "kind": {
+                                        "type": "string",
+                                        "description": "نوع گزارش"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/features": {
@@ -6868,15 +6896,15 @@
                 }
             }
         },
-        "/api/v1/guard-shifts/{shift}": {
-            "put": {
-                "summary": "api.guard-shifts.update",
+        "/api/v1/guard-people/{guardPerson}/photo": {
+            "get": {
+                "summary": "api.guards.photo",
                 "tags": [
-                    "guard-shifts"
+                    "guard-people"
                 ],
                 "parameters": [
                     {
-                        "name": "shift",
+                        "name": "guardPerson",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -6925,125 +6953,6 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/Error"
                                 }
-                            }
-                        }
-                    }
-                },
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "date": {
-                                        "type": "string",
-                                        "description": "تاریخ"
-                                    },
-                                    "start_time": {
-                                        "type": "string",
-                                        "description": "ساعت شروع"
-                                    },
-                                    "end_time": {
-                                        "type": "string",
-                                        "description": "ساعت پایان"
-                                    },
-                                    "post": {
-                                        "type": "string",
-                                        "description": "پست"
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "description": "توضیح"
-                                    }
-                                },
-                                "required": [
-                                    "date",
-                                    "start_time",
-                                    "end_time"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/guard-shifts/{shift}/cancel": {
-            "post": {
-                "summary": "api.guard-shifts.cancel",
-                "tags": [
-                    "guard-shifts"
-                ],
-                "parameters": [
-                    {
-                        "name": "shift",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "reason": {
-                                        "type": "string",
-                                        "description": "دلیل"
-                                    }
-                                },
-                                "required": [
-                                    "reason"
-                                ]
                             }
                         }
                     }
@@ -7161,17 +7070,27 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "نام"
+                                    "people": {
+                                        "type": "array",
+                                        "description": "نگهبان‌ها"
                                     },
-                                    "phone": {
-                                        "type": "string",
-                                        "description": "شماره‌ی کاری"
+                                    "people.*.id": {
+                                        "type": "number"
                                     },
-                                    "show_phone": {
-                                        "type": "boolean",
-                                        "description": "نمایش شماره"
+                                    "people.*.name": {
+                                        "type": "string",
+                                        "description": "نام و نام خانوادگی"
+                                    },
+                                    "people.*.phone": {
+                                        "type": "string",
+                                        "description": "شماره موبایل"
+                                    },
+                                    "people.*.show_phone": {
+                                        "type": "boolean"
+                                    },
+                                    "people.*.photo": {
+                                        "type": "string",
+                                        "description": "تصویر"
                                     },
                                     "company": {
                                         "type": "string",
@@ -7185,14 +7104,122 @@
                                         "type": "string",
                                         "description": "توضیح"
                                     },
-                                    "photo": {
+                                    "employed_from": {
                                         "type": "string",
-                                        "description": "تصویر"
+                                        "description": "شروع استخدام"
+                                    },
+                                    "employed_to": {
+                                        "type": "string",
+                                        "description": "پایان استخدام"
+                                    },
+                                    "shift_pattern": {
+                                        "type": "string",
+                                        "description": "روزهای شیفت"
+                                    },
+                                    "shift_weekdays": {
+                                        "type": "array",
+                                        "description": "روزهای هفته"
+                                    },
+                                    "shift_weekdays.*": {
+                                        "type": "number"
+                                    },
+                                    "shift_start": {
+                                        "type": "string",
+                                        "description": "تاریخ شروع به کار"
+                                    },
+                                    "shift_gap": {
+                                        "type": "number",
+                                        "description": "چند روز در میان"
+                                    },
+                                    "shift_from": {
+                                        "type": "string",
+                                        "description": "ساعت شروع"
+                                    },
+                                    "shift_to": {
+                                        "type": "string",
+                                        "description": "ساعت پایان"
                                     }
                                 },
                                 "required": [
-                                    "name"
+                                    "people",
+                                    "people.*.name",
+                                    "people.*.phone",
+                                    "employed_from",
+                                    "employed_to",
+                                    "shift_pattern",
+                                    "shift_from",
+                                    "shift_to"
                                 ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/guards/day": {
+            "get": {
+                "summary": "api.guards.day",
+                "tags": [
+                    "guards"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "date": {
+                                        "type": "string",
+                                        "description": "تاریخ"
+                                    }
+                                }
                             }
                         }
                     }
@@ -7267,17 +7294,27 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "نام"
+                                    "people": {
+                                        "type": "array",
+                                        "description": "نگهبان‌ها"
                                     },
-                                    "phone": {
-                                        "type": "string",
-                                        "description": "شماره‌ی کاری"
+                                    "people.*.id": {
+                                        "type": "number"
                                     },
-                                    "show_phone": {
-                                        "type": "boolean",
-                                        "description": "نمایش شماره"
+                                    "people.*.name": {
+                                        "type": "string",
+                                        "description": "نام و نام خانوادگی"
+                                    },
+                                    "people.*.phone": {
+                                        "type": "string",
+                                        "description": "شماره موبایل"
+                                    },
+                                    "people.*.show_phone": {
+                                        "type": "boolean"
+                                    },
+                                    "people.*.photo": {
+                                        "type": "string",
+                                        "description": "تصویر"
                                     },
                                     "company": {
                                         "type": "string",
@@ -7291,13 +7328,51 @@
                                         "type": "string",
                                         "description": "توضیح"
                                     },
-                                    "photo": {
+                                    "employed_from": {
                                         "type": "string",
-                                        "description": "تصویر"
+                                        "description": "شروع استخدام"
+                                    },
+                                    "employed_to": {
+                                        "type": "string",
+                                        "description": "پایان استخدام"
+                                    },
+                                    "shift_pattern": {
+                                        "type": "string",
+                                        "description": "روزهای شیفت"
+                                    },
+                                    "shift_weekdays": {
+                                        "type": "array",
+                                        "description": "روزهای هفته"
+                                    },
+                                    "shift_weekdays.*": {
+                                        "type": "number"
+                                    },
+                                    "shift_start": {
+                                        "type": "string",
+                                        "description": "تاریخ شروع به کار"
+                                    },
+                                    "shift_gap": {
+                                        "type": "number",
+                                        "description": "چند روز در میان"
+                                    },
+                                    "shift_from": {
+                                        "type": "string",
+                                        "description": "ساعت شروع"
+                                    },
+                                    "shift_to": {
+                                        "type": "string",
+                                        "description": "ساعت پایان"
                                     }
                                 },
                                 "required": [
-                                    "name"
+                                    "people",
+                                    "people.*.name",
+                                    "people.*.phone",
+                                    "employed_from",
+                                    "employed_to",
+                                    "shift_pattern",
+                                    "shift_from",
+                                    "shift_to"
                                 ]
                             }
                         }
@@ -7492,69 +7567,6 @@
                 }
             }
         },
-        "/api/v1/guards/{guard}/photo": {
-            "get": {
-                "summary": "api.guards.photo",
-                "tags": [
-                    "guards"
-                ],
-                "parameters": [
-                    {
-                        "name": "guard",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/guards/{guard}/rate": {
             "post": {
                 "summary": "api.guards.rate",
@@ -7635,118 +7647,6 @@
                                 },
                                 "required": [
                                     "score"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/guards/{guard}/shifts": {
-            "post": {
-                "summary": "api.guards.shifts.plan",
-                "tags": [
-                    "guards"
-                ],
-                "parameters": [
-                    {
-                        "name": "guard",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "from": {
-                                        "type": "string",
-                                        "description": "از تاریخ"
-                                    },
-                                    "to": {
-                                        "type": "string",
-                                        "description": "تا تاریخ"
-                                    },
-                                    "weekdays": {
-                                        "type": "array",
-                                        "description": "روزهای هفته"
-                                    },
-                                    "weekdays.*": {
-                                        "type": "number"
-                                    },
-                                    "start_time": {
-                                        "type": "string",
-                                        "description": "ساعت شروع"
-                                    },
-                                    "end_time": {
-                                        "type": "string",
-                                        "description": "ساعت پایان"
-                                    },
-                                    "post": {
-                                        "type": "string",
-                                        "description": "پست"
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "description": "توضیح"
-                                    }
-                                },
-                                "required": [
-                                    "from",
-                                    "to",
-                                    "start_time",
-                                    "end_time"
                                 ]
                             }
                         }
@@ -21510,6 +21410,30 @@
                                         "type": "string",
                                         "description": "شماره‌ی تماس"
                                     },
+                                    "link": {
+                                        "type": "string",
+                                        "description": "لینک اینترنتی"
+                                    },
+                                    "visible_to_units": {
+                                        "type": "boolean",
+                                        "description": "نمایش به واحدها"
+                                    },
+                                    "show_phone": {
+                                        "type": "boolean",
+                                        "description": "نمایش شماره"
+                                    },
+                                    "show_link": {
+                                        "type": "boolean",
+                                        "description": "نمایش لینک"
+                                    },
+                                    "show_company": {
+                                        "type": "boolean",
+                                        "description": "نمایش شرکت"
+                                    },
+                                    "show_cost": {
+                                        "type": "boolean",
+                                        "description": "نمایش هزینه"
+                                    },
                                     "location": {
                                         "type": "string",
                                         "description": "مکان"
@@ -21565,6 +21489,7 @@
                                 "required": [
                                     "title",
                                     "category",
+                                    "contact_phone",
                                     "repeat",
                                     "start_date",
                                     "start_time"
@@ -21726,6 +21651,30 @@
                                         "type": "string",
                                         "description": "شماره‌ی تماس"
                                     },
+                                    "link": {
+                                        "type": "string",
+                                        "description": "لینک اینترنتی"
+                                    },
+                                    "visible_to_units": {
+                                        "type": "boolean",
+                                        "description": "نمایش به واحدها"
+                                    },
+                                    "show_phone": {
+                                        "type": "boolean",
+                                        "description": "نمایش شماره"
+                                    },
+                                    "show_link": {
+                                        "type": "boolean",
+                                        "description": "نمایش لینک"
+                                    },
+                                    "show_company": {
+                                        "type": "boolean",
+                                        "description": "نمایش شرکت"
+                                    },
+                                    "show_cost": {
+                                        "type": "boolean",
+                                        "description": "نمایش هزینه"
+                                    },
                                     "location": {
                                         "type": "string",
                                         "description": "مکان"
@@ -21781,6 +21730,7 @@
                                 "required": [
                                     "title",
                                     "category",
+                                    "contact_phone",
                                     "repeat",
                                     "start_date",
                                     "start_time"
@@ -21972,89 +21922,6 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/Error"
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/services/{service}/expense": {
-            "post": {
-                "summary": "api.services.expense",
-                "tags": [
-                    "services"
-                ],
-                "parameters": [
-                    {
-                        "name": "service",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقش: super_admin,complex_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "expense_id": {
-                                        "type": "number",
-                                        "description": "هزینه"
-                                    }
-                                },
-                                "required": [
-                                    "expense_id"
-                                ]
                             }
                         }
                     }

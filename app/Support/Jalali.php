@@ -61,6 +61,12 @@ class Jalali
         return self::digits(Jalalian::fromCarbon(self::local($carbon))->format($format));
     }
 
+    /** «شنبه ۵ دی ۱۴۰۵» — جایی که آدم باید روز را هم بداند */
+    public static function longDate(Carbon|string|null $date): string
+    {
+        return self::date($date, 'l j F Y');
+    }
+
     public static function dateTime(Carbon|string|null $date): string
     {
         return self::date($date, 'Y/m/d H:i');

@@ -22,7 +22,15 @@ class SavePeriodicServiceRequest extends BaseFormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             'provider_company' => ['nullable', 'string', 'max:120'],
             'contact_name' => ['nullable', 'string', 'max:120'],
-            'contact_phone' => ['nullable', 'regex:/^\d{3,15}$/'],
+            'contact_phone' => ['required', 'regex:/^\d{3,15}$/'],
+            // نشانیِ سایت یا هر پیوندِ دیگرِ همین سرویس؛ فقط http و https تا `javascript:` پیوند نشود
+            'link' => ['nullable', 'url:http,https', 'max:500'],
+            // آنچه واحدها می‌بینند («جزئیات ۳»، بندِ ۱۵)
+            'visible_to_units' => ['sometimes', 'boolean'],
+            'show_phone' => ['sometimes', 'boolean'],
+            'show_link' => ['sometimes', 'boolean'],
+            'show_company' => ['sometimes', 'boolean'],
+            'show_cost' => ['sometimes', 'boolean'],
             'location' => ['nullable', 'string', 'max:120'],
             'repeat' => ['required', Rule::in(PeriodicService::REPEATS)],
             'weekdays' => ['required_if:repeat,weekly', 'nullable', 'array', 'max:7'],
@@ -42,7 +50,7 @@ class SavePeriodicServiceRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['title' => 'عنوان', 'category' => 'نوع', 'category_other' => 'نوع سرویس', 'description' => 'توضیحات', 'provider_company' => 'شرکت', 'contact_name' => 'نام مسئول', 'contact_phone' => 'شماره‌ی تماس', 'location' => 'مکان', 'repeat' => 'تکرار', 'weekdays' => 'روزهای هفته', 'every_days' => 'فاصله‌ی روزها', 'start_date' => 'تاریخ شروع', 'end_date' => 'تاریخ پایان', 'start_time' => 'ساعت', 'duration_minutes' => 'مدت', 'admin_note' => 'یادداشت مدیر', 'estimated_cost' => 'هزینه‌ی برآوردی', 'contract_ends_on' => 'پایان قرارداد', 'attachment' => 'پیوست'];
+        return ['title' => 'عنوان', 'category' => 'نوع', 'category_other' => 'نوع سرویس', 'description' => 'توضیحات', 'provider_company' => 'شرکت', 'contact_name' => 'نام مسئول', 'contact_phone' => 'شماره‌ی تماس', 'link' => 'لینک اینترنتی', 'visible_to_units' => 'نمایش به واحدها', 'show_phone' => 'نمایش شماره', 'show_link' => 'نمایش لینک', 'show_company' => 'نمایش شرکت', 'show_cost' => 'نمایش هزینه', 'location' => 'مکان', 'repeat' => 'تکرار', 'weekdays' => 'روزهای هفته', 'every_days' => 'فاصله‌ی روزها', 'start_date' => 'تاریخ شروع', 'end_date' => 'تاریخ پایان', 'start_time' => 'ساعت', 'duration_minutes' => 'مدت', 'admin_note' => 'یادداشت مدیر', 'estimated_cost' => 'هزینه‌ی برآوردی', 'contract_ends_on' => 'پایان قرارداد', 'attachment' => 'پیوست'];
     }
 
     /** @return array<string, string> */
@@ -55,6 +63,11 @@ class SavePeriodicServiceRequest extends BaseFormRequest
     {
         if ($this->filled('contact_phone')) {
             $this->merge(['contact_phone' => Phone::normalize((string) $this->input('contact_phone'))]);
+        }
+        // «example.com» هم پیوند است
+        $link = trim((string) $this->input('link'));
+        if ($link !== '' && ! preg_match('/^[a-z][a-z0-9+.-]*:/i', $link)) {
+            $this->merge(['link' => 'https://'.$link]);
         }
     }
 

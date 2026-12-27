@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import {
+  Building2,
+  CalendarClock,
+  CalendarDays,
   Clock,
   Info,
   MessageSquareWarning,
@@ -9,29 +12,34 @@ import {
   Plus,
   ShieldCheck,
   Trash2,
-  X,
+  type LucideIcon,
 } from 'lucide-react'
 import { Card, PageHeader } from '@/shared/ui/Card'
-import { HistoryCard, type HistoryRow } from '@/shared/ui/DocumentUi'
-import { Modal } from '@/shared/ui/Modal'
+import { SelectField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { CardListSkeleton, TableSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useApiAction } from '@/shared/hooks/useAction'
 import { api } from '@/shared/lib/api'
-import { promptText, toastError } from '@/shared/lib/alert'
-import { formatNumber } from '@/shared/lib/format'
+import { toPersianDigits } from '@/shared/lib/format'
+import {
+  faDigits,
+  isoOf,
+  JALALI_MONTHS,
+  jalaliMonthLength,
+  todayInTehran,
+} from '@/shared/lib/jalali'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ActionButton, ManageGate, RatingRow } from './communityParts'
 import {
   GuardForm,
-  PlanForm,
-  ShiftForm,
   type Guard,
+  type GuardPerson,
+  type GuardShift,
   type GuardsResponse,
-  type Shift,
 } from './GuardForms'
 import { Badge, PhoneLink, ReportModal, ReportsCard } from './operationsParts'
+import { RatingDetailsModal } from './RatingDetailsModal'
 
 export const GuardsPage = () => <Guards manage={false} />
 
@@ -42,53 +50,26 @@ export const GuardsManagePage = () => (
 )
 
 /**
- * نگهبانی (۱۴/۶، ۱۶/۱۰): کارتِ «نگهبانی» برای همه — تصویر، شماره، ساعتِ شیفت و امتیاز — و کارتِ «ایجاد» با ثبت، ویرایش، حذف و
- * برنامه‌ی شیفت. شیفتِ لغوشده برای ساکن نمی‌آید؛ گزارش حقِ تغییرِ شیفت نمی‌دهد.
+ * نگهبانی (۱۴/۶، ۱۶/۱۰؛ «جزئیات ۳»، بندِ ۱۸): کارتِ «نگهبانی» برای همه — همه‌ی جزئیات، نوبتِ بعدی و اینکه الان شیفت است یا نه — و
+ * کارتِ «ایجاد» با ثبت، ویرایش و حذف. شیفت فقط از همان کارت عوض می‌شود؛ «شیفت‌های امروز و آینده» فقط برای دیدن است.
  */
 function Guards({ manage }: { manage: boolean }) {
   const title = manage ? 'ایجاد نگهبانی' : 'نگهبانی'
   useDocumentTitle(title)
   const client = useQueryClient()
   const [form, setForm] = useState<{ guard: Guard | null } | null>(null)
-  const [planning, setPlanning] = useState<Guard | null>(null)
   const [details, setDetails] = useState<Guard | null>(null)
-  const [editingShift, setEditingShift] = useState<Shift | null>(null)
   const [reporting, setReporting] = useState(false)
   const { call, isPending } = useApiAction()
   const invalidate = [queryKeys.operations.all()]
-  const refresh = () => void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.operations.guards(),
     queryFn: ({ signal }) => api<GuardsResponse>('/guards', { signal }),
+    // «الان شیفت است» با گذشتِ زمان هم درست بماند
+    refetchInterval: 5 * 60_000,
   })
   const guards = (data?.guards ?? []).filter((g) => manage || g.isActive)
-  const shifts = (data?.shifts ?? []).filter((s) => manage || s.status === 'scheduled')
-
-  async function cancel(shift: Shift) {
-    const reason = await promptText({
-      title: 'لغو شیفت',
-      text: 'شیفت از تقویم بیرون می‌رود و سابقه‌اش می‌ماند.',
-      placeholder: 'دلیل لغو',
-      confirmLabel: 'لغو کن',
-      required: true,
-    })
-    if (reason === null) return
-    if (reason.trim().length < 3) {
-      toastError('دلیل را کامل‌تر بنویسید.')
-      return
-    }
-    await call(
-      `/guard-shifts/${shift.id}/cancel`,
-      { method: 'POST', body: { reason } },
-      {
-        key: `shift-${shift.id}`,
-        success: 'شیفت لغو شد.',
-        errorFallback: 'لغو شیفت ممکن نشد.',
-        invalidate,
-      },
-    )
-  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -139,10 +120,7 @@ function Guards({ manage }: { manage: boolean }) {
               color: 'var(--text-secondary)',
             }}
           >
-            <GuardFace
-              guard={guard}
-              next={shifts.find((s) => s.guardId === guard.id && s.status === 'scheduled')}
-            />
+            <GuardFace guard={guard} />
             <RatingRow
               value={guard}
               name={guard.name}
@@ -165,14 +143,6 @@ function Guards({ manage }: { manage: boolean }) {
                 className="mt-auto flex flex-wrap gap-2 border-t pt-3"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
-                {guard.isActive && (
-                  <ActionButton
-                    label="شیفت"
-                    ariaLabel={`شیفت برای ${guard.name}`}
-                    icon={<Plus size={13} />}
-                    onClick={() => setPlanning(guard)}
-                  />
-                )}
                 <ActionButton
                   label="ویرایش"
                   ariaLabel={`ویرایش ${guard.name}`}
@@ -214,7 +184,7 @@ function Guards({ manage }: { manage: boolean }) {
                         key: `remove-${guard.id}`,
                         confirm: {
                           title: `«${guard.name}» حذف شود؟`,
-                          text: 'شیفت‌های پیش رویش هم لغو می‌شود.',
+                          text: 'کارت و همه‌ی شیفت‌هایش از این صفحه و تقویم می‌رود.',
                           confirmLabel: 'حذف کن',
                           danger: true,
                         },
@@ -230,48 +200,7 @@ function Guards({ manage }: { manage: boolean }) {
         ))}
       </ul>
 
-      {data && (
-        <Card title="شیفت‌های امروز و آینده">
-          {shifts.length === 0 && <EmptyState message="شیفتی برنامه‌ریزی نشده است." />}
-          <ul aria-label="شیفت‌ها" className="flex flex-col gap-2">
-            {shifts.map((shift) => (
-              <li
-                key={shift.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-small"
-                style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
-              >
-                <span>
-                  <strong style={{ color: 'var(--text-primary)' }}>{shift.guardName}</strong>
-                  {' · '}
-                  {shift.dateLabel} از {shift.startTime} تا {shift.endTime}
-                  {shift.post && ` · ${shift.post}`}
-                  {shift.note && ` · ${shift.note}`}
-                  {shift.cancelReason && ` · لغو: ${shift.cancelReason}`}
-                </span>
-                {shift.status === 'cancelled' && <Badge label="لغوشده" color="rose" />}
-                {manage && shift.status === 'scheduled' && (
-                  <span className="flex items-center gap-1.5">
-                    <ActionButton
-                      label="تغییر"
-                      ariaLabel={`تغییر شیفت ${shift.guardName} ${shift.dateLabel}`}
-                      icon={<Pencil size={13} />}
-                      onClick={() => setEditingShift(shift)}
-                    />
-                    <ActionButton
-                      label="لغو"
-                      ariaLabel={`لغو شیفت ${shift.guardName} ${shift.dateLabel}`}
-                      danger
-                      icon={<X size={13} />}
-                      busy={isPending(`shift-${shift.id}`)}
-                      onClick={() => void cancel(shift)}
-                    />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {data && <GuardDay />}
 
       {data && (manage || !data.can.manage) && <ReportsCard type="guard" />}
 
@@ -281,23 +210,17 @@ function Guards({ manage }: { manage: boolean }) {
           onClose={() => setForm(null)}
           onSaved={() => {
             setForm(null)
-            refresh()
+            void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
           }}
         />
       )}
-      {planning && (
-        <PlanForm guard={planning} onClose={() => setPlanning(null)} onSaved={refresh} />
-      )}
-      {details && <GuardDetails guard={details} onClose={() => setDetails(null)} />}
-      {editingShift && (
-        <ShiftForm
-          key={editingShift.id}
-          shift={editingShift}
-          onClose={() => setEditingShift(null)}
-          onSaved={() => {
-            setEditingShift(null)
-            refresh()
-          }}
+      {details && (
+        <RatingDetailsModal
+          kind="guards"
+          id={details.id}
+          title={details.name}
+          rating={details}
+          onClose={() => setDetails(null)}
         />
       )}
       {reporting && (
@@ -312,91 +235,190 @@ function Guards({ manage }: { manage: boolean }) {
   )
 }
 
-function GuardFace({ guard, next }: { guard: Guard; next: Shift | undefined }) {
+function GuardFace({ guard }: { guard: Guard }) {
   return (
     <>
-      <div className="flex items-start gap-3.5">
-        {guard.photoUrl ? (
-          <img
-            src={guard.photoUrl}
-            alt={guard.name}
-            width={72}
-            height={72}
-            loading="lazy"
-            className="h-18 w-18 shrink-0 rounded-2xl object-cover"
-          />
-        ) : (
-          <span
-            className="flex h-18 w-18 shrink-0 items-center justify-center rounded-2xl text-white"
-            style={{
-              background: 'linear-gradient(145deg, var(--color-brand-500), var(--color-brand-800))',
-            }}
-          >
-            <ShieldCheck size={30} />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-body font-bold" style={{ color: 'var(--text-primary)' }}>
-              {guard.name}
-            </h2>
-            {!guard.isActive && <Badge label="غیرفعال" />}
-          </div>
-          <p className="mt-0.5 leading-6">
-            {[guard.title, guard.company, guard.note].filter(Boolean).join(' · ')}
-          </p>
-          {guard.phone && <PhoneLink phone={guard.phone} />}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex flex-wrap items-center gap-2">
+          {guard.onShiftUntil ? (
+            <Badge
+              label={`الان شیفت است، تا ${toPersianDigits(guard.onShiftUntil)}`}
+              color="emerald"
+            />
+          ) : (
+            guard.isActive && <Badge label="الان شیفت نیست" />
+          )}
+          {!guard.isActive && <Badge label="غیرفعال" color="rose" />}
+        </span>
+        {guard.title && <span className="font-semibold">{guard.title}</span>}
       </div>
-      {next && (
-        <p className="flex items-center gap-1.5">
-          <Clock size={13} />
-          شیفت بعد: {next.dateLabel}، {next.startTime} تا {next.endTime}
-        </p>
-      )}
+      <GuardPeople people={guard.people} />
+      <dl className="flex flex-col gap-1.5 leading-6">
+        <Line icon={CalendarClock} label="شیفت" value={guard.shiftLabel} />
+        <Line
+          icon={Clock}
+          label="شیفت بعدی"
+          value={guard.next && `${guard.next.dateLabel}، ${hours(guard.next)}`}
+          strong
+        />
+        <Line icon={CalendarDays} label="استخدام" value={guard.employment} />
+        <Line icon={Building2} label="شرکت" value={guard.company} />
+        <Line icon={Info} label="توضیح" value={guard.note} />
+      </dl>
     </>
   )
 }
 
-interface GuardDetailsData {
-  ratings: {
-    id: number
-    name: string | null
-    score: number
-    comment: string | null
-    period: string
-  }[]
-  history: HistoryRow[]
+const hours = (shift: GuardShift) =>
+  toPersianDigits(`${shift.startTime} تا ${shift.endTime}${shift.endsNextDay ? ' روز بعد' : ''}`)
+
+function GuardPeople({ people }: { people: GuardPerson[] }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {people.map((person) => (
+        <li key={person.id} className="flex items-center gap-3.5">
+          {person.photoUrl ? (
+            <img
+              src={person.photoUrl}
+              alt={person.name}
+              width={64}
+              height={64}
+              loading="lazy"
+              className="h-16 w-16 shrink-0 rounded-2xl object-cover"
+            />
+          ) : (
+            <span
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-white"
+              style={{
+                background:
+                  'linear-gradient(145deg, var(--color-brand-500), var(--color-brand-800))',
+              }}
+            >
+              <ShieldCheck size={26} />
+            </span>
+          )}
+          <span className="flex min-w-0 flex-col gap-1">
+            <strong className="text-body" style={{ color: 'var(--text-primary)' }}>
+              {person.name}
+            </strong>
+            {person.phone && <PhoneLink phone={person.phone} />}
+            {person.showPhone === false && (
+              <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+                ساکنین این شماره را نمی‌بینند
+              </span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
-/** امتیازها با نام و نظر، و تاریخچه — فقط مدیر */
-function GuardDetails({ guard, onClose }: { guard: Guard; onClose: () => void }) {
-  const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.operations.guardDetails(guard.id),
-    queryFn: ({ signal }) => api<GuardDetailsData>(`/guards/${guard.id}/details`, { signal }),
-  })
+function Line({
+  icon: Icon,
+  label,
+  value,
+  strong = false,
+}: {
+  icon: LucideIcon
+  label: string
+  value: string | null
+  strong?: boolean
+}) {
+  if (!value) return null
   return (
-    <Modal open title={`جزئیات ${guard.name}`} onClose={onClose}>
-      {isLoading && <TableSkeleton />}
+    <div className="flex items-start gap-2">
+      <Icon size={14} aria-hidden className="mt-1.5 shrink-0" />
+      <dt className="shrink-0">{label}:</dt>
+      <dd
+        className={strong ? 'font-bold' : undefined}
+        style={{ color: strong ? 'var(--color-brand-600)' : 'var(--text-primary)' }}
+      >
+        {value}
+      </dd>
+    </div>
+  )
+}
+
+interface GuardDayData {
+  date: string
+  dateLabel: string
+  shifts: (GuardShift & {
+    guardId: number
+    people: GuardPerson[]
+    title: string | null
+    note: string | null
+  })[]
+}
+
+/** نگهبان‌های یک روز با انتخابِ روز و ماه و سال؛ پیش‌فرض امروز، و فقط برای دیدن */
+function GuardDay() {
+  const now = todayInTehran()
+  const [day, setDay] = useState(now)
+  const date = isoOf(day.jy, day.jm, day.jd)
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: queryKeys.operations.guardDay(date),
+    queryFn: ({ signal }) => api<GuardDayData>(`/guards/day?date=${date}`, { signal }),
+  })
+  // روزِ ۳۱ ِ یک ماه در ماهِ کوتاه‌تر آخرین روزِ همان ماه می‌شود
+  const change = (next: Partial<typeof day>) =>
+    setDay((current) => {
+      const { jy, jm, jd } = { ...current, ...next }
+      return { jy, jm, jd: Math.min(jd, jalaliMonthLength(jy, jm)) }
+    })
+  const range = (from: number, count: number) =>
+    Array.from({ length: count }, (_, i) => ({ value: from + i, label: faDigits(from + i) }))
+  const isToday = date === isoOf(now.jy, now.jm, now.jd)
+
+  return (
+    <Card
+      title="شیفت‌های امروز و آینده"
+      subtitle={data && (isToday ? `امروز، ${data.dateLabel}` : data.dateLabel)}
+      actions={!isToday && <ActionButton label="امروز" onClick={() => setDay(todayInTehran())} />}
+    >
+      <div className="mb-4 grid grid-cols-3 gap-3 sm:max-w-md">
+        <SelectField
+          label="روز"
+          options={range(1, jalaliMonthLength(day.jy, day.jm))}
+          value={day.jd}
+          onChange={(event) => change({ jd: Number(event.target.value) })}
+        />
+        <SelectField
+          label="ماه"
+          options={JALALI_MONTHS.map((label, index) => ({ value: index + 1, label }))}
+          value={day.jm}
+          onChange={(event) => change({ jm: Number(event.target.value) })}
+        />
+        <SelectField
+          label="سال"
+          options={range(now.jy - 1, 4)}
+          value={day.jy}
+          onChange={(event) => change({ jy: Number(event.target.value) })}
+        />
+      </div>
+      {isLoading && <TableSkeleton rows={2} columns={3} />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
-      {data && (
-        <div className="flex flex-col gap-4 text-small" style={{ color: 'var(--text-secondary)' }}>
-          {data.ratings.length === 0 && <EmptyState message="هنوز امتیازی ثبت نشده است." />}
-          <ul aria-label="امتیازها" className="flex flex-col gap-1.5">
-            {data.ratings.map((row) => (
-              <li key={row.id}>
-                <strong style={{ color: 'var(--text-primary)' }}>
-                  {formatNumber(row.score)} از {formatNumber(5)}
-                </strong>
-                {' · '}
-                {[row.name, row.period].filter(Boolean).join(' · ')}
-                {row.comment && <p className="mt-0.5">{row.comment}</p>}
-              </li>
-            ))}
-          </ul>
-          <HistoryCard rows={data.history} />
-        </div>
-      )}
-    </Modal>
+      {data?.shifts.length === 0 && <EmptyState message="در این روز نگهبانی شیفت ندارد." />}
+      <ul aria-label="نگهبان‌های این روز" className="grid gap-3 md:grid-cols-2">
+        {data?.shifts.map((shift) => (
+          <li
+            key={`${shift.guardId}-${shift.startTime}`}
+            className="flex flex-col gap-3 rounded-2xl p-4 text-small"
+            style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
+          >
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-body" style={{ color: 'var(--text-primary)' }}>
+                {hours(shift)}
+              </strong>
+              {shift.isNow && <Badge label="الان شیفت است" color="emerald" />}
+            </span>
+            <GuardPeople people={shift.people} />
+            {(shift.title || shift.note) && (
+              <p className="leading-6">{[shift.title, shift.note].filter(Boolean).join(' · ')}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }

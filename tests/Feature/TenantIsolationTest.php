@@ -20,7 +20,7 @@ use App\Models\ComplexGuard;
 use App\Models\Conversation;
 use App\Models\DocumentFolder;
 use App\Models\Expense;
-use App\Models\GuardShift;
+use App\Models\GuardPerson;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
 use App\Models\Income;
@@ -152,9 +152,9 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'title' => 'سرویس', 'category' => 'other', 'repeat' => 'once', 'start_date' => '2031-01-01',
                 'start_time' => '09:00', 'status' => 'active', 'attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg',
             ])->save()),
-            'complex_guard' => $guard = tap(new ComplexGuard, fn (ComplexGuard $g) => $g->forceFill(['complex_id' => $complex->id, 'name' => 'نگهبان', 'photo_path' => "operations/{$slug}.jpg"])->save()),
-            'guard_shift' => tap(new GuardShift, fn (GuardShift $s) => $s->forceFill([
-                'complex_id' => $complex->id, 'complex_guard_id' => $guard->id, 'starts_at' => '2031-01-02 08:00:00', 'ends_at' => '2031-01-02 16:00:00', 'status' => 'scheduled',
+            'complex_guard' => $guard = tap(new ComplexGuard, fn (ComplexGuard $g) => $g->forceFill(['complex_id' => $complex->id, 'name' => 'نگهبان'])->save()),
+            'guard_person' => tap(new GuardPerson, fn (GuardPerson $p) => $p->forceFill([
+                'complex_id' => $complex->id, 'complex_guard_id' => $guard->id, 'name' => 'نگهبان', 'phone' => '09120001111', 'photo_path' => "operations/{$slug}.jpg",
             ])->save()),
             'operation_report' => tap(new OperationReport, fn (OperationReport $r) => $r->forceFill([
                 'complex_id' => $complex->id, 'user_id' => $resident->id, 'subject_type' => 'guard', 'topic' => 'موضوع', 'body' => 'شرح', 'occurred_on' => '2031-01-01',
@@ -361,18 +361,14 @@ class TenantIsolationTest extends TestCase
             'جزئیات سرویس مجتمع دیگر' => ['GET', 'services/%d/details', 'periodic_service', []],
             'ویرایش سرویس مجتمع دیگر' => ['POST', 'services/%d', 'periodic_service', ['title' => 'حمله', 'category' => 'other', 'repeat' => 'once', 'start_date' => '2031-01-01', 'start_time' => '09:00']],
             'وضعیت سرویس مجتمع دیگر' => ['POST', 'services/%d/status', 'periodic_service', ['status' => 'ended']],
-            'لینک هزینه به سرویس مجتمع دیگر' => ['POST', 'services/%d/expense', 'periodic_service', ['expense_id' => 1]],
             'امتیاز به سرویس مجتمع دیگر' => ['POST', 'services/%d/rate', 'periodic_service', ['score' => 1]],
             'حذف سرویس مجتمع دیگر' => ['DELETE', 'services/%d', 'periodic_service', []],
             'حذف نگهبان مجتمع دیگر' => ['DELETE', 'guards/%d', 'complex_guard', []],
             'جزئیات نگهبان مجتمع دیگر' => ['GET', 'guards/%d/details', 'complex_guard', []],
-            'تصویر نگهبان مجتمع دیگر' => ['GET', 'guards/%d/photo', 'complex_guard', []],
+            'تصویر نگهبان مجتمع دیگر' => ['GET', 'guard-people/%d/photo', 'guard_person', []],
             'امتیاز به نگهبان مجتمع دیگر' => ['POST', 'guards/%d/rate', 'complex_guard', ['score' => 1]],
             'ویرایش نگهبان مجتمع دیگر' => ['POST', 'guards/%d', 'complex_guard', ['name' => 'حمله']],
             'غیرفعال‌کردن نگهبان مجتمع دیگر' => ['POST', 'guards/%d/active', 'complex_guard', ['active' => false]],
-            'شیفت برای نگهبان مجتمع دیگر' => ['POST', 'guards/%d/shifts', 'complex_guard', ['from' => '2031-01-01', 'to' => '2031-01-01', 'start_time' => '08:00', 'end_time' => '16:00']],
-            'تغییر شیفت مجتمع دیگر' => ['PUT', 'guard-shifts/%d', 'guard_shift', ['date' => '2031-01-01', 'start_time' => '08:00', 'end_time' => '16:00']],
-            'لغو شیفت مجتمع دیگر' => ['POST', 'guard-shifts/%d/cancel', 'guard_shift', ['reason' => 'حمله']],
             'پیوست گزارش مجتمع دیگر' => ['GET', 'operation-reports/%d/attachment', 'operation_report', []],
             'پاسخ به گزارش مجتمع دیگر' => ['POST', 'operation-reports/%d/respond', 'operation_report', ['status' => 'resolved']],
             'رسیدگی به حادثه‌ی مجتمع دیگر' => ['PATCH', 'incidents/%d', 'incident', ['status' => 'resolved']],

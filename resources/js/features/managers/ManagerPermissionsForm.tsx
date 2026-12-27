@@ -47,13 +47,26 @@ export function ManagerPermissionsForm({
   })
 
   async function save(permissions: string[]) {
-    if (permissions.length === 0 && current.length > 0) {
-      const ok = await confirmAction({
-        title: `${managerName} از مدیریت فرعی خارج شود؟`,
-        text: 'همه‌ی دسترسی‌هایش بلافاصله در داشبورد واحد بسته می‌شود.',
-        confirmLabel: 'خارج کردن',
-        danger: true,
-      })
+    const leaving = permissions.length === 0
+    if (!leaving || current.length > 0) {
+      const labels = options.filter((o) => permissions.includes(o.value)).map((o) => o.label)
+      const ok = await confirmAction(
+        !leaving
+          ? {
+              title:
+                current.length === 0
+                  ? `${managerName} مدیر فرعی مجتمع شود؟`
+                  : `دسترسی‌های ${managerName} تغییر کند؟`,
+              text: `این کارها را انجام می‌دهد: ${labels.join('، ')}.`,
+              confirmLabel: current.length === 0 ? 'مدیر فرعی شود' : 'تأیید',
+            }
+          : {
+              title: `${managerName} از مدیریت فرعی خارج شود؟`,
+              text: 'همه‌ی دسترسی‌هایش بلافاصله در داشبورد واحد بسته می‌شود.',
+              confirmLabel: 'خارج کردن',
+              danger: true,
+            },
+      )
       if (!ok) return
     }
 

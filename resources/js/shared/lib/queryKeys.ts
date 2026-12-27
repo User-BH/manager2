@@ -128,10 +128,10 @@ export const queryKeys = {
   operations: {
     all: () => ['operations'] as const,
     services: () => ['operations', 'services'] as const,
-    serviceDetails: (id: number) => ['operations', 'service', id] as const,
+    details: (kind: string, id: number) => ['operations', 'details', kind, id] as const,
     guards: () => ['operations', 'guards'] as const,
+    guardDay: (date: string) => ['operations', 'guards', 'day', date] as const,
     reports: (params: { type: string; page: number }) => ['operations', 'reports', params] as const,
-    guardDetails: (id: number) => ['operations', 'guard', id] as const,
     // خسارت و شکایت (۱۶/۱۰): `box` نامِ مسیر است
     cases: (box: string, params: { from: string; status: string }) =>
       ['operations', 'cases', box, params] as const,

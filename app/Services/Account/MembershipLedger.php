@@ -86,6 +86,8 @@ class MembershipLedger
             ]);
             $membership->save();
 
+            $this->rememberFounder($membership);
+
             if ($activate || $account->complex_id === null) {
                 $this->writeAccount($account, ['complex_id' => $complex->id, 'role' => $role]);
             }
@@ -271,7 +273,7 @@ class MembershipLedger
             return;
         }
 
-        (new ComplexMembership)->forceFill([
+        $membership = (new ComplexMembership)->forceFill([
             'user_id' => $user->id,
             'complex_id' => $user->complex_id,
             'role' => $user->role,
@@ -279,7 +281,9 @@ class MembershipLedger
             'source' => ComplexMembership::SOURCE_DIRECT,
             'started_at' => now(),
             'active_key' => ComplexMembership::activeKey($user->id, $user->complex_id),
-        ])->save();
+        ]);
+        $membership->save();
+        $this->rememberFounder($membership);
     }
 
     /**
@@ -327,6 +331,14 @@ class MembershipLedger
         }
 
         return $problems;
+    }
+
+    /** نخستین مدیرِ اصلیِ هر مجتمع همیشه مدیر می‌ماند («جزئیات ۳»، بندِ ۱۱؛ `ManagerAuthority::demote`) */
+    private function rememberFounder(ComplexMembership $membership): void
+    {
+        if ($membership->role === UserRole::ComplexAdmin) {
+            Complex::withoutGlobalScopes()->whereKey($membership->complex_id)->whereNull('founder_id')->update(['founder_id' => $membership->user_id]);
+        }
     }
 
     private function lock(User $user): User

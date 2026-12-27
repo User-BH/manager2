@@ -33,7 +33,10 @@ export function SidebarContent({
     <div className="flex h-full flex-col">
       <SidebarBrand collapsed={collapsed} onToggle={onToggle} />
 
-      <nav aria-label={navLabel} className="scrollbar-thin flex-1 overflow-y-auto px-2.5 py-4">
+      <nav
+        aria-label={navLabel}
+        className="side-nav scrollbar-thin flex-1 overflow-y-auto px-2.5 py-4"
+      >
         {sections.map((section, index) => (
           <SidebarSection
             key={section.id}

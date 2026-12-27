@@ -81,7 +81,7 @@ class ManagerOverview extends OverviewBuilder
                 ['label' => Jalali::periodLabel($period), 'value' => $this->money($complex, $report->monthlyIncome($period))],
             ]), Feature::Incomes, $complex, $primary),
             $this->section('payments', 'بررسی پرداخت‌ها', $primary, fn () => $this->payments($complex)),
-            $this->section('services', 'سرویس‌های دوره‌ای', true, fn () => $this->servicesCard($complex)),
+            $this->section('services', 'سرویس‌های دوره‌ای', true, fn () => $this->servicesCard($complex, true)),
             $this->section('guards', 'نگهبانی روز جاری', true, fn () => ['title' => 'نگهبانی روز جاری'] + $this->guardCard($complex, true)),
             $this->section('incidents', 'خسارات و حوادث', true, fn () => $this->casesCard(CaseKind::Incident, $complex, $user, true), Feature::Incidents, $complex, $primary),
             $this->section('complaints', 'شکایات', true, fn () => $this->casesCard(CaseKind::Complaint, $complex, $user, true), Feature::Complaints, $complex, $primary),

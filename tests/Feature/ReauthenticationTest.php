@@ -30,12 +30,10 @@ class ReauthenticationTest extends TestCase
     /**
      * مسیرهایی که بدونِ تأییدِ تازه باز نمی‌شوند، و چرا.
      *
-     * 🔴 فهرست فقط بزرگ می‌شود: حذفِ `reauth` از هرکدام این تست را قرمز می‌کند.
+     * 🔴 حذفِ `reauth` از هرکدام این تست را قرمز می‌کند. تعیینِ مدیران عمداً این‌جا نیست: به خواستِ صاحبِ پروژه فقط تأیید می‌خواهد،
+     * نه رمز («جزئیات ۳»، بندِ ۱۱)؛ نخستین مدیر هم هرگز خارج نمی‌شود.
      */
     private const GUARDED = [
-        'api.managers.promote' => 'دادن نقش مدیر اصلی',
-        'api.managers.demote' => 'گرفتن نقش مدیر اصلی',
-        'api.managers.permissions' => 'دسترسی‌های مدیر فرعی',
         'api.system.complexes.manager-invitation' => 'دعوت مدیر یک مجتمع',
         'api.backups.download' => 'کل داده‌ی مجتمع در یک فایل',
         'api.system.backups.download' => 'کل داده‌ی سامانه در یک فایل',
@@ -153,7 +151,7 @@ class ReauthenticationTest extends TestCase
 
         $this->withUnencryptedCookie(TrustedDeviceService::COOKIE, $device->id.':'.$plain)
             ->withCredentials()
-            ->deleteJson("/api/v1/managers/{$this->manager->id}/primary")
+            ->postJson('/api/v1/profile/sessions/end-others')
             ->assertForbidden()
             ->assertJsonPath('code', 'auth.reauth_required');
 
@@ -213,6 +211,6 @@ class ReauthenticationTest extends TestCase
             );
         }
 
-        $this->assertGreaterThanOrEqual(13, count(self::GUARDED));
+        $this->assertGreaterThanOrEqual(12, count(self::GUARDED));
     }
 }

@@ -171,11 +171,7 @@ final class PurchaseLedger
         return $this->rows()
             ->when($filters['kind'] ?? null, fn (Builder $q, string $kind) => $q->where('kind', $kind))
             ->when($filters['state'] ?? null, fn (Builder $q, string $state) => $q->where('state', $state))
-            ->when($term->isSearchable(), fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->where('buyer_name', 'like', "%{$term->text}%")
-                ->orWhere('complex_name', 'like', "%{$term->text}%")
-                ->orWhere('buyer_phone', 'like', "%{$term->digits}%")
-                ->orWhere('transaction_id', 'like', "%{$term->digits}%")));
+            ->when($term->isSearchable(), fn (Builder $q) => SearchTerm::loose($q, ['buyer_name', 'complex_name', 'buyer_phone', 'transaction_id'], $term->text));
     }
 
     /** دفترِ یکی‌شده: هر ردیف یک خرید */

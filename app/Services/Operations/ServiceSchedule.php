@@ -3,7 +3,6 @@
 namespace App\Services\Operations;
 
 use App\Models\Complex;
-use App\Models\GuardShift;
 use App\Models\PeriodicService;
 use App\Support\Jalali;
 use Carbon\CarbonImmutable;
@@ -12,11 +11,12 @@ use Carbon\CarbonImmutable;
  * برنامه‌ی عملیاتِ مجتمع روی تقویم (۱۴/۶؛ سندِ مدیر ۱۸.۲–۱۸.۳ و ۱۹.۲، سندِ واحد ۶۲–۶۳ و ۶۹).
  *
  * نمونه‌های سرویس **محاسبه** می‌شوند، نه ذخیره: بارگذاریِ تقویم هیچ ردیفی نمی‌سازد و تغییرِ برنامه همان لحظه همه‌جا درست است.
- * سرویسِ متوقف یا پایان‌یافته و شیفتِ لغوشده روی تقویم نیستند. ساعتِ سرویس و تاریخ‌ها به وقتِ تهران‌اند؛ شیفت لحظه است و
- * به وقتِ برنامه ذخیره می‌شود، پس هنگامِ نمایش با `local()` برمی‌گردد.
+ * سرویسِ متوقف یا پایان‌یافته روی تقویم نیست. ساعت‌ها و تاریخ‌ها به وقتِ تهران‌اند؛ شیفت‌ها از `GuardRoster` می‌آیند.
  */
 final class ServiceSchedule
 {
+    public function __construct(public readonly GuardRoster $roster) {}
+
     /** آیا این سرویس در این روز (تاریخِ میلادی) برنامه دارد؟ */
     public function occursOn(PeriodicService $service, CarbonImmutable $day): bool
     {
@@ -56,21 +56,23 @@ final class ServiceSchedule
         return match ($service->repeat) {
             PeriodicService::WEEKLY => 'هر هفته: '.implode('، ', array_map(fn ($d) => self::WEEKDAYS[(int) $d] ?? '', $service->weekdays ?? [])),
             PeriodicService::EVERY_DAYS => 'هر '.Jalali::digits((string) $service->every_days).' روز',
-            PeriodicService::MONTHLY => 'ماهانه، روز '.Jalali::date($service->start_date->toDateString(), 'j'),
-            default => 'یک‌باره',
+            PeriodicService::MONTHLY => 'هر ماه، از '.Jalali::longDate($service->start_date->toDateString()),
+            default => 'یک‌باره، '.Jalali::longDate($service->start_date->toDateString()),
         };
     }
 
     /**
-     * رویدادهای مشترکِ مجتمع در بازه: نمونه‌های سرویس و شیفت‌های برقرار.
+     * رویدادهای مشترکِ مجتمع در بازه: نمونه‌های سرویس و شیفت‌های نگهبانی. سرویسی که مدیر نمایشش را خاموش کرده فقط برای
+     * گرداننده‌ی سرویس‌ها می‌آید (`$hidden`).
      *
      * @return list<array{id: string, kind: string, date: string, time: string, title: string, subtitle: string|null, url: string}>
      */
-    public function events(Complex $complex, CarbonImmutable $from, CarbonImmutable $to): array
+    public function events(Complex $complex, CarbonImmutable $from, CarbonImmutable $to, bool $hidden = false): array
     {
         $events = [];
 
         $services = PeriodicService::query()->where('complex_id', $complex->id)->where('status', PeriodicService::ACTIVE)
+            ->when(! $hidden, fn ($q) => $q->where('visible_to_units', true))
             ->whereDate('start_date', '<=', $to->toDateString())
             ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $from->toDateString()))
             ->get();
@@ -83,12 +85,10 @@ final class ServiceSchedule
             }
         }
 
-        $shifts = GuardShift::query()->where('complex_id', $complex->id)->where('status', GuardShift::SCHEDULED)
-            ->whereBetween('starts_at', [self::stored($from->startOfDay()), self::stored($to->endOfDay())])->with('guardMember:id,name')->get();
-        foreach ($shifts as $shift) {
+        foreach ($this->roster->between($complex, $from, $to) as $shift) {
             $events[] = [
-                'id' => 'g'.$shift->id, 'kind' => 'shift', 'date' => self::local($shift->starts_at)->toDateString(), 'time' => self::local($shift->starts_at)->format('H:i'),
-                'title' => 'نگهبانی: '.($shift->guardMember->name ?? '—'), 'subtitle' => $shift->post ?: 'تا '.self::local($shift->ends_at)->format('H:i'), 'url' => '/guards/list',
+                'id' => 'g'.$shift['guard']->id.':'.$shift['start']->toDateString(), 'kind' => 'shift', 'date' => $shift['start']->toDateString(), 'time' => $shift['start']->format('H:i'),
+                'title' => 'نگهبانی: '.$shift['guard']->name, 'subtitle' => 'تا '.$shift['end']->format('H:i'), 'url' => '/guards/list',
             ];
         }
 

@@ -66,8 +66,14 @@ function RegisteredInformation() {
           <li style={{ color: 'var(--text-tertiary)' }}>هنوز ساکنی برای این واحد ثبت نشده است.</li>
         )}
         {data.people.map((person) => (
-          <li key={person.phone} style={{ color: 'var(--text-secondary)' }}>
-            {person.relationLabel}: {person.name} · <bdi>{toPersianDigits(person.phone)}</bdi>
+          <li key={`${person.name}${person.phone}`} style={{ color: 'var(--text-secondary)' }}>
+            {person.relationLabel}: {person.name}
+            {person.phone && (
+              <>
+                {' · '}
+                <bdi>{toPersianDigits(person.phone)}</bdi>
+              </>
+            )}
           </li>
         ))}
       </ul>

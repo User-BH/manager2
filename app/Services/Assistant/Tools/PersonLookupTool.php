@@ -62,7 +62,7 @@ final class PersonLookupTool extends Tool
 
         $ids = $context->isPlatform()
             ? User::query()->when(! $context->includesDemoData(), fn ($q) => $q->operational())
-                ->where('users.name', 'like', "%{$term->text}%")->select('users.id')
+                ->where(fn ($q) => SearchTerm::loose($q, ['users.name'], $term->text))->select('users.id')
             : CommunityLookup::membersMatching((int) $context->complex?->id, $term, self::ROLES);
 
         $people = User::query()->whereIn('users.id', $ids)->orderBy('users.name')->limit($this->descriptor()->limit + 1)

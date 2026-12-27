@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { FileText } from 'lucide-react'
-import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
+import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import type { PageMeta } from '@/shared/ui/Pager'
@@ -21,7 +21,7 @@ import { TermsCard, type UnitTerms } from './TermsForm'
 interface PersonRow {
   id: number
   name: string
-  phone: string
+  phone: string | null
   unit: string | null
   relation: string
   ended: boolean
@@ -92,7 +92,7 @@ function PeopleTable() {
           />
         )}
         {list.rows.length > 0 && (
-          <div className="overflow-x-auto">
+          <TableRegion label="افراد" list={list}>
             <table
               className="w-full min-w-[640px] text-small"
               style={{ color: 'var(--text-secondary)' }}
@@ -118,14 +118,16 @@ function PeopleTable() {
                     <td className="px-2 py-1.5">
                       <Link
                         to={`/contracts/people/${row.id}`}
-                        className="flex min-h-11 items-center gap-2 font-bold underline-offset-4 hover:underline"
+                        className="flex min-h-11 items-center font-bold"
                         style={{ color: 'var(--color-brand-600)' }}
                       >
-                        {row.name}
+                        <span className="name-link">{row.name}</span>
                       </Link>
                     </td>
                     <td className="px-2 py-1.5 tabular-nums" dir="ltr">
-                      <span className="block text-end">{toPersianDigits(row.phone)}</span>
+                      <span className="block text-end">
+                        {row.phone ? toPersianDigits(row.phone) : '—'}
+                      </span>
                     </td>
                     <td className="px-2 py-1.5">{row.unit ?? '—'}</td>
                     <td className="px-2 py-1.5">
@@ -144,16 +146,15 @@ function PeopleTable() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableRegion>
         )}
-        <ListEnd sentinel={list.sentinel} loading={list.isLoadingMore} />
       </Card>
     </div>
   )
 }
 
 interface PersonResponse {
-  person: { id: number; name: string; phone: string }
+  person: { id: number; name: string; phone: string | null }
   units: UnitTerms[]
 }
 
@@ -172,7 +173,7 @@ export function ContractPersonPage() {
       <div className="flex flex-col gap-5">
         <PageHeader
           title={data ? `قرارداد ${data.person.name}` : 'قراردادها'}
-          text={data && toPersianDigits(data.person.phone)}
+          text={data?.person.phone ? toPersianDigits(data.person.phone) : undefined}
           back="/contracts"
         />
         {isLoading && <CardListSkeleton items={3} />}

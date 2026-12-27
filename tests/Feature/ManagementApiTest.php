@@ -40,7 +40,7 @@ class ManagementApiTest extends TestCase
         $this->actingAs($admin)
             ->withConfirmedPassword()
             ->deleteJson('/api/managers/'.$admin->id.'/primary')
-            ->assertStatus(422)->assertJsonPath('code', 'manager.last_primary');
+            ->assertStatus(422)->assertJsonPath('code', 'manager.self');
 
         $this->assertDatabaseHas('users', ['id' => $admin->id]);
     }

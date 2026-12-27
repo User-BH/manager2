@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { Archive, Banknote, Hash, History, Pencil, Plus, Trash2, Undo2 } from 'lucide-react'
-import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
+import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { HistoryCard } from '@/shared/ui/DocumentUi'
 import { SelectField } from '@/shared/ui/Field'
 import { Modal } from '@/shared/ui/Modal'
@@ -126,7 +126,7 @@ function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: s
         </Link>
       </PageHeader>
 
-      <Card>
+      <Card className="z-20 lg:sticky lg:top-[4.5rem]">
         <div className="grid gap-4 lg:grid-cols-[2fr_1fr_1.5fr] lg:items-end">
           <MonthField value={period} onChange={setPeriod} allLabel="همه‌ی ماه‌ها" />
           <SelectField
@@ -182,7 +182,7 @@ function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: s
           </Card>
         ) : (
           <Card title={removed ? 'حذف‌شده‌ها' : 'ردیف‌ها'}>
-            <div className="overflow-x-auto">
+            <TableRegion label="ردیف‌ها" list={list}>
               <table
                 className="w-full min-w-[680px] text-small"
                 style={{ color: 'var(--text-secondary)' }}
@@ -262,8 +262,7 @@ function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: s
                   ))}
                 </tbody>
               </table>
-            </div>
-            <ListEnd sentinel={list.sentinel} loading={list.isLoadingMore} />
+            </TableRegion>
           </Card>
         ))}
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { CircleCheck, Clock3, History } from 'lucide-react'
-import { Card, ListEnd, PageHeader, SectionCards } from '@/shared/ui/Card'
+import { Card, PageHeader, SectionCards, TableRegion } from '@/shared/ui/Card'
 import { HistoryCard } from '@/shared/ui/DocumentUi'
 import { SelectField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
@@ -205,7 +205,7 @@ export function PaymentHistoryPage() {
           <EmptyState message="در این بازه پرداختی ثبت نشده است." />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <TableRegion label="پرداخت‌ها" list={list}>
               <table
                 className="w-full min-w-[680px] text-small"
                 style={{ color: 'var(--text-secondary)' }}
@@ -262,8 +262,7 @@ export function PaymentHistoryPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
-            <ListEnd sentinel={list.sentinel} loading={list.isLoadingMore} />
+            </TableRegion>
           </>
         )}
       </Card>
@@ -398,7 +397,7 @@ export function BatchPeoplePage() {
           <EmptyState message={paid ? 'هنوز کسی پرداخت نکرده است.' : 'همه پرداخت کرده‌اند.'} />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <TableRegion label="افراد" list={list}>
               <table
                 aria-label={title}
                 className="w-full min-w-[620px] text-small"
@@ -469,8 +468,7 @@ export function BatchPeoplePage() {
                   })}
                 </tbody>
               </table>
-            </div>
-            <ListEnd sentinel={list.sentinel} loading={list.isLoadingMore} />
+            </TableRegion>
           </>
         )}
       </Card>

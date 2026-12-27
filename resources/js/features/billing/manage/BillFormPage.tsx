@@ -4,7 +4,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Calculator, CheckCircle2, FileText, Info, Loader2, Save, Trash2 } from 'lucide-react'
-import { Card, PageHeader } from '@/shared/ui/Card'
+import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { HistoryCard } from '@/shared/ui/DocumentUi'
 import { SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
@@ -633,7 +633,7 @@ function BillForm({ options, detail }: { options: BillFormOptions; detail?: Batc
             </div>
 
             {preview && previewed && (
-              <div className="overflow-x-auto">
+              <TableRegion label="پیش‌نمایش سهم‌ها">
                 <table
                   aria-label="پیش‌نمایش سهم‌ها"
                   className="w-full min-w-[480px] text-start text-small"
@@ -672,7 +672,7 @@ function BillForm({ options, detail }: { options: BillFormOptions; detail?: Batc
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableRegion>
             )}
           </div>
         </Card>

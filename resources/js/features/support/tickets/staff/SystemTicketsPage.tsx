@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Card } from '@/shared/ui/Card'
+import { Card, TableRegion } from '@/shared/ui/Card'
 import { SelectField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
@@ -136,7 +136,7 @@ export function SystemTicketsPage() {
           {data.data.length === 0 ? (
             <EmptyState message="تیکتی با این فیلتر نیست." />
           ) : (
-            <div className="overflow-x-auto">
+            <TableRegion label="صف تیکت‌ها">
               <table className="w-full text-small" style={{ color: 'var(--text-primary)' }}>
                 <thead>
                   <tr style={{ color: 'var(--text-tertiary)' }}>
@@ -203,7 +203,7 @@ export function SystemTicketsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableRegion>
           )}
           <Pager meta={data.meta} onChange={setPage} noun="تیکت" />
         </Card>

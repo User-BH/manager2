@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CircleCheck, Clock3, KeyRound, Receipt, TrendingDown, TrendingUp } from 'lucide-react'
-import { Card, ExportBar, PageHeader, SectionCards, type SectionCard } from '@/shared/ui/Card'
+import {
+  Card,
+  ExportBar,
+  PageHeader,
+  SectionCards,
+  TableRegion,
+  type SectionCard,
+} from '@/shared/ui/Card'
 import { SelectField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
@@ -376,7 +383,7 @@ function DetailTable({
 }) {
   return (
     <Card title="جزئیات">
-      <div className="overflow-x-auto">
+      <TableRegion label="جزئیات">
         <table
           className="w-full min-w-[820px] text-small"
           style={{ color: 'var(--text-secondary)' }}
@@ -422,7 +429,7 @@ function DetailTable({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableRegion>
       {truncated && (
         <p className="mt-2 text-small" style={{ color: 'var(--color-danger)' }}>
           ردیف‌ها به سقف گزارش رسید؛ بازه را کوتاه‌تر کنید.

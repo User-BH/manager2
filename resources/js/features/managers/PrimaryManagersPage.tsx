@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Crown, Loader2, UserMinus } from 'lucide-react'
-import { Card, PageHeader } from '@/shared/ui/Card'
+import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { Pager } from '@/shared/ui/Pager'
 import { SearchInput } from '@/shared/ui/SearchInput'
@@ -19,12 +19,16 @@ interface Member {
   phone: string | null
   avatarUrl: string | null
   isPrimary: boolean
+  isFounder: boolean
   isSelf: boolean
+  unit: string | null
+  roleLabel: string
 }
 
 /**
  * «ایجاد مدیر اصلی» (۱۶/۷): همه‌ی اعضا به ترتیبِ الفبا. مدیرِ اصلیِ تازه هم‌رده‌ی همین مدیر است و داشبوردش همان لحظه عوض
- * می‌شود؛ پس پیش از هر کار نتیجه‌اش گفته و تأیید گرفته می‌شود (و سرور تأییدِ دوباره‌ی هویت می‌خواهد).
+ * می‌شود؛ پس پیش از هر کار نتیجه‌اش گفته و تأیید گرفته می‌شود. هیچ‌کس خودش را خارج نمی‌کند و نخستین مدیر همیشه مدیر می‌ماند
+ * («جزئیات ۳»، بندِ ۱۱).
  */
 export function PrimaryManagersPage() {
   useDocumentTitle('ایجاد مدیر اصلی')
@@ -56,16 +60,14 @@ export function PrimaryManagersPage() {
         key: member.id,
         confirm: demoting
           ? {
-              title: member.isSelf
-                ? 'از مدیریت اصلی کنار می‌روید؟'
-                : `${member.name} از مدیریت اصلی خارج شود؟`,
-              text: `داشبورد ${member.isSelf ? 'شما' : 'او'} بلافاصله به داشبورد واحد تبدیل می‌شود و دیگر دسترسی مدیریتی ندارد. سابقه‌ی کارها حفظ می‌شود.`,
-              confirmLabel: member.isSelf ? 'کنار می‌روم' : 'خارج کردن',
+              title: `${member.name} از مدیریت اصلی خارج شود؟`,
+              text: 'داشبورد او بلافاصله به داشبورد واحد تبدیل می‌شود و دیگر دسترسی مدیریتی ندارد. سابقه‌ی کارها حفظ می‌شود.',
+              confirmLabel: 'خارج کردن',
               danger: true,
             }
           : {
               title: `${member.name} مدیر اصلی مجتمع شود؟`,
-              text: 'هم‌رده‌ی شما می‌شود: داشبوردش بلافاصله داشبورد مدیر می‌شود و همه‌ی اختیارات شما را دارد، حتی خارج کردن خود شما از مدیریت.',
+              text: 'هم‌رده‌ی شما می‌شود: داشبوردش بلافاصله داشبورد مدیر می‌شود و همه‌ی اختیارات شما را دارد.',
               confirmLabel: 'مدیر اصلی شود',
             },
         success: demoting
@@ -84,10 +86,11 @@ export function PrimaryManagersPage() {
         با انتخاب یک نفر، او <b>هم‌رده‌ی خود شما</b> و مدیر اصلی مجتمع می‌شود. داشبوردش همان لحظه از
         داشبورد واحد به داشبورد مدیر تغییر می‌کند و دقیقاً همه‌ی اختیارات شما را دارد. این برای
         مجتمع‌هایی است که چند مدیر اصلی دارند؛ اگر فقط می‌خواهید بخشی از کارها را بسپارید، «مدیر
-        فرعی» بسازید. مدیر اصلی را از همین جدول می‌توانید دوباره به داشبورد واحد برگردانید.
+        فرعی» بسازید. مدیران اصلی دیگر را از همین جدول می‌توانید به داشبورد واحد برگردانید؛ فقط
+        نخستین مدیر مجتمع همیشه مدیر می‌ماند.
       </Explanation>
 
-      <SearchInput onSearch={handleSearch} placeholder="نام یا شماره موبایل…" />
+      <SearchInput onSearch={handleSearch} placeholder="نام، موبایل، واحد یا نقش…" />
 
       {isLoading && <TableSkeleton />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
@@ -96,69 +99,81 @@ export function PrimaryManagersPage() {
           {data.data.length === 0 ? (
             <EmptyState message="عضوی با این مشخصات نیست." />
           ) : (
-            <table className="w-full text-start text-small">
-              <thead className="max-sm:sr-only">
-                <tr style={{ color: 'var(--text-tertiary)' }}>
-                  <th className="px-3 pb-3 text-start font-medium">نام و نام خانوادگی</th>
-                  <th className="px-3 pb-3 text-start font-medium">شماره موبایل</th>
-                  <th className="px-3 pb-3 text-end font-medium">مدیریت اصلی</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.data.map((member) => (
-                  <tr
-                    key={member.id}
-                    className="odd:bg-[var(--surface-sunken)] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-2 max-sm:rounded-2xl max-sm:p-3"
-                  >
-                    <td className="rounded-s-xl max-sm:w-full sm:px-3 sm:py-2.5">
-                      <span
-                        className="flex items-center gap-3 text-body font-bold"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        <UserAvatar name={member.name} url={member.avatarUrl} size={34} />
-                        {member.name}
-                        {member.isPrimary && (
-                          <span
-                            className="flex items-center gap-1 rounded-full px-2 py-0.5 text-tiny font-bold text-white"
-                            style={{ backgroundColor: 'var(--color-brand-500)' }}
-                          >
-                            <Crown size={11} />
-                            {member.isSelf ? 'شما، مدیر اصلی' : 'مدیر اصلی'}
-                          </span>
-                        )}
-                      </span>
-                    </td>
-                    <td
-                      className="tabular-nums sm:px-3 sm:py-2.5"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      <bdi>{toPersianDigits(member.phone ?? '—')}</bdi>
-                    </td>
-                    <td className="rounded-e-xl max-sm:ms-auto sm:px-3 sm:py-2.5">
-                      <button
-                        type="button"
-                        disabled={pendingKey !== null}
-                        onClick={() => void change(member)}
-                        className="ms-auto flex items-center gap-1.5 rounded-lg border px-3 py-2 font-semibold disabled:opacity-60"
-                        style={{
-                          borderColor: 'var(--border-default)',
-                          color: member.isPrimary ? 'var(--color-danger)' : 'var(--text-primary)',
-                        }}
-                      >
-                        {pendingKey === member.id ? (
-                          <Loader2 size={14} className="animate-spin" />
-                        ) : member.isPrimary ? (
-                          <UserMinus size={14} />
-                        ) : (
-                          <Crown size={14} />
-                        )}
-                        {member.isPrimary ? 'خارج کردن' : 'انتخاب'}
-                      </button>
-                    </td>
+            <TableRegion label="اعضا">
+              <table className="w-full text-start text-small">
+                <thead className="max-sm:sr-only">
+                  <tr style={{ color: 'var(--text-tertiary)' }}>
+                    <th className="px-3 pb-3 text-start font-medium">نام و نام خانوادگی</th>
+                    <th className="px-3 pb-3 text-start font-medium">نقش</th>
+                    <th className="px-3 pb-3 text-start font-medium">شماره موبایل</th>
+                    <th className="px-3 pb-3 text-end font-medium">مدیریت اصلی</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.data.map((member) => (
+                    <tr
+                      key={member.id}
+                      className="odd:bg-[var(--surface-sunken)] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-2 max-sm:rounded-2xl max-sm:p-3"
+                    >
+                      <td className="rounded-s-xl max-sm:w-full sm:px-3 sm:py-2.5">
+                        <span
+                          className="flex items-center gap-3 text-body font-bold"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          <UserAvatar name={member.name} url={member.avatarUrl} size={34} />
+                          {member.name}
+                          {member.isPrimary && (
+                            <span
+                              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-tiny font-bold text-white"
+                              style={{ backgroundColor: 'var(--color-brand-500)' }}
+                            >
+                              <Crown size={11} />
+                              {member.isSelf ? 'شما، مدیر اصلی' : 'مدیر اصلی'}
+                              {member.isFounder && '، نخستین مدیر'}
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      <td className="sm:px-3 sm:py-2.5" style={{ color: 'var(--text-secondary)' }}>
+                        {member.isPrimary ? 'مدیر' : member.roleLabel}
+                        {member.unit && ` واحد ${toPersianDigits(member.unit)}`}
+                      </td>
+                      <td
+                        className="tabular-nums sm:px-3 sm:py-2.5"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        <bdi>{toPersianDigits(member.phone ?? '—')}</bdi>
+                      </td>
+                      <td className="rounded-e-xl max-sm:ms-auto sm:px-3 sm:py-2.5">
+                        {!member.isSelf && !member.isFounder && (
+                          <button
+                            type="button"
+                            disabled={pendingKey !== null}
+                            onClick={() => void change(member)}
+                            className="ms-auto flex items-center gap-1.5 rounded-lg border px-3 py-2 font-semibold disabled:opacity-60"
+                            style={{
+                              borderColor: 'var(--border-default)',
+                              color: member.isPrimary
+                                ? 'var(--color-danger)'
+                                : 'var(--text-primary)',
+                            }}
+                          >
+                            {pendingKey === member.id ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : member.isPrimary ? (
+                              <UserMinus size={14} />
+                            ) : (
+                              <Crown size={14} />
+                            )}
+                            {member.isPrimary ? 'خارج کردن' : 'انتخاب'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableRegion>
           )}
           <Pager meta={data.meta} onChange={setPage} noun="عضو" />
         </Card>

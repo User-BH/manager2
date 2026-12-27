@@ -3,7 +3,10 @@
 namespace App\Support;
 
 use App\Enums\ResidentRelation;
+use App\Support\Information\UnitNumber;
 use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Contracts\Database\Query\Expression;
+use Illuminate\Support\Facades\DB;
 
 /**
  * عبارتِ جست‌وجوی مدیر، یکدست و خوانده (مرحلهٔ ۱۰ · فاز ۸؛ بندهای ۲۰ و ۴۱ ِ فایلِ معماری).
@@ -95,7 +98,7 @@ final class SearchTerm
      * @template TQuery of \Illuminate\Contracts\Database\Query\Builder
      *
      * @param  TQuery  $query
-     * @param  array<int|string, string|list<string>>  $columns  نامِ ستون، یا «رابطه ⇒ ستون‌هایش»
+     * @param  array<int|string, string|Expression|list<string|Expression>>  $columns  نامِ ستون یا عبارتِ SQL، یا «رابطه ⇒ ستون‌هایش»
      * @return TQuery
      */
     public static function loose($query, array $columns, string $raw)
@@ -119,6 +122,97 @@ final class SearchTerm
         return $query;
     }
 
+    /**
+     * جست‌وجوی آدم‌ها: نام، موبایل، «واحد N» و نقش، دقیقاً همان‌طور که در جدول دیده می‌شوند («مستاجر»، «علی مالک»، «مالک واحد ۱۰»).
+     *
+     * شماره‌ی کوتاه شماره‌ی واحد است، نه تکه‌ای از هر موبایلی: «۱۲» نباید همه‌ی ۰۹۱۲ها را بیاورد.
+     *
+     * @template TQuery of \Illuminate\Contracts\Database\Query\Builder
+     *
+     * @param  TQuery  $query
+     * @param  array{name: string, phone: string, unit: string, role: string, labels: array<string, string>, extra?: list<string|Expression>}  $columns
+     *                                                                                                                                                   `unit` و `role` عبارتِ SQL ِ ثابت‌اند، نه ورودیِ کاربر
+     * @return TQuery
+     */
+    public static function people($query, array $columns, string $raw)
+    {
+        $term = self::parse($raw);
+        if ($term->text === '') {
+            return $query;
+        }
+
+        $unit = $columns['unit'];
+        if ($term->exactUnit) {
+            return $query->whereRaw($unit.' = ?', [UnitNumber::key((string) $term->unit)])
+                ->when($term->relation, fn ($q, ResidentRelation $relation) => $q->whereRaw($columns['role'].' = ?', [$relation->value]));
+        }
+
+        // موبایلی که با فاصله، خط تیره یا ۹۸+ نوشته شده یک شماره است، نه چند واژه
+        if (preg_match('/^[\d\s\-+()]{5,}$/', $term->digits) === 1) {
+            $digits = (string) preg_replace('/^(?:0098|98)(?=9)/', '', (string) preg_replace('/\D/', '', $term->digits));
+
+            return $query->where(function ($group) use ($columns, $digits): void {
+                $group->where($columns['phone'], 'like', '%'.$digits.'%');
+                foreach ($columns['extra'] ?? [] as $extra) {
+                    self::orContains($group, $extra, $digits);
+                }
+            });
+        }
+
+        $role = self::labels($columns['role'], $columns['labels']);
+        foreach (self::words($raw) as $word) {
+            $query->where(function ($group) use ($columns, $word, $unit, $role): void {
+                foreach ([$columns['name'], $role, ...($columns['extra'] ?? [])] as $column) {
+                    self::orContains($group, $column, $word);
+                }
+                if ($word === 'واحد') {
+                    $group->orWhereRaw($unit.' is not null');
+                } elseif (preg_match('/\d/', $word) === 1) {
+                    $group->orWhereRaw($unit.' = ?', [UnitNumber::key($word)]);
+                    // شماره‌ی کوتاه (۱۲۵) کامل است؛ چهار رقمِ آخرِ موبایل هم نشانه‌ی رایجی است
+                    $group->orWhere($columns['phone'], $word);
+                    if (preg_match('/^\d{4}$/', $word) === 1) {
+                        $group->orWhere($columns['phone'], 'like', '%'.$word);
+                    }
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    /** همان قاعده‌ی `loose` برای متنی که در دیتابیس نیست */
+    public static function matches(string $text, string $raw): bool
+    {
+        $target = strtr((string) Digits::toLatin($text), self::SAME);
+
+        return array_all(self::words($raw), fn (string $word): bool => str_contains($target, $word));
+    }
+
+    /**
+     * برچسبِ فارسیِ یک ستونِ کلیدی در خودِ SQL، تا با همان واژه‌ای که در جدول دیده می‌شود پیدا شود.
+     *
+     * @param  array<int|string, string>  $labels  مقدارِ ستون ⇒ برچسب؛ همه از کد، نه از کاربر
+     */
+    public static function labels(string $column, array $labels): Expression
+    {
+        $quote = fn (int|string $text): string => "'".str_replace("'", "''", (string) $text)."'";
+        $cases = array_map(fn (int|string $value, string $label): string => 'when '.$quote($value).' then '.$quote($label), array_keys($labels), $labels);
+
+        return DB::raw('case '.$column.' '.implode(' ', $cases)." else '' end");
+    }
+
+    /** نامِ ماه و سالِ دوره‌ی `YYYY-MM` («دی ۱۴۰۵») */
+    public static function periodLabel(string $column): Expression
+    {
+        $months = [];
+        foreach (Jalali::MONTHS as $number => $name) {
+            $months[sprintf('%02d', $number)] = $name;
+        }
+
+        return self::labels('substr('.$column.', 6, 2)', $months);
+    }
+
     /** @return list<string> واژه‌های یکدست‌شده‌ی عبارت، بی `%` و `_` */
     public static function words(string $raw): array
     {
@@ -128,7 +222,7 @@ final class SearchTerm
     }
 
     /** @param  Builder  $query */
-    private static function orContains($query, string $column, string $word): void
+    private static function orContains($query, string|Expression $column, string $word): void
     {
         $sql = $query->getGrammar()->wrap($column);
         $bindings = [];

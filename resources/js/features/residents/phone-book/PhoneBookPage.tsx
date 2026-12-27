@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Copy, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
-import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
+import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { SearchInput } from '@/shared/ui/SearchInput'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
@@ -52,7 +52,7 @@ export function PhoneBookPage() {
     null,
   )
 
-  const { sentinel, ...list } = useInfiniteList<Entry, Book>(
+  const list = useInfiniteList<Entry, Book>(
     queryKeys.phoneBook.list(search),
     (page, signal) =>
       api<Book>(`/phone-book?page=${page}&q=${encodeURIComponent(search)}`, { signal }),
@@ -115,91 +115,92 @@ export function PhoneBookPage() {
               message={search ? 'شماره‌ای با این جست‌وجو نیست.' : 'هنوز شماره‌ای نیست.'}
             />
           ) : (
-            <table className="w-full text-start text-small">
-              <thead className="max-sm:sr-only">
-                <tr style={{ color: 'var(--text-tertiary)' }}>
-                  <th className="px-3 pb-3 text-start font-medium">نام و نام خانوادگی</th>
-                  <th className="px-3 pb-3 text-start font-medium">سمت</th>
-                  <th className="px-3 pb-3 text-end font-medium">شماره</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.rows.map((entry) => (
-                  <tr
-                    key={entry.key}
-                    className="odd:bg-[var(--surface-sunken)] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:rounded-2xl max-sm:p-3"
-                  >
-                    <td className="rounded-s-xl max-sm:w-full sm:px-3 sm:py-2.5">
-                      <span
-                        className="flex items-center gap-3 text-body font-bold"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        <UserAvatar name={entry.name} url={entry.avatarUrl} size={34} />
-                        {entry.name}
-                      </span>
-                    </td>
-                    <td
-                      className="max-sm:ps-[46px] sm:px-3 sm:py-2.5"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      {entry.role}
-                    </td>
-                    <td className="rounded-e-xl max-sm:ms-auto sm:px-3 sm:py-2.5">
-                      <span className="flex items-center justify-end gap-1">
-                        {entry.phone && (
-                          <>
-                            <a
-                              href={`tel:${entry.phone}`}
-                              dir="ltr"
-                              className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 font-bold tabular-nums"
-                              style={{ color: 'var(--color-brand-600)' }}
-                            >
-                              <Phone size={13} />
-                              {toPersianDigits(entry.phone)}
-                            </a>
-                            <Tool
-                              label={`کپی شماره‌ی ${entry.name}`}
-                              onClick={() => copy(entry.phone as string)}
-                            >
-                              <Copy size={14} />
-                            </Tool>
-                          </>
-                        )}
-                        {entry.canEdit && (
-                          <>
-                            <Tool
-                              label={`ویرایش ${entry.name}`}
-                              onClick={() =>
-                                setForm({
-                                  contact: {
-                                    id: entry.id,
-                                    name: entry.name,
-                                    phone: entry.phone ?? '',
-                                    title: entry.role,
-                                  },
-                                })
-                              }
-                            >
-                              <Pencil size={14} />
-                            </Tool>
-                            <Tool
-                              label={`حذف ${entry.name}`}
-                              danger
-                              disabled={pendingKey !== null}
-                              onClick={() => void remove(entry)}
-                            >
-                              <Trash2 size={14} />
-                            </Tool>
-                          </>
-                        )}
-                      </span>
-                    </td>
+            <TableRegion label="دفترچه تلفن" list={list}>
+              <table className="w-full text-start text-small">
+                <thead className="max-sm:sr-only">
+                  <tr style={{ color: 'var(--text-tertiary)' }}>
+                    <th className="px-3 pb-3 text-start font-medium">نام و نام خانوادگی</th>
+                    <th className="px-3 pb-3 text-start font-medium">سمت</th>
+                    <th className="px-3 pb-3 text-end font-medium">شماره</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {list.rows.map((entry) => (
+                    <tr
+                      key={entry.key}
+                      className="odd:bg-[var(--surface-sunken)] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:rounded-2xl max-sm:p-3"
+                    >
+                      <td className="rounded-s-xl max-sm:w-full sm:px-3 sm:py-2.5">
+                        <span
+                          className="flex items-center gap-3 text-body font-bold"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          <UserAvatar name={entry.name} url={entry.avatarUrl} size={34} />
+                          {entry.name}
+                        </span>
+                      </td>
+                      <td
+                        className="max-sm:ps-[46px] sm:px-3 sm:py-2.5"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {entry.role}
+                      </td>
+                      <td className="rounded-e-xl max-sm:ms-auto sm:px-3 sm:py-2.5">
+                        <span className="flex items-center justify-end gap-1">
+                          {entry.phone && (
+                            <>
+                              <a
+                                href={`tel:${entry.phone}`}
+                                dir="ltr"
+                                className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 font-bold tabular-nums"
+                                style={{ color: 'var(--color-brand-600)' }}
+                              >
+                                <Phone size={13} />
+                                {toPersianDigits(entry.phone)}
+                              </a>
+                              <Tool
+                                label={`کپی شماره‌ی ${entry.name}`}
+                                onClick={() => copy(entry.phone as string)}
+                              >
+                                <Copy size={14} />
+                              </Tool>
+                            </>
+                          )}
+                          {entry.canEdit && (
+                            <>
+                              <Tool
+                                label={`ویرایش ${entry.name}`}
+                                onClick={() =>
+                                  setForm({
+                                    contact: {
+                                      id: entry.id,
+                                      name: entry.name,
+                                      phone: entry.phone ?? '',
+                                      title: entry.role,
+                                    },
+                                  })
+                                }
+                              >
+                                <Pencil size={14} />
+                              </Tool>
+                              <Tool
+                                label={`حذف ${entry.name}`}
+                                danger
+                                disabled={pendingKey !== null}
+                                onClick={() => void remove(entry)}
+                              >
+                                <Trash2 size={14} />
+                              </Tool>
+                            </>
+                          )}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableRegion>
           )}
-          <ListEnd sentinel={sentinel} loading={list.isLoadingMore} />
         </Card>
       )}
 

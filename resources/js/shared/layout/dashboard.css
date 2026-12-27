@@ -379,3 +379,49 @@
   --scene-from: #8b2f3f;
   --scene-to: #3f121b;
 }
+
+/*
+ * جدولِ بلند («جزئیات ۳»، بندِ ۱۳؛ `TableRegion`): قاب در همان صفحه جا می‌شود، پس عنوان، جست‌وجو و دکمه‌های بالایش هم دیده می‌مانند.
+ * کارتِ کوتاه‌تر از قاب هیچ اسکرولی نمی‌سازد.
+ */
+.table-region {
+  max-height: max(22rem, calc(100dvh - 19rem));
+  overflow: auto;
+}
+.table-region thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 0.6rem;
+  background: var(--surface-base);
+  box-shadow: 0 1px 0 var(--border-default);
+}
+
+/* جست‌وجو و فیلترِ فهرست‌های کارتی که با خودِ صفحه اسکرول می‌خورند: زیرِ سربرگ می‌چسبد */
+.sticky-tools {
+  position: sticky;
+  top: 4rem;
+  z-index: 20;
+  padding-block: 0.6rem;
+  background: var(--surface-canvas);
+}
+.card-glow .sticky-tools {
+  background: var(--surface-base);
+}
+
+/* نامِ پیونددار در جدول: خط از سرِ نام تا تهِ آن کشیده می‌شود */
+.name-link {
+  padding-block: 0.2rem;
+  background: linear-gradient(currentcolor, currentcolor) right bottom / 0 2px no-repeat;
+  transition: background-size 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is(a, button):is(:hover, :focus-visible) > .name-link {
+  background-size: 100% 2px;
+}
+
+@media print {
+  .table-region {
+    max-height: none;
+    overflow: visible;
+  }
+}

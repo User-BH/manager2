@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Search } from 'lucide-react'
-import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
+import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
 import { api } from '@/shared/lib/api'
@@ -38,7 +38,7 @@ export function RemovedResidentsPage() {
   const search = params.get('search') ?? ''
   const [searching, setSearching] = useState(search !== '')
 
-  const { sentinel, ...list } = useInfiniteList<Row, Omit<Response, 'data'> & { items: Row[] }>(
+  const list = useInfiniteList<Row, Omit<Response, 'data'> & { items: Row[] }>(
     queryKeys.residents.removed(search),
     async (page, signal) => {
       const query = new URLSearchParams({ page: String(page), search })
@@ -103,62 +103,63 @@ export function RemovedResidentsPage() {
               }
             />
           ) : (
-            <table className="w-full text-start text-small">
-              <thead className="max-lg:sr-only">
-                <tr style={{ color: 'var(--text-tertiary)' }}>
-                  {['نام و نام خانوادگی', ...columns.map(([label]) => label)].map((label) => (
-                    <th key={label} className="px-3 pb-3 text-start font-medium">
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {list.rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="odd:bg-[var(--surface-sunken)] max-lg:grid max-lg:grid-cols-2 max-lg:gap-2 max-lg:rounded-2xl max-lg:p-3"
-                  >
-                    <td
-                      className="rounded-s-xl text-body font-bold max-lg:col-span-2 lg:px-3 lg:py-3"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {row.name ?? '—'}
-                      {row.rejoined && (
-                        <span
-                          className="ms-2 rounded-full px-2 py-0.5 text-tiny font-medium"
-                          style={{
-                            backgroundColor:
-                              'color-mix(in srgb, var(--color-brand-500) 14%, transparent)',
-                            color: 'var(--color-brand-700)',
-                          }}
-                        >
-                          دوباره عضو شده
-                        </span>
-                      )}
-                    </td>
-                    {columns.map(([label, value]) => (
-                      <td
-                        key={label}
-                        className="last:rounded-e-xl lg:px-3 lg:py-3"
-                        style={{ color: 'var(--text-secondary)' }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="block text-tiny lg:hidden"
-                          style={{ color: 'var(--text-tertiary)' }}
-                        >
-                          {label}
-                        </span>
-                        {value(row)}
-                      </td>
+            <TableRegion label="کاربران حذف شده" list={list}>
+              <table className="w-full text-start text-small">
+                <thead className="max-lg:sr-only">
+                  <tr style={{ color: 'var(--text-tertiary)' }}>
+                    {['نام و نام خانوادگی', ...columns.map(([label]) => label)].map((label) => (
+                      <th key={label} className="px-3 pb-3 text-start font-medium">
+                        {label}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {list.rows.map((row) => (
+                    <tr
+                      key={row.id}
+                      className="odd:bg-[var(--surface-sunken)] max-lg:grid max-lg:grid-cols-2 max-lg:gap-2 max-lg:rounded-2xl max-lg:p-3"
+                    >
+                      <td
+                        className="rounded-s-xl text-body font-bold max-lg:col-span-2 lg:px-3 lg:py-3"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {row.name ?? '—'}
+                        {row.rejoined && (
+                          <span
+                            className="ms-2 rounded-full px-2 py-0.5 text-tiny font-medium"
+                            style={{
+                              backgroundColor:
+                                'color-mix(in srgb, var(--color-brand-500) 14%, transparent)',
+                              color: 'var(--color-brand-700)',
+                            }}
+                          >
+                            دوباره عضو شده
+                          </span>
+                        )}
+                      </td>
+                      {columns.map(([label, value]) => (
+                        <td
+                          key={label}
+                          className="last:rounded-e-xl lg:px-3 lg:py-3"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="block text-tiny lg:hidden"
+                            style={{ color: 'var(--text-tertiary)' }}
+                          >
+                            {label}
+                          </span>
+                          {value(row)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableRegion>
           )}
-          <ListEnd sentinel={sentinel} loading={list.isLoadingMore} />
         </Card>
       )}
     </div>

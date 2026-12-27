@@ -27,7 +27,7 @@ class PruneGeneratedDocuments extends Command
             ->where('created_at', '<', $cutoff)
             ->delete();
 
-        $this->info($documents.' درخواستِ بی‌فایل پاک شد.');
+        $this->info($documents.' درخواست بی‌فایل پاک شد.');
 
         return self::SUCCESS;
     }

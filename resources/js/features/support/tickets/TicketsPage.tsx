@@ -77,7 +77,7 @@ export function TicketsPage() {
 
       {data && (
         <Card title="تیکت‌های من">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="sticky-tools mb-3 flex flex-wrap items-center gap-2">
             {STATES.map((option) => (
               <button
                 key={option.value}

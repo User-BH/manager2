@@ -23,7 +23,6 @@ use App\Services\Units\TenureService;
 use App\Services\Units\UnitDeclarations;
 use App\Support\Audit;
 use App\Support\Information\InformationForms;
-use App\Support\Information\UnitNumber;
 use App\Support\Jalali;
 use App\Support\Phone;
 use App\Support\SearchTerm;
@@ -51,25 +50,12 @@ class ResidentController extends Controller
     {
         $complex = $this->requireComplex();
         $unitSql = ComplexMembers::unitNumberSql('users.id', 'cm.complex_id');
-        $term = SearchTerm::parse(mb_substr($request->string('search')->value(), 0, 60));
 
         // اعضای همین مجتمع از عضویت، با نقشِ عضویتِ همین‌جا (مرحلهٔ ۱۰ · فاز ۳)
         // معلق‌ها هم در فهرست‌اند — با «غیرفعال» — تا مدیر بتواند دوباره فعالشان کند (۱۰/۶)
         $residents = ComplexMembers::query($complex->id, [UserRole::Owner, UserRole::Tenant], withSuspended: true)
             ->selectRaw($unitSql.' as unit_number')
-            ->when($term->text !== '', fn ($query) => $query->where(function ($q) use ($term, $unitSql): void {
-                if (! $term->exactUnit) {
-                    $q->where('users.name', 'like', "%{$term->text}%");
-                    // تا چهار رقم شماره‌ی واحد است، نه تکه‌ای از تلفن: «۱۲» نباید همه‌ی ۰۹۱۲ها را بیاورد
-                    if (preg_match('/^[\d\s\-+]{5,}$/', $term->digits) === 1) {
-                        $q->orWhere('users.phone', 'like', '%'.Phone::normalize($term->digits).'%');
-                    }
-                }
-                if ($term->unit !== null) {
-                    $q->orWhere(fn ($u) => $u->whereRaw($unitSql.' = ?', [UnitNumber::key($term->unit)])
-                        ->when($term->relation, fn ($r, $relation) => $r->where('cm.role', $relation->value)));
-                }
-            }))
+            ->tap(fn ($query) => ComplexMembers::search($query, $request->string('search')->value()))
             ->when(in_array($request->query('role'), ['owner', 'tenant'], true), fn ($q) => $q->where('cm.role', $request->query('role')))
             ->when($request->query('sort') === 'unit', fn ($q) => $q->orderByRaw('CASE WHEN unit_number IS NULL THEN 1 ELSE 0 END, LENGTH(unit_number), unit_number'))
             ->when($request->query('sort') === 'last_name', fn ($q) => $q->orderBy('users.last_name'))
@@ -175,22 +161,13 @@ class ResidentController extends Controller
     public function removed(Request $request): JsonResponse
     {
         $complex = $this->requireComplex();
-        $term = SearchTerm::parse(mb_substr($request->string('search')->value(), 0, 60));
 
         $page = ComplexMembership::query()->where('complex_id', $complex->id)
             ->where('status', ComplexMembership::ENDED)->where('end_reason', ComplexMembership::END_REMOVED)
-            ->when($term->text !== '', fn ($query) => $query->where(function ($q) use ($term): void {
-                if (! $term->exactUnit) {
-                    $q->where('ended_name', 'like', "%{$term->text}%");
-                    if (preg_match('/^[\d\s\-+]{5,}$/', $term->digits) === 1) {
-                        $q->orWhere('ended_phone', 'like', '%'.Phone::normalize($term->digits).'%');
-                    }
-                }
-                if ($term->unit !== null) {
-                    $q->orWhere(fn ($u) => $u->where('ended_unit_number', UnitNumber::key($term->unit))
-                        ->when($term->relation, fn ($r, $relation) => $r->where('role', $relation->value)));
-                }
-            }))
+            ->tap(fn ($query) => SearchTerm::people($query, [
+                'name' => 'ended_name', 'phone' => 'ended_phone', 'unit' => 'ended_unit_number', 'role' => 'role',
+                'labels' => [UserRole::Owner->value => 'مالک', UserRole::Tenant->value => 'مستأجر', UserRole::ComplexAdmin->value => 'مدیر اصلی'],
+            ], mb_substr($request->string('search')->value(), 0, 60)))
             ->with(['user' => fn ($q) => $q->withoutGlobalScopes(), 'endedBy' => fn ($q) => $q->withoutGlobalScopes()])
             ->orderByDesc('ended_at')->orderByDesc('id')->paginate(20)->withQueryString();
 
