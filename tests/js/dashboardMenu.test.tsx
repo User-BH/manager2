@@ -30,7 +30,7 @@ describe('منوی نوار سمت راست از سرور', () => {
       php.indexOf('private const ITEMS = ['),
       php.indexOf('private const SECTIONS'),
     )
-    const own = (routes: { path: string }[]) => routes.map((r) => r.path)
+    const own = (routes: { path: string }[]) => routes.map((r) => r.path.replace(/\/\*$/, ''))
     const linked = [...block.matchAll(/^\s+'([a-z-]+)' => \[.*'path' => '([^']+)'/gm)].map(
       ([, key, path]) => ({ key, path }),
     )

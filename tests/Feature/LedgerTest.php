@@ -66,7 +66,7 @@ class LedgerTest extends TestCase
     public function test_the_form_is_validated_on_the_server(): void
     {
         foreach ([['title' => ''], ['amount' => 0], ['amount' => -5], ['amount' => 1.5], ['type' => 'bitcoin'], ['type' => 'goods'], ['date' => now()->addDays(3)->toDateString()], ['date' => 'دیروز']] as $bad) {
-            $this->as($this->manager)->postJson('/api/v1/ledger/expenses', $this->form($bad))->assertStatus(422)->assertJsonValidationErrors(array_key_first($bad));
+            $this->as($this->manager)->postJson('/api/v1/ledger/expenses', $this->form($bad))->assertStatus(422)->assertJsonValidationErrors(array_key_first($bad) === 'date' ? 'dates.0' : array_key_first($bad));
         }
         $this->as($this->manager)->postJson('/api/v1/ledger/budget', $this->form())->assertNotFound();
         $this->assertSame(0, Expense::count());
@@ -81,7 +81,7 @@ class LedgerTest extends TestCase
 
         $this->assertCount(1, $edited->json('item.revisions'));
         $this->assertSame('مدیر', $edited->json('item.revisions.0.by'));
-        $this->assertSame('مبلغ: '.Jalali::money(70000).' ← '.Jalali::money(90000), $edited->json('item.revisions.0.text'));
+        $this->assertSame('مبلغ: '.Jalali::money(70000).' ریال ← '.Jalali::money(90000).' ریال', $edited->json('item.revisions.0.text'));
         $this->assertSame(1, AuditLog::where('action', 'expense.edited')->count());
     }
 
@@ -113,6 +113,56 @@ class LedgerTest extends TestCase
         $this->assertSame(['حقوق نگهبان'], array_column($this->as($this->manager)->getJson('/api/v1/ledger/expenses?type=salary')->json('items'), 'title'));
     }
 
+    /* ── چند روز و دسته‌ی دلخواه («جزئیات ۳»، بندِ ۸) ───────────────────── */
+
+    public function test_one_entry_over_several_days_is_shared_exactly_and_edited_together(): void
+    {
+        $day = fn (int $ago): string => now()->subDays($ago)->toDateString();
+        $send = fn (array $extra) => $this->as($this->manager)->postJson('/api/v1/ledger/expenses', ['date' => null, 'dates' => [$day(1), $day(3), $day(2)], ...array_diff_key($this->form(), ['date' => 0]), ...$extra]);
+
+        // همان مبلغ برای هر روز
+        $send(['title' => 'هر روز', 'amount' => 500])->assertCreated();
+        $this->assertEquals(1500, Expense::where('title', 'هر روز')->sum('amount'));
+
+        // تقسیمِ مساوی: جمع همان مبلغ می‌ماند
+        $id = $send(['title' => 'مساوی', 'amount' => 1000, 'spread' => 'equal'])->assertCreated()->json('item.id');
+        $this->assertEqualsCanonicalizing([334.0, 333.0, 333.0], Expense::where('title', 'مساوی')->pluck('amount')->map(floatval(...))->all());
+        $this->assertSame(1, Expense::where('title', 'مساوی')->distinct()->count('group_id'));
+
+        // تقسیمِ دلخواه: جمعِ نادرست و روزِ بیگانه رد می‌شود
+        $send(['spread' => 'custom', 'amount' => 1000, 'amounts' => [$day(1) => 500, $day(2) => 100, $day(3) => 100]])->assertStatus(422)->assertJsonValidationErrors('amounts');
+        $send(['spread' => 'custom', 'amount' => 1000, 'amounts' => [$day(1) => 500, $day(9) => 500]])->assertStatus(422);
+        $send(['dates' => [$day(1), $day(1)]])->assertStatus(422);
+        $send(['dates' => array_map($day, range(1, 94))])->assertStatus(422)->assertJsonValidationErrors('dates');
+
+        // صفحه‌ی ویرایش همه‌ی روزهای همین ثبت را می‌آورد
+        $form = $this->as($this->manager)->getJson("/api/v1/ledger/expenses/{$id}")->assertOk();
+        $this->assertSame([$day(3), $day(2), $day(1)], array_column($form->json('days'), 'date'));
+
+        // یک روز کم، یک روز جابه‌جا: هیچ ردیفی پاک نمی‌شود و جمع‌ها درست می‌مانند
+        $this->as($this->manager)->putJson("/api/v1/ledger/expenses/{$id}", [...array_diff_key($this->form(), ['date' => 0]), 'title' => 'مساوی', 'amount' => 900, 'dates' => [$day(3), $day(5)], 'spread' => 'custom', 'amounts' => [$day(3) => 600, $day(5) => 300]])->assertOk();
+        $rows = Expense::where('title', 'مساوی')->orderBy('spend_date')->get();
+        $this->assertSame([300.0, 600.0], $rows->pluck('amount')->map(floatval(...))->all());
+        $this->assertSame(1, Expense::withoutGlobalScopes()->where('title', 'مساوی')->whereNotNull('voided_at')->count());
+
+        // حذفِ یک روز به روزِ دیگر کاری ندارد
+        $this->as($this->manager)->deleteJson('/api/v1/ledger/expenses/'.$rows[0]->id, ['reason' => 'اشتباه'])->assertOk();
+        $this->assertSame([600.0], Expense::where('title', 'مساوی')->pluck('amount')->map(floatval(...))->all());
+    }
+
+    public function test_the_other_category_takes_its_own_name(): void
+    {
+        $this->as($this->manager)->postJson('/api/v1/ledger/expenses', $this->form(['type' => 'other', 'type_note' => '']))->assertStatus(422)->assertJsonValidationErrors('type_note');
+        $this->as($this->manager)->postJson('/api/v1/ledger/expenses', $this->form(['type' => 'other', 'type_note' => 'خرید گل']))->assertCreated()->assertJsonPath('item.typeLabel', 'خرید گل');
+        // دسته‌ی آماده نامِ دلخواه نگه نمی‌دارد
+        $this->as($this->manager)->postJson('/api/v1/ledger/expenses', $this->form(['type' => 'escalator', 'type_note' => 'چیز دیگر']))->assertCreated()->assertJsonPath('item.typeLabel', 'پله‌برقی');
+
+        $this->assertCount(1, $this->as($this->manager)->getJson('/api/v1/ledger/expenses?type=other')->json('items'));
+        $types = array_column($this->as($this->manager)->getJson('/api/v1/ledger/expenses/form')->assertOk()->json('types'), 'value');
+        $this->assertGreaterThan(30, count($types));
+        $this->assertSame('other', end($types));
+    }
+
     /* ── دفترِ خودِ واحد ───────────────────────────────────────────────── */
 
     public function test_a_units_book_is_private_even_from_the_manager_and_the_other_resident_of_the_unit(): void
@@ -126,6 +176,8 @@ class LedgerTest extends TestCase
 
         // دیگری نه می‌بیند، نه ویرایش و نه حذف می‌کند
         $this->assertSame([], $this->as($owner)->getJson('/api/v1/my-ledger/expenses')->assertOk()->json('items'));
+        $this->as($owner)->getJson("/api/v1/my-ledger/expenses/{$id}")->assertNotFound();
+        $this->as($this->manager)->getJson("/api/v1/ledger/expenses/{$id}")->assertNotFound();
         $this->as($owner)->putJson("/api/v1/my-ledger/expenses/{$id}", $this->form(['type' => 'goods']))->assertNotFound();
         $this->as($owner)->deleteJson("/api/v1/my-ledger/expenses/{$id}", ['reason' => 'حمله'])->assertNotFound();
         $this->as($tenant)->putJson("/api/v1/my-ledger/incomes/{$id}", $this->form(['type' => 'sales']))->assertNotFound();

@@ -1,79 +1,52 @@
 @php use App\Support\DonutSvg; use App\Support\Jalali; @endphp
 @extends('pdf.layout', ['complexName' => $complex->name, 'complexAddress' => $complex->address])
 
-{{-- گزارشِ هزینه‌ها یا درآمدها (۱۶/۹) — همان اعدادِ صفحه و Excel (`Ledger::report`) --}}
-@section('title', 'گزارش '.$report['title'])
+{{-- گزارشِ هزینه‌ها یا درآمدها (۱۶/۹؛ ظاهرِ تازه: «جزئیات ۳») — همان اعدادِ صفحه و Excel (`Ledger::report`) --}}
+@section('title', 'گزارش '.$report['title'].($owner ? ' واحد' : ''))
 @section('doc-type', 'گزارش '.$report['title'].($owner ? ' واحد' : ''))
 @section('doc-meta')
-    <div class="muted">{{ $report['rangeLabel'] }} — مبالغ به {{ $report['currency'] }}{{ $owner ? ' — '.$owner : '' }}</div>
+    <div class="sub">{{ $report['rangeLabel'] }}{{ $owner ? ' — '.$owner : '' }}</div>
+    <div class="sub">همه‌ی مبلغ‌ها به {{ $report['currency'] }}</div>
 @endsection
 
 @section('content')
-    <table class="items">
-        <tr><th>تعداد</th><th>جمع</th><th>میانگین هر ماه</th></tr>
-        <tr>
-            <td>{{ Jalali::digits($report['count']) }}</td>
-            <td>{{ Jalali::money($report['total']) }}</td>
-            <td>{{ Jalali::money($report['average']) }}</td>
-        </tr>
-    </table>
+    <table class="kpis"><tr>
+        <td style="width:33%"><span class="kpi-label">تعداد</span><br><span class="kpi-value">{{ Jalali::digits($report['count']) }}</span></td>
+        <td style="width:33%"><span class="kpi-label">جمع</span><br><span class="kpi-value">{{ Jalali::money($report['total']) }}</span></td>
+        <td style="width:33%"><span class="kpi-label">میانگین هر ماه</span><br><span class="kpi-value">{{ Jalali::money($report['average']) }}</span></td>
+    </tr></table>
 
     @if ($report['rows'] === [])
-        <p class="muted">در این بازه چیزی ثبت نشده است.</p>
+        <p class="note">در این بازه چیزی ثبت نشده است.</p>
     @else
-        @php($slices = DonutSvg::slices($report['types']))
         <div class="section">
             <h2>به تفکیک دسته</h2>
-            <table style="width:100%"><tr>
-                <td style="width:62%;vertical-align:middle">
-                    <table class="items">
-                        @foreach ($slices as $slice)
-                            <tr>
-                                <td style="width:14px"><svg width="10" height="10" viewBox="0 0 10 10"><rect x="0" y="0" width="10" height="10" fill="{{ $slice['color'] }}" /></svg></td>
-                                <td>{{ $slice['label'] }}</td>
-                                <td>{{ Jalali::digits($slice['percent']) }}٪</td>
-                                <td class="num">{{ Jalali::money($slice['total']) }}</td>
-                            </tr>
-                        @endforeach
-                    </table>
-                </td>
-                <td style="width:38%;text-align:center;vertical-align:middle">{!! DonutSvg::render($slices) !!}</td>
-            </tr></table>
+            @include('pdf.parts.donut', ['slices' => DonutSvg::slices($report['types']), 'first' => 'دسته', 'second' => 'تعداد'])
         </div>
 
         @if (count($report['months']) > 1)
-            @php($max = max(1, max(array_column($report['months'], 'total'))))
             <div class="section">
                 <h2>ماه به ماه</h2>
-                <table style="width:100%">
-                    @foreach ($report['months'] as $month)
-                        @php($width = round($month['total'] / $max * 340, 1))
-                        <tr>
-                            <td style="width:26%;font-size:10px">{{ $month['label'] }}</td>
-                            <td style="width:52%">
-                                <svg width="340" height="9" viewBox="0 0 340 9">
-                                    @if ($width > 0)<rect x="{{ 340 - $width }}" y="0" width="{{ $width }}" height="9" fill="#0f6e56" />@endif
-                                </svg>
-                            </td>
-                            <td class="num" style="width:22%;font-size:10px">{{ Jalali::money($month['total']) }}</td>
-                        </tr>
-                    @endforeach
-                </table>
+                @include('pdf.parts.bars', ['bars' => $report['months'], 'first' => 'ماه'])
             </div>
         @endif
 
         <div class="section">
             <h2>جزئیات</h2>
-            <table class="items" style="font-size:10px">
-                <thead><tr><th>تاریخ</th><th>نام</th><th>دسته</th><th>توضیحات</th><th class="num">مبلغ</th></tr></thead>
+            <table class="items">
+                <thead><tr><th style="width:12%">تاریخ</th><th style="width:22%">نام</th><th style="width:18%">دسته</th><th>توضیحات</th><th class="num" style="width:17%">مبلغ</th></tr></thead>
                 @foreach ($report['rows'] as $row)
+                    @php($alt = $loop->even ? 'alt' : '')
                     <tr>
-                        <td>{{ $row['date'] ?? '—' }}</td><td>{{ $row['title'] }}</td><td>{{ $row['typeLabel'] }}</td>
-                        <td>{{ $row['description'] ?? '—' }}</td><td class="num">{{ Jalali::money($row['amount']) }}</td>
+                        <td class="{{ $alt }}">{{ $row['date'] ?? '—' }}</td><td class="strong {{ $alt }}">{{ $row['title'] }}</td><td class="{{ $alt }}">{{ $row['typeLabel'] }}</td>
+                        <td class="{{ $alt }}">{{ $row['description'] ?? '—' }}</td><td class="num {{ $alt }}">{{ Jalali::money($row['amount']) }}</td>
                     </tr>
                 @endforeach
+                @unless ($report['truncated'])
+                    <tr><td class="sum" colspan="4">جمع</td><td class="sum num">{{ Jalali::money($report['total']) }}</td></tr>
+                @endunless
             </table>
-            @if ($report['truncated'])<p class="muted">ردیف‌ها به سقف گزارش رسید؛ بازه را کوتاه‌تر کنید.</p>@endif
+            @if ($report['truncated'])<p class="note">ردیف‌ها به سقف گزارش رسید؛ جمع‌های بالای گزارش کامل‌اند. برای دیدن همه‌ی ردیف‌ها بازه را کوتاه‌تر کنید.</p>@endif
         </div>
     @endif
 @endsection

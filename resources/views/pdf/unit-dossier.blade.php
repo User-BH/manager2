@@ -10,13 +10,13 @@
 @section('title', 'پرونده واحد')
 @section('doc-type', 'پرونده واحد')
 @section('doc-meta')
-    <div class="muted">{{ $unit->label() }}</div>
+    <div class="sub">{{ $unit->label() }}</div>
 @endsection
 
 @section('content')
     <table class="meta">
         <tr>
-            <td class="label">متراژ</td><td>{{ Jalali::digits($unit->area) }} متر</td>
+            <td class="label">متراژ</td><td>{{ Jalali::quantity($unit->area) }} متر مربع</td>
             <td class="label">پارکینگ</td><td>{{ Jalali::digits($unit->parking_count) }}</td>
         </tr>
         <tr>
@@ -25,7 +25,7 @@
         </tr>
         <tr>
             <td class="label">مانده</td><td>{{ Jalali::money($unit->balance) }} {{ $currency }}</td>
-            <td class="label">ضریب شارژ</td><td>{{ Jalali::digits($unit->coefficient) }}</td>
+            <td class="label">ضریب شارژ</td><td>{{ Jalali::quantity($unit->coefficient) }}</td>
         </tr>
     </table>
 
@@ -35,7 +35,7 @@
             <p class="muted">هیچ دوره‌ای ثبت نشده است.</p>
         @else
             <table class="items">
-                <tr><th>نام</th><th>نسبت</th><th>سهم</th><th>از</th><th>تا</th></tr>
+                <thead><tr><th>نام</th><th>نسبت</th><th>سهم</th><th>از</th><th>تا</th></tr></thead>
                 @foreach ($tenures as $tenure)
                     <tr>
                         <td>{{ $tenure->user?->name ?? 'کاربر حذف‌شده' }}</td>
@@ -44,7 +44,7 @@
                                 {{ $tenure->relation->label() }}
                             </span>
                         </td>
-                        <td>{{ Jalali::digits($tenure->share_percent) }}٪</td>
+                        <td>{{ Jalali::quantity($tenure->share_percent) }}٪</td>
                         <td>{{ $tenure->start_date ? Jalali::date($tenure->start_date) : '—' }}</td>
                         {{-- دوره‌ی باز «تا کنون» است، نه تاریخِ نامعلوم --}}
                         <td>{{ $tenure->end_date ? Jalali::date($tenure->end_date) : ($tenure->is_current ? 'کنون' : '—') }}</td>
@@ -60,7 +60,7 @@
             <p class="muted">قبضی برای این واحد صادر نشده است.</p>
         @else
             <table class="items">
-                <tr><th>دوره</th><th>مبلغ</th><th>پرداخت‌شده</th><th class="num">مانده</th></tr>
+                <thead><tr><th>دوره</th><th>مبلغ</th><th>پرداخت‌شده</th><th class="num">مانده</th></tr></thead>
                 @foreach ($bills as $bill)
                     <tr>
                         <td>{{ Jalali::periodLabel($bill->period) }}</td>

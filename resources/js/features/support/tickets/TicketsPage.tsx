@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { LifeBuoy, Plus } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
@@ -9,10 +9,16 @@ import { Pager } from '@/shared/ui/Pager'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { api } from '@/shared/lib/api'
 import { toastSuccess } from '@/shared/lib/alert'
-import { useDocumentTitle } from '@/shared/hooks'
+import { useDebounce, useDocumentTitle } from '@/shared/hooks'
 import { NewTicketModal } from './NewTicketModal'
 import { type Option, type PageMeta, type TicketSummary } from './ticketTypes'
 import { TicketStatusBadge } from './TicketThread'
+
+const STATES = [
+  { value: '', label: 'همه' },
+  { value: 'open', label: 'باز' },
+  { value: 'closed', label: 'بسته' },
+] as const
 
 interface TicketsResponse {
   data: TicketSummary[]
@@ -29,10 +35,19 @@ export function TicketsPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [adding, setAdding] = useState(false)
+  const [state, setState] = useState<'' | 'open' | 'closed'>('')
+  const [search, setSearch] = useState('')
+  const q = useDebounce(search.trim(), 300)
 
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.tickets.list({ page }),
-    queryFn: ({ signal }) => api<TicketsResponse>(`/support/tickets?page=${page}`, { signal }),
+    queryKey: queryKeys.tickets.list({ page, state, q }),
+    queryFn: ({ signal }) =>
+      api<TicketsResponse>(
+        `/support/tickets?${new URLSearchParams({ page: String(page), state, q })}`,
+        { signal },
+      ),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
   })
 
   return (
@@ -62,8 +77,46 @@ export function TicketsPage() {
 
       {data && (
         <Card title="تیکت‌های من">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {STATES.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={state === option.value}
+                onClick={() => {
+                  setState(option.value)
+                  setPage(1)
+                }}
+                className="rounded-lg border px-3 py-1.5 text-small font-semibold"
+                style={
+                  state === option.value
+                    ? {
+                        borderColor: 'var(--color-brand-500)',
+                        backgroundColor: 'var(--color-brand-500)',
+                        color: '#fff',
+                      }
+                    : { borderColor: 'var(--border-default)', color: 'var(--text-primary)' }
+                }
+              >
+                {option.label}
+              </button>
+            ))}
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setPage(1)
+              }}
+              aria-label="جست‌وجو در تیکت‌ها"
+              placeholder="شماره، عنوان یا متن پیام"
+              className="field min-w-0 flex-1 rounded-xl px-3 py-2 text-body"
+            />
+          </div>
           {data.data.length === 0 ? (
-            <EmptyState message="هنوز تیکتی ثبت نکرده‌اید." />
+            <EmptyState
+              message={state || q ? 'تیکتی با این جست‌وجو نیست.' : 'هنوز تیکتی ثبت نکرده‌اید.'}
+            />
           ) : (
             <ul className="flex flex-col gap-2">
               {data.data.map((ticket) => (

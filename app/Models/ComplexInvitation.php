@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  * `complex_id` محدود می‌شود — که در کنترلر انجام می‌شود و تست دارد.
  *
  * @property int $id
- * @property int $complex_id
+ * @property int|null $complex_id خالی فقط در درخواستِ به‌مقصدنرسیده (`UNDELIVERED`)
  * @property int|null $user_id
  * @property string|null $phone
  * @property string|null $token_hash
@@ -53,6 +53,9 @@ class ComplexInvitation extends Model
 
     /** دعوت‌کننده پس گرفت. */
     public const REVOKED = 'revoked';
+
+    /** درخواست به شماره‌ای که مدیرِ هیچ مجتمعی نیست؛ فرستنده آن را مثلِ «در انتظار» می‌بیند («جزئیات ۳»، بندِ ۳) */
+    public const UNDELIVERED = 'undelivered';
 
     /** عمرِ دعوت؛ پس از آن پذیرفتنی نیست و دعوتِ تازه لازم است. */
     public const TTL_DAYS = 7;
@@ -101,7 +104,7 @@ class ComplexInvitation extends Model
         $invitation->forceFill([
             'token_hash' => self::hashToken($token),
             'expires_at' => now()->addDays(self::TTL_DAYS),
-            'live_key' => self::liveKey($invitation->complex_id, (string) $invitation->phone),
+            'live_key' => self::liveKey((int) $invitation->complex_id, (string) $invitation->phone),
         ])->save();
 
         return [$invitation, $token];

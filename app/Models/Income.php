@@ -12,6 +12,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $voided_at
  * @property int|null $voided_by
  * @property string|null $void_reason
+ * @property string|null $type_note نامِ دلخواهِ دسته، فقط برای «سایر»
+ * @property string|null $group_id روزهای یک ثبت
  */
 class Income extends Model
 {

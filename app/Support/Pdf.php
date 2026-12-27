@@ -41,17 +41,41 @@ class Pdf
             'default_font' => 'vazirmatn',
         ]);
 
-        $mpdf->autoScriptToLang = true;
-        $mpdf->autoLangToFont = true;
+        /*
+         * ⚠️ این دو باید خاموش بمانند: با روشن‌بودنشان mPDF متنِ فارسی را «زبانِ دیگر» می‌شناسد و به‌جای وزیرمتن فونتِ خودش
+         * (XB Riyaz) را می‌نشاند؛ رقمِ لاتینِ همان سطر هم با فونتِ سومی می‌آمد.
+         */
+        $mpdf->autoScriptToLang = false;
+        $mpdf->autoLangToFont = false;
+        // «صفحه‌ی ۲ از ۵» با رقمِ فارسی
+        $mpdf->defaultPageNumStyle = 'persian';
 
         return $mpdf;
+    }
+
+    /**
+     * متنِ آماده‌ی mPDF با رقمِ فارسی در همه‌جا، حتی در داده‌ی کاربر («واحد 6»، نامِ قبض).
+     *
+     * دست‌نخورده: خودِ برچسب‌ها، سبک، نمودار، و هر چیزی که `dir="ltr"` دارد (شناسه‌ی پیگیری را کاربر در سامانه‌ی بانک می‌نویسد).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function html(string $view, array $data = []): string
+    {
+        $html = view($view, $data)->render();
+
+        return preg_replace_callback(
+            '~(?:<style.*?</style>|<svg.*?</svg>|<(\w+)[^>]*\bdir="ltr"[^>]*>.*?</\1>|<[^>]*>|&[#\w]+;)(*SKIP)(*F)|[0-9]+~su',
+            fn (array $m): string => Jalali::digits($m[0]),
+            $html,
+        ) ?? $html;
     }
 
     /** Render a Blade view to a downloadable PDF string. */
     public static function fromView(string $view, array $data = []): string
     {
         $pdf = self::make();
-        $pdf->WriteHTML(view($view, $data)->render());
+        $pdf->WriteHTML(self::html($view, $data));
 
         return $pdf->Output('', Destination::STRING_RETURN);
     }

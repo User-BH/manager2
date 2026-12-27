@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\ResidentRelation;
+use Illuminate\Contracts\Database\Query\Builder;
 
 /**
  * عبارتِ جست‌وجوی مدیر، یکدست و خوانده (مرحلهٔ ۱۰ · فاز ۸؛ بندهای ۲۰ و ۴۱ ِ فایلِ معماری).
@@ -77,5 +78,65 @@ final class SearchTerm
         $text = (string) preg_replace('/[\x{064B}-\x{065F}\x{0670}]/u', '', $text);
 
         return trim((string) preg_replace('/\s+/u', ' ', $text));
+    }
+
+    /** شکل‌های یک حرف؛ در متنِ ذخیره‌شده و در عبارتِ کاربر هر دو به ستونِ راست برمی‌گردند */
+    private const SAME = [
+        'أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا', 'ي' => 'ی', 'ى' => 'ی', 'ئ' => 'ی', 'ؤ' => 'و',
+        'ك' => 'ک', 'ة' => 'ه', 'ۀ' => 'ه', 'ء' => '', "\u{0654}" => '', "\u{200C}" => '', ' ' => '',
+        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+    ];
+
+    /**
+     * جست‌وجوی منعطفِ متن («جزئیات ۳»، بندهای ۱۱ و ۱۲): «مستاجر» همان «مستأجر» است، «محمد رضا» همان «محمدرضا»، و ترتیبِ واژه‌ها
+     * مهم نیست؛ هر واژه باید در یکی از ستون‌ها باشد. ستون هنگامِ پرس‌وجو یکدست می‌شود، پس در MySQL و SQLite یک نتیجه می‌دهد و
+     * داده‌ی ذخیره‌شده دست نمی‌خورد.
+     *
+     * @template TQuery of \Illuminate\Contracts\Database\Query\Builder
+     *
+     * @param  TQuery  $query
+     * @param  array<int|string, string|list<string>>  $columns  نامِ ستون، یا «رابطه ⇒ ستون‌هایش»
+     * @return TQuery
+     */
+    public static function loose($query, array $columns, string $raw)
+    {
+        foreach (self::words($raw) as $word) {
+            $query->where(function ($group) use ($columns, $word): void {
+                foreach ($columns as $relation => $column) {
+                    if (is_array($column)) {
+                        $group->orWhereHas($relation, fn ($related) => $related->where(function ($inner) use ($column, $word): void {
+                            foreach ($column as $name) {
+                                self::orContains($inner, $name, $word);
+                            }
+                        }));
+                    } else {
+                        self::orContains($group, $column, $word);
+                    }
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    /** @return list<string> واژه‌های یکدست‌شده‌ی عبارت، بی `%` و `_` */
+    public static function words(string $raw): array
+    {
+        $words = array_map(fn (string $word): string => strtr($word, self::SAME), explode(' ', self::normalize((string) Digits::toLatin($raw))));
+
+        return array_slice(array_values(array_unique(array_filter($words, fn (string $w): bool => $w !== ''))), 0, 6);
+    }
+
+    /** @param  Builder  $query */
+    private static function orContains($query, string $column, string $word): void
+    {
+        $sql = $query->getGrammar()->wrap($column);
+        $bindings = [];
+        foreach (self::SAME as $from => $to) {
+            $sql = 'replace('.$sql.', ?, ?)';
+            array_push($bindings, $from, $to);
+        }
+
+        $query->orWhereRaw($sql.' like ?', [...$bindings, '%'.$word.'%']);
     }
 }

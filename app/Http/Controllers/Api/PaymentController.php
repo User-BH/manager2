@@ -53,7 +53,7 @@ class PaymentController extends Controller
                 'statusLabel' => $bill->status->label(),
                 'dueDate' => $bill->due_date ? Jalali::date($bill->due_date) : null,
             ],
-            'currency' => $bill->complex?->currencyLabel() ?? 'تومان',
+            'currency' => $bill->complex?->currencyLabel() ?? 'ریال',
             'onlineEnabled' => $this->gateways->isOnlineEnabled($bill->complex),
 
             /*

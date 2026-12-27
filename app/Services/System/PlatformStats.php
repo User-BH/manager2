@@ -14,6 +14,7 @@ use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Jalali;
+use App\Support\PlatformMoney;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -135,7 +136,7 @@ class PlatformStats
              * این تنها عددی است که به کسب‌وکارِ ما مربوط است؛ بقیه پولِ
              * ساختمان‌هاست که فقط از سامانه رد می‌شود.
              */
-            'subscriptionRevenue' => (float) $this->real(Subscription::withoutGlobalScopes())
+            'subscriptionRevenue' => PlatformMoney::RIALS * (float) $this->real(Subscription::withoutGlobalScopes())
                 ->whereNotNull('paid_at')
                 ->sum('amount'),
             'activeSubscriptions' => $this->real(Subscription::withoutGlobalScopes())

@@ -31,9 +31,12 @@ use Illuminate\Support\Facades\Auth;
 /**
  * درخواستِ پیوستن از سمتِ واحد (R21b).
  *
- * جهتِ برعکسِ دعوت: ساکن شماره‌ی موبایلِ مدیرِ ساختمانش را وارد می‌کند،
- * سامانه همان‌جا تایید می‌کند که آن شماره واقعاً مدیرِ یک مجتمع است، نامِ
- * مجتمع را نشان می‌دهد، و با تاییدِ مدیر ساکن اضافه می‌شود.
+ * جهتِ برعکسِ دعوت: ساکن شماره‌ی موبایلِ مدیرِ ساختمانش را وارد می‌کند و با
+ * تاییدِ مدیر اضافه می‌شود.
+ *
+ * 🔴 سامانه هرگز نمی‌گوید شماره‌ی واردشده مدیر است یا نه («جزئیات ۳»، بندِ ۳):
+ * پاسخ، محدودیتِ ارسال و تاریخچه برای هر دو یکی است. اگر آن شماره مدیرِ هیچ
+ * مجتمعی نباشد، درخواست فقط به کسی نمی‌رسد (`JoinRequests::sendByManagerPhone`).
  *
  * چرا لازم بود: تا اینجا تنها راهِ پیوستن این بود که **مدیر** اول اقدام کند.
  * ساکنی که مدیرش سراغش نمی‌آمد، کاری از دستش برنمی‌آمد.
@@ -47,31 +50,6 @@ class JoinRequestController extends Controller
         private readonly Membership $membership,
         private readonly PublicJoinLink $joinLinks,
     ) {}
-
-    /**
-     * آیا این شماره متعلق به مدیرِ یک مجتمع است؟ (اعتبارسنجیِ لحظه‌ای)
-     *
-     * ─── چه چیزی لو می‌رود و چرا قابل قبول است ─────────────────────────────
-     * پاسخ می‌گوید «این شماره مدیرِ فلان مجتمع است». این یعنی می‌شود شماره‌ها
-     * را پیمود. سه محافظ داریم: نیاز به ورود، محدودیتِ نرخ، و اینکه فقط
-     * حسابِ «حالتِ اولیه» می‌تواند صدایش بزند — یعنی کسی که هنوز عضوِ هیچ
-     * مجتمعی نیست و چیزی برای دزدیدن ندارد.
-     *
-     * در مقابل، بدونِ نمایشِ نامِ مجتمع کاربر نمی‌داند درخواستش کجا می‌رود و
-     * ممکن است به مجتمعِ اشتباهی بفرستد — که خودش نشتِ نام و شماره‌ی اوست.
-     */
-    public function lookup(Request $request): JsonResponse
-    {
-        $phone = $request->query('phone');
-        $complexes = is_string($phone) ? $this->managedByPhone($phone) : collect();
-
-        return response()->json([
-            'found' => $complexes->isNotEmpty(),
-            // یک مجتمع: همان نام. چند مجتمع: نام‌ها فقط برای اطمینان از درستیِ شماره؛ انتخاب با مدیر است
-            'complexName' => $complexes->count() === 1 ? $complexes->first()?->name : null,
-            'complexes' => $complexes->map(fn (Complex $c) => ['id' => $c->id, 'name' => $c->name])->values(),
-        ]);
-    }
 
     /**
      * ارسالِ درخواست به مدیر — از دو راهِ عمومی: شماره‌ی مدیر، یا کدِ QR ِ مجتمع (مرحلهٔ ۱۰ · فاز ۵).
@@ -159,27 +137,29 @@ class JoinRequestController extends Controller
      */
     private function sendByManagerPhone(User $user, string $rawPhone): JsonResponse
     {
-        $managed = $this->managedByPhone($rawPhone);
-        if ($managed->isEmpty()) {
-            throw DomainException::invalid('مدیر مجتمعی با این شماره پیدا نشد.', 'join_request.manager_not_found');
+        $phone = Phone::normalize($rawPhone);
+        if (preg_match('/^09\d{9}$/', $phone) !== 1) {
+            throw DomainException::invalid('شماره موبایل معتبر نیست.', 'join_request.invalid_phone');
         }
+
+        $managed = $this->managedByPhone($phone);
         $complex = $managed->first(fn (Complex $c): bool => ! ComplexMembers::has($user, $c->id, ComplexMembership::ROLES, withSuspended: true));
-        if ($complex === null) {
+        // عضوِ همان مجتمع مدیرش را از قبل می‌شناسد؛ این پیام چیزِ تازه‌ای نمی‌گوید
+        if ($complex === null && $managed->isNotEmpty()) {
             throw DomainException::invalid($managed->count() === 1 ? 'شما از قبل عضو همین مجتمع هستید.' : 'شما از قبل عضو مجتمع‌های این مدیر هستید.', 'account.already_member');
         }
 
-        $phone = Phone::normalize($rawPhone);
         $invitation = app(JoinRequests::class)->sendByManagerPhone($user, $complex, $phone);
 
         Audit::log('join_request.sent', 'ارسال درخواست پیوستن به مجتمع', $invitation, [
-            'complex_id' => $complex->id,
+            'complex_id' => $complex?->id,
             'channel' => 'manager_phone',
         ]);
 
         $invitation->recipient?->notify(new JoinRequestNotification($invitation, $user->name));
 
         return response()->json([
-            'message' => 'درخواست شما با موفقیت ارسال شد. وقتی مدیر مجتمع آن را تأیید کند، عضویتتان فعال می‌شود.',
+            'message' => 'درخواست شما ارسال شد. اگر این شماره برای مدیر مجتمع باشد، درخواست را می‌بیند و با تأیید او عضو می‌شوید.',
         ], 202);
     }
 
@@ -192,18 +172,16 @@ class JoinRequestController extends Controller
         $rows = ComplexInvitation::query()->withoutGlobalScopes()
             ->where('user_id', Auth::id())->where('direction', ComplexInvitation::REQUEST)
             ->with('complex:id,name')->latest('created_at')->latest('id')->limit(50)->get();
-        // پیش از تصمیمِ مدیر معلوم نیست به کدام مجتمعش می‌رود؛ فقط مدیرِ تک‌مجتمعی مقصدِ قطعی دارد
-        $several = ComplexMembership::withoutGlobalScopes()->active()->where('role', UserRole::ComplexAdmin->value)
-            ->whereIn('user_id', $rows->pluck('recipient_id')->filter()->unique())
-            ->groupBy('user_id')->havingRaw('count(*) > 1')->pluck('user_id')->all();
 
         return response()->json([
             'data' => $rows->map(fn (ComplexInvitation $r) => [
                 'id' => $r->id,
-                'complexName' => $r->status !== ComplexInvitation::ACCEPTED && in_array($r->recipient_id, $several, true) ? null : $r->complex?->name,
-                'status' => $r->status,
+                // درخواست با شماره: نامِ مجتمع فقط پس از تأیید؛ پیش از آن معلوم می‌کرد شماره مدیر دارد یا نه
+                'complexName' => $r->requested_phone !== null && $r->status !== ComplexInvitation::ACCEPTED ? null : $r->complex?->name,
+                'sentTo' => $r->requested_phone,
+                'status' => $r->status === ComplexInvitation::UNDELIVERED ? ComplexInvitation::PENDING : $r->status,
                 'statusLabel' => match ($r->status) {
-                    ComplexInvitation::PENDING => 'در انتظار تأیید مدیر',
+                    ComplexInvitation::PENDING, ComplexInvitation::UNDELIVERED => 'در انتظار تأیید مدیر',
                     ComplexInvitation::ACCEPTED => 'تأیید شد',
                     ComplexInvitation::DECLINED => 'رد شد',
                     ComplexInvitation::REVOKED => 'با درخواست جدید جایگزین شد',
@@ -320,12 +298,6 @@ class JoinRequestController extends Controller
      */
     private function managedByPhone(string $phone): Collection
     {
-        $phone = Phone::normalize($phone);
-
-        if (! preg_match('/^09\d{9}$/', $phone)) {
-            return new Collection;
-        }
-
         return Complex::query()
             ->join('complex_memberships as cm', 'cm.complex_id', '=', 'complexes.id')
             ->join('users', 'users.id', '=', 'cm.user_id')

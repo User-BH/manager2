@@ -57,6 +57,6 @@ final class AssistantContext
 
     public function currency(): string
     {
-        return $this->complex?->currencyLabel() ?? 'تومان';
+        return $this->complex?->currencyLabel() ?? 'ریال';
     }
 }

@@ -9583,60 +9583,6 @@
                 }
             }
         },
-        "/api/v1/join-requests/lookup": {
-            "get": {
-                "summary": "api.join-requests.lookup",
-                "tags": [
-                    "join-requests"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/join-requests/mine": {
             "get": {
                 "summary": "api.join-requests.mine",
@@ -10017,9 +9963,29 @@
                                         "type": "string",
                                         "description": "دسته‌بندی"
                                     },
-                                    "date": {
+                                    "type_note": {
+                                        "type": "string",
+                                        "description": "نام دسته"
+                                    },
+                                    "dates": {
+                                        "type": "array",
+                                        "description": "تاریخ‌ها"
+                                    },
+                                    "dates.*": {
                                         "type": "string",
                                         "description": "تاریخ"
+                                    },
+                                    "spread": {
+                                        "type": "string",
+                                        "description": "تقسیم مبلغ"
+                                    },
+                                    "amounts": {
+                                        "type": "string",
+                                        "description": "مبلغ روزها"
+                                    },
+                                    "amounts.*": {
+                                        "type": "number",
+                                        "description": "مبلغ روز"
                                     },
                                     "description": {
                                         "type": "string",
@@ -10030,12 +9996,78 @@
                                     "title",
                                     "amount",
                                     "type",
-                                    "date"
+                                    "dates",
+                                    "dates.*",
+                                    "amounts.*"
                                 ]
                             }
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/ledger/{kind}/form": {
+            "get": {
+                "summary": "api.ledger.form",
+                "tags": [
+                    "ledger"
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin"
             }
         },
         "/api/v1/ledger/{kind}/report": {
@@ -10138,6 +10170,76 @@
             }
         },
         "/api/v1/ledger/{kind}/{entry}": {
+            "get": {
+                "summary": "api.ledger.show",
+                "tags": [
+                    "ledger"
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin"
+            },
             "put": {
                 "summary": "api.ledger.update",
                 "tags": [
@@ -10226,9 +10328,29 @@
                                         "type": "string",
                                         "description": "دسته‌بندی"
                                     },
-                                    "date": {
+                                    "type_note": {
+                                        "type": "string",
+                                        "description": "نام دسته"
+                                    },
+                                    "dates": {
+                                        "type": "array",
+                                        "description": "تاریخ‌ها"
+                                    },
+                                    "dates.*": {
                                         "type": "string",
                                         "description": "تاریخ"
+                                    },
+                                    "spread": {
+                                        "type": "string",
+                                        "description": "تقسیم مبلغ"
+                                    },
+                                    "amounts": {
+                                        "type": "string",
+                                        "description": "مبلغ روزها"
+                                    },
+                                    "amounts.*": {
+                                        "type": "number",
+                                        "description": "مبلغ روز"
                                     },
                                     "description": {
                                         "type": "string",
@@ -10239,7 +10361,9 @@
                                     "title",
                                     "amount",
                                     "type",
-                                    "date"
+                                    "dates",
+                                    "dates.*",
+                                    "amounts.*"
                                 ]
                             }
                         }
@@ -13229,9 +13353,29 @@
                                         "type": "string",
                                         "description": "دسته‌بندی"
                                     },
-                                    "date": {
+                                    "type_note": {
+                                        "type": "string",
+                                        "description": "نام دسته"
+                                    },
+                                    "dates": {
+                                        "type": "array",
+                                        "description": "تاریخ‌ها"
+                                    },
+                                    "dates.*": {
                                         "type": "string",
                                         "description": "تاریخ"
+                                    },
+                                    "spread": {
+                                        "type": "string",
+                                        "description": "تقسیم مبلغ"
+                                    },
+                                    "amounts": {
+                                        "type": "string",
+                                        "description": "مبلغ روزها"
+                                    },
+                                    "amounts.*": {
+                                        "type": "number",
+                                        "description": "مبلغ روز"
                                     },
                                     "description": {
                                         "type": "string",
@@ -13242,12 +13386,78 @@
                                     "title",
                                     "amount",
                                     "type",
-                                    "date"
+                                    "dates",
+                                    "dates.*",
+                                    "amounts.*"
                                 ]
                             }
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/my-ledger/{kind}/form": {
+            "get": {
+                "summary": "api.my-ledger.form",
+                "tags": [
+                    "my-ledger"
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: owner,tenant"
             }
         },
         "/api/v1/my-ledger/{kind}/report": {
@@ -13350,6 +13560,76 @@
             }
         },
         "/api/v1/my-ledger/{kind}/{entry}": {
+            "get": {
+                "summary": "api.my-ledger.show",
+                "tags": [
+                    "my-ledger"
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: owner,tenant"
+            },
             "put": {
                 "summary": "api.my-ledger.update",
                 "tags": [
@@ -13438,9 +13718,29 @@
                                         "type": "string",
                                         "description": "دسته‌بندی"
                                     },
-                                    "date": {
+                                    "type_note": {
+                                        "type": "string",
+                                        "description": "نام دسته"
+                                    },
+                                    "dates": {
+                                        "type": "array",
+                                        "description": "تاریخ‌ها"
+                                    },
+                                    "dates.*": {
                                         "type": "string",
                                         "description": "تاریخ"
+                                    },
+                                    "spread": {
+                                        "type": "string",
+                                        "description": "تقسیم مبلغ"
+                                    },
+                                    "amounts": {
+                                        "type": "string",
+                                        "description": "مبلغ روزها"
+                                    },
+                                    "amounts.*": {
+                                        "type": "number",
+                                        "description": "مبلغ روز"
                                     },
                                     "description": {
                                         "type": "string",
@@ -13451,7 +13751,9 @@
                                     "title",
                                     "amount",
                                     "type",
-                                    "date"
+                                    "dates",
+                                    "dates.*",
+                                    "amounts.*"
                                 ]
                             }
                         }
@@ -13967,6 +14269,10 @@
                                     "meter_gas": {
                                         "type": "string",
                                         "description": "شماره کنتور گاز"
+                                    },
+                                    "postal_code": {
+                                        "type": "string",
+                                        "description": "کد پستی"
                                     },
                                     "description": {
                                         "type": "string",
@@ -17367,6 +17673,166 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/Error"
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/received-requests/bulk-approve": {
+            "post": {
+                "summary": "api.received-requests.bulk-approve",
+                "tags": [
+                    "received-requests"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "description": "درخواست‌ها"
+                                    },
+                                    "ids.*": {
+                                        "type": "number",
+                                        "description": "درخواست"
+                                    },
+                                    "complex_id": {
+                                        "type": "number",
+                                        "description": "مجتمع"
+                                    }
+                                },
+                                "required": [
+                                    "ids",
+                                    "ids.*"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/received-requests/bulk-reject": {
+            "post": {
+                "summary": "api.received-requests.bulk-reject",
+                "tags": [
+                    "received-requests"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "description": "درخواست‌ها"
+                                    },
+                                    "ids.*": {
+                                        "type": "number",
+                                        "description": "درخواست"
+                                    }
+                                },
+                                "required": [
+                                    "ids",
+                                    "ids.*"
+                                ]
                             }
                         }
                     }
@@ -21887,10 +22353,6 @@
                                     "phone": {
                                         "type": "string"
                                     },
-                                    "currency": {
-                                        "type": "string",
-                                        "description": "واحد پول"
-                                    },
                                     "payment_gateway": {
                                         "type": "string",
                                         "description": "درگاه پرداخت"
@@ -21913,7 +22375,6 @@
                                 },
                                 "required": [
                                     "name",
-                                    "currency",
                                     "payment_gateway"
                                 ]
                             }
@@ -23055,9 +23516,17 @@
                                         "type": "string",
                                         "description": "متن درخواست"
                                     },
+                                    "attachments": {
+                                        "type": "array",
+                                        "description": "فایل‌ها"
+                                    },
+                                    "attachments.*": {
+                                        "type": "string",
+                                        "description": "فایل"
+                                    },
                                     "attachment": {
                                         "type": "string",
-                                        "description": "تصویر پیوست"
+                                        "description": "فایل"
                                     }
                                 },
                                 "required": [
@@ -23197,6 +23666,77 @@
                 }
             }
         },
+        "/api/v1/support/tickets/{ticket}/files/{file}": {
+            "get": {
+                "summary": "api.support.tickets.file",
+                "tags": [
+                    "support"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "file",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/support/tickets/{ticket}/messages": {
             "post": {
                 "summary": "api.support.tickets.reply",
@@ -23259,7 +23799,7 @@
                     }
                 },
                 "requestBody": {
-                    "required": true,
+                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -23269,18 +23809,23 @@
                                         "type": "string",
                                         "description": "متن پیام"
                                     },
+                                    "attachments": {
+                                        "type": "array",
+                                        "description": "فایل‌ها"
+                                    },
+                                    "attachments.*": {
+                                        "type": "string",
+                                        "description": "فایل"
+                                    },
                                     "attachment": {
                                         "type": "string",
-                                        "description": "تصویر پیوست"
+                                        "description": "فایل"
                                     },
                                     "await_user": {
                                         "type": "boolean",
                                         "description": "منتظر کاربر"
                                     }
-                                },
-                                "required": [
-                                    "body"
-                                ]
+                                }
                             }
                         }
                     }
@@ -29974,6 +30519,78 @@
                 }
             }
         },
+        "/api/v1/system/tickets/{ticket}/files/{file}": {
+            "get": {
+                "summary": "api.system.tickets.file",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "file",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin"
+            }
+        },
         "/api/v1/system/tickets/{ticket}/messages/{message}/attachment": {
             "get": {
                 "summary": "api.system.tickets.attachment",
@@ -30192,7 +30809,7 @@
                 },
                 "description": "فقط برای نقش: super_admin",
                 "requestBody": {
-                    "required": true,
+                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -30202,18 +30819,23 @@
                                         "type": "string",
                                         "description": "متن پیام"
                                     },
+                                    "attachments": {
+                                        "type": "array",
+                                        "description": "فایل‌ها"
+                                    },
+                                    "attachments.*": {
+                                        "type": "string",
+                                        "description": "فایل"
+                                    },
                                     "attachment": {
                                         "type": "string",
-                                        "description": "تصویر پیوست"
+                                        "description": "فایل"
                                     },
                                     "await_user": {
                                         "type": "boolean",
                                         "description": "منتظر کاربر"
                                     }
-                                },
-                                "required": [
-                                    "body"
-                                ]
+                                }
                             }
                         }
                     }
@@ -31156,6 +31778,10 @@
                                     "meter_gas": {
                                         "type": "string",
                                         "description": "شماره کنتور گاز"
+                                    },
+                                    "postal_code": {
+                                        "type": "string",
+                                        "description": "کد پستی"
                                     },
                                     "description": {
                                         "type": "string",

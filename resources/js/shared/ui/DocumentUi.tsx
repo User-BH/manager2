@@ -5,6 +5,7 @@ import { Paperclip, X } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { api } from '@/shared/lib/api'
 import { formatNumber } from '@/shared/lib/format'
+import { looseMatch } from '@/shared/lib/looseMatch'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ATTACHMENT_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
 
@@ -124,7 +125,7 @@ export function CheckList({
   error?: string
 }) {
   const [search, setSearch] = useState('')
-  const shown = search ? options.filter((o) => o.label.includes(search.trim())) : options
+  const shown = search ? options.filter((o) => looseMatch(o.label, search)) : options
   return (
     <fieldset className="flex flex-col gap-1.5 text-small">
       <legend className="mb-1 font-semibold" style={{ color: 'var(--text-secondary)' }}>
@@ -164,6 +165,81 @@ export function CheckList({
       </div>
       {error && <span style={{ color: 'var(--color-danger)' }}>{error}</span>}
     </fieldset>
+  )
+}
+
+/**
+ * کلیدِ کشوییِ بزرگ با توضیح، در زمینه‌ی خودش و جدا از فرم («جزئیات ۳»، بندهای ۷ و ۱۵): روشن و خاموش‌بودن با متن هم گفته
+ * می‌شود، نه فقط با رنگ.
+ */
+export function ToggleCard({
+  title,
+  on,
+  off,
+  checked,
+  onChange,
+  disabled = false,
+}: {
+  title: string
+  /** توضیحِ حالتِ روشن و خاموش */
+  on: string
+  off: string
+  checked: boolean
+  onChange: (next: boolean) => void
+  disabled?: boolean
+}) {
+  return (
+    <label
+      className={`flex items-center justify-between gap-4 rounded-2xl border p-5 transition-colors ${disabled ? 'opacity-60' : 'cursor-pointer'}`}
+      style={{
+        borderColor: checked ? 'var(--color-brand-500)' : 'var(--border-default)',
+        backgroundColor: checked
+          ? 'color-mix(in srgb, var(--color-brand-500) 10%, var(--surface-base))'
+          : 'var(--surface-sunken)',
+      }}
+    >
+      <span className="min-w-0">
+        <span
+          className="flex flex-wrap items-center gap-2 text-base font-extrabold"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          {title}
+          <ToneBadge label={checked ? 'روشن' : 'خاموش'} color={checked ? 'emerald' : 'slate'} />
+        </span>
+        <span className="mt-1 block text-body leading-7" style={{ color: 'var(--text-secondary)' }}>
+          {checked ? on : off}
+        </span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        aria-label={title}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden
+        className="relative shrink-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-brand-500)]"
+        style={{
+          width: 68,
+          height: 36,
+          backgroundColor: checked ? 'var(--color-brand-500)' : 'var(--text-tertiary)',
+        }}
+      >
+        <span
+          className="absolute rounded-full bg-white shadow"
+          style={{
+            top: 4,
+            width: 28,
+            height: 28,
+            insetInlineStart: checked ? 36 : 4,
+            transition: 'inset-inline-start 200ms ease',
+          }}
+        />
+      </span>
+    </label>
   )
 }
 

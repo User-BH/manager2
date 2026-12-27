@@ -14,8 +14,8 @@ final class DonutSvg
     public const REST = '#9aa39d';
 
     /**
-     * @param  list<array{label: string, total: float}>  $rows  بیشترین اول
-     * @return list<array{label: string, total: float, color: string, percent: int}>
+     * @param  list<array{label: string, total: float, count?: int}>  $rows  بیشترین اول
+     * @return list<array{label: string, total: float, color: string, percent: int, count: int|null}>
      */
     public static function slices(array $rows): array
     {
@@ -23,9 +23,9 @@ final class DonutSvg
         $top = array_slice($rows, 0, count(self::COLORS));
         $rest = array_sum(array_column(array_slice($rows, count(self::COLORS)), 'total'));
 
-        $slices = array_map(fn (array $row, int $i) => ['label' => $row['label'], 'total' => $row['total'], 'color' => self::COLORS[$i], 'percent' => (int) round($row['total'] / $sum * 100)], $top, array_keys($top));
+        $slices = array_map(fn (array $row, int $i) => ['label' => $row['label'], 'total' => $row['total'], 'color' => self::COLORS[$i], 'percent' => (int) round($row['total'] / $sum * 100), 'count' => $row['count'] ?? null], $top, array_keys($top));
         if ($rest > 0) {
-            $slices[] = ['label' => 'بقیه‌ی دسته‌ها', 'total' => $rest, 'color' => self::REST, 'percent' => (int) round($rest / $sum * 100)];
+            $slices[] = ['label' => 'بقیه‌ی دسته‌ها', 'total' => $rest, 'color' => self::REST, 'percent' => (int) round($rest / $sum * 100), 'count' => array_sum(array_column(array_slice($rows, count(self::COLORS)), 'count')) ?: null];
         }
 
         return $slices;

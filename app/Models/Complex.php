@@ -213,6 +213,14 @@ class Complex extends Model
         return $this->currency === 'rial' ? 1 : 10;
     }
 
+    /**
+     * مبلغِ پیامک به تومان: متنِ الگوها نزدِ سرویسِ پیامک با واژه‌ی «تومان» تأیید شده و از این‌جا عوض نمی‌شود.
+     */
+    public function toToman(float $amount): int
+    {
+        return (int) round($this->currency === 'rial' ? $amount / 10 : $amount);
+    }
+
     public function currencyLabel(): string
     {
         return $this->currency === 'rial' ? 'ریال' : 'تومان';

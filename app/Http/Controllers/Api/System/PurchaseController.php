@@ -10,6 +10,7 @@ use App\Models\Subscription;
 use App\Services\Subscription\ComplexPurchase;
 use App\Services\System\PurchaseLedger;
 use App\Support\Jalali;
+use App\Support\PlatformMoney;
 use App\Support\PrivateFiles;
 use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
@@ -53,7 +54,7 @@ class PurchaseController extends Controller
             'currentPeriod' => Jalali::currentPeriod(),
             'months' => $months,
             'count' => array_sum(array_column($months, 'count')),
-            'totalLabel' => Jalali::money(array_sum(array_column($months, 'total'))),
+            'totalLabel' => PlatformMoney::label(array_sum(array_column($months, 'total'))),
             'kinds' => self::options(PurchaseLedger::KINDS),
             'states' => self::options(PurchaseLedger::STATES),
             'attention' => $this->ledger->attention(),

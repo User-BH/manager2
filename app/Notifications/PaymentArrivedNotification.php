@@ -31,7 +31,7 @@ class PaymentArrivedNotification extends Notification
         $bills = Bill::withoutGlobalScopes()->whereIn('id', $payment->billIds())->with('batch')->orderBy('id')->get();
         $bill = $bills->first();
         $what = $bills->map(fn (Bill $b): string => $b->name().' '.Jalali::periodLabel($b->period))->unique()->implode('، ');
-        $amount = Jalali::money((int) round((float) $payment->amount)).' '.($payment->complex?->currencyLabel() ?? 'تومان');
+        $amount = Jalali::money((int) round((float) $payment->amount)).' '.($payment->complex?->currencyLabel() ?? 'ریال');
 
         return [
             'type' => $online ? 'payment.online' : 'payment.receipt',

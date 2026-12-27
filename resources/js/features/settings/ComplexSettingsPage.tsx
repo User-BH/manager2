@@ -17,7 +17,6 @@ const settingsSchema = z.object({
   name: z.string().min(1, 'نام مجتمع را وارد کنید').max(150, 'نام طولانی است'),
   address: z.string().max(255, 'آدرس طولانی است').optional(),
   phone: z.string().max(20, 'شماره طولانی است').optional(),
-  currency: z.string().min(1),
   payment_gateway: z.string().min(1),
   // کارتِ مقصدِ کارت‌به‌کارت؛ پیش از تأییدِ تسهیم تنها راهِ پرداختِ ساکنان
   card_number: z
@@ -160,12 +159,6 @@ export function ComplexSettingsPage() {
             <div className="sm:col-span-2">
               <TextField label="آدرس" error={errors.address?.message} {...register('address')} />
             </div>
-            <SelectField
-              label="واحد پول"
-              options={data.options.currencies}
-              error={errors.currency?.message}
-              {...register('currency')}
-            />
           </div>
         </Card>
 

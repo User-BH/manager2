@@ -6,10 +6,10 @@ import { ArrowLeft, Building2, Loader2, Store } from 'lucide-react'
 import { z } from 'zod'
 import { api } from '@/shared/lib/api'
 import { ApiError } from '@/shared/lib/apiError'
-import { formatMoney, formatNumber, toEnglishDigits } from '@/shared/lib/format'
+import { formatNumber, toEnglishDigits } from '@/shared/lib/format'
 import { filterPersianAlphanumeric } from '@/shared/lib/inputFilters'
 import { ErrorState } from '@/shared/ui/PageState'
-import type { ComplexTypeKey } from '@/shared/ui/plans/planCopy'
+import { planPrice, type ComplexTypeKey } from '@/shared/ui/plans/planCopy'
 import {
   DurationGrid,
   PlanCardGrid,
@@ -411,7 +411,7 @@ export function NewComplexWizard({
             <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
               مبلغ پرداختی:{' '}
               <strong className="text-lg tabular-nums" style={{ color: 'var(--text-primary)' }}>
-                {formatMoney(quote.amount)} تومان
+                {planPrice(quote.amount)}
               </strong>
             </p>
             <button

@@ -19,7 +19,7 @@ import { alertError, alertInfo, confirmAction, toastSuccess } from '@/shared/lib
 import { formatMoney, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { RialField, UnitsPicker, penaltyInput } from '../billParts'
-import { DocumentPicker } from '../DocumentPicker'
+import { DocumentPicker } from '@/shared/ui/DocumentPicker'
 import {
   billSchema,
   billedAmounts,

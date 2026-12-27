@@ -23,6 +23,7 @@ export interface TicketSummary {
   /** خلاصه‌ی آخرین پیام، فقط در فهرستِ مالک (۱۵/۶) */
   lastMessage?: { fromStaff: boolean; preview: string } | null
   /** فقط برای تیمِ پشتیبانی */
+  isUnseen?: boolean
   priority?: string
   priorityLabel?: string
   sender?: { id: number; name: string; phone: string | null } | null
@@ -39,8 +40,12 @@ export interface TicketMessage {
   author: string
   body: string | null
   event: string | null
-  attachment: { name: string | null; url: string } | null
+  files: { name: string; url: string; image: boolean; sizeKb: number | null }[]
+  /** پیامِ خودم را طرفِ مقابل باز کرده است */
+  seen: boolean
   createdAt: string
+  day: string
+  time: string
 }
 
 export interface PageMeta {

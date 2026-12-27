@@ -28,6 +28,14 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+     * ضدبدافزارِ سرور برای فایل‌های تیکت (`FileInspector`). خالی = خاموش؛ بازرسی‌های خودِ برنامه همیشه روشن‌اند.
+     * نمونه: `unix:///var/run/clamav/clamd.ctl` یا `tcp://127.0.0.1:3310`.
+     */
+    'clamav' => [
+        'socket' => env('UPLOAD_CLAMAV_SOCKET'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -8,11 +8,13 @@ use App\Models\AuditLog;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\SupportTicket;
+use App\Models\SupportTicketFile;
 use App\Models\SupportTicketMessage;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\SupportTicketAdminNotification;
 use App\Notifications\SupportTicketNotification;
+use App\Rules\SafeFile;
 use App\Services\Account\MembershipLedger;
 use App\Services\Units\TenureService;
 use App\Support\PrivateFiles;
@@ -109,9 +111,9 @@ class SupportTicketTest extends TestCase
         // سقفِ نرخ ثبتِ ردشده را هم می‌شمارد؛ این‌جا فقط اعتبارسنجی سنجیده می‌شود
         $this->travel(61)->seconds();
 
-        $this->open($this->resident, ['attachment' => UploadedFile::fake()->image('big.jpg')->size(SupportTicket::ATTACHMENT_KB + 1)])
+        $this->open($this->resident, ['attachment' => UploadedFile::fake()->image('big.jpg')->size(SafeFile::MAX_KB + 1)])
             ->assertStatus(422)->assertJsonValidationErrors('attachment');
-        // پسوندِ تصویر، محتوای متن — `mimes` محتوا را می‌خواند. فایلِ واقعی، چون فایلِ ساختگیِ لاراول نوع را از نام می‌گیرد
+        // پسوندِ تصویر، محتوای متن (بقیه‌ی فایل‌های خطرناک: `TicketFilesTest`)
         $path = sys_get_temp_dir().'/'.uniqid().'-ticket';
         file_put_contents($path, 'not really an image');
         $this->open($this->resident, ['attachment' => new UploadedFile($path, 'photo.png', 'image/png', null, true)])
@@ -146,18 +148,18 @@ class SupportTicketTest extends TestCase
     public function test_nobody_else_sees_or_touches_a_ticket_not_even_the_complex_manager(): void
     {
         $id = $this->open($this->resident, ['attachment' => UploadedFile::fake()->image('shot.png', 30, 30)])->json('ticket.id');
-        $messageId = SupportTicketMessage::firstOrFail()->id;
+        $fileId = SupportTicketFile::firstOrFail()->id;
 
         foreach ([$this->manager, $this->initial] as $other) {
             $this->as($other)->getJson("/api/v1/support/tickets/{$id}")->assertNotFound();
             $this->as($other)->postJson("/api/v1/support/tickets/{$id}/messages", ['body' => 'نفوذ'])->assertNotFound();
             $this->as($other)->postJson("/api/v1/support/tickets/{$id}/close")->assertNotFound();
-            $this->as($other)->get("/api/v1/support/tickets/{$id}/messages/{$messageId}/attachment")->assertNotFound();
+            $this->as($other)->get("/api/v1/support/tickets/{$id}/files/{$fileId}")->assertNotFound();
             $this->assertSame([], $this->as($other)->getJson('/api/v1/support/tickets')->json('data'));
             $this->as($other)->getJson('/api/v1/system/tickets')->assertForbidden();
         }
 
-        $this->as($this->resident)->get("/api/v1/support/tickets/{$id}/messages/{$messageId}/attachment")->assertOk();
+        $this->as($this->resident)->get("/api/v1/support/tickets/{$id}/files/{$fileId}")->assertOk();
         // مالک هم وضعیتِ مدیریتی نمی‌گذارد
         $this->as($this->resident)->patchJson("/api/v1/system/tickets/{$id}", ['status' => 'answered'])->assertForbidden();
         $this->assertSame('new', SupportTicket::findOrFail($id)->status->value);

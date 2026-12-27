@@ -55,7 +55,7 @@ beforeEach(() => {
   call.mockImplementation((path: string) =>
     path === '/refunds'
       ? Promise.resolve({
-          currency: 'تومان',
+          currency: 'ریال',
           refunds: [pending],
           refundsTotal: 30000,
           refunded: [],
@@ -104,7 +104,7 @@ describe('RefundsCard', () => {
   })
 
   it('بی‌طلب، حالت خالی', async () => {
-    call.mockResolvedValue({ currency: 'تومان', refunds: [], refundsTotal: 0, refunded: [] })
+    call.mockResolvedValue({ currency: 'ریال', refunds: [], refundsTotal: 0, refunded: [] })
     renderCard()
 
     expect(await screen.findByText('بازپرداخت معوقی نیست.')).toBeInTheDocument()

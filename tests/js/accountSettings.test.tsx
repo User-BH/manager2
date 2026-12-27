@@ -135,7 +135,7 @@ beforeEach(() => {
       {
         paidUnits: 10,
         addedUnits: 10,
-        months: 1,
+        days: 30,
         unitAmount: 50000,
         unitPrice: 50000,
         discountPercent: 0,
@@ -170,7 +170,7 @@ describe('تنظیمات اشتراک مدیر', () => {
     await user.click(await screen.findByRole('button', { name: 'تمدید پلن فعلی' }))
     expect(screen.getByRole('heading', { name: 'تمدید پلن فعلی' })).toBeInTheDocument()
     // ۱۰ واحد × ۵۰٬۰۰۰ × ۱۲ = ۶٬۰۰۰٬۰۰۰ ← ۵۰٪
-    const yearly = { name: 'اشتراک ۱۲ ماهه: ۳,۰۰۰,۰۰۰ تومان' }
+    const yearly = { name: 'اشتراک ۱۲ ماهه: ۳۰,۰۰۰,۰۰۰ ریال' }
     await user.click(screen.getByRole('button', yearly))
 
     // کارت‌های مدت می‌روند و فقط کارت پرداخت می‌ماند؛ «تغییر مدت» برشان می‌گرداند
@@ -206,7 +206,7 @@ describe('تنظیمات اشتراک مدیر', () => {
 
     const note = await screen.findByRole('note')
     expect(note).toHaveTextContent('تعداد واحدها از ۱۰ به ۲۰ می‌رسد')
-    expect(note).toHaveTextContent('۱۰ واحد جدید × ۵۰,۰۰۰ تومان = ۵۰۰,۰۰۰ تومان')
+    expect(note).toHaveTextContent('۱۰ واحد جدید × ۵۰۰,۰۰۰ ریال = ۵,۰۰۰,۰۰۰ ریال')
     expect(note).not.toHaveTextContent('روز مانده')
     expect(note).toHaveTextContent('تاریخ پایان اشتراک عوض نمی‌شود')
     expect(state.requested.map((r) => r.path)).toContain('/subscription/units/quote?units=20')
@@ -263,7 +263,7 @@ describe('تنظیمات اشتراک مدیر', () => {
       }),
     )
     expect(screen.getByText(/پلن فعلی و مدت باقی‌مانده‌اش از بین می‌رود/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'اشتراک ۱ ماهه: ۱,۰۰۰,۰۰۰ تومان' }))
+    await user.click(screen.getByRole('button', { name: 'اشتراک ۱ ماهه: ۱۰,۰۰۰,۰۰۰ ریال' }))
     await user.click(screen.getByRole('button', { name: 'پرداخت' }))
 
     expect(submitted[0]).toMatchObject({ plan: 'business', months: '1', confirm_change: '1' })

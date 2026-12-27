@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\CleansTicketText;
+use App\Http\Requests\Concerns\TicketFiles;
 use App\Models\SupportTicket;
 
 /**
@@ -10,14 +11,14 @@ use App\Models\SupportTicket;
  */
 class TicketReplyRequest extends BaseFormRequest
 {
-    use CleansTicketText;
+    use CleansTicketText, TicketFiles;
 
     /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
-            'body' => ['required', 'string', 'min:2', 'max:'.SupportTicket::BODY_MAX],
-            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.SupportTicket::ATTACHMENT_KB],
+            'body' => ['nullable', 'required_without_all:attachments,attachment', 'string', 'max:'.SupportTicket::BODY_MAX],
+            ...$this->fileRules(),
             'await_user' => ['sometimes', 'boolean'],
         ];
     }
@@ -30,6 +31,6 @@ class TicketReplyRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['body' => 'متن پیام', 'attachment' => 'تصویر پیوست', 'await_user' => 'منتظر کاربر'];
+        return ['body' => 'متن پیام', 'attachments' => 'فایل‌ها', 'attachments.*' => 'فایل', 'attachment' => 'فایل', 'await_user' => 'منتظر کاربر'];
     }
 }

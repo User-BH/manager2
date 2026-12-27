@@ -13,6 +13,7 @@ use App\Services\Dashboard\CapacityCheck;
 use App\Support\Jalali;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * ثبتِ درخواستِ عضویت با شماره‌ی مدیر (۱۵/۵؛ سندِ داشبوردِ اولیه ۱۰ و تصمیمِ ت-۳).
@@ -95,15 +96,55 @@ class JoinRequests
         };
     }
 
-    public function sendByManagerPhone(User $user, Complex $complex, string $phone): ComplexInvitation
+    /**
+     * پاسخِ یکجا به چند درخواست («جزئیات ۳»، بندِ ۳). نتیجه‌ی هر کدام جداست؛ شکستِ یکی بقیه را برنمی‌گرداند. درخواستِ
+     * دیگری همان «پیدا نشد» را دارد.
+     *
+     * @param  list<int>  $ids
+     * @param  callable(ComplexInvitation): void  $act
+     * @return array{results: list<array{id: int, name: string|null, ok: bool, message: string|null}>, succeeded: int, failed: int}
+     */
+    public function answerMany(User $manager, array $ids, callable $act): array
+    {
+        $rows = ComplexInvitation::query()->withoutGlobalScopes()->receivedBy($manager)->whereKey($ids)
+            ->with(['user' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'name')])->get()->keyBy('id');
+
+        $results = array_map(function (int $id) use ($rows, $act): array {
+            $row = $rows->get($id);
+            $result = ['id' => $id, 'name' => $row?->user?->name, 'ok' => false, 'message' => 'این درخواست پیدا نشد.'];
+            if ($row === null) {
+                return $result;
+            }
+
+            try {
+                $act($row);
+
+                return [...$result, 'ok' => true, 'message' => null];
+            } catch (DomainException $e) {
+                return [...$result, 'message' => $e->getMessage()];
+            } catch (Throwable $e) {
+                report($e);
+
+                return [...$result, 'message' => 'انجام این مورد ممکن نشد.'];
+            }
+        }, $ids);
+        $succeeded = count(array_filter($results, fn (array $r): bool => $r['ok']));
+
+        return ['results' => $results, 'succeeded' => $succeeded, 'failed' => count($results) - $succeeded];
+    }
+
+    /**
+     * 🔴 `$complex === null` یعنی این شماره مدیرِ هیچ مجتمعی نیست. درخواست به کسی نمی‌رسد، ولی ردیف، محدودیتِ ۷۲ ساعته و
+     * پاسخ همان‌هاست: فرستنده از هیچ راهی نمی‌فهمد شماره‌ی چه کسی مدیر است («جزئیات ۳»، بندِ ۳).
+     */
+    public function sendByManagerPhone(User $user, ?Complex $complex, string $phone): ComplexInvitation
     {
         return DB::transaction(function () use ($user, $complex, $phone): ComplexInvitation {
             User::withoutGlobalScopes()->lockForUpdate()->find($user->id);
 
-            $last = ComplexInvitation::query()->withoutGlobalScopes()->where('user_id', $user->id)
-                ->where('direction', ComplexInvitation::REQUEST)->where('requested_phone', $phone)
-                ->latest('created_at')->latest('id')->first();
-            $retryAt = $last?->created_at?->copy()->addHours(self::COOLDOWN_HOURS);
+            $sent = fn () => ComplexInvitation::query()->withoutGlobalScopes()->where('user_id', $user->id)
+                ->where('direction', ComplexInvitation::REQUEST)->where('requested_phone', $phone);
+            $retryAt = $sent()->latest('created_at')->latest('id')->first()?->created_at?->copy()->addHours(self::COOLDOWN_HOURS);
             if ($retryAt !== null && $retryAt->isFuture()) {
                 throw DomainException::conflict(
                     'برای این شماره قبلاً درخواست ارسال شده است. امکان ارسال دوباره از '.Jalali::dateTime($retryAt).' وجود دارد.',
@@ -111,18 +152,20 @@ class JoinRequests
                 );
             }
 
-            // گیرنده صاحبِ شماره است، نه مجتمع: درخواستِ بازِ QR به همان مجتمع دست نمی‌خورد
-            $recipient = User::withoutGlobalScopes()->where('phone', $phone)->value('id');
-            $key = $recipient === null ? 'request:'.$complex->id.':'.$user->id : 'request:to:'.$recipient.':'.$user->id;
+            // درخواستِ بازِ قبلی به همین شماره «جایگزین‌شده» بسته می‌شود؛ درخواستِ QR به همان مجتمع دست نمی‌خورد
+            $recipient = $complex === null ? null : User::withoutGlobalScopes()->where('phone', $phone)->value('id');
+            $key = $recipient === null ? 'request:phone:'.$phone.':'.$user->id : 'request:to:'.$recipient.':'.$user->id;
             ComplexInvitation::query()->withoutGlobalScopes()->where('live_key', $key)->lockForUpdate()->first()
                 ?->close(ComplexInvitation::REVOKED);
+            $sent()->whereIn('status', [ComplexInvitation::PENDING, ComplexInvitation::UNDELIVERED])->lockForUpdate()->get()
+                ->each(fn (ComplexInvitation $old) => $old->close(ComplexInvitation::REVOKED));
 
             $row = new ComplexInvitation([
-                'complex_id' => $complex->id,
+                'complex_id' => $complex?->id,
                 'user_id' => $user->id,
                 'phone' => $user->phone,
                 'direction' => ComplexInvitation::REQUEST,
-                'status' => ComplexInvitation::PENDING,
+                'status' => $complex === null ? ComplexInvitation::UNDELIVERED : ComplexInvitation::PENDING,
                 'role' => UserRole::Owner,
                 'invited_by' => $user->id,
             ]);

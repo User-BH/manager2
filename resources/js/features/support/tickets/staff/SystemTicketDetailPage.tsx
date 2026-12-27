@@ -10,7 +10,7 @@ import { queryKeys } from '@/shared/lib/queryKeys'
 import { api } from '@/shared/lib/api'
 import { alertError, promptText, toastSuccess } from '@/shared/lib/alert'
 import { useDocumentTitle } from '@/shared/hooks'
-import { TicketReplyForm, TicketStatusBadge, TicketThread } from '../TicketThread'
+import { TICKET_POLL_MS, TicketChat, TicketReplyForm, TicketStatusBadge } from '../TicketThread'
 import { type Option, type TicketMessage, type TicketSummary } from '../ticketTypes'
 
 interface DetailResponse {
@@ -31,6 +31,7 @@ export function SystemTicketDetailPage() {
     queryKey: queryKeys.tickets.staffDetail(id),
     queryFn: ({ signal }) =>
       api<DetailResponse>(`/system/tickets/${encodeURIComponent(id)}`, { signal }),
+    refetchInterval: TICKET_POLL_MS,
   })
   useDocumentTitle(data ? `${data.ticket.number} · تیکت‌ها` : 'تیکت‌ها')
 
@@ -106,7 +107,29 @@ export function SystemTicketDetailPage() {
             <TicketStatusBadge label={data.ticket.statusLabel} color={data.ticket.statusColor} />
           </header>
 
-          <Card title="رسیدگی">
+          <Card
+            title="رسیدگی"
+            actions={
+              <div className="flex flex-wrap gap-2">
+                {data.ticket.sender && (
+                  <Link
+                    to={`/system/tickets?user=${data.ticket.sender.id}`}
+                    className="rounded-lg border px-3 py-1.5 text-small font-semibold"
+                    style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+                  >
+                    همه‌ی تیکت‌های این کاربر
+                  </Link>
+                )}
+                <button
+                  onClick={() => void addNote()}
+                  className="rounded-lg border px-3 py-1.5 text-small font-semibold"
+                  style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+                >
+                  یادداشت داخلی
+                </button>
+              </div>
+            }
+          >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <SelectField
                 label="تغییر وضعیت"
@@ -136,35 +159,19 @@ export function SystemTicketDetailPage() {
             </div>
           </Card>
 
-          <Card
-            title="گفت‌وگو و تاریخچه"
-            actions={
-              <button
-                onClick={() => void addNote()}
-                className="rounded-lg border px-3 py-1.5 text-small font-semibold"
-                style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-              >
-                یادداشت داخلی
-              </button>
-            }
-          >
-            <TicketThread messages={data.messages} />
-          </Card>
-
-          {data.ticket.status === 'closed' ? (
-            <p className="text-body" style={{ color: 'var(--text-tertiary)' }}>
-              تیکت بسته پاسخ نمی‌گیرد؛ برای پاسخ، نخست وضعیت را به «در حال بررسی» برگردانید.
-            </p>
-          ) : (
-            <Card title="پاسخ به کاربر">
+          <TicketChat messages={data.messages} staff>
+            {data.ticket.status === 'closed' ? (
+              <p className="text-body" style={{ color: 'var(--text-tertiary)' }}>
+                تیکت بسته پاسخ نمی‌گیرد؛ برای پاسخ، نخست وضعیت را به «در حال بررسی» برگردانید.
+              </p>
+            ) : (
               <TicketReplyForm
                 url={`/system/tickets/${encodeURIComponent(id)}/replies`}
                 awaitOption
-                submitLabel="فرستادن پاسخ"
                 onSent={refresh}
               />
-            </Card>
-          )}
+            )}
+          </TicketChat>
         </>
       )}
     </div>

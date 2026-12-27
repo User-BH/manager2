@@ -1,10 +1,11 @@
 /* تکه‌های مشترکِ «قبوض»، «بررسی پرداخت‌ها»، «صورت‌حساب‌های من» و گزارش‌ها (۱۶/۸). */
-import { forwardRef, type ComponentProps } from 'react'
+import { forwardRef, useMemo, useState, type ComponentProps } from 'react'
 import { JALALI_MONTHS, faDigits, todayInTehran } from '@/shared/lib/jalali'
-import { formatMoney } from '@/shared/lib/format'
+import { formatMoney, formatNumber } from '@/shared/lib/format'
+import { looseMatch } from '@/shared/lib/looseMatch'
 import { toAsciiDigits } from '@/shared/lib/inputFilters'
 import { SelectField, TextField } from '@/shared/ui/Field'
-import { CheckList, ToneBadge } from '@/shared/ui/DocumentUi'
+import { ToneBadge } from '@/shared/ui/DocumentUi'
 import type { PageMeta } from '@/shared/ui/Pager'
 
 /** قبضِ صادرشده در کارت‌ها — `BillBatchController::card` */
@@ -71,13 +72,17 @@ export function MonthField({
   value,
   onChange,
   prefix = '',
+  allLabel,
 }: {
+  /** خالی یعنی همه‌ی ماه‌ها (فقط با `allLabel`) */
   value: string
   onChange: (period: string) => void
   /** پیش از نامِ دو فیلد، وقتی دو بازه کنارِ هم‌اند («از »، «تا ») */
   prefix?: string
+  /** آیتمِ سیزدهمِ ماه: «همه‌ی ماه‌ها» */
+  allLabel?: string
 }) {
-  const [year, month] = value.split('-').map(Number)
+  const [year, month] = (value || currentPeriod()).split('-').map(Number)
   // از سالِ آغازِ ساکنا تا سالِ بعد؛ با گذرِ زمان خودش بلند می‌شود و سالِ گذشته‌ای کم نمی‌شود («جزئیات ۲»)
   const last = Math.max(todayInTehran().jy + 1, FIRST_YEAR)
   const years = Array.from({ length: last - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i)
@@ -89,14 +94,20 @@ export function MonthField({
     <div className="grid grid-cols-2 gap-3">
       <SelectField
         label={`${prefix}ماه`}
-        options={JALALI_MONTHS.map((label, i) => ({ value: i + 1, label }))}
-        value={month}
-        onChange={(e) => onChange(periodOf(year, Number(e.target.value)))}
+        options={[
+          ...(allLabel ? [{ value: 0, label: allLabel }] : []),
+          ...JALALI_MONTHS.map((label, i) => ({ value: i + 1, label })),
+        ]}
+        value={value ? month : 0}
+        onChange={(e) =>
+          onChange(Number(e.target.value) ? periodOf(year, Number(e.target.value)) : '')
+        }
       />
       <SelectField
         label={`${prefix}سال`}
         options={years.map((y) => ({ value: y, label: faDigits(y) }))}
         value={year}
+        disabled={!value}
         onChange={(e) => onChange(periodOf(Number(e.target.value), month))}
       />
     </div>
@@ -146,11 +157,11 @@ export function Fact({
   )
 }
 
-/** مبلغِ ریالیِ یک فیلد کنارِ همان به تومان، تا یک صفرِ کم یا زیاد همان لحظه دیده شود */
+/** مبلغِ یک فیلد با جداکننده‌ی هزارگان، تا یک صفرِ کم یا زیاد همان لحظه دیده شود */
 function rialText(value: string | undefined): string | null {
   const rial = Number(value)
   if (!value || !Number.isFinite(rial) || rial <= 0) return null
-  return `${formatMoney(rial)} ریال، برابر ${formatMoney(rial / 10)} تومان`
+  return `${formatMoney(rial)} ریال`
 }
 
 /**
@@ -190,6 +201,130 @@ RialField.displayName = 'RialField'
 export const penaltyInput = (type: string | null | undefined, value: number, rialRate: number) =>
   type ? String(type === 'fixed' ? value * rialRate : value) : ''
 
+export interface UnitOption {
+  value: number
+  label: string
+  /** سطرِ دومِ کاشی: مبلغِ اجاره‌ی همین واحد */
+  detail?: string
+}
+
+/** «واحد ۲» پیش از «واحد ۱۰»، و «۵ب» کنارِ «۵» */
+const byNumber = new Intl.Collator('fa', { numeric: true })
+
+/**
+ * کاشی‌های واحدها، کنارِ هم و به ترتیبِ شماره («جزئیات ۳»، بندِ ۷): هر ستون به اندازه‌ی جا، از دو ستون در گوشی تا هر چند
+ * ستون که در صفحه جا شود؛ هر کاشی یک چک‌باکسِ واقعی است.
+ */
+function UnitTiles({
+  options,
+  value,
+  onChange,
+  error,
+}: {
+  options: UnitOption[]
+  value: number[]
+  onChange: (ids: number[]) => void
+  error?: string
+}) {
+  const [search, setSearch] = useState('')
+  const sorted = useMemo(
+    () =>
+      options
+        .map((unit) => ({ ...unit, label: faDigits(unit.label) }))
+        .sort((a, b) => byNumber.compare(toAsciiDigits(a.label), toAsciiDigits(b.label))),
+    [options],
+  )
+  const shown = search.trim() ? sorted.filter((unit) => looseMatch(unit.label, search)) : sorted
+  const allChosen = shown.length > 0 && shown.every((unit) => value.includes(unit.value))
+  const wide = options.some((unit) => unit.detail)
+
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-3 text-small">
+      <legend className="mb-2 font-semibold" style={{ color: 'var(--text-secondary)' }}>
+        انتخاب واحدها ({formatNumber(value.length)} از {formatNumber(options.length)})
+      </legend>
+      <div className="flex flex-wrap items-center gap-2">
+        {options.length > 12 && (
+          <input
+            type="search"
+            aria-label="جستجوی واحد"
+            placeholder="شماره‌ی واحد"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="field w-full rounded-xl px-3 py-2 text-small sm:max-w-xs"
+          />
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            const ids = shown.map((unit) => unit.value)
+            onChange(
+              allChosen
+                ? value.filter((id) => !ids.includes(id))
+                : [...new Set([...value, ...ids])],
+            )
+          }}
+          className="rounded-xl border px-4 py-2 font-semibold"
+          style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+        >
+          {allChosen ? 'برداشتن همه' : 'انتخاب همه'}
+        </button>
+      </div>
+      {shown.length === 0 && (
+        <span style={{ color: 'var(--text-tertiary)' }}>واحدی با این شماره نیست.</span>
+      )}
+      <div
+        className="grid gap-2"
+        style={{
+          gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${wide ? '10.5rem' : '7.5rem'}), 1fr))`,
+        }}
+      >
+        {shown.map((unit) => {
+          const checked = value.includes(unit.value)
+          return (
+            <label
+              key={unit.value}
+              className="flex min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors"
+              style={{
+                borderColor: checked ? 'var(--color-brand-500)' : 'var(--border-default)',
+                backgroundColor: checked
+                  ? 'color-mix(in srgb, var(--color-brand-500) 10%, transparent)'
+                  : 'var(--surface-base)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={(event) =>
+                  onChange(
+                    event.target.checked
+                      ? [...value, unit.value]
+                      : value.filter((id) => id !== unit.value),
+                  )
+                }
+                className="h-4 w-4 shrink-0"
+              />
+              <span className="min-w-0">
+                <span className="block truncate font-bold">{unit.label}</span>
+                {unit.detail && (
+                  <span
+                    className="block text-tiny tabular-nums"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    {unit.detail}
+                  </span>
+                )}
+              </span>
+            </label>
+          )
+        })}
+      </div>
+      {error && <span style={{ color: 'var(--color-danger)' }}>{error}</span>}
+    </fieldset>
+  )
+}
+
 /** «تمامی واحدها» یا «واحدهای انتخابی» — در صدورِ قبض، صدورِ اجاره و صدورِ خودکار یکی است */
 export function UnitsPicker({
   all,
@@ -201,7 +336,7 @@ export function UnitsPicker({
 }: {
   all: boolean
   onAll: (all: boolean) => void
-  options: { value: number; label: string }[]
+  options: UnitOption[]
   value: number[]
   onChange: (ids: number[]) => void
   error?: string
@@ -220,15 +355,7 @@ export function UnitsPicker({
           error={all ? error : undefined}
         />
       </div>
-      {!all && (
-        <CheckList
-          label="انتخاب واحدها"
-          options={options.map((unit) => ({ ...unit, label: faDigits(unit.label) }))}
-          value={value}
-          onChange={onChange}
-          error={error}
-        />
-      )}
+      {!all && <UnitTiles options={options} value={value} onChange={onChange} error={error} />}
     </div>
   )
 }

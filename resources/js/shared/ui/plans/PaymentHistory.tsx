@@ -76,7 +76,7 @@ export function PaymentHistory() {
             </div>
             <div className="flex items-center gap-3">
               <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                {row.amountLabel} تومان
+                {row.amountLabel} ریال
               </span>
               <span
                 className="rounded-full px-2.5 py-1 text-tiny font-bold"

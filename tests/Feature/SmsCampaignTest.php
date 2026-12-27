@@ -309,7 +309,7 @@ class SmsCampaignTest extends TestCase
 
         $this->assertStringContainsString($this->complex->name, $preview);
         $this->assertStringContainsString('واحد', $preview);
-        $this->assertStringContainsString(Jalali::money(750000), $preview);
+        $this->assertStringContainsString(Jalali::money(75000).' تومان', $preview);
     }
 
     public function test_the_sent_template_is_kept_for_the_record(): void

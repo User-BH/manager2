@@ -282,7 +282,7 @@ export function ComplexDetailPage() {
                 {data.subscriptions.map((s) => (
                   <li key={s.id}>
                     <strong style={{ color: 'var(--text-primary)' }}>{s.plan}</strong>
-                    {` · ${s.statusLabel} · ${formatMoney(s.amount)}`}
+                    {` · ${s.statusLabel} · ${formatMoney(s.amount)} ریال`}
                     {[s.startsAt && ` · از ${s.startsAt}`, s.endsAt && ` تا ${s.endsAt}`]
                       .filter(Boolean)
                       .join('')}

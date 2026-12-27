@@ -38,6 +38,7 @@ vi.mock('@/shared/layout/DashboardGuards', () => ({
 }))
 
 const { ExpensesPage, MyIncomesPage } = await import('@/features/billing/ledger/LedgerPage')
+const { dayShares, daysBetween } = await import('@/features/billing/ledger/ledgerData')
 const { TypeDonut, MonthBars } = await import('@/features/billing/ledger/LedgerCharts')
 const { RentIssueFormPage } = await import('@/features/billing/rent/RentIssuePage')
 const { RentAmountsPage } = await import('@/features/billing/rent/RentAmountsPage')
@@ -54,17 +55,17 @@ const entry = {
   date: '۱۴۰۵/۱۰/۰۲',
   dateIso: '2026-12-23',
   periodLabel: 'دی ۱۴۰۵',
+  typeNote: null,
   revisions: [{ at: '۱۴۰۵/۱۰/۰۲', by: 'مدیر', text: 'مبلغ: ۵ ← ۷' }],
   removeReason: null,
 }
 const ledger = {
-  currency: 'تومان',
+  currency: 'ریال',
   types: [{ value: 'tax', label: 'مالیات' }],
   summary: {
     count: 1,
     total: 70000,
     previous: 0,
-    collected: null,
     types: [{ key: 'tax', label: 'مالیات', total: 70000, count: 1 }],
     months: [
       { period: '1405-09', label: 'آذر ۱۴۰۵', total: 0 },
@@ -121,28 +122,20 @@ describe('هزینه‌ها و درآمدها', () => {
 
   it('جستجویی که با آدرس آمده همه‌ی ماه‌ها را می‌شود', async () => {
     routes.map['/ledger/expenses'] = ledger
-    show(<ExpensesPage />, '/expenses?q=مالیات')
+    show(<ExpensesPage />, '/expenses?q=مالیات', '/expenses/*')
     await screen.findByText('مالیات فصل')
     const params = new URLSearchParams(calls[0].path.split('?')[1])
     expect(params.get('q')).toBe('مالیات')
     expect(params.has('period')).toBe(false)
   })
 
-  it('ویرایش همان ردیف را می‌فرستد و حذف دلیل می‌خواهد', async () => {
+  it('ویرایش صفحه‌ی خودش را دارد و حذف دلیل می‌خواهد', async () => {
     const user = userEvent.setup()
     routes.map['/ledger/expenses'] = ledger
     show(<ExpensesPage />)
 
-    await user.click(await screen.findByRole('button', { name: 'ویرایش مالیات فصل' }))
-    const amount = await screen.findByLabelText('مبلغ (تومان)')
-    await user.clear(amount)
-    await user.type(amount, '90000')
-    await user.click(screen.getByRole('button', { name: 'ذخیره‌ی تغییرات' }))
-    await waitFor(() => expect(sent('PUT')).toHaveLength(1))
-    expect(sent('PUT')[0]).toMatchObject({
-      path: '/ledger/expenses/7',
-      init: { body: { amount: 90000, type: 'tax', date: '2026-12-23' } },
-    })
+    const edit = await screen.findByRole('link', { name: 'ویرایش مالیات فصل' })
+    expect(edit).toHaveAttribute('href', '/expenses/7/edit')
 
     promptText.mockResolvedValueOnce(null)
     await user.click(screen.getByRole('button', { name: 'حذف مالیات فصل' }))
@@ -150,6 +143,76 @@ describe('هزینه‌ها و درآمدها', () => {
     await user.click(screen.getByRole('button', { name: 'حذف مالیات فصل' }))
     await waitFor(() => expect(sent('DELETE')).toHaveLength(1))
     expect(sent('DELETE')[0].init?.body).toEqual({ reason: 'تکراری بود' })
+  })
+
+  it('«همه‌ی ماه‌ها» یک آیتم از ماه است و حذف‌شده‌ها دکمه‌ای بالای صفحه', async () => {
+    const user = userEvent.setup()
+    routes.map['/ledger/expenses'] = ledger
+    show(<ExpensesPage />)
+    await screen.findByText('مالیات فصل')
+    const month = screen.getByLabelText('ماه')
+    expect(within(month).getAllByRole('option')).toHaveLength(13)
+    await user.selectOptions(month, 'همه‌ی ماه‌ها')
+    await waitFor(() => expect(calls.at(-1)?.path).not.toContain('period='))
+
+    await user.click(screen.getByRole('button', { name: 'حذف‌شده‌ها' }))
+    await waitFor(() => expect(calls.at(-1)?.path).toContain('removed=1'))
+  })
+
+  const form = { types: [...ledger.types, { value: 'other', label: 'سایر' }] }
+
+  it('ثبت برای چند روز دلخواه با تقسیم دلخواه؛ جمع نادرست فرستاده نمی‌شود', async () => {
+    const user = userEvent.setup()
+    // چند ثبتِ دلخواه: ویرایشِ ثبتی که سه روز دارد همان فرم با همان سه روز است
+    routes.map['/ledger/expenses/7'] = {
+      ...form,
+      item: { ...entry, type: 'other', typeNote: 'خرید گل' },
+      days: [
+        { date: '2026-12-20', amount: 10000 },
+        { date: '2026-12-23', amount: 60000 },
+      ],
+    }
+    show(<ExpensesPage />, '/expenses/7/edit', '/expenses/*')
+
+    expect(await screen.findByLabelText('نام دسته')).toHaveValue('خرید گل')
+    expect(screen.getByLabelText('این هزینه برای چه روزی است؟')).toHaveValue('picked')
+    expect(screen.getByLabelText('مبلغ (ریال)')).toHaveValue('70000')
+    const first = screen.getByLabelText('۲۹ آذر ۱۴۰۵ (ریال)')
+    await user.clear(first)
+    await user.type(first, '20000')
+    expect(screen.getByText(/۱۰[,٬]۰۰۰ ریال بیشتر از مبلغ کل است/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'ذخیره‌ی تغییرات' }))
+    expect(await screen.findByText('جمع مبلغ روزها باید با مبلغ کل یکی باشد')).toBeInTheDocument()
+    expect(sent('PUT')).toHaveLength(0)
+
+    await user.selectOptions(screen.getByLabelText('روش تقسیم'), 'equal')
+    await user.click(screen.getByRole('button', { name: 'ذخیره‌ی تغییرات' }))
+    await waitFor(() => expect(sent('PUT')).toHaveLength(1))
+    expect(sent('PUT')[0]).toMatchObject({
+      path: '/ledger/expenses/7',
+      init: {
+        body: {
+          amount: 70000,
+          type_note: 'خرید گل',
+          dates: ['2026-12-20', '2026-12-23'],
+          spread: 'equal',
+          amounts: null,
+        },
+      },
+    })
+  })
+
+  it('تعداد روز بیش از ۱۵ نمی‌شود و به همان تعداد تاریخ باز می‌شود', async () => {
+    const user = userEvent.setup()
+    routes.map['/my-ledger/incomes/form'] = form
+    show(<MyIncomesPage />, '/my-incomes/new', '/my-incomes/*')
+    await user.selectOptions(
+      await screen.findByLabelText('این درآمد برای چه روزی است؟'),
+      'چند روز دلخواه',
+    )
+    await user.type(screen.getByLabelText(/^تعداد روزها/), '40')
+    expect(screen.getByLabelText(/^تعداد روزها/)).toHaveValue(15)
+    expect(screen.getAllByLabelText(/^روز /)).toHaveLength(15)
   })
 
   it('تاریخچه‌ی ویرایش دیده می‌شود', async () => {
@@ -161,6 +224,17 @@ describe('هزینه‌ها و درآمدها', () => {
   })
 })
 
+describe('سهم روزها', () => {
+  it('جمع سهم‌ها همیشه همان مبلغ است و بازه‌ی وارونه خالی', () => {
+    const days = daysBetween('2026-12-20', '2026-12-26')
+    expect(days).toHaveLength(7)
+    const shares = dayShares(days, 1000, 'equal')
+    expect(shares.reduce((a, b) => a + b)).toBe(1000)
+    expect(Math.max(...shares) - Math.min(...shares)).toBeLessThanOrEqual(1)
+    expect(daysBetween('2026-12-26', '2026-12-20')).toEqual([])
+  })
+})
+
 describe('نمودارها', () => {
   it('بیش از شش دسته در «بقیه» جمع می‌شود و هر رنگ نام و مبلغ دارد', () => {
     const rows = Array.from({ length: 9 }, (_, i) => ({
@@ -169,7 +243,7 @@ describe('نمودارها', () => {
       total: 100 - i,
       count: 1,
     }))
-    show(<TypeDonut rows={rows} currency="تومان" />)
+    show(<TypeDonut rows={rows} currency="ریال" />)
     const items = screen.getAllByRole('listitem')
     expect(items).toHaveLength(7)
     expect(items[6]).toHaveTextContent('بقیه‌ی دسته‌ها')
@@ -178,7 +252,7 @@ describe('نمودارها', () => {
 
   it('مبلغ هر ماه با زدن یا صفحه‌کلید خوانده می‌شود', async () => {
     const user = userEvent.setup()
-    show(<MonthBars months={ledger.summary.months} currency="تومان" />)
+    show(<MonthBars months={ledger.summary.months} currency="ریال" />)
     expect(screen.getByRole('status')).toHaveTextContent('دی ۱۴۰۵')
     await user.click(screen.getByRole('button', { name: /آذر ۱۴۰۵/ }))
     expect(screen.getByRole('status')).toHaveTextContent('آذر ۱۴۰۵')
@@ -187,7 +261,7 @@ describe('نمودارها', () => {
 
 describe('اجاره‌بها', () => {
   const candidates = {
-    currency: 'تومان',
+    currency: 'ریال',
     rialRate: 10,
     penalties: [{ value: 'fixed', label: 'مبلغ ثابت' }],
     units: [
@@ -220,7 +294,7 @@ describe('اجاره‌بها', () => {
   it('واحدی که مبلغش خالی شود از اجاره کنار می‌رود', async () => {
     const user = userEvent.setup()
     routes.map['/bill-batches/4'] = {
-      currency: 'تومان',
+      currency: 'ریال',
       rialRate: 10,
       penalties: [],
       batch: {

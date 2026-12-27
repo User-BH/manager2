@@ -132,10 +132,14 @@ export function ReceivedRequestsPage() {
           {requests.length === 0 ? (
             <EmptyState
               message="درخواستی در انتظار نیست."
-              hint="هر کسی که QR مجتمع را اسکن کند، اینجا نمایش داده می‌شود. درخواست‌هایی که با شماره موبایل شما فرستاده می‌شوند، در «داشبورد اولیه» شما هستند."
+              hint="وقتی کسی QR این مجتمع را اسکن کند و وارد حسابش شود، درخواستش اینجا می‌آید. با تأیید شما داشبورد واحد او باز می‌شود."
             />
           ) : (
             <>
+              <p className="mb-3 text-small leading-6" style={{ color: 'var(--text-secondary)' }}>
+                این افراد QR مجتمع را اسکن کرده‌اند. تا تأیید نکنید عضو نمی‌شوند؛ با تأیید شما
+                داشبورد واحدشان باز می‌شود.
+              </p>
               <div className="mb-3 flex flex-wrap items-center gap-2 text-small">
                 <label
                   className="flex items-center gap-2"

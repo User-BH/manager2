@@ -8,6 +8,7 @@ import { TextField } from '@/shared/ui/Field'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
 import { formatMoney, formatNumber, toEnglishDigits } from '@/shared/lib/format'
+import { RIALS, planPrice } from '@/shared/ui/plans/planCopy'
 import { queryKeys } from '@/shared/lib/queryKeys'
 
 export interface Pricing {
@@ -22,13 +23,16 @@ export interface Pricing {
   limits: { minPrice: number; maxPrice: number; maxPercent: number }
 }
 
+/** سوپر ادمین ریال می‌نویسد و سرور تومان نگه می‌دارد */
 /** رقمِ فارسی، فاصله و جداکننده‌ی هزارگان هم پذیرفته می‌شود */
 const clean = (value: string) => toEnglishDigits(value).replace(/[\s,٬]/g, '')
 
-const whole = (min: number, max: number, message: string) =>
+const whole = (min: number, max: number, message: string, step = 1) =>
   z.string().refine((value) => {
     const text = clean(value)
-    return /^\d+$/.test(text) && Number(text) >= min && Number(text) <= max
+    return (
+      /^\d+$/.test(text) && Number(text) >= min && Number(text) <= max && Number(text) % step === 0
+    )
   }, message)
 
 const schemaFor = ({ minPrice, maxPrice, maxPercent }: Pricing['limits']) =>
@@ -38,9 +42,10 @@ const schemaFor = ({ minPrice, maxPrice, maxPercent }: Pricing['limits']) =>
       z.record(
         z.string(),
         whole(
-          minPrice,
-          maxPrice,
-          `عدد صحیح از ${formatMoney(minPrice)} تا ${formatMoney(maxPrice)} تومان`,
+          minPrice * RIALS,
+          maxPrice * RIALS,
+          `مضربی از ۱۰، از ${planPrice(minPrice)} تا ${planPrice(maxPrice)}`,
+          RIALS,
         ),
       ),
     ),
@@ -57,7 +62,7 @@ const defaults = (pricing: Pricing): Values => ({
   prices: Object.fromEntries(
     pricing.types.map(({ type, plans }) => [
       type,
-      Object.fromEntries(plans.map((plan) => [plan.tier, String(plan.unitPrice)])),
+      Object.fromEntries(plans.map((plan) => [plan.tier, String(plan.unitPrice * RIALS)])),
     ]),
   ),
   discounts: Object.fromEntries(
@@ -88,7 +93,7 @@ export function PricingForm({ pricing, onStale }: { pricing: Pricing; onStale: (
             Object.entries(values.prices).map(([type, tiers]) => [
               type,
               Object.fromEntries(
-                Object.entries(tiers).map(([tier, price]) => [tier, Number(clean(price))]),
+                Object.entries(tiers).map(([tier, price]) => [tier, Number(clean(price)) / RIALS]),
               ),
             ]),
           ),
@@ -126,7 +131,7 @@ export function PricingForm({ pricing, onStale }: { pricing: Pricing; onStale: (
           <Card
             key={type}
             title={`قیمت هر واحد — ${label}`}
-            subtitle="به تومان، برای هر واحد در یک ماه"
+            subtitle="به ریال، برای هر واحد در یک ماه"
           >
             <div className="grid gap-3 sm:grid-cols-3">
               {plans.map((plan) => (
@@ -193,7 +198,7 @@ function PriceField({
       <TextField label={label} inputMode="numeric" dir="ltr" error={error} {...register(name)} />
       {!error && /^\d+$/.test(value) && (
         <p className="mt-1 text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-          {formatMoney(Number(value))} تومان
+          {formatMoney(Number(value))} ریال
         </p>
       )}
     </div>

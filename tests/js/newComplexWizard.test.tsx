@@ -74,12 +74,12 @@ describe('جادوی خرید مجتمع جدید', () => {
     expect(screen.getAllByRole('article')).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'انتخاب پلن پایه' }))
 
-    // مثالِ سند: ۱۰۰ واحدِ پایه، ۱۲ ماه = ۳۰٬۰۰۰٬۰۰۰ تومان
-    const year = await screen.findByRole('button', { name: /۱۲ ماهه: ۳۰,۰۰۰,۰۰۰ تومان/ })
-    expect(screen.getByRole('button', { name: /۹ ماهه: ۲۷,۰۰۰,۰۰۰ تومان/ })).toBeInTheDocument()
+    // مثالِ سند: ۱۰۰ واحدِ پایه، ۱۲ ماه = ۳۰۰٬۰۰۰٬۰۰۰ ریال
+    const year = await screen.findByRole('button', { name: /۱۲ ماهه: ۳۰۰,۰۰۰,۰۰۰ ریال/ })
+    expect(screen.getByRole('button', { name: /۹ ماهه: ۲۷۰,۰۰۰,۰۰۰ ریال/ })).toBeInTheDocument()
     fireEvent.click(year)
 
-    expect(screen.getByText(/۳۰,۰۰۰,۰۰۰ تومان/)).toBeInTheDocument()
+    expect(screen.getByText(/۳۰۰,۰۰۰,۰۰۰ ریال/)).toBeInTheDocument()
     const fields = Object.fromEntries(
       [
         ...container.querySelectorAll<HTMLInputElement>(

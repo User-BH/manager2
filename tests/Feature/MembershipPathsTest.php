@@ -102,12 +102,6 @@ class MembershipPathsTest extends TestCase
         app(MembershipLedger::class)->start($this->manager, $home, UserRole::Owner, ComplexMembership::SOURCE_DIRECT);
         $this->assertSame($home->id, $this->manager->fresh()->complex_id, 'پیش‌فرض حساب حالا مجتمع دیگر است.');
 
-        $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/lookup?phone=09120001111')
-            ->assertOk()
-            ->assertJsonPath('found', true)
-            ->assertJsonPath('complexName', 'مجتمع آفتاب')
-            ->assertJsonPath('complexes', [['id' => $this->complex->id, 'name' => 'مجتمع آفتاب']]);
-
         $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
         $this->assertSame(1, $this->pendingRequests($this->complex));
         $this->assertSame(0, $this->pendingRequests($home), 'مجتمعی که او فقط ساکنش است درخواست نمی‌گیرد.');
@@ -119,12 +113,6 @@ class MembershipPathsTest extends TestCase
         $second = Complex::factory()->create(['name' => 'مجتمع مهتاب']);
         app(MembershipLedger::class)->start($this->manager, $second, UserRole::ComplexAdmin, ComplexMembership::SOURCE_DIRECT, activate: false);
         $foreign = Complex::factory()->create();
-
-        $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/lookup?phone=09120001111')
-            ->assertOk()
-            ->assertJsonPath('found', true)
-            ->assertJsonPath('complexName', null)
-            ->assertJsonCount(2, 'complexes');
 
         // مقصد را مدیر هنگامِ تأیید انتخاب می‌کند (`ReceivedRequestTest`)؛ ورودیِ متقاضی نادیده است و به صندوقِ هیچ مجتمعی نمی‌رود
         $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111', 'complex_id' => $foreign->id])->assertStatus(202);
@@ -139,24 +127,33 @@ class MembershipPathsTest extends TestCase
     {
         $this->complex->forceFill(['is_active' => false])->save();
 
-        $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/lookup?phone=09120001111')
-            ->assertOk()->assertJsonPath('found', false)->assertJsonPath('complexes', []);
         $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])
-            ->assertUnprocessable()->assertJsonPath('code', 'join_request.manager_not_found');
+            ->assertStatus(202);
+        $this->assertSame(ComplexInvitation::UNDELIVERED, ComplexInvitation::query()->withoutGlobalScopes()->requests()->sole()->status);
     }
 
     /** مدیری که عضویتِ مدیریتش معلق یا تمام شده مدیر نیست. */
     public function test_a_suspended_or_ended_management_is_not_found(): void
     {
+        $deliver = function (): string {
+            $this->travel(73)->hours();
+            $this->flushSession();
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($this->applicant->fresh())->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+
+            return ComplexInvitation::query()->withoutGlobalScopes()->requests()->latest('id')->firstOrFail()->status;
+        };
+
         app(MembershipLedger::class)->suspend($this->manager, $this->complex->id);
-        $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/lookup?phone=09120001111')->assertJsonPath('found', false);
+        $this->assertSame(ComplexInvitation::UNDELIVERED, $deliver());
 
         app(MembershipLedger::class)->resume($this->manager, $this->complex->id);
-        $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/lookup?phone=09120001111')->assertJsonPath('found', true);
+        $this->assertSame(ComplexInvitation::PENDING, $deliver());
 
         app(MembershipLedger::class)->end($this->manager, ComplexMembership::END_REMOVED, null, $this->complex->id);
-        $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/lookup?phone=09120001111')->assertJsonPath('found', false);
-        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertUnprocessable();
+        $this->assertSame(ComplexInvitation::UNDELIVERED, $deliver());
+        // درخواستِ قبلی به همان شماره با هر ارسالِ تازه بسته می‌شود
+        $this->assertSame(1, ComplexInvitation::query()->withoutGlobalScopes()->requests()->whereIn('status', [ComplexInvitation::PENDING, ComplexInvitation::UNDELIVERED])->count());
     }
 
     /* ── بندِ ۱۵: امنیتِ دعوت ──────────────────────────────────────────── */

@@ -251,7 +251,12 @@ function BillReport({ mine = false, kind, back }: { mine?: boolean; kind?: Kind;
               )}
             </div>
             <DetailTable rows={data.rows} mine={mine} truncated={data.truncated} />
-            {!mine && kind !== 'rent' && <InvoiceBundles period={to} />}
+            {!mine && (
+              <InvoiceBundles
+                filters={Object.fromEntries(new URLSearchParams(params))}
+                rangeLabel={data.rangeLabel}
+              />
+            )}
           </div>
         ))}
     </div>

@@ -3,7 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Plan;
-use App\Support\Jalali;
+use App\Support\PlatformMoney;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -37,7 +37,7 @@ class PlanResource extends JsonResource
             'complexTypeLabel' => $p->complex_type?->label() ?? 'هر دو',
             // قیمتِ هر واحد در ماه؛ ویرایشش در `PricingController`
             'unitPrice' => $p->unit_price,
-            'unitPriceLabel' => $p->unit_price ? Jalali::money($p->unit_price) : null,
+            'unitPriceLabel' => $p->unit_price ? PlatformMoney::label($p->unit_price) : null,
             'unit_limit' => $p->unit_limit,
             'real_gateway' => $p->real_gateway,
             'excel_export' => $p->excel_export,

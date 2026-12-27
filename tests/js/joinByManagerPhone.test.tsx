@@ -6,11 +6,8 @@ import { JoinByManagerPhone } from '@/features/registrant/JoinByManagerPhone'
 import { ApiError } from '@/shared/lib/apiError'
 
 /**
- * درخواستِ عضویت با شماره‌ی مدیر — مرحلهٔ ۱۲ · فاز ۳ (بندِ ۱۲).
- *
- * سرور مجتمع‌ها را از عضویتِ **فعالِ** مدیر می‌خواند (`JoinRequestController::managedByPhone`). مدیرِ چند مجتمع:
- * کاربر خودش یکی را برمی‌گزیند و دکمه تا آن موقع بسته است؛ درخواست به مجتمعِ حدسی نمی‌رود. قاعده‌ی سرور:
- * `MembershipPathsTest`.
+ * درخواستِ عضویت با شماره‌ی مدیر («جزئیات ۳»، بندِ ۳): فرم چیزی درباره‌ی شماره نمی‌پرسد و نمی‌گوید؛ مجتمع را مدیر هنگامِ
+ * تأیید انتخاب می‌کند. قاعده‌ی سرور: `MembershipPathsTest`.
  */
 
 const apiMock = vi.fn()
@@ -30,15 +27,6 @@ vi.mock('@/shared/lib/alert', () => alerts)
 
 function render(ui: ReactElement) {
   return rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
-}
-
-const TWO = {
-  found: true,
-  complexName: null,
-  complexes: [
-    { id: 4, name: 'مجتمع آفتاب' },
-    { id: 9, name: 'مجتمع مهتاب' },
-  ],
 }
 
 async function typePhone(phone: string) {
@@ -61,46 +49,20 @@ describe('درخواست عضویت با شماره‌ی مدیر', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('یک مجتمع: نامش نشان داده می‌شود و درخواست بدون شناسه‌ی مجتمع می‌رود', async () => {
-    apiMock.mockImplementation((url: string) =>
-      Promise.resolve(
-        url.startsWith('/join-requests/lookup')
-          ? { found: true, complexName: 'مجتمع آفتاب', complexes: [{ id: 4, name: 'مجتمع آفتاب' }] }
-          : {},
-      ),
-    )
+  it('سامانه پیش از ارسال نمی‌پرسد و نمی‌گوید شماره مال مدیر است یا نه', async () => {
+    apiMock.mockResolvedValue({})
     render(<JoinByManagerPhone />)
 
+    await typePhone('0912000')
+    expect(sendButton()).toHaveProperty('disabled', true)
     await typePhone('09120001111')
-    expect(screen.getByText('مجتمع آفتاب')).toBeTruthy()
-    expect(screen.queryByRole('radio')).toBeNull()
+    expect(apiMock).not.toHaveBeenCalled()
 
     await act(async () => {
       fireEvent.click(sendButton())
-      // درخواستِ ارسال یک ریزکار است؛ پیش از سنجش تمام شود
       await Promise.resolve()
     })
-    expect(apiMock).toHaveBeenLastCalledWith('/join-requests', {
-      method: 'POST',
-      body: { phone: '09120001111' },
-    })
-  })
-
-  it('مدیر دو مجتمع: نام‌ها دیده می‌شوند ولی مقصد را خود مدیر انتخاب می‌کند', async () => {
-    apiMock.mockImplementation((url: string) =>
-      Promise.resolve(url.startsWith('/join-requests/lookup') ? TWO : {}),
-    )
-    render(<JoinByManagerPhone />)
-
-    await typePhone('09120001111')
-    expect(screen.getByText(/مجتمع مهتاب.*خود مدیر هنگام تأیید انتخاب می‌کند/)).toBeTruthy()
-    expect(screen.queryAllByRole('radio')).toHaveLength(0)
-
-    await act(async () => {
-      fireEvent.click(sendButton())
-      // درخواستِ ارسال یک ریزکار است؛ پیش از سنجش تمام شود
-      await Promise.resolve()
-    })
+    expect(apiMock).toHaveBeenCalledTimes(1)
     expect(apiMock).toHaveBeenLastCalledWith('/join-requests', {
       method: 'POST',
       body: { phone: '09120001111' },
@@ -109,11 +71,7 @@ describe('درخواست عضویت با شماره‌ی مدیر', () => {
 
   /* ۱۵/۵ (سندِ داشبوردِ اولیه ۹.۴، ۱۰.۲ و ۲.۳) */
   it('موفقیت فقط بعد از سرور؛ شماره پاک می‌شود و فرم برای شماره‌ی دیگر باز است', async () => {
-    apiMock.mockImplementation((url: string) =>
-      Promise.resolve(
-        url.startsWith('/join-requests/lookup') ? { ...TWO, complexes: [TWO.complexes[0]] } : {},
-      ),
-    )
+    apiMock.mockResolvedValue({})
     render(<JoinByManagerPhone />)
     await typePhone('09120001111')
     await act(async () => {
@@ -124,25 +82,21 @@ describe('درخواست عضویت با شماره‌ی مدیر', () => {
 
     expect(alerts.alertSuccess).toHaveBeenCalledWith(
       'درخواست ارسال شد',
-      'درخواست شما با موفقیت ارسال شد. وقتی مدیر مجتمع آن را تأیید کند، عضویتتان فعال می‌شود.',
+      'اگر این شماره برای مدیر مجتمع باشد، درخواست را می‌بیند و با تأیید او داشبورد واحدتان باز می‌شود.',
     )
     expect(screen.getByLabelText('شماره موبایل مدیر مجتمع')).toHaveValue('')
   })
 
   it('محدودیت ۷۲ ساعته Toast است، نه موفقیت؛ فرم و شماره می‌مانند', async () => {
-    apiMock.mockImplementation((url: string) =>
-      url.startsWith('/join-requests/lookup')
-        ? Promise.resolve({ ...TWO, complexes: [TWO.complexes[0]] })
-        : Promise.reject(
-            new ApiError(
-              'برای این شماره قبلاً درخواست ارسال شده است.',
-              409,
-              {},
-              undefined,
-              undefined,
-              'join_request.cooldown',
-            ),
-          ),
+    apiMock.mockRejectedValue(
+      new ApiError(
+        'برای این شماره قبلاً درخواست ارسال شده است.',
+        409,
+        {},
+        undefined,
+        undefined,
+        'join_request.cooldown',
+      ),
     )
     render(<JoinByManagerPhone />)
     await typePhone('09120001111')

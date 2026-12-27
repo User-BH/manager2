@@ -17,19 +17,23 @@ final class BillReportExport implements WithMultipleSheets
     /** @return list<object> */
     public function sheets(): array
     {
+        $note = $this->report['rangeLabel'].' — همه‌ی مبلغ‌ها به '.$this->report['currency'];
+        $title = 'گزارش '.$this->report['title'];
+
         return [
-            $this->chart('سهم واحدها', 'واحد', $this->report['units']),
-            $this->chart('جمع قبض‌ها', 'قبض', $this->report['bills']),
-            new ReportExport('جزئیات', BillReport::COLUMNS, BillReport::table($this->report)),
+            ...($this->report['units'] === [] ? [] : [$this->chart('سهم واحدها', 'واحد', $this->report['units'], $title.' به تفکیک واحد', $note)]),
+            ...($this->report['bills'] === [] ? [] : [$this->chart('جمع قبض‌ها', 'قبض', $this->report['bills'], $title.' به تفکیک قبض', $note)]),
+            ...(count($this->report['months']) < 2 ? [] : [$this->chart('ماه به ماه', 'ماه', $this->report['months'], $title.' ماه به ماه', $note)]),
+            new ReportExport('جزئیات', BillReport::COLUMNS, BillReport::table($this->report), $title, $note, [5, 6, 7, 8, 9]),
         ];
     }
 
     /** @param  list<array{label: string, total: float, paid: float}>  $bars */
-    private function chart(string $title, string $label, array $bars): ChartSheet
+    private function chart(string $name, string $label, array $bars, string $caption, string $note): ChartSheet
     {
-        return new ChartSheet($title, [$label, 'پرداخت‌شده', 'مانده', 'جمع'], array_map(
+        return new ChartSheet($name, [$label, 'پرداخت‌شده', 'مانده', 'جمع'], array_map(
             fn (array $b) => [$b['label'], $b['paid'], round($b['total'] - $b['paid'], 2), $b['total']],
             $bars,
-        ), series: 2, caption: $title.' — پرداخت‌شده و مانده');
+        ), series: 2, caption: $caption, note: $note);
     }
 }

@@ -55,7 +55,7 @@ class MyBillController extends Controller
                 'lastPage' => $bills->lastPage(),
                 'total' => $bills->total(),
             ],
-            'currency' => $complex?->currencyLabel() ?? 'تومان',
+            'currency' => $complex?->currencyLabel() ?? 'ریال',
             // بدهیِ دوره‌های خودش، همان قبض‌های بالا — نه مانده‌ی کلِ واحد با ساکنِ قبلی (۱۰/۱۳)
             'totalDebt' => $debt->total($user),
             'onlineEnabled' => $complex !== null && $gateways->isOnlineEnabled($complex),
@@ -127,7 +127,7 @@ class MyBillController extends Controller
             'bill' => $this->present($bill) + [
                 'yourDue' => $bill->dueFor(Auth::user()),
                 'responsibleLabel' => $bill->responsibleLabel(),
-                'penaltyLabel' => $bill->batch?->penaltyLabel($bill->complex?->currencyLabel() ?? 'تومان'),
+                'penaltyLabel' => $bill->batch?->penaltyLabel($bill->complex?->currencyLabel() ?? 'ریال'),
                 'splitLabel' => $bill->batch?->split_method->label(),
                 'files' => $bill->batch !== null
                     ? $bill->batch->files->map(fn (BillFile $f) => ['id' => $f->id, 'name' => $f->name, 'url' => '/api/v1/bill-files/'.$f->id])->values()

@@ -16,7 +16,6 @@ use App\Services\Account\MembershipLedger;
 use App\Services\Subscription\PlanGate;
 use App\Services\Subscription\SubscriptionRenewal;
 use App\Services\Subscription\UnitAdjustment;
-use App\Services\Subscription\UnitPricing;
 use App\Services\Units\TenureService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -143,52 +142,60 @@ class SubscriptionSettingsTest extends TestCase
 
     /* ── بخشِ «پ»: ویرایشِ تعدادِ واحد ───────────────────────────────────── */
 
-    public function test_an_increase_charges_the_added_units_at_the_full_purchase_price_whatever_days_are_left(): void
+    public function test_an_increase_charges_only_the_added_units_for_the_remaining_days(): void
     {
-        // مثالِ سند: ۱۰ ← ۲۰ فقط ۱۰ واحد، با مبلغِ هنگامِ خرید: ۱۰ × ۵۰٬۰۰۰ × ۱ ماه — حتی وقتی ۵ روز مانده
-        $this->period('basic', 10, 1, '-25 days', '+5 days');
+        // مثالِ سند: ۱۰ ← ۲۰ فقط ۱۰ واحد. ۱۵ روز از ۳۰ روزِ یک‌ماهه مانده: ۱۰ × ۵۰٬۰۰۰ × ½ = ۲۵۰٬۰۰۰، بی تخفیف
+        $this->period('basic', 10, 1, '-15 days', '+15 days');
         $quote = $this->actingAs($this->manager)->getJson('/api/v1/subscription/units/quote?units=20')->assertOk()->json();
-        $this->assertSame(['increase', 10, 20, 500_000, 500_000, 0, true], [
+        $this->assertSame(['increase', 10, 20, 250_000, 250_000, 0, true], [
             $quote['direction'], $quote['current'], $quote['target'], $quote['amount'], $quote['listAmount'], $quote['discountPercent'], $quote['needsPayment'],
         ]);
-        $this->assertSame([10, 10, 1, 50_000], array_map(fn (string $k) => $quote['periods'][0][$k], ['paidUnits', 'addedUnits', 'months', 'unitAmount']));
+        $this->assertSame([10, 10, 15, 25_000], array_map(fn (string $k) => $quote['periods'][0][$k], ['paidUnits', 'addedUnits', 'days', 'unitAmount']));
     }
 
-    /** مثالِ خودِ سند «جزئیات ۱»: پایه‌ی تجاری، یک سال با ۵۰٪ ← هر واحد ۶۰۰٬۰۰۰ تومان، روزِ اول یا روزِ آخر */
-    public function test_a_commercial_yearly_basic_plan_charges_600000_per_added_unit_on_any_day(): void
+    /**
+     * «جزئیات ۳»، بندِ ۲: تخفیف از مدتِ **مانده** است. اشتراکِ ۳۶۰ روزه‌ی یک‌ساله، هر واحد ۱۰۰٬۰۰۰ در ماه، یک واحدِ افزوده.
+     */
+    public function test_the_discount_follows_the_remaining_time(): void
     {
-        $this->complex->update(['type' => 'commercial']);
-        $slug = app(UnitPricing::class)->plans($this->complex->fresh()->type)->first()->slug;
-        $period = $this->period($slug, 10, 12, '-1 day', '+364 days', 50);
+        $period = $this->period('basic', 10, 12, '-0 days', '+360 days', 50);
+        $period->forceFill(['unit_price' => 100_000])->save();
+        // قیمتِ امروز عوض شده؛ دوره با قیمتِ خریدِ خودش می‌ماند
+        $this->plan('basic')->update(['unit_price' => 999_000]);
 
-        foreach ([0, 180, 180] as $days) {
-            $this->travel($days)->days();
-            $this->assertSame(600_000, app(UnitAdjustment::class)->quote($this->complex->fresh(), 11)['amount']);
+        // روزِ مانده => [درصد، مبلغ]
+        $cases = [
+            360 => [50, 600_000], 271 => [50, 451_666], 270 => [40, 540_000], 181 => [40, 362_000], 180 => [30, 420_000], 91 => [30, 212_333],
+            90 => [20, 240_000], 61 => [20, 162_666], 60 => [10, 180_000], 31 => [10, 93_000], 30 => [0, 100_000], 1 => [0, 3_333],
+        ];
+        foreach ($cases as $days => [$percent, $amount]) {
+            $period->forceFill(['starts_at' => now()->subDays(360 - $days), 'ends_at' => now()->addDays($days)])->save();
+            $quote = app(UnitAdjustment::class)->quote($this->complex->fresh(), 11);
+            $this->assertSame([$days, $percent, $amount], [$quote['periods'][0]['days'], $quote['discountPercent'], $quote['amount']], "{$days} روز مانده");
         }
 
-        // مدیر بعداً قیمت را بالا می‌برد: این دوره با قیمتِ خریدِ خودش می‌ماند
-        $period->forceFill(['unit_price' => 100_000])->save();
-        $this->plan($slug)->update(['unit_price' => 999_000]);
-        $this->assertSame(1_800_000, app(UnitAdjustment::class)->quote($this->complex->fresh(), 13)['amount']);
+        // ماهِ تقویمی: روزِ اولِ یک سالِ ۳۶۵روزه همان مبلغِ خریدِ یک‌ساله است، نه ۱۲٫۱۷ ماه
+        $period->forceFill(['starts_at' => now(), 'ends_at' => now()->addDays(365)])->save();
+        $this->assertSame(600_000, app(UnitAdjustment::class)->quote($this->complex->fresh(), 11)['amount']);
     }
 
-    public function test_each_paid_period_is_charged_with_its_own_units_months_and_discount(): void
+    public function test_each_paid_period_is_charged_with_its_own_units_and_remaining_time(): void
     {
-        // دوره‌ی جاریِ سه‌ماهه (۲۰٪) با ۴۵ روزِ مانده + تمدیدِ صف‌شده‌ی یک‌ماهه (۰٪) که از قبل برای ۱۵ واحد خریده شده
+        // دوره‌ی جاریِ سه‌ماهه که نیمه‌اش مانده (۱٫۵ ماه ← ۱۰٪) + تمدیدِ صف‌شده‌ی یک‌ماهه که از قبل برای ۱۵ واحد خریده شده
         $this->period('basic', 10, 3, '-45 days', '+45 days', 20);
-        $this->period('basic', 15, 1, '+45 days', '+75 days', 0);
+        $this->period('basic', 15, 1, '+45 days', '+75 days');
 
         $quote = app(UnitAdjustment::class)->quote($this->complex->fresh(), 20);
 
-        // ۱۰ × ۵۰٬۰۰۰ × ۳ ماه × ۸۰٪ = ۱٬۲۰۰٬۰۰۰ — و ۵ × ۵۰٬۰۰۰ × ۱ ماه = ۲۵۰٬۰۰۰
-        $this->assertSame([1_200_000, 250_000], array_column($quote['periods'], 'amount'));
-        $this->assertSame(1_450_000, $quote['amount']);
+        // ۱۰ × ۵۰٬۰۰۰ × ۱٫۵ × ۹۰٪ = ۶۷۵٬۰۰۰ — و ۵ × ۵۰٬۰۰۰ × ۱ = ۲۵۰٬۰۰۰
+        $this->assertSame([675_000, 250_000], array_column($quote['periods'], 'amount'));
+        $this->assertSame(925_000, $quote['amount']);
     }
 
     public function test_a_paid_increase_goes_through_the_gateway_once_and_updates_the_capacity_immediately(): void
     {
         $this->fakeZarinpal();
-        $current = $this->period('basic', 10, 1, '-1 day', '+30 days');
+        $current = $this->period('basic', 10, 1, '-0 days', '+30 days');
 
         $this->actingAs($this->manager)->post('/subscription/checkout', ['purpose' => 'units', 'units' => 20, 'amount' => 1])
             ->assertRedirect('https://payment.zarinpal.com/pg/StartPay/'.self::AUTHORITY);
@@ -229,10 +236,10 @@ class SubscriptionSettingsTest extends TestCase
         $this->fakeZarinpal();
         $old = $this->period('basic', 10, 1, '-27 days', '+3 days');
 
-        // تبِ اول: ۹۰ واحدِ افزوده × ۵۰٬۰۰۰ = ۴٬۵۰۰٬۰۰۰، هنوز پرداخت‌نشده
+        // تبِ اول: ۹۰ واحدِ افزوده برای ۳ روز از ۳۰ روز = ۴۵۰٬۰۰۰، هنوز پرداخت‌نشده
         $this->actingAs($this->manager)->post('/subscription/checkout', ['purpose' => 'units', 'units' => 100])->assertRedirect();
         $units = Subscription::query()->where('purchase_kind', 'units')->firstOrFail();
-        $this->assertSame([4_500_000, [$old->id]], [(int) $units->amount, $units->covered_periods]);
+        $this->assertSame([450_000, [$old->id]], [(int) $units->amount, $units->covered_periods]);
 
         // تبِ دوم: پلنِ پیشرفته‌ی ۱۲ماهه با ۱۰ واحد خریده و تأیید شد
         $renewal = app(SubscriptionRenewal::class);
@@ -266,7 +273,7 @@ class SubscriptionSettingsTest extends TestCase
 
     public function test_a_decrease_is_free_immediate_and_a_later_increase_within_the_paid_units_is_free_too(): void
     {
-        $current = $this->period('basic', 10, 1, '-1 day', '+30 days');
+        $current = $this->period('basic', 10, 1, '-0 days', '+30 days');
 
         $quote = $this->actingAs($this->manager)->getJson('/api/v1/subscription/units/quote?units=5')->json();
         $this->assertSame(['decrease', 0, false], [$quote['direction'], $quote['amount'], $quote['needsPayment']]);

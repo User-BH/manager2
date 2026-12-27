@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -5,8 +6,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Save } from 'lucide-react'
 import { z } from 'zod'
 import { Card, PageHeader } from '@/shared/ui/Card'
-import { HistoryCard } from '@/shared/ui/DocumentUi'
-import { CheckField, SelectField, TextField } from '@/shared/ui/Field'
+import { HistoryCard, ToggleCard } from '@/shared/ui/DocumentUi'
+import { SelectField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
@@ -290,22 +291,20 @@ export function RentSchedulePage() {
 function ScheduleForm({ data }: { data: ScheduleData }) {
   const { schedule } = data
   const queryClient = useQueryClient()
+  const [switching, setSwitching] = useState(false)
+  const initial: ScheduleInput = {
+    is_active: schedule?.isActive ?? true,
+    day: schedule?.day ?? 1,
+    due_days: schedule?.dueDays ?? 5,
+    payer: schedule?.payer ?? 'tenant',
+    all_units: schedule?.allUnits ?? true,
+    unit_ids: schedule?.unitIds ?? [],
+    penalty_type: schedule?.penaltyType ?? '',
+    penalty_value: penaltyInput(schedule?.penaltyType, schedule?.penaltyValue ?? 0, data.rialRate),
+  }
   const form = useForm<ScheduleInput, unknown, ScheduleValues>({
     resolver: zodResolver(scheduleSchema),
-    defaultValues: {
-      is_active: schedule?.isActive ?? true,
-      day: schedule?.day ?? 1,
-      due_days: schedule?.dueDays ?? 5,
-      payer: schedule?.payer ?? 'tenant',
-      all_units: schedule?.allUnits ?? true,
-      unit_ids: schedule?.unitIds ?? [],
-      penalty_type: schedule?.penaltyType ?? '',
-      penalty_value: penaltyInput(
-        schedule?.penaltyType,
-        schedule?.penaltyValue ?? 0,
-        data.rialRate,
-      ),
-    },
+    defaultValues: initial,
   })
   const {
     register,
@@ -317,7 +316,17 @@ function ScheduleForm({ data }: { data: ScheduleData }) {
   } = form
   const watched = useWatch({ control })
 
-  async function save(values: ScheduleValues) {
+  /** کلیدِ روشن و خاموش جدا از فرم است: تنظیمِ ذخیره‌شده همان لحظه عوض می‌شود، بی آن‌که تغییرِ نیمه‌کاره‌ی فرم ذخیره شود */
+  async function toggle(next: boolean) {
+    setValue('is_active', next)
+    if (!schedule) return
+    setSwitching(true)
+    const saved = scheduleSchema.parse({ ...initial, is_active: next })
+    if (!(await save(saved))) setValue('is_active', !next)
+    setSwitching(false)
+  }
+
+  async function save(values: ScheduleValues): Promise<boolean> {
     try {
       const result = await api<{ message: string }>('/rents/schedule', {
         method: 'PUT',
@@ -332,23 +341,32 @@ function ScheduleForm({ data }: { data: ScheduleData }) {
       })
       toastSuccess(result.message)
       await queryClient.invalidateQueries({ queryKey: queryKeys.bills.rentSchedule() })
+      return true
     } catch (err) {
       const fields = err instanceof ApiError ? Object.entries(err.errors) : []
       fields.forEach(([field, [message]]) => setError(field as keyof ScheduleInput, { message }))
       if (fields.length === 0) alertError(err, 'ذخیره ممکن نشد.')
+      return false
     }
   }
 
   return (
     <FormProvider {...form}>
       <form
-        onSubmit={(event) => void handleSubmit(save)(event)}
+        onSubmit={(event) => void handleSubmit(async (values) => void (await save(values)))(event)}
         className="flex flex-col gap-5"
         noValidate
       >
+        <ToggleCard
+          title="صدور خودکار اجاره‌بها"
+          on="اجاره‌بها هر ماه در روزی که پایین تعیین کرده‌اید، خودکار صادر می‌شود."
+          off="اجاره‌بها دیگر خودکار صادر نمی‌شود و هر ماه باید خودتان آن را صادر کنید."
+          checked={watched.is_active ?? true}
+          onChange={(next) => void toggle(next)}
+          disabled={switching}
+        />
         <Card>
           <div className="flex flex-col gap-4">
-            <CheckField label="صدور خودکار روشن باشد" {...register('is_active')} />
             <div className="grid gap-4 sm:grid-cols-2">
               <SelectField
                 label="روز صدور در هر ماه"

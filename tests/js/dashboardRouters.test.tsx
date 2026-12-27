@@ -161,7 +161,7 @@ describe('مرز ساختاری سه روتر', () => {
       php.indexOf('private const PLATFORM_MENU'),
     )
     const keys = [...layout.matchAll(/'([a-z-]+)'(?=[,\]])/g)].map((match) => match[1])
-    const own = m.routes.DASHBOARD_ROUTES.unit.map((route) => route.path)
+    const own = m.routes.DASHBOARD_ROUTES.unit.map((route) => route.path.replace(/\/\*$/, ''))
     const missing = keys.filter((key) => {
       const path = new RegExp(`'${key}' => \\[.*'path' => '([^']+)'`).exec(php)?.[1]
       return path !== undefined && !own.includes(path)

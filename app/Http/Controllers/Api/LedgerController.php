@@ -12,7 +12,9 @@ use App\Services\Finance\Ledger;
 use App\Services\Finance\LedgerBook;
 use App\Services\Subscription\Entitlements;
 use App\Support\Audit;
+use App\Support\Jalali;
 use App\Support\Pdf;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -37,7 +39,7 @@ class LedgerController extends Controller
 
         return response()->json([
             'currency' => $book->complex->currencyLabel(),
-            'types' => array_map(fn (string $value, string $label) => compact('value', 'label'), array_keys($book->types()), $book->types()),
+            'types' => $this->types($book),
             // جمع‌ها فقط با صفحه‌ی اول؛ صفحه‌های بعدیِ همان فیلتر همان عدد را دارند
             'summary' => $page->currentPage() === 1 && ! $filters['removed'] ? $this->ledger->summary($book, $filters) : null,
             'items' => array_map($book->present(...), $page->items()),
@@ -45,19 +47,44 @@ class LedgerController extends Controller
         ]);
     }
 
+    /** آنچه صفحه‌ی ثبت لازم دارد */
+    public function form(Request $request, string $kind): JsonResponse
+    {
+        $book = $this->book($request, $kind);
+
+        return response()->json(['currency' => $book->complex->currencyLabel(), 'types' => $this->types($book)]);
+    }
+
+    /** همان، با ردیفی که ویرایش می‌شود و همه‌ی روزهای هم‌ثبتش */
+    public function show(Request $request, string $kind, int $entry): JsonResponse
+    {
+        $book = $this->book($request, $kind);
+        $rows = $this->ledger->siblings($book, $entry);
+
+        return response()->json([
+            'currency' => $book->complex->currencyLabel(), 'types' => $this->types($book),
+            'item' => $book->present($rows->firstOrFail(fn (Model $row): bool => $row->getKey() === $entry)),
+            'days' => $rows->map($book->present(...))->map(fn (array $row): array => ['date' => $row['dateIso'], 'amount' => $row['amount']])->values(),
+        ]);
+    }
+
     public function store(SaveLedgerEntryRequest $request, string $kind): JsonResponse
     {
         $book = $this->book($request, $kind);
-        $row = $this->ledger->add($book, $request->validated(), $request->user());
+        $rows = $this->ledger->add($book, $request->entry(), $request->user());
+        $noun = $book->isExpenses() ? 'هزینه' : 'درآمد';
 
-        return response()->json(['message' => ($book->isExpenses() ? 'هزینه' : 'درآمد').' ثبت شد.', 'item' => $book->present($row)], 201);
+        return response()->json([
+            'message' => $rows->count() > 1 ? $noun.' برای '.Jalali::digits($rows->count()).' روز ثبت شد.' : $noun.' ثبت شد.',
+            'item' => $book->present($rows->firstOrFail()),
+        ], 201);
     }
 
     public function update(SaveLedgerEntryRequest $request, string $kind, int $entry): JsonResponse
     {
         $book = $this->book($request, $kind);
 
-        return response()->json(['message' => 'تغییرات ذخیره شد.', 'item' => $book->present($this->ledger->edit($book, $entry, $request->validated(), $request->user()))]);
+        return response()->json(['message' => 'تغییرات ذخیره شد.', 'item' => $book->present($this->ledger->edit($book, $entry, $request->entry(), $request->user()))]);
     }
 
     public function destroy(RemoveReasonRequest $request, string $kind, int $entry): JsonResponse
@@ -93,6 +120,12 @@ class LedgerController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$name.'"',
         ]);
+    }
+
+    /** @return list<array{value: string, label: string}> */
+    private function types(LedgerBook $book): array
+    {
+        return array_map(fn (string $value, string $label): array => compact('value', 'label'), array_keys($book->types()), $book->types());
     }
 
     private function book(Request $request, string $kind): LedgerBook

@@ -1,4 +1,4 @@
-@php use App\Support\Jalali; @endphp
+@php use App\Support\Jalali; use App\Support\PersianWords; @endphp
 @extends('pdf.layout', [
     'complexName' => $payment->complex->name,
     'complexAddress' => $payment->complex->address,
@@ -16,9 +16,9 @@
 @section('doc-type', 'رسید پرداخت')
 
 @section('doc-meta')
-    <div class="muted">شماره رسید: {{ Jalali::digits($payment->id) }}</div>
+    <div class="sub">شماره رسید: {{ Jalali::digits($payment->id) }}</div>
     @if ($payment->period)
-        <div class="muted">دوره: {{ Jalali::periodLabel($payment->period) }}</div>
+        <div class="sub">دوره: {{ Jalali::periodLabel($payment->period) }}</div>
     @endif
 @endsection
 
@@ -54,11 +54,12 @@
     </table>
 
     <table class="totals">
-        <tr class="grand">
-            <td>مبلغ پرداخت‌شده</td>
-            <td class="num">{{ Jalali::money($payment->amount) }} {{ $currency }}</td>
+        <tr>
+            <td class="grand">مبلغ پرداخت‌شده</td>
+            <td class="grand num">{{ Jalali::money($payment->amount) }} {{ $currency }}</td>
         </tr>
     </table>
+    <p class="note">به حروف: <b>{{ PersianWords::of((int) round((float) $payment->amount)) }} {{ $currency }}</b></p>
 
     @if ($bill)
         <div class="section">

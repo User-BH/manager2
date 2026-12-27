@@ -20,10 +20,12 @@ use App\Models\User;
 use App\Services\Charge\BillIssuer;
 use App\Services\Charge\BillSplit;
 use App\Services\Charge\RentDesk;
+use App\Services\Finance\RialConversion;
 use App\Support\Audit;
 use App\Support\Jalali;
 use App\Support\PrivateFiles;
 use App\Support\Uploads;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -105,6 +107,7 @@ class BillBatchController extends Controller
     {
         $complex = $this->requireComplex();
         $row = $this->withCounts(BillBatch::query())->with(['files', 'creator:id,name', 'remover:id,name'])->findOrFail($batch->id);
+        $rialSince = CarbonImmutable::parse($complex->settings['rial_since'] ?? '2000-01-01');
         // قبضِ حذف‌شده همان واحدها و مبلغ‌های لحظه‌ی حذف را نشان می‌دهد
         $bills = ($row->isVoid() ? $row->bills() : $row->activeBills())->with('unit:id,unit_number')->get()
             ->sortBy(fn (Bill $b) => [mb_strlen((string) $b->unit?->unit_number), (string) $b->unit?->unit_number])->values();
@@ -146,7 +149,11 @@ class BillBatchController extends Controller
             'history' => $history->map(fn (AuditLog $log) => [
                 'id' => $log->id,
                 'label' => $log->description,
-                'details' => implode('؛ ', array_filter((array) (data_get($log->properties, 'changes', [])), 'is_string')),
+                'details' => implode('؛ ', array_map(
+                    // تغییرِ پیش از یکدست‌شدنِ واحدِ پول بی واحد نوشته شده و تومان است
+                    fn (string $change): string => $log->created_at !== null && $rialSince->gt($log->created_at) ? RialConversion::withToman($change) : $change,
+                    array_filter((array) (data_get($log->properties, 'changes', [])), 'is_string'),
+                )),
                 'by' => $log->user?->name,
                 'at' => $log->created_at ? Jalali::dateTime($log->created_at) : null,
             ])->values(),

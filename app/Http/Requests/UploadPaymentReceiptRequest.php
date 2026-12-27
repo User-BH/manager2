@@ -46,7 +46,7 @@ class UploadPaymentReceiptRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'numeric', 'min:1000', 'max:'.$this->maxAmount()],
+            'amount' => ['required', 'numeric', 'min:10000', 'max:'.$this->maxAmount()],
             'paid_on' => ['nullable', 'date', 'before_or_equal:today'],
             'description' => ['nullable', 'string', 'max:500'],
             'receipts' => ['required_without:receipt', 'array', 'min:1', 'max:'.DocumentFile::MAX_FILES],

@@ -102,6 +102,7 @@ export const queryKeys = {
     all: () => ['ledger'] as const,
     list: (kind: string, mine: boolean, params: string) =>
       ['ledger', kind, mine, 'list', params] as const,
+    form: (kind: string, mine: boolean, id: string) => ['ledger', kind, mine, 'form', id] as const,
     report: (kind: string, mine: boolean, params: string) =>
       ['ledger', kind, mine, 'report', params] as const,
   },
@@ -161,7 +162,8 @@ export const queryKeys = {
   // ۱۴/۴: تیکتِ پشتیبانی — تیکت‌های خودِ حساب و صفِ سوپر ادمین
   tickets: {
     all: () => ['tickets'] as const,
-    list: (params: { page: number }) => ['tickets', 'list', params] as const,
+    list: (params: { page: number; state: string; q: string }) =>
+      ['tickets', 'list', params] as const,
     detail: (id: string) => ['tickets', 'detail', id] as const,
     queue: (params: Record<string, string>) => ['tickets', 'queue', params] as const,
     staffDetail: (id: string) => ['tickets', 'staff', id] as const,

@@ -569,8 +569,9 @@ final class BillIssuer
     /** @return list<string> تغییرها به زبانِ آدم، برای تاریخچه */
     private function describe(BillBatch $before, BillBatch $after): array
     {
-        $money = fn (BillBatch $b) => Jalali::digits(number_format((float) $b->total_amount));
-        $penalty = fn (BillBatch $b) => $b->penaltyLabel('') ?? 'ندارد';
+        $currency = $after->complex->currencyLabel();
+        $money = fn (BillBatch $b) => Jalali::money($b->total_amount).' '.$currency;
+        $penalty = fn (BillBatch $b) => $b->penaltyLabel($currency) ?? 'ندارد';
         $fields = [
             'نام' => fn (BillBatch $b) => $b->name(),
             'مبلغ کل' => $money,

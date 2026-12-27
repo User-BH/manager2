@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\NeverDeleted;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -18,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property bool $from_staff
  * @property string|null $body
  * @property array<string, string>|null $meta
- * @property string|null $attachment_path
+ * @property string|null $attachment_path تک‌تصویرِ پیام‌های پیش از «جزئیات ۳»؛ تازه‌ها در `files`
  * @property string|null $attachment_name
  * @property Carbon|null $created_at
  */
@@ -41,6 +42,12 @@ class SupportTicketMessage extends Model
     protected function casts(): array
     {
         return ['from_staff' => 'boolean', 'meta' => 'array'];
+    }
+
+    /** @return HasMany<SupportTicketFile, $this> */
+    public function files(): HasMany
+    {
+        return $this->hasMany(SupportTicketFile::class)->orderBy('id');
     }
 
     /** @return BelongsTo<SupportTicket, $this> */

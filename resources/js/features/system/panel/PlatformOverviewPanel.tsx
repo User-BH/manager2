@@ -31,7 +31,7 @@ interface OverviewResponse {
 function display(card: OverviewCard): string {
   if (card.value === null) return 'اندازه‌گیری نشده'
   if (typeof card.value === 'string') return card.value
-  return card.money ? formatMoney(card.value) : formatNumber(card.value)
+  return card.money ? `${formatMoney(card.value)} ریال` : formatNumber(card.value)
 }
 
 /**

@@ -7,6 +7,7 @@ use App\Models\Bill;
 use App\Models\GeneratedDocument;
 use App\Models\Payment;
 use App\Models\Unit;
+use App\Services\Finance\BillReport;
 use App\Services\Units\TenureService;
 use App\Support\Pdf;
 use App\Support\PrivateFiles;
@@ -26,10 +27,10 @@ class DownloadController extends Controller
     public function billInvoice(Bill $bill)
     {
         $this->authorizeBill($bill);
-        $bill->load('unit', 'complex');
+        $bill->load('unit', 'complex', 'batch', 'settledPayments');
 
         return $this->pdf(
-            Pdf::fromView('pdf.invoice', ['bill' => $bill]),
+            Pdf::fromView('pdf.invoice', ['bill' => $bill, 'payer' => BillReport::payers(collect([$bill]))->first()]),
             'invoice-'.$bill->unit->unit_number.'-'.$bill->period.'.pdf',
         );
     }
@@ -106,7 +107,7 @@ class DownloadController extends Controller
 
         return $this->pdf(
             PrivateFiles::disk()->get($document->path),
-            'bills-'.($document->params['period'] ?? 'bundle').'.pdf',
+            'invoices-'.implode('-to-', array_unique(array_filter([$document->params['from'] ?? null, $document->params['to'] ?? $document->params['period'] ?? 'bundle']))).'.pdf',
         );
     }
 

@@ -18,6 +18,7 @@ use App\Services\Dashboard\DashboardPreferences;
 use App\Support\Dashboard\DashboardMenu;
 use App\Support\Dashboard\DashboardWidgets;
 use App\Support\Jalali;
+use App\Support\PlatformMoney;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -78,7 +79,7 @@ final class PlatformOverview
             $card('subscriptions_active', $subs()->where('status', 'active')->where('ends_at', '>=', now())->count(), 'اشتراکی که وضعیتش فعال است و پایانش نرسیده.', '/system/purchases'),
             $card('subscriptions_expired', $subs()->where('status', 'active')->where('ends_at', '<', now())->count(), 'اشتراکی که تاریخ پایانش گذشته است.', '/system/purchases'),
             $card('plan_purchases', $subs()->whereBetween('paid_at', [$from, $to])->count(), 'اشتراک‌هایی که پرداختشان در این بازه موفق شده.', '/system/purchases'),
-            $card('plan_revenue', (float) $subs()->whereBetween('paid_at', [$from, $to])->sum('amount'), 'جمع مبلغ اشتراک‌های پرداخت‌شده؛ بدون شارژ ساختمان و کیف پول.', '/system/stats', true),
+            $card('plan_revenue', PlatformMoney::RIALS * (float) $subs()->whereBetween('paid_at', [$from, $to])->sum('amount'), 'جمع مبلغ اشتراک‌های پرداخت‌شده؛ بدون شارژ ساختمان و کیف پول.', '/system/stats', true),
             $card('payments_pending', $subs()->where('status', 'pending')->count(), 'سفارش پلن که هنوز نتیجه‌ی پرداخت ندارد.', '/system/purchases'),
             $card('payments_failed', $subs()->where('status', 'failed')->whereBetween('updated_at', [$from, $to])->count(), 'سفارش پلن که در این بازه ناموفق شده.', '/system/purchases'),
             $card('tickets_open', SupportTicket::query()->where('status', '!=', TicketStatus::Closed->value)->count(), 'همه‌ی تیکت‌های بسته‌نشده.', '/system/tickets'),
@@ -103,10 +104,11 @@ final class PlatformOverview
         $paid = fn () => $subs()->whereBetween('paid_at', [$from, $to]);
         $orders = $subs()->whereBetween('created_at', [$from, $to])->count();
         $success = $paid()->count();
-        $revenue = (float) $paid()->sum('amount');
+        // پولِ سامانه این‌جا هم ریال گزارش می‌شود
+        $revenue = PlatformMoney::RIALS * (float) $paid()->sum('amount');
 
         $byPlan = $paid()->selectRaw('plan_id, count(*) as purchases, sum(amount) as revenue')->groupBy('plan_id')->with('planRef:id,name')->get()
-            ->map(fn (Subscription $s) => ['plan' => $s->planRef->name ?? 'پلن قدیمی', 'purchases' => (int) $s->getAttribute('purchases'), 'revenue' => (float) $s->getAttribute('revenue')])->values()->all();
+            ->map(fn (Subscription $s) => ['plan' => $s->planRef->name ?? 'پلن قدیمی', 'purchases' => (int) $s->getAttribute('purchases'), 'revenue' => PlatformMoney::RIALS * (float) $s->getAttribute('revenue')])->values()->all();
 
         $tickets = SupportTicket::query()->whereBetween('created_at', [$from, $to]);
 

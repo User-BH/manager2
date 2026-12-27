@@ -37,21 +37,8 @@ final class BillReport
     public function build(Complex $complex, array $filters, ?User $resident = null): array
     {
         ['from' => $from, 'to' => $to] = $filters;
-        if ($from > $to || self::months($from, $to) > self::MAX_MONTHS) {
-            throw DomainException::invalid('بازه‌ی گزارش نامعتبر یا بیش از دو سال است.', 'report.range', ['from' => ['بازه را کوتاه‌تر کنید.']]);
-        }
-
         $kind = $filters['kind'] ?? BillBatch::BILL;
-        $query = fn (): Builder => Bill::query()
-            ->when($resident !== null, fn (Builder $q) => $q->billedTo($resident, includePast: true))
-            ->where('bills.status', '!=', BillStatus::Void->value)
-            ->whereBetween('bills.period', [$from, $to])
-            // صورت‌حسابِ واحد اجاره و قبض را با هم دارد؛ گزارشِ مدیر جدا
-            ->when($resident === null, fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->whereHas('batch', fn (Builder $b) => $b->where('kind', $kind))
-                ->when($kind === BillBatch::BILL, fn (Builder $x) => $x->orWhereNull('bills.batch_id'))))
-            ->when(($filters['state'] ?? null) === 'paid', fn (Builder $q) => $q->where('bills.status', BillStatus::Paid->value))
-            ->when(($filters['state'] ?? null) === 'unpaid', fn (Builder $q) => $q->where('bills.status', '!=', BillStatus::Paid->value));
+        $query = fn (): Builder => $this->query($filters, $resident);
 
         $max = (int) config('app.bills_max_rows', self::MAX_ROWS);
         $bills = $query()->with(['unit', 'batch'])
@@ -65,7 +52,7 @@ final class BillReport
         $sums = $query()->toBase()->selectRaw('COUNT(*) as n, COALESCE(SUM(bills.total_amount), 0) as billed, COALESCE(SUM(bills.paid_amount), 0) as paid, COALESCE(SUM(bills.penalty_amount), 0) as penalty')->first();
         $statuses = $query()->toBase()->groupBy('bills.status')->selectRaw('bills.status as status, COUNT(*) as n, SUM(bills.total_amount) as amount')->get();
 
-        $people = User::withoutGlobalScopes()->whereIn('id', $bills->map(fn (Bill $b) => $b->owner_payer_id ?? $b->tenant_payer_id)->filter()->unique())->pluck('name', 'id');
+        $people = self::payers($bills);
         $payments = $this->lastPayments($bills->pluck('id'));
 
         return [
@@ -74,7 +61,7 @@ final class BillReport
                 $kind === BillBatch::RENT => 'اجاره‌بها',
                 default => 'قبوض و شارژ',
             },
-            'rangeLabel' => $from === $to ? Jalali::periodLabel($from) : Jalali::periodLabel($from).' تا '.Jalali::periodLabel($to),
+            'rangeLabel' => self::rangeLabel($from, $to),
             'currency' => $complex->currencyLabel(),
             'totals' => [
                 'count' => (int) ($sums->n ?? 0),
@@ -85,7 +72,7 @@ final class BillReport
             ],
             'statuses' => $statuses->map(fn (object $s) => [
                 'key' => (string) $s->status, 'label' => BillStatus::from($s->status)->label(), 'count' => (int) $s->n, 'amount' => (float) $s->amount,
-            ])->values()->all(),
+            ])->sortByDesc('amount')->values()->all(),
             'units' => $this->bars($bills, fn (Bill $b) => 'واحد '.$b->unit?->unit_number),
             'months' => array_reverse($this->bars($bills, fn (Bill $b) => Jalali::periodLabel($b->period))),
             'bills' => $this->bars($bills, fn (Bill $b) => $b->name().' — '.Jalali::periodLabel($b->period)),
@@ -113,6 +100,38 @@ final class BillReport
     }
 
     /**
+     * قبض‌های بازه و فیلترِ گزارش؛ «فاکتورِ همه‌ی واحدها» هم همین‌ها را می‌سازد تا با عددهای صفحه یکی باشد.
+     *
+     * @param  array{from: string, to: string, state?: string|null, kind?: string|null}  $filters
+     * @return Builder<Bill>
+     */
+    public function query(array $filters, ?User $resident = null): Builder
+    {
+        ['from' => $from, 'to' => $to] = $filters;
+        if ($from > $to || self::months($from, $to) > self::MAX_MONTHS) {
+            throw DomainException::invalid('بازه‌ی گزارش نامعتبر یا بیش از دو سال است.', 'report.range', ['from' => ['بازه را کوتاه‌تر کنید.']]);
+        }
+
+        $kind = $filters['kind'] ?? BillBatch::BILL;
+
+        return Bill::query()
+            ->when($resident !== null, fn (Builder $q) => $q->billedTo($resident, includePast: true))
+            ->where('bills.status', '!=', BillStatus::Void->value)
+            ->whereBetween('bills.period', [$from, $to])
+            // صورت‌حسابِ واحد اجاره و قبض را با هم دارد؛ گزارشِ مدیر جدا
+            ->when($resident === null, fn (Builder $q) => $q->where(fn (Builder $w) => $w
+                ->whereHas('batch', fn (Builder $b) => $b->where('kind', $kind))
+                ->when($kind === BillBatch::BILL, fn (Builder $x) => $x->orWhereNull('bills.batch_id'))))
+            ->when(($filters['state'] ?? null) === 'paid', fn (Builder $q) => $q->where('bills.status', BillStatus::Paid->value))
+            ->when(($filters['state'] ?? null) === 'unpaid', fn (Builder $q) => $q->where('bills.status', '!=', BillStatus::Paid->value));
+    }
+
+    public static function rangeLabel(string $from, string $to): string
+    {
+        return $from === $to ? Jalali::periodLabel($from) : Jalali::periodLabel($from).' تا '.Jalali::periodLabel($to);
+    }
+
+    /**
      * همان ردیف‌ها به شکلِ جدولِ PDF و Excel، هم‌ترتیبِ `COLUMNS`.
      *
      * @param  array{rows: list<array<string, mixed>>}  $report
@@ -123,6 +142,36 @@ final class BillReport
         return array_map(fn (array $r) => [
             $r['name'], $r['period'], $r['unit'], $r['payer'], $r['base'], $r['penalty'], $r['total'], $r['paid'], $r['remaining'], $r['status'], $r['paidAt'], $r['method'],
         ], $report['rows']);
+    }
+
+    /**
+     * نامِ پرداخت‌کننده‌ها — شاید دیگر عضوِ مجتمع نباشند.
+     *
+     * @param  Collection<int, Bill>  $bills
+     * @return Collection<int, string>
+     */
+    public static function payers(Collection $bills): Collection
+    {
+        return User::withoutGlobalScopes()->whereIn('id', $bills->map(fn (Bill $b) => $b->owner_payer_id ?? $b->tenant_payer_id)->filter()->unique())->pluck('name', 'id');
+    }
+
+    /** رنگِ هر وضعیت در نمودارِ فایل‌ها؛ همان معنای رنگ‌های صفحه */
+    public const STATUS_COLORS = ['paid' => '#12936f', 'partial' => '#d97706', 'pending' => '#2563eb', 'unpaid' => '#dc2626'];
+
+    /**
+     * سهمِ هر وضعیت از مبلغِ کل، برای نمودارِ دایره‌ای.
+     *
+     * @param  array{statuses: list<array{key: string, label: string, count: int, amount: float}>, totals: array<string, float|int>}  $report
+     * @return list<array{label: string, total: float, color: string, percent: int, count: int}>
+     */
+    public static function statusSlices(array $report): array
+    {
+        $sum = max(1, (float) $report['totals']['billed']);
+
+        return array_map(fn (array $s): array => [
+            'label' => $s['label'], 'total' => $s['amount'], 'color' => self::STATUS_COLORS[$s['key']] ?? '#64748b',
+            'percent' => (int) round($s['amount'] / $sum * 100), 'count' => $s['count'],
+        ], $report['statuses']);
     }
 
     public static function months(string $from, string $to): int

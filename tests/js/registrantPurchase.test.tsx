@@ -113,7 +113,7 @@ describe('خرید حساب اولیه: نوع، نام و واحد، پلن، �
 
     const advanced = await screen.findByRole('article', { name: 'پلن پیشرفته' })
     expect(calls.at(-1)).toBe('/subscription/quotes?complex_type=commercial&units=12')
-    expect(advanced).toHaveTextContent('۲۰۰,۰۰۰')
+    expect(advanced).toHaveTextContent('۲,۰۰۰,۰۰۰ ریال')
     expect(advanced).toHaveTextContent('فضاهای تبلیغاتی')
   })
 
@@ -137,7 +137,7 @@ describe('خرید حساب اولیه: نوع، نام و واحد، پلن، �
     await toPlans(user)
     await user.click(screen.getByRole('button', { name: 'انتخاب پلن حرفه‌ای' }))
     // ۲۵ واحد × ۶ ماه × ۸۰٬۰۰۰ = ۱۲٬۰۰۰٬۰۰۰ ← ۳۰٪ تخفیف ۸٬۴۰۰٬۰۰۰
-    await user.click(await screen.findByRole('button', { name: /^اشتراک ۶ ماهه: ۸,۴۰۰,۰۰۰ تومان/ }))
+    await user.click(await screen.findByRole('button', { name: /^اشتراک ۶ ماهه: ۸۴,۰۰۰,۰۰۰ ریال/ }))
     await user.click(screen.getByRole('button', { name: 'پرداخت' }))
 
     expect(submitted).toEqual([
@@ -185,7 +185,7 @@ describe('خرید حساب اولیه: نوع، نام و واحد، پلن، �
 
     // همان جا برمی‌گردد: ۴۰ واحد × ۱۲ ماه × ۱۰۰٬۰۰۰ = ۴۸٬۰۰۰٬۰۰۰ ← ۲۴٬۰۰۰٬۰۰۰
     renderPage()
-    expect(await screen.findByText('۲۴,۰۰۰,۰۰۰ تومان')).toBeInTheDocument()
+    expect(await screen.findByText('۲۴۰,۰۰۰,۰۰۰ ریال')).toBeInTheDocument()
     expect(screen.getByText('مرحله‌ی ۵ از ۵')).toBeInTheDocument()
     cleanup()
 

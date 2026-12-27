@@ -102,10 +102,10 @@ test('قیمت جدید به خریدار می‌رسد و خریدش در «خ�
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: 'قیمت هر واحد — تجاری' }) })
   const field = commercial.getByLabel('پیشرفته')
-  const price = (await field.inputValue()) === '210000' ? 220_000 : 210_000
-  const faPrice = price === 210_000 ? '۲۱۰,۰۰۰' : '۲۲۰,۰۰۰'
+  const price = (await field.inputValue()) === '2100000' ? 2_200_000 : 2_100_000
+  const faPrice = price === 2_100_000 ? '۲,۱۰۰,۰۰۰' : '۲,۲۰۰,۰۰۰'
   await field.fill(String(price))
-  await expect(commercial.getByText(`${faPrice} تومان`)).toBeVisible()
+  await expect(commercial.getByText(`${faPrice} ریال`)).toBeVisible()
   const saved = page.waitForResponse(
     (r) => r.url().endsWith('/system/pricing') && r.request().method() === 'PUT' && r.ok(),
   )
@@ -138,7 +138,7 @@ test('قیمت جدید به خریدار می‌رسد و خریدش در «خ�
   await expect(row).toContainText('پیشرفته')
   await expect(row).toContainText('تجاری')
   // دو واحدِ ثبت‌شده × قیمتِ تازه × یک ماه
-  await expect(row).toContainText(price === 210_000 ? '۴۲۰,۰۰۰ تومان' : '۴۴۰,۰۰۰ تومان')
+  await expect(row).toContainText(price === 2_100_000 ? '۴,۲۰۰,۰۰۰ ریال' : '۴,۴۰۰,۰۰۰ ریال')
   await page.getByRole('button', { name: /^کل سال/ }).click()
   await expect(page.getByText(/^جمع خرید سال/)).toBeVisible()
   await expect(page.getByRole('main').getByRole('button', { name: /حذف|پاک/ })).toHaveCount(0)

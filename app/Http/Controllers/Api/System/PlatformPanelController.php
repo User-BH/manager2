@@ -152,11 +152,11 @@ class PlatformPanelController extends Controller
             ['سفارش پلن', $d['sales']['orders'], 'سفارش‌های ساخته‌شده در بازه'],
             ['خرید موفق', $d['sales']['success'], 'پرداخت موفق در بازه'],
             ['پرداخت ناموفق', $d['sales']['failed'], ''],
-            ['مبلغ خرید پلن', $d['sales']['revenue'], 'بدون شارژ ساختمان و کیف پول'],
-            ['متوسط مبلغ', $d['sales']['average'] ?? $none, 'مبلغ تقسیم بر خرید موفق'],
+            ['مبلغ خرید پلن', $d['sales']['revenue'], 'به ریال، بدون شارژ ساختمان و کیف پول'],
+            ['متوسط مبلغ', $d['sales']['average'] ?? $none, 'به ریال، مبلغ تقسیم بر خرید موفق'],
         ];
         foreach ($d['sales']['byPlan'] as $row) {
-            $rows[] = ['فروش '.$row['plan'], $row['purchases'], 'مبلغ: '.Jalali::money($row['revenue'])];
+            $rows[] = ['فروش '.$row['plan'], $row['purchases'], 'مبلغ: '.Jalali::money($row['revenue']).' ریال'];
         }
 
         return [

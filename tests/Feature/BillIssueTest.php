@@ -199,6 +199,8 @@ class BillIssueTest extends TestCase
     /** مبلغِ فرم ریال است و قبض به واحدِ پولِ مجتمع می‌نشیند؛ درخواستِ بی `amounts_in` همان معنای پیشین را دارد */
     public function test_amounts_written_in_rial_are_converted_exactly_once(): void
     {
+        // مجتمعی که هنوز تبدیل نشده (بکاپِ قدیمی)
+        $this->complex->forceFill(['currency' => 'toman'])->save();
         $form = ['total_amount' => 3_000_000, 'amounts_in' => 'rial', 'penalty_type' => 'fixed', 'penalty_value' => 50_000] + $this->billForm();
         $this->assertEquals(300_000, $this->as($this->manager)->postJson('/api/v1/bill-batches/preview', $form)->assertOk()->json('total'));
         $this->as($this->manager)->postJson('/api/v1/bill-batches', $form)->assertCreated();
@@ -294,7 +296,7 @@ class BillIssueTest extends TestCase
         $this->assertSame(['صدور', 'ویرایش'], array_column($events, 'label'));
         $this->assertEquals([150000, 250000], [$events[1]['oldTotal'], $events[1]['newTotal']]);
         $history = $this->as($this->manager)->getJson("/api/v1/bill-batches/{$batch->id}")->json('history');
-        $this->assertStringContainsString('مبلغ کل: ۳۰۰,۰۰۰ ← ۵۰۰,۰۰۰', $history[0]['details']);
+        $this->assertStringContainsString('مبلغ کل: ۳۰۰,۰۰۰ ریال ← ۵۰۰,۰۰۰ ریال', $history[0]['details']);
         $this->assertSame($this->manager->name, $history[0]['by']);
     }
 

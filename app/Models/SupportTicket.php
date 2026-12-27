@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_activity_at
  * @property Carbon|null $last_staff_reply_at
  * @property Carbon|null $owner_read_at
+ * @property Carbon|null $staff_read_at
  * @property Carbon|null $closed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -38,10 +39,8 @@ class SupportTicket extends Model
 {
     use NeverDeleted;
 
-    /** سقفِ متنِ هر پیام و حجمِ تصویرِ پیوست (کیلوبایت) — همان در فرم و در سرور (۱۱.۲) */
+    /** سقفِ متنِ هر پیام — همان در فرم و در سرور (۱۱.۲) */
     public const BODY_MAX = 5000;
-
-    public const ATTACHMENT_KB = 4096;
 
     protected $fillable = ['user_id', 'complex_id', 'title', 'topic', 'status', 'priority', 'last_activity_at'];
 
@@ -54,6 +53,7 @@ class SupportTicket extends Model
             'last_activity_at' => 'datetime',
             'last_staff_reply_at' => 'datetime',
             'owner_read_at' => 'datetime',
+            'staff_read_at' => 'datetime',
             'closed_at' => 'datetime',
         ];
     }
@@ -62,6 +62,13 @@ class SupportTicket extends Model
     public function number(): string
     {
         return 'T-'.str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    /** پیامِ مالک که هنوز هیچ‌کس از تیم بازش نکرده — نشانِ «تازه» در صف («جزئیات ۳»، بندِ ۵) */
+    public function isUnseenByStaff(): bool
+    {
+        return in_array($this->status, [TicketStatus::New, TicketStatus::InProgress], true)
+            && ($this->staff_read_at === null || ($this->last_activity_at !== null && $this->staff_read_at->lt($this->last_activity_at)));
     }
 
     /** پاسخِ تیمی که مالک هنوز ندیده (۱۱.۷) */

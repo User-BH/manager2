@@ -98,7 +98,7 @@ export function PurchasesPage() {
           <AttentionList rows={data.attention} onDone={() => void overview.refetch()} />
           <Card
             title={`گزارش سال ${toPersianDigits(data.year)}`}
-            subtitle={`${formatNumber(data.count)} خرید موفق · ${data.totalLabel} تومان`}
+            subtitle={`${formatNumber(data.count)} خرید موفق · ${data.totalLabel} ریال`}
           >
             <div className="mb-4 max-w-48">
               <SelectField
@@ -165,7 +165,7 @@ function PurchaseList({
           <StatCard
             label={`جمع خرید ${data.periodLabel}`}
             value={data.summary.totalLabel}
-            unit="تومان"
+            unit="ریال"
             icon={Wallet}
             tone="success"
           />
@@ -178,7 +178,7 @@ function PurchaseList({
           <StatCard
             label="جمع تخفیف"
             value={data.summary.discountLabel}
-            unit="تومان"
+            unit="ریال"
             icon={BadgePercent}
             tone="warning"
           />
@@ -231,11 +231,11 @@ function PurchaseRow({ row }: { row: Purchase }) {
     ['پلن', row.planLabel],
     ['تعداد واحد', row.units === null ? '—' : formatNumber(row.units)],
     ['مدت', row.months === null ? '—' : `${formatNumber(row.months)} ماه`],
-    ['مبلغ اصلی', `${row.listAmountLabel} تومان`],
+    ['مبلغ اصلی', `${row.listAmountLabel} ریال`],
     [
       'تخفیف',
       row.discountPercent > 0
-        ? `${formatNumber(row.discountPercent)}٪ (${row.discountLabel} تومان)`
+        ? `${formatNumber(row.discountPercent)}٪ (${row.discountLabel} ریال)`
         : '—',
     ],
     ['تاریخ و ساعت', `${row.date} · ${row.time}`],
@@ -251,7 +251,7 @@ function PurchaseRow({ row }: { row: Purchase }) {
         <div className="flex items-center gap-2">
           <ToneBadge label={row.stateLabel} color={STATE_TONE[row.state]} />
           <strong className="text-body tabular-nums" style={{ color: 'var(--text-primary)' }}>
-            {row.amountLabel} تومان
+            {row.amountLabel} ریال
           </strong>
         </div>
       </div>

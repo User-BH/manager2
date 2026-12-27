@@ -2,16 +2,16 @@
 
 namespace App\Jobs;
 
-use App\Enums\BillStatus;
-use App\Models\Bill;
 use App\Models\GeneratedDocument;
+use App\Services\Finance\BillReport;
 use App\Support\Pdf;
 use App\Support\PrivateFiles;
 use Mpdf\Output\Destination;
+use RuntimeException;
 use Throwable;
 
 /**
- * ساختِ «همه‌ی قبض‌های یک دوره در یک PDF»، بیرون از چرخه‌ی درخواست (R28).
+ * ساختِ «فاکتورِ همه‌ی واحدها در یک PDF»، بیرون از چرخه‌ی درخواست (R28).
  *
  * ─── چرا این یکی واقعاً باید در صف باشد ────────────────────────────────────
  * PDFِ تکیِ یک قبض میلی‌ثانیه‌ای ساخته می‌شود. ولی مجتمعِ ۲۰۰ واحدی یعنی
@@ -28,9 +28,12 @@ class BuildBillsBundleJob extends BaseJob
     /** سندِ چندصد صفحه‌ای وقت می‌خواهد؛ سقفِ پیش‌فرضِ ۳۰۰ ثانیه کم است. */
     public int $timeout = 900;
 
+    /** بیشتر از این در یک فایل هم سنگین است و هم به کارِ چاپ نمی‌آید */
+    public const MAX_INVOICES = 1500;
+
     public function __construct(public readonly int $documentId) {}
 
-    public function handle(): void
+    public function handle(BillReport $reports): void
     {
         $document = GeneratedDocument::withoutGlobalScopes()->find($this->documentId);
 
@@ -39,19 +42,27 @@ class BuildBillsBundleJob extends BaseJob
             return;
         }
 
-        $period = (string) ($document->params['period'] ?? '');
+        $params = $document->params ?? [];
+        $to = (string) ($params['to'] ?? $params['period'] ?? '');
+        $filters = ['from' => (string) ($params['from'] ?? $to), 'to' => $to, 'state' => $params['state'] ?? null, 'kind' => $params['kind'] ?? null];
 
-        $bills = Bill::withoutGlobalScopes()
-            // ستون‌ها پس از join باید نام‌دار باشند، وگرنه «ambiguous column»
+        $bills = $reports->query($filters)
+            // در صف کاربری نیست که مجتمع را تعیین کند
+            ->withoutGlobalScopes()
             ->where('bills.complex_id', $document->complex_id)
-            ->where('bills.period', $period)
-            ->where('bills.status', '!=', BillStatus::Void->value)
-            ->with(['unit', 'complex', 'batch'])
+            ->with(['unit', 'complex', 'batch', 'settledPayments'])
+            // ستون‌ها پس از join باید نام‌دار باشند، وگرنه «ambiguous column»
             ->join('units', 'bills.unit_id', '=', 'units.id')
-            ->orderBy('units.unit_number')
+            // همه‌ی فاکتورهای هر واحد پشتِ هم، و واحدِ «۲» پیش از «۱۰»
+            ->orderByRaw('length(units.unit_number), units.unit_number')->orderBy('bills.period')->orderBy('bills.id')
             ->select('bills.*')
             ->get();
 
+        if ($bills->isEmpty()) {
+            throw new RuntimeException('در این بازه فاکتوری صادر نشده است.');
+        }
+
+        $payers = BillReport::payers($bills->toBase());
         $pdf = Pdf::make();
 
         foreach ($bills as $index => $bill) {
@@ -60,10 +71,10 @@ class BuildBillsBundleJob extends BaseJob
                 $pdf->AddPage();
             }
 
-            $pdf->WriteHTML(view('pdf.invoice', ['bill' => $bill])->render());
+            $pdf->WriteHTML(Pdf::html('pdf.invoice', ['bill' => $bill, 'payer' => $payers[$bill->owner_payer_id ?? $bill->tenant_payer_id] ?? null]));
         }
 
-        $path = 'documents/'.$document->complex_id.'/bills-'.$period.'-'.$document->id.'.pdf';
+        $path = 'documents/'.$document->complex_id.'/bills-'.$document->id.'.pdf';
 
         PrivateFiles::disk()->put($path, $pdf->Output('', Destination::STRING_RETURN));
 

@@ -43,7 +43,7 @@ class BillDueReminderNotification extends Notification
                 $this->bill->period,
                 Jalali::date($this->bill->due_date),
                 $this->daysOverdue,
-                number_format($this->bill->remaining()),
+                Jalali::money($this->bill->remaining()).' '.($this->bill->complex?->currencyLabel() ?? 'ریال'),
             ),
             // مجتمعِ این اعلان: فقط در زمینه‌ی همان مجتمع دیده می‌شود (۱۲/۴، `Notifications::inContext`)
             'complexId' => $this->bill->complex_id,

@@ -1,3 +1,5 @@
+import { formatMoney } from '@/shared/lib/format'
+
 /**
  * متنِ کارت‌های پلن در جادوی خرید (مرحلهٔ ۱۶ · فاز ۲؛ سندِ «اولیه»). سند فهرستِ امکانات را داده و خواسته «با ادبیاتِ دقیق
  * و بهتر» نوشته شود؛ هر سطح فقط **افزوده‌ی** خودش را می‌گوید و با «همه‌ی امکاناتِ …» به سطحِ پایین‌تر تکیه می‌کند.
@@ -85,3 +87,8 @@ export const PLAN_TAGLINE: Record<PlanTierKey, string> = {
   professional: 'پرداخت آنلاین، گزارش‌گیری و پیگیری رخدادها',
   advanced: 'همهٔ امکانات، با هوشمندی و خودکارسازی',
 }
+
+/** پولِ سامانه در سرور تومان است و همه‌جا ریال نشان داده می‌شود (`App\Support\PlatformMoney`) */
+export const RIALS = 10
+
+export const planPrice = (toman: number) => `${formatMoney(toman * RIALS)} ریال`

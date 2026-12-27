@@ -58,60 +58,49 @@ class JoinRequestTest extends TestCase
 
     /* ── اعتبارسنجیِ لحظه‌ای ────────────────────────────────────────────── */
 
-    public function test_a_managers_phone_resolves_to_their_complex_name(): void
+    /**
+     * 🔴 «جزئیات ۳»، بندِ ۳: فرستنده از هیچ راهی نمی‌فهمد شماره‌ای مدیر است یا نه — نه از پاسخ، نه از محدودیتِ ۷۲ ساعته و نه
+     * از تاریخچه‌ی خودش. درخواست به شماره‌ای که مدیر نیست به کسی هم نمی‌رسد.
+     */
+    public function test_a_managers_number_and_any_other_number_look_exactly_the_same_to_the_sender(): void
     {
-        /*
-         * نامِ مجتمع برگردانده می‌شود تا کاربر **پیش از فرستادن** مطمئن شود
-         * درخواستش کجا می‌رود. بدونِ آن ممکن بود نام و شماره‌اش را برای
-         * مجتمعِ اشتباهی بفرستد.
-         */
-        $this->actingAs($this->applicant)
-            ->getJson('/api/v1/join-requests/lookup?phone=09120001111')
-            ->assertOk()
-            ->assertJsonPath('found', true)
-            ->assertJsonPath('complexName', 'مجتمع آفتاب');
+        Notification::fake();
+        $resident = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Owner, 'phone' => '09127778888', 'is_active' => true]);
+        $numbers = ['09120001111', $resident->phone, '09129998888'];
+
+        $answers = array_map(function (string $phone): array {
+            $sent = $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => $phone]);
+            $again = $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => $phone]);
+
+            return [$sent->status(), $sent->json(), $again->status(), $again->json('code')];
+        }, $numbers);
+        $this->assertSame([202, 409], [$answers[0][0], $answers[0][2]]);
+        $this->assertSame([$answers[0], $answers[0], $answers[0]], $answers);
+
+        $mine = $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/mine')->assertOk()->json('data');
+        $this->assertSame(array_reverse($numbers), array_column($mine, 'sentTo'));
+        $hidden = array_map(fn (array $row): array => array_diff_key($row, ['id' => 1, 'sentTo' => 1, 'sentAt' => 1]), $mine);
+        $this->assertSame([$hidden[0], $hidden[0], $hidden[0]], $hidden);
+        $this->assertNull($hidden[0]['complexName']);
+
+        // فقط به مدیر رسیده است
+        Notification::assertSentToTimes($this->manager, JoinRequestNotification::class, 1);
+        Notification::assertNothingSentTo($resident);
+        $this->actingAs($resident)->getJson('/api/v1/received-requests')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/join-requests/lookup?phone=09120001111')->assertNotFound();
     }
 
-    public function test_an_unknown_phone_is_not_found(): void
-    {
-        $this->actingAs($this->applicant)
-            ->getJson('/api/v1/join-requests/lookup?phone=09129998888')
-            ->assertOk()
-            ->assertJsonPath('found', false)
-            ->assertJsonPath('complexName', null);
-    }
-
-    public function test_a_plain_residents_phone_is_not_a_manager(): void
-    {
-        // ساکنِ عادیِ همان مجتمع نباید به‌عنوان مدیر شناخته شود
-        $resident = User::factory()->create([
-            'complex_id' => $this->complex->id,
-            'role' => UserRole::Owner,
-            'phone' => '09127778888',
-            'is_active' => true,
-        ]);
-
-        $this->actingAs($this->applicant)
-            ->getJson("/api/v1/join-requests/lookup?phone={$resident->phone}")
-            ->assertOk()
-            ->assertJsonPath('found', false);
-    }
-
-    public function test_a_deactivated_manager_is_not_found(): void
+    public function test_a_deactivated_manager_receives_nothing(): void
     {
         $this->manager->update(['is_active' => false]);
 
-        $this->actingAs($this->applicant)
-            ->getJson('/api/v1/join-requests/lookup?phone=09120001111')
-            ->assertOk()
-            ->assertJsonPath('found', false);
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+        $this->assertSame([ComplexInvitation::UNDELIVERED, null, null], array_values(ComplexInvitation::requests()->sole()->only('status', 'complex_id', 'recipient_id')));
     }
 
-    public function test_lookup_requires_authentication(): void
+    public function test_sending_requires_authentication(): void
     {
-        // وگرنه هرکسی می‌توانست شماره‌ها را بپیماید و مدیرها را پیدا کند
-        $this->getJson('/api/v1/join-requests/lookup?phone=09120001111')
-            ->assertStatus(401);
+        $this->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(401);
     }
 
     /* ── ارسالِ درخواست ─────────────────────────────────────────────────── */
@@ -139,14 +128,6 @@ class JoinRequestTest extends TestCase
             ->assertStatus(202);
 
         $this->assertNull($this->applicant->fresh()->complex_id);
-    }
-
-    public function test_a_request_to_a_non_manager_is_refused(): void
-    {
-        $this->actingAs($this->applicant)
-            ->postJson('/api/v1/join-requests', ['phone' => '09129998888'])
-            ->assertStatus(422)
-            ->assertJsonPath('code', 'join_request.manager_not_found');
     }
 
     public function test_an_existing_member_cannot_send_a_request(): void
@@ -217,9 +198,8 @@ class JoinRequestTest extends TestCase
 
     public function test_a_refused_request_starts_no_cooldown(): void
     {
-        // مقصدِ نامعتبر: نه ردیف، نه محدودیت، و پاسخ نمی‌گوید حسابی با آن شماره هست یا نه
-        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09129999999'])->assertStatus(422);
-        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => 'abc'])->assertStatus(422);
+        // شماره‌ی بدشکل: نه ردیف، نه محدودیت
+        $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => 'abc'])->assertStatus(422)->assertJsonPath('code', 'join_request.invalid_phone');
         $this->assertSame(0, ComplexInvitation::count());
 
         $this->actingAs($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
@@ -250,9 +230,9 @@ class JoinRequestTest extends TestCase
         $rows = $this->actingAs($this->applicant)->getJson('/api/v1/join-requests/mine')->assertOk()->json('data');
 
         $this->assertCount(1, $rows);
-        $this->assertSame(['مجتمع آفتاب', 'رد شد'], [$rows[0]['complexName'], $rows[0]['statusLabel']]);
+        // شماره همانی است که خودش نوشته؛ نامِ مجتمع فقط پس از تأیید
+        $this->assertSame(['09120001111', null, 'رد شد'], [$rows[0]['sentTo'], $rows[0]['complexName'], $rows[0]['statusLabel']]);
         $this->assertNotNull($rows[0]['respondedAt']);
-        $this->assertStringNotContainsString('09120001111', json_encode($rows, JSON_UNESCAPED_UNICODE) ?: '', 'شماره‌ی مدیر در تاریخچه آمد.');
     }
 
     /**

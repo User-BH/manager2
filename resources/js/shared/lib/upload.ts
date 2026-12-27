@@ -27,8 +27,8 @@ export const DOCUMENT_EXTENSIONS = [
 ] as const
 /** همان `DocumentFile::MAX_FILES` */
 export const MAX_DOCUMENTS = 5
-/** تصویرِ تیکتِ پشتیبانی (۱۴/۴) — همان `mimes:jpg,jpeg,png,webp` ِ سرور؛ PDF نه */
-export const TICKET_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'] as const
+/** فایلِ تیکتِ پشتیبانی — همان `FileInspector::EXTENSIONS`؛ قالب‌های قدیمیِ آفیس (doc، xls، ppt) نه، چون ماکرو پنهان می‌کنند */
+export const TICKET_EXTENSIONS = [...ATTACHMENT_EXTENSIONS, 'docx', 'xlsx', 'pptx'] as const
 
 type Extensions = readonly string[]
 

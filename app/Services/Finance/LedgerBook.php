@@ -28,6 +28,9 @@ final readonly class LedgerBook
 
     public const INCOMES = 'incomes';
 
+    /** تنها دسته‌ای که نامِ دلخواه می‌گیرد؛ در هر چهار فهرست همین کلید است */
+    public const OTHER = 'other';
+
     private function __construct(public Complex $complex, public string $kind, public ?User $member) {}
 
     public static function ofComplex(Complex $complex, string $kind): self
@@ -130,7 +133,9 @@ final readonly class LedgerBook
             'title' => $row->getAttribute('title'),
             'amount' => (float) $row->getAttribute('amount'),
             'type' => $type,
-            'typeLabel' => $this->types()[$type] ?? 'سایر',
+            // دسته‌ی دلخواهی که کاربر برای «سایر» نوشته
+            'typeLabel' => ($type === self::OTHER ? $row->getAttribute('type_note') : null) ?? $this->types()[$type] ?? 'سایر',
+            'typeNote' => $row->getAttribute('type_note'),
             'description' => $row->getAttribute('description'),
             'date' => $date !== null ? Jalali::date($date) : null,
             'dateIso' => $date?->toDateString(),

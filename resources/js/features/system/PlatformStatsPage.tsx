@@ -116,7 +116,7 @@ export function PlatformStatsPage() {
         />
         <StatCard
           label="درآمد اشتراک"
-          value={formatMoney(data.money.subscriptionRevenue)}
+          value={`${formatMoney(data.money.subscriptionRevenue)} ریال`}
           unit={`${formatNumber(data.money.activeSubscriptions)} اشتراک فعال`}
           icon={Crown}
           tone="success"
@@ -138,17 +138,17 @@ export function PlatformStatsPage() {
             <Row
               icon={CreditCard}
               label="پرداخت‌های موفق (کل)"
-              value={`${formatMoney(data.money.paymentsVolume)} — ${formatNumber(data.money.paymentsCount)} تراکنش`}
+              value={`${formatMoney(data.money.paymentsVolume)} ریال — ${formatNumber(data.money.paymentsCount)} تراکنش`}
             />
             <Row
               icon={Wallet}
               label="پرداخت‌های دوره‌ی جاری"
-              value={formatMoney(data.money.paymentsThisPeriod)}
+              value={`${formatMoney(data.money.paymentsThisPeriod)} ریال`}
             />
             <Row
               icon={AlertTriangle}
               label="بدهی معوق کل پلتفرم"
-              value={formatMoney(data.money.outstanding)}
+              value={`${formatMoney(data.money.outstanding)} ریال`}
             />
           </ul>
 

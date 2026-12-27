@@ -272,7 +272,7 @@ class TenantIsolationTest extends TestCase
             // هزینه و درآمد (۱۶/۹)
             'ویرایش هزینه' => ['PUT', 'ledger/expenses/%d', 'expense', ['title' => 'حمله', 'amount' => 1, 'type' => 'tax', 'date' => now()->toDateString()]],
             'حذف هزینه' => ['DELETE', 'ledger/expenses/%d', 'expense', ['reason' => 'حمله']],
-            'ویرایش درآمد' => ['PUT', 'ledger/incomes/%d', 'income', ['title' => 'حمله', 'amount' => 1, 'type' => 'other', 'date' => now()->toDateString()]],
+            'ویرایش درآمد' => ['PUT', 'ledger/incomes/%d', 'income', ['title' => 'حمله', 'amount' => 1, 'type' => 'other', 'type_note' => 'حمله', 'date' => now()->toDateString()]],
             'حذف درآمد' => ['DELETE', 'ledger/incomes/%d', 'income', ['reason' => 'حمله']],
             // اجاره‌بها (۱۶/۹)
             'تعیین اجاره‌ی واحد مجتمع دیگر' => ['PUT', 'rents/units/%d', 'unit', ['amount_rial' => 100000]],

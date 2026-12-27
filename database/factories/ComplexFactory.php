@@ -39,7 +39,7 @@ class ComplexFactory extends Factory
             'city' => 'تهران',
             'address' => 'خیابان نمونه، پلاک ۱',
             'details' => ['building_type' => 'apartment', 'floors_count' => 5, 'blocks_count' => 1],
-            'currency' => 'toman',
+            'currency' => 'rial',
             'charge_due_day' => 10,
             'payment_gateway' => 'none',
             'messenger_enabled' => true,

@@ -56,7 +56,7 @@ function bills(onlineEnabled: boolean) {
   routes.map['/my-bills?state=open'] = {
     data: [bill(1), bill(2), bill(3, { receiptWaiting: true })],
     meta: { currentPage: 1, lastPage: 1, total: 3 },
-    currency: 'تومان',
+    currency: 'ریال',
     totalDebt: 6000,
     onlineEnabled,
     refundsOwed: [],
@@ -96,7 +96,7 @@ describe('پرداخت یکی، چند تا یا همه', () => {
 
     await user.click(screen.getByLabelText('انتخاب همه'))
     expect(chosen()).toEqual(['1', '2'])
-    expect(screen.getByRole('status')).toHaveTextContent('۲ صورت‌حساب، جمعاً ۳,۰۰۰ تومان')
+    expect(screen.getByRole('status')).toHaveTextContent('۲ صورت‌حساب، جمعاً ۳,۰۰۰ ریال')
 
     await user.click(screen.getByLabelText('انتخاب همه'))
     expect(chosen()).toEqual([])

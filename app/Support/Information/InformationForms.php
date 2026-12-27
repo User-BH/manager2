@@ -140,7 +140,7 @@ final class InformationForms
             self::multi('shared_meters', 'کنتورهای مشترک', ['water' => 'آب', 'electricity' => 'برق', 'gas' => 'گاز'], 'امکانات و تأسیسات'),
 
             self::text('brand_name', 'نام تجاری', false, 'سایر', max: 150),
-            self::text('postal_code', 'کد پستی', false, 'سایر', max: 10, pattern: '^[0-9]{10}$', patternMessage: 'کد پستی ده رقم است.', chars: self::DIGITS),
+            self::postalCode(),
             self::textarea('description', 'توضیحات', false, 'سایر', max: 2000),
         ];
     }
@@ -186,6 +186,7 @@ final class InformationForms
                 self::pick('amenities', 'امکانات واحد', ['showcase' => 'ویترین', 'mezzanine' => 'نیم‌طبقه', 'kitchenette' => 'آبدارخانه', 'restroom' => 'سرویس بهداشتی', 'bath' => 'حمام', 'signboard' => 'محل تابلو', 'security_shutter' => 'کرکره برقی', 'three_phase' => 'برق سه‌فاز', 'phone_line' => 'خط تلفن', 'internet' => 'اینترنت', 'cctv' => 'دوربین', 'alarm' => 'دزدگیر', 'exhaust' => 'هواکش صنعتی', 'balcony' => 'بالکن', 'freight_access' => 'دسترسی باربری', 'other' => 'سایر'], 'امکانات'),
                 self::otherOf('amenities', self::text('amenities_other', 'امکانات دیگر', false, 'امکانات', max: 255, hint: 'مواردی که در فهرست نیست')),
                 ...$systems,
+                self::postalCode(),
                 self::textarea('description', 'توضیحات', false, 'سایر', max: 2000),
             ];
         }
@@ -207,6 +208,7 @@ final class InformationForms
             self::pick('amenities', 'امکانات واحد', ['balcony' => 'بالکن', 'terrace' => 'تراس', 'yard' => 'حیاط اختصاصی', 'master_room' => 'اتاق مستر', 'jacuzzi' => 'جکوزی', 'wardrobe' => 'کمد دیواری', 'video_intercom' => 'آیفون تصویری', 'security_door' => 'در ضدسرقت', 'phone_line' => 'خط تلفن', 'internet' => 'اینترنت', 'alarm' => 'دزدگیر', 'fireplace' => 'شومینه', 'smart_home' => 'خانه هوشمند', 'western_toilet' => 'توالت فرنگی', 'iranian_toilet' => 'توالت ایرانی', 'bath' => 'حمام', 'other' => 'سایر'], 'امکانات'),
             self::otherOf('amenities', self::text('amenities_other', 'امکانات دیگر', false, 'امکانات', max: 255, hint: 'مواردی که در فهرست نیست')),
             ...$systems,
+            self::postalCode(),
             self::textarea('description', 'توضیحات', false, 'سایر', max: 2000),
         ];
     }
@@ -281,6 +283,12 @@ final class InformationForms
     private static function text(string $name, string $label, bool $required, string $group, int $max = 255, ?string $pattern = null, ?string $patternMessage = null, ?string $chars = null, ?string $hint = null): array
     {
         return self::clean(['name' => $name, 'label' => $label, 'kind' => 'text', 'required' => $required, 'group' => $group, 'max' => $max, 'pattern' => $pattern, 'patternMessage' => $patternMessage, 'chars' => $chars, 'hint' => $hint]);
+    }
+
+    /** @return Field */
+    private static function postalCode(): array
+    {
+        return self::text('postal_code', 'کد پستی', false, 'سایر', max: 10, pattern: '^[0-9]{10}$', patternMessage: 'کد پستی ده رقم است.', chars: self::DIGITS);
     }
 
     /** @return Field */

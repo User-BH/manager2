@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 /* اپلیکیشن React — بدون این خط، هیچ‌کدام از کلاس‌های Tailwind داخل TSXها تولید نمی‌شود */
@@ -483,12 +482,7 @@ button:disabled {
 
 /* هاور با رنگ/گرادیان رسمی هر شبکهٔ اجتماعی در فوتر.
    مقدار از یک متغیر inline خوانده می‌شود، چون می‌تواند گرادیان باشد نه فقط
-   یک رنگ ساده. هر دو نام پشتیبانی می‌شود: کامپوننت React از --social-hover-bg
-   استفاده می‌کند و ویوهای Blade قدیمی از --social-hover. */
-.social-link:hover {
-    background: var(--social-hover);
-}
-
+   یک رنگ ساده.*/
 .social-icon-link:hover {
     background: var(--social-hover-bg);
 }
@@ -1301,26 +1295,6 @@ html:has(.dashboard-surface) {
  */
 :where(.overflow-y-auto, .overflow-auto):not(main) {
     overscroll-behavior: contain;
-}
-
-/*
- * فاصله‌ی امنِ iPhone (فنی-۸۴).
- *
- * ⚠️ روی آیفونِ بدونِ دکمه‌ی خانه، نوارِ اشاره‌گر پایینِ صفحه می‌نشیند و هر
- * چیزِ چسبیده به کف زیرش گیر می‌کند. `viewport-fit=cover` در R36 اضافه شد،
- * که همین متغیرها را فعال می‌کند.
- */
-.safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-.safe-top {
-    padding-top: env(safe-area-inset-top, 0px);
-}
-
-.safe-x {
-    padding-right: env(safe-area-inset-right, 0px);
-    padding-left: env(safe-area-inset-left, 0px);
 }
 
 /*

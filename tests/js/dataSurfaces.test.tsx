@@ -218,7 +218,7 @@ describe('نمودارها', () => {
 
   it('روند تماماً صفر به‌جای دو خط صاف پیام «خالی» می‌دهد', async () => {
     const { TrendChart } = await import('@/features/dashboard/components/TrendChart')
-    render(<TrendChart data={[{ label: 'مهر', income: 0, expense: 0 }]} currency="تومان" />)
+    render(<TrendChart data={[{ label: 'مهر', income: 0, expense: 0 }]} currency="ریال" />)
 
     expect(screen.getByText(/هنوز درآمد یا هزینه‌ای/)).toBeTruthy()
   })
@@ -226,7 +226,7 @@ describe('نمودارها', () => {
   it('عددهای روند برای صفحه‌خوان هم نوشته شده‌اند', async () => {
     const { TrendChart } = await import('@/features/dashboard/components/TrendChart')
     const { container } = render(
-      <TrendChart data={[{ label: 'مهر', income: 1500000, expense: 200000 }]} currency="تومان" />,
+      <TrendChart data={[{ label: 'مهر', income: 1500000, expense: 200000 }]} currency="ریال" />,
     )
 
     const caption = container.querySelector('figcaption')?.textContent ?? ''

@@ -145,7 +145,7 @@ class DashboardController extends Controller
             'informationPercent' => $missing['percent'] ?? 100,
             'unitCount' => $units->count(),
             'totalDebt' => round(array_sum($debts), 2),
-            'currency' => $user->complex?->currencyLabel() ?? 'تومان',
+            'currency' => $user->complex?->currencyLabel() ?? 'ریال',
             'units' => $units->map(function (Unit $unit) use ($latestBills, $debts) {
                 /** @var Bill|null $latest */
                 $latest = $latestBills->get($unit->id);

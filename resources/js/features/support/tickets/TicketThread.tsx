@@ -1,12 +1,28 @@
-import { useState } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2, Lock, Paperclip, Send, X } from 'lucide-react'
+import {
+  Check,
+  CheckCheck,
+  Download,
+  FileText,
+  Loader2,
+  Lock,
+  Paperclip,
+  Send,
+  X,
+} from 'lucide-react'
 import { api } from '@/shared/lib/api'
 import { alertError } from '@/shared/lib/alert'
-import { TICKET_IMAGE_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
+import { formatNumber } from '@/shared/lib/format'
+import { MAX_DOCUMENTS, TICKET_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
+import { isUploadCancelled, useUpload } from '@/shared/hooks/useUpload'
+import { UploadProgress } from '@/shared/ui/UploadProgress'
 import type { TicketMessage } from './ticketTypes'
+
+/** پیامِ تازه‌ی طرفِ مقابل بی تازه‌کردنِ صفحه می‌رسد */
+export const TICKET_POLL_MS = 12_000
 
 /** همان توکن‌های `--tone-*` ِ نشانِ وضعیتِ درخواست‌ها؛ نامِ رنگ از سرور (`TicketStatus::color`) */
 const TONES: Record<string, string> = {
@@ -35,89 +51,183 @@ export function TicketStatusBadge({ label, color }: { label: string; color: stri
 }
 
 /**
- * گفت‌وگوی تیکت و فرمِ پاسخ (۱۴/۴) — مشترکِ صفحه‌ی کاربر و صفحه‌ی سوپر ادمین. یادداشتِ داخلی فقط در پاسخِ سوپر ادمین
- * هست (سرور برای کاربر نمی‌فرستدش)؛ این‌جا فقط جدا رنگ می‌خورد تا با پاسخ اشتباه نشود (سندِ سوپر ادمین ۶۶).
+ * گفت‌وگوی تیکت به شکلِ پیام‌رسان («جزئیات ۳»، بندِ ۵) — مشترکِ صفحه‌ی کاربر و صفحه‌ی سوپر ادمین: پیام‌های خودم یک سو و
+ * طرفِ مقابل سوی دیگر، جداکننده‌ی روز، فایل‌ها، «دیده شد» و رویدادها در همان خطِ زمان. یادداشتِ داخلی فقط در پاسخِ سوپر
+ * ادمین هست (سرور برای کاربر نمی‌فرستدش)؛ این‌جا جدا رنگ می‌خورد تا با پاسخ اشتباه نشود (سندِ سوپر ادمین ۶۶).
  */
-export function TicketThread({ messages }: { messages: TicketMessage[] }) {
+export function TicketChat({
+  messages,
+  staff = false,
+  children,
+}: {
+  messages: TicketMessage[]
+  /** بیننده از تیمِ پشتیبانی است */
+  staff?: boolean
+  /** فرمِ پاسخ یا توضیحِ بسته‌بودن، چسبیده به پایینِ گفت‌وگو */
+  children: ReactNode
+}) {
+  const list = useRef<HTMLOListElement>(null)
+  const last = messages.at(-1)?.id
+
+  // آخرین پیام دیده شود؛ فقط خودِ گفت‌وگو می‌لغزد، نه صفحه
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight
+  }, [last])
+
   return (
-    <ol className="flex flex-col gap-3" aria-label="گفت‌وگوی تیکت">
-      {messages.map((m) =>
-        m.kind === 'event' ? (
-          <li
-            key={m.id}
-            className="self-center rounded-full px-3 py-1 text-tiny"
-            style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-tertiary)' }}
-          >
-            {m.internal && <Lock size={10} className="me-1 inline" />}
-            {m.event} · {m.createdAt}
-          </li>
-        ) : (
-          <li
-            key={m.id}
-            className="flex max-w-[92%] flex-col gap-1.5 rounded-2xl px-4 py-3 text-body"
-            style={{
-              alignSelf: m.fromStaff ? 'flex-end' : 'flex-start',
-              backgroundColor: m.internal
-                ? 'color-mix(in srgb, var(--color-warning) 14%, transparent)'
-                : m.fromStaff
-                  ? 'color-mix(in srgb, var(--color-brand-500) 10%, transparent)'
-                  : 'var(--surface-sunken)',
-              border: m.internal ? '1px dashed var(--color-warning)' : undefined,
-              color: 'var(--text-primary)',
-            }}
-          >
-            <span
-              className="flex items-center gap-1.5 text-tiny"
-              style={{ color: 'var(--text-tertiary)' }}
-            >
-              {m.internal && (
-                <>
-                  <Lock size={11} /> یادداشت داخلی ·
-                </>
-              )}
-              <strong>{m.author}</strong> · {m.createdAt}
-            </span>
-            {m.body && <p className="whitespace-pre-wrap break-words leading-7">{m.body}</p>}
-            {m.attachment && (
-              <a href={m.attachment.url} target="_blank" rel="noopener" className="block">
-                <img
-                  src={m.attachment.url}
-                  alt={m.attachment.name ?? 'تصویر پیوست'}
-                  loading="lazy"
-                  width={320}
-                  height={240}
-                  className="h-auto max-h-60 w-auto max-w-full rounded-lg"
-                />
-              </a>
+    <section
+      className="flex flex-col overflow-hidden rounded-2xl border"
+      style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--surface-base)' }}
+    >
+      <ol
+        ref={list}
+        aria-label="گفت‌وگوی تیکت"
+        className="flex flex-col gap-2 overflow-y-auto p-4"
+        style={{
+          maxHeight: 'min(62dvh, 40rem)',
+          minHeight: '16rem',
+          backgroundColor: 'color-mix(in srgb, var(--color-brand-500) 4%, var(--surface-sunken))',
+        }}
+      >
+        {messages.map((m, index) => (
+          <Fragment key={m.id}>
+            {messages[index - 1]?.day !== m.day && <Pill>{m.day}</Pill>}
+            {m.kind === 'event' ? (
+              <Pill>
+                {m.internal && <Lock size={10} className="me-1 inline" />}
+                {m.event} · {m.time}
+              </Pill>
+            ) : (
+              <Bubble message={m} mine={m.fromStaff === staff} />
             )}
-          </li>
-        ),
+          </Fragment>
+        ))}
+      </ol>
+      <div className="border-t p-3" style={{ borderColor: 'var(--border-subtle)' }}>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+function Pill({ children }: { children: ReactNode }) {
+  return (
+    <li
+      className="self-center rounded-full px-3 py-1 text-tiny"
+      style={{ backgroundColor: 'var(--surface-base)', color: 'var(--text-tertiary)' }}
+    >
+      {children}
+    </li>
+  )
+}
+
+function Bubble({ message: m, mine }: { message: TicketMessage; mine: boolean }) {
+  const images = m.files.filter((file) => file.image)
+  const others = m.files.filter((file) => !file.image)
+  const background = m.internal
+    ? 'color-mix(in srgb, var(--color-warning) 16%, var(--surface-base))'
+    : mine
+      ? 'color-mix(in srgb, var(--color-brand-500) 18%, var(--surface-base))'
+      : 'var(--surface-base)'
+
+  return (
+    <li
+      className="flex max-w-[92%] flex-col gap-1.5 rounded-2xl px-4 py-3 text-body"
+      style={{
+        alignSelf: mine ? 'flex-start' : 'flex-end',
+        // گوشه‌ی تیز سمتِ گوینده
+        borderStartStartRadius: mine ? 4 : undefined,
+        borderStartEndRadius: mine ? undefined : 4,
+        backgroundColor: background,
+        border: m.internal ? '1px dashed var(--color-warning)' : '1px solid var(--border-subtle)',
+        color: 'var(--text-primary)',
+      }}
+    >
+      {(!mine || m.internal) && (
+        <span
+          className="flex items-center gap-1.5 text-tiny font-bold"
+          style={{ color: 'var(--color-brand-600)' }}
+        >
+          {m.internal && <Lock size={11} />}
+          {m.internal ? `یادداشت داخلی · ${m.author}` : m.author}
+        </span>
       )}
-    </ol>
+      {images.length > 0 && (
+        <div className={images.length > 1 ? 'grid grid-cols-2 gap-1.5' : undefined}>
+          {images.map((file) => (
+            <a key={file.url} href={file.url} target="_blank" rel="noopener" className="block">
+              <img
+                src={file.url}
+                alt={file.name}
+                loading="lazy"
+                width={320}
+                height={240}
+                className="h-auto max-h-60 w-auto max-w-full rounded-lg"
+              />
+            </a>
+          ))}
+        </div>
+      )}
+      {others.map((file) => (
+        <a
+          key={file.url}
+          href={file.url}
+          download={file.name}
+          className="flex min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-small"
+          style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-primary)' }}
+        >
+          <FileText size={18} className="shrink-0" style={{ color: 'var(--color-brand-600)' }} />
+          <bdi className="min-w-0 flex-1 truncate">{file.name}</bdi>
+          {file.sizeKb !== null && (
+            <span className="shrink-0 text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+              {formatNumber(file.sizeKb)} کیلوبایت
+            </span>
+          )}
+          <Download size={14} className="shrink-0" />
+        </a>
+      ))}
+      {m.body && <p className="whitespace-pre-wrap break-words leading-7">{m.body}</p>}
+      <span
+        className="flex items-center gap-1 self-end text-tiny tabular-nums"
+        style={{ color: 'var(--text-tertiary)' }}
+      >
+        {m.time}
+        {mine &&
+          !m.internal &&
+          (m.seen ? (
+            <CheckCheck
+              size={14}
+              aria-label="دیده شد"
+              style={{ color: 'var(--color-brand-500)' }}
+            />
+          ) : (
+            <Check size={14} aria-label="فرستاده شد" />
+          ))}
+      </span>
+    </li>
   )
 }
 
 const replySchema = z.object({
-  body: z.string().trim().min(2, 'متن پیام را بنویسید').max(5000, 'متن بیش از حد طولانی است'),
+  body: z.string().trim().max(5000, 'متن بیش از حد طولانی است'),
   await_user: z.boolean(),
 })
 
 type ReplyValues = z.infer<typeof replySchema>
 
-/** فرمِ پاسخ با یک تصویرِ اختیاری؛ `awaitOption` فقط برای تیم — «پاسخ دادم و منتظرِ کاربرم» */
+/** نوارِ نوشتنِ پیام با تا پنج فایل؛ `awaitOption` فقط برای تیم — «پاسخ دادم و منتظرِ کاربرم» */
 export function TicketReplyForm({
   url,
   awaitOption = false,
-  submitLabel = 'فرستادن',
   onSent,
 }: {
   url: string
   awaitOption?: boolean
-  submitLabel?: string
   onSent: () => void
 }) {
-  const [file, setFile] = useState<File | null>(null)
-  const [fileError, setFileError] = useState<string | null>(null)
+  const upload = useUpload()
+  const [files, setFiles] = useState<File[]>([])
+  const [problem, setProblem] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -127,91 +237,124 @@ export function TicketReplyForm({
     resolver: zodResolver(replySchema),
     defaultValues: { body: '', await_user: false },
   })
+  const message = errors.body?.message ?? problem
 
   async function onSubmit(values: ReplyValues) {
+    if (values.body === '' && files.length === 0) {
+      setProblem('متن پیام را بنویسید یا فایل بگذارید.')
+      return
+    }
     const form = new FormData()
     form.append('body', values.body)
     if (awaitOption) form.append('await_user', values.await_user ? '1' : '0')
-    if (file) form.append('attachment', file)
+    files.forEach((file) => form.append('attachments[]', file))
     try {
-      await api(url, { method: 'POST', body: form })
+      await upload.send((options) => api(url, { method: 'POST', body: form, ...options }))
       reset()
-      setFile(null)
+      setFiles([])
+      setProblem(null)
       onSent()
     } catch (error) {
-      alertError(error, 'فرستادن پیام ممکن نشد.')
+      if (!isUploadCancelled(error)) alertError(error, 'فرستادن پیام ممکن نشد.')
     }
   }
 
-  function pick(next: File | null) {
-    const problem = next ? uploadProblem(next, TICKET_IMAGE_EXTENSIONS) : null
-    setFileError(problem)
-    if (!problem) setFile(next)
+  function add(list: FileList | null) {
+    const chosen = Array.from(list ?? [])
+    const bad = chosen.find((file) => uploadProblem(file, TICKET_EXTENSIONS) !== null)
+    const good = chosen.filter((file) => uploadProblem(file, TICKET_EXTENSIONS) === null)
+    const room = MAX_DOCUMENTS - files.length
+    setProblem(
+      bad
+        ? `«${bad.name}»: ${uploadProblem(bad, TICKET_EXTENSIONS)}`
+        : good.length > room
+          ? `هر پیام حداکثر ${formatNumber(MAX_DOCUMENTS)} فایل می‌گیرد.`
+          : null,
+    )
+    setFiles([...files, ...good.slice(0, room)])
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-2">
-      <textarea
-        {...register('body')}
-        rows={4}
-        aria-label="متن پیام"
-        placeholder="پیامتان را بنویسید…"
-        className="field resize-y rounded-xl px-3 py-2 text-body"
-      />
-      {errors.body && (
-        <span className="text-small" style={{ color: 'var(--color-danger)' }}>
-          {errors.body.message}
-        </span>
+      {files.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="فایل‌های انتخاب‌شده">
+          {files.map((file, index) => (
+            <li
+              key={`${file.name}-${index}`}
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-small"
+              style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
+            >
+              <Paperclip size={12} />
+              <bdi className="max-w-40 truncate">{file.name}</bdi>
+              <button
+                type="button"
+                onClick={() => setFiles(files.filter((_, i) => i !== index))}
+                aria-label={`برداشتن ${file.name}`}
+              >
+                <X size={13} />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        {file ? (
-          <span
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-small"
-            style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
-          >
-            <Paperclip size={12} />
-            <span className="max-w-40 truncate">{file.name}</span>
-            <button type="button" onClick={() => setFile(null)} aria-label="حذف تصویر">
-              <X size={13} />
-            </button>
-          </span>
-        ) : (
-          <label
-            className="flex cursor-pointer items-center gap-1.5 text-small"
-            style={{ color: 'var(--color-brand-500)' }}
-          >
-            <Paperclip size={13} />
-            افزودن تصویر
-            <input
-              type="file"
-              accept={acceptFor(TICKET_IMAGE_EXTENSIONS)}
-              className="hidden"
-              onChange={(e) => pick(e.target.files?.[0] ?? null)}
-            />
-          </label>
-        )}
-        {awaitOption && (
-          <label
-            className="flex items-center gap-1.5 text-small"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            <input type="checkbox" {...register('await_user')} />
-            منتظر پاسخ کاربر
-          </label>
-        )}
+      <div className="flex items-end gap-2">
+        <label
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl"
+          style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--color-brand-600)' }}
+          title="افزودن فایل"
+        >
+          <Paperclip size={18} aria-hidden />
+          <input
+            type="file"
+            multiple
+            aria-label="افزودن فایل"
+            accept={acceptFor(TICKET_EXTENSIONS)}
+            className="sr-only"
+            onChange={(event) => {
+              add(event.target.files)
+              event.target.value = ''
+            }}
+          />
+        </label>
+        <textarea
+          {...register('body')}
+          rows={2}
+          aria-label="متن پیام"
+          placeholder="پیامتان را بنویسید…"
+          className="field min-w-0 flex-1 resize-y rounded-xl px-3 py-2 text-body"
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey))
+              void handleSubmit(onSubmit)()
+          }}
+        />
         <button
           type="submit"
           disabled={isSubmitting}
-          className="ms-auto flex items-center gap-1.5 rounded-xl px-4 py-2 text-body font-bold text-white disabled:opacity-60"
+          aria-label="فرستادن پیام"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white disabled:opacity-60"
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
-          {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-          {submitLabel}
+          {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
         </button>
       </div>
-      {fileError && (
-        <span className="text-small" style={{ color: 'var(--color-danger)' }}>
-          {fileError}
+      <UploadProgress upload={upload} />
+      {awaitOption && (
+        <label
+          className="flex items-center gap-1.5 text-small"
+          style={{ color: 'var(--text-secondary)' }}
+        >
+          <input type="checkbox" {...register('await_user')} />
+          منتظر پاسخ کاربر
+        </label>
+      )}
+      {message ? (
+        <span role="alert" className="text-small" style={{ color: 'var(--color-danger)' }}>
+          {message}
+        </span>
+      ) : (
+        <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+          عکس، PDF، ورد، اکسل یا پاورپوینت؛ تا {formatNumber(MAX_DOCUMENTS)} فایل ۴ مگابایتی. هر
+          فایل پیش از ثبت بررسی امنیتی می‌شود.
         </span>
       )}
     </form>

@@ -5,6 +5,7 @@ namespace App\Services\System;
 use App\Models\CheckoutIntent;
 use App\Models\Subscription;
 use App\Support\Jalali;
+use App\Support\PlatformMoney;
 use App\Support\SearchTerm;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -55,8 +56,8 @@ final class PurchaseLedger
             'summary' => [
                 'count' => (int) ($paid->purchases ?? 0),
                 'total' => (int) ($paid->total ?? 0),
-                'totalLabel' => Jalali::money($paid->total ?? 0),
-                'discountLabel' => Jalali::money($paid->discount ?? 0),
+                'totalLabel' => PlatformMoney::label($paid->total ?? 0),
+                'discountLabel' => PlatformMoney::label($paid->discount ?? 0),
             ],
             'rows' => $this->present(array_values($page->items())),
             'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
@@ -92,7 +93,7 @@ final class PurchaseLedger
                 'label' => Str::before(Jalali::periodLabel($period), ' '),
                 'count' => (int) ($row->purchases ?? 0),
                 'total' => (int) ($row->total ?? 0),
-                'totalLabel' => Jalali::money($row->total ?? 0),
+                'totalLabel' => PlatformMoney::label($row->total ?? 0),
             ];
         }, range(1, 12));
     }
@@ -124,7 +125,7 @@ final class PurchaseLedger
                 'title' => $i->complex_name.' · '.$i->plan_name,
                 'buyerName' => $i->user?->name,
                 'buyerPhone' => $i->user?->phone,
-                'amountLabel' => Jalali::money($i->amount),
+                'amountLabel' => PlatformMoney::label($i->amount),
                 'transactionId' => $i->tracking_code,
                 'reason' => $i->failure_reason,
                 'at' => Jalali::dateTime($i->created_at),
@@ -138,7 +139,7 @@ final class PurchaseLedger
                 'title' => ($s->complex->name ?? '—').' · '.$s->planLabel(),
                 'buyerName' => $s->user?->name,
                 'buyerPhone' => $s->user?->phone,
-                'amountLabel' => Jalali::money($s->amount),
+                'amountLabel' => PlatformMoney::label($s->amount),
                 'transactionId' => $s->tracking_code ?? $s->ref_id,
                 'reason' => $s->review_note,
                 'at' => Jalali::dateTime($s->paid_at ?? $s->created_at),
@@ -239,10 +240,10 @@ final class PurchaseLedger
                 'units' => $purchase->units,
                 // افزایشِ واحد دوره‌ی تازه نیست؛ مدتی ندارد
                 'months' => $row->kind === 'units' ? null : (int) $purchase->months,
-                'listAmountLabel' => Jalali::money($list),
+                'listAmountLabel' => PlatformMoney::label($list),
                 'discountPercent' => (int) $purchase->discount_percent,
-                'discountLabel' => Jalali::money((float) $list - (float) $purchase->amount),
-                'amountLabel' => Jalali::money($purchase->amount),
+                'discountLabel' => PlatformMoney::label((float) $list - (float) $purchase->amount),
+                'amountLabel' => PlatformMoney::label($purchase->amount),
                 'date' => Jalali::date((string) $row->happened_at),
                 'time' => Jalali::date((string) $row->happened_at, 'H:i'),
                 'transactionId' => $isSubscription ? ($purchase->tracking_code ?? $purchase->ref_id) : ($purchase->tracking_code ?? $purchase->authority),

@@ -165,7 +165,7 @@ class PricingAndPurchasesTest extends TestCase
         $row = $this->report('1405-09')->assertOk()->assertJsonPath('periodLabel', 'آذر ۱۴۰۵')->json('data.0');
 
         $this->assertSame(
-            ['سارا کاظمی', '09125550001', 'مجتمع نسترن', 'مسکونی', 'تغییر پلن', 'حرفه‌ای', 40, 6, '۱۹,۲۰۰,۰۰۰', 30, '۵,۷۶۰,۰۰۰', '۱۳,۴۴۰,۰۰۰', '۱۴۰۵/۰۹/۱۹', '۰۹:۳۵', 'TRK-77', 'موفق'],
+            ['سارا کاظمی', '09125550001', 'مجتمع نسترن', 'مسکونی', 'تغییر پلن', 'حرفه‌ای', 40, 6, '۱۹۲,۰۰۰,۰۰۰', 30, '۵۷,۶۰۰,۰۰۰', '۱۳۴,۴۰۰,۰۰۰', '۱۴۰۵/۰۹/۱۹', '۰۹:۳۵', 'TRK-77', 'موفق'],
             [$row['buyerName'], $row['buyerPhone'], $row['complexName'], $row['complexTypeLabel'], $row['kindLabel'], $row['planLabel'], $row['units'], $row['months'],
                 str_replace('٬', ',', $row['listAmountLabel']), $row['discountPercent'], str_replace('٬', ',', $row['discountLabel']), str_replace('٬', ',', $row['amountLabel']), $row['date'], $row['time'], $row['transactionId'], $row['stateLabel']],
         );

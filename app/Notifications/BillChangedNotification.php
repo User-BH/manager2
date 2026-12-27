@@ -29,7 +29,7 @@ class BillChangedNotification extends Notification
     public function toArray(object $notifiable): array
     {
         $name = '«'.$this->batch->name().'»';
-        $amount = Jalali::digits(number_format((float) $this->bill->total_amount));
+        $amount = Jalali::money($this->bill->total_amount).' '.($this->bill->complex?->currencyLabel() ?? 'ریال');
 
         [$title, $body] = match ($this->what) {
             'removed' => ["قبض {$name} حذف شد", 'این قبض از صورت‌حساب‌های شما برداشته شد. اگر پرداختش کرده بودید، مبلغ به شما برمی‌گردد.'],

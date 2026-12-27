@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Backup\BackupCipher;
 use App\Services\Backup\BackupManifest;
 use App\Services\Backup\SnapshotValidator;
+use App\Services\Finance\RialConversion;
 use App\Support\PrivateFiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -187,6 +188,9 @@ class BackupController extends Controller
                         }
                     }
                 }
+
+                // بکاپِ پیش از یکدست‌شدنِ واحدِ پول تومانی است
+                app(RialConversion::class)->run();
             });
         } finally {
             $driver === 'sqlite'

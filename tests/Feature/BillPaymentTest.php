@@ -257,7 +257,7 @@ class BillPaymentTest extends TestCase
         $book = $reader->load($file);
         $this->assertSame(['سهم واحدها', 'جمع قبض‌ها', 'جزئیات'], $book->getSheetNames());
         $this->assertSame(1, $book->getSheet(0)->getChartCount());
-        $this->assertSame("'=HYPERLINK(\"http://evil\")", $book->getSheet(2)->getCell('A2')->getValue());
+        $this->assertSame("'=HYPERLINK(\"http://evil\")", $book->getSheet(2)->getCell('A4')->getValue());
 
         $this->as($this->tenant)->get('/my-reports/bills.pdf')->assertOk();
         $this->as($this->tenant)->get('/my-reports/bills.xlsx')->assertOk();

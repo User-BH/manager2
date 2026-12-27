@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Subscription;
 use App\Support\Jalali;
+use App\Support\PlatformMoney;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -37,7 +38,7 @@ class SubscriptionResource extends JsonResource
             'method' => $s->method,
             'methodLabel' => $s->methodLabel(),
             'amount' => (float) $s->amount,
-            'amountLabel' => Jalali::money($s->amount),
+            'amountLabel' => PlatformMoney::label($s->amount),
             'buyerName' => $s->user?->name,
             'startsAt' => $s->starts_at ? Jalali::date($s->starts_at) : null,
             'endsAt' => $s->ends_at ? Jalali::date($s->ends_at) : null,

@@ -233,8 +233,8 @@ class FinancialInvariantTest extends TestCase
         DB::table('complexes')->where('id', $this->complex->id)->update(['fund_balance' => 777777]);
         $this->assertArrayNotHasKey('fund_balance', $this->complex->fresh()->toArray());
         $this->assertNotSame(777777, $this->as($this->manager)->getJson('/api/v1/dashboard')->json('balance'));
-        // فقط مدلِ مجتمع نامش را می‌برد (پنهان‌کردن)؛ هیچ کد یا رابطی آن را نمی‌خواند یا نمی‌نویسد
-        foreach (Finder::create()->files()->in([app_path(), resource_path('js')])->notPath('Models/Complex.php') as $file) {
+        // فقط مدلِ مجتمع (پنهان‌کردن) و مبدلِ ریال نامش را می‌برند؛ هیچ کد یا رابطی آن را نمی‌خواند یا نمی‌نویسد
+        foreach (Finder::create()->files()->in([app_path(), resource_path('js')])->notPath(['Models/Complex.php', 'Services/Finance/RialConversion.php']) as $file) {
             $this->assertStringNotContainsString('fund_balance', $file->getContents(), $file->getRelativePathname());
         }
     }

@@ -123,8 +123,10 @@ class BolaSweepTest extends TestCase
         'GET api/v1/amenities/{amenity} [residentA]' => 'مشاع مجتمع خودش',
         // ۱۶/۱۱: `kind` نوعِ دفتر است (هزینه یا درآمد)، نه شناسه؛ پاسخ دفترِ شخصیِ خودِ همان حساب است
         'GET api/v1/ledger/{kind}' => 'هزینه و درآمد مجتمع خود مدیر',
+        'GET api/v1/ledger/{kind}/form' => 'فهرست دسته‌ها، بی داده',
         'GET api/v1/ledger/{kind}/report' => 'گزارش مجتمع خود مدیر',
         'GET api/v1/my-ledger/{kind}' => 'دفتر شخصی خود حساب',
+        'GET api/v1/my-ledger/{kind}/form' => 'فهرست دسته‌ها، بی داده',
         'GET api/v1/my-ledger/{kind}/report' => 'گزارش دفتر شخصی خود حساب',
     ];
 

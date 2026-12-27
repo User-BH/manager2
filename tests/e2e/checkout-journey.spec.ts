@@ -107,10 +107,10 @@ async function submitCheckout(page: Page, complexName: string) {
   await page.getByRole('button', { name: 'انتخاب پلن پایه' }).click()
 
   // شش مدت؛ ۱۰ واحد × ۱۲ ماه × ۵۰٬۰۰۰ = ۶٬۰۰۰٬۰۰۰ ← با ۵۰٪ تخفیف ۳٬۰۰۰٬۰۰۰
-  await expect(page.getByRole('button', { name: /۱۲ ماهه: ۳,۰۰۰,۰۰۰ تومان/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /۱۲ ماهه: ۳۰,۰۰۰,۰۰۰ ریال/ })).toBeVisible()
   await page.getByRole('button', { name: /^اشتراک ۱ ماهه/ }).click()
   await expect(page.getByText('مرحله‌ی ۵ از ۵')).toBeVisible()
-  await expect(page.getByText('۵۰۰,۰۰۰ تومان')).toBeVisible()
+  await expect(page.getByText('۵,۰۰۰,۰۰۰ ریال')).toBeVisible()
 
   // ایرادات ۱۰، DoD ِ بندِ ۱۱۰: صفحه‌ی خرید در عرضِ گوشی افقی سرریز نمی‌کند
   const viewport = page.viewportSize()

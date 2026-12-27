@@ -110,9 +110,11 @@ class DashboardPreferenceTest extends TestCase
         $this->assertNotContains('messenger', array_column($settings->json('surfaces'), 'key'));
 
         $default = $overview();
-        $this->assertSame(array_column($settings->json('widgets'), 'key'), $default->json('widgets'));
-        $this->assertSame([...array_column($default->json('cards'), 'key'), 'complexes'], $default->json('widgets'));
-        $this->assertSame($this->complex->id, $default->json('complexes.0.id'));
+        // بارِ اول فقط کارت‌های مهم روشن‌اند («جزئیات ۳»، بندِ ۴)
+        $on = array_values(array_column(array_filter($settings->json('widgets'), fn (array $w): bool => $w['visible']), 'key'));
+        $this->assertSame($on, $default->json('widgets'));
+        $this->assertSame($on, array_column($default->json('cards'), 'key'));
+        $this->assertLessThan(count($settings->json('widgets')) / 2, count($on));
 
         $this->as($admin)->putJson(self::URL, ['widgets' => [
             ['key' => 'errors', 'visible' => true], ['key' => 'users_total', 'visible' => false], ['key' => 'complexes', 'visible' => false],

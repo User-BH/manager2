@@ -300,25 +300,25 @@ describe('صفحه‌ی دعوت‌های داشبورد اولیه', () => {
                 { id: 2, name: 'مهتاب', blocker: 'ظرفیت «مهتاب» پر است.' },
               ],
             }
-          : { data: [], message: 'به «آفتاب» اضافه شد.' },
+          : { data: [], message: 'به «آفتاب» اضافه شد.', failed: 0, results: [] },
       ),
     )
     show(<m.RegistrantInvitationsPage />, initial())
 
-    const card = within(await screen.findByRole('article', { name: 'درخواست زهرا کریمی' }))
-    const approve = card.getByRole('button', { name: 'تأیید' })
+    const approve = await screen.findByRole('button', { name: 'تأیید زهرا کریمی' })
     expect(approve).toBeDisabled()
 
-    fireEvent.change(card.getByLabelText('به کدام مجتمع اضافه شود؟'), { target: { value: '2' } })
-    expect(card.getByRole('alert').textContent).toBe('ظرفیت «مهتاب» پر است.')
+    const target = screen.getByLabelText('به کدام مجتمع اضافه شوند؟')
+    fireEvent.change(target, { target: { value: '2' } })
+    expect(screen.getByRole('alert').textContent).toBe('ظرفیت «مهتاب» پر است.')
     expect(approve).toBeDisabled()
 
-    fireEvent.change(card.getByLabelText('به کدام مجتمع اضافه شود؟'), { target: { value: '1' } })
+    fireEvent.change(target, { target: { value: '1' } })
     fireEvent.click(approve)
     await waitFor(() =>
-      expect(apiMock).toHaveBeenCalledWith('/received-requests/4/approve', {
+      expect(apiMock).toHaveBeenCalledWith('/received-requests/bulk-approve', {
         method: 'POST',
-        body: { complex_id: 1 },
+        body: { ids: [4], complex_id: 1 },
       }),
     )
   })

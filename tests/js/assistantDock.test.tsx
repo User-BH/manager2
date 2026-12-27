@@ -15,14 +15,14 @@ import type { AssistantAnswer, AssistantHistory } from '@/features/assistant/typ
 
 const answer = (extra: Partial<AssistantAnswer> = {}): AssistantAnswer => ({
   status: 'found',
-  text: 'هزینه‌های مجتمع در مهر ۱۴۰۵: ۲ مورد، جمعاً ۴۲۰,۵۰۰ تومان.',
-  headline: 'هزینه‌های مجتمع در مهر ۱۴۰۵: ۲ مورد، جمعاً ۴۲۰,۵۰۰ تومان.',
+  text: 'هزینه‌های مجتمع در مهر ۱۴۰۵: ۲ مورد، جمعاً ۴۲۰,۵۰۰ ریال.',
+  headline: 'هزینه‌های مجتمع در مهر ۱۴۰۵: ۲ مورد، جمعاً ۴۲۰,۵۰۰ ریال.',
   facts: [
     { label: 'تعداد', value: '۲' },
-    { label: 'جمع', value: '۴۲۰,۵۰۰ تومان' },
+    { label: 'جمع', value: '۴۲۰,۵۰۰ ریال' },
   ],
   columns: ['عنوان', 'تاریخ', 'مبلغ', 'دسته'],
-  rows: [['آسانسور', '۱۴۰۵/۰۷/۱۰', '۳۰۰,۰۰۰ تومان', 'مالکانه']],
+  rows: [['آسانسور', '۱۴۰۵/۰۷/۱۰', '۳۰۰,۰۰۰ ریال', 'مالکانه']],
   more: false,
   basis: 'هزینه‌های ثبت‌شده در دوره‌ی مالی همین بازه',
   period: 'مهر ۱۴۰۵ (۱ مهر ۱۴۰۵ تا ۳۰ مهر ۱۴۰۵)',
@@ -173,7 +173,7 @@ describe('دستیار داخلی', () => {
     )
 
     const dialog = screen.getByRole('dialog')
-    expect(await within(dialog).findByText('۴۲۰,۵۰۰ تومان')).toBeInTheDocument()
+    expect(await within(dialog).findByText('۴۲۰,۵۰۰ ریال')).toBeInTheDocument()
     expect(within(dialog).getByRole('table')).toHaveTextContent('آسانسور')
     expect(within(dialog).getByText(/بازه: مهر ۱۴۰۵/)).toBeInTheDocument()
     expect(within(dialog).getByText(/مبنا: هزینه‌های ثبت‌شده/)).toBeInTheDocument()
@@ -271,12 +271,12 @@ describe('دستیار داخلی', () => {
       await screen.findByLabelText('پرسش از دستیار'),
       'مجموع هزینه‌های ماه گذشته{Enter}',
     )
-    expect(await screen.findByText('۴۲۰,۵۰۰ تومان')).toBeInTheDocument()
+    expect(await screen.findByText('۴۲۰,۵۰۰ ریال')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'بستن دستیار', expanded: true }))
     await user.click(launcher)
     expect(await screen.findByText('مجموع هزینه‌های ماه گذشته')).toBeInTheDocument()
-    expect(screen.getByText('۴۲۰,۵۰۰ تومان')).toBeInTheDocument()
+    expect(screen.getByText('۴۲۰,۵۰۰ ریال')).toBeInTheDocument()
   })
 
   it('پاک‌کردن گفت‌وگو با تأیید دوم', async () => {

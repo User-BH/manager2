@@ -17,6 +17,7 @@ use App\Services\Subscription\UnitAdjustment;
 use App\Services\Subscription\UnitPricing;
 use App\Support\Jalali;
 use App\Support\PlanCatalog;
+use App\Support\PlatformMoney;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -110,7 +111,7 @@ class SubscriptionController extends Controller
                 'kindLabel' => 'خرید اولیه',
                 'units' => $i->units,
                 'months' => $i->months,
-                'amountLabel' => Jalali::money($i->amount),
+                'amountLabel' => PlatformMoney::label($i->amount),
                 'date' => Jalali::date($i->created_at),
                 'time' => $i->created_at->format('H:i'),
                 'status' => $i->status,
@@ -131,7 +132,7 @@ class SubscriptionController extends Controller
                 'kindLabel' => $s->kindLabel(),
                 'units' => $s->units,
                 'months' => $s->months,
-                'amountLabel' => Jalali::money($s->amount),
+                'amountLabel' => PlatformMoney::label($s->amount),
                 'date' => Jalali::date($s->created_at),
                 'time' => $s->created_at->format('H:i'),
                 'status' => $s->status,
@@ -254,7 +255,7 @@ class SubscriptionController extends Controller
             'periods' => array_map(fn (array $p) => [
                 'paidUnits' => $p['paidUnits'],
                 'addedUnits' => $p['addedUnits'],
-                'months' => $p['months'],
+                'days' => $p['days'],
                 'unitPrice' => $p['unitPrice'],
                 'discountPercent' => $p['discountPercent'],
                 'unitAmount' => $p['unitAmount'],

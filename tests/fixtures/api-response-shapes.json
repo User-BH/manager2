@@ -204,7 +204,7 @@
     "currency": "string",
     "items": [
       {
-        "collected": "int",
+        "collected": "null",
         "dueDate": "string",
         "id": "int",
         "isOverdue": "bool",

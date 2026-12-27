@@ -1,14 +1,13 @@
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CheckCircle2 } from 'lucide-react'
-import { Card } from '@/shared/ui/Card'
 import { ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { api } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { useDocumentTitle } from '@/shared/hooks'
-import { TicketReplyForm, TicketStatusBadge, TicketThread } from './TicketThread'
+import { TICKET_POLL_MS, TicketChat, TicketReplyForm, TicketStatusBadge } from './TicketThread'
 import { type TicketMessage, type TicketSummary } from './ticketTypes'
 
 interface TicketResponse {
@@ -27,6 +26,7 @@ export function TicketDetailPage() {
     queryKey: queryKeys.tickets.detail(id),
     queryFn: ({ signal }) =>
       api<TicketResponse>(`/support/tickets/${encodeURIComponent(id)}`, { signal }),
+    refetchInterval: TICKET_POLL_MS,
   })
   useDocumentTitle(data ? `${data.ticket.number} · پشتیبانی سامانه` : 'پشتیبانی سامانه')
 
@@ -96,26 +96,22 @@ export function TicketDetailPage() {
             </div>
           </header>
 
-          <Card title="گفت‌وگو">
-            <TicketThread messages={data.messages} />
-          </Card>
-
-          {data.ticket.canReply ? (
-            <Card title="پاسخ">
+          <TicketChat messages={data.messages}>
+            {data.ticket.canReply ? (
               <TicketReplyForm
                 url={`/support/tickets/${encodeURIComponent(id)}/messages`}
                 onSent={refresh}
               />
-            </Card>
-          ) : (
-            <p className="text-body" style={{ color: 'var(--text-tertiary)' }}>
-              این تیکت بسته شده است. برای پرسش جدید{' '}
-              <Link to="/tickets" style={{ color: 'var(--color-brand-600)' }}>
-                تیکت جدید
-              </Link>{' '}
-              ثبت کنید.
-            </p>
-          )}
+            ) : (
+              <p className="text-body" style={{ color: 'var(--text-tertiary)' }}>
+                این تیکت بسته شده است. برای پرسش جدید{' '}
+                <Link to="/tickets" style={{ color: 'var(--color-brand-600)' }}>
+                  تیکت جدید
+                </Link>{' '}
+                ثبت کنید.
+              </p>
+            )}
+          </TicketChat>
         </>
       )}
     </div>

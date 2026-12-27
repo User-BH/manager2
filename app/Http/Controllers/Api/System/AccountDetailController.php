@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Support\Audit;
 use App\Support\Iban;
 use App\Support\Jalali;
+use App\Support\PlatformMoney;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +90,7 @@ class AccountDetailController extends Controller
                 'id' => $s->id,
                 'plan' => $s->planLabel(),
                 'statusLabel' => $s->statusLabel(),
-                'amount' => (float) $s->amount,
+                'amount' => PlatformMoney::RIALS * (float) $s->amount,
                 'startsAt' => $s->starts_at ? Jalali::date($s->starts_at) : null,
                 'endsAt' => $s->ends_at ? Jalali::date($s->ends_at) : null,
                 'paidAt' => $s->paid_at ? Jalali::dateTime($s->paid_at) : null,

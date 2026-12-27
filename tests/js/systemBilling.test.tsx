@@ -98,8 +98,8 @@ describe('تنظیمات حساب', () => {
     renderWithQuery(<PricingPage />)
 
     const residential = (await screen.findByText('قیمت هر واحد — مسکونی')).closest('section')!
-    fireEvent.change(within(residential).getByLabelText('پایه'), { target: { value: '۵۵٬۰۰۰' } })
-    expect(await within(residential).findByText('۵۵,۰۰۰ تومان')).toBeTruthy()
+    fireEvent.change(within(residential).getByLabelText('پایه'), { target: { value: '۵۵۰٬۰۰۰' } })
+    expect(await within(residential).findByText('۵۵۰,۰۰۰ ریال')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('۱۲ ماهه'), { target: { value: '۴۵' } })
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره‌ی قیمت‌ها' }))
 
@@ -184,9 +184,9 @@ describe('خریدها', () => {
       'حرفه‌ای',
       '۴۰',
       '۶ ماه',
-      '۱۹٬۲۰۰٬۰۰۰ تومان',
-      '۳۰٪ (۵٬۷۶۰٬۰۰۰ تومان)',
-      '۱۳٬۴۴۰٬۰۰۰ تومان',
+      '۱۹٬۲۰۰٬۰۰۰ ریال',
+      '۳۰٪ (۵٬۷۶۰٬۰۰۰ ریال)',
+      '۱۳٬۴۴۰٬۰۰۰ ریال',
       '۱۴۰۵/۰۹/۱۹ · ۰۹:۳۵',
       'TRK-77',
       'موفق',

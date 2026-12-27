@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2, Paperclip, X } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Modal } from '@/shared/ui/Modal'
 import { SelectField, TextField } from '@/shared/ui/Field'
 import { api } from '@/shared/lib/api'
 import { alertError } from '@/shared/lib/alert'
-import { TICKET_IMAGE_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
+import { TICKET_EXTENSIONS } from '@/shared/lib/upload'
+import { DocumentPicker } from '@/shared/ui/DocumentPicker'
 import { isUploadCancelled, useUpload } from '@/shared/hooks/useUpload'
 import { UploadProgress } from '@/shared/ui/UploadProgress'
 import type { Option, TicketSummary } from './ticketTypes'
@@ -58,7 +59,7 @@ function writeDraft(values: Values | null) {
 }
 
 /**
- * ثبتِ تیکتِ تازه (۱۴/۴؛ سندِ اولیه ۱۱.۱): عنوان، موضوع، متن و یک تصویرِ اختیاری، با پیشرفتِ ارسال و خطای هر فیلد.
+ * ثبتِ تیکتِ تازه (۱۴/۴؛ سندِ اولیه ۱۱.۱): عنوان، موضوع، متن و تا پنج فایل، با پیشرفتِ ارسال و خطای هر فیلد.
  * دکمه هنگامِ ارسال غیرفعال است؛ سرور هم دو ارسالِ یکسانِ پشتِ هم را یک تیکت می‌کند.
  */
 export function NewTicketModal({
@@ -72,8 +73,7 @@ export function NewTicketModal({
 }) {
   const upload = useUpload()
   const [draft] = useState(readDraft)
-  const [file, setFile] = useState<File | null>(null)
-  const [fileError, setFileError] = useState<string | null>(null)
+  const [files, setFiles] = useState<File[]>([])
   const {
     register,
     handleSubmit,
@@ -92,7 +92,7 @@ export function NewTicketModal({
   async function onSubmit(values: Values) {
     const form = new FormData()
     Object.entries(values).forEach(([key, value]) => form.append(key, value))
-    if (file) form.append('attachment', file)
+    files.forEach((file) => form.append('attachments[]', file))
     try {
       const res = await upload.send((options) =>
         api<{ message: string; ticket: TicketSummary }>('/support/tickets', {
@@ -107,12 +107,6 @@ export function NewTicketModal({
       if (isUploadCancelled(error)) return
       alertError(error, 'ثبت تیکت ممکن نشد.')
     }
-  }
-
-  function pick(next: File | null) {
-    const problem = next ? uploadProblem(next, TICKET_IMAGE_EXTENSIONS) : null
-    setFileError(problem)
-    if (!problem) setFile(next)
   }
 
   return (
@@ -144,37 +138,13 @@ export function NewTicketModal({
           )}
         </label>
 
-        {file ? (
-          <span
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-small"
-            style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
-          >
-            <Paperclip size={13} />
-            <span className="flex-1 truncate">{file.name}</span>
-            <button type="button" onClick={() => setFile(null)} aria-label="حذف تصویر">
-              <X size={14} />
-            </button>
-          </span>
-        ) : (
-          <label
-            className="flex cursor-pointer items-center gap-1.5 text-small"
-            style={{ color: 'var(--color-brand-500)' }}
-          >
-            <Paperclip size={14} />
-            افزودن تصویر (اختیاری، تا ۴ مگابایت)
-            <input
-              type="file"
-              accept={acceptFor(TICKET_IMAGE_EXTENSIONS)}
-              className="hidden"
-              onChange={(e) => pick(e.target.files?.[0] ?? null)}
-            />
-          </label>
-        )}
-        {fileError && (
-          <span className="text-small" style={{ color: 'var(--color-danger)' }}>
-            {fileError}
-          </span>
-        )}
+        <DocumentPicker
+          label="فایل‌های تیکت"
+          title="عکس یا فایل مشکل را بگذارید (اختیاری)"
+          files={files}
+          onChange={setFiles}
+          extensions={TICKET_EXTENSIONS}
+        />
 
         <UploadProgress upload={upload} />
 

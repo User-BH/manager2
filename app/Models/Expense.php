@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $decided_by
  * @property Carbon|null $decided_at
  * @property string|null $decision_note
+ * @property string|null $type_note نامِ دلخواهِ دسته، فقط برای «سایر»
+ * @property string|null $group_id روزهای یک ثبت
  */
 class Expense extends Model
 {

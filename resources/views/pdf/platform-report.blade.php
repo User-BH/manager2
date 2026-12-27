@@ -1,26 +1,23 @@
-<!doctype html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <style>
-        body { font-family: vazirmatn, sans-serif; font-size: 11pt; }
-        h1 { font-size: 16pt; margin: 0 0 4pt; }
-        p { color: #555; margin: 0 0 10pt; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { border: 0.5pt solid #bbb; padding: 4pt 6pt; text-align: right; }
-        th { background: #f1f1f1; }
-    </style>
-</head>
-<body>
-    <h1>گزارش پلتفرم ساکنا</h1>
-    <p>بازه: {{ $data['rangeLabel'] }} · زمان تولید: {{ $data['generatedAt'] }} · داده‌ی آزمایشی شمرده نشده است.</p>
-    <table>
-        <thead><tr><th>شاخص</th><th>مقدار</th><th>تعریف</th></tr></thead>
-        <tbody>
-            @foreach ($rows as $row)
-                <tr><td>{{ $row[0] }}</td><td>{{ is_numeric($row[1]) ? number_format((float) $row[1]) : $row[1] }}</td><td>{{ $row[2] }}</td></tr>
-            @endforeach
-        </tbody>
+@php use App\Support\Jalali; @endphp
+@extends('pdf.layout')
+
+@section('title', 'گزارش پلتفرم')
+@section('doc-type', 'گزارش پلتفرم')
+@section('doc-meta')
+    <div class="sub">{{ $data['rangeLabel'] }}</div>
+    <div class="sub">داده‌ی آزمایشی شمرده نشده است</div>
+@endsection
+
+@section('content')
+    <table class="items">
+        <thead><tr><th style="width:30%">شاخص</th><th class="num" style="width:24%">مقدار</th><th>تعریف</th></tr></thead>
+        @foreach ($rows as $row)
+            @php($alt = $loop->even ? 'alt' : '')
+            <tr>
+                <td class="strong {{ $alt }}">{{ $row[0] }}</td>
+                <td class="num {{ $alt }}">{{ is_numeric($row[1]) ? Jalali::money($row[1]) : $row[1] }}</td>
+                <td class="muted {{ $alt }}">{{ $row[2] }}</td>
+            </tr>
+        @endforeach
     </table>
-</body>
-</html>
+@endsection

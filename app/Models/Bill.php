@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BillStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\ResidentRelation;
 use App\Models\Concerns\BelongsToComplex;
 use App\Models\Concerns\NeverDeleted;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -188,6 +190,18 @@ class Bill extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * پرداخت‌های موفقی که روی همین قبض نشسته‌اند؛ `pivot.amount` سهمِ همین قبض از هر کدام است (یک پرداخت می‌تواند چند قبض را
+     * تسویه کند).
+     *
+     * @return BelongsToMany<Payment, $this>
+     */
+    public function settledPayments(): BelongsToMany
+    {
+        return $this->belongsToMany(Payment::class, 'payment_allocations')->withPivot('amount')
+            ->where('payments.status', PaymentStatus::Success->value)->orderBy('payments.id');
     }
 
     /* ── مسئولِ پرداخت (۱۴/۲؛ سندِ مدیر ۱۱.۸) ─────────────────────────────────── */

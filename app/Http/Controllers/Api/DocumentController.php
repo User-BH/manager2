@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\BillReportRequest;
 use App\Jobs\BuildBillsBundleJob;
+use App\Models\BillBatch;
 use App\Models\GeneratedDocument;
 use App\Models\Unit;
+use App\Services\Finance\BillReport;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -26,7 +29,7 @@ class DocumentController extends Controller
 
         return response()->json([
             'documents' => GeneratedDocument::latest('id')
-                ->limit(20)
+                ->limit(100)
                 ->get()
                 ->map(fn (GeneratedDocument $doc) => $this->present($doc))
                 ->all(),
@@ -34,24 +37,29 @@ class DocumentController extends Controller
     }
 
     /**
-     * درخواستِ ساختِ دسته‌ی قبض‌ها.
+     * درخواستِ ساختِ فاکتورِ همه‌ی واحدها در یک فایل، برای همان بازه و فیلترِ صفحه‌ی گزارش.
      *
-     * پاسخ بی‌درنگ برمی‌گردد و ردیف با وضعیتِ `pending` ساخته می‌شود؛
-     * کاربر همان لحظه می‌بیند که کار شروع شده. همان الگوی بکاپ (R13).
+     * پاسخ بی‌درنگ برمی‌گردد و ردیف با وضعیتِ `pending` ساخته می‌شود؛ کاربر همان لحظه می‌بیند که کار شروع شده.
      */
-    public function billsBundle(Request $request): JsonResponse
+    public function billsBundle(BillReportRequest $request, BillReport $reports): JsonResponse
     {
         $complex = $this->requireComplex();
         $this->authorize('export', Unit::class);
 
-        $period = (string) $request->input('period', Jalali::currentPeriod());
+        $filters = $request->filters();
+        $count = $reports->query($filters)->count();
+        if ($count === 0 || $count > BuildBillsBundleJob::MAX_INVOICES) {
+            throw DomainException::invalid($count === 0
+                ? 'در این بازه فاکتوری صادر نشده است.'
+                : 'این بازه '.Jalali::digits($count).' فاکتور دارد و در یک فایل جا نمی‌شود؛ بازه را کوتاه‌تر کنید.', 'documents.range');
+        }
 
         $document = GeneratedDocument::create([
             'complex_id' => $complex->id,
             'user_id' => Auth::id(),
             'type' => 'bills_bundle',
-            'title' => 'قبض‌های '.Jalali::periodLabel($period),
-            'params' => ['period' => $period],
+            'title' => ($filters['kind'] === BillBatch::RENT ? 'فاکتورهای اجاره‌ی ' : 'فاکتورهای ').BillReport::rangeLabel($filters['from'], $filters['to']),
+            'params' => [...$filters, 'count' => $count],
             'status' => GeneratedDocument::PENDING,
         ]);
 
@@ -68,6 +76,7 @@ class DocumentController extends Controller
             'title' => $doc->title,
             'status' => $doc->status,
             'isReady' => $doc->isReady(),
+            'count' => $doc->params['count'] ?? null,
             'sizeKb' => $doc->size_bytes ? (int) round($doc->size_bytes / 1024) : null,
             'error' => $doc->error,
             'createdAt' => Jalali::dateTime($doc->created_at),

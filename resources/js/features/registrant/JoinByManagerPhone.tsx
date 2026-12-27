@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Building2, Loader2, Send, X } from 'lucide-react'
+import { Loader2, Send } from 'lucide-react'
 import { api } from '@/shared/lib/api'
 import { ApiError } from '@/shared/lib/apiError'
 import { alertError, alertSuccess, toastError } from '@/shared/lib/alert'
@@ -27,36 +27,16 @@ function writePhone(value: string) {
   }
 }
 
-interface LookupResult {
-  found: boolean
-  complexName: string | null
-  /** مجتمع‌هایی که این شماره اکنون مدیرشان است (۱۲/۳) — مدیرِ چند مجتمع بیش از یکی دارد */
-  complexes?: { id: number; name: string }[]
-}
-
-/** پاسخِ سرور، همراهِ شماره‌ای که برایش پرسیده شده. */
-interface Answer extends LookupResult {
-  phone: string
-}
-
 const PHONE_PATTERN = /^09\d{9}$/
 
 /**
  * پیوستن با شماره‌ی موبایلِ مدیر (R21b).
  *
- * ─── چرا اعتبارسنجیِ لحظه‌ای ───────────────────────────────────────────────
- * کاربر دارد **نام و شماره‌ی خودش** را برای کسی می‌فرستد. اگر شماره را
- * اشتباه بزند، آن اطلاعات به مجتمعِ غریبه می‌رود و دیگر برنمی‌گردد. پس پیش
- * از فعال‌شدنِ دکمه، سرور تایید می‌کند که شماره واقعاً مالِ مدیرِ یک مجتمع
- * است و **نامِ همان مجتمع** زیرِ اینپوت نوشته می‌شود تا کاربر خودش تشخیص
- * بدهد درست است یا نه.
- *
- * مدیرِ چند مجتمع: نامِ مجتمع‌هایش فقط برای اطمینان نشان داده می‌شود؛ مقصد را خودِ مدیر هنگامِ تأیید انتخاب می‌کند («جزئیات ۱»،
- * بندِ ۱۰).
+ * 🔴 سامانه نمی‌گوید این شماره مدیرِ مجتمعی هست یا نه («جزئیات ۳»، بندِ ۳): وگرنه هر کسی می‌توانست با همین فرم بفهمد شماره‌ی
+ * چه کسی مدیر است. پاسخِ ارسال برای هر شماره یکی است.
  */
 export function JoinByManagerPhone() {
   const [phone, setPhoneState] = useState(readPhone)
-  const [answer, setAnswer] = useState<Answer | null>(null)
   const [sending, setSending] = useState(false)
   const client = useQueryClient()
   const setPhone = (value: string) => {
@@ -80,7 +60,7 @@ export function JoinByManagerPhone() {
       void client.invalidateQueries({ queryKey: queryKeys.joinRequests.all() })
       void alertSuccess(
         'درخواست ارسال شد',
-        'درخواست شما با موفقیت ارسال شد. وقتی مدیر مجتمع آن را تأیید کند، عضویتتان فعال می‌شود.',
+        'اگر این شماره برای مدیر مجتمع باشد، درخواست را می‌بیند و با تأیید او داشبورد واحدتان باز می‌شود.',
       )
     } catch (error) {
       if (error instanceof ApiError && error.code === 'join_request.cooldown')
@@ -92,40 +72,6 @@ export function JoinByManagerPhone() {
   }
 
   const complete = PHONE_PATTERN.test(phone)
-
-  /*
-   * پاسخ همراهِ شماره‌ای که برایش گرفته شده نگه داشته می‌شود، و فقط وقتی
-   * نمایش داده می‌شود که با شماره‌ی فعلی بخواند.
-   *
-   * ساده‌تر این بود که در افکت `setResult(null)` بزنیم، ولی آن هم رندرِ
-   * آبشاری می‌سازد و هم لحظه‌ای پاسخِ شماره‌ی قبلی را زیرِ شماره‌ی جدید نشان
-   * می‌دهد. مشتق‌کردن هر دو را حل می‌کند.
-   */
-  const current = answer?.phone === phone ? answer : null
-  const checking = complete && current === null
-  const names = current?.found ? (current.complexes ?? []).map((complex) => complex.name) : []
-
-  useEffect(() => {
-    if (!complete) return
-
-    /*
-     * مکثِ کوتاه پیش از پرسیدن: بدونِ آن هر کاراکتر یک درخواست می‌شد و
-     * محدودیتِ نرخِ سرور کاربرِ کاملاً عادی را می‌بست.
-     */
-    const controller = new AbortController()
-    const asked = phone
-
-    const timer = setTimeout(() => {
-      api<LookupResult>(`/join-requests/lookup?phone=${asked}`, { signal: controller.signal })
-        .then((data) => setAnswer({ ...data, phone: asked }))
-        .catch(() => setAnswer({ found: false, complexName: null, complexes: [], phone: asked }))
-    }, 400)
-
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [phone, complete])
 
   return (
     <section
@@ -157,48 +103,20 @@ export function JoinByManagerPhone() {
           aria-describedby="manager-phone-status"
         />
 
-        {/* وضعیتِ زیرِ اینپوت: همان چیزی که کاربر باید پیش از ارسال ببیند */}
-        <p id="manager-phone-status" className="min-h-5 text-xs" aria-live="polite">
-          {!complete ? (
-            <span style={{ color: 'var(--text-tertiary)' }}>
-              شماره‌ی ۱۱ رقمی را کامل وارد کنید.
-            </span>
-          ) : checking ? (
-            <span
-              className="inline-flex items-center gap-1.5"
-              style={{ color: 'var(--text-tertiary)' }}
-            >
-              <Loader2 size={12} className="animate-spin" />
-              در حال بررسی…
-            </span>
-          ) : current?.found && names.length > 1 ? (
-            <span style={{ color: 'var(--text-secondary)' }}>
-              {`این شماره مدیر ${names.map((name) => `«${name}»`).join('، ')} است. مجتمع شما را خود مدیر هنگام تأیید انتخاب می‌کند.`}
-            </span>
-          ) : current?.found ? (
-            <span
-              className="inline-flex items-center gap-1.5 font-semibold"
-              style={{ color: 'var(--color-brand-600)' }}
-            >
-              <Building2 size={12} />
-              {current.complexName}
-            </span>
-          ) : current ? (
-            <span
-              className="inline-flex items-center gap-1.5"
-              style={{ color: 'var(--color-danger)' }}
-            >
-              <X size={12} />
-              مدیر مجتمعی با این شماره پیدا نشد.
-            </span>
-          ) : null}
+        <p
+          id="manager-phone-status"
+          className="min-h-5 text-xs"
+          style={{ color: 'var(--text-tertiary)' }}
+        >
+          {complete
+            ? 'پیش از ارسال، شماره را یک بار دیگر بررسی کنید.'
+            : 'شماره‌ی ۱۱ رقمی را کامل وارد کنید.'}
         </p>
       </div>
 
       <button
         type="button"
-        // دکمه فقط وقتی باز می‌شود که سرور گفته باشد این شماره مدیرِ مجتمعی است
-        disabled={!current?.found || sending}
+        disabled={!complete || sending}
         onClick={() => void send()}
         className="self-start rounded-xl px-4 py-2 text-xs font-bold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
         style={{ backgroundColor: 'var(--color-brand-500)' }}

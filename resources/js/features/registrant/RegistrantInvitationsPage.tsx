@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { MailOpen } from 'lucide-react'
 import { api } from '@/shared/lib/api'
+import { toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ErrorState } from '@/shared/ui/PageState'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
@@ -84,6 +85,7 @@ export function RegistrantMembershipPage() {
 interface MyRequest {
   id: number
   complexName: string | null
+  sentTo: string | null
   status: string
   statusLabel: string
   sentAt: string | null
@@ -129,7 +131,7 @@ function MyRequests() {
             >
               <span className="flex flex-col">
                 <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  {row.complexName ?? 'مجتمع را مدیر هنگام تأیید انتخاب می‌کند'}
+                  {row.complexName ?? `درخواست به شماره ${toPersianDigits(row.sentTo ?? '')}`}
                 </span>
                 <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
                   {`ارسال: ${row.sentAt ?? '—'}${row.respondedAt ? ` · پاسخ: ${row.respondedAt}` : ''}`}

@@ -84,7 +84,7 @@ class DemoSeeder extends Seeder
             'type' => 'residential',
             'address' => 'تهران، خیابان نمونه، پلاک ۱۲',
             'phone' => '02112345678',
-            'currency' => 'toman',
+            'currency' => 'rial',
             'payment_gateway' => 'fake',
             'charge_due_day' => 10,
             'penalty_enabled' => true,
@@ -185,23 +185,23 @@ class DemoSeeder extends Seeder
 
         // --- Period expenses ---
         Expense::create([
-            'complex_id' => $complex->id, 'title' => 'قبض آب مشترک', 'amount' => 1800000,
+            'complex_id' => $complex->id, 'title' => 'قبض آب مشترک', 'amount' => 18_000_000,
             'category' => ExpenseCategory::Tenant, 'period' => $period, 'spend_date' => now(),
             'created_by' => $admin->id,
         ]);
         Expense::create([
-            'complex_id' => $complex->id, 'title' => 'سرویس و نگهداری آسانسور', 'amount' => 1200000,
+            'complex_id' => $complex->id, 'title' => 'سرویس و نگهداری آسانسور', 'amount' => 12_000_000,
             'category' => ExpenseCategory::Tenant, 'period' => $period, 'spend_date' => now(),
             'created_by' => $admin->id,
         ]);
         Expense::create([
-            'complex_id' => $complex->id, 'title' => 'حقوق نظافتچی', 'amount' => 2500000,
+            'complex_id' => $complex->id, 'title' => 'حقوق نظافتچی', 'amount' => 25_000_000,
             'category' => ExpenseCategory::Tenant, 'period' => $period, 'spend_date' => now(),
             'created_by' => $admin->id,
         ]);
 
         Income::create([
-            'complex_id' => $complex->id, 'title' => 'اجاره بهای پشت‌بام (آنتن)', 'amount' => 2000000,
+            'complex_id' => $complex->id, 'title' => 'اجاره بهای پشت‌بام (آنتن)', 'amount' => 20_000_000,
             'source' => 'اپراتور مخابراتی', 'period' => $period, 'received_date' => now(),
         ]);
 
@@ -211,10 +211,10 @@ class DemoSeeder extends Seeder
             'type' => $type, 'total_amount' => $total, 'split_method' => $split, 'all_units' => true, 'payer' => $payer, 'period' => $billPeriod,
             'due_date' => ($billPeriod === $period ? now()->addDays(10) : now()->addDay())->toDateString(),
         ], null);
-        $issue($prevPeriod, 'charge', 4_200_000, 'area', 'tenant_first');
-        $issue($period, 'charge', 4_500_000, 'area', 'tenant_first');
-        $issue($period, 'water', 1_800_000, 'persons', 'tenant_first');
-        $issue($period, 'renovation', 6_000_000, 'equal', 'owner');
+        $issue($prevPeriod, 'charge', 42_000_000, 'area', 'tenant_first');
+        $issue($period, 'charge', 45_000_000, 'area', 'tenant_first');
+        $issue($period, 'water', 18_000_000, 'persons', 'tenant_first');
+        $issue($period, 'renovation', 60_000_000, 'equal', 'owner');
 
         // --- Sample payments: one paid online, one receipt pending ---
         $firstUnit = $complex->units()->orderBy('unit_number')->first();

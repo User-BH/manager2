@@ -4,6 +4,10 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
+/** آیکون‌های صفحه‌های بارگذاریِ اول، و خودِ سازنده‌ی آیکون (`createLucideIcon`) */
+const FIRST_LOAD_ICONS =
+  /lucide-react(?!.*[\\/]icons[\\/])|lucide-react.+[\\/]icons[\\/](arrow-left|arrow-right|arrow-up|badge-percent|bell|building-2|chart-column|check|chevron-down|circle-alert|circle-check|circle-play|circle-question-mark|clipboard-list|cloud-off|download|external-link|eye|eye-off|file-text|image|layout-dashboard|life-buoy|link-2|loader-circle|log-in|mail|map-pin|maximize|megaphone|message-circle|message-square|message-square-heart|minimize|moon|pause|phone|play|receipt|refresh-cw|rotate-ccw|send|share-2|shield-check|smartphone|sparkles|sun|triangle-alert|user|user-plus|users-round|volume-2|volume-x|wallet|wifi|x)\.\w+$/
+
 export default defineConfig({
   plugins: [
     laravel({
@@ -56,57 +60,34 @@ export default defineConfig({
          * می‌کند نه ۶۵۰ کیلوبایت کامل را.
          */
         // rolldown فقط شکل تابعی را می‌پذیرد، نه نگاشت شیء‌ای
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined
-
-          if (
-            /\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)
-          ) {
-            return 'vendor-react'
-          }
-          if (
-            id.includes('framer-motion') ||
-            id.includes('motion-dom') ||
-            id.includes('motion-utils')
-          ) {
-            return 'vendor-motion'
-          }
-          if (id.includes('swiper')) return 'vendor-swiper'
-
-          /*
-           * آیکون‌ها یک چانک، نه هفتاد تا (R36).
-           *
-           * ⚠️ tree-shaking اینجا **خیلی خوب** کار می‌کرد و همان مشکل بود:
-           * هر آیکونِ lucide چانکِ خودش می‌شد و بیلد ۷۰ فایلِ زیرِ دو
-           * کیلوبایت تولید می‌کرد با مجموعِ ‎۲۲٫۵KB — یعنی میانگینِ ۳۲۲ بایت
-           * برای هر درخواستِ HTTP. سربارِ هدر و رفت‌وبرگشت از خودِ محتوا
-           * بیشتر می‌شد.
-           *
-           * یک چانکِ ‎۲۲KB (‎~۸KB فشرده) که بین همه‌ی صفحه‌ها **مشترک** است و
-           * یک بار کش می‌شود، از هفتاد درخواست بهتر است.
-           */
-          // آیکون‌هایی که فقط یک بخشِ تنبل دارد (امورِ عمومی، پرونده‌ی واحد، پنلِ سوپر ادمین…) با همان صفحه می‌آید
-          // وگرنه صفحه‌ی فرود هم دانلودش می‌کرد
-          if (
-            /lucide-react.+\/icons\/(archive|arrow-down|arrow-left-right|award|baby|ban|bath|bed-double|book-open|boxes|calendar-check|calendar-plus|calendar-range|car|car-front|chevrons-left|clapperboard|delete|dumbbell|file-down|file-plus-2|file-search|file-spreadsheet|flame|gavel|gift|globe|image-down|image-plus|image-up|laptop|list-checks|list-filter|mail-open|message-square-off|party-popper|presentation|qr-code|receipt-text|ruler|scale|search-x|server-crash|smile|store|sunset|toggle-right|trees|user-check|user-minus|user-x|volleyball|washing-machine|waves|wrench)\.\w+$/.test(
-              id,
-            )
-          ) {
-            return undefined
-          }
-          if (id.includes('lucide-react')) return 'vendor-icons'
-
-          /*
-           * zod و react-hook-form عمداً اینجا نیستند.
-           *
-           * جمع‌کردنشان در یک چانکِ نام‌دار، همان چانک را به وابستگی
-           * ثابتِ main تبدیل می‌کرد و صفحه‌ی فرود — که هیچ فرمی ندارد —
-           * صد کیلوبایت اعتبارسنجی فرم دانلود می‌کرد. رهاکردنشان به
-           * عهده‌ی باندلر، خودش آن‌ها را در چانک صفحاتی می‌گذارد که
-           * واقعاً استفاده‌شان می‌کنند.
-           */
-
-          return undefined
+        /*
+         * گروه‌ها به ترتیبِ `priority`: هر ماژول (با وابستگی‌هایش) مالِ نخستین گروهی است که بگیردش. با `manualChunks` این
+         * ترتیب دستِ ما نبود و خودِ React واردِ چانکِ آیکون‌های داشبورد می‌شد.
+         *
+         * ─── آیکون‌ها (R36) ────────────────────────────────────────────────
+         * tree-shaking هر آیکونِ lucide را چانکِ خودش می‌کرد: ۷۰ درخواستِ HTTP با میانگینِ ۳۲۲ بایت. حالا دو چانکِ مشترک:
+         * `vendor-icons` فقط آیکون‌های صفحه‌های بارگذاریِ اول (فرود، ورود، پشتیبانی، وبلاگ) و `dashboard-icons` بقیه، تا صفحه‌ی
+         * فرود آیکونِ داشبورد دانلود نکند. آیکونِ تازه‌ی آن صفحه‌ها را به `FIRST_LOAD_ICONS` بیفزایید.
+         *
+         * zod و react-hook-form عمداً این‌جا نیستند: چانکِ نام‌دار به وابستگیِ ثابتِ main تبدیل می‌شد و صفحه‌ی فرود — که هیچ فرمی
+         * ندارد — صد کیلوبایت اعتبارسنجی دانلود می‌کرد.
+         */
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//,
+              priority: 50,
+            },
+            {
+              name: 'vendor-motion',
+              test: /node_modules.+(framer-motion|motion-dom|motion-utils)/,
+              priority: 40,
+            },
+            { name: 'vendor-swiper', test: /node_modules.+swiper/, priority: 30 },
+            { name: 'vendor-icons', test: FIRST_LOAD_ICONS, priority: 20 },
+            { name: 'dashboard-icons', test: /lucide-react.+[\\/]icons[\\/]/, priority: 10 },
+          ],
         },
       },
     },

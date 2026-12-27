@@ -174,6 +174,7 @@ final class BackupManifest
         // تیکتِ پشتیبانی و گفت‌وگویش (۱۴/۴) — نوشته‌ی کاربر و تیم؛ پیام پس از تیکت
         'support_tickets',
         'support_ticket_messages',
+        'support_ticket_files',
         'notification_settings',
         'notifications',
         // یادآورهای تقویم (۱۳/۷) — نوشته‌ی کاربر
@@ -281,6 +282,7 @@ final class BackupManifest
         'blog_posts.cover_path' => 'blog',
         'users.avatar_path' => 'avatars',
         'support_ticket_messages.attachment_path' => 'tickets',
+        'support_ticket_files.path' => 'tickets',
         'periodic_services.attachment_path' => 'operations',
         'complex_guards.photo_path' => 'operations',
         'complex_files.path' => 'operations',

@@ -11,6 +11,8 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\System\PlatformOverview;
+use App\Services\System\PlatformRange;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -230,7 +232,7 @@ class PlatformAdminTest extends TestCase
 
         $this->actingAs($this->superAdmin)->getJson('/api/v1/system/stats')->assertOk()->assertJsonPath('health.unresolvedErrors', 2);
 
-        $cards = $this->actingAs($this->superAdmin)->getJson('/api/v1/system/overview')->assertOk()->json('cards');
+        $cards = app(PlatformOverview::class)->cards(PlatformRange::make('30d'), $this->superAdmin);
         $this->assertSame('۲ / ۰', collect($cards)->firstWhere('key', 'monitoring')['value']);
     }
 
@@ -278,7 +280,8 @@ class PlatformAdminTest extends TestCase
 
         $stats = $this->actingAs($this->superAdmin)->getJson('/api/v1/system/stats');
 
-        $this->assertEqualsWithDelta(2500000.0, $stats->json('money.subscriptionRevenue'), 0.01);
+        // پولِ سامانه تومان ذخیره و ریال گزارش می‌شود
+        $this->assertEqualsWithDelta(25000000.0, $stats->json('money.subscriptionRevenue'), 0.01);
         $this->assertEqualsWithDelta(800000.0, $stats->json('money.paymentsVolume'), 0.01);
         $this->assertSame(1, $stats->json('money.activeSubscriptions'));
     }

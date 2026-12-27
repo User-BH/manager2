@@ -1,88 +1,80 @@
-@php use App\Support\Jalali; @endphp
-@php($currency = $bill->complex->currencyLabel())
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head><meta charset="utf-8">
-<style>
-    body { font-family: vazirmatn, sans-serif; color: #1e293b; font-size: 12px; }
-    .header { border-bottom: 2px solid #0284c7; padding-bottom: 10px; margin-bottom: 16px; }
-    .title { font-size: 20px; font-weight: bold; color: #0c4a6e; }
-    .muted { color: #64748b; font-size: 11px; }
-    .meta { width: 100%; margin-bottom: 14px; }
-    .meta td { padding: 4px 0; font-size: 12px; }
-    .meta .label { color: #64748b; width: 90px; }
-    table.items { width: 100%; border-collapse: collapse; margin-top: 6px; }
-    table.items th { background: #f1f5f9; color: #475569; text-align: right; padding: 8px; font-size: 11px; }
-    table.items td { padding: 8px; border-bottom: 1px solid #e2e8f0; }
-    .num { text-align: left; }
-    .tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; background:#e2e8f0; color:#475569; }
-    .tag-owner { background:#e0f2fe; color:#0369a1; }
-    .totals { margin-top: 14px; width: 100%; }
-    .totals td { padding: 5px 8px; font-size: 12px; }
-    .grand { font-size: 15px; font-weight: bold; border-top: 2px solid #0284c7; }
-    .status { display:inline-block; padding: 4px 10px; border-radius: 8px; font-size: 11px; }
-    .footer { margin-top: 24px; color:#94a3b8; font-size:10px; text-align:center; }
-</style>
-</head>
-<body>
-    <div class="header">
-        <table style="width:100%"><tr>
-            <td>
-                <div class="title">{{ $bill->complex->name }}</div>
-                <div class="muted">{{ $bill->complex->address }}</div>
-            </td>
-            <td class="num">
-                <div style="font-size:15px;font-weight:bold;">{{ $bill->name() }}</div>
-                <div class="muted">دوره: {{ Jalali::periodLabel($bill->period) }}</div>
-                <div class="muted">شماره فاکتور: {{ Jalali::digits($bill->id) }}</div>
-            </td>
-        </tr></table>
-    </div>
+@php use App\Enums\BillStatus; use App\Services\Finance\BillReport; use App\Support\Jalali; use App\Support\PersianWords; @endphp
+@extends('pdf.layout', ['complexName' => $bill->complex->name, 'complexAddress' => $bill->complex->address, 'footerName' => 'bill'.$bill->id])
 
+{{-- فاکتورِ یک قبض؛ تکی یا یک صفحه از فایلِ «فاکتورِ همه‌ی واحدها» (`BuildBillsBundleJob`) --}}
+@php($currency = $bill->complex->currencyLabel())
+@php($tag = match ($bill->status) { BillStatus::Paid => 'tag-ok', BillStatus::Unpaid => 'tag-bad', BillStatus::Void => '', default => 'tag-warn' })
+@section('title', 'فاکتور '.$bill->name())
+@section('doc-type', 'فاکتور '.$bill->name())
+@section('doc-meta')
+    <div class="sub">{{ Jalali::periodLabel($bill->period) }} · شماره‌ی فاکتور {{ $bill->id }}</div>
+@endsection
+@section('footer', 'فاکتور شماره‌ی '.$bill->id)
+
+@section('content')
     <table class="meta">
         <tr>
-            <td class="label">واحد</td><td>{{ $bill->unit->label() }}</td>
-            <td class="label">متراژ</td><td>{{ Jalali::digits($bill->unit->area) }} متر</td>
+            <td class="label">واحد</td><td class="strong">{{ $bill->unit->unit_number }}@if ($bill->unit->floor !== null) ({{ $bill->unit->floor == 0 ? 'همکف' : 'طبقه‌ی '.$bill->unit->floor }})@endif</td>
+            <td class="label">پرداخت‌کننده</td><td class="strong">{{ $payer ?? '—' }}@if ($bill->responsibleLabel()) ({{ $bill->responsibleLabel() }})@endif</td>
         </tr>
         <tr>
-            <td class="label">پرداخت‌کننده</td><td>{{ $bill->responsibleLabel() ?? '—' }}</td>
-            <td class="label">مهلت پرداخت</td><td>{{ Jalali::date($bill->due_date) }}</td>
+            <td class="label">تاریخ صدور</td><td>{{ Jalali::date($bill->issued_at ?? $bill->created_at) }}</td>
+            <td class="label">مهلت پرداخت</td><td>{{ $bill->due_date ? Jalali::date($bill->due_date) : '—' }}</td>
+        </tr>
+        <tr>
+            <td class="label">متراژ</td><td>{{ $bill->unit->area > 0 ? Jalali::quantity($bill->unit->area).' متر مربع' : '—' }}</td>
+            <td class="label">وضعیت</td><td><span class="tag {{ $tag }}">&nbsp; {{ $bill->status->label() }} &nbsp;</span></td>
         </tr>
     </table>
 
     <table class="items">
         <thead>
-            <tr><th>شرح</th><th style="width:90px">نوع</th><th class="num" style="width:120px">مبلغ ({{ $currency }})</th></tr>
+            <tr><th style="width:8%">ردیف</th><th>شرح</th><th style="width:28%">مبنای محاسبه</th><th style="width:14%">بر عهده‌ی</th><th class="num" style="width:20%">مبلغ ({{ $currency }})</th></tr>
         </thead>
-        <tbody>
-            @foreach ($bill->breakdown ?? [] as $item)
-                <tr>
-                    <td>{{ $item['label'] }}</td>
-                    <td><span class="tag {{ $item['category'] === 'owner' ? 'tag-owner' : '' }}">{{ $item['category'] === 'owner' ? 'مالکانه' : 'مستاجرانه' }}</span></td>
-                    <td class="num">{{ Jalali::money($item['amount']) }}</td>
-                </tr>
-            @endforeach
-        </tbody>
+        @foreach ($bill->breakdown ?? [] as $item)
+            <tr>
+                <td>{{ $loop->iteration }}</td>
+                {{-- قبضِ امروزی یک ردیف دارد و برچسبش مبنای تقسیم است؛ قبضِ قدیمی ریزِ چند قاعده --}}
+                <td class="strong">{{ $bill->batch ? $bill->name() : $item['label'] }}</td>
+                <td>{{ $bill->batch ? $item['label'] : '—' }}</td>
+                <td>{{ $item['category'] === 'owner' ? 'مالک' : 'مستأجر' }}</td>
+                <td class="num">{{ Jalali::money($item['amount']) }}</td>
+            </tr>
+        @endforeach
+        @if ($bill->penalty_amount > 0)
+            <tr><td>{{ count($bill->breakdown ?? []) + 1 }}</td><td class="strong">جریمه‌ی دیرکرد</td><td>—</td><td>—</td><td class="num">{{ Jalali::money($bill->penalty_amount) }}</td></tr>
+        @endif
+        <tr><td class="sum" colspan="4">جمع فاکتور</td><td class="sum num">{{ Jalali::money($bill->total_amount) }}</td></tr>
     </table>
 
     @if ($bill->batch?->description)
-        <p class="muted" style="margin-top:10px">{!! nl2br(e($bill->batch->description)) !!}</p>
+        <div class="note">{!! nl2br(e($bill->batch->description)) !!}</div>
+    @endif
+
+    @if ($bill->settledPayments->isNotEmpty())
+        <div class="section">
+            <h2>پرداخت‌ها</h2>
+            <table class="items">
+                <thead><tr><th>زمان پرداخت</th><th>نوع پرداخت</th><th>شناسه‌ی پیگیری</th><th class="num">مبلغ ({{ $currency }})</th></tr></thead>
+                @foreach ($bill->settledPayments as $payment)
+                    <tr>
+                        <td>{{ $payment->paid_at ? Jalali::dateTime($payment->paid_at) : '—' }}</td>
+                        <td>{{ $payment->method->label() }}</td>
+                        <td dir="ltr" style="text-align:right">{{ $payment->tracking_code ?? $payment->ref_id ?? '—' }}</td>
+                        <td class="num">{{ Jalali::money($payment->pivot->amount) }}</td>
+                    </tr>
+                @endforeach
+            </table>
+        </div>
     @endif
 
     <table class="totals">
-        @if ($bill->penalty_amount > 0)<tr><td>جریمه دیرکرد</td><td class="num">{{ Jalali::money($bill->penalty_amount) }}</td></tr>@endif
-        <tr class="grand"><td>مبلغ قابل پرداخت</td><td class="num">{{ Jalali::money($bill->total_amount) }} {{ $currency }}</td></tr>
-        <tr><td>پرداخت‌شده</td><td class="num">{{ Jalali::money($bill->paid_amount) }}</td></tr>
-        <tr><td>مانده</td><td class="num">{{ Jalali::money($bill->remaining()) }}</td></tr>
+        <tr><td>جمع فاکتور</td><td class="num">{{ Jalali::money($bill->total_amount) }} {{ $currency }}</td></tr>
+        <tr><td>پرداخت‌شده</td><td class="num">{{ Jalali::money($bill->paid_amount) }} {{ $currency }}</td></tr>
+        <tr><td class="grand">مانده‌ی قابل پرداخت</td><td class="grand num">{{ Jalali::money($bill->remaining()) }} {{ $currency }}</td></tr>
     </table>
-
-    <div style="margin-top:12px">
-        وضعیت:
-        <span class="status" style="background:#f1f5f9">{{ $bill->status->label() }}</span>
-    </div>
-
-    <div class="footer">
-        این فاکتور توسط سامانه مدیریت ساختمان صادر شده است — {{ Jalali::dateTime(now()) }}
-    </div>
-</body>
-</html>
+    <p class="note">
+        @if ($bill->remaining() > 0)مانده به حروف: <b>{{ PersianWords::of((int) round($bill->remaining())) }} {{ $currency }}</b>
+        @else این فاکتور کامل پرداخت شده است.@endif
+    </p>
+@endsection

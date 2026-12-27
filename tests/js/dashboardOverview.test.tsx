@@ -33,7 +33,7 @@ function serve(
     return Promise.resolve({
       type: 'admin',
       periodLabel: 'دی',
-      currency: 'تومان',
+      currency: 'ریال',
       income: null,
       expense: null,
       totalDebt: null,

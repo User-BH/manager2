@@ -28,7 +28,7 @@ export function AttentionList({ rows, onDone }: { rows: Attention[]; onDone: () 
    */
   async function refund(row: Attention) {
     const reference = await promptText({
-      title: `بازپرداخت ${row.amountLabel} تومان به ${row.buyerName ?? 'خریدار'}`,
+      title: `بازپرداخت ${row.amountLabel} ریال به ${row.buyerName ?? 'خریدار'}`,
       text: 'بعد از برگرداندن پول در بانک، مرجع بازپرداخت را وارد کنید. این کار فقط ثبت است و برگشت‌پذیر نیست.',
       defaultValue: '',
       confirmLabel: 'ثبت بازپرداخت',
@@ -52,7 +52,7 @@ export function AttentionList({ rows, onDone }: { rows: Attention[]; onDone: () 
           >
             <div className="min-w-0 flex-1 text-small" style={{ color: 'var(--text-secondary)' }}>
               <p className="text-body font-bold" style={{ color: 'var(--text-primary)' }}>
-                {row.title} · {row.amountLabel} تومان
+                {row.title} · {row.amountLabel} ریال
               </p>
               <p className="mt-1" style={{ color: 'var(--color-danger)' }}>
                 {row.problem}

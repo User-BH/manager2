@@ -372,11 +372,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     /*
      * درخواستِ پیوستن از سمتِ واحد (R21b) — جهتِ برعکسِ دعوت.
      *
-     * `lookup` وجودِ مدیر را لحظه‌ای تایید می‌کند. محدودیتِ نرخ دارد چون
-     * وگرنه می‌شد با آن شماره‌ها را پیمود و فهمید کدام‌یک مدیرِ مجتمع است.
+     * پاسخ هرگز نمی‌گوید شماره مدیر است یا نه («جزئیات ۳»، بندِ ۳).
      */
-    Route::get('join-requests/lookup', [JoinRequestController::class, 'lookup'])
-        ->middleware('throttle:search')->name('join-requests.lookup');
     Route::post('join-requests', [JoinRequestController::class, 'store'])
         ->middleware('throttle:search')->name('join-requests.store');
     // «لینک دعوت» (۱۶/۶): عضویتِ مستقیمِ همین حساب. کد در بدنه، با همان سقفِ نرخِ پیش‌نمایش
@@ -387,6 +384,10 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
 
     // درخواست‌هایی که با شماره‌ی خودِ این مدیر آمده‌اند: داشبوردِ اولیه‌ی او، بی زمینه‌ی مجتمع («جزئیات ۱»، بندِ ۱۰)
     Route::get('received-requests', [ReceivedRequestController::class, 'index'])->name('received-requests.index');
+    Route::post('received-requests/bulk-approve', [ReceivedRequestController::class, 'bulkApprove'])
+        ->middleware('throttle:bulk-membership')->name('received-requests.bulk-approve');
+    Route::post('received-requests/bulk-reject', [ReceivedRequestController::class, 'bulkReject'])
+        ->middleware('throttle:bulk-membership')->name('received-requests.bulk-reject');
     Route::post('received-requests/{invitation}/approve', [ReceivedRequestController::class, 'approve'])
         ->whereNumber('invitation')->middleware('throttle:bulk-membership')->name('received-requests.approve');
     Route::post('received-requests/{invitation}/reject', [ReceivedRequestController::class, 'reject'])
@@ -542,6 +543,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     // هزینه و درآمدِ خودِ واحدِ تجاری (۱۶/۹): همیشه دفترِ خودِ حساب؛ هیچ شناسه‌ای برای «مالِ چه کسی» نمی‌گیرد
     Route::middleware('role:owner,tenant')->whereIn('kind', ['expenses', 'incomes'])->group(function () {
         Route::get('my-ledger/{kind}', [LedgerController::class, 'index'])->name('my-ledger.index');
+        Route::get('my-ledger/{kind}/form', [LedgerController::class, 'form'])->name('my-ledger.form');
+        Route::get('my-ledger/{kind}/{entry}', [LedgerController::class, 'show'])->whereNumber('entry')->name('my-ledger.show');
         Route::get('my-ledger/{kind}/report', [LedgerController::class, 'report'])->name('my-ledger.report');
         Route::post('my-ledger/{kind}', [LedgerController::class, 'store'])->middleware('throttle:ledger')->name('my-ledger.store');
         Route::put('my-ledger/{kind}/{entry}', [LedgerController::class, 'update'])->whereNumber('entry')->middleware('throttle:ledger')->name('my-ledger.update');
@@ -569,6 +572,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::post('support/tickets/{ticket}/messages', [SupportTicketController::class, 'reply'])
         ->whereNumber('ticket')->middleware('throttle:support-ticket-replies')->name('support.tickets.reply');
     Route::post('support/tickets/{ticket}/close', [SupportTicketController::class, 'close'])->whereNumber('ticket')->name('support.tickets.close');
+    Route::get('support/tickets/{ticket}/files/{file}', [SupportTicketController::class, 'file'])
+        ->whereNumber(['ticket', 'file'])->name('support.tickets.file');
     Route::get('support/tickets/{ticket}/messages/{message}/attachment', [SupportTicketController::class, 'attachment'])
         ->whereNumber(['ticket', 'message'])->name('support.tickets.attachment');
 
@@ -827,6 +832,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
          */
         Route::middleware('manager:primary')->whereIn('kind', ['expenses', 'incomes'])->group(function () {
             Route::get('ledger/{kind}', [LedgerController::class, 'index'])->name('ledger.index');
+            Route::get('ledger/{kind}/form', [LedgerController::class, 'form'])->name('ledger.form');
+            Route::get('ledger/{kind}/{entry}', [LedgerController::class, 'show'])->whereNumber('entry')->name('ledger.show');
             Route::get('ledger/{kind}/report', [LedgerController::class, 'report'])->name('ledger.report');
             Route::post('ledger/{kind}', [LedgerController::class, 'store'])->middleware('throttle:ledger')->name('ledger.store');
             Route::put('ledger/{kind}/{entry}', [LedgerController::class, 'update'])->whereNumber('entry')->middleware('throttle:ledger')->name('ledger.update');
@@ -1000,6 +1007,7 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             ->middleware('throttle:support-ticket-replies')->name('tickets.reply');
         Route::post('tickets/{ticket}/notes', [SystemSupportTicketController::class, 'note'])
             ->middleware('throttle:support-ticket-replies')->name('tickets.note');
+        Route::get('tickets/{ticket}/files/{file}', [SystemSupportTicketController::class, 'file'])->whereNumber('file')->name('tickets.file');
         Route::get('tickets/{ticket}/messages/{message}/attachment', [SystemSupportTicketController::class, 'attachment'])
             ->whereNumber('message')->name('tickets.attachment');
 

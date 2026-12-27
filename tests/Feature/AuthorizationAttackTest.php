@@ -661,13 +661,13 @@ class AuthorizationAttackTest extends TestCase
         'app/Http/Controllers/Api/AuthController.php' => [1, 'یکتایی شماره در کل پلتفرم سنجیده می‌شود — فقط بعد از تأیید کد'],
         // `JoinRequestController` از ۱۲/۳ دیگر نیست: یافتنِ مدیر با شماره از عضویتِ فعال است (پیوندِ صریحِ `complex_memberships`)، نه حسابِ بی‌دامنه
         // ۱۵/۵: قفلِ ردیفِ خودِ حساب برای محدودیتِ ۷۲ ساعته، و تاریخچه‌ی درخواست‌های خودِ حساب در همه‌ی مجتمع‌ها (فقط `user_id` ِ خودش)
-        'app/Http/Controllers/Api/JoinRequestController.php' => [2, 'تاریخچه‌ی درخواست‌های خود حساب در همه‌ی مجتمع‌ها (۱۵/۵) و اینکه مدیر همان درخواست‌ها چند مجتمع دارد؛ فقط شناسه («جزئیات ۱»، ۱۰)'],
+        'app/Http/Controllers/Api/JoinRequestController.php' => [1, 'تاریخچه‌ی درخواست‌های خود حساب در همه‌ی مجتمع‌ها (۱۵/۵)'],
         'app/Http/Controllers/Api/ReceivedRequestController.php' => [3, 'درخواست‌هایی که `recipient_id` آن‌ها همین حساب است، و نام متقاضی همان درخواست («جزئیات ۱»، ۱۰)'],
         'app/Http/Controllers/Api/ResidentController.php' => [2, 'نام عضو رفته و حذف‌کننده‌ی همان ردیف‌های عضویت همین مجتمع در «کاربران حذف شده» («جزئیات ۱»، ۱۲)'],
         'app/Models/ComplexInvitation.php' => [1, 'رابطه‌ی گیرنده‌ی همان درخواست؛ شاید در داشبورد دیگری باشد («جزئیات ۱»، ۱۰)'],
         'app/Support/Notifications.php' => [1, 'شمار دعوت و درخواست منتظر خود حساب، با شماره یا `recipient_id` خودش («جزئیات ۱»، ۲۲)'],
         'app/Services/Dashboard/DashboardLock.php' => [1, 'فقط `disabled_at` عضویت خود حساب در همان مجتمع؛ در میان‌افزار قفل («جزئیات ۱»، ۱۲)'],
-        'app/Services/Account/JoinRequests.php' => [6, 'قفل ردیف حساب خودش و درخواست‌های خودش با همان شماره یا همان `live_key` (۱۵/۵)؛ + مقصدها فقط از عضویت مدیری خود گیرنده و یافتن گیرنده با شماره («جزئیات ۱»، ۱۰)'],
+        'app/Services/Account/JoinRequests.php' => [8, 'مجتمع‌ها و درخواست‌های رسیده‌ی خود مدیر از عضویت فعال خودش («جزئیات ۳»، ۳)؛ + قفل ردیف حساب خودش و درخواست‌های خودش با همان شماره یا همان `live_key` (۱۵/۵)؛ + مقصدها فقط از عضویت مدیری خود گیرنده و یافتن گیرنده با شماره («جزئیات ۱»، ۱۰)'],
         'app/Http/Controllers/Api/InvitationController.php' => [3, 'گیرنده‌ی دعوت هنوز عضو نیست؛ واحد و دعوت‌کننده‌ی همان دعوت خودش (مرحلهٔ ۹ · فاز ۶)'],
         'app/Services/Account/Membership.php' => [7, 'پیوستن و پایان عضویت: حساب بی‌مجتمع، و واحد دعوت زیر قفل (مرحلهٔ ۹ · فاز ۶)'],
         'app/Services/Account/ComplexUpgrader.php' => [1, 'کاربر در همین لحظه صاحب مجتمع می‌شود'],

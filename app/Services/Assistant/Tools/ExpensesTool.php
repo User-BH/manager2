@@ -58,7 +58,7 @@ final class ExpensesTool extends Tool
                 $e->title,
                 $e->spend_date ? Jalali::date($e->spend_date) : Jalali::periodLabel((string) $e->period),
                 $this->money($context, $e->amount),
-                ExpenseType::tryFrom((string) $e->expense_type)?->label() ?? 'سایر',
+                $e->type_note ?? ExpenseType::tryFrom((string) $e->expense_type)?->label() ?? 'سایر',
             ])->all();
 
         return ToolResult::found(

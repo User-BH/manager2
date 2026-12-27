@@ -1,86 +1,62 @@
 @php use App\Services\Finance\BillReport; use App\Support\Jalali; @endphp
 @extends('pdf.layout', ['complexName' => $complex->name, 'complexAddress' => $complex->address])
 
-{{--
-    گزارشِ قبوض (۱۶/۸) — همان اعدادِ صفحه و Excel (`BillReport`).
-
-    نمودارها SVG اند، نه خانه‌ی جدول: mPDF پهنای خانه‌ی خالی را نصف‌نصف می‌کند و میله با عددش نمی‌خواند. یک رنگ برای «پرداخت‌شده» روی زمینه‌ی
-    خاکستریِ «مانده»، و عددِ هر ردیف کنارش — پس چاپِ سیاه‌وسفید هم خوانده می‌شود.
---}}
+{{-- گزارشِ قبوض (۱۶/۸؛ ظاهرِ تازه: «جزئیات ۳») — همان اعدادِ صفحه و Excel (`BillReport`) --}}
 @section('title', 'گزارش '.$report['title'])
 @section('doc-type', 'گزارش '.$report['title'])
 @section('doc-meta')
-    <div class="muted">{{ $report['rangeLabel'] }} — مبالغ به {{ $report['currency'] }}</div>
+    <div class="sub">{{ $report['rangeLabel'] }}</div>
+    <div class="sub">همه‌ی مبلغ‌ها به {{ $report['currency'] }}</div>
 @endsection
 
 @section('content')
-    <table class="items">
-        <tr><th>تعداد</th><th>صادرشده</th><th>پرداخت‌شده</th><th>مانده</th><th>جریمه</th></tr>
-        <tr>
-            <td>{{ Jalali::digits($report['totals']['count']) }}</td>
-            <td>{{ Jalali::money($report['totals']['billed']) }}</td>
-            <td>{{ Jalali::money($report['totals']['paid']) }}</td>
-            <td>{{ Jalali::money($report['totals']['remaining']) }}</td>
-            <td>{{ Jalali::money($report['totals']['penalty']) }}</td>
-        </tr>
-    </table>
+    <table class="kpis"><tr>
+        <td style="width:20%"><span class="kpi-label">تعداد</span><br><span class="kpi-value">{{ Jalali::digits($report['totals']['count']) }}</span></td>
+        <td style="width:20%"><span class="kpi-label">صادرشده</span><br><span class="kpi-value">{{ Jalali::money($report['totals']['billed']) }}</span></td>
+        <td style="width:20%"><span class="kpi-label">پرداخت‌شده</span><br><span class="kpi-value">{{ Jalali::money($report['totals']['paid']) }}</span></td>
+        <td class="{{ $report['totals']['remaining'] > 0 ? 'danger' : '' }}" style="width:20%"><span class="kpi-label">مانده</span><br><span class="{{ $report['totals']['remaining'] > 0 ? 'kpi-bad' : 'kpi-value' }}">{{ Jalali::money($report['totals']['remaining']) }}</span></td>
+        <td style="width:20%"><span class="kpi-label">جریمه‌ی دیرکرد</span><br><span class="kpi-value">{{ Jalali::money($report['totals']['penalty']) }}</span></td>
+    </tr></table>
 
     @if ($report['rows'] === [])
-        <p class="muted">در این بازه قبضی نیست.</p>
+        <p class="note">در این بازه چیزی صادر نشده است.</p>
     @else
         <div class="section">
             <h2>وضعیت پرداخت</h2>
-            <table class="items">
-                @foreach ($report['statuses'] as $status)
-                    <tr>
-                        <td style="width:30%">{{ $status['label'] }}</td>
-                        <td>{{ Jalali::digits($status['count']) }} قبض ({{ Jalali::digits((int) round($status['count'] / max(1, $report['totals']['count']) * 100)) }}٪)</td>
-                        <td class="num">{{ Jalali::money($status['amount']) }}</td>
-                    </tr>
-                @endforeach
-            </table>
+            @include('pdf.parts.donut', ['slices' => BillReport::statusSlices($report), 'first' => 'وضعیت', 'second' => 'تعداد'])
         </div>
 
-        @foreach (['units' => 'سهم هر واحد', 'months' => 'ماه به ماه', 'bills' => 'قبض‌ها'] as $key => $heading)
+        @foreach (['units' => ['سهم هر واحد', 'واحد'], 'months' => ['ماه به ماه', 'ماه'], 'bills' => ['به تفکیک قبض', 'قبض']] as $key => [$heading, $first])
             @continue($key === 'months' && count($report['months']) < 2)
-            @php($max = max(1, max(array_column($report[$key], 'total'))))
             <div class="section">
-                <h2>{{ $heading }} <span class="muted">(رنگی: پرداخت‌شده، خاکستری: مانده)</span></h2>
-                <table style="width:100%">
-                    @foreach ($report[$key] as $bar)
-                        @php($paid = round($bar['paid'] / $max * 340, 1))
-                        @php($rest = round(($bar['total'] - $bar['paid']) / $max * 340, 1))
-                        <tr>
-                            <td style="width:26%;font-size:10px">{{ $bar['label'] }}</td>
-                            <td style="width:52%">
-                                {{-- از راست پر می‌شود، مثلِ خودِ سطر --}}
-                                <svg width="340" height="9" viewBox="0 0 340 9">
-                                    @if ($rest > 0)<rect x="{{ 340 - $paid - $rest }}" y="0" width="{{ $rest }}" height="9" fill="#cbd5e1" />@endif
-                                    @if ($paid > 0)<rect x="{{ 340 - $paid }}" y="0" width="{{ $paid }}" height="9" fill="#0f6e56" />@endif
-                                </svg>
-                            </td>
-                            <td class="num" style="width:22%;font-size:10px">{{ Jalali::money($bar['paid']) }} از {{ Jalali::money($bar['total']) }}</td>
-                        </tr>
-                    @endforeach
-                </table>
+                <h2>{{ $heading }}</h2>
+                @include('pdf.parts.bars', ['bars' => $report[$key], 'first' => $first])
             </div>
         @endforeach
 
-        <div class="section">
-            <h2>جزئیات</h2>
-            <table class="items" style="font-size:9px">
-                <thead><tr>
-                    @foreach (BillReport::COLUMNS as $column)<th style="font-size:9px;padding:4px">{{ $column }}</th>@endforeach
-                </tr></thead>
-                @foreach (BillReport::table($report) as $row)
-                    <tr>
-                        @foreach ($row as $cell)
-                            <td style="padding:4px">{{ is_float($cell) ? Jalali::money($cell) : ($cell ?? '—') }}</td>
-                        @endforeach
-                    </tr>
-                @endforeach
-            </table>
-            @if ($report['truncated'])<p class="muted">ردیف‌ها به سقف گزارش رسید؛ بازه را کوتاه‌تر کنید.</p>@endif
-        </div>
+        <pagebreak />
+        <h2>جزئیات</h2>
+        <table class="items dense">
+            <thead><tr>
+                @foreach (BillReport::COLUMNS as $i => $column)<th class="{{ $i >= 4 && $i <= 8 ? 'num' : '' }}">{{ $column }}</th>@endforeach
+            </tr></thead>
+            @foreach (BillReport::table($report) as $row)
+                <tr>
+                    @foreach ($row as $cell)
+                        <td class="{{ is_float($cell) ? 'num' : '' }} {{ $loop->parent->even ? 'alt' : '' }}">{{ is_float($cell) ? Jalali::money($cell) : ($cell ?? '—') }}</td>
+                    @endforeach
+                </tr>
+            @endforeach
+            @unless ($report['truncated'])
+                <tr>
+                    <td class="sum" colspan="4">جمع</td>
+                    @foreach ([$report['totals']['billed'] - $report['totals']['penalty'], $report['totals']['penalty'], $report['totals']['billed'], $report['totals']['paid'], $report['totals']['remaining']] as $sum)
+                        <td class="sum num">{{ Jalali::money($sum) }}</td>
+                    @endforeach
+                    <td class="sum" colspan="3"></td>
+                </tr>
+            @endunless
+        </table>
+        @if ($report['truncated'])<p class="note">ردیف‌ها به سقف گزارش رسید؛ جمع‌های بالای گزارش کامل‌اند. برای دیدن همه‌ی ردیف‌ها بازه را کوتاه‌تر کنید.</p>@endif
     @endif
 @endsection

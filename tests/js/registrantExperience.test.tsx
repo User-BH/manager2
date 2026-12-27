@@ -28,7 +28,7 @@ vi.mock('@/shared/lib/api', () => ({
         type: 'resident',
         unitCount: 0,
         totalDebt: 0,
-        currency: 'تومان',
+        currency: 'ریال',
         units: [],
       })
     }

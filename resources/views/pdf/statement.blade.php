@@ -1,49 +1,35 @@
 @php use App\Support\Jalali; @endphp
-@php($currency = $complex->currencyLabel())
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head><meta charset="utf-8">
-<style>
-    body { font-family: vazirmatn, sans-serif; color: #1e293b; font-size: 12px; }
-    .header { border-bottom: 2px solid #0284c7; padding-bottom: 10px; margin-bottom: 16px; }
-    .title { font-size: 18px; font-weight: bold; color: #0c4a6e; }
-    .muted { color: #64748b; font-size: 11px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th { background: #f1f5f9; color: #475569; text-align: right; padding: 7px; font-size: 11px; }
-    td { padding: 7px; border-bottom: 1px solid #e2e8f0; }
-    .num { text-align: left; }
-    .summary { margin-top: 14px; font-size: 14px; font-weight: bold; }
-    .debt { color: #be123c; }
-    .footer { margin-top: 24px; color:#94a3b8; font-size:10px; text-align:center; }
-</style></head>
-<body>
-    <div class="header">
-        <div class="title">گزارش تسویه‌حساب واحد {{ $unit->unit_number }}</div>
-        <div class="muted">{{ $complex->name }} — طبقه {{ $unit->floor }} — متراژ {{ $unit->area }} متر</div>
-        <div class="muted">
-            مالک: {{ $unit->owners->pluck('name')->join('، ') ?: '-' }}
-            | مستاجر: {{ $unit->tenants->pluck('name')->join('، ') ?: '-' }}
-        </div>
-    </div>
+@extends('pdf.layout', ['complexName' => $complex->name, 'complexAddress' => $complex->address])
 
-    <h3>صورت‌حساب‌ها</h3>
-    <table>
-        <thead><tr><th>دوره</th><th class="num">مبلغ کل</th><th class="num">پرداخت‌شده</th><th class="num">مانده</th><th>وضعیت</th></tr></thead>
-        <tbody>
-            @foreach ($bills as $bill)
-                <tr>
-                    <td>{{ Jalali::periodLabel($bill->period) }}</td>
-                    <td class="num">{{ Jalali::money($bill->total_amount) }}</td>
-                    <td class="num">{{ Jalali::money($bill->paid_amount) }}</td>
-                    <td class="num">{{ Jalali::money($bill->remaining()) }}</td>
-                    <td>{{ $bill->status->label() }}</td>
-                </tr>
-            @endforeach
-        </tbody>
+{{-- تسویه‌حسابِ یک واحد، برای تخلیه یا فروش --}}
+@php($currency = $complex->currencyLabel())
+@section('title', 'تسویه‌حساب واحد '.$unit->unit_number)
+@section('doc-type', 'تسویه‌حساب واحد '.$unit->unit_number)
+@section('doc-meta')
+    <div class="sub">همه‌ی مبلغ‌ها به {{ $currency }}</div>
+@endsection
+
+@section('content')
+    <table class="meta">
+        <tr><td class="label">طبقه</td><td>{{ $unit->floor === null ? '—' : ($unit->floor == 0 ? 'همکف' : $unit->floor) }}</td><td class="label">متراژ</td><td>{{ Jalali::quantity($unit->area) }} متر مربع</td></tr>
+        <tr><td class="label">مالک</td><td>{{ $unit->owners->pluck('name')->join('، ') ?: '—' }}</td><td class="label">مستأجر</td><td>{{ $unit->tenants->pluck('name')->join('، ') ?: '—' }}</td></tr>
     </table>
 
-    <p class="summary">بدهی کل قابل تسویه: <span class="debt">{{ Jalali::money($totalDebt) }} {{ $currency }}</span></p>
+    <h2>صورت‌حساب‌ها</h2>
+    <table class="items">
+        <thead><tr><th>قبض</th><th>ماه</th><th class="num">مبلغ</th><th class="num">پرداخت‌شده</th><th class="num">مانده</th><th>وضعیت</th></tr></thead>
+        @foreach ($bills as $bill)
+            @php($alt = $loop->even ? 'alt' : '')
+            <tr>
+                <td class="strong {{ $alt }}">{{ $bill->name() }}</td>
+                <td class="{{ $alt }}">{{ Jalali::periodLabel($bill->period) }}</td>
+                <td class="num {{ $alt }}">{{ Jalali::money($bill->total_amount) }}</td>
+                <td class="num {{ $alt }}">{{ Jalali::money($bill->paid_amount) }}</td>
+                <td class="num {{ $alt }}">{{ Jalali::money($bill->remaining()) }}</td>
+                <td class="{{ $alt }}">{{ $bill->status->label() }}</td>
+            </tr>
+        @endforeach
+    </table>
 
-    <div class="footer">صادرشده توسط سامانه مدیریت ساختمان — {{ Jalali::dateTime(now()) }}</div>
-</body>
-</html>
+    <table class="totals"><tr><td class="grand">بدهی قابل تسویه</td><td class="grand num">{{ Jalali::money($totalDebt) }} {{ $currency }}</td></tr></table>
+@endsection

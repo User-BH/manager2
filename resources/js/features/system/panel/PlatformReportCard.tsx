@@ -91,9 +91,9 @@ export function PlatformReportCard() {
               <Fact label="سفارش پلن">{formatNumber(data.sales.orders)}</Fact>
               <Fact label="خرید موفق">{formatNumber(data.sales.success)}</Fact>
               <Fact label="پرداخت ناموفق">{formatNumber(data.sales.failed)}</Fact>
-              <Fact label="مبلغ خرید پلن">{formatMoney(data.sales.revenue)}</Fact>
+              <Fact label="مبلغ خرید پلن">{`${formatMoney(data.sales.revenue)} ریال`}</Fact>
               <Fact label="متوسط مبلغ">
-                {data.sales.average === null ? null : formatMoney(data.sales.average)}
+                {data.sales.average === null ? null : `${formatMoney(data.sales.average)} ریال`}
               </Fact>
               <Fact label="بازدید مقاله">{formatNumber(data.views.blogViews)}</Fact>
               <Fact label="بازدید صفحه">{count(data.views.pageViews)}</Fact>
@@ -109,7 +109,8 @@ export function PlatformReportCard() {
                 {data.sales.byPlan.map((row) => (
                   <li key={row.plan} className="flex flex-col gap-1">
                     <span style={{ color: 'var(--text-secondary)' }}>
-                      {row.plan}: {formatNumber(row.purchases)} خرید · {formatMoney(row.revenue)}
+                      {row.plan}: {formatNumber(row.purchases)} خرید · {formatMoney(row.revenue)}{' '}
+                      ریال
                     </span>
                     <span
                       className="h-2 rounded-full"

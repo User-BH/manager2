@@ -7,15 +7,19 @@ use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Models\SupportTicket;
+use App\Models\SupportTicketFile;
 use App\Models\SupportTicketMessage;
 use App\Models\User;
 use App\Notifications\SupportTicketAdminNotification;
 use App\Notifications\SupportTicketNotification;
+use App\Services\Security\FileInspector;
 use App\Support\Audit;
+use App\Support\PrivateFiles;
 use App\Support\Uploads;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -23,7 +27,7 @@ use Throwable;
  *
  * - ثبت و پاسخ زیرِ قفلِ ردیفِ حسابِ کاربر: دو کلیک یا تلاشِ دوباره‌ی شبکه همان تیکت و همان پیام را برمی‌گرداند، نه
  *   دومی (۱۱.۲، «ثبتِ تکراری» و «درخواستِ هم‌زمان»).
- * - فایل فقط اگر ردیفش نوشته شد می‌ماند (`Uploads::keepIf`) — نه تیکتِ ناقص، نه فایلِ یتیم (۱۱.۳).
+ * - فایل فقط اگر ردیفش نوشته شد می‌ماند (`Uploads::keepAll`) — نه تیکتِ ناقص، نه فایلِ یتیم (۱۱.۳).
  * - اعلان **پس از** تراکنش و بی‌آن‌که شکستش پاسخ را برگرداند یا دوباره ثبت کند (۱۱.۶): پاسخ در دیتابیس است و کاربر در
  *   صفحه‌ی تیکت می‌بیندش؛ شکستِ اعلان فقط گزارش می‌شود.
  * - متن و پیوست هرگز در حسابرسی نمی‌نشیند (۱۱.۸) — فقط شناسه‌ها و تغییرِ وضعیت.
@@ -35,11 +39,12 @@ final class TicketDesk
 
     /**
      * @param  array{title: string, topic: string, body: string}  $data
+     * @param  list<UploadedFile>  $files
      * @return array{0: SupportTicket, 1: bool} تیکت و این‌که تازه ساخته شد
      */
-    public function open(User $user, ?int $complexId, array $data, ?UploadedFile $file): array
+    public function open(User $user, ?int $complexId, array $data, array $files): array
     {
-        $write = fn (?string $path) => DB::transaction(function () use ($user, $complexId, $data, $file, $path): array {
+        $write = fn (array $kept) => DB::transaction(function () use ($user, $complexId, $data, $kept): array {
             User::withoutGlobalScopes()->whereKey($user->id)->lockForUpdate()->first();
 
             $existing = SupportTicket::query()->ownedBy($user)
@@ -55,13 +60,13 @@ final class TicketDesk
                 'user_id' => $user->id, 'complex_id' => $complexId, 'title' => $data['title'], 'topic' => $data['topic'],
                 'status' => TicketStatus::New, 'priority' => TicketPriority::Normal, 'last_activity_at' => now(),
             ]);
-            $this->message($ticket, $user, SupportTicketMessage::REPLY, SupportTicketMessage::PUBLIC, false, $data['body'], $path, $file);
+            $this->message($ticket, $user, SupportTicketMessage::REPLY, SupportTicketMessage::PUBLIC, false, $data['body'], $kept);
 
             return [$ticket, true];
         }, attempts: 3);
 
         try {
-            [$ticket] = $file ? Uploads::keepIf($file, 'tickets/'.$user->id, $write) : $write(null);
+            [$ticket] = $this->store($files, 'tickets/'.$user->id, $write);
         } catch (DuplicateTicket $duplicate) {
             return [$duplicate->ticket, false];
         }
@@ -72,10 +77,14 @@ final class TicketDesk
         return [$ticket, true];
     }
 
-    /** پاسخِ مالک — تیکتِ بسته پاسخ نمی‌گیرد؛ تیکتِ پاسخ‌داده یا منتظرِ کاربر دوباره «در حال بررسی» می‌شود */
-    public function ownerReply(SupportTicket $ticket, User $owner, string $body, ?UploadedFile $file): SupportTicketMessage
+    /**
+     * پاسخِ مالک — تیکتِ بسته پاسخ نمی‌گیرد؛ تیکتِ پاسخ‌داده یا منتظرِ کاربر دوباره «در حال بررسی» می‌شود
+     *
+     * @param  list<UploadedFile>  $files
+     */
+    public function ownerReply(SupportTicket $ticket, User $owner, string $body, array $files): SupportTicketMessage
     {
-        $message = $this->reply($ticket, $owner, $body, $file, false, function (SupportTicket $row): void {
+        $message = $this->reply($ticket, $owner, $body, $files, false, function (SupportTicket $row): void {
             if (in_array($row->status, [TicketStatus::Answered, TicketStatus::WaitingUser], true)) {
                 $row->status = TicketStatus::InProgress;
             }
@@ -86,12 +95,17 @@ final class TicketDesk
         return $message;
     }
 
-    /** پاسخِ تیمِ پشتیبانی — تیکت «پاسخ داده‌شده» یا، اگر پرسشی از کاربر مانده، «منتظرِ پاسخِ کاربر» */
-    public function staffReply(SupportTicket $ticket, User $staff, string $body, ?UploadedFile $file, bool $awaitUser): SupportTicketMessage
+    /**
+     * پاسخِ تیمِ پشتیبانی — تیکت «پاسخ داده‌شده» یا، اگر پرسشی از کاربر مانده، «منتظرِ پاسخِ کاربر»
+     *
+     * @param  list<UploadedFile>  $files
+     */
+    public function staffReply(SupportTicket $ticket, User $staff, string $body, array $files, bool $awaitUser): SupportTicketMessage
     {
-        $message = $this->reply($ticket, $staff, $body, $file, true, function (SupportTicket $row) use ($awaitUser): void {
+        $message = $this->reply($ticket, $staff, $body, $files, true, function (SupportTicket $row) use ($awaitUser): void {
             $row->status = $awaitUser ? TicketStatus::WaitingUser : TicketStatus::Answered;
             $row->last_staff_reply_at = now();
+            $row->staff_read_at = now();
         });
 
         Audit::log('ticket.replied', 'پاسخ به تیکت '.$ticket->number(), null, ['ticket' => $ticket->id, 'message' => $message->id]);
@@ -105,7 +119,7 @@ final class TicketDesk
     {
         $note = DB::transaction(function () use ($ticket, $staff, $body): SupportTicketMessage {
             $row = $this->locked($ticket);
-            $row->forceFill(['last_activity_at' => now()])->save();
+            $row->forceFill(['last_activity_at' => now(), 'staff_read_at' => now()])->save();
 
             return $this->message($row, $staff, SupportTicketMessage::NOTE, SupportTicketMessage::INTERNAL, true, $body);
         });
@@ -171,8 +185,7 @@ final class TicketDesk
             }
 
             if ($row->isDirty()) {
-                $row->last_activity_at = now();
-                $row->save();
+                $row->forceFill(['last_activity_at' => now(), 'staff_read_at' => now()])->save();
             }
 
             return $row;
@@ -196,22 +209,64 @@ final class TicketDesk
         }
     }
 
-    /** @param  callable(SupportTicket): void  $transition */
-    private function reply(SupportTicket $ticket, User $author, string $body, ?UploadedFile $file, bool $staff, callable $transition): SupportTicketMessage
+    /** عکس درون‌خطی؛ هر چیزِ دیگر فقط دانلود، و هیچ‌کدام در مرورگر اجازه‌ی اجرا ندارند */
+    public function serve(SupportTicketFile $file): Response
     {
-        $write = fn (?string $path) => DB::transaction(function () use ($ticket, $author, $body, $file, $staff, $transition, $path): SupportTicketMessage {
+        $response = Uploads::serveAttachment($file->path, Uploads::isImage($file->path) ? 'image' : 'file', $file->name, download: ! Uploads::isImage($file->path));
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; sandbox");
+
+        return $response;
+    }
+
+    /** تیم تیکت را باز کرد — نشانِ «تازه» در صف خاموش و پیامِ کاربر «دیده شد» */
+    public function markSeenByStaff(SupportTicket $ticket): void
+    {
+        if ($ticket->isUnseenByStaff()) {
+            $ticket->forceFill(['staff_read_at' => now()])->saveQuietly();
+        }
+    }
+
+    /**
+     * فایل‌ها پیش از ذخیره پاک می‌شوند (`FileInspector::clean`) و فقط همراهِ ردیفشان می‌مانند.
+     *
+     * @template T
+     *
+     * @param  list<UploadedFile>  $files
+     * @param  callable(list<array{path: string, name: string}>): T  $write
+     * @return T
+     */
+    private function store(array $files, string $directory, callable $write): mixed
+    {
+        foreach ($files as $file) {
+            if (! FileInspector::clean($file)) {
+                throw DomainException::invalid('«'.Uploads::safeOriginalName($file).'» خوانده نشد؛ دوباره بفرستید.', 'ticket.file');
+            }
+        }
+
+        return Uploads::keepAll($files, $directory, $write(...));
+    }
+
+    /**
+     * @param  list<UploadedFile>  $files
+     * @param  callable(SupportTicket): void  $transition
+     */
+    private function reply(SupportTicket $ticket, User $author, string $body, array $files, bool $staff, callable $transition): SupportTicketMessage
+    {
+        $write = fn (array $kept) => DB::transaction(function () use ($ticket, $author, $body, $kept, $staff, $transition): SupportTicketMessage {
             $row = $this->locked($ticket);
             if ($row->status === TicketStatus::Closed) {
                 throw DomainException::conflict($staff ? 'تیکت بسته پاسخ نمی‌گیرد؛ نخست دوباره بازش کنید.' : 'این تیکت بسته شده است؛ برای پرسش جدید تیکت تازه ثبت کنید.', 'ticket.closed');
             }
 
             $existing = $row->messages()->where('author_id', $author->id)->where('kind', SupportTicketMessage::REPLY)
-                ->where('body', $body)->where('created_at', '>=', now()->subSeconds(self::DUPLICATE_SECONDS))->first();
+                ->where('body', $body)->where('created_at', '>=', now()->subSeconds(self::DUPLICATE_SECONDS))->with('files')->get()
+                // دو فایلِ متفاوتِ بی‌متن دو پیام‌اند، نه یک پیامِ تکراری
+                ->first(fn (SupportTicketMessage $m): bool => $m->files->pluck('name')->all() === array_column($kept, 'name'));
             if ($existing !== null) {
                 throw new DuplicateTicket($row, $existing);
             }
 
-            $message = $this->message($row, $author, SupportTicketMessage::REPLY, SupportTicketMessage::PUBLIC, $staff, $body, $path, $file);
+            $message = $this->message($row, $author, SupportTicketMessage::REPLY, SupportTicketMessage::PUBLIC, $staff, $body, $kept);
             $transition($row);
             $row->last_activity_at = now();
             $row->save();
@@ -220,7 +275,7 @@ final class TicketDesk
         }, attempts: 3);
 
         try {
-            return $file ? Uploads::keepIf($file, 'tickets/'.$ticket->user_id, $write) : $write(null);
+            return $this->store($files, 'tickets/'.$ticket->user_id, $write);
         } catch (DuplicateTicket $duplicate) {
             return $duplicate->reply ?? throw $duplicate;
         }
@@ -231,12 +286,15 @@ final class TicketDesk
         return SupportTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
     }
 
-    private function message(SupportTicket $ticket, User $author, string $kind, string $visibility, bool $staff, ?string $body, ?string $path = null, ?UploadedFile $file = null): SupportTicketMessage
+    /** @param  list<array{path: string, name: string}>  $files */
+    private function message(SupportTicket $ticket, User $author, string $kind, string $visibility, bool $staff, ?string $body, array $files = []): SupportTicketMessage
     {
-        return $ticket->messages()->create([
+        $message = $ticket->messages()->create([
             'author_id' => $author->id, 'kind' => $kind, 'visibility' => $visibility, 'from_staff' => $staff, 'body' => $body,
-            'attachment_path' => $path, 'attachment_name' => $file && $path ? Uploads::safeOriginalName($file) : null,
         ]);
+        $message->files()->createMany(array_map(fn (array $f): array => [...$f, 'size' => PrivateFiles::disk()->size($f['path'])], $files));
+
+        return $message;
     }
 
     private function event(SupportTicket $ticket, User $author, bool $staff, string $field, string $from, string $to, string $visibility = SupportTicketMessage::PUBLIC): void

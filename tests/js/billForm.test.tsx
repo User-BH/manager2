@@ -38,7 +38,7 @@ const { IssuedBillsPage } = await import('@/features/billing/manage/IssuedBillsP
 const { PayBillPage } = await import('@/features/billing/my-bills/PayBillPage')
 
 const options = {
-  currency: 'تومان',
+  currency: 'ریال',
   rialRate: 10,
   types: [{ value: 'water', label: 'آب' }],
   payers: [
@@ -247,7 +247,7 @@ describe('تاریخچه‌ی قبوض', () => {
     routes.map['/bill-batches?'] = {
       period: '1405-10',
       periodLabel: 'دی ۱۴۰۵',
-      currency: 'تومان',
+      currency: 'ریال',
       items: [
         card,
         {
@@ -293,7 +293,7 @@ describe('رسید واریز', () => {
         statusLabel: 'پرداخت‌نشده',
         dueDate: null,
       },
-      currency: 'تومان',
+      currency: 'ریال',
       onlineEnabled: false,
       onlineAction: '#',
       card: null,

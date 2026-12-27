@@ -18,6 +18,8 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
+use App\Support\Pdf;
+use App\Support\PersianWords;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
@@ -293,7 +295,7 @@ class DocumentExportTest extends TestCase
         $this->bill();
 
         $response = $this->actingAs($this->manager)
-            ->postJson('/api/v1/documents/bills-bundle', ['period' => $this->period]);
+            ->postJson('/api/v1/documents/bills-bundle', ['to' => $this->period]);
 
         // ۲۰۲ و نه ۲۰۰: کار پذیرفته شده ولی هنوز تمام نشده
         $response->assertStatus(202)->assertJsonPath('document.status', GeneratedDocument::PENDING);
@@ -328,12 +330,40 @@ class DocumentExportTest extends TestCase
             'status' => GeneratedDocument::PENDING,
         ]);
 
-        (new BuildBillsBundleJob($document->id))->handle();
+        app()->call([new BuildBillsBundleJob($document->id), 'handle']);
 
         $fresh = $document->fresh();
         $this->assertSame(GeneratedDocument::READY, $fresh->status);
         Storage::disk('local')->assertExists($fresh->path);
         $this->assertIsPdf(Storage::disk('local')->get($fresh->path));
+    }
+
+    /** فاکتورِ همان بازه‌ی صفحه؛ ماهِ خالی و ماهِ ساختگی رد می‌شوند و مجتمعِ دیگر وارد نمی‌شود */
+    public function test_the_bundle_follows_the_report_range(): void
+    {
+        Bus::fake();
+        $this->bill();
+        $url = '/api/v1/documents/bills-bundle';
+        $this->actingAs($this->manager)->postJson($url, ['from' => '1400-01', 'to' => '1400-02'])->assertStatus(422)->assertJsonPath('message', 'در این بازه فاکتوری صادر نشده است.');
+        $this->actingAs($this->manager)->postJson($url, ['to' => '../../x'])->assertStatus(422);
+        $this->actingAs($this->manager)->postJson($url, ['from' => Jalali::shiftPeriod($this->period, -1), 'to' => $this->period])->assertStatus(202)
+            ->assertJsonPath('document.count', 1)->assertJsonPath('document.title', 'فاکتورهای '.Jalali::periodLabel(Jalali::shiftPeriod($this->period, -1)).' تا '.Jalali::periodLabel($this->period));
+    }
+
+    /** رقمِ متنِ کاربر فارسی می‌شود؛ شناسه‌ی پیگیری لاتین می‌ماند و مبلغ به حروف هم نوشته می‌شود */
+    public function test_the_invoice_is_complete_and_its_digits_are_persian(): void
+    {
+        $bill = $this->bill();
+        $bill->unit->forceFill(['area' => 130.5])->save();
+        $html = Pdf::html('pdf.invoice', ['bill' => $bill->fresh(['unit', 'complex', 'batch', 'settledPayments']), 'payer' => 'رضا 7']);
+
+        $text = preg_replace('~<(style|svg).*?</\\1>~su', '', $html);
+        $this->assertDoesNotMatchRegularExpression('/[0-9]/', strip_tags((string) $text));
+        $this->assertStringContainsString('رضا ۷', $html);
+        $this->assertStringContainsString('۱۳۰٫۵ متر مربع', $html);
+        $this->assertStringContainsString(PersianWords::of((int) $bill->total_amount).' ریال', $html);
+        $this->assertSame('یک میلیارد و دویست و سی هزار و هفتصد و پنج', PersianWords::of(1_000_230_705));
+        $this->assertSame('هزار و نوزده', PersianWords::of(1019));
     }
 
     public function test_a_pending_document_cannot_be_downloaded(): void
@@ -391,7 +421,8 @@ class DocumentExportTest extends TestCase
         );
     }
 
-    public function test_pruning_removes_old_documents_and_their_files(): void
+    /** تاریخچه‌ی گزارش‌ها حذف ندارد؛ فقط درخواستِ ناتمامِ کهنه می‌رود */
+    public function test_pruning_keeps_every_finished_document(): void
     {
         Storage::disk('local')->put('documents/old.pdf', '%PDF-1.7 fake');
 
@@ -412,31 +443,17 @@ class DocumentExportTest extends TestCase
             'title' => 'جدید',
             'status' => GeneratedDocument::PENDING,
         ]);
+        $stuck = $fresh->replicate();
+        $stuck->forceFill(['created_at' => now()->subMonth()])->save();
 
         $this->artisan('documents:prune --days=14')->assertSuccessful();
 
-        $this->assertNull(GeneratedDocument::withoutGlobalScopes()->find($old->id));
-        Storage::disk('local')->assertMissing('documents/old.pdf');
+        $this->assertNotNull(GeneratedDocument::withoutGlobalScopes()->find($old->id));
+        Storage::disk('local')->assertExists('documents/old.pdf');
+        $this->assertNull(GeneratedDocument::withoutGlobalScopes()->find($stuck->id));
 
         // سندِ تازه دست‌نخورده می‌ماند
         $this->assertNotNull(GeneratedDocument::withoutGlobalScopes()->find($fresh->id));
-    }
-
-    public function test_pruning_survives_a_document_whose_file_is_already_gone(): void
-    {
-        $document = GeneratedDocument::create([
-            'complex_id' => $this->complex->id,
-            'type' => 'bills_bundle',
-            'title' => 'بی‌فایل',
-            'status' => GeneratedDocument::READY,
-            'path' => 'documents/missing.pdf',
-        ]);
-        $document->forceFill(['created_at' => now()->subMonth()])->save();
-
-        // فایل پیش‌تر دستی پاک شده؛ نبودنش نباید دستور را بشکند
-        $this->artisan('documents:prune --days=14')->assertSuccessful();
-
-        $this->assertNull(GeneratedDocument::withoutGlobalScopes()->find($document->id));
     }
 
     public function test_a_resident_cannot_request_a_bundle(): void

@@ -104,6 +104,36 @@ class ReceivedRequestTest extends TestCase
         $this->as($this->manager)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 0);
     }
 
+    /** «جزئیات ۳»، بندِ ۳: یکی، چند تا یا همه با هم؛ درخواستِ مدیرِ دیگر در همان فهرست پاسخ نمی‌گیرد */
+    public function test_several_requests_are_answered_at_once_with_a_result_for_each(): void
+    {
+        $people = User::factory()->count(3)->create(['complex_id' => null, 'role' => UserRole::Owner, 'is_active' => true]);
+        $other = User::factory()->create(['complex_id' => Complex::factory()->create()->id, 'role' => UserRole::ComplexAdmin, 'phone' => '09123334444', 'is_active' => true]);
+        foreach ($people as $person) {
+            $this->as($person)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);
+        }
+        $this->as($this->applicant)->postJson('/api/v1/join-requests', ['phone' => $other->phone])->assertStatus(202);
+        $mine = ComplexInvitation::query()->withoutGlobalScopes()->receivedBy($this->manager)->orderBy('id')->pluck('id')->all();
+        $foreign = ComplexInvitation::query()->withoutGlobalScopes()->receivedBy($other)->sole();
+
+        $url = '/api/v1/received-requests/bulk-approve';
+        $this->as($this->manager, ':initial')->postJson($url, ['ids' => []])->assertUnprocessable();
+        // مدیرِ دو مجتمع بی انتخاب: هیچ‌کدام اضافه نمی‌شود و دلیلش گفته می‌شود
+        $none = $this->as($this->manager, ':initial')->postJson($url, ['ids' => [$mine[0]]])->assertOk();
+        $this->assertSame([0, 1], [$none->json('succeeded'), $none->json('failed')]);
+
+        $answer = $this->as($this->manager, ':initial')->postJson($url, ['ids' => [$mine[0], $mine[1], $foreign->id], 'complex_id' => $this->second->id])->assertOk();
+        $this->assertSame([true, true, false], array_column($answer->json('results'), 'ok'));
+        $this->assertNull($answer->json('results.2.name'));
+        $this->assertSame([$this->second->id, $this->second->id, null], $people->map(fn (User $u) => $u->fresh()->complex_id)->all());
+        $this->assertSame(ComplexInvitation::PENDING, $foreign->fresh()->status);
+
+        $this->as($this->manager, ':initial')->postJson('/api/v1/received-requests/bulk-reject', ['ids' => [$mine[2], $foreign->id]])
+            ->assertOk()->assertJsonPath('succeeded', 1)->assertJsonPath('failed', 1);
+        $this->assertSame(ComplexInvitation::DECLINED, ComplexInvitation::query()->withoutGlobalScopes()->findOrFail($mine[2])->status);
+        $this->assertSame(ComplexInvitation::PENDING, $foreign->fresh()->status);
+    }
+
     private function send(): ComplexInvitation
     {
         $this->as($this->applicant)->postJson('/api/v1/join-requests', ['phone' => '09120001111'])->assertStatus(202);

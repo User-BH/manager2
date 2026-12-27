@@ -116,7 +116,7 @@ export function PlanSales() {
                     {plan.tierLabel} · {plan.complexTypeLabel}
                   </p>
                   <p className="mt-1 text-small" style={{ color: 'var(--text-tertiary)' }}>
-                    {plan.unitPriceLabel} تومان
+                    {plan.unitPriceLabel} ریال
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-2">

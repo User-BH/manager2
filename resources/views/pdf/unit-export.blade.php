@@ -2,22 +2,24 @@
 @extends('pdf.layout', ['complexName' => $complex->name, 'complexAddress' => $complex->address])
 
 {{-- خلاصه‌ی بسته‌ی خروجیِ واحد (۱۴/۱۱). فقط داده‌ی خودِ حساب؛ جزئیاتِ کامل در data.json است. --}}
+@section('title', 'خلاصه‌ی خروجی اطلاعات')
+@section('doc-type', 'خلاصه‌ی خروجی اطلاعات')
+
 @section('content')
-    <h2>خلاصه‌ی خروجی اطلاعات</h2>
     <p>{{ $user->name }} — {{ Jalali::dateTime(now()) }}</p>
 
-    <h3>واحدها</h3>
-    <table>
+    <div class="section"><h2>واحدها</h2></div>
+    <table class="items">
         <thead><tr><th>شماره</th><th>طبقه</th><th>متراژ</th></tr></thead>
         <tbody>
             @foreach ($data['units'] as $unit)
-                <tr><td>{{ $unit['unit_number'] }}</td><td>{{ $unit['floor'] }}</td><td>{{ $unit['area'] }}</td></tr>
+                <tr><td>{{ $unit['unit_number'] }}</td><td>{{ $unit['floor'] }}</td><td>{{ Jalali::quantity($unit['area']) }}</td></tr>
             @endforeach
         </tbody>
     </table>
 
-    <h3>صورت‌حساب‌ها</h3>
-    <table>
+    <div class="section"><h2>صورت‌حساب‌ها</h2></div>
+    <table class="items">
         <thead><tr><th>دوره</th><th>مبلغ</th><th>پرداخت‌شده</th><th>وضعیت</th></tr></thead>
         <tbody>
             @foreach (array_slice($data['bills'], 0, 200) as $bill)
@@ -31,8 +33,8 @@
         </tbody>
     </table>
 
-    <h3>تعداد ردیف‌های بسته</h3>
-    <table>
+    <div class="section"><h2>تعداد ردیف‌های بسته</h2></div>
+    <table class="items">
         <tbody>
             <tr><td>پرداخت‌ها</td><td>{{ Jalali::digits(count($data['payments'])) }}</td></tr>
             <tr><td>اطلاعیه‌ها</td><td>{{ Jalali::digits(count($data['announcements'])) }}</td></tr>

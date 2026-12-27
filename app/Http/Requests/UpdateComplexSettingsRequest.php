@@ -22,7 +22,6 @@ class UpdateComplexSettingsRequest extends BaseFormRequest
             'name' => ['required', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'currency' => ['required', 'in:toman,rial'],
             'payment_gateway' => [
                 'required',
                 // ترمینالِ اختصاصیِ مجتمع (ملت/سامان) از ۲۰۲۶-۱۰-۳۱ نیست: قبض با تسهیم از ترمینالِ سکو (`GatewayManager`)
@@ -63,7 +62,6 @@ class UpdateComplexSettingsRequest extends BaseFormRequest
     {
         return [
             'name' => 'نام مجتمع',
-            'currency' => 'واحد پول',
             'payment_gateway' => 'درگاه پرداخت',
             'card_number' => 'شماره کارت', 'card_holder' => 'نام صاحب کارت', 'card_bank' => 'نام بانک',
         ];

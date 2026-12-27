@@ -85,6 +85,9 @@ class PlatformPanelTest extends TestCase
 
     public function test_the_overview_has_all_its_defined_cards_and_follows_the_range(): void
     {
+        // پیش‌فرض چند کارت بیشتر نشان نمی‌دهد؛ این‌جا همه روشن‌اند
+        $widgets = $this->as($this->admin)->getJson('/api/v1/dashboard/preferences')->assertOk()->json('widgets');
+        $this->as($this->admin)->putJson('/api/v1/dashboard/preferences', ['widgets' => array_map(fn (array $w): array => ['key' => $w['key'], 'visible' => true], $widgets)])->assertOk();
         $cards = fn (string $query) => collect($this->as($this->admin)->getJson('/api/v1/system/overview?'.$query)->assertOk()->json('cards'))->keyBy('key');
 
         $this->as($this->admin)->getJson('/api/v1/system/overview?range=bad')->assertStatus(422);
@@ -126,8 +129,8 @@ class PlatformPanelTest extends TestCase
 
         $report = $this->as($this->admin)->getJson('/api/v1/system/stats/report?range=30d')->assertOk();
         $this->assertSame(1, $report->json('sales.success'));
-        $this->assertEquals(900000, $report->json('sales.revenue'));
-        $this->assertEquals(900000, $report->json('sales.average'));
+        $this->assertEquals(9000000, $report->json('sales.revenue'));
+        $this->assertEquals(9000000, $report->json('sales.average'));
         $this->assertSame($plan->name, $report->json('sales.byPlan.0.plan'));
         $this->assertNull($report->json('views.uniqueVisitors'));
         $this->assertNull($report->json('views.pageViews'));

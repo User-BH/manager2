@@ -2,9 +2,7 @@
 
 namespace App\Services\Finance;
 
-use App\Enums\PaymentStatus;
 use App\Exceptions\DomainException;
-use App\Models\Payment;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\Jalali;
@@ -13,7 +11,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * هزینه‌ها و درآمدها (۱۶/۹؛ «تجاری - مدیر»، مالی ۴ و ۵ و «تجاری - واحد»، مالی ۴ و ۵) — یک رفتار برای دفترِ مجتمع و دفترِ
@@ -51,54 +51,115 @@ final class Ledger
             'count' => (int) ($rows->n ?? 0),
             'total' => (float) ($rows->total ?? 0),
             'previous' => $previous,
-            // عددِ «درآمد» ِ داشبورد این دریافتی‌ها را هم دارد؛ جدا گفته می‌شود تا دو عدد با هم بخوانند
-            'collected' => $book->member === null && ! $book->isExpenses() && $period !== null
-                ? (float) Payment::query()->where('complex_id', $book->complex->id)->where('period', $period)->where('status', PaymentStatus::Success)->sum('amount')
-                : null,
+            // کارتش برداشته شد («جزئیات ۳»)؛ کلید فقط برای تبی است که با نسخه‌ی قبلی باز مانده
+            'collected' => null,
             'types' => $this->byType($book, $this->filtered($book, $filters)),
             'months' => $this->byMonth($book, $this->filtered($book, ['period' => null] + $filters), Jalali::shiftPeriod($end, -11), $end),
         ];
     }
 
-    /** @param  array{title: string, amount: int|float|string, type: string, date: string, description?: string|null}  $data */
-    public function add(LedgerBook $book, array $data, User $by): Model
+    /**
+     * یک ثبت برای یک یا چند روز («جزئیات ۳»، بندِ ۸): هر روز یک ردیف است تا جمعِ هر ماه درست بماند.
+     *
+     * @param  array{title: string, type: string, type_note: string|null, description: string|null, days: array<string, int>}  $entry
+     * @return Collection<int, Model>
+     */
+    public function add(LedgerBook $book, array $entry, User $by): Collection
     {
-        $row = $book->blank($by)->forceFill($this->values($book, $data));
-        $row->save();
+        return DB::transaction(function () use ($book, $entry, $by): Collection {
+            $group = count($entry['days']) > 1 ? (string) Str::ulid() : null;
 
-        return $row;
+            return collect($entry['days'])->map(fn (int $amount, string $date): Model => $this->insert($book, $entry, $date, $amount, $group, $by))->values();
+        }, attempts: 3);
     }
 
-    /** @param  array{title: string, amount: int|float|string, type: string, date: string, description?: string|null}  $data */
-    public function edit(LedgerBook $book, int $id, array $data, User $by): Model
+    /**
+     * همه‌ی روزهای زنده‌ی ثبتی که این ردیف از آن است؛ ویرایش همه را با هم نشان می‌دهد.
+     *
+     * @return Collection<int, covariant Model>
+     */
+    public function siblings(LedgerBook $book, int $id, bool $lock = false): Collection
     {
-        return DB::transaction(function () use ($book, $id, $data, $by): Model {
-            $row = $book->query()->lockForUpdate()->findOrFail($id);
-            $before = $this->readable($book, $row);
-            $row->forceFill($this->values($book, $data));
-            $changes = Revisions::diff($before, $this->readable($book, $row));
-            if ($changes === []) {
-                return $row;
+        $row = $book->query()->findOrFail($id);
+        $group = $row->getAttribute('group_id');
+
+        return $book->query()->when($group === null, fn (Builder $q) => $q->whereKey($id), fn (Builder $q) => $q->where('group_id', $group))
+            ->orderBy($book->dateColumn())->orderBy('id')->when($lock, fn (Builder $q) => $q->lockForUpdate())->get();
+    }
+
+    /**
+     * ویرایشِ همان ثبت: روزی که مانده عوض می‌شود، روزِ تازه اضافه و روزِ برداشته‌شده با دلیل از جمع‌ها بیرون می‌رود. وقتی فقط
+     * تاریخ عوض شده، همان ردیف جابه‌جا می‌شود تا سابقه‌اش بماند.
+     *
+     * @param  array{title: string, type: string, type_note: string|null, description: string|null, days: array<string, int>}  $entry
+     */
+    public function edit(LedgerBook $book, int $id, array $entry, User $by): Model
+    {
+        return DB::transaction(function () use ($book, $id, $entry, $by): Model {
+            $rows = $this->siblings($book, $id, lock: true);
+            $group = count($entry['days']) > 1 ? ($rows->first()?->getAttribute('group_id') ?? (string) Str::ulid()) : null;
+            $free = $rows->keyBy(fn (Model $row): string => CarbonImmutable::parse($row->getAttribute($book->dateColumn()))->toDateString());
+            $pairs = [];
+            foreach (array_keys($entry['days']) as $date) {
+                $pairs[$date] = $free->pull($date);
             }
 
-            $row->forceFill(['revisions' => Revisions::append($row->getAttribute('revisions'), $by, $changes)])->save();
-            $this->audit($book, $row, 'edited', 'ویرایش', ['changes' => $changes]);
+            $saved = [];
+            foreach ($entry['days'] as $date => $amount) {
+                $row = $pairs[$date] ?? $free->shift();
+                $saved[] = $row === null
+                    ? $this->insert($book, $entry, $date, $amount, $group, $by)
+                    : $this->rewrite($book, $row, $entry, $date, $amount, $group, $by);
+            }
+            foreach ($free as $row) {
+                $this->void($book, $row, 'این روز در ویرایش برداشته شد', $by);
+            }
 
-            return $row;
+            return collect($saved)->first(fn (Model $row): bool => $row->getKey() === $id) ?? $saved[0];
         }, attempts: 3);
     }
 
     public function remove(LedgerBook $book, int $id, string $reason, User $by): void
     {
         DB::transaction(function () use ($book, $id, $reason, $by): void {
-            $row = $book->query()->lockForUpdate()->findOrFail($id);
-            $row->forceFill([
-                'voided_at' => now(), 'void_reason' => $reason,
-                'revisions' => Revisions::append($row->getAttribute('revisions'), $by, ['حذف شد: '.$reason]),
-                ...($book->member === null ? ['voided_by' => $by->id] : []),
-            ])->save();
-            $this->audit($book, $row, 'voided', 'حذف', ['reason' => $reason]);
+            $this->void($book, $book->query()->lockForUpdate()->findOrFail($id), $reason, $by);
         }, attempts: 3);
+    }
+
+    private function void(LedgerBook $book, Model $row, string $reason, User $by): void
+    {
+        $row->forceFill([
+            'voided_at' => now(), 'void_reason' => $reason,
+            'revisions' => Revisions::append($row->getAttribute('revisions'), $by, ['حذف شد: '.$reason]),
+            ...($book->member === null ? ['voided_by' => $by->id] : []),
+        ])->save();
+        $this->audit($book, $row, 'voided', 'حذف', ['reason' => $reason]);
+    }
+
+    /** @param  array{title: string, type: string, type_note: string|null, description: string|null}  $entry */
+    private function insert(LedgerBook $book, array $entry, string $date, int $amount, ?string $group, User $by): Model
+    {
+        $row = $book->blank($by)->forceFill($this->values($book, $entry, $date, $amount, $group));
+        $row->save();
+
+        return $row;
+    }
+
+    /** @param  array{title: string, type: string, type_note: string|null, description: string|null}  $entry */
+    private function rewrite(LedgerBook $book, Model $row, array $entry, string $date, int $amount, ?string $group, User $by): Model
+    {
+        $before = $this->readable($book, $row);
+        $row->forceFill($this->values($book, $entry, $date, $amount, $group));
+        $changes = Revisions::diff($before, $this->readable($book, $row));
+        if ($changes !== []) {
+            $row->forceFill(['revisions' => Revisions::append($row->getAttribute('revisions'), $by, $changes)]);
+        }
+        $row->save();
+        if ($changes !== []) {
+            $this->audit($book, $row, 'edited', 'ویرایش', ['changes' => $changes]);
+        }
+
+        return $row;
     }
 
     /**
@@ -119,7 +180,7 @@ final class Ledger
 
         return [
             'title' => $book->title(),
-            'rangeLabel' => $from === $to ? Jalali::periodLabel($from) : Jalali::periodLabel($from).' تا '.Jalali::periodLabel($to),
+            'rangeLabel' => BillReport::rangeLabel($from, $to),
             'currency' => $book->complex->currencyLabel(),
             'count' => $query()->count(),
             'total' => $total,
@@ -137,12 +198,12 @@ final class Ledger
      */
     private function filtered(LedgerBook $book, array $filters): Builder
     {
-        $term = SearchTerm::normalize((string) ($filters['q'] ?? ''));
+        $term = (string) ($filters['q'] ?? '');
 
         return $book->query($filters['removed'] ?? false)
             ->when($filters['period'] ?? null, fn (Builder $q, string $period) => $q->where('period', $period))
             ->when($filters['type'] ?? null, fn (Builder $q, string $type) => $q->where($book->typeColumn(), $type))
-            ->when($term !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w->where('title', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%")));
+            ->when($term !== '', fn (Builder $q) => SearchTerm::loose($q, ['title', 'description', 'type_note'], $term));
     }
 
     /**
@@ -175,21 +236,21 @@ final class Ledger
     }
 
     /**
-     * @param  array{title: string, amount: int|float|string, type: string, date: string, description?: string|null}  $data
+     * @param  array{title: string, type: string, type_note: string|null, description: string|null}  $entry
      * @return array<string, mixed>
      */
-    private function values(LedgerBook $book, array $data): array
+    private function values(LedgerBook $book, array $entry, string $date, int $amount, ?string $group): array
     {
-        $date = CarbonImmutable::parse($data['date'], Jalali::zone());
-
         return [
-            'title' => $data['title'],
-            'amount' => (int) $data['amount'],
-            $book->typeColumn() => $data['type'],
-            $book->dateColumn() => $date->toDateString(),
+            'title' => $entry['title'],
+            'amount' => $amount,
+            $book->typeColumn() => $entry['type'],
+            'type_note' => $entry['type'] === LedgerBook::OTHER ? $entry['type_note'] : null,
+            $book->dateColumn() => $date,
             // ماهِ مالی همیشه از خودِ تاریخ است؛ دو سرچشمه نداریم
-            'period' => Jalali::period($date->toDateString()),
-            'description' => $data['description'] ?? null,
+            'period' => Jalali::period($date),
+            'description' => $entry['description'],
+            'group_id' => $group,
         ];
     }
 
@@ -198,7 +259,7 @@ final class Ledger
     {
         $shown = $book->present($row);
 
-        return ['نام' => $shown['title'], 'مبلغ' => Jalali::money($shown['amount']), 'دسته' => $shown['typeLabel'], 'تاریخ' => $shown['date'], 'توضیحات' => $shown['description']];
+        return ['نام' => $shown['title'], 'مبلغ' => Jalali::money($shown['amount']).' '.$book->complex->currencyLabel(), 'دسته' => $shown['typeLabel'], 'تاریخ' => $shown['date'], 'توضیحات' => $shown['description']];
     }
 
     /**

@@ -25,6 +25,33 @@ export function RentPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="اجاره‌بها" />
+      <section
+        aria-label="راهنمای اجاره‌بها"
+        className="rounded-2xl border p-5 text-body leading-8"
+        style={{
+          borderColor: 'var(--border-subtle)',
+          backgroundColor: 'color-mix(in srgb, var(--color-brand-500) 6%, var(--surface-base))',
+          color: 'var(--text-secondary)',
+        }}
+      >
+        <p>گرفتن اجاره‌بها دو مرحله دارد و ترتیب آن مهم است:</p>
+        <ol className="mt-2 flex list-decimal flex-col gap-1 ps-5">
+          <li>
+            <strong style={{ color: 'var(--text-primary)' }}>تعیین اجاره‌بها:</strong> اول مبلغ
+            اجاره‌ی ماهانه‌ی هر واحد را مشخص کنید. می‌توانید مبلغ‌ها را خودتان بنویسید یا از روی
+            قراردادها بیاورید. تا وقتی مبلغ واحدی تعیین نشده، برایش اجاره صادر نمی‌شود.
+          </li>
+          <li>
+            <strong style={{ color: 'var(--text-primary)' }}>صدور اجاره‌بها:</strong> بعد اجاره‌ی هر
+            ماه را برای همه یا چند واحد صادر کنید تا در صورت‌حساب آن‌ها بیاید. اگر «صدور خودکار» را
+            روشن کنید، این کار هر ماه خودش انجام می‌شود.
+          </li>
+        </ol>
+        <p className="mt-2">
+          اگر بعداً مبلغ واحدی را عوض کنید، از صدور بعدی حساب می‌شود و اجاره‌های صادرشده تغییر
+          نمی‌کنند.
+        </p>
+      </section>
       <SectionCards
         cards={[
           {
@@ -231,7 +258,8 @@ export function RentIssueFormPage() {
                       onAll={(all) => setValue('all_units', all)}
                       options={ready.map((unit) => ({
                         value: unit.unitId,
-                        label: `واحد ${toPersianDigits(unit.unitNumber)} · ${unit.payer ?? ''} · ${formatMoney(unit.amount * rate)} ریال`,
+                        label: `واحد ${toPersianDigits(unit.unitNumber)}`,
+                        detail: `${formatMoney(unit.amount * rate)} ریال`,
                       }))}
                       value={watched.unit_ids ?? []}
                       onChange={(ids) => setValue('unit_ids', ids)}

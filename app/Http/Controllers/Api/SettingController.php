@@ -43,10 +43,8 @@ class SettingController extends Controller
                 'messenger_enabled' => (bool) $complex->messenger_enabled,
             ],
             'options' => [
-                'currencies' => [
-                    ['value' => 'toman', 'label' => 'تومان'],
-                    ['value' => 'rial', 'label' => 'ریال'],
-                ],
+                // واحدِ پول انتخابی نیست («جزئیات ۳»، بندِ ۹)؛ فهرست برای تبی که با نسخه‌ی قبلی باز مانده
+                'currencies' => [['value' => 'rial', 'label' => 'ریال']],
                 'gateways' => $this->gatewayOptions($complex),
             ],
             // کلاینت با این دو، هشدار مناسب را بالای بخش درگاه نشان می‌دهد
@@ -119,7 +117,6 @@ class SettingController extends Controller
             'name' => $data['name'],
             'address' => $data['address'] ?? null,
             'phone' => $data['phone'] ?? null,
-            'currency' => $data['currency'],
             'payment_gateway' => $data['payment_gateway'],
             /*
              * اطلاعاتِ کارت داخلِ `settings` می‌نشیند: چیزی است که عمداً به ساکنین **نشان داده می‌شود**. کلیدی که اصلاً

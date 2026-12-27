@@ -120,7 +120,7 @@ test.describe('دستیار داخلی', () => {
     await dialog.getByLabel('پرسش از دستیار').fill('هزینه‌های این ماه چقدر بوده است؟')
     await dialog.getByLabel('پرسش از دستیار').press('Enter')
 
-    await expect(dialog.getByText('۴۲۰,۰۰۰ تومان').first()).toBeVisible()
+    await expect(dialog.getByText('۴,۲۰۰,۰۰۰ ریال').first()).toBeVisible()
     await expect(dialog.getByText('هزینه‌ی آزمون دستیار')).toBeVisible()
     await expect(dialog.getByText(/^مبنا:/)).toBeVisible()
 

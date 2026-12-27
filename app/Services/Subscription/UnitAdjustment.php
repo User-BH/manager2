@@ -17,9 +17,11 @@ use Illuminate\Support\Facades\DB;
 /**
  * «ویرایشِ تعدادِ واحدها» (مرحلهٔ ۱۶ · فاز ۳؛ سندِ مدیر، تنظیماتِ اشتراک «پ»؛ تصمیمِ ت-۲).
  *
- *   افزایش: فقط واحدهای افزوده × همان مبلغی که هر واحد هنگامِ خریدِ دوره داشت (قیمتِ ماهانه × همه‌ی ماه‌های دوره، با درصدِ
- *           تخفیفِ همان دوره). روزهای گذشته چیزی کم نمی‌کند و مدت عوض نمی‌شود (سندِ «جزئیات ۱»، بندِ ۴؛ جایگزینِ ت-۲):
- *           پایه‌ی تجاریِ یک‌ساله = ۱۰۰٬۰۰۰ × ۱۲ × ۵۰٪ = ۶۰۰٬۰۰۰ تومان برای هر واحدِ افزوده، در هر روزِ سال.
+ *   افزایش: فقط واحدهای افزوده × قیمتِ ماهانه × **مدتِ مانده** از دوره، با تخفیفِ همان مدتِ مانده (سندِ «جزئیات ۳»، بندِ ۲؛
+ *           جایگزینِ «جزئیات ۱»، بندِ ۴): تا ۱ ماه بی تخفیف، تا ۲ ماه ۱۰٪، تا ۳ ماه ۲۰٪، تا ۶ ماه ۳۰٪، تا ۹ ماه ۴۰٪ و
+ *           بیشتر ۵۰٪ — همان درصدهای «تنظیمات حساب» (`UnitPricing::discounts`). مدتِ دوره عوض نمی‌شود.
+ *           مدتِ مانده از خودِ دوره سنجیده می‌شود (روزِ مانده ÷ روزِ دوره × ماهِ خریداری‌شده)، نه با ماهِ ۳۰روزه: روزِ
+ *           اولِ اشتراکِ یک‌ساله دقیقاً ۱۲ ماه است و مبلغش با خریدِ همان واحد در روزِ خرید یکی می‌شود.
  *   کاهش:  بی پرداخت و بی بازپرداخت؛ ظرفیت فوراً با تعدادِ تازه سنجیده می‌شود.
  *   هر دو: تمدیدِ بعدی با تعدادِ تازه حساب می‌شود (`UnitPricing::renewalUnits`).
  *
@@ -54,7 +56,7 @@ final class UnitAdjustment
      *
      * @return array{current: int, target: int, registered: int, direction: string, amount: int, listAmount: int,
      *     discountPercent: int, coverageEnds: Carbon|null, periods: list<array{id: int, paidUnits: int, addedUnits: int,
-     *     months: int, unitPrice: int, discountPercent: int, unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}>}
+     *     days: int, unitPrice: int, discountPercent: int, unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}>}
      */
     public function quote(Complex $complex, int $target): array
     {
@@ -69,13 +71,13 @@ final class UnitAdjustment
 
         $periods = [];
         if ($target > $current) {
+            $discounts = $this->pricing->discounts();
             foreach ($this->running($complex) as $period) {
-                $periods[] = $this->periodCharge($complex, $period, $target);
+                $periods[] = $this->periodCharge($complex, $period, $target, $discounts);
             }
-            $periods = array_values(array_filter($periods, fn (array $p) => $p['addedUnits'] > 0));
+            $periods = array_values(array_filter($periods, fn (array $p) => $p['addedUnits'] > 0 && $p['days'] > 0));
         }
 
-        $first = $this->gate->activeSubscription($complex);
         $coverage = collect($periods)->max('endsAt');
 
         return [
@@ -85,7 +87,7 @@ final class UnitAdjustment
             'direction' => $target > $current ? 'increase' : 'decrease',
             'amount' => array_sum(array_column($periods, 'amount')),
             'listAmount' => array_sum(array_column($periods, 'listAmount')),
-            'discountPercent' => $periods[0]['discountPercent'] ?? $this->discountOf($first),
+            'discountPercent' => $periods[0]['discountPercent'] ?? 0,
             'coverageEnds' => $coverage !== null ? Carbon::parse($coverage) : null,
             'periods' => $periods,
         ];
@@ -232,31 +234,58 @@ final class UnitAdjustment
     }
 
     /**
-     * @return array{id: int, paidUnits: int, addedUnits: int, months: int, unitPrice: int, discountPercent: int,
+     * @param  array<int, int>  $discounts  ماه ← درصد
+     * @return array{id: int, paidUnits: int, addedUnits: int, days: int, unitPrice: int, discountPercent: int,
      *     unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}
      */
-    private function periodCharge(Complex $complex, Subscription $period, int $target): array
+    private function periodCharge(Complex $complex, Subscription $period, int $target, array $discounts): array
     {
         $paid = (int) ($period->units ?? $complex->units_purchased ?? 0);
         $added = max(0, $target - $paid);
         $ends = Carbon::parse($period->ends_at);
+        $starts = $period->starts_at !== null ? Carbon::parse($period->starts_at) : now();
+        // روزِ ناقص یک روز است: کمتر از یک روز هم مدتی است که واحدِ افزوده استفاده می‌شود
+        $span = max(1, self::daysBetween($starts, $ends));
+        $days = min($span, self::daysBetween($starts->isFuture() ? $starts : now(), $ends));
         $months = $this->monthsOf($period, $ends);
         $unitPrice = $this->unitPriceOf($complex, $period);
-        $discount = $this->discountOf($period);
-        $list = $unitPrice * $added * $months;
+        // مدتِ مانده به ماه = $days × $months ÷ $span؛ همه عددِ صحیح تا گرد کردن فقط یک بار و در آخر باشد
+        $discount = $this->discountFor($days * $months, $span, $discounts);
+        $units = $unitPrice * $days * $months;
 
         return [
             'id' => $period->id,
             'paidUnits' => $paid,
             'addedUnits' => $added,
-            'months' => $months,
+            'days' => $days,
             'unitPrice' => $unitPrice,
             'discountPercent' => $discount,
-            'unitAmount' => intdiv($unitPrice * $months * (100 - $discount), 100),
-            'listAmount' => $list,
-            'amount' => intdiv($list * (100 - $discount), 100),
+            'unitAmount' => intdiv($units * (100 - $discount), $span * 100),
+            'listAmount' => intdiv($units * $added, $span),
+            'amount' => intdiv($units * $added * (100 - $discount), $span * 100),
             'endsAt' => $ends,
         ];
+    }
+
+    private static function daysBetween(Carbon $from, Carbon $to): int
+    {
+        return $to->gt($from) ? (int) ceil($from->diffInSeconds($to) / 86400) : 0;
+    }
+
+    /**
+     * تخفیفِ مدتِ مانده (کسرِ `$numerator ÷ $span` به ماه): کوچک‌ترین مدتی که آن را می‌پوشاند؛ بیش از ۹ ماه همان درصدِ یک‌ساله.
+     *
+     * @param  array<int, int>  $discounts
+     */
+    private function discountFor(int $numerator, int $span, array $discounts): int
+    {
+        foreach ($discounts as $months => $percent) {
+            if ($numerator <= $months * $span) {
+                return $percent;
+            }
+        }
+
+        return (int) end($discounts);
     }
 
     /** ماه‌های خریداری‌شده‌ی دوره؛ دوره‌ی بی‌ماه (فعال‌سازیِ دستی) از طولِ خودش، و دست‌کم یک ماه */
@@ -289,14 +318,5 @@ final class UnitAdjustment
         }
 
         return (int) $price;
-    }
-
-    private function discountOf(?Subscription $period): int
-    {
-        if ($period === null) {
-            return 0;
-        }
-
-        return (int) ($period->discount_percent ?? UnitPricing::DISCOUNTS[(int) $period->months] ?? 0);
     }
 }

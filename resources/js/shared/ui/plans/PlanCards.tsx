@@ -1,6 +1,13 @@
 import { Check } from 'lucide-react'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
-import { PLAN_FEATURES, PLAN_TAGLINE, type ComplexTypeKey, type PlanTierKey } from './planCopy'
+import {
+  PLAN_FEATURES,
+  PLAN_TAGLINE,
+  RIALS,
+  planPrice,
+  type ComplexTypeKey,
+  type PlanTierKey,
+} from './planCopy'
 
 /**
  * کارت‌های پلن و مدتِ تعرفه‌ی واحدمحور — مشترکِ جادوی خریدِ اولیه (۱۶/۲) و «تنظیماتِ اشتراک» ِ مدیر (۱۶/۳). سند می‌گوید
@@ -65,9 +72,9 @@ export function PlanCardGrid({ plans, type, selectedSlug, onPick }: PlanCardGrid
               className="text-xl font-extrabold tabular-nums"
               style={{ color: 'var(--text-primary)' }}
             >
-              {formatMoney(option.unitPrice)}
+              {formatMoney(option.unitPrice * RIALS)}
             </span>{' '}
-            تومان، به ازای هر واحد برای هر ماه
+            ریال، به ازای هر واحد برای هر ماه
           </p>
           <ul
             className="flex flex-1 flex-col gap-1.5 text-[13px] leading-6"
@@ -112,7 +119,7 @@ export function DurationGrid({ quotes, selectedMonths, onPick }: DurationGridPro
           key={option.months}
           type="button"
           aria-pressed={selectedMonths === option.months}
-          aria-label={`اشتراک ${monthsLabel(option.months)}: ${formatMoney(option.amount)} تومان`}
+          aria-label={`اشتراک ${monthsLabel(option.months)}: ${planPrice(option.amount)}`}
           onClick={() => onPick(option)}
           className="flex flex-col items-start gap-1.5 rounded-2xl border p-5 text-start hover:border-(--color-brand-500)"
           style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--surface-base)' }}
@@ -142,14 +149,14 @@ export function DurationGrid({ quotes, selectedMonths, onPick }: DurationGridPro
               className="text-[12.5px] tabular-nums line-through"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              {formatMoney(option.listAmount)} تومان
+              {planPrice(option.listAmount)}
             </span>
           )}
           <span
             className="text-lg font-extrabold tabular-nums"
             style={{ color: 'var(--text-primary)' }}
           >
-            {formatMoney(option.amount)} تومان
+            {planPrice(option.amount)}
           </span>
         </button>
       ))}

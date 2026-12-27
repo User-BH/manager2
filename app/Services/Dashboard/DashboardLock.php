@@ -45,7 +45,7 @@ final class DashboardLock
     public const ALWAYS_OPEN = [
         '*.me', '*.logout', '*.csrf-token', '*.features.index', '*.site-settings', '*.ads.index',
         '*.account.*', '*.profile.*', '*.users.avatar',
-        '*.notifications.*', '*.invitations.*', '*.join-requests.lookup', '*.join-requests.store', '*.join-requests.mine', '*.received-requests.*', '*.join-link.enter',
+        '*.notifications.*', '*.invitations.*', '*.join-requests.store', '*.join-requests.mine', '*.received-requests.*', '*.join-link.enter',
         '*.presence.offline',
         '*.support.*', '*.feedback.store', '*.client-errors.store', '*.web-vitals.store',
     ];

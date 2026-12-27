@@ -16,7 +16,7 @@ import { z } from 'zod'
 import { api } from '@/shared/lib/api'
 import { ApiError } from '@/shared/lib/apiError'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
-import { formatMoney, formatNumber, toEnglishDigits } from '@/shared/lib/format'
+import { formatNumber, toEnglishDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useAuthStore } from '@/shared/stores/authStore'
 import { ErrorState } from '@/shared/ui/PageState'
@@ -29,7 +29,7 @@ import {
   type PlanQuotes,
   type Quote,
 } from '@/shared/ui/plans/PlanCards'
-import type { ComplexTypeKey } from '@/shared/ui/plans/planCopy'
+import { planPrice, type ComplexTypeKey } from '@/shared/ui/plans/planCopy'
 
 /**
  * «تنظیماتِ اشتراک» ِ مدیر (مرحلهٔ ۱۶ · فاز ۳؛ سندِ مدیر، بندِ ۲): چهار بخش.
@@ -82,7 +82,7 @@ export interface UnitsQuote {
   periods: {
     paidUnits: number
     addedUnits: number
-    months: number
+    days: number
     unitPrice: number
     unitAmount: number
     discountPercent: number
@@ -651,7 +651,7 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
     >
       <p>
         تعداد واحدها از {formatNumber(quote.current)} به {formatNumber(quote.target)} می‌رسد. فقط
-        هزینه‌ی واحدهای جدید را می‌پردازید و مبلغ هر واحد همان است که هنگام خرید اشتراک بود.
+        هزینه‌ی واحدهای جدید را، آن هم برای روزهای باقی‌مانده‌ی اشتراک، می‌پردازید.
       </p>
       <ul className="flex flex-col gap-1.5">
         {quote.periods.map((period) => (
@@ -661,13 +661,14 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
             style={{ backgroundColor: 'var(--surface-sunken)' }}
           >
             <span className="block">
-              {formatNumber(period.addedUnits)} واحد جدید × {formatMoney(period.unitAmount)} تومان ={' '}
-              <strong>{formatMoney(period.amount)} تومان</strong>
+              {formatNumber(period.addedUnits)} واحد جدید × {planPrice(period.unitAmount)} ={' '}
+              <strong>{planPrice(period.amount)}</strong>
             </span>
             <span className="block text-small" style={{ color: 'var(--text-secondary)' }}>
-              مبلغ هر واحد برای اشتراک {monthsLabel(period.months)}
-              {period.discountPercent > 0 && ` با ${formatNumber(period.discountPercent)}٪ تخفیف`} ·
-              تا {period.endsAt}
+              مبلغ هر واحد برای {formatNumber(period.days)} روز باقی‌مانده تا {period.endsAt}
+              {period.discountPercent > 0
+                ? `، با ${formatNumber(period.discountPercent)}٪ تخفیف`
+                : '، بدون تخفیف'}
             </span>
           </li>
         ))}
@@ -716,7 +717,7 @@ function GatewayBox({
         <p className="text-body" style={{ color: 'var(--text-secondary)' }}>
           مبلغ پرداختی:{' '}
           <strong className="text-lg tabular-nums" style={{ color: 'var(--text-primary)' }}>
-            {formatMoney(amount)} تومان
+            {planPrice(amount)}
           </strong>
         </p>
         <button

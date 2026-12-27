@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $period
  * @property string|null $description
  * @property CarbonInterface|null $voided_at
+ * @property string|null $type_note نامِ دلخواهِ دسته، فقط برای «سایر»
+ * @property string|null $group_id روزهای یک ثبت
  */
 class UnitLedgerEntry extends Model
 {

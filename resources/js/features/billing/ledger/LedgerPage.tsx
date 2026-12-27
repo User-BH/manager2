@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Banknote, Hash, History, Pencil, Plus, Receipt, Trash2 } from 'lucide-react'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Archive, Banknote, Hash, History, Pencil, Plus, Trash2, Undo2 } from 'lucide-react'
 import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
 import { HistoryCard } from '@/shared/ui/DocumentUi'
-import { CheckField, SelectField } from '@/shared/ui/Field'
+import { SelectField } from '@/shared/ui/Field'
 import { Modal } from '@/shared/ui/Modal'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { SearchInput } from '@/shared/ui/SearchInput'
@@ -19,7 +19,7 @@ import { formatMoney, formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { MonthField, currentPeriod } from '../billParts'
 import { MonthBars, TypeDonut } from './LedgerCharts'
-import { LedgerForm } from './LedgerForm'
+import { LedgerFormPage } from './LedgerFormPage'
 import { LEDGER_TEXT, type LedgerEntry, type LedgerKind, type LedgerPageData } from './ledgerData'
 
 export const ExpensesPage = () => <Gate kind="expenses" />
@@ -30,28 +30,38 @@ export const MyIncomesPage = () => <Gate kind="incomes" mine />
 
 function Gate({ kind, mine = false }: { kind: LedgerKind; mine?: boolean }) {
   const text = LEDGER_TEXT[kind]
+  const rest = useParams()['*'] ?? ''
+  const base = `/${mine ? 'my-' : ''}${kind}`
   useDocumentTitle(text.title)
   if (!useEntitlement(kind))
     return <UpgradeNotice feature={kind} label={text.title} canUpgrade={!mine} />
-  return <Ledger kind={kind} mine={mine} />
+  // «/expenses/new» و «/expenses/7/edit» همین قفل و همین صفحه را دارند
+  if (/^(new|\d+\/edit)$/.test(rest))
+    return (
+      <LedgerFormPage
+        kind={kind}
+        mine={mine}
+        entryId={rest === 'new' ? undefined : rest.split('/')[0]}
+        back={base}
+      />
+    )
+  return rest ? <Navigate to={base} replace /> : <Ledger kind={kind} mine={mine} base={base} />
 }
 
-type Dialog = { mode: 'form'; entry?: LedgerEntry } | { mode: 'history'; entry: LedgerEntry }
-
-function Ledger({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
+function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: string }) {
   const text = LEDGER_TEXT[kind]
   // نتیجه‌ی جستجوی بالای صفحه با `?q=` می‌آید و ماهش معلوم نیست
   const [initial] = useState(useSearchParams()[0].get('q') ?? '')
   const [q, setQ] = useState(initial)
-  const [allMonths, setAllMonths] = useState(initial !== '')
-  const [period, setPeriod] = useState(currentPeriod)
+  // خالی یعنی همه‌ی ماه‌ها
+  const [period, setPeriod] = useState(initial ? '' : currentPeriod)
   const [type, setType] = useState('')
   const [removed, setRemoved] = useState(false)
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [history, setHistory] = useState<LedgerEntry | null>(null)
   const { call, isBusy } = useApiAction()
 
   const params = new URLSearchParams({
-    ...(allMonths ? {} : { period }),
+    ...(period ? { period } : {}),
     ...(q ? { q } : {}),
     ...(type ? { type } : {}),
     ...(removed ? { removed: '1' } : {}),
@@ -95,23 +105,30 @@ function Ledger({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
       >
         <button
           type="button"
-          disabled={!list.first}
-          onClick={() => setDialog({ mode: 'form' })}
-          className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white disabled:opacity-60"
+          aria-pressed={removed}
+          onClick={() => setRemoved(!removed)}
+          className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-small font-semibold"
+          style={{
+            borderColor: removed ? 'var(--color-brand-500)' : 'var(--border-default)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          {removed ? <Undo2 size={16} /> : <Archive size={16} />}
+          {removed ? `بازگشت به ${text.title}` : 'حذف‌شده‌ها'}
+        </button>
+        <Link
+          to={`${base}/new`}
+          className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white"
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
           <Plus size={16} />
           ثبت {text.one}
-        </button>
+        </Link>
       </PageHeader>
 
       <Card>
         <div className="grid gap-4 lg:grid-cols-[2fr_1fr_1.5fr] lg:items-end">
-          {allMonths ? (
-            <span className="hidden lg:block" />
-          ) : (
-            <MonthField value={period} onChange={setPeriod} />
-          )}
+          <MonthField value={period} onChange={setPeriod} allLabel="همه‌ی ماه‌ها" />
           <SelectField
             label="دسته‌بندی"
             placeholder="همه"
@@ -120,18 +137,6 @@ function Ledger({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
             onChange={(e) => setType(e.target.value)}
           />
           <SearchInput initial={initial} onSearch={setQ} placeholder="جستجوی نام یا توضیحات…" />
-        </div>
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-          <CheckField
-            label="همه‌ی ماه‌ها"
-            checked={allMonths}
-            onChange={(e) => setAllMonths(e.target.checked)}
-          />
-          <CheckField
-            label="حذف‌شده‌ها"
-            checked={removed}
-            onChange={(e) => setRemoved(e.target.checked)}
-          />
         </div>
       </Card>
 
@@ -149,22 +154,13 @@ function Ledger({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
               tone={kind === 'expenses' ? 'danger' : 'success'}
             />
             <StatCard label="تعداد" value={formatNumber(summary.count)} icon={Hash} tone="info" />
-            {summary.collected !== null ? (
+            {kind === 'expenses' && summary.previous !== null && (
               <StatCard
-                label="دریافتی از قبوض و اجاره‌بها"
-                value={formatMoney(summary.collected)}
+                label="ماه قبل از آن"
+                value={formatMoney(summary.previous)}
                 unit={currency}
-                icon={Receipt}
+                icon={History}
               />
-            ) : (
-              summary.previous !== null && (
-                <StatCard
-                  label="ماه قبل از آن"
-                  value={formatMoney(summary.previous)}
-                  unit={currency}
-                  icon={History}
-                />
-              )
             )}
           </div>
           {summary.months.some((month) => month.total > 0) && (
@@ -237,16 +233,20 @@ function Ledger({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
                             <RowButton
                               label={`تاریخچه‌ی ${row.title}`}
                               icon={History}
-                              onClick={() => setDialog({ mode: 'history', entry: row })}
+                              onClick={() => setHistory(row)}
                             />
                           )}
                           {!removed && (
                             <>
-                              <RowButton
-                                label={`ویرایش ${row.title}`}
-                                icon={Pencil}
-                                onClick={() => setDialog({ mode: 'form', entry: row })}
-                              />
+                              <Link
+                                to={`${base}/${row.id}/edit`}
+                                aria-label={`ویرایش ${row.title}`}
+                                title={`ویرایش ${row.title}`}
+                                className="flex h-9 w-9 items-center justify-center rounded-lg"
+                                style={{ color: 'var(--text-secondary)' }}
+                              >
+                                <Pencil size={15} />
+                              </Link>
                               <RowButton
                                 label={`حذف ${row.title}`}
                                 icon={Trash2}
@@ -267,34 +267,12 @@ function Ledger({ kind, mine }: { kind: LedgerKind; mine: boolean }) {
           </Card>
         ))}
 
-      <Modal
-        open={dialog !== null}
-        title={
-          dialog?.mode === 'history'
-            ? dialog.entry.title
-            : dialog?.entry
-              ? `ویرایش ${dialog.entry.title}`
-              : `ثبت ${text.one}`
-        }
-        onClose={() => setDialog(null)}
-      >
-        {dialog?.mode === 'form' && list.first && (
-          <LedgerForm
-            kind={kind}
-            mine={mine}
-            currency={currency}
-            types={list.first.types}
-            entry={dialog.entry}
-            onDone={() => setDialog(null)}
-          />
-        )}
-        {dialog?.mode === 'history' && (
-          <HistoryCard
-            rows={[...dialog.entry.revisions]
-              .reverse()
-              .map((row) => ({ at: row.at, summary: row.text, note: null, actor: row.by }))}
-          />
-        )}
+      <Modal open={history !== null} title={history?.title ?? ''} onClose={() => setHistory(null)}>
+        <HistoryCard
+          rows={[...(history?.revisions ?? [])]
+            .reverse()
+            .map((row) => ({ at: row.at, summary: row.text, note: null, actor: row.by }))}
+        />
       </Modal>
     </div>
   )

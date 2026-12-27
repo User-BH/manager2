@@ -146,6 +146,12 @@ class Jalali
         return str_replace(range('0', '9'), self::PERSIAN_DIGITS, (string) $value);
     }
 
+    /** متراژ، ضریب و درصد: بی صفرِ اضافه‌ی دیتابیس («۱۳۰»، نه «۱۳۰.۰۰») و با ممیزِ فارسی */
+    public static function quantity(float|int|string|null $value): string
+    {
+        return str_replace('.', '٫', self::digits(rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.')));
+    }
+
     /** Format a money amount with thousands separators and Persian digits. */
     public static function money(float|int|string|null $amount): string
     {

@@ -169,7 +169,7 @@ class SearchController extends Controller
             'id' => $u->id,
             'title' => 'واحد '.$u->unit_number,
             'subtitle' => trim(($u->building?->name ? $u->building->name.' · ' : '').'طبقه '.$u->floor),
-            'badge' => (float) $u->balance > 0 ? 'بدهکار: '.Jalali::money($u->balance) : null,
+            'badge' => (float) $u->balance > 0 ? 'بدهکار: '.Jalali::money($u->balance).' ریال' : null,
             'path' => '/residents?search='.rawurlencode($u->unit_number),
         ])->all());
     }
@@ -239,8 +239,8 @@ class SearchController extends Controller
         return $this->group('bills', 'قبوض', 'Receipt', '/bills', $bills->map(fn (Bill $b) => [
             'id' => $b->id,
             'title' => $b->name().' — '.($b->unit ? 'واحد '.$b->unit->unit_number : ''),
-            'subtitle' => Jalali::periodLabel($b->period).' · مبلغ '.Jalali::money($b->total_amount).' · '.$b->status->label(),
-            'badge' => $b->remaining() > 0 ? 'مانده: '.Jalali::money($b->remaining()) : null,
+            'subtitle' => Jalali::periodLabel($b->period).' · مبلغ '.Jalali::money($b->total_amount).' ریال'.' · '.$b->status->label(),
+            'badge' => $b->remaining() > 0 ? 'مانده: '.Jalali::money($b->remaining()).' ریال' : null,
             'path' => $b->batch_id !== null ? "/payments/{$b->batch_id}/bills/{$b->id}" : '/bills',
         ])->all());
     }
@@ -259,7 +259,7 @@ class SearchController extends Controller
         return $this->group('expenses', 'هزینه‌ها', 'Wallet', '/expenses', $expenses->map(fn (Expense $e) => [
             'id' => $e->id,
             'title' => $e->title,
-            'subtitle' => Jalali::money($e->amount).' · '.Jalali::date($e->spend_date),
+            'subtitle' => Jalali::money($e->amount).' ریال'.' · '.Jalali::date($e->spend_date),
             'badge' => null,
             'path' => '/expenses?q='.rawurlencode((string) $e->title),
         ])->all());
@@ -285,8 +285,8 @@ class SearchController extends Controller
         return $this->group('my-bills', 'صورت‌حساب‌های من', 'Receipt', '/my-bills', $bills->map(fn (Bill $b) => [
             'id' => $b->id,
             'title' => $b->name(),
-            'subtitle' => Jalali::periodLabel($b->period).' · مبلغ '.Jalali::money($b->total_amount).' · '.$b->status->label(),
-            'badge' => $b->remaining() > 0 ? 'مانده: '.Jalali::money($b->remaining()) : null,
+            'subtitle' => Jalali::periodLabel($b->period).' · مبلغ '.Jalali::money($b->total_amount).' ریال'.' · '.$b->status->label(),
+            'badge' => $b->remaining() > 0 ? 'مانده: '.Jalali::money($b->remaining()).' ریال' : null,
             'path' => $b->remaining() > 0 ? '/pay/'.$b->id : '/my-bills',
         ])->all());
     }

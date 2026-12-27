@@ -444,7 +444,7 @@ class PreviewSeeder extends Seeder
             'province' => 'تهران',
             'city' => 'تهران',
             'details' => ['building_type' => $spec['type'] === ComplexType::Commercial ? 'passage' : 'apartment', 'floors_count' => 5, 'blocks_count' => 1],
-            'currency' => 'toman',
+            'currency' => 'rial',
             'payment_gateway' => 'fake',
             'charge_due_day' => 10,
             'is_demo' => true,
@@ -535,17 +535,17 @@ class PreviewSeeder extends Seeder
 
         $period = Jalali::currentPeriod();
         Expense::create([
-            'complex_id' => $complex->id, 'title' => 'سرویس نمونه‌ی آسانسور', 'amount' => 900000,
+            'complex_id' => $complex->id, 'title' => 'سرویس نمونه‌ی آسانسور', 'amount' => 9_000_000,
             'category' => ExpenseCategory::Tenant, 'period' => $period, 'spend_date' => now(),
             'created_by' => $admin?->id,
         ]);
         Income::create([
-            'complex_id' => $complex->id, 'title' => 'درآمد نمونه', 'amount' => 1200000,
+            'complex_id' => $complex->id, 'title' => 'درآمد نمونه', 'amount' => 12_000_000,
             'source' => 'دادهٔ آزمایشی', 'period' => $period, 'received_date' => now(),
         ]);
 
         app(BillIssuer::class)->issue($complex, [
-            'type' => 'charge', 'total_amount' => 2_000_000, 'split_method' => 'area', 'all_units' => true,
+            'type' => 'charge', 'total_amount' => 20_000_000, 'split_method' => 'area', 'all_units' => true,
             'payer' => 'tenant_first', 'due_date' => now()->addDays(10)->toDateString(),
         ], $admin);
 

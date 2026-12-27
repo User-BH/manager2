@@ -19,7 +19,7 @@ const ICONS: Record<string, typeof FileText> = {
 const extensionOf = (name: string) => name.split('.').pop()?.toLowerCase() ?? ''
 
 /**
- * فایل‌های یک سندِ مالی («جزئیات ۲»، بندهای ۱۴ و ۱۶): رسیدِ واریز و فایلِ قبض. کشیدن و رهاکردن یا انتخاب؛ نوع، حجم و شمار
+ * چند فایل برای یک فرم: رسیدِ واریز و فایلِ قبض («جزئیات ۲»، بندهای ۱۴ و ۱۶) و تیکتِ پشتیبانی («جزئیات ۳»، بندِ ۵). کشیدن و رهاکردن یا انتخاب؛ نوع، حجم و شمار
  * پیش از فرستادن گفته می‌شود.
  */
 export function DocumentPicker({
@@ -29,6 +29,7 @@ export function DocumentPicker({
   onChange,
   taken = 0,
   error,
+  extensions = DOCUMENT_EXTENSIONS,
 }: {
   /** نامِ فیلد برای صفحه‌خوان */
   label: string
@@ -38,6 +39,7 @@ export function DocumentPicker({
   /** شمارِ فایل‌هایی که پیش‌تر ثبت شده‌اند */
   taken?: number
   error?: string | null
+  extensions?: readonly string[]
 }) {
   const [problem, setProblem] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -46,11 +48,11 @@ export function DocumentPicker({
 
   function add(list: FileList | null) {
     const chosen = Array.from(list ?? [])
-    const good = chosen.filter((file) => uploadProblem(file, DOCUMENT_EXTENSIONS) === null)
+    const good = chosen.filter((file) => uploadProblem(file, extensions) === null)
     const bad = chosen.find((file) => !good.includes(file))
     setProblem(
       bad
-        ? `«${bad.name}»: ${uploadProblem(bad, DOCUMENT_EXTENSIONS)}`
+        ? `«${bad.name}»: ${uploadProblem(bad, extensions)}`
         : good.length > room
           ? `حداکثر ${formatNumber(MAX_DOCUMENTS)} فایل می‌توانید بفرستید.`
           : null,
@@ -97,7 +99,7 @@ export function DocumentPicker({
           multiple
           disabled={room === 0}
           aria-label={label}
-          accept={acceptFor(DOCUMENT_EXTENSIONS)}
+          accept={acceptFor(extensions)}
           className="sr-only"
           onChange={(event) => {
             add(event.target.files)

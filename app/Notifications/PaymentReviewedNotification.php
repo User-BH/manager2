@@ -39,7 +39,7 @@ class PaymentReviewedNotification extends Notification
      */
     public function toArray(object $notifiable): array
     {
-        $amount = Jalali::money((int) round((float) $this->payment->amount)).' '.($this->payment->complex?->currencyLabel() ?? 'تومان');
+        $amount = Jalali::money((int) round((float) $this->payment->amount)).' '.($this->payment->complex?->currencyLabel() ?? 'ریال');
         // پرداختِ اینترنتی رسیدی ندارد که مدیر تأییدش کند
         $online = $this->payment->method === PaymentMethod::Online;
 
