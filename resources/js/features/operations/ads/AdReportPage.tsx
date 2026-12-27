@@ -105,7 +105,9 @@ export function AdReportPage() {
                       total: measure === 'receivedRial' ? month.receivedRial : month.contractedRial,
                     }))}
                   />
-                  {data.kinds.length > 0 && <TypeDonut rows={data.kinds} currency="ریال" />}
+                  {data.kinds.length > 0 && (
+                    <TypeDonut rows={data.kinds} currency="ریال" title="به تفکیک نوع فضا" />
+                  )}
                 </div>
               </>
             )}
@@ -120,7 +122,7 @@ export function AdReportPage() {
 
 function Totals({ totals }: { totals: Report['totals'] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
       <StatCard
         label="درآمد قراردادها"
         value={formatMoney(totals.contractedRial)}

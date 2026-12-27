@@ -47,8 +47,8 @@ test('مدیر مسکونی چینش پیش‌فرض را می‌بیند و ک�
   await page.goto('/dashboard')
 
   const overview = page.getByRole('region', { name: 'نمای کلی' })
-  // ۱۶/۵: و ۱۶/۱۰ (شکایات و مشاعات): از پانزده کارتِ مسکونی ده‌تا پیش‌فرض دیده می‌شوند؛ بقیه در «تنظیمات داشبورد» (`DashboardWidgets`)
-  await expect(overview.locator('article[data-state]')).toHaveCount(10)
+  // پیش‌فرض فقط کارت‌های پرکاربرد («جزئیات ۳»)؛ بقیه در «تنظیمات داشبورد» (`DashboardWidgets`)
+  await expect(overview.locator('article[data-state]')).toHaveCount(4)
   await expect(overview.getByRole('heading', { name: 'بررسی پرداخت‌ها' })).toBeVisible()
   await expect(overview.getByText('سهمیه‌ی پیامک')).toHaveCount(0)
 
@@ -66,7 +66,7 @@ test('واحد: منوی شش‌بخشی سند، کارت‌های بدون ک�
   await expect(overview.getByRole('heading', { name: 'صورت‌حساب‌ها', exact: true })).toBeVisible({
     timeout: 15_000,
   })
-  await expect(overview.getByRole('heading', { name: 'نگهبانی' })).toBeVisible()
+  await expect(overview.getByRole('heading', { name: 'نگهبانی' })).toHaveCount(0)
   await expect(overview.getByText(/کیف/)).toHaveCount(0)
 
   const menu = page.getByRole('navigation').first()
@@ -82,7 +82,7 @@ test('واحد: منوی شش‌بخشی سند، کارت‌های بدون ک�
 
   // ۱۶/۵: «تنظیمات داشبورد» — چینش و تم ذخیره می‌شود و پس از بارگذاریِ دوباره می‌ماند
   await menu.getByRole('link', { name: 'تنظیمات داشبورد' }).click()
-  await page.getByLabel('نگهبانی', { exact: true }).uncheck()
+  await page.getByLabel('نگهبانی', { exact: true }).check()
   await page
     .getByRole('radiogroup', { name: 'رنگ کل داشبورد' })
     .getByRole('radio', { name: 'آبی اقیانوس' })
@@ -92,7 +92,7 @@ test('واحد: منوی شش‌بخشی سند، کارت‌های بدون ک�
   await page.goto('/dashboard')
   await expect(page.locator('html')).toHaveAttribute('data-accent', 'ocean')
   await expect(overview.getByRole('heading', { name: 'صورت‌حساب‌ها', exact: true })).toBeVisible()
-  await expect(overview.getByRole('heading', { name: 'نگهبانی' })).toHaveCount(0)
+  await expect(overview.getByRole('heading', { name: 'نگهبانی' })).toBeVisible()
 
   // «بکاپ واحد» از داشبورد برداشته شد و پشتیبانی نامِ تازه دارد («جزئیات ۲»، بندهای ۱۰ و ۱۱)
   await expect(menu.getByRole('link', { name: 'بکاپ واحد' })).toHaveCount(0)

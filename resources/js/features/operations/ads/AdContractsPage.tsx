@@ -32,12 +32,13 @@ export function AdContractsPage() {
   useDocumentTitle('قراردادهای تبلیغ')
   const navigate = useNavigate()
   const [filter, setFilter] = useState({ q: '', status: '', page: 1 })
+  const { q, status, page } = filter
   const [creating, setCreating] = useState(false)
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.adSpaces.contracts(filter),
     queryFn: ({ signal }) =>
       api<{ data: Row[]; meta: PageMeta }>(
-        `/ad-spaces/contracts?q=${encodeURIComponent(filter.q)}&status=${filter.status}&page=${filter.page}`,
+        `/ad-spaces/contracts?q=${encodeURIComponent(q)}&status=${status}&page=${page}`,
         { signal },
       ),
     placeholderData: keepPreviousData,
@@ -61,13 +62,13 @@ export function AdContractsPage() {
           <div className="mb-4 flex flex-col gap-3">
             <SearchInput
               placeholder="برند، شماره قرارداد، تماس یا فضا…"
-              onSearch={(q) => setFilter((f) => ({ ...f, q, page: 1 }))}
+              onSearch={(next) => setFilter((f) => ({ ...f, q: next, page: 1 }))}
             />
             <Chips
               label="وضعیت قرارداد"
               options={STATUSES}
-              value={filter.status}
-              onChange={(status) => setFilter((f) => ({ ...f, status, page: 1 }))}
+              value={status}
+              onChange={(next) => setFilter((f) => ({ ...f, status: next, page: 1 }))}
             />
           </div>
           {isLoading && <CardListSkeleton items={3} />}
@@ -99,7 +100,7 @@ export function AdContractsPage() {
             <Pager
               meta={data.meta}
               noun="قرارداد"
-              onChange={(page) => setFilter((f) => ({ ...f, page }))}
+              onChange={(next) => setFilter((f) => ({ ...f, page: next }))}
             />
           )}
         </Card>

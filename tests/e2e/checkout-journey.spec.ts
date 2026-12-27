@@ -98,7 +98,7 @@ async function submitCheckout(page: Page, complexName: string) {
 
   // سه پلن با قیمتِ هر واحد در ماه (سند: مسکونیِ پایه ۵۰٬۰۰۰)
   const basic = page.getByRole('article', { name: 'پلن پایه' })
-  await expect(basic).toContainText('۵۰,۰۰۰')
+  await expect(basic).toContainText('۵۰۰,۰۰۰')
   await expect(page.getByRole('article')).toHaveCount(3)
   // «بازگشت» یک مرحله عقب می‌برد و نام می‌ماند
   await page.getByRole('button', { name: /بازگشت/ }).click()

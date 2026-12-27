@@ -159,6 +159,9 @@ class PreviewSeeder extends Seeder
         $single = $this->persona(self::SINGLE, 'داشبورد آزمایشی تک‌مجتمعی', self::SINGLE_ROLE, $complexes[self::SINGLE_CONTEXT]);
         if ($moved) {
             $this->restoreMemberships($single);
+            if (! AdSpace::query()->where('complex_id', $complexes[self::SINGLE_CONTEXT]->id)->exists()) {
+                $this->sampleAds($complexes[self::SINGLE_CONTEXT]);
+            }
         } else {
             $this->ensureResident($single, $complexes[self::SINGLE_CONTEXT], self::SINGLE_ROLE, '1');
         }

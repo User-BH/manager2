@@ -43,10 +43,18 @@ function sliced(rows: Share[]) {
 }
 
 /** نمودارِ دایره‌ایِ دسته‌ها (سند: «نمودار دایره‌ای و میله‌ای»)؛ نام و مبلغِ هر رنگ کنارش نوشته شده */
-export function TypeDonut({ rows, currency }: { rows: Share[]; currency: string }) {
+export function TypeDonut({
+  rows,
+  currency,
+  title = 'به تفکیک دسته',
+}: {
+  rows: Share[]
+  currency: string
+  title?: string
+}) {
   const slices = sliced(rows)
   return (
-    <Card title="به تفکیک دسته">
+    <Card title={title}>
       <div className="flex flex-col items-center gap-6 sm:flex-row">
         <svg
           viewBox="0 0 120 120"

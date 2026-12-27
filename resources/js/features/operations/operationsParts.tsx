@@ -13,6 +13,7 @@ import { Pager, type PageMeta } from '@/shared/ui/Pager'
 import { api } from '@/shared/lib/api'
 import { alertError, promptText, toastSuccess } from '@/shared/lib/alert'
 import { isoOf, todayInTehran } from '@/shared/lib/jalali'
+import { toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 
 export { Badge, FilePicker }
@@ -38,7 +39,7 @@ export function PhoneLink({ phone }: { phone: string }) {
       style={{ color: 'var(--color-brand-600)' }}
     >
       <Phone size={12} />
-      {phone}
+      {toPersianDigits(phone)}
     </a>
   )
 }

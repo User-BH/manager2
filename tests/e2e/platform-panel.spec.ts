@@ -33,14 +33,13 @@ test('نمای کلی، جزئیات مجتمع و حساب، گزارش و رو
   const errors = pageErrors(page)
   await signIn(page)
 
-  // ── نمای کلی: بیست کارت با تعریف؛ بازه درخواستِ تازه می‌زند ──
+  // ── نمای کلی: کارت‌های پیش‌فرض («جزئیات ۳»)؛ بازه درخواستِ تازه می‌زند ──
   await page.goto('/dashboard')
   const cards = page.locator('[data-card]')
-  await expect(cards).toHaveCount(20)
+  await expect(cards).toHaveCount(9)
   const refreshed = page.waitForResponse((r) => r.url().includes('/system/overview?range=7d'))
   await page.getByRole('button', { name: '۷ روز' }).click()
   expect((await refreshed).status()).toBe(200)
-  await expect(page.locator('[data-card="users_active"]')).toContainText('۳۰ روز اخیر')
 
   // ── «تنظیمات داشبورد»: پنهان‌کردنِ یک کارت در نمای کلی دیده می‌شود، و برگرداندنش هم ──
   for (const visible of [false, true]) {

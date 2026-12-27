@@ -307,7 +307,7 @@ test.describe('سفر مدیریت', () => {
     await expect(page.getByText(/صادر شد/).first()).toBeVisible()
     await expect(page).toHaveURL(/\/bills$/)
     await expect(
-      page.getByText(/۲۵۰[,٬]۰۰۰/).first(),
+      page.getByText(/۲[,٬]۵۰۰[,٬]۰۰۰/).first(),
       'قبض واحد جدید با همان مبلغ دیده نشد.',
     ).toBeVisible()
 

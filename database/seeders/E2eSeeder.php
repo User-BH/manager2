@@ -380,7 +380,7 @@ class E2eSeeder extends Seeder
         );
         Expense::withoutGlobalScopes()->updateOrCreate(
             ['complex_id' => $complex->id, 'title' => 'هزینه‌ی آزمون دستیار'],
-            ['amount' => 420_000, 'category' => 'owner', 'period' => Jalali::currentPeriod(), 'spend_date' => now()],
+            ['amount' => 4_200_000, 'category' => 'owner', 'period' => Jalali::currentPeriod(), 'spend_date' => now()],
         );
         $this->ready($complex);
 

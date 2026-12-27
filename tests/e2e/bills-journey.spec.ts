@@ -121,7 +121,7 @@ test('قبض: صدور، رسید، تأیید، ویرایش و حذف در ه�
   await expect(manager).toHaveURL(/\/bills$/)
   await tenant.goto('/my-bills')
   await expect(tenant.getByRole('listitem').filter({ hasText: 'سم‌پاشی' })).toContainText(
-    /۱۶۰[,٬]۰۰۰/,
+    /۱[,٬]۶۰۰[,٬]۰۰۰/,
   )
 
   // ── پرداختِ یک‌جای دو قبض از درگاهِ آزمایشی ──
@@ -132,7 +132,7 @@ test('قبض: صدور، رسید، تأیید، ویرایش و حذف در ه�
   await tenant.goto('/my-bills')
   await tenant.getByLabel('انتخاب همه').check()
   await expect(tenant.getByRole('status').filter({ hasText: 'صورت‌حساب، جمعاً' })).toContainText(
-    /۱۸۰[,٬]۰۰۰/,
+    /۱[,٬]۸۰۰[,٬]۰۰۰/,
   )
   await tenant.getByRole('button', { name: 'پرداخت آنلاین' }).click()
   await tenant.waitForURL(/\/my-bills/, { timeout: 15_000 })

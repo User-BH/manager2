@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
@@ -101,7 +101,7 @@ export function AdSchedulePage() {
                 </>
               )}
             </Card>
-            <Day data={data} day={day} />
+            {data.spaces.length > 0 && <Day data={data} day={day} />}
           </>
         )}
       </div>
@@ -143,6 +143,12 @@ function Month({
   day: string
   onPick: (date: string) => void
 }) {
+  // در صفحه‌ی باریک فقط چند روز جا می‌شود؛ با هر ماه، روزِ انتخاب‌شده (در آغاز، امروز) جلوی چشم می‌آید
+  const picked = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    picked.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [data.month])
+
   return (
     <TableRegion label={`زمان‌بندی ${data.label}`}>
       <table className="w-full border-separate text-small" style={{ borderSpacing: 2 }}>
@@ -159,6 +165,7 @@ function Month({
               <th key={date} scope="col" className="p-0">
                 <button
                   type="button"
+                  ref={date === day ? picked : undefined}
                   aria-pressed={date === day}
                   aria-label={dayTitle(date)}
                   onClick={() => onPick(date)}
