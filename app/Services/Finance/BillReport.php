@@ -43,7 +43,7 @@ final class BillReport
         $max = (int) config('app.bills_max_rows', self::MAX_ROWS);
         $bills = $query()->with(['unit', 'batch'])
             ->join('units', 'units.id', '=', 'bills.unit_id')->select('bills.*')
-            ->orderByDesc('bills.period')->orderBy('bills.batch_id')->orderByRaw('length(units.unit_number), units.unit_number')->orderBy('bills.id')
+            ->orderByDesc('bills.period')->orderBy('bills.batch_id')->orderByRaw('units.unit_number + 0, length(units.unit_number), units.unit_number')->orderBy('bills.id')
             ->limit($max + 1)->get()->toBase();
         $truncated = $bills->count() > $max;
         $bills = $bills->take($max);

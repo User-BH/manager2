@@ -204,7 +204,7 @@
     "currency": "string",
     "items": [
       {
-        "collected": "null",
+        "collected": "int",
         "dueDate": "string",
         "id": "int",
         "isOverdue": "bool",
@@ -215,6 +215,7 @@
         "paidCount": "int",
         "payerLabel": "string",
         "periodLabel": "string",
+        "removed": "null",
         "totalAmount": "int",
         "typeLabel": "string",
         "unitsCount": "int",
@@ -308,6 +309,7 @@
         "paidAt": "string",
         "payerName": "string",
         "pdfUrl": "string",
+        "receiptFiles": "array:empty",
         "receiptUrl": "null",
         "status": "string",
         "statusLabel": "string",
@@ -383,6 +385,7 @@
         "methodLabel": "string",
         "paidAt": "null",
         "payerName": "string",
+        "receiptFiles": "array:empty",
         "receiptUrl": "null",
         "status": "string",
         "statusLabel": "string",
@@ -405,6 +408,7 @@
         "methodLabel": "string",
         "paidAt": "string",
         "payerName": "string",
+        "receiptFiles": "array:empty",
         "receiptUrl": "null",
         "status": "string",
         "statusLabel": "string",
@@ -426,7 +430,8 @@
         "revisions": "array:empty",
         "title": "string",
         "type": "string",
-        "typeLabel": "string"
+        "typeLabel": "string",
+        "typeNote": "null"
       }
     ],
     "meta": {
@@ -486,7 +491,8 @@
         "revisions": "array:empty",
         "title": "string",
         "type": "string",
-        "typeLabel": "string"
+        "typeLabel": "string",
+        "typeNote": "null"
       }
     ],
     "title": "string",
@@ -505,17 +511,20 @@
     "items": [
       {
         "amountRial": "null",
+        "business": "string",
         "contract": "null",
         "endLabel": "null",
         "ended": "bool",
         "endsOn": "null",
         "note": "null",
         "owner": "string",
+        "ownerContract": "null",
         "revisions": "array:empty",
         "specs": "string",
         "startLabel": "null",
         "startsOn": "null",
         "tenant": "null",
+        "tenantContract": "null",
         "unitId": "int",
         "unitNumber": "string"
       }
@@ -596,6 +605,7 @@
         "editedAt": "null",
         "expiresOn": "null",
         "expiresOnLabel": "null",
+        "files": "array:empty",
         "id": "int",
         "isActive": "bool",
         "isExpired": "bool",
@@ -854,6 +864,7 @@
         "duties": "null",
         "id": "int",
         "isActive": "bool",
+        "isFounder": "bool",
         "isPrimary": "bool",
         "name": "string",
         "permissions": [
@@ -867,16 +878,26 @@
       }
     ]
   },
-  "/api/v1/notifications/settings": {
-    "channels": [
+  "/api/v1/notifications/history": {
+    "currentPage": "int",
+    "items": [
       {
-        "description": "string",
-        "enabled": "bool",
-        "isSms": "bool",
-        "label": "string",
-        "value": "string"
+        "announcementId": "int",
+        "excerpt": "string",
+        "id": "string",
+        "isRead": "bool",
+        "kind": "string",
+        "link": "string",
+        "publishedAt": "string",
+        "sortAt": "int",
+        "title": "string"
       }
-    ]
+    ],
+    "lastPage": "int",
+    "pendingInvitations": "int",
+    "total": "int",
+    "unreadCount": "int",
+    "unreadInvitations": "int"
   },
   "/api/v1/features": {
     "data": {

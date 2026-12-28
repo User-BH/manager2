@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Paperclip, X } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { api } from '@/shared/lib/api'
-import { formatNumber } from '@/shared/lib/format'
+import { formatNumber, toPersianDigits } from '@/shared/lib/format'
 import { looseMatch } from '@/shared/lib/looseMatch'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ATTACHMENT_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
@@ -110,7 +110,10 @@ export function HistoryCard({ rows }: { rows: HistoryRow[] }) {
   )
 }
 
-/** انتخابِ چندتایی از یک فهرست؛ شناسه‌ها را سرور دوباره می‌سنجد */
+/**
+ * انتخابِ چندتایی، کاشی‌های کوچکِ کنارِ هم («جزئیات ۴»، بندِ ۱۲)؛ هر چند ستون که در صفحه جا شود. فهرستِ خیلی بلند درونِ کادرِ
+ * خودش اسکرول می‌خورد، نه کلِ صفحه. شناسه‌ها را سرور دوباره می‌سنجد.
+ */
 export function CheckList({
   label,
   options,
@@ -125,45 +128,86 @@ export function CheckList({
   error?: string
 }) {
   const [search, setSearch] = useState('')
-  const shown = search ? options.filter((o) => looseMatch(o.label, search)) : options
+  const shown = search.trim() ? options.filter((o) => looseMatch(o.label, search)) : options
+  const ids = shown.map((option) => Number(option.value))
+  const allChosen = ids.length > 0 && ids.every((id) => value.includes(id))
+  // نامِ افراد جای بیشتری از شماره‌ی واحد می‌خواهد
+  const wide = options.some((option) => option.label.length > 12)
   return (
-    <fieldset className="flex flex-col gap-1.5 text-small">
-      <legend className="mb-1 font-semibold" style={{ color: 'var(--text-secondary)' }}>
-        {label}
-        {value.length > 0 && ` (${formatNumber(value.length)} انتخاب)`}
+    <fieldset className="flex min-w-0 flex-col gap-3 text-small">
+      <legend className="mb-2 font-semibold" style={{ color: 'var(--text-secondary)' }}>
+        {label} ({formatNumber(value.length)} از {formatNumber(options.length)})
       </legend>
-      {options.length > 8 && (
-        <input
-          type="search"
-          aria-label={`جستجو در ${label}`}
-          placeholder="جستجو…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="field w-full rounded-xl px-3 py-2 text-small"
-        />
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {options.length > 12 && (
+          <input
+            type="search"
+            aria-label={`جستجو در ${label}`}
+            placeholder="جستجو…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="field w-full rounded-xl px-3 py-2 text-small sm:max-w-xs"
+          />
+        )}
+        {shown.length > 1 && (
+          <button
+            type="button"
+            onClick={() =>
+              onChange(
+                allChosen
+                  ? value.filter((id) => !ids.includes(id))
+                  : [...new Set([...value, ...ids])],
+              )
+            }
+            className="rounded-xl border px-4 py-2 font-semibold"
+            style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+          >
+            {allChosen ? 'برداشتن همه' : 'انتخاب همه'}
+          </button>
+        )}
+      </div>
+      {shown.length === 0 && <span style={{ color: 'var(--text-tertiary)' }}>گزینه‌ای نیست.</span>}
       <div
-        className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-xl border p-2.5"
-        style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+        className={`grid gap-2 ${shown.length > 60 ? 'scrollbar-thin max-h-96 overflow-y-auto pl-1' : ''}`}
+        style={{
+          gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${wide ? '13rem' : '6.75rem'}), 1fr))`,
+        }}
       >
-        {shown.length === 0 && <span>گزینه‌ای نیست.</span>}
         {shown.map((option) => {
           const id = Number(option.value)
+          const checked = value.includes(id)
           return (
-            <label key={id} className="flex items-center gap-2">
+            <label
+              key={id}
+              className="flex min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors"
+              style={{
+                borderColor: checked ? 'var(--color-brand-500)' : 'var(--border-default)',
+                backgroundColor: checked
+                  ? 'color-mix(in srgb, var(--color-brand-500) 10%, transparent)'
+                  : 'var(--surface-base)',
+                color: 'var(--text-primary)',
+              }}
+            >
               <input
                 type="checkbox"
-                checked={value.includes(id)}
+                checked={checked}
                 onChange={(e) =>
                   onChange(e.target.checked ? [...value, id] : value.filter((v) => v !== id))
                 }
+                className="h-4 w-4 shrink-0"
               />
-              {option.label}
+              <span className="min-w-0 truncate font-semibold">
+                {toPersianDigits(option.label)}
+              </span>
             </label>
           )
         })}
       </div>
-      {error && <span style={{ color: 'var(--color-danger)' }}>{error}</span>}
+      {error && (
+        <span role="alert" style={{ color: 'var(--color-danger)' }}>
+          {error}
+        </span>
+      )}
     </fieldset>
   )
 }

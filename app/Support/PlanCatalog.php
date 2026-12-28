@@ -48,7 +48,8 @@ final class PlanCatalog
         return array_values(array_filter([
             $units,
             $previous,
-            ...self::labels(Feature::introducedIn($plan->tier, self::typeOf($plan)), built: true),
+            // پیامک خطِ خودش را با شمارِ ماهانه دارد
+            ...self::labels(array_values(array_filter(Feature::introducedIn($plan->tier, self::typeOf($plan)), fn (Feature $f) => $f !== Feature::Sms)), built: true),
             self::smsLine($plan->tier),
         ]));
     }
@@ -69,14 +70,12 @@ final class PlanCatalog
         return $plan->complex_type ?? ComplexType::default();
     }
 
-    /** سهمیه‌ی پیامکِ یادآوری (د-۲)، با معنای دقیقِ «بی‌محدودیت» روی خودِ کارت (سندِ اولیه ۷.۳) */
-    private static function smsLine(PlanTier $tier): string
+    /** سهمیه‌ی پیامک؛ پلنی که پیامک ندارد خطی هم ندارد */
+    private static function smsLine(PlanTier $tier): ?string
     {
         $quota = $tier->smsReminderQuota();
 
-        return $quota === null
-            ? 'پیامک یادآوری شارژ بی‌محدودیت ماهانه (حداکثر '.Jalali::digits(PlanTier::SMS_DAILY_CAP).' ارسال در روز، برای جلوگیری از مزاحمت)'
-            : 'پیامک یادآوری شارژ: '.Jalali::digits($quota).' بار در ماه';
+        return $quota === 0 ? null : 'پیامک به ساکنین: '.Jalali::digits($quota).' بار در ماه (حداکثر روزی '.Jalali::digits(PlanTier::SMS_DAILY_CAP).' بار)';
     }
 
     /**

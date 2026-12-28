@@ -28,6 +28,11 @@ class SaveAdSpaceRequest extends BaseFormRequest
             'daily_rial' => $this->rial(),
             'monthly_rial' => $this->rial(),
             'is_active' => ['required', 'boolean'],
+            // چند جا از همین ظرفیت مالِ واحدهای مجتمع است؛ بقیه مالِ بیرون
+            'unit_places' => ['sometimes', 'integer', 'min:0', 'lte:capacity'],
+            'price_rial' => [...$this->rial(), Rule::requiredIf($this->integer('unit_places') > 0)],
+            'period_days' => ['nullable', 'integer', 'between:1,730', Rule::requiredIf($this->integer('unit_places') > 0)],
+            'unit_limit' => ['sometimes', 'integer', 'between:1,50'],
         ];
     }
 
@@ -35,12 +40,13 @@ class SaveAdSpaceRequest extends BaseFormRequest
     public function attributes(): array
     {
         return ['name' => 'نام فضا', 'kind' => 'نوع فضا', 'code' => 'کد فضا', 'location' => 'محل قرارگیری', 'floor' => 'طبقه', 'width_cm' => 'عرض', 'height_cm' => 'ارتفاع', 'is_lit' => 'نور', 'capacity' => 'ظرفیت',
-            'daily_rial' => 'تعرفه‌ی روزانه', 'description' => 'توضیحات', 'monthly_rial' => 'تعرفه‌ی ماهانه', 'is_active' => 'وضعیت'];
+            'daily_rial' => 'تعرفه‌ی روزانه', 'description' => 'توضیحات', 'monthly_rial' => 'تعرفه‌ی ماهانه', 'is_active' => 'وضعیت',
+            'unit_places' => 'جاهای واحدها', 'price_rial' => 'قیمت هر جا', 'period_days' => 'مدت نمایش', 'unit_limit' => 'سقف هر واحد'];
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['*.multiple_of' => 'مبلغ به ریال باید مضرب ۱۰ باشد.'];
+        return ['*.multiple_of' => 'مبلغ به ریال باید مضرب ۱۰ باشد.', 'unit_places.lte' => 'جاهای واحدها از تعداد کل جاها بیشتر است.', 'price_rial.required' => 'قیمت هر جا را بنویسید.', 'period_days.required' => 'بنویسید تبلیغ چند روز می‌ماند.'];
     }
 }

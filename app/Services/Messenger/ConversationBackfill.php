@@ -77,7 +77,7 @@ class ConversationBackfill
             return (int) $existing;
         }
 
-        $labels = DB::table('units')->whereIn('id', $unitIds)->orderBy('unit_number')->pluck('unit_number')
+        $labels = DB::table('units')->whereIn('id', $unitIds)->orderByRaw('unit_number + 0, length(unit_number), unit_number')->pluck('unit_number')
             ->map(fn ($n) => 'واحد '.$n)->implode('، ');
 
         $id = $this->ensure($message->complex_id, $key, [

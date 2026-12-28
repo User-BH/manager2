@@ -10,7 +10,9 @@ use App\Models\BillBatch;
 use App\Models\GeneratedDocument;
 use App\Models\Unit;
 use App\Services\Finance\BillReport;
+use App\Support\Audit;
 use App\Support\Jalali;
+use App\Support\PrivateFiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
@@ -66,6 +68,23 @@ class DocumentController extends Controller
         BuildBillsBundleJob::dispatch($document->id);
 
         return response()->json(['document' => $this->present($document)], 202);
+    }
+
+    /** «حذف» کنارِ دانلود («جزئیات ۴»، بندِ ۵): فایل و ردیف با هم می‌روند؛ خودِ فاکتورها دست نمی‌خورند و دوباره ساختنی است */
+    public function destroy(GeneratedDocument $document): JsonResponse
+    {
+        $complex = $this->requireComplex();
+        $this->authorize('export', Unit::class);
+        abort_unless($document->complex_id === $complex->id, 404);
+
+        $path = $document->path;
+        $document->delete();
+        if ($path !== null) {
+            PrivateFiles::disk()->delete($path);
+        }
+        Audit::log('document.deleted', "فایل «{$document->title}» حذف شد.");
+
+        return response()->json(['message' => 'فایل حذف شد.']);
     }
 
     /** @return array<string, mixed> */

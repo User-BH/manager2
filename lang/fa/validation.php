@@ -61,6 +61,12 @@ return [
         'array' => ':attribute باید بیش از :value مورد داشته باشد.',
         'file' => ':attribute باید بزرگ‌تر از :value کیلوبایت باشد.',
     ],
+    'lte' => [
+        'numeric' => ':attribute باید حداکثر :value باشد.',
+        'string' => ':attribute باید حداکثر :value کاراکتر باشد.',
+        'array' => ':attribute باید حداکثر :value مورد داشته باشد.',
+        'file' => ':attribute باید حداکثر :value کیلوبایت باشد.',
+    ],
     'image' => ':attribute باید یک تصویر باشد.',
     'in' => ':attribute انتخاب‌شده معتبر نیست.',
     'integer' => ':attribute باید عدد صحیح باشد.',

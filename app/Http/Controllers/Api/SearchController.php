@@ -159,7 +159,7 @@ class SearchController extends Controller
                 fn ($q, $ids) => $q->whereIn('units.id', $ids),
                 fn ($q) => SearchTerm::loose($q, ['unit_number', 'notes', DB::raw("'واحد'")], $term->text),
             )
-            ->orderBy('unit_number')
+            ->orderByRaw('unit_number + 0, length(unit_number), unit_number')
             ->orderBy('id')
             ->offset($this->offset())
             ->limit($this->limit() + 1)
@@ -273,7 +273,7 @@ class SearchController extends Controller
             'title' => $e->title,
             'subtitle' => Jalali::money($e->amount).' ریال'.' · '.Jalali::date($e->spend_date),
             'badge' => null,
-            'path' => '/expenses?q='.rawurlencode((string) $e->title),
+            'path' => '/expenses?period='.$e->period.'&q='.rawurlencode((string) $e->title),
         ])->all());
     }
 

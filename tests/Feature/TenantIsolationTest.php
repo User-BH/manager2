@@ -21,6 +21,7 @@ use App\Models\ComplexGuard;
 use App\Models\Conversation;
 use App\Models\DocumentFolder;
 use App\Models\Expense;
+use App\Models\GeneratedDocument;
 use App\Models\GuardPerson;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
@@ -189,10 +190,14 @@ class TenantIsolationTest extends TestCase
                 'complex_id' => $complex->id, 'unit_id' => $unit->id, 'user_id' => $resident->id,
                 'amount' => 1000, 'reason' => Refund::REASON_SURPLUS, 'status' => Refund::PENDING,
             ])->save()),
+            'document' => GeneratedDocument::withoutGlobalScopes()->create(['complex_id' => $complex->id, 'user_id' => $admin->id, 'type' => 'bills', 'title' => 'سند', 'status' => 'ready', 'path' => "documents/{$slug}.pdf"]),
             'announcement' => tap(Announcement::withoutGlobalScopes()->create([
                 'complex_id' => $complex->id, 'title' => 'اطلاعیه '.$slug, 'body' => 'متن',
                 'audience' => 'all', 'is_active' => true, 'published_at' => now(), 'created_by' => $admin->id,
-            ]), fn (Announcement $a) => $a->forceFill(['attachment_path' => "operations/{$slug}.jpg", 'attachment_name' => 'x.jpg'])->save()),
+            ]), fn (Announcement $a) => tap(new ComplexFile, fn (ComplexFile $f) => $f->forceFill([
+                'complex_id' => $complex->id, 'owner_type' => ComplexFile::ANNOUNCEMENT, 'owner_id' => $a->id, 'kind' => 'image', 'path' => "operations/{$slug}-a.jpg", 'name' => 'x.jpg', 'size' => 1,
+            ])->save())),
+            'announcement_file' => ComplexFile::query()->where('complex_id', $complex->id)->where('owner_type', ComplexFile::ANNOUNCEMENT)->sole(),
             // ۱۶/۱۰: شکایت، آیین‌نامه و مشاع
             'complaint' => $complaint = tap(new Incident, fn (Incident $i) => $i->forceFill([
                 'complex_id' => $complex->id, 'kind' => 'complaint', 'reporter_id' => $resident->id, 'title' => 'شکایت', 'category' => 'noise', 'description' => 'شرح', 'occurred_on' => '2031-01-01',
@@ -281,8 +286,11 @@ class TenantIsolationTest extends TestCase
             'اصلاح اجاره‌ی مجتمع دیگر' => ['PUT', 'rents/batches/%d', 'batch', ['payer' => 'tenant', 'due_date' => '2099-01-01', 'amounts' => [1 => 5000]]],
             'حذف اطلاعیه' => ['DELETE', 'announcements/%d', 'announcement', []],
             // ۱۴/۸: پیوست و حذفِ نمایشیِ اطلاعیه‌ی مجتمعِ دیگر
-            'پیوست اطلاعیه‌ی مجتمع دیگر' => ['GET', 'announcements/%d/attachment', 'announcement', []],
-            'افزودن پیوست به اطلاعیه‌ی مجتمع دیگر' => ['POST', 'announcements/%d/attachment', 'announcement', []],
+            'حذف سند خروجی مجتمع دیگر' => ['DELETE', 'documents/%d', 'document', []],
+            'پیوست اطلاعیه‌ی مجتمع دیگر' => ['GET', 'announcements/files/%d', 'announcement_file', []],
+            'حذف پیوست اطلاعیه‌ی مجتمع دیگر' => ['DELETE', 'announcements/files/%d', 'announcement_file', []],
+            'فرم اطلاعیه‌ی مجتمع دیگر' => ['GET', 'announcements/%d', 'announcement', []],
+            'افزودن پیوست به اطلاعیه‌ی مجتمع دیگر' => ['POST', 'announcements/%d/files', 'announcement', []],
             'حذف نمایشی اطلاعیه‌ی مجتمع دیگر' => ['POST', 'notifications/%d/hide', 'announcement', []],
             'ویرایش اطلاعیه' => ['PUT', 'announcements/%d', 'announcement', [
                 'title' => 'ربوده شد', 'body' => 'متن', 'audience' => 'all',

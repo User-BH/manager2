@@ -30,8 +30,8 @@ use Illuminate\Validation\ValidationException;
  *
  * سه قید در همین جمله است و هر سه اینجا اعمال می‌شوند:
  *
- *   ۱. **ماهی یک بار** — از ۱۴/۱ به سطحِ پلن (د-۲): پایه ۱، حرفه‌ای ۳، پیشرفته بی‌سقفِ
- *      ماهانه با سقفِ فنیِ روزانه (`PlanTier::SMS_DAILY_CAP`). یکتاییِ (مجتمع، دوره، شماره)
+ *   ۱. **سهمیه‌ی ماهانه‌ی پلن** («جزئیات ۴»، بندِ ۲): پایه پیامک ندارد، حرفه‌ای ۲ و پیشرفته ۵ بار در ماه، و در هر
+ *      روز حداکثر یک بار (`PlanTier::SMS_DAILY_CAP`). یکتاییِ (مجتمع، دوره، شماره)
  *      در دیتابیس؛ نه شمارنده و نه کش، چون هر دو می‌توانند سهمیه‌ی اضافه بدهند.
  *   ۲. **به ساکنین، برای بدهی.** فقط واحدهایی که واقعاً بدهی دارند. ساکنِ
  *      تسویه‌کرده پیامک نمی‌گیرد — وگرنه همان کسی که سرِ وقت پرداخت کرده،
@@ -57,7 +57,6 @@ class ChargeReminderCampaign
         private readonly Entitlements $entitlements,
     ) {}
 
-    /** سهمیه‌ی ماهانه‌ی همین مجتمع؛ null یعنی بی‌سقفِ ماهانه. پلنِ پیشینه‌ی بی سطح همان «ماهی یک بار» ِ پیش از ۱۴/۱ */
     /**
      * مصرف و سهمیه‌ی همین ماه برای کارتِ نمای کلی (۱۴/۱۱)؛ بی فهرستِ گیرندگان که `status` می‌سازد.
      *
@@ -69,11 +68,12 @@ class ChargeReminderCampaign
 
         return [
             'used' => $this->sentCount($complex, Jalali::currentPeriod()),
-            'label' => $quota === null ? 'بی‌محدودیت ماهانه' : Jalali::digits($quota).' بار در ماه',
+            'label' => Jalali::digits($quota).' بار در ماه',
         ];
     }
 
-    public function quota(Complex $complex): ?int
+    /** سهمیه‌ی ماهانه‌ی همین مجتمع؛ صفر یعنی پلن پیامک ندارد */
+    public function quota(Complex $complex): int
     {
         return $this->entitlements->tierFor($complex)->smsReminderQuota();
     }
@@ -100,10 +100,9 @@ class ChargeReminderCampaign
             // «سهمیه تمام شد» — همان شرطی که `blockReason` را می‌سازد، نه «یک بار فرستاده شده»
             'quotaUsed' => $this->quotaBlocker($complex, $period) !== null,
             'quota' => $quota,
-            'quotaRemaining' => $quota === null ? null : max(0, $quota - $this->sentCount($complex, $period)),
-            'quotaLabel' => $quota === null
-                ? 'بی‌محدودیت ماهانه، حداکثر '.Jalali::digits(PlanTier::SMS_DAILY_CAP).' بار در روز'
-                : Jalali::digits($quota).' بار در ماه',
+            'quotaRemaining' => max(0, $quota - $this->sentCount($complex, $period)),
+            'quotaLabel' => Jalali::digits($quota).' بار در ماه، حداکثر روزی '.Jalali::digits(PlanTier::SMS_DAILY_CAP).' بار',
+            'sentToday' => $this->sentToday($complex),
             'usedAt' => $used ? Jalali::dateTime($used->created_at) : null,
             'usedBy' => $used?->sender?->name,
             'lastRecipients' => $used?->recipients,
@@ -122,7 +121,7 @@ class ChargeReminderCampaign
                 'billing' => in_array($t, self::BILLING, true),
                 'variables' => collect($t->variables())->except(self::SERVER_VARIABLES)->map(fn (string $label, string $name) => ['name' => $name, 'label' => $label])->values()->all(),
             ], array_filter(SmsTemplate::cases(), fn (SmsTemplate $t) => $t->kind() === 'manager'))),
-            'units' => Unit::query()->where('complex_id', $complex->id)->orderByRaw('length(unit_number), unit_number')->limit(500)->get(['id', 'unit_number'])
+            'units' => Unit::query()->where('complex_id', $complex->id)->orderByRaw('unit_number + 0, length(unit_number), unit_number')->limit(500)->get(['id', 'unit_number'])
                 ->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number])->values()->all(),
             'residents' => User::query()->whereIn('id', DB::table('unit_user')->where('complex_id', $complex->id)->where('is_current', true)->select('user_id'))->where('is_active', true)->orderBy('name')->limit(500)->get(['id', 'first_name', 'last_name', 'name'])
                 ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->values()->all(),
@@ -147,7 +146,7 @@ class ChargeReminderCampaign
             'recipientCount' => $recipients->count(),
             'preview' => $recipients->isNotEmpty() ? $template->render($this->valuesFor($complex, $recipients->first(), $spec['values'] ?? [])) : null,
             'quotaCost' => 1,
-            'quotaRemaining' => $quota === null ? null : max(0, $quota - $this->sentCount($complex, $period)),
+            'quotaRemaining' => max(0, $quota - $this->sentCount($complex, $period)),
             'blockReason' => $reason,
             'canSend' => $reason === null && $recipients->isNotEmpty(),
         ];
@@ -465,16 +464,24 @@ class ChargeReminderCampaign
     {
         $period = Jalali::currentPeriod();
 
-        return DB::transaction(fn () => SmsCampaign::create([
-            'complex_id' => $complex->id,
-            'period' => $period,
-            // شماره‌ی بعدی؛ کلیکِ هم‌زمان همین شماره را می‌خواهد و قیدِ یکتا ردش می‌کند
-            'sequence' => $this->sentCount($complex, $period) + 1,
-            'sent_by' => $manager->id,
-            'recipients' => $recipients,
-            'template' => $template,
-            ...$meta,
-        ]));
+        return DB::transaction(function () use ($complex, $manager, $recipients, $template, $meta, $period): SmsCampaign {
+            // دو مدیر در یک لحظه: دومی پشتِ همین قفل می‌ماند و سهمیه‌ی روز و ماه را دوباره می‌بیند
+            Complex::query()->whereKey($complex->id)->lockForUpdate()->first();
+            if ($reason = $this->quotaBlocker($complex, $period)) {
+                throw DomainException::invalid($reason, 'sms.quota_used');
+            }
+
+            return SmsCampaign::create([
+                'complex_id' => $complex->id,
+                'period' => $period,
+                // شماره‌ی بعدی؛ کلیکِ هم‌زمان همین شماره را می‌خواهد و قیدِ یکتا ردش می‌کند
+                'sequence' => $this->sentCount($complex, $period) + 1,
+                'sent_by' => $manager->id,
+                'recipients' => $recipients,
+                'template' => $template,
+                ...$meta,
+            ]);
+        }, attempts: 3);
     }
 
     /** چرا سهمیه‌ی این ماه اجازه نمی‌دهد — یا null؛ برای پیامکی جز یادآوری (دعوت، ۱۴/۵) */
@@ -483,21 +490,32 @@ class ChargeReminderCampaign
         return $this->quotaBlocker($complex, Jalali::currentPeriod());
     }
 
-    /** سهمیه‌ی ماهانه یا سقفِ روزانه‌ی «بی‌محدودیت» پر شده؟ */
+    /** پلنِ بی‌پیامک، سهمیه‌ی پرشده‌ی ماه یا ارسالِ همین امروز؟ */
     private function quotaBlocker(Complex $complex, string $period): ?string
     {
         $quota = $this->quota($complex);
 
-        if ($quota !== null && $this->sentCount($complex, $period) >= $quota) {
+        if ($quota === 0) {
+            return 'ارسال پیامک در پلن حرفه‌ای و پیشرفته باز است.';
+        }
+
+        if ($this->sentCount($complex, $period) >= $quota) {
             return 'سهمیه‌ی پیامک '.Jalali::periodLabel($period).' ('.Jalali::digits($quota).' بار در ماه) مصرف شده است.';
         }
 
-        if ($quota === null && SmsCampaign::where('complex_id', $complex->id)->where('created_at', '>=', now()->startOfDay())
-            ->count() >= PlanTier::SMS_DAILY_CAP) {
-            return 'سقف روزانه‌ی پیامک یادآوری امروز مصرف شده است؛ فردا دوباره می‌توانید بفرستید.';
+        if ($this->sentToday($complex)) {
+            return 'امروز یک بار پیامک فرستاده‌اید؛ سهمیه‌ی بعدی را از فردا می‌توانید مصرف کنید.';
         }
 
         return null;
+    }
+
+    /** روز، روزِ تهران است نه سرور */
+    private function sentToday(Complex $complex): bool
+    {
+        return SmsCampaign::where('complex_id', $complex->id)
+            ->where('created_at', '>=', now(Jalali::zone())->startOfDay()->setTimezone((string) config('app.timezone')))
+            ->count() >= PlanTier::SMS_DAILY_CAP;
     }
 
     private function sentCount(Complex $complex, string $period): int

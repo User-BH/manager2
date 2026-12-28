@@ -87,6 +87,12 @@ export default defineConfig({
             { name: 'vendor-swiper', test: /node_modules.+swiper/, priority: 30 },
             { name: 'vendor-icons', test: FIRST_LOAD_ICONS, priority: 20 },
             { name: 'dashboard-icons', test: /lucide-react.+[\\/]icons[\\/]/, priority: 10 },
+            // دکمه‌ی تم و تولتیپش همیشه با هم می‌آیند؛ مصرفِ تولتیپ در ماشین‌حساب یک درخواستِ جدا به صفحه‌ی فرود می‌افزود
+            {
+              name: 'ThemeToggle',
+              test: /shared[\\/](layout[\\/]ThemeToggle|ui[\\/]Tooltip)\.tsx/,
+              priority: 5,
+            },
           ],
         },
       },

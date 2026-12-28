@@ -1,66 +1,64 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, Megaphone, Settings2, Trash2 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Bell, CheckCheck, ChevronLeft, Megaphone, Trash2, type LucideIcon } from 'lucide-react'
 import { api } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { useNotificationStore } from '@/shared/stores/notificationStore'
-import { INVITATIONS_PATH, enterInitialContext } from '@/shared/lib/accountContext'
+import { openTarget } from '@/shared/lib/accountContext'
 import { useAuth } from '@/shared/stores/authStore'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
-import { Card } from '@/shared/ui/Card'
-import { EmptyState, ErrorState, InlineSpinner } from '@/shared/ui/PageState'
+import { Card, PageHeader } from '@/shared/ui/Card'
+import { EmptyState, ErrorState } from '@/shared/ui/PageState'
+import { Pager } from '@/shared/ui/Pager'
+import { DateSelects, SearchInput } from '@/shared/ui/SearchInput'
+import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { formatNumber } from '@/shared/lib/format'
-import { cn } from '@/shared/lib/cn'
-import { NotificationSettings } from './NotificationSettings'
-
-interface HistoryItem {
-  id: string
-  kind: 'announcement' | 'personal' | 'platform'
-  title: string
-  excerpt: string
-  isRead: boolean
-  publishedAt: string | null
-  link: string | null
-}
+import type { NotificationItem } from '@/shared/types'
 
 interface HistoryResponse {
-  items: HistoryItem[]
+  items: NotificationItem[]
   total: number
   currentPage: number
   lastPage: number
   unreadCount: number
 }
 
+const PAGE = '/notifications'
+
 /**
- * تاریخچه‌ی اعلان‌ها و تنظیماتشان (R27).
- *
- * ─── چرا این صفحه لازم بود ─────────────────────────────────────────────────
- * دراپ‌داونِ زنگوله عمداً سه تا پنج آیتم نشان می‌دهد. تا امروز راهی برای
- * دیدنِ بقیه نبود: اعلانی که کاربر یک بار از دستش می‌داد — مثلاً نتیجه‌ی
- * بررسیِ رسیدِ پرداخت — برای همیشه از دسترس خارج می‌شد.
+ * همه‌ی اعلان‌های حساب (R27؛ «جزئیات ۴»، بندِ ۱۴): جستجو با متن و روز و ماه و سال، خواندنِ همه و پاک کردن. تنظیماتی ندارد؛ اعلان
+ * همیشه خودکار می‌رسد.
  */
 export function NotificationsPage() {
-  const [page, setPage] = useState(1)
-  const [tab, setTab] = useState<'history' | 'settings'>('history')
-
   useDocumentTitle('اعلان‌ها')
   const { user } = useAuth()
   const client = useQueryClient()
+  const navigate = useNavigate()
+  const [filter, setFilter] = useState({ q: '', date: '', page: 1 })
+  const { q, date, page } = filter
+  const path = `/notifications/history?page=${page}&q=${encodeURIComponent(q)}&date=${date}`
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: queryKeys.notifications.history(path),
+    queryFn: ({ signal }) => api<HistoryResponse>(path, { signal }),
+    placeholderData: keepPreviousData,
+  })
 
   /** حذف فقط از فهرستِ همین حساب؛ قبض، دعوت یا اطلاعیه‌ی منبع می‌ماند (اولیه ۱۰.۵) */
-  async function dismiss(path: string, fallback: string) {
+  async function send(url: string, fallback: string): Promise<boolean> {
     try {
-      await api(path, { method: 'POST' })
+      await api(url, { method: 'POST' })
       void client.invalidateQueries({ queryKey: queryKeys.notifications.all() })
       void useNotificationStore.getState().refresh()
+      return true
     } catch (err) {
       alertError(err, fallback)
+      return false
     }
   }
 
-  function hidePath(item: HistoryItem) {
+  function hidePath(item: NotificationItem) {
     const id = item.id.slice(2)
     if (item.kind === 'announcement') return `/notifications/${id}/hide`
     return item.kind === 'platform'
@@ -68,196 +66,254 @@ export function NotificationsPage() {
       : `/notifications/personal/${id}/hide`
   }
 
+  async function readAll() {
+    if (await send('/notifications/read-all', 'خواندن همه ممکن نشد.')) {
+      void client.invalidateQueries({ queryKey: queryKeys.announcements.all() })
+      toastSuccess('همه‌ی اعلان‌ها خوانده شد.')
+    }
+  }
+
   async function clearAll() {
     const ok = await confirmAction({
-      title: 'پاک‌کردن تاریخچه',
+      title: 'پاک کردن تاریخچه',
       text: 'فقط فهرست اعلان‌های شما پاک می‌شود؛ قبض‌ها، دعوت‌ها، پیام‌ها و اطلاعیه‌ها سر جایشان هستند.',
       confirmLabel: 'پاک کن',
     })
     if (!ok) return
-    await dismiss('/notifications/clear', 'پاک‌کردن ممکن نشد.')
-    toastSuccess('تاریخچه‌ی اعلان‌ها پاک شد.')
-    setPage(1)
+    if (await send('/notifications/clear', 'پاک کردن ممکن نشد.')) {
+      toastSuccess('تاریخچه‌ی اعلان‌ها پاک شد.')
+      setFilter((old) => ({ ...old, page: 1 }))
+    }
   }
 
-  const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.notifications.history(page),
-    queryFn: ({ signal }) =>
-      api<HistoryResponse>(`/notifications/history?page=${page}`, { signal }),
-    enabled: tab === 'history',
-  })
+  function open(item: NotificationItem) {
+    if (!item.isRead) {
+      void useNotificationStore
+        .getState()
+        .markRead(item)
+        .then(() => client.invalidateQueries({ queryKey: queryKeys.notifications.all() }))
+    }
+    // دعوت (۱۳/۵) در داشبوردِ اولیه است: از داشبوردِ مجتمع با زمینه‌ی اولیه، نه نشانیِ بی‌صاحب
+    if (item.link && item.link !== PAGE) openTarget(item.link, user, (to) => void navigate(to))
+  }
 
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-          اعلان‌ها
-        </h1>
-        <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          تاریخچه‌ی کامل اطلاعیه‌ها و اعلان‌های شخصی شما
-        </p>
-      </header>
+      <PageHeader
+        title="اعلان‌ها"
+        text={
+          data
+            ? `${formatNumber(data.total)} اعلان` +
+              (data.unreadCount > 0 ? ` · ${formatNumber(data.unreadCount)} خوانده‌نشده` : '')
+            : 'در حال بارگذاری…'
+        }
+      >
+        <ToolButton
+          label="خواندن همه"
+          icon={CheckCheck}
+          disabled={!data || data.unreadCount === 0}
+          onClick={() => void readAll()}
+        />
+        <ToolButton
+          label="پاک کردن تاریخچه"
+          icon={Trash2}
+          danger
+          disabled={!data || data.total === 0}
+          onClick={() => void clearAll()}
+        />
+      </PageHeader>
 
-      <div className="flex items-center gap-2">
-        {(
-          [
-            { value: 'history', label: 'تاریخچه', icon: Bell },
-            { value: 'settings', label: 'تنظیمات', icon: Settings2 },
-          ] as const
-        ).map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => setTab(option.value)}
-            className={cn(
-              'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12.5px]',
-              tab === option.value && 'font-bold',
-            )}
-            style={{
-              borderColor: tab === option.value ? 'var(--color-brand-500)' : 'var(--border-subtle)',
-              color: tab === option.value ? 'var(--color-brand-500)' : 'var(--text-secondary)',
-            }}
-          >
-            <option.icon size={13} />
-            {option.label}
-          </button>
-        ))}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <SearchInput
+          placeholder="جستجوی اعلان…"
+          onSearch={(next) => setFilter((old) => ({ ...old, q: next, page: 1 }))}
+        />
+        <div className="grid grid-cols-3 gap-2 lg:w-[26rem]">
+          <DateSelects
+            withDay
+            value={date}
+            onChange={(next) => setFilter((old) => ({ ...old, date: next, page: 1 }))}
+          />
+        </div>
       </div>
 
-      {tab === 'settings' ? (
+      {isLoading && <CardListSkeleton items={4} />}
+      {error && <ErrorState error={error} onRetry={() => void refetch()} />}
+      {data?.items.length === 0 && (
         <Card>
-          <NotificationSettings />
+          <EmptyState
+            message={q || date ? 'اعلانی با این مشخصات پیدا نشد.' : 'هنوز اعلانی ندارید.'}
+            hint={
+              q || date
+                ? 'تاریخ یا متن جستجو را عوض کنید.'
+                : 'اطلاعیه‌ها و خبرهای شما اینجا جمع می‌شوند.'
+            }
+          />
         </Card>
-      ) : isLoading ? (
-        <InlineSpinner />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => void refetch()} />
-      ) : !data || data.items.length === 0 ? (
-        <EmptyState
-          message="هنوز اعلانی ندارید"
-          hint="اطلاعیه‌ها و خبرهای شما اینجا جمع می‌شوند."
-        />
-      ) : (
+      )}
+      {data && data.items.length > 0 && (
         <>
-          <button
-            type="button"
-            onClick={() => void clearAll()}
-            className="flex items-center gap-1 self-start text-small font-semibold"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            <Trash2 size={13} />
-            پاک‌کردن تاریخچه
-          </button>
-          <ul className="flex flex-col gap-2">
-            {data.items.map((item) => {
-              const body = (
-                <>
-                  <div className="flex items-center gap-2">
-                    {item.kind !== 'personal' ? (
-                      <Megaphone size={14} style={{ color: 'var(--color-brand-500)' }} />
-                    ) : (
-                      <Bell size={14} style={{ color: 'var(--color-brand-500)' }} />
-                    )}
-                    <span
-                      className={cn('text-[13.5px]', !item.isRead && 'font-bold')}
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {item.title}
-                    </span>
-                    {/* نخوانده‌ها با نقطه مشخص می‌شوند، نه فقط با ضخامتِ قلم */}
-                    {!item.isRead && (
-                      <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: 'var(--color-brand-500)' }}
-                      />
-                    )}
-                  </div>
-
-                  {item.excerpt && (
-                    <p
-                      className="mt-1 text-[12.5px] leading-6"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      {item.excerpt}
-                    </p>
-                  )}
-
-                  {item.publishedAt && (
-                    <p className="mt-1 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-                      {item.publishedAt}
-                    </p>
-                  )}
-                </>
-              )
-
-              return (
-                <li
-                  key={item.id}
-                  className="rounded-2xl border p-4"
-                  style={{
-                    borderColor: 'var(--border-subtle)',
-                    backgroundColor: 'var(--surface-base)',
-                  }}
-                >
-                  {/* اعلانی که مقصد ندارد نباید شبیهِ لینک دیده شود */}
-                  {item.link === INVITATIONS_PATH && user?.dashboard !== 'initial' ? (
-                    // دعوت (۱۳/۵) در داشبوردِ اولیه است: از داشبوردِ مجتمع با زمینه‌ی اولیه، نه پیوندِ بی‌صاحب
-                    <button
-                      type="button"
-                      onClick={() => void enterInitialContext(INVITATIONS_PATH)}
-                      className="block w-full text-right"
-                    >
-                      {body}
-                    </button>
-                  ) : item.link ? (
-                    <Link to={item.link} className="block">
-                      {body}
-                    </Link>
-                  ) : (
-                    body
-                  )}
-                  <button
-                    type="button"
-                    aria-label={`حذف اعلان ${item.title}`}
-                    onClick={() => void dismiss(hidePath(item), 'حذف اعلان ممکن نشد.')}
-                    className="mt-2 flex items-center gap-1 text-tiny"
-                    style={{ color: 'var(--text-tertiary)' }}
-                  >
-                    <Trash2 size={12} />
-                    حذف از فهرست
-                  </button>
-                </li>
-              )
-            })}
+          <ul aria-label="اعلان‌ها" className="flex flex-col gap-3">
+            {data.items.map((item) => (
+              <NotificationCard
+                key={item.id}
+                item={item}
+                onOpen={() => open(item)}
+                onRemove={() => void send(hidePath(item), 'حذف اعلان ممکن نشد.')}
+              />
+            ))}
           </ul>
-
-          {data.lastPage > 1 && (
-            <div className="flex items-center justify-center gap-3 text-[12.5px]">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={data.currentPage <= 1}
-                className="rounded-lg border px-3 py-1.5 disabled:opacity-40"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-              >
-                جدیدتر
-              </button>
-              <span style={{ color: 'var(--text-tertiary)' }}>
-                صفحه‌ی {formatNumber(data.currentPage)} از {formatNumber(data.lastPage)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(data.lastPage, p + 1))}
-                disabled={data.currentPage >= data.lastPage}
-                className="rounded-lg border px-3 py-1.5 disabled:opacity-40"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-              >
-                قدیمی‌تر
-              </button>
-            </div>
-          )}
+          <Pager
+            meta={data}
+            noun="اعلان"
+            onChange={(next) => setFilter((old) => ({ ...old, page: next }))}
+          />
         </>
       )}
     </div>
+  )
+}
+
+function NotificationCard({
+  item,
+  onOpen,
+  onRemove,
+}: {
+  item: NotificationItem
+  onOpen: () => void
+  onRemove: () => void
+}) {
+  const Icon = item.kind === 'personal' ? Bell : Megaphone
+  const leads = Boolean(item.link) && item.link !== PAGE
+  // اعلانی که نه مقصد دارد و نه نخوانده است دکمه نیست: کلیکش کاری نمی‌کرد
+  const active = leads || !item.isRead
+  const text = (
+    <>
+      <span className="flex flex-wrap items-center gap-2">
+        <strong
+          className="text-body"
+          style={{ color: 'var(--text-primary)', fontWeight: item.isRead ? 600 : 800 }}
+        >
+          {item.title}
+        </strong>
+        {/* گیرنده بداند اطلاعیه دارد («جزئیات ۴»، بندِ ۱۲) */}
+        {item.kind === 'announcement' && (
+          <span
+            className="rounded-full px-2 py-0.5 text-tiny font-semibold"
+            style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
+          >
+            اطلاعیه
+          </span>
+        )}
+        {/* نخوانده با نوشته مشخص می‌شود، نه فقط با رنگ یا ضخامتِ قلم */}
+        {!item.isRead && (
+          <span
+            className="rounded-full px-2 py-0.5 text-tiny font-bold"
+            style={{ backgroundColor: 'var(--tone-info-bg)', color: 'var(--tone-info-fg)' }}
+          >
+            جدید
+          </span>
+        )}
+      </span>
+      {item.excerpt && (
+        <span
+          className="mt-1 block text-small leading-6"
+          style={{ color: 'var(--text-secondary)' }}
+        >
+          {item.excerpt}
+        </span>
+      )}
+      {item.publishedAt && (
+        <span className="mt-1 block text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+          {item.publishedAt}
+        </span>
+      )}
+    </>
+  )
+
+  return (
+    <li
+      className={`relative flex items-start gap-3 rounded-2xl border p-4 ${active ? 'transition-colors hover:border-[var(--color-brand-500)]' : ''}`}
+      style={{
+        borderColor: item.isRead ? 'var(--border-subtle)' : 'var(--color-brand-300)',
+        backgroundColor: 'var(--surface-base)',
+      }}
+    >
+      <span
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--color-brand-500) 13%, transparent)',
+          color: 'var(--color-brand-600)',
+        }}
+      >
+        <Icon size={18} />
+      </span>
+      {active ? (
+        // `after:inset-0` کلِ کارت را کلیک‌پذیر می‌کند، تا لبه‌ها («جزئیات ۴»، بندِ ۱۴)
+        <button
+          type="button"
+          onClick={onOpen}
+          className="min-w-0 flex-1 text-right outline-none after:absolute after:inset-0 after:cursor-pointer after:rounded-2xl after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-[var(--color-brand-500)]"
+        >
+          {text}
+        </button>
+      ) : (
+        <span className="min-w-0 flex-1">{text}</span>
+      )}
+      <span className="relative z-10 flex shrink-0 flex-col items-end gap-2">
+        <button
+          type="button"
+          aria-label={`حذف اعلان ${item.title}`}
+          onClick={onRemove}
+          className="flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-small font-semibold transition-opacity hover:opacity-80"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--color-danger) 10%, transparent)',
+            color: 'var(--color-danger)',
+          }}
+        >
+          <Trash2 size={14} />
+          <span className="hidden sm:inline">حذف از فهرست</span>
+        </button>
+        {leads && (
+          <ChevronLeft
+            aria-hidden
+            size={16}
+            className="pointer-events-none"
+            style={{ color: 'var(--text-tertiary)' }}
+          />
+        )}
+      </span>
+    </li>
+  )
+}
+
+function ToolButton({
+  label,
+  icon: Icon,
+  danger = false,
+  disabled,
+  onClick,
+}: {
+  label: string
+  icon: LucideIcon
+  danger?: boolean
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex min-h-10 items-center gap-1.5 rounded-xl border px-4 py-2 text-small font-bold transition-opacity enabled:hover:opacity-80 disabled:opacity-45"
+      style={{
+        borderColor: 'transparent',
+        backgroundColor: `color-mix(in srgb, var(${danger ? '--color-danger' : '--color-brand-500'}) 12%, transparent)`,
+        color: danger ? 'var(--color-danger)' : 'var(--color-brand-600)',
+      }}
+    >
+      <Icon size={16} />
+      {label}
+    </button>
   )
 }

@@ -64,7 +64,7 @@ final class DashboardMenu
         'guards' => ['label' => 'نگهبانی', 'path' => '/guards', 'feature' => Feature::Guard],
         'announcements' => ['label' => 'اطلاعیه‌ها', 'path' => '/announcements', 'feature' => Feature::Announcements],
         'notifications' => ['label' => 'اعلان‌ها', 'path' => '/notifications'],
-        'sms' => ['label' => 'پیامک', 'path' => '/sms-campaign'],
+        'sms' => ['label' => 'پیامک', 'path' => '/sms-campaign', 'feature' => Feature::Sms],
         'messenger' => ['label' => 'پیام‌رسان', 'path' => '/messenger', 'feature' => Feature::Messenger],
         'incidents' => ['label' => 'ثبت خسارات و حوادث', 'path' => '/incidents', 'feature' => Feature::Incidents],
         'complaints' => ['label' => 'ثبت شکایات', 'path' => '/complaints', 'feature' => Feature::Complaints],
@@ -130,7 +130,7 @@ final class DashboardMenu
         'overview' => ['dashboard', 'unit-information'],
         'specs' => ['rules', 'phone-book'],
         'finance' => ['my-bills', 'unit-expenses', 'unit-incomes', 'unit-reports'],
-        'management' => ['community-managers', 'contracts', 'services', 'guards'],
+        'management' => ['community-managers', 'contracts', 'services', 'ad-spaces', 'guards'],
         'general' => ['announcements', 'notifications', 'unit-sms', 'messenger', 'incidents', 'complaints', 'amenities'],
         'settings' => ['dashboard-settings', 'support'],
     ];

@@ -20,7 +20,7 @@ class StoreTicketRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'min:3', 'max:150'],
+            'title' => ['required', 'string', 'min:3', 'max:'.SupportTicket::TITLE_MAX],
             'topic' => ['required', Rule::enum(TicketTopic::class)],
             'body' => ['required', 'string', 'min:10', 'max:'.SupportTicket::BODY_MAX],
             ...$this->fileRules(),

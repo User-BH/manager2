@@ -34,7 +34,7 @@ test('دادن و گرفتن دسترسی، و مدیر اصلی شدن، در �
   const [primaryPhone, memberPhone] = ACCOUNTS[testInfo.project.name] ?? ACCOUNTS.chromium
   const manager = await signedIn(browser, primaryPhone)
   const member = await signedIn(browser, memberPhone)
-  const addGuard = member.getByRole('button', { name: 'ایجاد', exact: true })
+  const addGuard = member.getByRole('link', { name: 'ایجاد', exact: true })
 
   await member.goto('/guards/manage')
   await expect(member.getByText('این بخش برای شما باز نیست.')).toBeVisible()

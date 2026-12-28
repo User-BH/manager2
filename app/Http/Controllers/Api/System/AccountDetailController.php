@@ -119,7 +119,7 @@ class AccountDetailController extends Controller
         $page = Unit::withoutGlobalScopes()->where('complex_id', $row->id)
             ->when($term !== '', fn ($q) => SearchTerm::loose($q, ['unit_number', DB::raw("'واحد'"), 'residents' => ['users.name']], $term))
             ->with(['residents' => fn ($q) => $q->withoutGlobalScopes()->select('users.id', 'users.name')])
-            ->orderByRaw('length(unit_number), unit_number')->paginate(20);
+            ->orderByRaw('unit_number + 0, length(unit_number), unit_number')->paginate(20);
 
         return response()->json([
             'data' => collect($page->items())->map(fn (Unit $u) => [

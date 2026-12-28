@@ -249,7 +249,7 @@ final class CaseDesk
     {
         return array_values(Unit::query()->where('complex_id', $complex->id)
             ->when(! $this->canManage($kind, $complex, $user), fn ($q) => $q->whereIn('id', $this->unitsOf($complex, $user)))
-            ->orderByRaw('length(unit_number), unit_number')->limit(500)->get(['id', 'unit_number'])
+            ->orderByRaw('unit_number + 0, length(unit_number), unit_number')->limit(500)->get(['id', 'unit_number'])
             ->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number])->all());
     }
 }

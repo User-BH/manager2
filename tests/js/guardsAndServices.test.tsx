@@ -126,7 +126,7 @@ describe('نگهبانی', () => {
   })
 
   it('هر تعداد نگهبان با شماره‌ی خودش و همه‌ی فیلدهای شیفت اجباری', async () => {
-    show(<GuardForm guard={null} onClose={vi.fn()} onSaved={vi.fn()} />)
+    show(<GuardForm guard={null} onSaved={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: 'افزودن نگهبان دیگر' }))
     expect(screen.getAllByLabelText('نام و نام خانوادگی')).toHaveLength(2)
     expect(screen.getAllByLabelText('شماره موبایل (کاری)')).toHaveLength(2)
@@ -140,7 +140,7 @@ describe('نگهبانی', () => {
 
   it('ویرایش همان فرم است و همان نفرها را با شناسه و انتخاب نمایش شماره می‌فرستد', async () => {
     const saved = vi.fn()
-    show(<GuardForm guard={guard} onClose={vi.fn()} onSaved={saved} />)
+    show(<GuardForm guard={guard} onSaved={saved} />)
     expect(screen.getByText(/تا روز بعد ادامه دارد/)).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('روزهای شیفت'), ['interval'])
     await userEvent.type(screen.getByLabelText('چند روز در میان'), '۳')
@@ -171,7 +171,6 @@ describe('فرم سرویس دوره‌ای', () => {
         service={null}
         categories={[{ value: 'elevator', label: 'آسانسور' }]}
         currency="ریال"
-        onClose={vi.fn()}
         onSaved={saved}
       />,
     )
@@ -197,5 +196,21 @@ describe('فرم سرویس دوره‌ای', () => {
       show_company: '1',
       show_cost: '1',
     })
+  })
+
+  it('«روزهای انتخابی» به همان تعداد فیلد تاریخ باز می‌کند و همه‌شان لازم‌اند', async () => {
+    const saved = vi.fn()
+    show(<ServiceForm service={null} categories={[]} currency="ریال" onSaved={saved} />)
+    await userEvent.selectOptions(screen.getByLabelText('تکرار'), ['روزهای انتخابی'])
+    expect(screen.queryByLabelText('تاریخ شروع')).not.toBeInTheDocument()
+
+    const count = screen.getByLabelText('تعداد روزها')
+    await userEvent.type(count, '۳')
+    const days = screen.getByRole('group', { name: 'روزهای انتخابی' })
+    expect(within(days).getAllByRole('textbox')).toHaveLength(3)
+
+    await userEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
+    expect(await screen.findAllByText('این روز را انتخاب کنید')).toHaveLength(3)
+    expect(saved).not.toHaveBeenCalled()
   })
 })

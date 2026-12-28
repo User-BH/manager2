@@ -14,6 +14,9 @@ const HISTORY_KEY = 'app:calculator-history'
 const MEMORY_KEY = 'app:calculator-memory'
 const MAX_HISTORY = 200
 
+/** ورودی‌هایی که نتیجه‌ی روی صفحه را ادامه می‌دهند */
+const CONTINUES = /^(\s*mod\s|[+\-*/%^!)])/
+
 export function CalculatorPage() {
   const [expression, setExpression] = useState('')
   const [result, setResult] = useState('')
@@ -41,13 +44,15 @@ export function CalculatorPage() {
   const compute = useCallback(() => {
     const trimmed = expression.trim()
     if (!trimmed) return
-    // همان عبارت که همین حالا حساب شده: تکرارِ ناخواسته (دو بار Enter، کلیک و Enter) ردیفِ تکراری نمی‌سازد
-    if (result && resultExpr === trimmed) return
+    // عددِ داخلِ ورودی همان نتیجه است: تکرارِ ناخواسته (دو بار Enter، کلیک و Enter) ردیفِ تکراری نمی‌سازد
+    if (result && result === trimmed) return
 
     try {
       const value = evaluate(trimmed, angleMode)
       const formatted = formatResult(value)
 
+      // نتیجه جای خودِ محاسبه را در ورودی می‌گیرد و محاسبه زیرش می‌نشیند («جزئیات ۴»، بندِ ۱۱)
+      setExpression(formatted)
       setResult(formatted)
       setResultExpr(trimmed)
       setError(null)
@@ -68,7 +73,7 @@ export function CalculatorPage() {
       setResult('')
       setError(err instanceof CalculationError ? err.message : 'محاسبه ممکن نشد.')
     }
-  }, [expression, angleMode, result, resultExpr, setHistory])
+  }, [expression, angleMode, result, setHistory])
 
   /**
    * مقدار برای دکمه‌های حافظه: نتیجه‌ی حساب‌شده، یا — اگر هنوز نیست — همان لحظه به فرمانِ خودِ کاربر حساب می‌شود
@@ -103,21 +108,30 @@ export function CalculatorPage() {
   const caretRef = useRef<number | null>(null)
 
   /** درج متن در محل مکان‌نما، نه فقط انتهای عبارت. */
-  const insert = useCallback((text: string) => {
-    setError(null)
-    setResult('')
-    setResultExpr('')
+  const insert = useCallback(
+    (text: string) => {
+      setError(null)
+      setResult('')
+      setResultExpr('')
+      // پس از «=»: عمل‌گر نتیجه را ادامه می‌دهد، عدد یا تابع محاسبه‌ی تازه است
+      if (result && !CONTINUES.test(text)) {
+        caretRef.current = text.length
+        setExpression(text)
+        return
+      }
 
-    setExpression((prev) => {
-      const input = inputRef.current
-      const start = caretRef.current ?? input?.selectionStart ?? prev.length
-      const end = caretRef.current ?? input?.selectionEnd ?? prev.length
+      setExpression((prev) => {
+        const input = inputRef.current
+        const start = caretRef.current ?? input?.selectionStart ?? prev.length
+        const end = caretRef.current ?? input?.selectionEnd ?? prev.length
 
-      caretRef.current = start + text.length
+        caretRef.current = start + text.length
 
-      return prev.slice(0, start) + text + prev.slice(end)
-    })
-  }, [])
+        return prev.slice(0, start) + text + prev.slice(end)
+      })
+    },
+    [result],
+  )
 
   // مکان‌نما را بعد از رندر سر جای هدف می‌گذارد و اختیار را به DOM برمی‌گرداند
   useEffect(() => {
@@ -171,14 +185,17 @@ export function CalculatorPage() {
   function changeAngleMode(next: AngleMode) {
     setAngleMode(next)
 
-    setResult((current) => {
-      if (!current) return current
-      try {
-        return formatResult(evaluate(expression, next))
-      } catch {
-        return ''
-      }
-    })
+    if (!result) return
+    try {
+      const value = formatResult(evaluate(resultExpr, next))
+      setExpression(value)
+      setResult(value)
+    } catch (err) {
+      setExpression(resultExpr)
+      setResult('')
+      setResultExpr('')
+      setError(err instanceof CalculationError ? err.message : 'محاسبه ممکن نشد.')
+    }
   }
 
   // صفحه‌کلید فیزیکی: ماشین حساب بدون آن روی دسکتاپ کند است
@@ -281,7 +298,9 @@ export function CalculatorPage() {
               // می‌بیند ولی زیرش عددِ محاسبه‌ی قبلی مانده و گمراه می‌شود
               setResult('')
               setResultExpr('')
-              setExpression(value)
+              // رقمِ تازه درست پس از نتیجه یعنی محاسبه‌ی تازه، نه دنباله‌ی همان عدد
+              const fresh = result && value.startsWith(result) ? value.slice(result.length) : ''
+              setExpression(/^[\d.(]$/.test(fresh) ? fresh : value)
             }}
             inputRef={inputRef}
             result={result}
@@ -319,7 +338,7 @@ export function CalculatorPage() {
           onReuse={(entry) => {
             // نتیجه‌ی ذخیره‌شده با همان حالتِ زاویه‌ای که با آن حساب شد — نه نتیجه‌ی درجه زیرِ حالتِ رادیان
             setAngleMode(entry.angleMode)
-            setExpression(entry.expression)
+            setExpression(entry.result)
             setResult(entry.result)
             setResultExpr(entry.expression)
             setError(null)

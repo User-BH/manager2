@@ -59,22 +59,19 @@ test('اطلاعیه‌ی واحدی، پیامک الگویی و اطلاعیه
 
   // ── مدیر: اطلاعیه برای واحد ۷۱، با انقضا و پیوست ──
   await manager.goto('/announcements/manage')
-  await manager
-    .getByRole('button', { name: /اطلاعیه/ })
-    .first()
-    .click()
-  const form = manager.getByRole('dialog')
+  await manager.getByRole('link', { name: 'ایجاد', exact: true }).click()
+  const form = manager.locator('main form')
   await form.getByLabel('عنوان').fill(notice)
   await form.getByLabel('متن اطلاعیه').fill('فردا آب قطع است')
   await form.getByLabel('مخاطب').selectOption('units')
-  await form.getByRole('checkbox', { name: 'واحد 71' }).check()
+  await form.getByRole('checkbox', { name: 'واحد ۷۱' }).check()
   await form.locator('input[type="file"]').setInputFiles({
     name: 'notice.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4\n%sakena\n'),
   })
   await form.getByRole('button', { name: 'انتشار اطلاعیه' }).click()
-  await expect(manager.getByRole('dialog')).toBeHidden()
+  await expect(manager).toHaveURL(/\/announcements\/manage$/)
   await expect(manager.getByText(notice)).toBeVisible()
 
   // ── مستأجرِ واحد می‌بیند؛ همسایه نه ──
@@ -83,6 +80,19 @@ test('اطلاعیه‌ی واحدی، پیامک الگویی و اطلاعیه
   await expect(tenant.getByText(notice)).toBeVisible()
   // اطلاعیه‌ی موتورِ قبلی هم همین پیوست را دارد
   await expect(tenant.getByRole('link', { name: /notice\.pdf/ }).first()).toBeVisible()
+
+  // ── خبرش در اعلان‌ها هم آمده و کارتش همان اطلاعیه را باز می‌کند («جزئیات ۴»، بندهای ۱۲ تا ۱۴) ──
+  await tenant.getByRole('banner').getByRole('button', { name: /اعلان/ }).first().hover()
+  await tenant.getByRole('button', { name: /نمایش همه/ }).click()
+  await expect(tenant).toHaveURL(/\/notifications$/)
+  await tenant.getByPlaceholder('جستجوی اعلان…').fill(notice)
+  await tenant
+    .getByRole('list', { name: 'اعلان‌ها' })
+    .getByRole('button', { name: new RegExp(`^${notice}`) })
+    .click()
+  await expect(tenant).toHaveURL(/\/announcements\/list\?focus=\d+$/)
+  await expect(tenant.getByText(notice)).toBeVisible()
+
   const neighbor = await signedIn(browser, NEIGHBOR)
   await neighbor.goto('/announcements/list')
   await expect(neighbor.getByRole('heading', { name: 'اطلاعیه‌ها' })).toBeVisible()

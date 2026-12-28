@@ -13,7 +13,8 @@ class LedgerRequest extends BaseFormRequest
         $month = 'regex:/^1[34]\d{2}-(0[1-9]|1[0-2])$/';
 
         return [
-            'period' => ['nullable', 'string', $month],
+            // سالِ تنها یعنی همه‌ی ماه‌های همان سال
+            'period' => ['nullable', 'string', 'regex:/^1[34]\d{2}(-(0[1-9]|1[0-2]))?$/'],
             'from' => ['nullable', 'string', $month],
             'to' => ['nullable', 'string', $month],
             'q' => ['nullable', 'string', 'max:100'],

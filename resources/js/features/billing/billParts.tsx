@@ -1,10 +1,10 @@
 /* تکه‌های مشترکِ «قبوض»، «بررسی پرداخت‌ها»، «صورت‌حساب‌های من» و گزارش‌ها (۱۶/۸). */
-import { forwardRef, useMemo, useState, type ComponentProps } from 'react'
+import { useMemo, useState } from 'react'
 import { JALALI_MONTHS, faDigits, todayInTehran } from '@/shared/lib/jalali'
-import { formatMoney, formatNumber } from '@/shared/lib/format'
+import { formatNumber } from '@/shared/lib/format'
 import { looseMatch } from '@/shared/lib/looseMatch'
 import { toAsciiDigits } from '@/shared/lib/inputFilters'
-import { SelectField, TextField } from '@/shared/ui/Field'
+import { SelectField } from '@/shared/ui/Field'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
 import type { PageMeta } from '@/shared/ui/Pager'
 
@@ -74,7 +74,7 @@ export function MonthField({
   prefix = '',
   allLabel,
 }: {
-  /** خالی یعنی همه‌ی ماه‌ها (فقط با `allLabel`) */
+  /** «۱۴۰۵-۱۰»؛ سالِ تنها («۱۴۰۵») یعنی همه‌ی ماه‌های همان سال (فقط با `allLabel`) */
   value: string
   onChange: (period: string) => void
   /** پیش از نامِ دو فیلد، وقتی دو بازه کنارِ هم‌اند («از »، «تا ») */
@@ -82,7 +82,8 @@ export function MonthField({
   /** آیتمِ سیزدهمِ ماه: «همه‌ی ماه‌ها» */
   allLabel?: string
 }) {
-  const [year, month] = (value || currentPeriod()).split('-').map(Number)
+  const [year, month = 0] = (value || currentPeriod()).split('-').map(Number)
+  const pick = (y: number, m: number) => onChange(m ? periodOf(y, m) : String(y))
   // از سالِ آغازِ ساکنا تا سالِ بعد؛ با گذرِ زمان خودش بلند می‌شود و سالِ گذشته‌ای کم نمی‌شود («جزئیات ۲»)
   const last = Math.max(todayInTehran().jy + 1, FIRST_YEAR)
   const years = Array.from({ length: last - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i)
@@ -98,17 +99,14 @@ export function MonthField({
           ...(allLabel ? [{ value: 0, label: allLabel }] : []),
           ...JALALI_MONTHS.map((label, i) => ({ value: i + 1, label })),
         ]}
-        value={value ? month : 0}
-        onChange={(e) =>
-          onChange(Number(e.target.value) ? periodOf(year, Number(e.target.value)) : '')
-        }
+        value={month}
+        onChange={(e) => pick(year, Number(e.target.value))}
       />
       <SelectField
         label={`${prefix}سال`}
         options={years.map((y) => ({ value: y, label: faDigits(y) }))}
         value={year}
-        disabled={!value}
-        onChange={(e) => onChange(periodOf(Number(e.target.value), month))}
+        onChange={(e) => pick(Number(e.target.value), month)}
       />
     </div>
   )
@@ -156,46 +154,6 @@ export function Fact({
     </div>
   )
 }
-
-/** مبلغِ یک فیلد با جداکننده‌ی هزارگان، تا یک صفرِ کم یا زیاد همان لحظه دیده شود */
-function rialText(value: string | undefined): string | null {
-  const rial = Number(value)
-  if (!value || !Number.isFinite(rial) || rial <= 0) return null
-  return `${formatMoney(rial)} ریال`
-}
-
-/**
- * مبلغ به ریال: فقط رقم می‌پذیرد؛ حرف و نماد همان لحظه کنار می‌رود و رقمِ فارسی همان عدد است. `amount` مقدارِ فعلی برای
- * خواندنِ مبلغ زیرِ فیلد است.
- */
-export const RialField = forwardRef<
-  HTMLInputElement,
-  ComponentProps<typeof TextField> & { amount?: string }
->(({ amount, onChange, ...props }, ref) => {
-  const text = rialText(amount)
-  return (
-    <div className="flex flex-col gap-1">
-      <TextField
-        ref={ref}
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={15}
-        {...props}
-        onChange={(event) => {
-          const digits = toAsciiDigits(event.target.value).replace(/\D/g, '')
-          if (digits !== event.target.value) event.target.value = digits
-          onChange?.(event)
-        }}
-      />
-      {text && (
-        <p className="text-tiny tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-          {text}
-        </p>
-      )}
-    </div>
-  )
-})
-RialField.displayName = 'RialField'
 
 /** مقدارِ ثبت‌شده‌ی جریمه برای فرمِ ریالی: مبلغِ ثابت ریال می‌شود، درصد همان است */
 export const penaltyInput = (type: string | null | undefined, value: number, rialRate: number) =>

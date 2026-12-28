@@ -240,7 +240,11 @@ class DemoDataTest extends TestCase
 
             if ($role === UserRole::ComplexAdmin) {
                 // مدیر: فقط واحدهای همین مجتمع
-                $units = collect($this->as($multi)->getJson('/api/v1/units')->assertOk()->json('data'))->pluck('id')->sort()->values()->all();
+                $units = [];
+                for ($page = 1; $page <= 3; $page++) {
+                    $units = [...$units, ...array_column($this->as($multi)->getJson('/api/v1/units?page='.$page)->assertOk()->json('data'), 'id')];
+                }
+                sort($units);
                 $this->assertSame(Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->orderBy('id')->pluck('id')->all(), $units);
             } else {
                 // واحد: مسیرِ مدیر بسته؛ صورتحساب‌ها فقط مالِ واحدِ خودش در همین مجتمع
@@ -527,5 +531,27 @@ class DemoDataTest extends TestCase
         $admin->save();
 
         return $admin;
+    }
+
+    /** «جزئیات ۴»، بندِ ۳: ۵۰ واحد؛ ۳۰ با مالک و مستأجر، ۲۰ فقط مالک؛ شماره‌ها هم عددِ تنها و هم عدد با حرف */
+    public function test_the_professional_residential_complex_is_large_with_mixed_unit_numbers(): void
+    {
+        $complex = Complex::where('slug', PreviewSeeder::LARGE_CONTEXT)->firstOrFail();
+        $units = Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->withCount(['owners', 'tenants'])->get();
+
+        $this->assertCount(50, $units);
+        $this->assertCount(30, $units->filter(fn (Unit $u) => $u->owners_count === 1 && $u->tenants_count === 1));
+        $this->assertCount(20, $units->filter(fn (Unit $u) => $u->owners_count === 1 && $u->tenants_count === 0));
+        $this->assertCount(25, $units->filter(fn (Unit $u) => ctype_digit($u->unit_number)));
+        foreach (['1', '1 ب', '2', '2 شرقی'] as $number) {
+            $this->assertTrue($units->contains('unit_number', $number), $number);
+        }
+
+        // اجرای دوباره واحدِ تازه نمی‌سازد؛ «1 ب» در فهرست کنارِ «1» می‌آید و با همان نوشته پیدا می‌شود
+        $this->seed(PreviewSeeder::class);
+        $this->assertSame(50, Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->count());
+        $manager = fn () => $this->inContext($this->account(PreviewSeeder::MULTI), PreviewSeeder::LARGE_CONTEXT);
+        $this->assertSame(['1', '1 ب', '2', '2 شرقی'], array_slice(array_column($manager()->getJson('/api/v1/units')->json('data'), 'unitNumber'), 0, 4));
+        $this->assertSame(['مالک نمونه‌ی واحد 2 شرقی', 'مستأجر نمونه‌ی واحد 2 شرقی'], collect($manager()->getJson('/api/v1/residents?search='.urlencode('واحد ۲ شرقی'))->json('data'))->pluck('name')->sort()->values()->all());
     }
 }

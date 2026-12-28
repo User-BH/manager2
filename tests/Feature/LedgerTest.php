@@ -56,7 +56,12 @@ class LedgerTest extends TestCase
 
         $page = $this->as($this->manager)->getJson('/api/v1/ledger/expenses?period='.$expense->period)->assertOk();
         $this->assertEquals(70000, $page->json('summary.total'));
-        $this->assertEquals(0, $page->json('summary.previous'));
+        $this->assertNull($page->json('summary.previous'));
+        // سالِ تنها: همه‌ی ماه‌های همان سال، نه همه‌ی سال‌ها
+        $year = $this->as($this->manager)->getJson('/api/v1/ledger/expenses?period='.substr((string) $expense->period, 0, 4))->assertOk();
+        $this->assertEquals(70000, $year->json('summary.total'));
+        $this->assertStringEndsWith('-12', $year->json('summary.months.11.period'));
+        $this->assertSame([], $this->as($this->manager)->getJson('/api/v1/ledger/expenses?period=1404')->assertOk()->json('items'));
         $this->assertSame('مالیات', $page->json('summary.types.0.label'));
         $this->assertCount(12, $page->json('summary.months'));
         $this->assertEquals(70000, $page->json('summary.months.11.total'));

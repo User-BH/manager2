@@ -8,8 +8,9 @@
 
 import { useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Delete, History, Search, Trash2 } from 'lucide-react'
+import { History, Search, TextCursorInput, Trash2 } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
+import { Tooltip } from '@/shared/ui/Tooltip'
 import { useDebounce } from '@/shared/hooks'
 import { looseMatch } from '@/shared/lib/looseMatch'
 import { formatJalaliDateTime, formatRelative, toPersianDigits } from '@/shared/lib/format'
@@ -105,7 +106,7 @@ export function HistoryPanel({
                 <button
                   onClick={() => onReuse(entry)}
                   title="بازگرداندن این عبارت به ماشین حساب"
-                  className="w-full rounded-lg px-2 py-2.5 pl-16 text-right transition-colors hover:bg-(--surface-sunken)"
+                  className="w-full rounded-lg px-2 py-2.5 pl-20 text-right transition-colors hover:bg-(--surface-sunken)"
                 >
                   <span
                     dir="ltr"
@@ -140,30 +141,30 @@ export function HistoryPanel({
                   </span>
                 </button>
 
-                {/*
-                  سطل زباله‌ی هر ردیف همیشه دیده می‌شود (نه فقط با هاور)، چون
-                  کاربر ممکن است بخواهد فقط چند مورد را پاک کند نه کل تاریخچه.
-                  «درج نتیجه» چون کم‌کاربردتر است فقط با هاور ظاهر می‌شود.
-                */}
-                <div className="absolute left-1.5 top-2.5 flex items-center gap-0.5">
-                  <button
-                    onClick={() => onUseResult(entry)}
-                    aria-label="درج نتیجه در عبارت"
-                    title="درج نتیجه در عبارت"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg opacity-0 transition-opacity hover:bg-(--border-subtle) focus-visible:opacity-100 group-hover:opacity-100"
-                    style={{ color: 'var(--color-brand-600)' }}
-                  >
-                    <Delete size={13} className="rotate-180" />
-                  </button>
-                  <button
-                    onClick={() => onRemove(entry.id)}
-                    aria-label="حذف این مورد از تاریخچه"
-                    title="حذف این مورد"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-(--surface-sunken)"
-                    style={{ color: 'var(--color-danger)' }}
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                {/* هر دو دکمه همیشه دیده می‌شوند (روی لمسی هاور نیست) و عنوانِ خودشان را دارند، نه `title` ِ مرورگر */}
+                <div className="absolute left-1.5 top-2 flex items-center gap-1">
+                  <Tooltip label="درج نتیجه" side="top">
+                    <button
+                      type="button"
+                      onClick={() => onUseResult(entry)}
+                      aria-label="درج نتیجه در عبارت"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-(--border-subtle)"
+                      style={{ color: 'var(--color-brand-600)' }}
+                    >
+                      <TextCursorInput size={16} />
+                    </button>
+                  </Tooltip>
+                  <Tooltip label="حذف" side="top">
+                    <button
+                      type="button"
+                      onClick={() => onRemove(entry.id)}
+                      aria-label="حذف این مورد از تاریخچه"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-(--border-subtle)"
+                      style={{ color: 'var(--color-danger)' }}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </Tooltip>
                 </div>
               </motion.li>
             ))}

@@ -23,7 +23,6 @@ final class TicketPresenter
     {
         return [
             'id' => $ticket->id,
-            'number' => $ticket->number(),
             'title' => $ticket->title,
             'topic' => $ticket->topic->value,
             'topicLabel' => $ticket->topic->label(),
@@ -34,6 +33,7 @@ final class TicketPresenter
             'lastActivityAt' => $ticket->last_activity_at ? Jalali::dateTime($ticket->last_activity_at) : null,
             'repliesCount' => (int) ($ticket->replies_count ?? 0),
             ...($staff ? [
+                'number' => $ticket->number(),
                 'isUnseen' => $ticket->isUnseenByStaff(),
                 'priority' => $ticket->priority->value,
                 'priorityLabel' => $ticket->priority->label(),

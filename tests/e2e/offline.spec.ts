@@ -64,7 +64,7 @@ test('داده‌ی خصوصی روی دیسک نمی‌ماند و عمل آف�
   ).toEqual([])
 
   // ── قطعی: وضعیت گفته می‌شود و انتشارِ اطلاعیه نه موفق نشان داده می‌شود نه در صف می‌ماند ──
-  await page.getByRole('button', { name: 'اطلاعیه جدید' }).click()
+  await page.getByRole('link', { name: 'ایجاد', exact: true }).click()
   const form = page.locator('form').filter({ has: page.getByLabel('عنوان') })
   await form.getByLabel('عنوان').fill('اطلاعیه‌ی آفلاین')
   await form.getByLabel(/متن/).fill('این متن نباید گم شود.')

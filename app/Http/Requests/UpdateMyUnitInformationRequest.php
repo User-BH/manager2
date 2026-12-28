@@ -71,7 +71,7 @@ class UpdateMyUnitInformationRequest extends BaseFormRequest
             ...$this->fieldMessages(),
             'unit_digits.regex' => 'شماره واحد فقط عدد است.',
             'unit_digits.not_regex' => 'شماره واحد نمی‌تواند صفر باشد.',
-            'unit_suffix.regex' => 'حرف واحد حداکثر سه حرف است؛ عدد و نماد نمی‌پذیرد.',
+            'unit_suffix.regex' => 'حرف واحد حداکثر هشت حرف است؛ عدد و نماد نمی‌پذیرد.',
         ];
     }
 }

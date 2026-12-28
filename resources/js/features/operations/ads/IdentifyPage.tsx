@@ -48,7 +48,7 @@ export function AdIdentifyPage() {
         <PageHeader
           title="شناسایی فضاها"
           text="هر جایی که می‌شود در آن تبلیغ گذاشت را بشمارید. فضاها با هم ساخته می‌شوند و مشخصات هر کدام را بعد کامل می‌کنید."
-          back="/ad-spaces"
+          back="/ad-spaces/manage"
         />
         {isLoading && <CardListSkeleton items={4} />}
         {error && <ErrorState error={error} onRetry={() => void refetch()} />}

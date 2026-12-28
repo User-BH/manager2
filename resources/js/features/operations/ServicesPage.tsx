@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   Banknote,
@@ -24,7 +25,7 @@ import { queryKeys } from '@/shared/lib/queryKeys'
 import { ActionButton, ManageGate, RatingRow } from './communityParts'
 import { Badge, PhoneLink, ReportModal, ReportsCard } from './operationsParts'
 import { RatingDetailsModal } from './RatingDetailsModal'
-import { ServiceForm, type Service, type ServicesResponse } from './ServiceForm'
+import type { Service, ServicesResponse } from './ServiceForm'
 
 export const ServicesPage = () => <Services manage={false} />
 
@@ -41,8 +42,7 @@ export const ServicesManagePage = () => (
 function Services({ manage }: { manage: boolean }) {
   const title = manage ? 'ایجاد سرویس دوره‌ای' : 'سرویس‌های دوره‌ای'
   useDocumentTitle(title)
-  const client = useQueryClient()
-  const [form, setForm] = useState<{ service: Service | null } | null>(null)
+  const navigate = useNavigate()
   const [reporting, setReporting] = useState<Service | null>(null)
   const [details, setDetails] = useState<Service | null>(null)
   const { call, isPending } = useApiAction()
@@ -59,15 +59,14 @@ function Services({ manage }: { manage: boolean }) {
     <div className="flex flex-col gap-5">
       <PageHeader title={title} back="/services">
         {manage && data?.can.manage && (
-          <button
-            type="button"
-            onClick={() => setForm({ service: null })}
+          <Link
+            to="/services/manage/new"
             className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white"
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
             <Plus size={16} />
             ایجاد
-          </button>
+          </Link>
         )}
       </PageHeader>
 
@@ -90,7 +89,7 @@ function Services({ manage }: { manage: boolean }) {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: Math.min(index * 0.05, 0.4) }}
-            className="flex flex-col gap-3 rounded-3xl border p-5 text-small"
+            className="card-still flex flex-col gap-3 rounded-3xl border p-5 text-small"
             style={{
               borderColor: 'var(--border-subtle)',
               backgroundColor: 'var(--surface-base)',
@@ -133,7 +132,7 @@ function Services({ manage }: { manage: boolean }) {
                   label="ویرایش"
                   ariaLabel={`ویرایش ${service.title}`}
                   icon={<Pencil size={13} />}
-                  onClick={() => setForm({ service })}
+                  onClick={() => void navigate(`/services/manage/${service.id}/edit`)}
                 />
                 <ActionButton
                   label="جزئیات"
@@ -194,18 +193,6 @@ function Services({ manage }: { manage: boolean }) {
       {/* گزارش‌های خودِ عضو در تابلو؛ رسیدگیِ مدیر در «ایجاد» */}
       {data && (manage || !data.can.manage) && <ReportsCard type="service" />}
 
-      {form && data && (
-        <ServiceForm
-          service={form.service}
-          categories={data.categories}
-          currency={data.currency}
-          onClose={() => setForm(null)}
-          onSaved={() => {
-            setForm(null)
-            void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
-          }}
-        />
-      )}
       {details && (
         <RatingDetailsModal
           kind="services"
@@ -228,7 +215,7 @@ function Services({ manage }: { manage: boolean }) {
 }
 
 function ServiceFace({ service, currency }: { service: Service; currency: string }) {
-  const image = `/api/v1/services/${service.id}/attachment`
+  const image = service.attachmentUrl ?? ''
   const people = [service.providerCompany, service.contactName].filter(Boolean).join(' · ')
   return (
     <>

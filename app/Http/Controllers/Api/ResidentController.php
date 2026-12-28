@@ -138,7 +138,7 @@ class ResidentController extends Controller
             'registered' => $unit?->registered_at !== null
                 ? ['at' => Jalali::dateTime($unit->registered_at), 'values' => (object) UnitInformationController::valuesOf($unit, $complex->type)]
                 : null,
-            'units' => Unit::orderByRaw('length(unit_number), unit_number')->get(['id', 'unit_number']),
+            'units' => Unit::orderByRaw('unit_number + 0, length(unit_number), unit_number')->get(['id', 'unit_number']),
         ]);
     }
 

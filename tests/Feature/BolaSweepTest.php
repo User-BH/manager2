@@ -10,7 +10,9 @@ use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\AdBooking;
+use App\Models\AdOrder;
 use App\Models\AdPayment;
+use App\Models\AdReservation;
 use App\Models\AdSpace;
 use App\Models\Amenity;
 use App\Models\AmenityBooking;
@@ -29,6 +31,7 @@ use App\Models\ComplexMembership;
 use App\Models\ContractTerm;
 use App\Models\DocumentFolder;
 use App\Models\Expense;
+use App\Models\GeneratedDocument;
 use App\Models\GuardPerson;
 use App\Models\Incident;
 use App\Models\IncidentAttachment;
@@ -206,7 +209,7 @@ class BolaSweepTest extends TestCase
         $a2 = $this->recordsOf($this->a, $unitA2, $residentA2, $managerA, 'ZQA2');
 
         // نظرسنجیِ گروهِ عمومیِ الف مالِ همه‌ی اهالیِ الف است؛ در «الف۲» فقط دادهٔ خصوصی
-        unset($a2['targets']['poll'], $a2['targets']['option'], $a2['targets']['announcement']);
+        unset($a2['targets']['poll'], $a2['targets']['option'], $a2['targets']['announcement'], $a2['targets']['announcementFile']);
         // سرویس، نگهبان، شیفت، ردیفِ صندوق و دفترچه مالِ کلِ مجتمع‌اند؛ مرزِ بینِ مجتمعی‌شان در مجموعه‌ی «ب» سنجیده می‌شود
         unset($a2['targets']['service'], $a2['targets']['guard'], $a2['targets']['guardPerson'], $a2['targets']['contact']);
         // تصویرِ پروفایلِ همسایه برای هم‌مجتمعی‌ها باز است (`ProfilePhoto::canView`)
@@ -611,6 +614,16 @@ class BolaSweepTest extends TestCase
         $adBooking = $this->forged(new AdBooking(['brand' => "{$tag}-AD-BRAND", 'contact_phone' => '02100000009', 'starts_on' => $today, 'ends_on' => $today]), ['complex_id' => $complex->id, 'ad_space_id' => $space->getKey()]);
         $adPayment = $this->forged(new AdPayment(['amount_rial' => 10000, 'paid_on' => $today, 'note' => "{$tag}-AD-PAYMENT"]), ['complex_id' => $complex->id, 'ad_booking_id' => $adBooking->getKey()]);
         $adFile = $ownedFile('ad_space', (int) $space->getKey(), 'ad');
+        // «جزئیات ۴»: رزروِ واحد با سفارشش، پیوستِ اطلاعیه و سندِ خروجی
+        $reservation = $this->forged(new AdReservation, [
+            'complex_id' => $complex->id, 'ad_space_id' => $space->getKey(), 'unit_id' => $unit->id, 'user_id' => $resident->id, 'place_no' => 1, 'status' => AdReservation::REVIEW,
+            'amount_rial' => 10000, 'days' => 30, 'title' => "{$tag}-AD-RESERVATION",
+        ]);
+        $adOrder = $this->forged(new AdOrder, [
+            'complex_id' => $complex->id, 'ad_reservation_id' => $reservation->getKey(), 'user_id' => $resident->id, 'method' => AdOrder::RECEIPT, 'status' => AdOrder::PENDING, 'amount_rial' => 10000,
+        ]);
+        $announcementFile = $ownedFile('announcement', (int) Announcement::withoutGlobalScopes()->where('complex_id', $complex->id)->value('id'), 'announcement');
+        $document = $this->forged(new GeneratedDocument, ['complex_id' => $complex->id, 'user_id' => $manager->id, 'type' => 'bills-bundle', 'title' => "{$tag}-DOCUMENT", 'status' => 'ready', 'path' => $file('bundle.pdf', 'DOCUMENT-FILE')]);
         $ticket = $this->forged(new SupportTicket, [
             'user_id' => $resident->id, 'complex_id' => $complex->id, 'title' => "{$tag}-TICKET", 'topic' => 'account', 'status' => 'new', 'priority' => 'normal', 'last_activity_at' => now(),
         ]);
@@ -644,17 +657,18 @@ class BolaSweepTest extends TestCase
                 'amenity' => (int) $amenity->getKey(), 'amenityFile' => (int) $amenityFile->getKey(), 'booking' => (int) $booking->getKey(),
                 'person' => $resident->id, 'shelf' => 'person-'.$resident->id, 'folder' => (int) $folder->getKey(), 'contractFile' => (int) $contractFile->getKey(),
                 'space' => (int) $space->getKey(), 'adBooking' => (int) $adBooking->getKey(), 'adFile' => (int) $adFile->getKey(), 'adPayment' => (int) $adPayment->getKey(),
+                'reservation' => (int) $reservation->getKey(), 'order' => (string) $adOrder->getAttribute('public_id'), 'announcementFile' => (int) $announcementFile->getKey(), 'document' => (int) $document->getKey(),
                 'ticket' => (int) $ticket->getKey(), 'ticketMessage' => (int) $ticketMessage->getKey(),
                 'contact' => (int) $contact->getKey(), 'batch' => (int) $batch->getKey(), 'file' => (int) $billFile->getKey(), 'paymentFile' => (int) $paymentFile->getKey(), 'refund' => (int) $refund->getKey(),
                 'export' => (int) $export->getKey(), 'user' => $resident->id,
             ],
             'markers' => [
-                "{$tag}-INCIDENT", "{$tag}-COMPLAINT", "{$tag}-BOOKING", "{$tag}-CONTRACT", "{$tag}-AD-SPACE", "{$tag}-AD-BRAND", "{$tag}-AD-PAYMENT", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",
+                "{$tag}-INCIDENT", "{$tag}-COMPLAINT", "{$tag}-BOOKING", "{$tag}-CONTRACT", "{$tag}-AD-SPACE", "{$tag}-AD-BRAND", "{$tag}-AD-PAYMENT", "{$tag}-AD-RESERVATION", "{$tag}-DOCUMENT", "{$tag}-TICKET", "{$tag}-REFUND", "{$tag}-EXPORT-FILE",
                 ...($tag === 'ZQB' ? ["{$tag}-SERVICE-PLAN", "{$tag}-SERVICE-NOTE", "{$tag}-SERVICE-FILE", "{$tag}-GUARD", "{$tag}-FUND-REASON", "{$tag}-CONTACT", "{$tag}-RULE", "{$tag}-AMENITY"] : []),
             ],
             'children' => [
                 'reporter_id' => [$resident->id], 'incident_id' => [(int) $incident->getKey(), (int) $complaint->getKey()], 'amenity_id' => [(int) $amenity->getKey()], 'owner_id' => [(int) $rule->getKey(), (int) $amenity->getKey(), $resident->id],
-                'ad_space_id' => [(int) $space->getKey()], 'ad_booking_id' => [(int) $adBooking->getKey()], 'support_ticket_id' => [(int) $ticket->getKey()],
+                'ad_space_id' => [(int) $space->getKey()], 'ad_reservation_id' => [(int) $reservation->getKey()], 'ad_booking_id' => [(int) $adBooking->getKey()], 'support_ticket_id' => [(int) $ticket->getKey()],
             ],
         ];
     }
@@ -811,7 +825,8 @@ class BolaSweepTest extends TestCase
         return match (true) {
             $name === 'invitation' && str_starts_with($uri, 'join-requests') => 'join',
             $name === 'file' && str_starts_with($uri, 'contracts') => 'contractFile',
-            $name === 'file' && str_starts_with($uri, 'ad-spaces') => 'adFile',
+            $name === 'file' && str_starts_with($uri, 'announcements') => 'announcementFile',
+            $name === 'file' && (str_starts_with($uri, 'ad-spaces') || str_starts_with($uri, 'my-ad-spaces')) => 'adFile',
             $name === 'booking' && str_starts_with($uri, 'ad-spaces') => 'adBooking',
             $name === 'payment' && str_starts_with($uri, 'ad-spaces') => 'adPayment',
             $name === 'attachment' && str_starts_with($uri, 'incidents') => 'incidentFile',

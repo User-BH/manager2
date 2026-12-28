@@ -187,6 +187,10 @@ const space = {
   isLit: true,
   description: null,
   capacity: 1,
+  unitPlaces: 0,
+  priceRial: null,
+  periodDays: null,
+  unitLimit: 1,
   dailyRial: null,
   monthlyRial: 20_000_000,
   isActive: true,
@@ -230,7 +234,7 @@ describe('فضاهای تبلیغاتی', () => {
   it('مدت با یک دکمه تاریخ و مبلغ را پر می‌کند و رزرو بدون برند نمی‌رود', async () => {
     serve({
       '/ad-spaces/2/bookings': { message: 'ثبت شد.' },
-      '/ad-spaces/2': { space, bookings: [], history: [] },
+      '/ad-spaces/2': { space, places: [], reservations: [], bookings: [], history: [] },
     })
     show(<AdSpaceDetailPage />, '/ad-spaces/:id', '/ad-spaces/2?book=1', 'complex_admin')
     const dialog = await screen.findByRole('dialog')

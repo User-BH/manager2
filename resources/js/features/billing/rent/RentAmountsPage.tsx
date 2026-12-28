@@ -1,3 +1,4 @@
+import { RialField } from '@/shared/ui/Field'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -16,7 +17,6 @@ import { alertError, alertInfo, confirmAction, toastSuccess } from '@/shared/lib
 import { api, ApiError } from '@/shared/lib/api'
 import { formatMoney, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { RialField } from '../billParts'
 
 /** اجاره‌ی ثبت‌شده در «قراردادها» برای مالک یا مستأجرِ همین واحد */
 interface ContractRent {

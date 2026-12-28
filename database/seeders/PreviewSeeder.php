@@ -38,6 +38,7 @@ use App\Services\Account\MembershipLedger;
 use App\Services\Auth\SessionRegistry;
 use App\Services\Charge\BillIssuer;
 use App\Support\Audit;
+use App\Support\Information\UnitNumber;
 use App\Support\Jalali;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -55,7 +56,7 @@ use RuntimeException;
  *                مجتمعِ تجاریِ پیشرفته — همان مجتمعی که `demo.multi` مدیرش است، تا کارِ مدیر در داشبوردِ واحد دیده شود
  *                («جزئیات ۳»، بندِ ۱۶)
  *   demo.multi   «داشبوردِ آزمایشیِ چندمجتمعی» (Multi-community test dashboard): یک Account با شش عضویتِ مستقل (بندِ ۴.۳؛ ششم از «جزئیات ۳»):
- *                  ۱ مسکونی · پایه · مدیر        ۲ مسکونی · حرفه‌ای · مدیر
+ *                  ۱ مسکونی · پایه · مدیر        ۲ مسکونی · حرفه‌ای · مدیر (۵۰ واحد)
  *                  ۳ تجاری · پایه · واحد          ۴ تجاری · حرفه‌ای · واحد        ۵ تجاری · پیشرفته · مدیر
  *                  ۶ مسکونی · پیشرفته · واحد (مستأجر)
  *   demo.admin   «سوپر ادمینِ آزمایشی» برای بررسیِ قابلیت‌های مدیریتی، فقط در Preview (بندِ ۴.۵)
@@ -115,6 +116,11 @@ class PreviewSeeder extends Seeder
         'demo-res-advanced' => ['name' => 'مجتمع مسکونی آزمایشی ۶ (پیشرفته)', 'type' => ComplexType::Residential, 'plan' => 'business', 'role' => UserRole::Tenant],
     ];
 
+    /** مجتمعی که شمارِ واحدش برای آزمودنِ فهرست‌های بلند زیاد است («جزئیات ۴»، بندِ ۳) */
+    public const LARGE_CONTEXT = 'demo-res-pro';
+
+    public const LARGE_UNITS = 50;
+
     /** @var list<array{label: string, username: string, password: string}> */
     private array $issued = [];
 
@@ -137,6 +143,7 @@ class PreviewSeeder extends Seeder
         foreach (self::CONTEXTS as $slug => $spec) {
             $complexes[$slug] = Complex::where('slug', $slug)->first() ?? $this->buildComplex($slug, $spec);
         }
+        $this->growUnits($complexes[self::LARGE_CONTEXT]);
 
         $this->persona(self::ADMIN, 'سوپر ادمین آزمایشی', UserRole::SuperAdmin, null);
 
@@ -165,6 +172,7 @@ class PreviewSeeder extends Seeder
         } else {
             $this->ensureResident($single, $complexes[self::SINGLE_CONTEXT], self::SINGLE_ROLE, '1');
         }
+        $this->openAdsToUnits($complexes[self::SINGLE_CONTEXT]);
 
         // پس از نشستنِ حساب‌های آزمایشی: قبضِ «اول مستأجر» به نامِ خودشان می‌افتد
         foreach ($this->built as $slug => $admin) {
@@ -391,11 +399,23 @@ class PreviewSeeder extends Seeder
         return true;
     }
 
+    /** دو جا از سه جای «نمایشگر لابی» مالِ واحدهاست تا خریدِ واحد و تأییدِ مدیر دیده شود («جزئیات ۴»، بندِ ۱۰) */
+    private const UNIT_ADS = ['unit_places' => 2, 'price_rial' => 15_000_000, 'period_days' => 30, 'unit_limit' => 1];
+
+    /** Preview ِ از پیش ساخته‌شده؛ اگر آزماینده خودش جایی برای واحدها گذاشته یا رزروی هست دست نمی‌خورد */
+    private function openAdsToUnits(Complex $complex): void
+    {
+        $spaces = AdSpace::query()->where('complex_id', $complex->id)->whereNull('removed_at');
+        if ((clone $spaces)->where('unit_places', '>', 0)->doesntExist()) {
+            $spaces->where('name', 'نمایشگر لابی')->where('capacity', 3)->first()?->fill(self::UNIT_ADS)->save();
+        }
+    }
+
     /** دو فضای تبلیغاتی با یک قراردادِ جاری («جزئیات ۳»، بندِ ۱۹) */
     private function sampleAds(Complex $complex): void
     {
         $space = fn (array $data): AdSpace => tap(new AdSpace([...$data, 'is_active' => true]), fn (AdSpace $s) => $s->forceFill(['complex_id' => $complex->id])->save());
-        $screen = $space(['name' => 'نمایشگر لابی', 'kind' => 'screen', 'location' => 'روبه‌روی آسانسورها', 'floor' => 'همکف', 'width_cm' => 180, 'height_cm' => 100, 'is_lit' => true, 'capacity' => 3, 'daily_rial' => 3_000_000, 'monthly_rial' => 60_000_000]);
+        $screen = $space(['name' => 'نمایشگر لابی', 'kind' => 'screen', 'location' => 'روبه‌روی آسانسورها', 'floor' => 'همکف', 'width_cm' => 180, 'height_cm' => 100, 'is_lit' => true, 'capacity' => 3, 'daily_rial' => 3_000_000, 'monthly_rial' => 60_000_000, ...self::UNIT_ADS]);
         $space(['name' => 'بیلبورد ورودی', 'kind' => 'billboard', 'location' => 'بالای در اصلی', 'width_cm' => 400, 'height_cm' => 150, 'monthly_rial' => 120_000_000]);
         (new AdBooking(['brand' => 'کافه نمونه', 'contract_no' => '1', 'contact_name' => 'رابط نمونه', 'contact_phone' => '02100000106', 'amount_rial' => 180_000_000,
             'starts_on' => now()->subDays(20)->toDateString(), 'ends_on' => now()->addDays(69)->toDateString(), 'show_from' => '10:00', 'show_to' => '22:00']))
@@ -492,7 +512,7 @@ class PreviewSeeder extends Seeder
 
     /**
      * مجتمعِ نمونه با دادهٔ کافی برای بررسیِ قابلیت‌های واقعی (بندِ ۶.۱): مدیرِ نمونه (برای زمینه‌هایی که حسابِ
-     * مدیر در آن‌ها عضوِ واحد است)، ساختمان، چهار واحد با مالک و مستأجر، قوانینِ شارژ، صورتحساب، هزینه، درآمد،
+     * مدیر در آن‌ها عضوِ واحد است)، ساختمان، چهار واحد (در مجتمعِ بزرگ پنجاه تا، `growUnits`) با مالک و مستأجر، قوانینِ شارژ، صورتحساب، هزینه، درآمد،
      * اطلاعیه و پیامِ گروه، و اشتراکِ نمونه.
      *
      * @param  array{name: string, type: ComplexType, plan: string, role: UserRole}  $spec
@@ -556,53 +576,14 @@ class PreviewSeeder extends Seeder
             ]);
         }
 
-        $units = [
+        foreach ([
             ['no' => '1', 'floor' => 0, 'area' => 80, 'persons' => 2, 'status' => OccupancyStatus::OwnerOccupied],
             ['no' => '2', 'floor' => 1, 'area' => 95, 'persons' => 3, 'status' => OccupancyStatus::Rented],
             ['no' => '3', 'floor' => 2, 'area' => 110, 'persons' => 2, 'status' => OccupancyStatus::OwnerOccupied],
             ['no' => '4', 'floor' => 3, 'area' => 125, 'persons' => 4, 'status' => OccupancyStatus::Rented],
-        ];
-
-        foreach ($units as $spec2) {
-            $unit = Unit::create([
-                'complex_id' => $complex->id,
-                'building_id' => $building->id,
-                'unit_number' => $spec2['no'],
-                'floor' => $spec2['floor'],
-                'area' => $spec2['area'],
-                'residents_count' => $spec2['persons'],
-                'parking_count' => 1,
-                'occupancy_status' => $spec2['status'],
-                'coefficient' => 1.0,
-                'uses_elevator' => $spec2['floor'] > 0,
-            ]);
-
-            // اطلاعاتِ لازمِ واحد (۱۴/۱، د-۵): داده‌ی نمونه کامل است تا داشبوردِ واحد قفل نشود — بیرون از `fillable`
-            $unit->forceFill([
-                'unit_type' => $complex->type->value, 'block' => '1', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1,
-                'details' => $complex->type === ComplexType::Commercial
-                    ? ['corners_count' => '1', 'position' => 'main_corridor', 'business_name' => "فروشگاه نمونه {$spec2['no']}", 'business_type' => 'clothing']
-                    : null,
-            ])->save();
-
+        ] as $unit) {
             // واحدِ ۱ مالِ حسابِ آزمایشی است هر جا مالک است؛ جایی که مستأجر است و در بقیه، ساکنِ نمونه دارند
-            if ($spec2['no'] === '1' && $spec['role'] === UserRole::Owner) {
-                continue;
-            }
-
-            $owner = $this->sample($complex, "مالک نمونه‌ی واحد {$spec2['no']}", UserRole::Owner);
-            $unit->residents()->attach($owner->id, [
-                'complex_id' => $complex->id, 'relation' => ResidentRelation::Owner->value,
-                'share_percent' => 100, 'is_current' => true, 'start_date' => now()->subYear(),
-            ]);
-
-            if ($spec2['status'] === OccupancyStatus::Rented) {
-                $tenant = $this->sample($complex, "مستأجر نمونه‌ی واحد {$spec2['no']}", UserRole::Tenant);
-                $unit->residents()->attach($tenant->id, [
-                    'complex_id' => $complex->id, 'relation' => ResidentRelation::Tenant->value,
-                    'share_percent' => 100, 'is_current' => true, 'start_date' => now()->subMonths(6),
-                ]);
-            }
+            $this->buildUnit($complex, $building, $unit, withOwner: ! ($unit['no'] === '1' && $spec['role'] === UserRole::Owner));
         }
 
         $period = Jalali::currentPeriod();
@@ -649,6 +630,80 @@ class PreviewSeeder extends Seeder
         }
 
         return $complex;
+    }
+
+    /** @param  array{no: string, floor: int, area: int, persons: int, status: OccupancyStatus}  $spec */
+    private function buildUnit(Complex $complex, ?Building $building, array $spec, bool $withOwner = true): void
+    {
+        $unit = Unit::create([
+            'complex_id' => $complex->id,
+            'building_id' => $building?->id,
+            'unit_number' => $spec['no'],
+            'floor' => $spec['floor'],
+            'area' => $spec['area'],
+            'residents_count' => $spec['persons'],
+            'parking_count' => 1,
+            'occupancy_status' => $spec['status'],
+            'coefficient' => 1.0,
+            'uses_elevator' => $spec['floor'] > 0,
+        ]);
+
+        // اطلاعاتِ لازمِ واحد (۱۴/۱، د-۵): داده‌ی نمونه کامل است تا داشبوردِ واحد قفل نشود — بیرون از `fillable`
+        $unit->forceFill([
+            'unit_type' => $complex->type->value, 'block' => '1', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1,
+            'details' => $complex->type === ComplexType::Commercial
+                ? ['corners_count' => '1', 'position' => 'main_corridor', 'business_name' => "فروشگاه نمونه {$spec['no']}", 'business_type' => 'clothing']
+                : null,
+        ])->save();
+
+        if (! $withOwner) {
+            return;
+        }
+
+        $owner = $this->sample($complex, "مالک نمونه‌ی واحد {$spec['no']}", UserRole::Owner);
+        $unit->residents()->attach($owner->id, [
+            'complex_id' => $complex->id, 'relation' => ResidentRelation::Owner->value,
+            'share_percent' => 100, 'is_current' => true, 'start_date' => now()->subYear(),
+        ]);
+
+        if ($spec['status'] === OccupancyStatus::Rented) {
+            $tenant = $this->sample($complex, "مستأجر نمونه‌ی واحد {$spec['no']}", UserRole::Tenant);
+            $unit->residents()->attach($tenant->id, [
+                'complex_id' => $complex->id, 'relation' => ResidentRelation::Tenant->value,
+                'share_percent' => 100, 'is_current' => true, 'start_date' => now()->subMonths(6),
+            ]);
+        }
+    }
+
+    /**
+     * مجتمعِ بزرگ («جزئیات ۴»، بندِ ۳): ۵۰ واحد، ۲۵ تا فقط عدد و ۲۵ تا عدد با حرف یا واژه («1 ب»، «2 شرقی»)؛ ۳۰ واحد هم مالک و هم
+     * مستأجر دارد و ۲۰ واحد فقط مالک. چهار واحدِ اول همان واحدهای همه‌ی مجتمع‌هایند. Preview ِ پیش از این هم با همین اجرا بزرگ
+     * می‌شود: فقط واحدِ نبوده ساخته می‌شود.
+     */
+    private function growUnits(Complex $complex): void
+    {
+        $building = Building::withoutGlobalScopes()->where('complex_id', $complex->id)->first();
+        // با پاک‌شده‌ها: واحدی که بازبین حذف کرده دوباره سبز نمی‌شود
+        $known = Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->pluck('unit_number')->map(fn (string $n) => UnitNumber::key($n))->all();
+        $letters = ['ب', 'شرقی', 'غربی', 'الف', 'A'];
+
+        $index = 0;
+        foreach (range(1, self::LARGE_UNITS / 2) as $number) {
+            foreach ([(string) $number, $number.' '.$letters[($number - 1) % count($letters)]] as $variant => $no) {
+                if ($variant === 0 && $number <= 4) {
+                    continue;
+                }
+                // ۲۸ تا از ۴۶ واحدِ تازه مستأجر دارند؛ با واحدهای ۲ و ۴ می‌شود ۳۰
+                $rented = $index++ % 23 < 14;
+                if (in_array(UnitNumber::key($no), $known, true)) {
+                    continue;
+                }
+                $this->buildUnit($complex, $building, [
+                    'no' => $no, 'floor' => intdiv($number - 1, 5) + 1, 'area' => 70 + ($number * 7 + $variant * 15) % 90, 'persons' => 1 + $index % 5,
+                    'status' => $rented ? OccupancyStatus::Rented : OccupancyStatus::OwnerOccupied,
+                ]);
+            }
+        }
     }
 
     /** شخصِ ساختگی: بی نام کاربری، بی شماره، با رمزِ تصادفیِ دورریختنی — وارد نمی‌شود */

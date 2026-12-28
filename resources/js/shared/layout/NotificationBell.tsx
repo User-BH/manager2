@@ -228,6 +228,17 @@ export function NotificationBell() {
                           >
                             {item.title}
                           </span>
+                          {item.kind === 'announcement' && (
+                            <span
+                              className="shrink-0 rounded-full px-1.5 text-tiny"
+                              style={{
+                                backgroundColor: 'var(--surface-sunken)',
+                                color: 'var(--text-secondary)',
+                              }}
+                            >
+                              اطلاعیه
+                            </span>
+                          )}
                         </span>
 
                         <span
@@ -256,7 +267,7 @@ export function NotificationBell() {
               <button
                 onClick={() => {
                   setOpen(false)
-                  void navigate('/announcements/list')
+                  void navigate('/notifications')
                 }}
                 className="flex w-full items-center justify-center gap-1 py-2.5 text-[12px] font-bold transition-colors hover:bg-(--surface-sunken)"
                 style={{

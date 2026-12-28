@@ -54,7 +54,7 @@ class BuildBillsBundleJob extends BaseJob
             // ستون‌ها پس از join باید نام‌دار باشند، وگرنه «ambiguous column»
             ->join('units', 'bills.unit_id', '=', 'units.id')
             // همه‌ی فاکتورهای هر واحد پشتِ هم، و واحدِ «۲» پیش از «۱۰»
-            ->orderByRaw('length(units.unit_number), units.unit_number')->orderBy('bills.period')->orderBy('bills.id')
+            ->orderByRaw('units.unit_number + 0, length(units.unit_number), units.unit_number')->orderBy('bills.period')->orderBy('bills.id')
             ->select('bills.*')
             ->get();
 

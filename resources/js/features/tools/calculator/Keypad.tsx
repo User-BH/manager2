@@ -61,7 +61,7 @@ export function Keypad({
         onClick={onEquals}
         aria-label="محاسبه"
         title="محاسبه (Enter)"
-        className="mt-1 rounded-xl py-3.5 text-[17px] font-extrabold text-white transition-transform hover:scale-[1.01] active:scale-[0.99]"
+        className="mt-1 rounded-xl py-2.5 text-[26px] font-extrabold leading-none text-white transition-transform hover:scale-[1.01] active:scale-[0.99]"
         style={{ backgroundColor: 'var(--color-brand-500)' }}
       >
         =
@@ -125,8 +125,9 @@ function Key({ spec, active, onPress }: { spec: KeySpec; active?: boolean; onPre
       title={spec.title}
       type="button"
       className={cn(
-        'calc-key rounded-xl border py-2.5 font-mono text-[14px] font-bold',
-        variant === 'digit' && 'text-[16px]',
+        'calc-key flex h-12 items-center justify-center rounded-xl border font-mono font-bold leading-none',
+        // ضرب، تقسیم و بقیه‌ی عمل‌گرها درشت‌تر («جزئیات ۴»، بندِ ۱۱)
+        variant === 'operator' ? 'text-[26px]' : variant === 'function' ? 'text-base' : 'text-xl',
       )}
       style={{
         ['--key-bg' as string]: colors.bg,

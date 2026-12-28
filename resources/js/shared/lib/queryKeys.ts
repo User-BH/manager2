@@ -62,8 +62,7 @@ export const queryKeys = {
   // اعلان‌ها و سهمیه‌ی پیامک (R27)
   notifications: {
     all: () => ['notifications'] as const,
-    history: (page: number) => ['notifications', 'history', page] as const,
-    settings: () => ['notifications', 'settings'] as const,
+    history: (path: string) => ['notifications', 'history', path] as const,
   },
 
   platform: {
@@ -126,6 +125,10 @@ export const queryKeys = {
       ['ad-spaces', 'contracts', filter] as const,
     schedule: (month: string) => ['ad-spaces', 'schedule', month] as const,
     report: (year: number) => ['ad-spaces', 'report', year] as const,
+    // «جزئیات ۴»، بندِ ۱۰: رزروِ واحدها
+    history: (path: string) => ['ad-spaces', 'history', path] as const,
+    units: () => ['ad-spaces', 'units'] as const,
+    unitSpace: (id: string) => ['ad-spaces', 'units', id] as const,
   },
 
   // ۱۴/۶: عملیاتِ مجتمع
@@ -186,7 +189,10 @@ export const queryKeys = {
 
   // ── ارتباطات ─────────────────────────────────────────────────────────────
   announcements: {
-    list: (page: number) => ['announcements', 'list', page] as const,
+    all: () => ['announcements'] as const,
+    list: (page: number, focus: number | null = null) =>
+      ['announcements', 'list', page, focus] as const,
+    form: (id: string) => ['announcements', 'form', id] as const,
     audience: () => ['announcements', 'audience'] as const,
   },
 

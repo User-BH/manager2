@@ -37,6 +37,12 @@ class ComplexFile extends Model
 
     public const AD_BOOKING = 'ad_booking';
 
+    /** پیوستِ اطلاعیه، تا سه فایل («جزئیات ۴»، بندِ ۱۲) */
+    public const ANNOUNCEMENT = 'announcement';
+
+    /** رسیدِ کارت‌به‌کارتِ واحد؛ صاحبش `AdOrder` است و هیچ‌کس حذفش نمی‌کند */
+    public const AD_RECEIPT = 'ad_receipt';
+
     protected $guarded = ['*'];
 
     // مسیرِ دیسک هیچ‌وقت به پاسخ نمی‌رود

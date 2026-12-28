@@ -65,6 +65,10 @@ const space = {
   kind: 'screen',
   kindLabel: 'نمایشگر دیجیتال',
   capacity: 2,
+  unitPlaces: 0,
+  priceRial: null,
+  periodDays: null,
+  unitLimit: 1,
   dailyRial: 1_000_000,
   monthlyRial: 20_000_000,
   isActive: true,
@@ -218,7 +222,7 @@ describe('قراردادها', () => {
   it('تمدید همان برند و ساعت را می‌آورد و از فردای پایان شروع می‌شود', async () => {
     serve({
       '/ad-spaces/2/bookings': { message: 'شد' },
-      '/ad-spaces/2': { space, bookings: [contract], history: [] },
+      '/ad-spaces/2': { space, places: [], reservations: [], bookings: [contract], history: [] },
     })
     show(<AdSpaceDetailPage />, '/ad-spaces/:id', '/ad-spaces/2')
     await userEvent.click(await screen.findByRole('button', { name: 'تمدید قرارداد کافه' }))

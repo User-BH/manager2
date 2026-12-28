@@ -4,6 +4,8 @@ namespace App\Http\Resources;
 
 use App\Enums\AnnouncementAudience;
 use App\Models\Announcement;
+use App\Models\ComplexFile;
+use App\Services\Operations\ComplexFiles;
 use App\Services\Operations\ServiceSchedule;
 use App\Support\Jalali;
 use Illuminate\Http\Request;
@@ -33,8 +35,10 @@ class AnnouncementResource extends JsonResource
      * دلیلش: «خوانده‌شده» ویژگیِ خودِ اطلاعیه نیست، رابطه‌ی اطلاعیه با
      * *کاربرِ درخواست‌دهنده* است. اگر خودِ Resource آن را می‌خواند، برای هر
      * ردیف یک کوئریِ اضافه می‌رفت (مسئله‌ی N+1).
+     *
+     * @param  array<int, ComplexFile>  $files  پیوست‌ها؛ یک کوئری برای همه‌ی صفحه
      */
-    public function __construct(Announcement $resource, private readonly bool $isRead = true)
+    public function __construct(Announcement $resource, private readonly bool $isRead = true, private readonly array $files = [])
     {
         parent::__construct($resource);
     }
@@ -61,8 +65,10 @@ class AnnouncementResource extends JsonResource
             'expiresOnLabel' => $this->resource->expires_on ? Jalali::date($this->resource->expires_on->toDateString()) : null,
             'isExpired' => $this->resource->expires_on !== null && $this->resource->expires_on->toDateString() < ServiceSchedule::today()->toDateString(),
             'editedAt' => $this->resource->edited_at ? Jalali::dateTime($this->resource->edited_at) : null,
-            'attachmentName' => $this->resource->attachment_name,
-            'attachmentUrl' => $this->resource->attachment_path ? '/api/v1/announcements/'.$this->resource->id.'/attachment' : null,
+            // نسخه‌ی قبلیِ رابط (PWA ِ بازمانده در گوشی) همین دو را می‌خواند
+            'attachmentName' => array_values($this->files)[0]->name ?? null,
+            'attachmentUrl' => isset(array_values($this->files)[0]) ? '/api/v1/announcements/files/'.array_values($this->files)[0]->id : null,
+            'files' => array_map(fn (ComplexFile $f): array => ComplexFiles::present($f, '/api/v1/announcements/files'), array_values($this->files)),
             'recipients' => $this->recipients(),
             'userIds' => $this->resource->audience === AnnouncementAudience::People ? $this->resource->people->pluck('id')->values() : [],
             'unitIds' => $this->resource->audience === AnnouncementAudience::Units ? $this->resource->visibleUnits->pluck('id')->values() : [],

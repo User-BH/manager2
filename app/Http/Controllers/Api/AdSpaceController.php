@@ -10,9 +10,13 @@ use App\Http\Requests\IdentifyAdSpacesRequest;
 use App\Http\Requests\SaveAdBookingRequest;
 use App\Http\Requests\SaveAdSpaceRequest;
 use App\Models\AdBooking;
+use App\Models\AdOrder;
+use App\Models\AdReservation;
 use App\Models\AdSpace;
 use App\Models\Complex;
 use App\Models\ComplexFile;
+use App\Services\Operations\AdReservationPresenter;
+use App\Services\Operations\AdReservations;
 use App\Services\Operations\AdSpaceDesk;
 use App\Services\Operations\AdSpacePresenter;
 use App\Services\Operations\ComplexFiles;
@@ -29,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AdSpaceController extends Controller
 {
-    public function __construct(private readonly AdSpaceDesk $ads, private readonly OperationsDesk $desk) {}
+    public function __construct(private readonly AdSpaceDesk $ads, private readonly OperationsDesk $desk, private readonly AdReservations $reservations) {}
 
     public function index(): JsonResponse
     {
@@ -38,8 +42,13 @@ class AdSpaceController extends Controller
         $live = AdSpaceDesk::live($complex)->whereIn('ad_space_id', $spaces->modelKeys())->get()->groupBy('ad_space_id');
         $files = ComplexFiles::of($complex, ComplexFile::AD_SPACE, $spaces->modelKeys());
 
+        $taken = AdReservation::query()->whereIn('ad_space_id', $spaces->modelKeys())->occupying()->get()->groupBy('ad_space_id');
+
         return response()->json([
-            'data' => $spaces->map(fn (AdSpace $s) => AdSpacePresenter::space($s, $live->get($s->id, collect()), $files))->values(),
+            'data' => $spaces->map(fn (AdSpace $s) => AdSpacePresenter::space($s, $live->get($s->id, collect()), $files) + [
+                'places' => AdReservationPresenter::places($s, $taken->get($s->id, collect())),
+                'waiting' => $taken->get($s->id, collect())->where('status', AdReservation::REVIEW)->count(),
+            ])->values(),
             'kinds' => array_map(fn (string $value, string $label): array => ['value' => $value, 'label' => $label], array_keys(AdSpace::KINDS), AdSpace::KINDS),
         ]);
     }
@@ -49,11 +58,16 @@ class AdSpaceController extends Controller
     {
         $complex = $this->requireComplex();
         $row = $this->find($complex, $space);
-        $bookings = AdBooking::query()->where('ad_space_id', $row->id)->with('payments')->orderByDesc('starts_on')->orderByDesc('id')->limit(200)->get();
+        $bookings = AdBooking::query()->where('ad_space_id', $row->id)->whereNull('ad_reservation_id')->with('payments')->orderByDesc('starts_on')->orderByDesc('id')->limit(200)->get();
         $contracts = ComplexFiles::of($complex, ComplexFile::AD_BOOKING, $bookings->modelKeys());
 
         return response()->json([
             'space' => AdSpacePresenter::space($row, AdSpaceDesk::live($complex)->where('ad_space_id', $row->id)->get(), ComplexFiles::of($complex, ComplexFile::AD_SPACE, [$row->id])),
+            'places' => AdReservationPresenter::places($row, AdReservation::query()->where('ad_space_id', $row->id)->occupying()->get()),
+            // انتخابِ رهاشده‌ی بی‌پرداخت این‌جا نیست؛ در «تاریخچه» هست
+            'reservations' => AdReservationPresenter::list($complex, AdReservation::query()->where('ad_space_id', $row->id)
+                ->where(fn ($q) => $q->where('status', '!=', AdReservation::RELEASED)->orWhereHas('orders', fn ($o) => $o->where('status', AdOrder::SUCCESS)))
+                ->with(['space', 'unit', 'user', 'orders'])->orderByDesc('id')->limit(100)->get()->reject(fn (AdReservation $r): bool => $r->hasExpired()), '/api/v1/ad-spaces/files'),
             'bookings' => $bookings->map(fn (AdBooking $b) => [
                 ...AdSpacePresenter::contract($b),
                 'files' => $contracts->get($b->id, collect())->map(fn (ComplexFile $f) => ComplexFiles::present($f, '/api/v1/ad-spaces/files'))->values(),
@@ -70,6 +84,9 @@ class AdSpaceController extends Controller
         $space->forceFill(['complex_id' => $complex->id, 'created_by' => $request->user()->id])->save();
         $this->desk->log($complex, 'ad_space', $space->id, $request->user(), 'ایجاد فضا');
         Audit::log('ad_space.created', 'ایجاد فضای تبلیغاتی', $space);
+        if ($space->isForUnits()) {
+            $this->reservations->announce($space);
+        }
 
         return response()->json(['message' => 'فضای تبلیغاتی ایجاد شد.', 'id' => $space->id], 201);
     }
@@ -88,7 +105,11 @@ class AdSpaceController extends Controller
     {
         $complex = $this->requireComplex();
         $row = $this->find($complex, $space);
+        $before = $row->isForUnits();
         $this->ads->save($row, $request->validated());
+        if (! $before && $row->isForUnits()) {
+            $this->reservations->announce($row);
+        }
         $this->desk->log($complex, 'ad_space', $row->id, $request->user(), 'ویرایش مشخصات');
         Audit::log('ad_space.updated', 'ویرایش فضای تبلیغاتی', $row);
 
@@ -99,7 +120,7 @@ class AdSpaceController extends Controller
     {
         $complex = $this->requireComplex();
         $row = $this->find($complex, $space);
-        $cancelled = $this->ads->remove($row);
+        $cancelled = $this->ads->remove($row, $this->reservations, $request->user());
         $this->desk->log($complex, 'ad_space', $row->id, $request->user(), 'حذف فضا');
         Audit::log('ad_space.removed', 'حذف فضای تبلیغاتی', $row, ['cancelled' => $cancelled]);
 
@@ -173,7 +194,7 @@ class AdSpaceController extends Controller
 
     public function file(int $file): Response
     {
-        return ComplexFiles::serve($this->findFile($this->requireComplex(), $file));
+        return ComplexFiles::serve($this->findFile($this->requireComplex(), $file, [ComplexFile::AD_RECEIPT]));
     }
 
     private function attach(ComplexFileRequest $request, Complex $complex, string $type, int $owner, int $space): JsonResponse
@@ -198,9 +219,10 @@ class AdSpaceController extends Controller
         return AdBooking::query()->where('complex_id', $complex->id)->whereHas('space', fn ($q) => $q->whereNull('removed_at'))->findOrFail($id);
     }
 
-    private function findFile(Complex $complex, int $id): ComplexFile
+    /** @param  list<string>  $also  رسیدِ واحد دیده می‌شود ولی حذف نه */
+    private function findFile(Complex $complex, int $id, array $also = []): ComplexFile
     {
-        return ComplexFile::query()->where('complex_id', $complex->id)->whereIn('owner_type', [ComplexFile::AD_SPACE, ComplexFile::AD_BOOKING])->whereNull('removed_at')->findOrFail($id);
+        return ComplexFile::query()->where('complex_id', $complex->id)->whereIn('owner_type', [ComplexFile::AD_SPACE, ComplexFile::AD_BOOKING, ...$also])->whereNull('removed_at')->findOrFail($id);
     }
 
     private function range(AdBooking $booking): string

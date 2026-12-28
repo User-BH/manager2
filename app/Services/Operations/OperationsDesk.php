@@ -3,7 +3,6 @@
 namespace App\Services\Operations;
 
 use App\Enums\ManagerPermission;
-use App\Enums\NotificationChannelKey;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Models\Complex;
@@ -11,7 +10,6 @@ use App\Models\ComplexGuard;
 use App\Models\Expense;
 use App\Models\GuardPerson;
 use App\Models\GuardShift;
-use App\Models\NotificationSetting;
 use App\Models\OperationEvent;
 use App\Models\User;
 use App\Notifications\OperationNotification;
@@ -76,18 +74,15 @@ final class OperationsDesk
     }
 
     /**
-     * اعلان پس از ثبت؛ شکستش کار را برنمی‌گرداند. کسی که این کانال را در «تنظیماتِ اعلان» خاموش کرده نمی‌گیردش — یک کوئری
-     * برای همه‌ی گیرنده‌ها.
+     * اعلان پس از ثبت؛ شکستش کار را برنمی‌گرداند. همیشه برای همه می‌رود: تنظیماتِ خاموش‌کردن برداشته شد و خاموشیِ ذخیره‌شده‌ی قبلی
+     * هم دیگر اثری ندارد («جزئیات ۴»، بندِ ۱۴).
      *
      * @param  iterable<User>  $users
      */
     public function notify(iterable $users, OperationNotification $notification): void
     {
         try {
-            $users = collect($users);
-            $muted = NotificationSetting::query()->whereIn('user_id', $users->pluck('id'))
-                ->where('channel_key', NotificationChannelKey::Operations->value)->where('enabled', false)->pluck('user_id')->all();
-            Notification::send($users->reject(fn (User $u) => in_array($u->id, $muted, true)), $notification);
+            Notification::send(collect($users), $notification);
         } catch (Throwable $e) {
             report($e);
         }

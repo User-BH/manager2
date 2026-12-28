@@ -305,7 +305,7 @@ final class BillIssuer
     {
         $query = Unit::query()->withTrashed()->where('complex_id', $complex->id)
             ->where(fn ($q) => $q->where(fn ($active) => $active->where('is_active', true)->whereNull('deleted_at'))->orWhereIn('id', $billed))
-            ->orderByRaw('length(unit_number), unit_number');
+            ->orderByRaw('unit_number + 0, length(unit_number), unit_number');
 
         if ($data['all_units'] ?? false) {
             $units = $query->when($wasAll, fn ($q) => $q->whereIn('id', $billed))->get();
@@ -539,7 +539,7 @@ final class BillIssuer
         }
 
         if ($missing !== []) {
-            $numbers = Unit::withoutGlobalScopes()->whereIn('id', $missing)->orderByRaw('length(unit_number), unit_number')->pluck('unit_number')
+            $numbers = Unit::withoutGlobalScopes()->whereIn('id', $missing)->orderByRaw('unit_number + 0, length(unit_number), unit_number')->pluck('unit_number')
                 ->map(fn (string $n): string => Jalali::digits($n))->all();
             throw ValidationException::withMessages(['payer' => 'این واحدها '.($payer === BillBatch::OWNER ? 'مالک' : 'مستأجر').' ثبت‌شده ندارند: '.BillSplit::unitList($numbers)
                 .'. این واحدها را از انتخاب بردارید یا پرداخت‌کننده را «'.BillBatch::payerLabel($payer === BillBatch::OWNER ? BillBatch::OWNER_FIRST : BillBatch::TENANT_FIRST).'» بگذارید.']);

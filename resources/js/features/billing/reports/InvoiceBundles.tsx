@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Download, FileText, Loader2 } from 'lucide-react'
+import { Download, FileText, Loader2, Trash2 } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { useApiAction } from '@/shared/hooks/useAction'
+import { confirmAction } from '@/shared/lib/alert'
 import { api } from '@/shared/lib/api'
 import { formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
@@ -42,6 +43,25 @@ export function InvoiceBundles({
   })
 
   const documents = data?.documents ?? []
+
+  async function remove(bundle: Bundle) {
+    const sure = await confirmAction({
+      title: `حذف «${bundle.title}»`,
+      text: 'فقط همین فایل پاک می‌شود و برنمی‌گردد. فاکتورها سر جایشان می‌مانند و هر وقت خواستید دوباره فایل می‌سازید.',
+      confirmLabel: 'حذف',
+      danger: true,
+    })
+    if (!sure) return
+    await call(
+      `/documents/${bundle.id}`,
+      { method: 'DELETE' },
+      {
+        success: 'فایل حذف شد.',
+        errorFallback: 'حذف فایل ممکن نشد.',
+        invalidate: [queryKeys.bills.bundles()],
+      },
+    )
+  }
 
   return (
     <Card
@@ -105,6 +125,19 @@ export function InvoiceBundles({
                 <span className="px-2 py-2" style={{ color: 'var(--color-danger)' }}>
                   ساخته نشد
                 </span>
+              )}
+              {bundle.status !== 'pending' && (
+                <button
+                  type="button"
+                  aria-label={`حذف ${bundle.title}`}
+                  disabled={isBusy}
+                  onClick={() => void remove(bundle)}
+                  className="flex items-center gap-1.5 rounded-xl border px-4 py-2 font-bold disabled:opacity-60"
+                  style={{ borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}
+                >
+                  <Trash2 size={14} />
+                  حذف
+                </button>
               )}
               <div className="min-w-0">
                 <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>

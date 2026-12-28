@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Save } from 'lucide-react'
 import { z } from 'zod'
 import { Card, PageHeader } from '@/shared/ui/Card'
-import { SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
+import { RialField, SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
@@ -15,7 +15,6 @@ import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
 import { JALALI_MONTHS, faDigits, fromIso, isoTodayInTehran } from '@/shared/lib/jalali'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { RialField } from '../billParts'
 import {
   LEDGER_TEXT,
   MAX_DAYS,

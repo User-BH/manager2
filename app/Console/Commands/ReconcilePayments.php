@@ -4,9 +4,11 @@ namespace App\Console\Commands;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Models\AdOrder;
 use App\Models\CheckoutIntent;
 use App\Models\Payment;
 use App\Models\Subscription;
+use App\Services\Operations\AdReservations;
 use App\Services\Payment\GatewayManager;
 use App\Services\Payment\GatewayUnreachable;
 use App\Services\Payment\PaymentService;
@@ -50,6 +52,7 @@ class ReconcilePayments extends Command
         ComplexPurchase $purchase,
         GatewayManager $billGateways,
         PaymentService $payments,
+        AdReservations $ads,
     ): int {
         $before = now()->subMinutes(max(1, (int) $this->option('after')));
         $since = now()->subDays(max(1, (int) $this->option('days')));
@@ -92,6 +95,23 @@ class ReconcilePayments extends Command
                 fn () => $payments->failOnline($payment))]++;
         }
 
+        // خریدِ جای تبلیغ («جزئیات ۴»، بندِ ۱۰): همان ترمینالِ تسهیمِ قبض و همان قاعده
+        $adOrders = AdOrder::withoutGlobalScopes()->with('complex')->where('method', AdOrder::ONLINE)->where('status', AdOrder::PENDING)
+            ->where('gateway', 'saman')->whereNotNull('ref_id')->whereBetween('created_at', [$since, $before])->orderBy('id')->get();
+        foreach ($adOrders as $order) {
+            try {
+                $driver = $billGateways->forPayment($order);
+            } catch (\RuntimeException) {
+                $tally['unsupported']++;
+
+                continue;
+            }
+
+            $tally[$this->settle($driver, $order,
+                fn (string $tracking) => $ads->completeOnline($order, $tracking) !== 'replayed',
+                fn () => $ads->failOnline($order))]++;
+        }
+
         foreach (CheckoutIntent::where('status', CheckoutIntent::PAID)->orderBy('id')->get() as $paid) {
             if ($purchase->retryPaid($paid)->status === CheckoutIntent::COMPLETED) {
                 $tally['fulfilled']++;
@@ -110,7 +130,7 @@ class ReconcilePayments extends Command
      * @param  callable(string): bool  $complete
      * @param  callable(): mixed  $fail
      */
-    private function settle(?object $driver, Subscription|CheckoutIntent|Payment $order, callable $complete, callable $fail): string
+    private function settle(?object $driver, Subscription|CheckoutIntent|Payment|AdOrder $order, callable $complete, callable $fail): string
     {
         if (! $driver instanceof Reverifiable) {
             return 'unsupported';

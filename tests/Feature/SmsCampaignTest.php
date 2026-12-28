@@ -4,18 +4,20 @@ namespace Tests\Feature;
 
 use App\Enums\BillStatus;
 use App\Enums\NotificationChannelKey;
+use App\Enums\PlanTier;
 use App\Enums\ResidentRelation;
 use App\Enums\UserRole;
 use App\Models\Bill;
 use App\Models\Complex;
+use App\Models\NotificationSetting;
 use App\Models\SmsCampaign;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Jalali;
-use App\Support\NotificationPreferences;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
 /**
@@ -48,6 +50,7 @@ class SmsCampaignTest extends TestCase
         parent::setUp();
 
         $this->complex = Complex::factory()->create();
+        TestPlans::subscribe($this->complex, PlanTier::Professional);
         $this->manager = $this->makeUser(UserRole::ComplexAdmin);
         $this->period = Jalali::currentPeriod();
     }
@@ -137,9 +140,9 @@ class SmsCampaignTest extends TestCase
         $this->assertSame($this->period, $campaign->period);
     }
 
-    // ── قید ۲: ماهی یک بار ─────────────────────────────────────────────────
+    // ── قید ۲: روزی یک بار ─────────────────────────────────────────────────
 
-    public function test_the_quota_is_one_per_month(): void
+    public function test_only_one_campaign_goes_out_per_day(): void
     {
         $this->debtor();
 
@@ -153,7 +156,7 @@ class SmsCampaignTest extends TestCase
     /**
      * ⚠️ این تست پس از یک خرابکاریِ عمدی اضافه شد.
      *
-     * `test_the_quota_is_one_per_month` با برداشتنِ قیدِ سهمیه از
+     * `test_only_one_campaign_goes_out_per_day` با برداشتنِ قیدِ سهمیه از
      * `blockReason()` **همچنان سبز می‌ماند**، چون قیدِ یکتای دیتابیس جلوی
      * ارسالِ دوم را می‌گرفت. یعنی درستی حفظ می‌شد ولی رابط دکمه را فعال
      * نشان می‌داد و مدیر با کلیک خطا می‌گرفت. اینجا خودِ گزارشِ وضعیت
@@ -176,7 +179,7 @@ class SmsCampaignTest extends TestCase
         $this->send()->assertOk();
 
         // کارزارِ ماهِ گذشته سهمیه‌ی این ماه را نمی‌سوزاند
-        SmsCampaign::firstOrFail()->update(['period' => '1400-01']);
+        SmsCampaign::query()->update(['period' => '1400-01', 'created_at' => now()->subMonth()]);
 
         $this->assertTrue($this->campaignStatus()->json('canSend'));
     }
@@ -235,8 +238,8 @@ class SmsCampaignTest extends TestCase
     {
         $resident = $this->debtor();
 
-        app(NotificationPreferences::class)
-            ->set($resident, NotificationChannelKey::SmsReminder, false);
+        // صفحه‌ی تنظیمات برداشته شد ولی انصرافِ ثبت‌شده‌ی قبلی محترم است («جزئیات ۴»، بندِ ۱۴)
+        NotificationSetting::query()->create(['user_id' => $resident->id, 'channel_key' => NotificationChannelKey::SmsReminder->value, 'enabled' => false]);
 
         $this->assertSame(0, $this->campaignStatus()->json('recipientCount'));
         $this->send()->assertStatus(422);

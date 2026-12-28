@@ -1,6 +1,7 @@
 /* تکه‌های مشترکِ امورِ عمومی (۱۶/۱۰): مجوز، امتیاز، هفته‌ی کاری و فایل‌ها. */
 import { useState, type ReactNode } from 'react'
 import { Award, Download, FileText, Loader2, Paperclip, Trash2, Upload, X } from 'lucide-react'
+import { TimeField } from '@/shared/ui/JalaliDatePicker'
 import { EmptyState } from '@/shared/ui/PageState'
 import { UploadProgress } from '@/shared/ui/UploadProgress'
 import { UpgradeNotice, useEntitlement, type EntitlementKey } from '@/shared/layout/DashboardGuards'
@@ -281,19 +282,17 @@ export function WeekField({
             {hours ? (
               <span className="flex items-center gap-2">
                 {(['from', 'to'] as const).map((edge) => (
-                  <label key={edge} className="flex items-center gap-1.5">
+                  <span key={edge} className="flex items-center gap-1.5">
                     {edge === 'from' ? 'از' : 'تا'}
-                    <input
-                      type="time"
-                      dir="ltr"
-                      aria-label={`${edge === 'from' ? 'شروع' : 'پایان'} ${name}`}
+                    <TimeField
+                      bare
+                      label={`${edge === 'from' ? 'شروع' : 'پایان'} ${name}`}
                       value={hours[edge]}
                       onChange={(e) =>
                         onChange({ ...value, [day]: { ...hours, [edge]: e.target.value } })
                       }
-                      className="field rounded-lg px-2 py-1.5"
                     />
-                  </label>
+                  </span>
                 ))}
               </span>
             ) : (

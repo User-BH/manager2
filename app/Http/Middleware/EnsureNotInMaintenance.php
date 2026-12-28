@@ -43,7 +43,7 @@ class EnsureNotInMaintenance
         // دو مدیرِ سامانه در حالتِ تعمیر هم وارد می‌شوند (۲۰۲۶-۱۰-۳۰: درِ جدای `/auth/admin`)
         'admin.login', 'login.two-factor',
         'csrf-token', 'features.index',
-        'payments.callback', 'subscription.callback',
+        'payments.callback', 'subscription.callback', 'ad-orders.callback',
         'health', 'offline', 'client-errors.store', 'web-vitals.store',
         'ads.index', 'ads.image', 'site-settings', 'support.starters',
     ];

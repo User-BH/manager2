@@ -45,12 +45,12 @@ class EntitlementTest extends TestCase
     private const DOCUMENT = [
         'residential' => [
             'basic' => ['rules', 'residents', 'phone_book', 'bills', 'payment_review', 'managers', 'periodic_services', 'guard', 'announcements', 'messenger', 'polls'],
-            'professional' => ['online_bill_payment', 'reports', 'incidents', 'complaints'],
+            'professional' => ['online_bill_payment', 'reports', 'incidents', 'complaints', 'sms'],
             'advanced' => ['amenities', 'calendar_reminders', 'automatic_alerts', 'ai_assistant'],
         ],
         'commercial' => [
             'basic' => ['rules', 'residents', 'phone_book', 'rent', 'bills', 'payment_review', 'managers', 'periodic_services', 'guard', 'announcements', 'messenger', 'polls'],
-            'professional' => ['online_bill_payment', 'reports', 'expenses', 'incomes', 'incidents', 'complaints'],
+            'professional' => ['online_bill_payment', 'reports', 'expenses', 'incomes', 'incidents', 'complaints', 'sms'],
             'advanced' => ['contracts', 'ad_spaces', 'amenities', 'calendar_reminders', 'automatic_alerts', 'ai_assistant'],
         ],
     ];
@@ -287,10 +287,10 @@ class EntitlementTest extends TestCase
         $this->assertNotContains(Feature::AdSpaces->label(), PlanCatalog::capabilities($adv));
         $this->assertSame([], PlanCatalog::upcoming($commercialAdv));
 
-        // سهمیه‌ی پیامک با معنای دقیقِ «بی‌محدودیت»
-        $this->assertContains('پیامک یادآوری شارژ: ۱ بار در ماه', PlanCatalog::capabilities($basic));
-        $this->assertContains('پیامک یادآوری شارژ: ۳ بار در ماه', PlanCatalog::capabilities($pro));
-        $this->assertStringContainsString('در روز', implode(' ', PlanCatalog::capabilities($adv)));
+        // پیامک: پایه هیچ، حرفه‌ای ۲ و پیشرفته ۵ بار در ماه («جزئیات ۴»، بندِ ۲)
+        $this->assertStringNotContainsString('پیامک', implode(' ', PlanCatalog::capabilities($basic)));
+        $this->assertContains('پیامک به ساکنین: ۲ بار در ماه (حداکثر روزی ۱ بار)', PlanCatalog::capabilities($pro));
+        $this->assertContains('پیامک به ساکنین: ۵ بار در ماه (حداکثر روزی ۱ بار)', PlanCatalog::capabilities($adv));
         $this->assertNotContains(Feature::Rent->label(), PlanCatalog::base());
     }
 
@@ -315,25 +315,31 @@ class EntitlementTest extends TestCase
         $period = Jalali::currentPeriod();
         $send = fn () => SmsCampaign::create(['complex_id' => $this->complex->id, 'period' => $period, 'sequence' => SmsCampaign::where('complex_id', $this->complex->id)->count() + 1, 'recipients' => 1, 'template' => 'x']);
 
+        // پایه: آیتمِ منو قفل است و API هم رد می‌کند
+        $this->asManager()->getJson('/api/v1/sms-campaign')->assertStatus(402);
+        $this->asManager()->postJson('/api/v1/sms-campaign', ['template' => 'charge_reminder'])->assertStatus(402);
+        $item = fn () => collect($this->asManager()->getJson('/api/v1/me')->json('user.menu.sections'))->pluck('items')->flatten(1)->firstWhere('key', 'sms');
+        $this->assertSame('locked', $item()['state']);
+
         $status = fn () => $this->asManager()->getJson('/api/v1/sms-campaign')->assertOk();
-        $this->assertSame(1, $status()->json('quota'));
+        foreach ([[PlanTier::Professional, 2], [PlanTier::Advanced, 5]] as [$tier, $quota]) {
+            Subscription::withoutGlobalScopes()->where('complex_id', $this->complex->id)->delete();
+            SmsCampaign::query()->delete();
+            TestPlans::subscribe($this->complex, $tier);
+            $this->assertSame('open', $item()['state']);
 
-        $subscription = TestPlans::subscribe($this->complex, PlanTier::Professional);
-        $this->assertSame(3, $status()->json('quota'));
-        $send();
-        $send();
-        $this->assertSame(1, $status()->json('quotaRemaining'));
-        $this->assertFalse($status()->json('quotaUsed'));
-        $send();
-        $this->assertTrue($status()->json('quotaUsed'));
-        $this->assertStringContainsString('سهمیه', (string) $status()->json('blockReason'));
+            for ($sent = 0; $sent < $quota; $sent++) {
+                $this->assertSame($quota - $sent, $status()->json('quotaRemaining'));
+                $this->assertFalse($status()->json('quotaUsed'));
+                $send();
+                // همان روز بسته است؛ فردا سهمیه‌ی بعدی باز می‌شود
+                $this->assertTrue($status()->json('quotaUsed'));
+                SmsCampaign::query()->update(['created_at' => now()->subDay()]);
+            }
 
-        // پیشرفته: بی‌سقفِ ماهانه، یک بار در روز
-        $subscription->forceFill(['plan_id' => Plan::where('slug', 'test-advanced')->value('id') ?? TestPlans::subscribe(Complex::factory()->create(), PlanTier::Advanced)->plan_id])->save();
-        $this->assertNull($status()->json('quota'));
-        $this->assertTrue($status()->json('quotaUsed'), 'سقف روزانه بعد از ارسال امروز باز ماند.');
-        $this->travel(1)->days();
-        $this->assertFalse($status()->json('quotaUsed'));
+            $this->assertSame(0, $status()->json('quotaRemaining'));
+            $this->assertStringContainsString('سهمیه', (string) $status()->json('blockReason'));
+        }
     }
 
     /* ── کمکی ───────────────────────────────────────────────────────────── */

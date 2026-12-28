@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $repeat
  * @property list<int>|null $weekdays
  * @property int|null $every_days
+ * @property list<string>|null $dates
  * @property Carbon $start_date
  * @property Carbon|null $end_date
  * @property string $start_time
@@ -64,11 +65,16 @@ class PeriodicService extends Model
 
     public const MONTHLY = 'monthly';
 
-    public const REPEATS = [self::ONCE, self::WEEKLY, self::EVERY_DAYS, self::MONTHLY];
+    /** روزهایی که مدیر یکی‌یکی انتخاب کرده */
+    public const DATES = 'dates';
+
+    public const REPEATS = [self::ONCE, self::WEEKLY, self::EVERY_DAYS, self::MONTHLY, self::DATES];
+
+    public const MAX_DATES = 60;
 
     protected $fillable = [
         'title', 'category', 'category_other', 'description', 'provider_company', 'contact_name', 'contact_phone', 'location', 'repeat', 'weekdays',
-        'every_days', 'start_date', 'end_date', 'start_time', 'duration_minutes', 'admin_note', 'estimated_cost', 'contract_ends_on', 'created_by',
+        'every_days', 'dates', 'start_date', 'end_date', 'start_time', 'duration_minutes', 'admin_note', 'estimated_cost', 'contract_ends_on', 'created_by',
         'link', 'visible_to_units', 'show_phone', 'show_link', 'show_company', 'show_cost',
     ];
 
@@ -77,6 +83,7 @@ class PeriodicService extends Model
         return [
             'category' => ServiceCategory::class,
             'weekdays' => 'array',
+            'dates' => 'array',
             'start_date' => 'date',
             'end_date' => 'date',
             'contract_ends_on' => 'date',

@@ -47,7 +47,7 @@ final class RentDesk
         $term = SearchTerm::parse($search);
 
         return Unit::query()->where('complex_id', $complex->id)->where('is_active', true)
-            ->when($term->exactUnit, fn ($q) => $q->where('unit_number', UnitNumber::key((string) $term->unit)))
+            ->when($term->exactUnit, fn ($q) => $q->whereRaw(SearchTerm::unitSql('unit_number').' = ?', [UnitNumber::key((string) $term->unit)]))
             ->when(! $term->exactUnit, function ($q) use ($complex, $search): void {
                 foreach (SearchTerm::words($search) as $word) {
                     // رقمِ کوتاه شماره‌ی واحد است، نه تکه‌ای از هر موبایلی
@@ -59,7 +59,7 @@ final class RentDesk
                 }
             })
             ->with(['owners:id,name', 'tenants:id,name'])
-            ->orderByRaw('length(unit_number), unit_number')->paginate(self::PER_PAGE);
+            ->orderByRaw('unit_number + 0, length(unit_number), unit_number')->paginate(self::PER_PAGE);
     }
 
     /**
@@ -139,7 +139,7 @@ final class RentDesk
             // همان قفلِ مجتمع که صدور می‌گیرد: جدول وسطِ صدورِ اجاره عوض نمی‌شود
             Complex::query()->whereKey($complex->id)->lockForUpdate()->firstOrFail();
             $units = Unit::query()->where('complex_id', $complex->id)->where('is_active', true)
-                ->orderByRaw('length(unit_number), unit_number')->lockForUpdate()->get();
+                ->orderByRaw('unit_number + 0, length(unit_number), unit_number')->lockForUpdate()->get();
             $rents = UnitRent::query()->where('complex_id', $complex->id)->get()->keyBy('unit_id');
             $contracts = $this->contractRents($complex);
             $applied = $same = 0;
@@ -188,7 +188,7 @@ final class RentDesk
     {
         $units = Unit::query()->where('complex_id', $complex->id)->where('is_active', true)
             ->when($unitIds !== null, fn ($q) => $q->whereIn('id', $unitIds))
-            ->with(['owners:id,name', 'tenants:id,name'])->orderByRaw('length(unit_number), unit_number')->get();
+            ->with(['owners:id,name', 'tenants:id,name'])->orderByRaw('unit_number + 0, length(unit_number), unit_number')->get();
         if ($unitIds !== null && $units->count() !== count(array_unique($unitIds))) {
             throw ValidationException::withMessages(['unit_ids' => 'واحدهای انتخاب‌شده معتبر نیستند.']);
         }

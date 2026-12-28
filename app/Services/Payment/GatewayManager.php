@@ -2,6 +2,7 @@
 
 namespace App\Services\Payment;
 
+use App\Models\AdOrder;
 use App\Models\Complex;
 use App\Models\Payment;
 use App\Models\SettlementAccount;
@@ -54,7 +55,7 @@ class GatewayManager
      * اگر میانِ رفتن به بانک و بازگشت حسابِ تسویه معلق یا پلن منقضی شود، پولِ کسرشده باز هم باید تأیید و ثبت شود؛
      * تأیید شبا نمی‌خواهد، فقط ترمینال.
      */
-    public function forPayment(Payment $payment): PaymentGateway
+    public function forPayment(Payment|AdOrder $payment): PaymentGateway
     {
         if ($payment->gateway === 'saman' && filled($this->terminal())) {
             return new SamanGateway(['terminal_id' => $this->terminal()], $payment->complex->currency);

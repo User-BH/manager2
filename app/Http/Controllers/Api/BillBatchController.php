@@ -82,7 +82,7 @@ class BillBatchController extends Controller
             'coefficients' => (object) array_column(array_map(fn (SplitMethod $m) => [$m->value, BillSplit::coefficientOptions($m)], $methods), 1, 0),
             'penalties' => BillBatch::penaltyOptions(),
             'units' => Unit::query()->where('complex_id', $complex->id)->where('is_active', true)
-                ->orderByRaw('length(unit_number), unit_number')->get(['id', 'unit_number'])
+                ->orderByRaw('unit_number + 0, length(unit_number), unit_number')->get(['id', 'unit_number'])
                 ->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number])->values(),
         ]);
     }
@@ -184,7 +184,7 @@ class BillBatchController extends Controller
             ->when($paid, fn (Builder $q) => $q->where('bills.status', BillStatus::Paid->value),
                 fn (Builder $q) => $q->whereIn('bills.status', [BillStatus::Unpaid->value, BillStatus::Partial->value, BillStatus::Pending->value]))
             ->join('units', 'units.id', '=', 'bills.unit_id')
-            ->orderByRaw('length(units.unit_number), units.unit_number')->orderBy('bills.id')
+            ->orderByRaw('units.unit_number + 0, length(units.unit_number), units.unit_number')->orderBy('bills.id')
             ->select('bills.*')->with(['unit', 'unit.owners:id,name,phone', 'unit.tenants:id,name,phone'])
             ->paginate(50);
 

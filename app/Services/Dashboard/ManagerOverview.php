@@ -91,7 +91,7 @@ class ManagerOverview extends OverviewBuilder
             $this->section('join-requests', 'درخواست‌های عضویت', $primary, fn () => $this->joinRequests($complex)),
             $this->section('information', 'اطلاعات مجتمع', true, fn () => $this->information($complex)),
             $this->section('bank', 'اطلاعات بانکی', $primary, fn () => $this->bank($complex)),
-            $this->section('sms', 'سهمیه‌ی پیامک', $primary, fn () => $this->sms($complex)),
+            $this->section('sms', 'سهمیه‌ی پیامک', $primary, fn () => $this->sms($complex), Feature::Sms, $complex, $primary),
             $this->section('messenger', 'پیام‌رسان', true, fn () => $this->card('messenger', 'پیام‌رسان', '/messenger', [
                 ['label' => 'پیام خوانده‌نشده', 'value' => $this->count(Notifications::messengerUnread($user))],
             ])),

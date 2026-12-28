@@ -6,8 +6,8 @@ import { api } from '@/shared/lib/api'
 import { alertError } from '@/shared/lib/alert'
 import { formatNumber } from '@/shared/lib/format'
 import { JALALI_MONTHS, faDigits, fromIso, nowInTehran } from '@/shared/lib/jalali'
-import { SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
-import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
+import { DigitsField, SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
+import { JalaliDatePicker, TimeField } from '@/shared/ui/JalaliDatePicker'
 import { leadDaysOf, reminderSchema, type ReminderValues } from './schema'
 import type { ReminderDetail, ReminderScope } from './types'
 
@@ -271,17 +271,14 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
           error={errors.lead?.message}
           {...register('lead')}
         />
-        <TextField
+        <TimeField
           label="ساعت یادآوری"
-          type="time"
-          dir="ltr"
           error={errors.remindTime?.message}
           {...register('remindTime')}
         />
         {leadValue === 'custom' && (
-          <TextField
+          <DigitsField
             label="چند روز قبل از رویداد"
-            inputMode="numeric"
             dir="ltr"
             error={errors.customLead?.message}
             {...register('customLead')}
@@ -299,9 +296,8 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
           {...register('repeat')}
         />
         {repeat === 'every' && (
-          <TextField
+          <DigitsField
             label="هر چند روز"
-            inputMode="numeric"
             dir="ltr"
             error={errors.every?.message}
             {...register('every')}
@@ -327,9 +323,8 @@ export function ReminderForm({ targetIso, editing, onDone, onCancel }: ReminderF
           />
         )}
         {repeat === 'every' && end === 'count' && (
-          <TextField
+          <DigitsField
             label="چند بار"
-            inputMode="numeric"
             dir="ltr"
             error={errors.count?.message}
             {...register('count')}

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight } from 'lucide-react'
-import { Card } from '@/shared/ui/Card'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { SelectField } from '@/shared/ui/Field'
 import { ErrorState } from '@/shared/ui/PageState'
 import { DashboardSkeleton } from '@/shared/ui/Skeleton'
@@ -35,7 +34,8 @@ export function SystemTicketDetailPage() {
   })
   useDocumentTitle(data ? `${data.ticket.number} · تیکت‌ها` : 'تیکت‌ها')
 
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.tickets.all() })
+  const refresh = () =>
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tickets.all(), refetchType: 'all' })
 
   async function change(body: Record<string, string | number | null>) {
     setSaving(true)
@@ -77,10 +77,10 @@ export function SystemTicketDetailPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="chat-page">
       <Link
         to="/system/tickets"
-        className="flex items-center gap-1 text-small"
+        className="flex items-center gap-1 self-start text-small"
         style={{ color: 'var(--color-brand-600)' }}
       >
         <ArrowRight size={14} />
@@ -107,29 +107,47 @@ export function SystemTicketDetailPage() {
             <TicketStatusBadge label={data.ticket.statusLabel} color={data.ticket.statusColor} />
           </header>
 
-          <Card
-            title="رسیدگی"
-            actions={
-              <div className="flex flex-wrap gap-2">
-                {data.ticket.sender && (
-                  <Link
-                    to={`/system/tickets?user=${data.ticket.sender.id}`}
-                    className="rounded-lg border px-3 py-1.5 text-small font-semibold"
-                    style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-                  >
-                    همه‌ی تیکت‌های این کاربر
-                  </Link>
-                )}
-                <button
-                  onClick={() => void addNote()}
+          {/* بسته می‌ماند تا جای گفت‌وگو را نگیرد؛ خلاصه‌اش همیشه پیداست */}
+          <details
+            className="group rounded-2xl border px-4 py-3"
+            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
+          >
+            <summary
+              className="flex cursor-pointer list-none items-center justify-between gap-3 text-body font-bold"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <span>
+                رسیدگی
+                <span
+                  className="ms-2 text-small font-normal"
+                  style={{ color: 'var(--text-tertiary)' }}
+                >
+                  اولویت {data.ticket.priorityLabel} · {data.ticket.assignee?.name ?? 'بدون مسئول'}
+                </span>
+              </span>
+              <ChevronDown
+                size={16}
+                className="shrink-0 transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <div className="my-3 flex flex-wrap gap-2">
+              {data.ticket.sender && (
+                <Link
+                  to={`/system/tickets?user=${data.ticket.sender.id}`}
                   className="rounded-lg border px-3 py-1.5 text-small font-semibold"
                   style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
                 >
-                  یادداشت داخلی
-                </button>
-              </div>
-            }
-          >
+                  همه‌ی تیکت‌های این کاربر
+                </Link>
+              )}
+              <button
+                onClick={() => void addNote()}
+                className="rounded-lg border px-3 py-1.5 text-small font-semibold"
+                style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+              >
+                یادداشت داخلی
+              </button>
+            </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <SelectField
                 label="تغییر وضعیت"
@@ -157,7 +175,7 @@ export function SystemTicketDetailPage() {
                 }
               />
             </div>
-          </Card>
+          </details>
 
           <TicketChat messages={data.messages} staff>
             {data.ticket.status === 'closed' ? (

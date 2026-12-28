@@ -38,7 +38,6 @@ export interface LedgerPageData {
   summary: {
     count: number
     total: number
-    previous: number | null
     types: Slice[]
     months: MonthTotal[]
   } | null

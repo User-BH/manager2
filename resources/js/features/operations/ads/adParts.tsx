@@ -1,6 +1,8 @@
-import { Megaphone } from 'lucide-react'
+import { History, Megaphone } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { formatNumber, toPersianDigits } from '@/shared/lib/format'
 import { fromIso, isoOf, jalaliMonthLength } from '@/shared/lib/jalali'
+import { useAuth } from '@/shared/stores/authStore'
 import type { OwnedFile } from '../communityParts'
 
 export interface AdPayment {
@@ -32,6 +34,8 @@ export interface AdBooking {
   statusLabel: string
   statusColor: string
   canEdit: boolean
+  /** از رزروِ یک واحد ساخته شده و فقط با همان رزرو عوض می‌شود */
+  fromUnit?: boolean
   cancelReason: string | null
   files?: OwnedFile[]
 }
@@ -41,6 +45,13 @@ export interface AdContract extends AdBooking {
   paidRial: number
   leftRial: number | null
   payments: AdPayment[]
+}
+
+/** یک جای تبلیغِ واحدها و وضعیتِ همین لحظه‌اش */
+export interface Place {
+  no: number
+  state: 'free' | 'busy' | 'taken' | 'mine'
+  untilLabel: string | null
 }
 
 export interface AdSpace {
@@ -57,6 +68,14 @@ export interface AdSpace {
   description: string | null
   /** چند تبلیغ همزمان جا می‌شود */
   capacity: number
+  /** چند جا از ظرفیت مالِ واحدهای مجتمع است؛ بقیه مالِ بیرون */
+  unitPlaces: number
+  priceRial: number | null
+  periodDays: number | null
+  unitLimit: number
+  places?: Place[]
+  /** رسیدهای منتظرِ تأیید */
+  waiting?: number
   dailyRial: number | null
   monthlyRial: number | null
   isActive: boolean
@@ -88,14 +107,27 @@ export function sizeLabel(space: Pick<AdSpace, 'widthCm' | 'heightCm'>): string 
   return space.heightCm ? `ارتفاع ${metres(space.heightCm)} متر` : null
 }
 
+/** جاهایی که مالِ شرکت‌ها و افرادِ بیرون است؛ قراردادِ بیرونی فقط همین‌ها را پر می‌کند */
+export const outsidePlaces = (space: Pick<AdSpace, 'capacity' | 'unitPlaces'>) =>
+  Math.max(0, space.capacity - space.unitPlaces)
+
 /** «۱ از ۳ جا خالی» */
 export function roomLabel(space: AdSpace): string {
-  const free = space.capacity - space.usedToday
+  const rooms = space.capacity
+  const free = Math.max(0, rooms - space.usedToday)
   if (free === 0) return 'امروز پر است'
-  return space.capacity === 1
+  return rooms === 1
     ? 'امروز خالی است'
-    : `امروز ${formatNumber(free)} از ${formatNumber(space.capacity)} جا خالی است`
+    : `امروز ${formatNumber(free)} از ${formatNumber(rooms)} جا خالی است`
 }
+
+/** متنِ تأییدِ حذفِ یک فضا */
+export const removal = (space: Pick<AdSpace, 'name'>) => ({
+  title: `«${space.name}» حذف شود؟`,
+  text: 'قراردادها و رزروهای جاری و آینده‌اش لغو می‌شوند. اگر واحدی پول داده باشد، در تاریخچه «باید برگردد» می‌ماند.',
+  confirmLabel: 'حذف کن',
+  danger: true,
+})
 
 /** بهای یک بازه: ماه‌های کاملِ شمسی با تعرفه‌ی ماهانه و روزهای باقی‌مانده با روزانه (یا یک‌سی‌امِ ماهانه) */
 export function quote(
@@ -133,7 +165,13 @@ export function addMonths(iso: string, months: number): string {
 }
 
 /** تصویرِ فضا؛ بی تصویر یک تابلوی رسم‌شده با نامِ برندِ جاری */
-export function AdCover({ space, tall = false }: { space: AdSpace; tall?: boolean }) {
+export function AdCover({
+  space,
+  tall = false,
+}: {
+  space: Pick<AdSpace, 'id' | 'name' | 'cover'> & Partial<Pick<AdSpace, 'booking'>>
+  tall?: boolean
+}) {
   const frame = `relative block w-full overflow-hidden ${tall ? 'h-56' : 'h-40'}`
   if (space.cover) {
     return (
@@ -205,6 +243,36 @@ export function Chips({
           {option.label}
         </button>
       ))}
+    </div>
+  )
+}
+
+export const useIsManager = () => {
+  const { user } = useAuth()
+  return user?.role === 'complex_admin' || user?.role === 'super_admin'
+}
+
+export function HistoryLink() {
+  return (
+    <Link
+      to="/ad-spaces/history"
+      className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-small font-semibold"
+      style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+    >
+      <History size={15} />
+      تاریخچه
+    </Link>
+  )
+}
+
+export function Spec({ label, value }: { label: string; value: string | false | null }) {
+  if (!value) return null
+  return (
+    <div className="flex gap-1.5">
+      <dt>{label}:</dt>
+      <dd className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+        {value}
+      </dd>
     </div>
   )
 }

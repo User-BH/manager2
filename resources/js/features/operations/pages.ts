@@ -8,7 +8,9 @@ export {
   ServicesHome,
 } from './SectionHomes'
 export { ServicesManagePage, ServicesPage } from './ServicesPage'
+export { ServiceFormPage } from './ServiceForm'
 export { GuardsManagePage, GuardsPage } from './GuardsPage'
+export { GuardFormPage } from './GuardForms'
 export {
   ComplaintsManagePage,
   ComplaintsPage,
@@ -24,7 +26,8 @@ export { AmenityBookingsPage } from './amenities/AmenityBookingsPage'
 export { AmenityFormPage } from './amenities/AmenityFormPage'
 // قراردادها و فضاهای تبلیغاتی (۱۶/۱۱)
 export { ContractPersonPage, ContractsPage, GeneralContractsPage } from './contracts/ContractsPages'
-export { AdSpacesHome, AdSpacesPage } from './ads/AdSpacesPages'
+export { AdSpacesHome, AdSpacesManagePage, AdSpacesPage } from './ads/AdSpacesPages'
+export { AdHistoryPage } from './ads/AdHistoryPage'
 export { AdSpaceFormPage } from './ads/AdSpaceFormPage'
 export { AdSpaceDetailPage } from './ads/AdSpaceDetailPage'
 export { AdIdentifyPage } from './ads/IdentifyPage'

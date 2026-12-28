@@ -319,7 +319,7 @@ class EndpointInventoryTest extends TestCase
 
         $this->assertSame(
             // checkout/callback (مرحلهٔ ۹ · فاز ۴): خریدارِ اولیه مجتمعی ندارد و بانک بی نشست برمی‌گردد
-            ['checkout/callback/{intent}', 'pay/callback/{payment}', 'subscription/callback/{subscription}'],
+            ['ad-orders/callback/{order}', 'checkout/callback/{intent}', 'pay/callback/{payment}', 'subscription/callback/{subscription}'],
             $exempt,
             "مسیرهای مستثنا از زمینهٔ مستأجری عوض شده‌اند:\n  ".implode("\n  ", $exempt),
         );

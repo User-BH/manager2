@@ -65,7 +65,6 @@ const ledger = {
   summary: {
     count: 1,
     total: 70000,
-    previous: 0,
     types: [{ key: 'tax', label: 'مالیات', total: 70000, count: 1 }],
     months: [
       { period: '1405-09', label: 'آذر ۱۴۰۵', total: 0 },
@@ -120,13 +119,27 @@ describe('هزینه‌ها و درآمدها', () => {
     expect(calls).toHaveLength(0)
   })
 
-  it('جستجویی که با آدرس آمده همه‌ی ماه‌ها را می‌شود', async () => {
+  it('جستجویی که با آدرس آمده همه‌ی ماه‌های امسال را می‌گردد', async () => {
     routes.map['/ledger/expenses'] = ledger
     show(<ExpensesPage />, '/expenses?q=مالیات', '/expenses/*')
     await screen.findByText('مالیات فصل')
     const params = new URLSearchParams(calls[0].path.split('?')[1])
     expect(params.get('q')).toBe('مالیات')
-    expect(params.has('period')).toBe(false)
+    expect(params.get('period')).toMatch(/^\d{4}$/)
+  })
+
+  it('بازگشت از ویرایش همان ماه و فیلتر را نگه می‌دارد', async () => {
+    const user = userEvent.setup()
+    routes.map['/ledger/expenses'] = ledger
+    routes.map['/ledger/expenses/7'] = { types: ledger.types, item: entry, days: [] }
+    show(<ExpensesPage />, '/expenses?period=1405-03', '/expenses/*')
+    expect(screen.queryByText('ماه قبل از آن')).not.toBeInTheDocument()
+
+    await user.click(await screen.findByRole('link', { name: 'ویرایش مالیات فصل' }))
+    await user.click(await screen.findByRole('link', { name: 'بازگشت' }))
+    await screen.findByText('مالیات فصل')
+    expect(screen.getByLabelText('ماه')).toHaveValue('3')
+    expect(calls.at(-1)?.path).toContain('period=1405-03')
   })
 
   it('ویرایش صفحه‌ی خودش را دارد و حذف دلیل می‌خواهد', async () => {
@@ -153,7 +166,12 @@ describe('هزینه‌ها و درآمدها', () => {
     const month = screen.getByLabelText('ماه')
     expect(within(month).getAllByRole('option')).toHaveLength(13)
     await user.selectOptions(month, 'همه‌ی ماه‌ها')
-    await waitFor(() => expect(calls.at(-1)?.path).not.toContain('period='))
+    // همه‌ی ماه‌های همان سال؛ سال باز می‌ماند و عوض می‌شود
+    await waitFor(() => expect(calls.at(-1)?.path).toMatch(/period=\d{4}(&|$)/))
+    const year = screen.getByLabelText('سال')
+    expect(year).toBeEnabled()
+    await user.selectOptions(year, '۱۴۰۵')
+    await waitFor(() => expect(calls.at(-1)?.path).toMatch(/period=1405(&|$)/))
 
     await user.click(screen.getByRole('button', { name: 'حذف‌شده‌ها' }))
     await waitFor(() => expect(calls.at(-1)?.path).toContain('removed=1'))

@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $show_from
  * @property string|null $show_to
  * @property string|null $note
+ * @property int|null $ad_reservation_id رزروِ واحدی که این قرارداد از آن ساخته شده
  * @property int|null $created_by
  * @property Carbon|null $cancelled_at
  * @property string|null $cancel_reason

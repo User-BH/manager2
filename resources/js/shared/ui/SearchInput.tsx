@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import debounce from 'lodash/debounce'
 import { Search, X } from 'lucide-react'
+import { toPersianDigits } from '@/shared/lib/format'
+import { JALALI_MONTHS, jalaliMonthLength, todayInTehran } from '@/shared/lib/jalali'
 
 interface SearchInputProps {
   onSearch: (query: string) => void
@@ -56,5 +58,98 @@ export function SearchInput({
         </button>
       )}
     </div>
+  )
+}
+
+/** ساکنا از همین سال عرضه می‌شود */
+const FIRST_YEAR = 1405
+
+const two = (value: number) => String(value).padStart(2, '0')
+
+/**
+ * فیلترِ تاریخچه‌ها با سلکتِ سال، ماه و (اگر بخواهید) روز («جزئیات ۴»، بندهای ۱۰ و ۱۴). مقدار «۱۴۰۵»، «۱۴۰۵-۰۷» یا «۱۴۰۵-۰۷-۱۲»
+ * است و خالی یعنی همه؛ ماه یا روزِ بی سال، همین سال و ماه را می‌گیرد.
+ */
+export function DateSelects({
+  value,
+  onChange,
+  withDay = false,
+}: {
+  value: string
+  onChange: (next: string) => void
+  withDay?: boolean
+}) {
+  const [year = 0, month = 0, day = 0] = value === '' ? [] : value.split('-').map(Number)
+  const today = todayInTehran()
+  const last = Math.max(today.jy, FIRST_YEAR)
+  const years = Array.from({ length: last - FIRST_YEAR + 1 }, (_, i) => last - i)
+
+  function pick(y: number, m: number, d: number) {
+    const jy = y || (m || d ? last : 0)
+    const jm = m || (d ? today.jm : 0)
+    if (!jy) return onChange('')
+    if (!jm) return onChange(String(jy))
+    const jd = Math.min(d, jalaliMonthLength(jy, jm))
+    onChange(`${jy}-${two(jm)}${jd ? `-${two(jd)}` : ''}`)
+  }
+
+  const days = jalaliMonthLength(year || last, month || today.jm)
+  return (
+    <>
+      {withDay && (
+        <FilterSelect
+          label="روز"
+          all="همه‌ی روزها"
+          value={day}
+          options={Array.from({ length: days }, (_, i) => [i + 1, toPersianDigits(String(i + 1))])}
+          onChange={(next) => pick(year, month, Number(next))}
+        />
+      )}
+      <FilterSelect
+        label="ماه"
+        all="همه‌ی ماه‌ها"
+        value={month}
+        options={JALALI_MONTHS.map((name, i) => [i + 1, name])}
+        onChange={(next) => pick(year, Number(next), Number(next) ? day : 0)}
+      />
+      <FilterSelect
+        label="سال"
+        all="همه‌ی سال‌ها"
+        value={year}
+        options={years.map((y) => [y, toPersianDigits(String(y))])}
+        onChange={(next) => (Number(next) ? pick(Number(next), month, day) : onChange(''))}
+      />
+    </>
+  )
+}
+
+/** سلکتِ فیلتر کنارِ جستجو؛ گزینه‌ی اول «همه» است */
+export function FilterSelect({
+  label,
+  all,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  all: string
+  value: string | number
+  options: readonly (readonly [string | number, string])[]
+  onChange: (next: string) => void
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={value || ''}
+      onChange={(event) => onChange(event.target.value)}
+      className="field min-w-0 rounded-xl px-3 py-2.5 text-small"
+    >
+      <option value="">{all}</option>
+      {options.map(([key, text]) => (
+        <option key={key} value={key}>
+          {text}
+        </option>
+      ))}
+    </select>
   )
 }

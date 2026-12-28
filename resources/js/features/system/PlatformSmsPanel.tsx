@@ -6,10 +6,11 @@ import { z } from 'zod'
 import { Loader2, Send, X } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { ErrorState, EmptyState } from '@/shared/ui/PageState'
+import { DateTimeField } from '@/shared/ui/JalaliDatePicker'
 import { TableSkeleton } from '@/shared/ui/Skeleton'
 import { Pager, type PageMeta } from '@/shared/ui/Pager'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
-import { SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
+import { SelectField, TextAreaField } from '@/shared/ui/Field'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, confirmAction, promptText, toastError, toastSuccess } from '@/shared/lib/alert'
 import { formatNumber } from '@/shared/lib/format'
@@ -85,7 +86,7 @@ export function SmsPanel() {
       not_promotional: false,
     },
   })
-  const audience = useWatch({ control, name: 'audience' })
+  const [audience, scheduledAt] = useWatch({ control, name: ['audience', 'scheduled_at'] })
   const refresh = () => void client.invalidateQueries({ queryKey: queryKeys.platform.all() })
 
   async function preview() {
@@ -270,12 +271,11 @@ export function SmsPanel() {
                 {...register('complex_id')}
               />
             )}
-            <TextField
-              label="زمان ارسال (اختیاری)"
-              type="datetime-local"
-              dir="ltr"
+            <DateTimeField
+              label="تاریخ ارسال (اختیاری)"
+              value={scheduledAt ?? ''}
+              onChange={(value) => setValue('scheduled_at', value)}
               error={errors.scheduled_at?.message}
-              {...register('scheduled_at')}
             />
             <label className="flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
               <input type="checkbox" {...register('not_promotional')} />

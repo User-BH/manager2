@@ -292,7 +292,7 @@ class ResponseShapeTest extends TestCase
             '/api/v1/profile',
             '/api/v1/subscription',
             '/api/v1/managers',
-            '/api/v1/notifications/settings',
+            '/api/v1/notifications/history',
             '/api/v1/features',
         ];
     }

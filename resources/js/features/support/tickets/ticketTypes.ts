@@ -1,5 +1,10 @@
 /** شکلِ پاسخِ تیکت (۱۴/۴) — همان `App\Services\Support\TicketPresenter` */
 
+/** همان `SupportTicket::TITLE_MAX`، `BODY_MAX` و `STAFF_BODY_MAX` ِ سرور */
+export const TICKET_TITLE_MAX = 80
+export const TICKET_BODY_MAX = 1000
+export const TICKET_STAFF_BODY_MAX = 3000
+
 export interface Option {
   value: string
   label: string
@@ -7,7 +12,8 @@ export interface Option {
 
 export interface TicketSummary {
   id: number
-  number: string
+  /** فقط برای تیمِ پشتیبانی؛ کاربر شماره‌ی تیکت را نمی‌بیند («جزئیات ۴»، بندِ ۱) */
+  number?: string
   title: string
   topic: string
   topicLabel: string

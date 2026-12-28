@@ -13,7 +13,7 @@ class TicketNoteRequest extends BaseFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['body' => ['required', 'string', 'min:2', 'max:'.SupportTicket::BODY_MAX]];
+        return ['body' => ['required', 'string', 'min:2', 'max:'.SupportTicket::STAFF_BODY_MAX]];
     }
 
     protected function prepareForValidation(): void

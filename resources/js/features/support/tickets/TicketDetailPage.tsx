@@ -28,9 +28,11 @@ export function TicketDetailPage() {
       api<TicketResponse>(`/support/tickets/${encodeURIComponent(id)}`, { signal }),
     refetchInterval: TICKET_POLL_MS,
   })
-  useDocumentTitle(data ? `${data.ticket.number} · پشتیبانی سامانه` : 'پشتیبانی سامانه')
+  useDocumentTitle(data ? `${data.ticket.title} · پشتیبانی سامانه` : 'پشتیبانی سامانه')
 
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.tickets.all() })
+  // فهرست‌های «همه»، «باز» و «بسته» هم همین حالا تازه می‌شوند، نه وقتی کاربر برگشت
+  const refresh = () =>
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tickets.all(), refetchType: 'all' })
 
   async function close() {
     const ok = await confirmAction({
@@ -54,10 +56,10 @@ export function TicketDetailPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="chat-page">
       <Link
         to="/tickets"
-        className="flex items-center gap-1 text-small"
+        className="flex items-center gap-1 self-start text-small"
         style={{ color: 'var(--color-brand-600)' }}
       >
         <ArrowRight size={14} />
@@ -78,7 +80,7 @@ export function TicketDetailPage() {
                 {data.ticket.title}
               </h1>
               <p className="mt-1 text-small" style={{ color: 'var(--text-tertiary)' }}>
-                {data.ticket.number} · {data.ticket.topicLabel} · ثبت: {data.ticket.createdAt}
+                {data.ticket.topicLabel} · ثبت: {data.ticket.createdAt}
               </p>
             </div>
             <div className="flex items-center gap-2">

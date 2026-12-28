@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   Building2,
@@ -31,13 +32,7 @@ import {
 } from '@/shared/lib/jalali'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ActionButton, ManageGate, RatingRow } from './communityParts'
-import {
-  GuardForm,
-  type Guard,
-  type GuardPerson,
-  type GuardShift,
-  type GuardsResponse,
-} from './GuardForms'
+import type { Guard, GuardPerson, GuardShift, GuardsResponse } from './GuardForms'
 import { Badge, PhoneLink, ReportModal, ReportsCard } from './operationsParts'
 import { RatingDetailsModal } from './RatingDetailsModal'
 
@@ -56,8 +51,7 @@ export const GuardsManagePage = () => (
 function Guards({ manage }: { manage: boolean }) {
   const title = manage ? 'ایجاد نگهبانی' : 'نگهبانی'
   useDocumentTitle(title)
-  const client = useQueryClient()
-  const [form, setForm] = useState<{ guard: Guard | null } | null>(null)
+  const navigate = useNavigate()
   const [details, setDetails] = useState<Guard | null>(null)
   const [reporting, setReporting] = useState(false)
   const { call, isPending } = useApiAction()
@@ -82,15 +76,14 @@ function Guards({ manage }: { manage: boolean }) {
           />
         )}
         {manage && data?.can.manage && (
-          <button
-            type="button"
-            onClick={() => setForm({ guard: null })}
+          <Link
+            to="/guards/manage/new"
             className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white"
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
             <Plus size={16} />
             ایجاد
-          </button>
+          </Link>
         )}
       </PageHeader>
 
@@ -113,7 +106,7 @@ function Guards({ manage }: { manage: boolean }) {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: Math.min(index * 0.05, 0.4) }}
-            className="flex flex-col gap-3 rounded-3xl border p-5 text-small"
+            className="card-still flex flex-col gap-3 rounded-3xl border p-5 text-small"
             style={{
               borderColor: 'var(--border-subtle)',
               backgroundColor: 'var(--surface-base)',
@@ -147,7 +140,7 @@ function Guards({ manage }: { manage: boolean }) {
                   label="ویرایش"
                   ariaLabel={`ویرایش ${guard.name}`}
                   icon={<Pencil size={13} />}
-                  onClick={() => setForm({ guard })}
+                  onClick={() => void navigate(`/guards/manage/${guard.id}/edit`)}
                 />
                 <ActionButton
                   label="جزئیات"
@@ -204,16 +197,6 @@ function Guards({ manage }: { manage: boolean }) {
 
       {data && (manage || !data.can.manage) && <ReportsCard type="guard" />}
 
-      {form && (
-        <GuardForm
-          guard={form.guard}
-          onClose={() => setForm(null)}
-          onSaved={() => {
-            setForm(null)
-            void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
-          }}
-        />
-      )}
       {details && (
         <RatingDetailsModal
           kind="guards"

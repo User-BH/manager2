@@ -23,6 +23,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\OperationNotification;
 use App\Services\Auth\PasswordConfirmation;
+use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
 use App\Services\Sms\SmsManager;
 use App\Services\Units\TenureService;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Concerns\TestPlans;
 use Tests\TestCase;
 
@@ -115,17 +117,131 @@ class ComplexCommunicationsTest extends TestCase
         $this->assertFalse($rows['تا امروز']['isExpired']);
     }
 
-    public function test_an_attachment_follows_the_announcements_own_audience(): void
+    public function test_attachments_follow_the_announcements_own_audience_and_stop_at_three(): void
     {
         $id = $this->as($this->manager)->postJson('/api/v1/announcements', ['title' => 'پیوست', 'body' => 'متن', 'audience' => 'units', 'unit_ids' => [$this->unit->id]])->json('announcement.id');
-        $this->as($this->owner)->post("/api/v1/announcements/{$id}/attachment", ['attachment' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertForbidden();
-        $this->as($this->manager)->post("/api/v1/announcements/{$id}/attachment", ['attachment' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertCreated();
+        $pdf = fn (string $name) => UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n%sakena\n");
+        $send = fn (User $who, array $files) => $this->as($who)->post("/api/v1/announcements/{$id}/files", ['files' => $files], ['Accept' => 'application/json']);
 
-        $this->as($this->owner)->get("/api/v1/announcements/{$id}/attachment")->assertOk();
-        $this->as($this->neighbor)->get("/api/v1/announcements/{$id}/attachment")->assertForbidden();
+        $send($this->owner, [$pdf('a.pdf')])->assertForbidden();
+        $send($this->manager, [UploadedFile::fake()->createWithContent('a.exe', 'MZ')])->assertStatus(422);
+        $send($this->manager, [$pdf('a.pdf'), $pdf('b.pdf')])->assertCreated();
+        $send($this->manager, [$pdf('c.pdf'), $pdf('d.pdf')])->assertStatus(422)->assertJsonValidationErrors('files');
+        $send($this->manager, [$pdf('c.pdf')])->assertCreated();
+
+        $files = $this->as($this->owner)->getJson('/api/v1/announcements')->json('data.0.files');
+        $this->assertSame(['a.pdf', 'b.pdf', 'c.pdf'], array_column($files, 'name'));
+        $url = $files[0]['url'];
+        $this->as($this->owner)->get($url)->assertOk();
+        $this->as($this->neighbor)->get($url)->assertForbidden();
+        $this->as($this->owner)->deleteJson($url)->assertForbidden();
+
+        $this->as($this->manager)->deleteJson($url)->assertOk();
+        $this->as($this->manager)->get($url)->assertNotFound();
+        $this->assertCount(2, $this->as($this->manager)->getJson("/api/v1/announcements/{$id}")->assertOk()->json('announcement.files'));
+
+        $this->as($this->manager)->deleteJson("/api/v1/announcements/{$id}")->assertOk();
+        $this->as($this->manager)->get($files[1]['url'])->assertNotFound();
         $this->flushSession();
         auth()->forgetGuards();
-        $this->getJson("/api/v1/announcements/{$id}/attachment")->assertUnauthorized();
+        $this->getJson($files[1]['url'])->assertUnauthorized();
+    }
+
+    /** «فقط یک اطلاعیه دارد ولی نوشته ۱۰ خوانده‌نشده» («جزئیات ۴»، بندِ ۱۲) */
+    public function test_the_announcements_page_counts_and_reads_only_announcements(): void
+    {
+        $this->as($this->manager)->postJson('/api/v1/announcements', ['title' => 'همگانی', 'body' => 'متن', 'audience' => 'all'])->assertCreated();
+        foreach (range(1, 9) as $i) {
+            $this->owner->notify(new OperationNotification($this->complex->id, 'incident', "حادثه {$i}", '/incidents/1'));
+        }
+
+        $this->assertSame(1, $this->as($this->owner)->getJson('/api/v1/announcements')->json('unreadCount'));
+        $this->assertSame(10, $this->as($this->owner)->getJson('/api/v1/notifications')->json('unreadCount'));
+
+        $this->as($this->owner)->postJson('/api/v1/notifications/read-all', ['scope' => 'announcements'])->assertOk()->assertJsonPath('marked', 1)->assertJsonPath('unreadCount', 9);
+        $this->assertSame(0, $this->as($this->owner)->getJson('/api/v1/announcements')->json('unreadCount'));
+
+        $this->as($this->owner)->postJson('/api/v1/notifications/read-all')->assertOk()->assertJsonPath('unreadCount', 0);
+    }
+
+    /** هر گیرنده اعلانِ اطلاعیه را می‌گیرد و کسی که مخاطب نیست نه */
+    public function test_every_recipient_gets_a_notification_that_opens_the_announcement(): void
+    {
+        $id = $this->as($this->manager)->postJson('/api/v1/announcements', ['title' => 'برای واحد ۴۱', 'body' => 'متن', 'audience' => 'units', 'unit_ids' => [$this->unit->id]])->json('announcement.id');
+
+        foreach ([$this->owner, $this->tenant] as $recipient) {
+            $item = $this->as($recipient)->getJson('/api/v1/notifications/history')->json('items.0');
+            $this->assertSame(['برای واحد ۴۱', false, "/announcements/list?focus={$id}"], [$item['title'], $item['isRead'], $item['link']]);
+            $this->assertSame(1, $this->as($recipient)->getJson('/api/v1/notifications')->json('unreadCount'));
+        }
+        $this->assertSame([], $this->as($this->neighbor)->getJson('/api/v1/notifications/history')->json('items'));
+    }
+
+    /** ورود از اعلان: اطلاعیه‌ی کهنه‌ای که در صفحه‌ی اول نیست باز هم دیده می‌شود */
+    public function test_a_focused_announcement_comes_first(): void
+    {
+        $old = $this->as($this->manager)->postJson('/api/v1/announcements', ['title' => 'قدیمی', 'body' => 'متن', 'audience' => 'all'])->json('announcement.id');
+        foreach (range(1, 16) as $i) {
+            Announcement::withoutGlobalScopes()->create(['complex_id' => $this->complex->id, 'title' => "تازه {$i}", 'body' => 'متن', 'audience' => 'all', 'is_active' => true, 'is_pinned' => true, 'published_at' => now()->addMinute()]);
+        }
+
+        $this->assertNotContains($old, array_column($this->as($this->owner)->getJson('/api/v1/announcements')->json('data'), 'id'));
+        $this->assertSame($old, $this->as($this->owner)->getJson("/api/v1/announcements?focus={$old}")->json('data.0.id'));
+    }
+
+    /** جستجو با متن و با روز، ماه و سالِ شمسی («جزئیات ۴»، بندِ ۱۴) */
+    public function test_notifications_are_searched_by_text_and_jalali_date(): void
+    {
+        $this->travelTo('2026-10-04 09:00:00');
+        $this->owner->notify(new OperationNotification($this->complex->id, 'incident', 'خرابی آسانسور', '/incidents/1'));
+        $this->travelTo('2026-11-05 09:00:00');
+        $this->owner->notify(new OperationNotification($this->complex->id, 'incident', 'قطعی آب', '/incidents/2'));
+        $this->as($this->manager)->postJson('/api/v1/announcements', ['title' => 'جلسه', 'body' => str_repeat('متن ', 60).'پارکینگ', 'audience' => 'all'])->assertCreated();
+
+        $titles = function (string $query): array {
+            $found = array_column($this->as($this->owner)->getJson('/api/v1/notifications/history?'.$query)->assertOk()->json('items'), 'title');
+            sort($found);
+
+            return $found;
+        };
+        $this->assertSame(['خرابی آسانسور'], $titles('date=1405-07'));
+        $this->assertSame(['خرابی آسانسور'], $titles('date=1405-07-12'));
+        $this->assertSame([], $titles('date=1405-07-13'));
+        $this->assertCount(3, $titles('date=1405'));
+        $this->assertSame([], $titles('date=1404'));
+        $this->assertSame(['قطعی آب'], $titles('q='.urlencode('قطعي')));
+        $this->assertSame(['جلسه'], $titles('q='.urlencode('پارکینگ')));
+        $this->as($this->owner)->getJson('/api/v1/notifications/history?date=1405-13')->assertStatus(422);
+    }
+
+    /** «با کلیک روی هر کارت اعلان باید به صفحه‌ی مربوطه برویم» («جزئیات ۴»، بندِ ۱۴) */
+    public function test_every_notification_that_has_a_page_links_to_it(): void
+    {
+        $expected = [
+            'security.new_device' => '/profile', 'account.phone_changed' => '/profile', 'account.email_login_changed' => '/profile',
+            'system_health' => '/system/observability', 'complex.capacity_full' => '/residents', 'evil' => null,
+        ];
+        foreach (array_keys($expected) as $type) {
+            $url = match ($type) {
+                'complex.capacity_full' => '/residents', 'evil' => '//evil.example', default => null
+            };
+            $this->owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'x', 'data' => array_filter(['type' => $type, 'title' => $type, 'body' => 'متن', 'url' => $url])]);
+        }
+
+        $seen = array_column($this->as($this->owner)->getJson('/api/v1/notifications/history')->assertOk()->json('items'), 'link', 'title');
+        ksort($seen);
+        ksort($expected);
+        $this->assertSame($expected, $seen);
+    }
+
+    /** تنظیماتِ خاموش‌کردن برداشته شد؛ خاموشیِ قدیمی دیگر جلوی اعلان را نمی‌گیرد */
+    public function test_an_old_mute_no_longer_stops_a_notification(): void
+    {
+        NotificationSetting::query()->create(['user_id' => $this->owner->id, 'channel_key' => NotificationChannelKey::Operations->value, 'enabled' => false]);
+        app(OperationsDesk::class)->notify([$this->owner], new OperationNotification($this->complex->id, 'incident', 'حادثه', '/incidents/1'));
+
+        $this->assertSame(1, $this->owner->notifications()->count());
+        $this->as($this->owner)->getJson('/api/v1/notifications/settings')->assertNotFound();
     }
 
     public function test_correcting_the_text_is_marked_and_pinning_is_not(): void
@@ -238,13 +354,17 @@ class ComplexCommunicationsTest extends TestCase
         $this->assertSame($count, $spy->count);
         $this->assertSame(1, SmsCampaign::count());
 
-        // حرفه‌ای: سه بار در ماه
-        foreach (['b', 'c'] as $key) {
-            $this->as($this->manager)->postJson('/api/v1/sms-campaign', [...$body, 'client_key' => $key])->assertOk();
-        }
-        $this->as($this->manager)->postJson('/api/v1/sms-campaign', [...$body, 'client_key' => 'd'])->assertStatus(422);
+        // همان روز، ارسالِ دوم با کلیدِ تازه هم رد می‌شود
+        $this->as($this->manager)->postJson('/api/v1/sms-campaign', [...$body, 'client_key' => 'b'])->assertStatus(422);
+        $this->assertSame(1, SmsCampaign::count());
+
+        // حرفه‌ای: دو بار در ماه
+        SmsCampaign::query()->update(['created_at' => now()->subDay()]);
+        $this->as($this->manager)->postJson('/api/v1/sms-campaign', [...$body, 'client_key' => 'b'])->assertOk();
+        SmsCampaign::query()->update(['created_at' => now()->subDay()]);
+        $this->as($this->manager)->postJson('/api/v1/sms-campaign', [...$body, 'client_key' => 'c'])->assertStatus(422);
         $this->as($this->manager)->postJson('/api/v1/sms-campaign/preview', $body)->assertJsonPath('canSend', false)->assertJsonPath('quotaRemaining', 0);
-        $this->assertSame(3, SmsCampaign::count());
+        $this->assertSame(2, SmsCampaign::count());
     }
 
     public function test_a_billing_template_uses_real_debts_and_an_opted_out_resident_is_skipped(): void

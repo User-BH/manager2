@@ -421,7 +421,28 @@ class DocumentExportTest extends TestCase
         );
     }
 
-    /** تاریخچه‌ی گزارش‌ها حذف ندارد؛ فقط درخواستِ ناتمامِ کهنه می‌رود */
+    /** «جزئیات ۴»، بندِ ۵: «حذف» کنارِ دانلود؛ فقط مدیرِ همان مجتمع، و فایل هم از دیسک می‌رود */
+    public function test_the_manager_deletes_a_finished_file_and_nobody_else_can(): void
+    {
+        Storage::disk('local')->put('documents/a.pdf', '%PDF-1.7 fake');
+        $document = GeneratedDocument::create([
+            'complex_id' => $this->complex->id, 'type' => 'bills_bundle', 'title' => 'فاکتورها', 'status' => GeneratedDocument::READY, 'path' => 'documents/a.pdf',
+        ]);
+        $url = '/api/v1/documents/'.$document->id;
+        $outsider = User::factory()->create(['complex_id' => Complex::factory()->create()->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
+
+        $this->actingAs($outsider)->deleteJson($url)->assertNotFound();
+        $this->flushSession();
+        $this->actingAs($this->makeUser())->deleteJson($url)->assertForbidden();
+        Storage::disk('local')->assertExists('documents/a.pdf');
+
+        $this->flushSession();
+        $this->actingAs($this->manager)->deleteJson($url)->assertOk();
+        Storage::disk('local')->assertMissing('documents/a.pdf');
+        $this->assertSame([], $this->actingAs($this->manager)->getJson('/api/v1/documents')->json('documents'));
+    }
+
+    /** پاک‌سازیِ خودکار فایلِ ساخته‌شده را نمی‌برد؛ فقط درخواستِ ناتمامِ کهنه می‌رود */
     public function test_pruning_keeps_every_finished_document(): void
     {
         Storage::disk('local')->put('documents/old.pdf', '%PDF-1.7 fake');

@@ -4,27 +4,27 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
 import { Modal } from '@/shared/ui/Modal'
-import { SelectField, TextField } from '@/shared/ui/Field'
+import { SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
 import { api } from '@/shared/lib/api'
 import { alertError } from '@/shared/lib/alert'
 import { TICKET_EXTENSIONS } from '@/shared/lib/upload'
 import { DocumentPicker } from '@/shared/ui/DocumentPicker'
 import { isUploadCancelled, useUpload } from '@/shared/hooks/useUpload'
 import { UploadProgress } from '@/shared/ui/UploadProgress'
-import type { Option, TicketSummary } from './ticketTypes'
+import { TICKET_BODY_MAX, TICKET_TITLE_MAX, type Option, type TicketSummary } from './ticketTypes'
 
 const schema = z.object({
   title: z
     .string()
     .trim()
     .min(3, 'عنوان را کامل‌تر بنویسید')
-    .max(150, 'عنوان بیش از حد طولانی است'),
+    .max(TICKET_TITLE_MAX, 'عنوان بیش از حد طولانی است'),
   topic: z.string().min(1, 'موضوع را انتخاب کنید'),
   body: z
     .string()
     .trim()
     .min(10, 'درخواست را کامل‌تر بنویسید')
-    .max(5000, 'متن بیش از حد طولانی است'),
+    .max(TICKET_BODY_MAX, 'متن بیش از حد طولانی است'),
 })
 
 type Values = z.infer<typeof schema>
@@ -112,7 +112,13 @@ export function NewTicketModal({
   return (
     <Modal open title="تیکت جدید" onClose={onClose}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-        <TextField label="عنوان" error={errors.title?.message} {...register('title')} />
+        <TextField
+          label="عنوان"
+          maxLength={TICKET_TITLE_MAX}
+          count={title.length}
+          error={errors.title?.message}
+          {...register('title')}
+        />
         <SelectField
           label="موضوع"
           placeholder="انتخاب کنید…"
@@ -120,23 +126,15 @@ export function NewTicketModal({
           error={errors.topic?.message}
           {...register('topic')}
         />
-        <label
-          className="flex flex-col gap-1.5 text-body"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          متن درخواست
-          <textarea
-            {...register('body')}
-            rows={6}
-            placeholder="مشکل یا پرسشتان را با جزئیات بنویسید."
-            className="field resize-y rounded-xl px-3 py-2 text-body"
-          />
-          {errors.body && (
-            <span className="text-small" style={{ color: 'var(--color-danger)' }}>
-              {errors.body.message}
-            </span>
-          )}
-        </label>
+        <TextAreaField
+          label="متن درخواست"
+          rows={6}
+          placeholder="مشکل یا پرسشتان را با جزئیات بنویسید."
+          maxLength={TICKET_BODY_MAX}
+          count={body.length}
+          error={errors.body?.message}
+          {...register('body')}
+        />
 
         <DocumentPicker
           label="فایل‌های تیکت"

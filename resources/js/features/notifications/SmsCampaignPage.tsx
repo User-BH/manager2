@@ -43,9 +43,11 @@ interface CampaignHistoryRow {
 interface CampaignStatus {
   periodLabel: string
   quotaUsed: boolean
-  /** سهمیه‌ی ماهانه‌ی پلن (۱۴/۱، د-۲)؛ null یعنی بی‌سقفِ ماهانه */
-  quota?: number | null
-  quotaRemaining?: number | null
+  /** سهمیه‌ی ماهانه‌ی پلن */
+  quota?: number
+  quotaRemaining?: number
+  /** امروز یک بار فرستاده شده؛ تا فردا بسته است */
+  sentToday?: boolean
   quotaLabel?: string
   usedAt: string | null
   usedBy: string | null
@@ -60,7 +62,7 @@ interface Preview {
   recipientCount: number
   preview: string | null
   quotaCost: number
-  quotaRemaining: number | null
+  quotaRemaining: number
   blockReason: string | null
   canSend: boolean
 }
@@ -168,7 +170,7 @@ export function SmsCampaignPage() {
           پیامک به ساکنان
         </h1>
         <p className="mt-1 text-small" style={{ color: 'var(--text-tertiary)' }}>
-          {data.quotaLabel ?? 'ماهی یک بار'}؛ فقط با الگوهای ثابت، هر ارسال یک واحد از سهمیه.
+          {data.quotaLabel ?? 'سهمیه‌ی ماهانه'}؛ فقط با الگوهای ثابت، هر ارسال یک واحد از سهمیه.
         </p>
       </header>
 
@@ -178,11 +180,9 @@ export function SmsCampaignPage() {
           <Fact
             label="باقی‌مانده"
             value={
-              data.quotaRemaining != null
-                ? `${formatNumber(data.quotaRemaining)} بار`
-                : data.quotaUsed
-                  ? 'سقف امروز پر شد'
-                  : 'بی‌سقف ماهانه'
+              data.quotaRemaining === undefined
+                ? '—'
+                : `${formatNumber(data.quotaRemaining)} بار${data.sentToday ? '، از فردا' : ''}`
             }
           />
           <Fact label="آخرین ارسال" value={data.usedAt ?? '—'} />

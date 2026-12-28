@@ -72,7 +72,7 @@ export function AdSchedulePage() {
         <PageHeader
           title="زمان‌بندی نمایش"
           text="هر روز کدام تبلیغ روی کدام فضاست و کجا جای خالی دارید."
-          back="/ad-spaces"
+          back="/ad-spaces/list"
         />
         {isLoading && <TableSkeleton />}
         {error && <ErrorState error={error} onRetry={() => void refetch()} />}

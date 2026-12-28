@@ -13,7 +13,7 @@ import { useDocumentTitle } from '@/shared/hooks'
 import { api } from '@/shared/lib/api'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ActionButton, FeatureGate } from '../communityParts'
-import { Chips, roomLabel, type AdContract, type AdSpacesResponse } from './adParts'
+import { Chips, outsidePlaces, roomLabel, type AdContract, type AdSpacesResponse } from './adParts'
 import { ContractCard } from './ContractCard'
 
 type Row = AdContract & { spaceId: number; spaceName: string | null; spaceRemoved: boolean }
@@ -50,7 +50,7 @@ export function AdContractsPage() {
         <PageHeader
           title="قراردادهای تبلیغ"
           text="همه‌ی قراردادها با مبلغ، دریافتی و مانده‌شان."
-          back="/ad-spaces"
+          back="/ad-spaces/list"
         >
           <ActionButton
             label="قرارداد تازه"
@@ -117,7 +117,7 @@ function PickSpace({ onClose }: { onClose: () => void }) {
     queryKey: queryKeys.adSpaces.list(),
     queryFn: ({ signal }) => api<AdSpacesResponse>('/ad-spaces', { signal }),
   })
-  const spaces = data?.data.filter((space) => space.isActive) ?? []
+  const spaces = data?.data.filter((space) => space.isActive && outsidePlaces(space) > 0) ?? []
 
   return (
     <Modal open title="قرارداد برای کدام فضا؟" onClose={onClose}>
@@ -125,7 +125,10 @@ function PickSpace({ onClose }: { onClose: () => void }) {
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {data &&
         (spaces.length === 0 ? (
-          <EmptyState message="فضای فعالی ندارید." hint="اول یک فضای تبلیغاتی ایجاد کنید." />
+          <EmptyState
+            message="فضای فعالی با جای بیرونی ندارید."
+            hint="هنگام ایجاد فضا، چند جا برای بیرون از مجتمع بگذارید."
+          />
         ) : (
           <SelectField
             label="فضا"

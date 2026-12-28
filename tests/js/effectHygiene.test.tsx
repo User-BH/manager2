@@ -42,7 +42,6 @@ const { SiteSettingsPage } = await import('@/features/system/SiteSettingsPage')
 const { SupportChat } = await import('@/features/landing/home/components/SupportChat')
 const { CalculatorPage } = await import('@/features/tools/calculator/CalculatorPage')
 const { evaluate, formatResult } = await import('@/shared/lib/calculator')
-const { toPersianDigits } = await import('@/shared/lib/format')
 
 /*
  * ⚠️ jsdom روی عناصر `scrollTo` ندارد (فقط روی `window` هست، که
@@ -356,33 +355,14 @@ describe('ماشین‌حساب درجه و رادیان', () => {
     const input = screen.getByLabelText('عبارت ریاضی')
     await user.type(input, 'sin(30){Enter}')
 
-    /* نمایشِ نتیجه به شکلِ «= ۰٫۵» است: علامت مساوی و ارقامِ فارسی. */
-    const shown = (mode: 'deg' | 'rad') =>
-      `= ${toPersianDigits(formatResult(evaluate('sin(30)', mode)))}`
+    // نتیجه داخلِ خودِ ورودی می‌نشیند («جزئیات ۴»، بندِ ۱۱)
+    const shown = (mode: 'deg' | 'rad') => formatResult(evaluate('sin(30)', mode))
+    expect(shown('deg')).not.toBe(shown('rad'))
+    await waitFor(() => expect(input).toHaveValue(shown('deg')))
 
-    const inDegrees = shown('deg')
-    const inRadians = shown('rad')
-
-    expect(inDegrees).not.toBe(inRadians)
-
-    /*
-     * ⚠️ `getAllByText` و نه `getByText`: نتیجه هم در نمایشگر می‌آید و هم در
-     * تاریخچه. ادعای «مقدارِ درجه دیگر نیست» هم غلط می‌بود — تاریخچه باید
-     * همان چیزی را نگه دارد که واقعاً حساب شده بود.
-     *
-     * ادعای واقعی این است: مقدارِ رادیانی **پیش از** کلیک هیچ‌جا نیست و
-     * **پس از** کلیک هست. اگر تابع مثلِ گذشته `angleMode`ِ هنوز-عوض-نشده را
-     * می‌خواند، این مقدار هرگز ساخته نمی‌شد.
-     */
-    await waitFor(() => {
-      expect(screen.getAllByText(inDegrees).length).toBeGreaterThan(0)
-    })
-    expect(screen.queryByText(inRadians)).toBeNull()
-
+    /* اگر تابع مثلِ گذشته `angleMode`ِ هنوز-عوض-نشده را می‌خواند، این مقدار هرگز ساخته نمی‌شد. */
     await user.click(screen.getByRole('button', { name: 'رادیان' }))
 
-    await waitFor(() => {
-      expect(screen.getAllByText(inRadians).length).toBeGreaterThan(0)
-    })
+    await waitFor(() => expect(input).toHaveValue(shown('rad')))
   })
 })

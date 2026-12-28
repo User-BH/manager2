@@ -14,12 +14,15 @@ final class UnitNumber
 {
     public const MAX_DIGITS = 6;
 
-    /** حداکثر سه حرفِ فارسی یا انگلیسی */
-    public const SUFFIX = '/^[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیA-Za-z]{1,3}$/u';
+    /** «ب»، «A»، «شرقی»، «شمالی»: تا هشت حرفِ فارسی یا انگلیسی */
+    public const SUFFIX = '/^[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیA-Za-z]{1,8}$/u';
 
     public static function compose(int|string $digits, ?string $suffix): string
     {
-        return ltrim((string) $digits, '0').self::suffix($suffix);
+        $letters = self::suffix($suffix);
+
+        // «5ب» ولی «2 شرقی»: واژه‌ی کامل چسبیده به عدد خوانا نیست؛ `key` هر دو شکل را یکی می‌بیند
+        return ltrim((string) $digits, '0').(mb_strlen($letters) > 3 ? ' ' : '').$letters;
     }
 
     public static function suffix(mixed $value): string
@@ -38,7 +41,7 @@ final class UnitNumber
     /** @return array{digits: string, suffix: string}|null null یعنی شکلش «عدد + حرف» نیست */
     public static function parse(string $number): ?array
     {
-        if (preg_match('/^(\d{1,'.self::MAX_DIGITS.'})(\D{0,3})$/u', self::key($number), $m) !== 1) {
+        if (preg_match('/^(\d{1,'.self::MAX_DIGITS.'})(\D{0,8})$/u', self::key($number), $m) !== 1) {
             return null;
         }
 

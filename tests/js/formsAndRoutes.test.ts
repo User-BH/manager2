@@ -62,7 +62,7 @@ describe('فرم‌ها و مسیرها', () => {
    * «ناموفق» ثبت شود.
    */
   it('دکمهٔ انتقال به درگاه بعد از ارسال قفل می‌شود', () => {
-    const page = files.find((f) => f.path.endsWith('billing/my-bills/GatewayForm.tsx'))
+    const page = files.find((f) => f.path.endsWith('shared/ui/GatewayForm.tsx'))
 
     expect(page, 'صفحهٔ پرداخت پیدا نشد؛ محافظ پوچ می‌شود.').toBeDefined()
 
@@ -80,7 +80,7 @@ describe('فرم‌ها و مسیرها', () => {
    * می‌بیند و فکر می‌کند صفحه خراب است.
    */
   it('بازگشت از درگاه دکمه را آزاد می‌کند', () => {
-    const page = files.find((f) => f.path.endsWith('billing/my-bills/GatewayForm.tsx'))
+    const page = files.find((f) => f.path.endsWith('shared/ui/GatewayForm.tsx'))
     const code = page?.code ?? ''
 
     /*

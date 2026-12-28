@@ -3,8 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2, Save } from 'lucide-react'
 import { z } from 'zod'
-import { SelectField, TextField } from '@/shared/ui/Field'
-import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
+import { RialField, SelectField, TextField } from '@/shared/ui/Field'
+import { JalaliDatePicker, TimeField } from '@/shared/ui/JalaliDatePicker'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
@@ -176,9 +176,8 @@ export function BookingForm({
           error={errors.contact_name?.message}
           {...register('contact_name')}
         />
-        <TextField
+        <RialField
           label="مبلغ کل به ریال (اختیاری)"
-          inputMode="numeric"
           error={errors.amount_rial?.message}
           {...register('amount_rial')}
         />
@@ -264,20 +263,12 @@ export function BookingForm({
         )}
         {hours === 'some' && (
           <div className="grid grid-cols-2 gap-4">
-            <TextField
+            <TimeField
               label="از ساعت"
-              type="time"
-              dir="ltr"
               error={errors.show_from?.message}
               {...register('show_from')}
             />
-            <TextField
-              label="تا ساعت"
-              type="time"
-              dir="ltr"
-              error={errors.show_to?.message}
-              {...register('show_to')}
-            />
+            <TimeField label="تا ساعت" error={errors.show_to?.message} {...register('show_to')} />
           </div>
         )}
       </fieldset>

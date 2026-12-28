@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\NotificationChannelKey;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\NotificationHistoryRequest;
 use App\Models\Announcement;
 use App\Models\AnnouncementRead;
 use App\Models\PlatformAnnouncement;
 use App\Support\Jalali;
-use App\Support\NotificationPreferences;
 use App\Support\Notifications;
+use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,6 +30,9 @@ class NotificationController extends Controller
 {
     /** سقفِ ادغامِ در-حافظه‌ی تاریخچه، از هر منبع. */
     private const HISTORY_CAP = 200;
+
+    /** با جستجو یا تاریخ عقب‌تر هم دیده می‌شود */
+    private const SEARCH_CAP = 2000;
 
     public function index(Request $request): JsonResponse
     {
@@ -104,26 +107,36 @@ class NotificationController extends Controller
      * یک بار از دستش می‌داد، برای همیشه از دسترس خارج می‌شد. اینجا همان
      * دو منبع با صفحه‌بندیِ واقعی می‌آیند.
      */
-    public function history(Request $request): JsonResponse
+    public function history(NotificationHistoryRequest $request): JsonResponse
     {
         $user = Auth::user();
         $perPage = 20;
-        $page = max(1, (int) $request->integer('page', 1));
+        $page = max(1, $request->integer('page', 1));
+        $range = $request->range();
+        $search = trim((string) $request->validated('q'));
+        $cap = $range !== null || $search !== '' ? self::SEARCH_CAP : self::HISTORY_CAP;
 
         /*
          * دو منبعِ متفاوت با ساختارِ متفاوت را نمی‌شود با یک کوئریِ SQL
          * صفحه‌بندی کرد. تعدادشان در عمل کوچک است (اطلاعیه‌های یک مجتمع و
          * اعلان‌های یک کاربر)، پس ادغام در حافظه انجام می‌شود — با سقفِ
-         * صریح تا اگر روزی بزرگ شد، بی‌سروصدا کند نشود.
+         * صریح تا اگر روزی بزرگ شد، بی‌سروصدا کند نشود. جستجو هم همین‌جاست: متنِ
+         * اعلانِ شخصی در JSON با نویسه‌های گریزخورده ذخیره می‌شود و LIKE پیدایش نمی‌کند.
          */
         $announcements = Announcement::query()
             ->visibleTo($user)
             ->notHiddenFor($user)
+            ->when($range, fn ($q, array $between) => $q->whereBetween('published_at', $between))
             ->orderByDesc('published_at')
-            ->limit(self::HISTORY_CAP)
+            ->limit($cap)
             ->get();
 
         $readIds = Notifications::readIds($user, $announcements->pluck('id'));
+
+        // در متنِ کامل می‌گردد، نه فقط در خلاصه‌ی کارت
+        if ($search !== '') {
+            $announcements = $announcements->filter(fn (Announcement $a): bool => SearchTerm::matches($a->title.' '.$a->body, $search));
+        }
 
         $items = collect([
             ...$announcements->map(fn (Announcement $a) => [
@@ -135,11 +148,13 @@ class NotificationController extends Controller
                 'publishedAt' => $a->published_at ? Jalali::dateTime($a->published_at) : null,
                 // اطلاعیه‌ی منتشرنشده ته فهرست می‌نشیند، نه بالای آن
                 'sortAt' => $a->published_at === null ? 0 : $a->published_at->timestamp,
-                'link' => '/announcements/list',
+                'announcementId' => $a->id,
+                'link' => '/announcements/list?focus='.$a->id,
             ]),
-            ...Notifications::personalHistory($user, self::HISTORY_CAP),
-            ...Notifications::platform($user, self::HISTORY_CAP, 2000),
+            ...Notifications::personalHistory($user, $cap, $range),
+            ...Notifications::platform($user, $cap, 2000, $range),
         ])
+            ->when($search !== '', fn ($all) => $all->filter(fn (array $item): bool => $item['kind'] === 'announcement' || SearchTerm::matches($item['title'].' '.$item['excerpt'].' '.$item['publishedAt'], $search)))
             ->sortByDesc('sortAt')
             ->values();
 
@@ -148,27 +163,11 @@ class NotificationController extends Controller
             'total' => $items->count(),
             'currentPage' => $page,
             'lastPage' => max(1, (int) ceil($items->count() / $perPage)),
-            'unreadCount' => Notifications::unreadCount($user),
+            // همین فهرست؛ پیام‌های پیام‌رسان این‌جا کارتی ندارند و «خواندن همه» به آن‌ها نمی‌رسد
+            'unreadCount' => Notifications::unreadCount($user, 0),
             // نشانِ آدمک (۱۳/۵) با همان پاسخ به‌روز می‌شود: نظرسنجیِ زنگوله و هر «خوانده شد»
             ...Notifications::invitationCounts($user),
         ]);
-    }
-
-    /** تنظیماتِ اعلانِ کاربر (R27). */
-    public function settings(NotificationPreferences $preferences): JsonResponse
-    {
-        return response()->json(['channels' => $preferences->all(Auth::user())]);
-    }
-
-    /** روشن/خاموش کردنِ یک کانال. */
-    public function updateSettings(Request $request, NotificationPreferences $preferences): JsonResponse
-    {
-        $key = NotificationChannelKey::tryFrom((string) $request->input('key'));
-        abort_if($key === null, 422);
-
-        $preferences->set(Auth::user(), $key, $request->boolean('enabled'));
-
-        return response()->json(['channels' => $preferences->all(Auth::user())]);
     }
 
     /** خواندنِ یک اطلاعیه (کلیک روی آن در دراپ‌داون یا در فهرست). */
@@ -257,9 +256,14 @@ class NotificationController extends Controller
         return response()->json([...$extra, 'unreadCount' => Notifications::unreadCount($user), ...Notifications::invitationCounts($user)]);
     }
 
-    public function readAll(): JsonResponse
+    public function readAll(Request $request): JsonResponse
     {
         $user = Auth::user();
+
+        // «خواندن همه» ِ صفحه‌ی اطلاعیه‌ها فقط اطلاعیه‌ها را می‌خواند، نه اعلان‌های شخصی را
+        if ($request->string('scope')->toString() === 'announcements') {
+            return $this->counters(['marked' => Notifications::markAnnouncementsRead($user)]);
+        }
 
         // هر دو منبع با هم صفر می‌شوند، وگرنه شمارنده روی عددی گیر می‌کرد
         // که کاربر راهی برای پاک‌کردنش نداشت.

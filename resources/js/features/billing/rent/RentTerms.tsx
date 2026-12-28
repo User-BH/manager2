@@ -1,7 +1,6 @@
 import { useFormContext, useWatch } from 'react-hook-form'
 import { z } from 'zod'
-import { SelectField, TextField } from '@/shared/ui/Field'
-import { RialField } from '../billParts'
+import { RialField, SelectField, TextField } from '@/shared/ui/Field'
 
 export interface RentOptions {
   currency: string

@@ -14,6 +14,7 @@ use App\Models\Expense;
 use App\Models\GuardPerson;
 use App\Models\GuardShift;
 use App\Models\Incident;
+use App\Models\NotificationSetting;
 use App\Models\OperationReport;
 use App\Models\PeriodicService;
 use App\Models\ServiceRating;
@@ -25,7 +26,6 @@ use App\Services\Operations\GuardRoster;
 use App\Services\Operations\ServiceSchedule;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
-use App\Support\NotificationPreferences;
 use App\Support\PrivateFiles;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -132,6 +132,39 @@ class ComplexOperationsTest extends TestCase
 
         $this->assertEquals(5000000, $this->as($this->primary)->getJson('/api/v1/services')->json('data.0.estimatedCost'));
         $this->as($this->owner)->getJson('/api/v1/services/expense-options')->assertForbidden();
+    }
+
+    /** «جزئیات ۴»، بندِ ۹ */
+    public function test_a_service_runs_only_on_the_chosen_dates(): void
+    {
+        $post = fn (array $extra) => $this->as($this->primary)->postJson('/api/v1/services', $this->serviceBody(['repeat' => 'dates', ...$extra]));
+        $post([])->assertStatus(422)->assertJsonValidationErrors('dates');
+        $post(['dates' => ['2031-02-01', '2031-02-01']])->assertStatus(422);
+        $post(['dates' => ['2031-13-01']])->assertStatus(422);
+
+        // بی ترتیب فرستاده می‌شود؛ آغاز و پایان از خودِ روزها می‌آید، نه از فرم
+        $id = $post(['dates' => ['2031-03-05', '2031-01-06', '2031-02-10'], 'start_date' => '2031-12-01'])->assertCreated()->json('id');
+        $service = PeriodicService::findOrFail($id);
+        $this->assertSame(['2031-01-06', '2031-02-10', '2031-03-05'], $service->dates);
+        $this->assertSame(['2031-01-06', '2031-03-05'], [$service->start_date->toDateString(), $service->end_date?->toDateString()]);
+        $from = CarbonImmutable::parse('2031-01-01', Jalali::zone());
+        $this->assertSame($service->dates, app(ServiceSchedule::class)->datesBetween($service, $from, $from->addDays(120)));
+        $this->assertStringStartsWith('روزهای انتخابی: ', $this->as($this->owner)->getJson('/api/v1/services')->json('data.0.repeatLabel'));
+
+        // تکرارِ دیگر روزهای پیشین را پاک می‌کند
+        $this->as($this->primary)->postJson("/api/v1/services/{$id}", $this->serviceBody())->assertOk();
+        $this->assertNull($service->fresh()?->dates);
+    }
+
+    /** نشانیِ تصویر با فایلِ تازه عوض می‌شود، وگرنه مرورگر همان قبلی را نشان می‌دهد */
+    public function test_a_new_image_changes_the_image_address_at_once(): void
+    {
+        $service = $this->service(['attachment' => UploadedFile::fake()->image('a.jpg')]);
+        $address = fn () => $this->as($this->primary)->getJson('/api/v1/services')->json('data.0.attachmentUrl');
+        $before = $address();
+        $this->as($this->primary)->postJson("/api/v1/services/{$service->id}", $this->serviceBody(['attachment' => UploadedFile::fake()->image('b.jpg')]))->assertOk();
+        $this->assertNotNull($before);
+        $this->assertNotSame($before, $address());
     }
 
     public function test_the_schedule_is_validated_on_the_server_and_changes_keep_history(): void
@@ -244,15 +277,15 @@ class ComplexOperationsTest extends TestCase
         $this->assertSame(['guard_today', 'service_today', 'service_upcoming'], DB::table('operation_notices')->orderBy('kind')->pluck('kind')->all());
     }
 
-    /** کانالِ خاموشِ «تنظیماتِ اعلان» واقعاً خاموش است */
-    public function test_a_member_who_muted_the_channel_gets_nothing(): void
+    /** تنظیماتِ اعلان برداشته شد؛ خاموشیِ قدیمی جلوی خبر را نمی‌گیرد («جزئیات ۴»، بندِ ۱۴) */
+    public function test_an_old_mute_does_not_stop_the_service_alert(): void
     {
         $this->service(['title' => 'امروز', 'repeat' => 'weekly', 'weekdays' => [0, 1, 2, 3, 4, 5, 6]]);
-        app(NotificationPreferences::class)->set($this->owner, NotificationChannelKey::Operations, false);
+        NotificationSetting::query()->create(['user_id' => $this->owner->id, 'channel_key' => NotificationChannelKey::Operations->value, 'enabled' => false]);
         Notification::fake();
         Artisan::call('operations:alerts');
 
-        Notification::assertNotSentTo($this->owner, OperationNotification::class);
+        Notification::assertSentTo($this->owner, OperationNotification::class);
         Notification::assertSentTo($this->neighbor, OperationNotification::class);
     }
 

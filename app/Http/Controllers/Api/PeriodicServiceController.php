@@ -66,6 +66,7 @@ class PeriodicServiceController extends Controller
                 'repeatLabel' => $this->schedule->repeatLabel($s),
                 'weekdays' => $s->weekdays,
                 'everyDays' => $s->every_days,
+                'dates' => $s->dates,
                 'startDate' => $s->start_date->toDateString(),
                 'endDate' => $s->end_date?->toDateString(),
                 'startDateLabel' => Jalali::date($s->start_date->toDateString()),
@@ -78,6 +79,8 @@ class PeriodicServiceController extends Controller
                 'myScore' => $mine[$s->id] ?? null,
                 'hasAttachment' => $s->attachment_path !== null,
                 'hasImage' => $s->attachment_path !== null && ! str_ends_with($s->attachment_path, '.pdf'),
+                // با عوض شدنِ فایل نشانی هم عوض می‌شود تا مرورگر تصویرِ پیشین را نشان ندهد («جزئیات ۴»، بندِ ۷)
+                'attachmentUrl' => $s->attachment_path !== null ? '/api/v1/services/'.$s->id.'/attachment?v='.substr(md5($s->attachment_path), 0, 8) : null,
                 // فقط مدیر
                 ...($manage ? [
                     'adminNote' => $s->admin_note,

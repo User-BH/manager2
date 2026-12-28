@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdGatewayController;
 use App\Http\Controllers\AdvertisementImageController;
 use App\Http\Controllers\Api\BillReportController;
 use App\Http\Controllers\Api\LedgerController;
@@ -199,6 +200,10 @@ Route::middleware('auth')->group(function () {
         // ۱۴/۱ (د-۵): واحدِ ناقص پرداختِ اینترنتی ندارد — همان قفلِ مسیرهای API
         ->middleware(['throttle:payment-start', 'dashboard-lock'])->name('payments.online');
 
+    // خریدِ جای تبلیغ توسطِ واحدِ تجاری («جزئیات ۴»، بندِ ۱۰)
+    Route::post('ad-reservations/{reservation}/online', [AdGatewayController::class, 'start'])->whereNumber('reservation')
+        ->middleware(['throttle:payment-start', 'dashboard-lock', 'role:owner,tenant', 'entitled:ad_spaces'])->name('ad-orders.start');
+
     // خرید اشتراک — درگاهش از درگاه مجتمع جداست (config/subscription.php)
     Route::post('subscription/checkout', [SubscriptionCheckoutController::class, 'start'])
         ->middleware('throttle:payment-start')->name('subscription.checkout');
@@ -233,6 +238,12 @@ Route::middleware('auth')->group(function () {
 Route::match(['get', 'post'], 'pay/callback/{payment}', [GatewayController::class, 'callback'])
     ->middleware('throttle:gateway-callback')
     ->name('payments.callback')
+    ->withoutMiddleware([PreventRequestForgery::class, SetCurrentComplex::class]);
+
+// بازگشتِ خریدِ جای تبلیغ؛ `{order}` شناسه‌ی تصادفی است
+Route::match(['get', 'post'], 'ad-orders/callback/{order}', [AdGatewayController::class, 'callback'])
+    ->middleware('throttle:gateway-callback')
+    ->name('ad-orders.callback')
     ->withoutMiddleware([PreventRequestForgery::class, SetCurrentComplex::class]);
 
 Route::match(['get', 'post'], 'subscription/callback/{subscription}', [SubscriptionCheckoutController::class, 'callback'])

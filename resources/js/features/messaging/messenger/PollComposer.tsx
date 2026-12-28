@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, Plus, Trash2, X } from 'lucide-react'
+import { DateTimeField } from '@/shared/ui/JalaliDatePicker'
 
 /**
  * یک گزینه‌ی نظرسنجی در حالتِ پیش‌نویس.
@@ -244,7 +245,7 @@ export function PollComposer({
             </select>
           </label>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <label
               className="flex flex-1 flex-col gap-1 text-[11.5px]"
               style={{ color: 'var(--text-secondary)' }}
@@ -262,19 +263,13 @@ export function PollComposer({
               />
             </label>
 
-            <label
-              className="flex flex-1 flex-col gap-1 text-[11.5px]"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              مهلت رأی‌گیری
-              <input
-                type="datetime-local"
+            <div className="min-w-60 flex-1">
+              <DateTimeField
+                label="مهلت رأی‌گیری"
                 value={draft.closesAt}
-                onChange={(event) => onChange({ ...draft, closesAt: event.target.value })}
-                className="field rounded-lg px-2.5 py-1.5 text-[12.5px]"
-                style={inputStyle}
+                onChange={(closesAt) => onChange({ ...draft, closesAt })}
               />
-            </label>
+            </div>
           </div>
 
           <label

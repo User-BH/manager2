@@ -120,7 +120,7 @@ class RentController extends Controller
             'currency' => $complex->currencyLabel(),
             'rialRate' => $complex->rialRate(),
             'penalties' => BillBatch::penaltyOptions(),
-            'units' => Unit::query()->where('complex_id', $complex->id)->where('is_active', true)->orderByRaw('length(unit_number), unit_number')
+            'units' => Unit::query()->where('complex_id', $complex->id)->where('is_active', true)->orderByRaw('unit_number + 0, length(unit_number), unit_number')
                 ->get(['id', 'unit_number'])->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number]),
             'schedule' => $row === null ? null : [
                 'isActive' => $row->is_active, 'day' => $row->day, 'dueDays' => $row->due_days, 'payer' => $row->payer,

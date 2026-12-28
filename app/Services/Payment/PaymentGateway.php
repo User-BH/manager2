@@ -10,7 +10,7 @@ namespace App\Services\Payment;
  */
 interface PaymentGateway
 {
-    /** @return array{redirect_url:string,ref_id:string} */
+    /** @return array{redirect_url: string, ref_id: string, method?: string, fields?: array<string, string>} */
     public function request(GatewayOrder $order): array;
 
     /** Verify a bank callback; returns the tracking code on success or null. */

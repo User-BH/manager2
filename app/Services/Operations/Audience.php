@@ -22,7 +22,7 @@ final class Audience
      */
     public static function options(Complex $complex): array
     {
-        $units = Unit::query()->where('complex_id', $complex->id)->orderByRaw('length(unit_number), unit_number')->limit(500)->get(['id', 'unit_number']);
+        $units = Unit::query()->where('complex_id', $complex->id)->orderByRaw('unit_number + 0, length(unit_number), unit_number')->limit(500)->get(['id', 'unit_number']);
         $people = ComplexMembers::query($complex->id, [UserRole::Owner, UserRole::Tenant])
             ->selectRaw(ComplexMembers::unitNumberSql('users.id', 'cm.complex_id').' as unit_no')
             ->where('users.is_active', true)->orderByRaw('length(unit_no), unit_no')->orderBy('users.name')->limit(1000)->get();

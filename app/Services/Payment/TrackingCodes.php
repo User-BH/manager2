@@ -3,6 +3,7 @@
 namespace App\Services\Payment;
 
 use App\Enums\PaymentMethod;
+use App\Models\AdOrder;
 use App\Models\CheckoutIntent;
 use App\Models\Payment;
 use App\Models\Subscription;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class TrackingCodes
 {
-    public static function claimedElsewhere(string $tracking, Payment|Subscription|CheckoutIntent $except): bool
+    public static function claimedElsewhere(string $tracking, Payment|Subscription|CheckoutIntent|AdOrder $except): bool
     {
         $payments = Payment::withoutGlobalScopes()
             ->where('method', PaymentMethod::Online->value)
@@ -35,7 +36,12 @@ class TrackingCodes
         // قصدِ خرید (مرحلهٔ ۹ · فاز ۴): اشتراکِ ساخته‌ی خودش همان رهگیری را می‌گیرد
         $intents = CheckoutIntent::query()->where('tracking_code', $tracking);
 
-        if ($except instanceof Payment) {
+        // خریدِ جای تبلیغ از همان ترمینالِ قبض می‌گذرد («جزئیات ۴»، بندِ ۱۰)
+        $ads = AdOrder::withoutGlobalScopes()->where('method', AdOrder::ONLINE)->where('tracking_code', $tracking);
+
+        if ($except instanceof AdOrder) {
+            $ads->whereKeyNot($except->id);
+        } elseif ($except instanceof Payment) {
             $payments->whereKeyNot($except->id);
         } elseif ($except instanceof Subscription) {
             $subscriptions->whereKeyNot($except->id);
@@ -46,7 +52,7 @@ class TrackingCodes
             }
         }
 
-        return $payments->exists() || $subscriptions->exists() || $intents->exists();
+        return $payments->exists() || $subscriptions->exists() || $intents->exists() || $ads->exists();
     }
 
     public static function exclusively(string $tracking, Closure $work): mixed

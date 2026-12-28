@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { z } from 'zod'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
-import { TextField } from '@/shared/ui/Field'
+import { RialField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { Modal } from '@/shared/ui/Modal'
 import { useApiAction } from '@/shared/hooks/useAction'
@@ -74,6 +74,7 @@ export function ContractCard({
             {contract.brand}
           </strong>
           <ToneBadge label={contract.statusLabel} color={contract.statusColor} />
+          {contract.fromUnit && <ToneBadge label="خرید واحد" color="sky" />}
           {contract.contractNo && <span>شماره {toPersianDigits(contract.contractNo)}</span>}
           {heading}
         </span>
@@ -298,9 +299,8 @@ function PaymentForm({ contract, onDone }: { contract: AdContract; onDone: () =>
       onSubmit={(event) => void handleSubmit(save)(event)}
       className="flex flex-col gap-4"
     >
-      <TextField
+      <RialField
         label="مبلغ به ریال"
-        inputMode="numeric"
         error={errors.amount_rial?.message}
         {...register('amount_rial')}
       />

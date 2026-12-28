@@ -163,11 +163,13 @@ class Notifications
      * و تاریخچه متنِ کامل و کلیدِ مرتب‌سازی. با یک متدِ مشترک، یکی از دو
      * مصرف‌کننده همیشه چیزی اضافه یا کم داشت.
      *
+     * @param  array{0: \DateTimeInterface, 1: \DateTimeInterface}|null  $range
      * @return array<int, array<string, mixed>>
      */
-    public static function personalHistory(User $user, int $limit): array
+    public static function personalHistory(User $user, int $limit, ?array $range = null): array
     {
         return self::inContext($user->notifications(), $user)
+            ->when($range, fn ($q, array $between) => $q->whereBetween('created_at', $between))
             ->latest()
             ->limit($limit)
             ->get()
@@ -214,6 +216,13 @@ class Notifications
             isset($data['reminderId']) => '/calendar?date='.($data['occurrence'] ?? ''),
             // یادآورِ تمدیدِ اشتراک (۱۶/۳): «تنظیماتِ اشتراک»
             isset($data['subscriptionReminderId']) => '/account',
+            // ورود از دستگاهِ جدید، تغییرِ شماره و «ورود با ایمیل»: رمز، ایمیل و دستگاه‌ها در پروفایل («جزئیات ۴»، بندِ ۱۴)
+            in_array($data['type'] ?? null, ['security.new_device', 'account.email_login_changed', 'account.phone_changed'], true) => '/profile',
+            ($data['type'] ?? null) === 'system_health' => '/system/observability',
+            // ظرفیتِ پر و تغییرِ نقشِ مدیر نشانیِ خودشان را دارند؛ فقط مسیرِ درونِ سایت
+            isset($data['url']) && preg_match('~^/(?!/)~', (string) $data['url']) === 1 => (string) $data['url'],
+            // نتیجه‌ی بررسیِ رسیدی که قبضش دیگر نیست
+            isset($data['paymentId']) => '/my-bills',
             default => null,
         };
     }
@@ -257,11 +266,13 @@ class Notifications
     /**
      * اطلاعیه‌ی پلتفرم به شکلِ یکسان با بقیه‌ی اعلان‌ها؛ برچسبِ «تیم ساکنا» همیشه با خودش است (سوپر ادمین ۲۸). یک کوئری، با وضعیتِ خواندن.
      *
+     * @param  array{0: \DateTimeInterface, 1: \DateTimeInterface}|null  $range
      * @return array<int, array<string, mixed>>
      */
-    public static function platform(User $user, int $limit, int $excerpt): array
+    public static function platform(User $user, int $limit, int $excerpt, ?array $range = null): array
     {
         return PlatformAnnouncement::query()->visibleTo($user)
+            ->when($range, fn ($q, array $between) => $q->whereBetween('publish_at', $between))
             ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id)->whereNotNull('hidden_at'))
             ->withExists(['reads as is_read' => fn ($q) => $q->where('user_id', $user->id)->whereNotNull('read_at')])
             ->latest('publish_at')->limit($limit)->get()
@@ -393,31 +404,26 @@ class Notifications
         );
     }
 
-    /** همه‌ی اطلاعیه‌های قابل‌مشاهده را خوانده علامت می‌زند و تعداد را برمی‌گرداند. */
+    /** همه‌ی اطلاعیه‌های قابل‌مشاهده (و اطلاعیه‌های تیمِ ساکنا) را خوانده علامت می‌زند و تعداد را برمی‌گرداند. */
     public static function markAllRead(User $user): int
     {
-        $unread = Announcement::query()
-            ->visibleTo($user)
-            ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id))
-            ->pluck('id');
-
         $platform = self::unreadPlatform($user)->limit(500)->get(['id']);
         foreach ($platform as $row) {
             self::markPlatform($user, $row, 'read_at');
         }
 
-        if ($unread->isEmpty()) {
-            return $platform->count();
+        return self::markAnnouncementsRead($user) + $platform->count();
+    }
+
+    /** فقط اطلاعیه‌های مجتمع */
+    public static function markAnnouncementsRead(User $user): int
+    {
+        $unread = self::unreadAnnouncements($user)->pluck('id');
+        if ($unread->isNotEmpty()) {
+            // دو «خواندن همه» ِ هم‌زمان خطای کلیدِ یکتا نمی‌دهد
+            AnnouncementRead::query()->insertOrIgnore($unread->map(fn ($id) => ['announcement_id' => $id, 'user_id' => $user->id, 'read_at' => now()])->all());
         }
 
-        AnnouncementRead::insert(
-            $unread->map(fn ($id) => [
-                'announcement_id' => $id,
-                'user_id' => $user->id,
-                'read_at' => now(),
-            ])->all(),
-        );
-
-        return $unread->count() + $platform->count();
+        return $unread->count();
     }
 }

@@ -17,7 +17,7 @@ class TicketReplyRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'body' => ['nullable', 'required_without_all:attachments,attachment', 'string', 'max:'.SupportTicket::BODY_MAX],
+            'body' => ['nullable', 'required_without_all:attachments,attachment', 'string', 'max:'.($this->is('api/*/system/*') ? SupportTicket::STAFF_BODY_MAX : SupportTicket::BODY_MAX)],
             ...$this->fileRules(),
             'await_user' => ['sometimes', 'boolean'],
         ];

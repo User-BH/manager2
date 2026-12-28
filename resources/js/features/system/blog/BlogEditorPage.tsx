@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, ExternalLink, ImagePlus, Loader2 } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
+import { DateTimeField } from '@/shared/ui/JalaliDatePicker'
 import { ErrorState, LoadingState } from '@/shared/ui/PageState'
 import { useDocumentTitle } from '@/shared/hooks'
 import { api, ApiError } from '@/shared/lib/api'
@@ -122,7 +123,7 @@ function BlogEditorForm({
     return () => window.removeEventListener('beforeunload', warn)
   }, [isDirty])
 
-  const cover = useWatch({ control, name: 'cover' })
+  const [cover, publishedAt] = useWatch({ control, name: ['cover', 'publishedAt'] })
   const bodyField = register('body')
 
   async function upload(file: File, target: 'cover' | 'body') {
@@ -311,10 +312,10 @@ function BlogEditorForm({
                 ]}
                 {...register('status')}
               />
-              <TextField
-                label="زمان انتشار (خالی = همین حالا)"
-                type="datetime-local"
-                {...register('publishedAt')}
+              <DateTimeField
+                label="تاریخ انتشار (خالی یعنی همین حالا)"
+                value={publishedAt}
+                onChange={(value) => setValue('publishedAt', value, { shouldDirty: true })}
                 error={errors.publishedAt?.message}
               />
               <SelectField

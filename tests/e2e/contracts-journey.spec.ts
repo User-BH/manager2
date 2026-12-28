@@ -99,9 +99,15 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
   const brand = `برند ${engine}`
   await manager.goto('/ad-spaces')
   await manager.getByRole('link', { name: /ایجاد فضای تبلیغاتی/ }).click()
+  await manager.getByRole('link', { name: 'ایجاد', exact: true }).click()
   await manager.getByLabel('نام فضا').fill(board)
   await manager.getByLabel('نوع فضا').selectOption('billboard')
-  await manager.getByLabel('تعرفه‌ی ماهانه به ریال (اختیاری)').fill('20000000')
+  // دو جا: یکی برای واحدها، یکی برای بیرون («جزئیات ۴»، بندِ ۱۰)
+  await manager.getByLabel('تعداد کل جاها').fill('2')
+  await manager.getByLabel('چند جا برای واحدهای مجتمع').fill('1')
+  await manager.getByLabel('قیمت هر جا به ریال').fill('10000000')
+  await manager.getByLabel('ماهانه به ریال (اختیاری)').fill('20000000')
+  await manager.getByLabel(/بعد از ایجاد، فرم قرارداد/).check()
   await manager.getByRole('button', { name: 'ایجاد فضا' }).click()
   const booking = manager.getByRole('dialog')
   await booking.getByLabel('نام برند').fill(brand)
@@ -135,7 +141,36 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
     .fill(brand)
   await expect(manager.getByText(new RegExp(`تبلیغات ${brand}`)).first()).toBeVisible()
 
-  // ── حذفِ فضا قراردادش را هم می‌بندد ──
+  // ── واحد: انتخابِ جا، برگشت (جا آزاد می‌شود)، انتخابِ دوباره و رسید؛ مدیر تایید می‌کند («جزئیات ۴»، بندِ ۱۰) ──
+  await tenant.goto('/ad-spaces')
+  await tenant.getByRole('link', { name: new RegExp(board) }).click()
+  await tenant.getByRole('button', { name: /جای ۱، خالی/ }).click()
+  await expect(tenant.getByRole('timer', { name: 'مهلت پرداخت' })).toBeVisible()
+  await tenant.getByRole('link', { name: 'بازگشت' }).click()
+  await tenant.getByRole('link', { name: new RegExp(board) }).click()
+  await tenant.getByRole('button', { name: /جای ۱، خالی/ }).click()
+  await tenant.getByRole('button', { name: /کارت‌به‌کارت و رسید/ }).click()
+  await tenant.getByLabel('فایل رسید').setInputFiles({
+    name: 'resid.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  })
+  await tenant.getByRole('button', { name: 'فرستادن رسید برای مدیر' }).click()
+  await expect(tenant.getByText('منتظر تایید رسید').first()).toBeVisible()
+
+  await manager.goto('/ad-spaces/list')
+  await manager.getByRole('link', { name: new RegExp(`${board}.*رسید منتظر تایید`) }).click()
+  await manager.getByRole('button', { name: /^تایید رسید/ }).click()
+  await expect(
+    manager.getByRole('list', { name: 'رزروهای واحدها' }).getByText('خریداری شده'),
+  ).toBeVisible()
+  await tenant.getByRole('link', { name: 'تاریخچه' }).click()
+  await expect(tenant.getByRole('list', { name: 'تاریخچه' }).getByText(board)).toBeVisible()
+
+  // ── حذفِ فضا قرارداد و رزروش را هم می‌بندد ──
   await manager.goto('/ad-spaces/list')
   await manager.getByRole('link', { name: new RegExp(board) }).click()
   await manager.getByRole('button', { name: 'حذف فضا' }).click()

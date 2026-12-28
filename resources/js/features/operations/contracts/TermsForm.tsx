@@ -5,7 +5,7 @@ import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { z } from 'zod'
 import { Card } from '@/shared/ui/Card'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
-import { TextField } from '@/shared/ui/Field'
+import { RialField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
@@ -95,7 +95,10 @@ function TermsForm({ person, unit }: { person: number; unit: UnitTerms }) {
     },
   })
   const extras = useFieldArray({ control, name: 'extras' })
-  const [startsOn, endsOn] = useWatch({ control, name: ['starts_on', 'ends_on'] })
+  const [startsOn, endsOn, rent, increase, watchedExtras] = useWatch({
+    control,
+    name: ['starts_on', 'ends_on', 'rent_rial', 'increase_rial', 'extras'],
+  })
 
   async function save(values: Values) {
     const number = (value: string) => (value === '' ? null : Number(value))
@@ -133,15 +136,15 @@ function TermsForm({ person, unit }: { person: number; unit: UnitTerms }) {
       className="flex flex-col gap-4"
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <TextField
+        <RialField
           label="اجاره‌بهای ماهانه (ریال)"
-          inputMode="numeric"
+          amount={rent}
           error={errors.rent_rial?.message}
           {...register('rent_rial')}
         />
-        <TextField
+        <RialField
           label="افزایش سالانه (ریال)"
-          inputMode="numeric"
+          amount={increase}
           error={errors.increase_rial?.message}
           {...register('increase_rial')}
         />
@@ -170,9 +173,9 @@ function TermsForm({ person, unit }: { person: number; unit: UnitTerms }) {
               error={errors.extras?.[index]?.label?.message}
               {...register(`extras.${index}.label`)}
             />
-            <TextField
+            <RialField
               label="مبلغ (ریال)"
-              inputMode="numeric"
+              amount={watchedExtras?.[index]?.amount}
               error={errors.extras?.[index]?.amount?.message}
               {...register(`extras.${index}.amount`)}
             />

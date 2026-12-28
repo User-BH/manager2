@@ -69,7 +69,8 @@ export function DashboardLayout({
            */
           tabIndex={-1}
           {...surface}
-          className="dashboard-surface scrollbar-thin flex-1 overflow-y-auto p-4 sm:p-6"
+          /* `relative`: ورودیِ پنهانِ فایل (`sr-only`) بی آن به کلِ صفحه می‌چسبید و کلیک رویش زیرِ داشبورد جای خالی می‌ساخت («جزئیات ۴»، بندِ ۱) */
+          className="dashboard-surface scrollbar-thin relative flex-1 overflow-y-auto p-4 sm:p-6"
         >
           {/*
             ── چرا Suspense و ErrorBoundary اینجا و نه فقط در ریشه؟ ──────────

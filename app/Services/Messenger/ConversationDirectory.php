@@ -354,7 +354,7 @@ class ConversationDirectory
     /** @param  array<int, int>  $unitIds */
     private function unitsTitle(array $unitIds): string
     {
-        $labels = Unit::whereIn('id', $unitIds)->orderBy('unit_number')->pluck('unit_number')
+        $labels = Unit::whereIn('id', $unitIds)->orderByRaw('unit_number + 0, length(unit_number), unit_number')->pluck('unit_number')
             ->map(fn ($n) => 'واحد '.$n)->implode('، ');
 
         return Str::limit($labels !== '' ? $labels : 'واحدهای انتخابی', 120, '…');

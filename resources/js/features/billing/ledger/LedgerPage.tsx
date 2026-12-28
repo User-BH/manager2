@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Archive, Banknote, Hash, History, Pencil, Plus, Trash2, Undo2 } from 'lucide-react'
 import { Card, PageHeader, TableRegion } from '@/shared/ui/Card'
 import { HistoryCard } from '@/shared/ui/DocumentUi'
@@ -31,6 +31,8 @@ export const MyIncomesPage = () => <Gate kind="incomes" mine />
 function Gate({ kind, mine = false }: { kind: LedgerKind; mine?: boolean }) {
   const text = LEDGER_TEXT[kind]
   const rest = useParams()['*'] ?? ''
+  // فهرست با همان ماه و فیلتری که «ویرایش» از آن زده شد باز می‌گردد («جزئیات ۴»، بندِ ۴)
+  const { list = '' } = (useLocation().state ?? {}) as { list?: string }
   const base = `/${mine ? 'my-' : ''}${kind}`
   useDocumentTitle(text.title)
   if (!useEntitlement(kind))
@@ -42,7 +44,7 @@ function Gate({ kind, mine = false }: { kind: LedgerKind; mine?: boolean }) {
         kind={kind}
         mine={mine}
         entryId={rest === 'new' ? undefined : rest.split('/')[0]}
-        back={base}
+        back={base + list}
       />
     )
   return rest ? <Navigate to={base} replace /> : <Ledger kind={kind} mine={mine} base={base} />
@@ -50,18 +52,31 @@ function Gate({ kind, mine = false }: { kind: LedgerKind; mine?: boolean }) {
 
 function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: string }) {
   const text = LEDGER_TEXT[kind]
-  // نتیجه‌ی جستجوی بالای صفحه با `?q=` می‌آید و ماهش معلوم نیست
-  const [initial] = useState(useSearchParams()[0].get('q') ?? '')
-  const [q, setQ] = useState(initial)
-  // خالی یعنی همه‌ی ماه‌ها
-  const [period, setPeriod] = useState(initial ? '' : currentPeriod)
-  const [type, setType] = useState('')
+  // فیلترها در نشانی‌اند: بازگشت از ویرایش، تازه‌کردنِ صفحه و نتیجه‌ی جستجوی بالای صفحه همان را نشان می‌دهد
+  const [query, setQuery] = useSearchParams()
+  const q = query.get('q') ?? ''
+  const [initial] = useState(q)
+  // نتیجه‌ی جستجوی بی‌ماه: همه‌ی ماه‌های امسال
+  const [fallback] = useState(() => (q ? currentPeriod().slice(0, 4) : currentPeriod()))
+  const period = query.get('period') ?? fallback
+  const type = query.get('type') ?? ''
+  const setFilter = (name: 'period' | 'type' | 'q', value: string) =>
+    setQuery(
+      (old) => {
+        const next = new URLSearchParams(old)
+        next.set('period', old.get('period') ?? fallback)
+        if (value) next.set(name, value)
+        else next.delete(name)
+        return next
+      },
+      { replace: true },
+    )
   const [removed, setRemoved] = useState(false)
   const [history, setHistory] = useState<LedgerEntry | null>(null)
   const { call, isBusy } = useApiAction()
 
   const params = new URLSearchParams({
-    ...(period ? { period } : {}),
+    period,
     ...(q ? { q } : {}),
     ...(type ? { type } : {}),
     ...(removed ? { removed: '1' } : {}),
@@ -74,6 +89,9 @@ function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: s
         : api<LedgerPageData>(`/ledger/${kind}?page=${page}&${params}`, { signal }),
     (row) => row.id,
   )
+  const listState = {
+    list: `?${new URLSearchParams({ period, ...(q ? { q } : {}), ...(type ? { type } : {}) })}`,
+  }
   const summary = list.first?.summary
   const currency = list.first?.currency ?? ''
 
@@ -118,6 +136,7 @@ function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: s
         </button>
         <Link
           to={`${base}/new`}
+          state={listState}
           className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white"
           style={{ backgroundColor: 'var(--color-brand-500)' }}
         >
@@ -126,17 +145,25 @@ function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: s
         </Link>
       </PageHeader>
 
-      <Card className="z-20 lg:sticky lg:top-[4.5rem]">
+      <Card>
         <div className="grid gap-4 lg:grid-cols-[2fr_1fr_1.5fr] lg:items-end">
-          <MonthField value={period} onChange={setPeriod} allLabel="همه‌ی ماه‌ها" />
+          <MonthField
+            value={period}
+            onChange={(next) => setFilter('period', next)}
+            allLabel="همه‌ی ماه‌ها"
+          />
           <SelectField
             label="دسته‌بندی"
             placeholder="همه"
             options={list.first?.types ?? []}
             value={type}
-            onChange={(e) => setType(e.target.value)}
+            onChange={(e) => setFilter('type', e.target.value)}
           />
-          <SearchInput initial={initial} onSearch={setQ} placeholder="جستجوی نام یا توضیحات…" />
+          <SearchInput
+            initial={initial}
+            onSearch={(next) => setFilter('q', next)}
+            placeholder="جستجوی نام یا توضیحات…"
+          />
         </div>
       </Card>
 
@@ -145,7 +172,7 @@ function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: s
 
       {summary && (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <StatCard
               label={`جمع ${text.title}`}
               value={formatMoney(summary.total)}
@@ -154,14 +181,6 @@ function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: s
               tone={kind === 'expenses' ? 'danger' : 'success'}
             />
             <StatCard label="تعداد" value={formatNumber(summary.count)} icon={Hash} tone="info" />
-            {kind === 'expenses' && summary.previous !== null && (
-              <StatCard
-                label="ماه قبل از آن"
-                value={formatMoney(summary.previous)}
-                unit={currency}
-                icon={History}
-              />
-            )}
           </div>
           {summary.months.some((month) => month.total > 0) && (
             <div className="grid gap-5 lg:grid-cols-2">
@@ -240,6 +259,7 @@ function Ledger({ kind, mine, base }: { kind: LedgerKind; mine: boolean; base: s
                             <>
                               <Link
                                 to={`${base}/${row.id}/edit`}
+                                state={listState}
                                 aria-label={`ویرایش ${row.title}`}
                                 title={`ویرایش ${row.title}`}
                                 className="flex h-9 w-9 items-center justify-center rounded-lg"

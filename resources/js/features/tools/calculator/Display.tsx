@@ -11,17 +11,6 @@ import { Copy } from 'lucide-react'
 import { toPersianDigits } from '@/shared/lib/format'
 import { formatResult, normalizeDigits, type AngleMode } from '@/shared/lib/calculator'
 
-/** خطا مقدم بر نتیجه. پیش‌نمایشِ زنده نیست: نتیجه فقط پس از «=» یا Enter («چند نکته»، بندِ ۶). */
-export function displayStatus(
-  error: string | null,
-  result: string,
-): { kind: 'error' | 'result'; text: string } | null {
-  if (error) return { kind: 'error', text: error }
-  if (result) return { kind: 'result', text: result }
-
-  return null
-}
-
 /** نویسه‌های مجازِ تایپ با کیبورد: رقم (فارسی/لاتین)، ممیز، فاصله و نمادها.
     توابع (sin و…) عمداً نیستند؛ فقط با دکمه‌های ماشین حساب درج می‌شوند. */
 const ALLOWED_INPUT = /[^0-9۰-۹٠-٩.+\-*/%^()\s]/
@@ -36,7 +25,7 @@ function sanitizePaste(text: string): string {
   return normalizeDigits(text).replace(/[^0-9.+\-*/%^()\s]/g, '')
 }
 
-/** عبارت را برای نمایش زیر نتیجه زیباتر می‌کند: × ÷ − و ارقام فارسی. */
+/** عبارت را برای نمایش زیر ورودی زیباتر می‌کند: × ÷ − و ارقام فارسی. */
 function prettyExpr(expr: string): string {
   return toPersianDigits(expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−'))
 }
@@ -64,8 +53,6 @@ export function Display({
   onCopy: () => void
   onInsert: (text: string) => void
 }) {
-  const status = displayStatus(error, result)
-
   return (
     /*
      * مانیتور چسبان: با اسکرولِ صفحه سرِ جای خود بالای صفحه می‌ماند تا عبارت
@@ -155,47 +142,32 @@ export function Display({
           style={{ color: 'var(--text-primary)' }}
         />
 
-        {/*
-        یک عنصر واحد که با key عوض می‌شود، نه سه شاخهٔ جدا داخل
-        AnimatePresence با mode="wait".
-        دلیل: پیام خطا باید فوراً دیده شود. با mode="wait" نمایش خطا تا پایان
-        انیمیشن خروجِ نتیجه‌ی قبلی عقب می‌افتاد، و اگر انیمیشن به هر دلیلی
-        تمام نمی‌شد اصلاً نمایش داده نمی‌شد. این شکل، وابسته به تمام شدن
-        انیمیشن نیست.
-      */}
+        {/* زیرِ ورودی: خطا، یا محاسبه‌ای که عددِ داخلِ ورودی نتیجه‌ی آن است («جزئیات ۴»، بندِ ۱۱) */}
         <div className="mt-1 flex min-h-[26px] flex-col items-end justify-center">
-          {status && (
-            <motion.p
-              key={`${status.kind}-${status.text}`}
-              initial={{ opacity: 0, y: -3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18 }}
-              dir={status.kind === 'error' ? undefined : 'ltr'}
-              className={
-                status.kind === 'error'
-                  ? 'text-[12.5px] font-semibold'
-                  : 'font-mono text-[22px] font-extrabold'
-              }
-              style={{
-                color: status.kind === 'error' ? 'var(--color-danger)' : 'var(--color-brand-600)',
-              }}
+          {error ? (
+            <p
+              role="alert"
+              className="w-full text-small font-semibold"
+              style={{ color: 'var(--color-danger)' }}
             >
-              {status.kind === 'error' ? status.text : `= ${toPersianDigits(status.text)}`}
-            </motion.p>
-          )}
-
-          {/* محاسبه‌ای که به این نتیجه رسید، درست زیرِ خودِ نتیجه */}
-          {status?.kind === 'result' && resultExpr && (
-            <motion.p
-              key={`src-${resultExpr}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              dir="ltr"
-              className="mt-0.5 font-mono text-[12.5px]"
-              style={{ color: 'var(--text-tertiary)' }}
-            >
-              {prettyExpr(resultExpr)}
-            </motion.p>
+              {error}
+            </p>
+          ) : (
+            result &&
+            resultExpr && (
+              <motion.p
+                key={resultExpr}
+                initial={{ opacity: 0, y: -3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18 }}
+                dir="ltr"
+                aria-label="محاسبه‌ی این نتیجه"
+                className="max-w-full break-all text-left font-mono text-body"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {prettyExpr(resultExpr)} =
+              </motion.p>
+            )
           )}
         </div>
       </div>

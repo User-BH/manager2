@@ -41,7 +41,7 @@ final class DashboardWidgets
         'managers' => ['مدیران مجتمع', false],
         'information' => ['اطلاعات مجتمع', false],
         'bank' => ['اطلاعات بانکی', false],
-        'sms' => ['سهمیه‌ی پیامک', false],
+        'sms' => ['سهمیه‌ی پیامک', false, Feature::Sms],
     ];
 
     /** @var array<string, array{0: string, 1: bool, 2?: Feature}> */

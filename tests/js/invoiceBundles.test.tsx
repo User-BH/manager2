@@ -7,6 +7,12 @@ import { renderWithQuery } from './helpers/renderWithQuery'
 const api = vi.hoisted(() => vi.fn())
 vi.mock('@/shared/lib/api', async (original) => ({ ...(await original<object>()), api }))
 
+const confirmAction = vi.hoisted(() => vi.fn())
+vi.mock('@/shared/lib/alert', async (original) => ({
+  ...(await original<object>()),
+  confirmAction,
+}))
+
 const file = (id: number, extra: object = {}) => ({
   id,
   title: `فاکتورهای ماه ${id}`,
@@ -51,6 +57,17 @@ describe('فاکتور همه‌ی واحدها («جزئیات ۳»، بند ۱
       '/documents/bills-bundle',
       expect.objectContaining({ method: 'POST', body: { from: '1405-08', to: '1405-10' } }),
     )
+  })
+
+  it('«حذف» کنار دانلود فقط همان فایل را می‌برد و می‌پرسد', async () => {
+    confirmAction.mockResolvedValue(true)
+    renderWithQuery(<InvoiceBundles filters={{ to: '1405-10' }} rangeLabel="دی ۱۴۰۵" />)
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'حذف فاکتورهای ماه 7' }))
+    expect(confirmAction).toHaveBeenCalled()
+    expect(api).toHaveBeenCalledWith('/documents/7', expect.objectContaining({ method: 'DELETE' }))
+    expect(screen.queryByRole('button', { name: 'حذف فاکتورهای ماه 6' })).not.toBeInTheDocument()
   })
 
   it('تاریخچه کامل است: بقیه‌ی فایل‌ها با «نمایش همه»', async () => {

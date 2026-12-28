@@ -1,5 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
-import { FileSpreadsheet, FileText, ImageIcon, Presentation, UploadCloud, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type DragEvent } from 'react'
+import {
+  Camera,
+  FileSpreadsheet,
+  FileText,
+  ImageIcon,
+  ImagePlus,
+  Presentation,
+  Undo2,
+  UploadCloud,
+  X,
+} from 'lucide-react'
 import { formatNumber } from '@/shared/lib/format'
 import {
   DOCUMENT_EXTENSIONS,
@@ -30,6 +40,7 @@ export function DocumentPicker({
   taken = 0,
   error,
   extensions = DOCUMENT_EXTENSIONS,
+  max = MAX_DOCUMENTS,
 }: {
   /** نامِ فیلد برای صفحه‌خوان */
   label: string
@@ -40,10 +51,12 @@ export function DocumentPicker({
   taken?: number
   error?: string | null
   extensions?: readonly string[]
+  /** سقفِ شمارِ فایل‌ها */
+  max?: number
 }) {
   const [problem, setProblem] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
-  const room = Math.max(0, MAX_DOCUMENTS - taken - files.length)
+  const room = Math.max(0, max - taken - files.length)
   const message = problem ?? error
 
   function add(list: FileList | null) {
@@ -54,7 +67,7 @@ export function DocumentPicker({
       bad
         ? `«${bad.name}»: ${uploadProblem(bad, extensions)}`
         : good.length > room
-          ? `حداکثر ${formatNumber(MAX_DOCUMENTS)} فایل می‌توانید بفرستید.`
+          ? `حداکثر ${formatNumber(max)} فایل می‌توانید بفرستید.`
           : null,
     )
     if (good.length > 0) onChange([...files, ...good.slice(0, room)])
@@ -73,7 +86,7 @@ export function DocumentPicker({
           setDragging(false)
           add(event.dataTransfer.files)
         }}
-        className={`flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-brand-500)] ${room === 0 ? 'opacity-60' : 'cursor-pointer'}`}
+        className={`relative flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-brand-500)] ${room === 0 ? 'opacity-60' : 'cursor-pointer'}`}
         style={{
           borderColor: dragging ? 'var(--color-brand-500)' : 'var(--border-default)',
           backgroundColor: `color-mix(in srgb, var(--color-brand-500) ${dragging ? 14 : 5}%, transparent)`,
@@ -91,8 +104,7 @@ export function DocumentPicker({
         <span className="text-small leading-6" style={{ color: 'var(--text-secondary)' }}>
           عکس، PDF، ورد، اکسل یا پاورپوینت
           <br />
-          تا {formatNumber(MAX_DOCUMENTS)} فایل، هر کدام حداکثر {formatNumber(MAX_UPLOAD_MB)}{' '}
-          مگابایت
+          تا {formatNumber(max)} فایل، هر کدام حداکثر {formatNumber(MAX_UPLOAD_MB)} مگابایت
         </span>
         <input
           type="file"
@@ -157,11 +169,159 @@ export function DocumentPicker({
   )
 }
 
+/** نشانیِ پیش‌نمایشِ عکسی که هنوز فرستاده نشده */
+function usePreview(file: File | null): string | null {
+  const image = file?.type.startsWith('image/') ? file : null
+  const url = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url])
+  return url
+}
+
+const IMAGES = ['jpg', 'jpeg', 'png', 'webp'] as const
+
+/**
+ * یک تصویر با پیش‌نمایشِ زنده («جزئیات ۴»، بندِ ۷): تا تصویری نیست کادرِ کشیدن و رهاکردن؛ وقتی هست خودِ عکس با دکمه‌ی «عوض کردن
+ * تصویر». عکسِ تازه همان لحظه جای قبلی می‌نشیند.
+ */
+export function PhotoPicker({
+  label,
+  file,
+  current,
+  onChange,
+}: {
+  label: string
+  file: File | null
+  /** نشانیِ تصویرِ ثبت‌شده */
+  current: string | null
+  onChange: (file: File | null) => void
+}) {
+  const [problem, setProblem] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const shown = usePreview(file) ?? current
+
+  function pick(next: File | undefined) {
+    if (!next) return
+    const issue = uploadProblem(next, IMAGES)
+    setProblem(issue)
+    if (!issue) onChange(next)
+  }
+  const drop = {
+    onDragOver: (event: DragEvent) => {
+      event.preventDefault()
+      setDragging(true)
+    },
+    onDragLeave: () => setDragging(false),
+    onDrop: (event: DragEvent) => {
+      event.preventDefault()
+      setDragging(false)
+      pick(event.dataTransfer.files[0])
+    },
+  }
+  const input = (
+    <input
+      type="file"
+      aria-label={shown ? `عوض کردن ${label}` : label}
+      accept={acceptFor(IMAGES)}
+      className="sr-only"
+      onChange={(event) => {
+        pick(event.target.files?.[0])
+        event.target.value = ''
+      }}
+    />
+  )
+  const focus =
+    'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-brand-500)]'
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        {...drop}
+        className={`rounded-2xl border-2 p-4 transition-colors ${shown ? '' : 'border-dashed'}`}
+        style={{
+          borderColor: dragging ? 'var(--color-brand-500)' : 'var(--border-default)',
+          backgroundColor: `color-mix(in srgb, var(--color-brand-500) ${dragging ? 14 : 5}%, transparent)`,
+        }}
+      >
+        {shown ? (
+          <div className="flex flex-wrap items-center gap-4">
+            <img
+              src={shown}
+              alt={label}
+              loading="lazy"
+              width={112}
+              height={112}
+              className="h-28 w-28 shrink-0 rounded-2xl object-cover shadow-md"
+            />
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+              <span className="text-body font-bold" style={{ color: 'var(--text-primary)' }}>
+                {label}
+              </span>
+              <span className="text-small" style={{ color: 'var(--text-tertiary)' }}>
+                {file ? 'تصویر تازه؛ با «ذخیره» ثبت می‌شود.' : 'همین تصویر روی کارت دیده می‌شود.'}
+              </span>
+              <span className="flex flex-wrap gap-2">
+                <label
+                  className={`relative flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-4 text-small font-bold text-white shadow-sm ${focus}`}
+                  style={{
+                    background:
+                      'linear-gradient(135deg, var(--color-brand-500), var(--color-brand-700))',
+                  }}
+                >
+                  <Camera size={16} />
+                  عوض کردن تصویر
+                  {input}
+                </label>
+                {file && (
+                  <button
+                    type="button"
+                    onClick={() => onChange(null)}
+                    className="flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-small font-semibold"
+                    style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+                  >
+                    {current ? <Undo2 size={15} /> : <X size={15} />}
+                    {current ? 'همان تصویر قبلی' : 'برداشتن تصویر'}
+                  </button>
+                )}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <label className={`relative flex cursor-pointer items-center gap-4 rounded-xl ${focus}`}>
+            <span
+              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
+              style={{
+                background:
+                  'linear-gradient(135deg, var(--color-brand-500), var(--color-brand-700))',
+              }}
+            >
+              <ImagePlus size={32} aria-hidden />
+            </span>
+            <span className="flex flex-col gap-1">
+              <span className="text-body font-bold" style={{ color: 'var(--text-primary)' }}>
+                {label}
+              </span>
+              <span className="text-small leading-6" style={{ color: 'var(--text-secondary)' }}>
+                اینجا بزنید یا عکس را بکشید و رها کنید؛ JPG، PNG یا WebP تا{' '}
+                {formatNumber(MAX_UPLOAD_MB)} مگابایت
+              </span>
+            </span>
+            {input}
+          </label>
+        )}
+      </div>
+      {problem && (
+        <p role="alert" className="text-small" style={{ color: 'var(--color-danger)' }}>
+          {problem}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /** پیش‌نمایشِ کوچکِ عکس، یا نشانِ نوعِ فایل */
 function Thumbnail({ file }: { file: File }) {
   const image = file.type.startsWith('image/')
-  const url = useMemo(() => (image ? URL.createObjectURL(file) : null), [file, image])
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url])
+  const url = usePreview(file)
   const Icon = ICONS[extensionOf(file.name)] ?? (image ? ImageIcon : FileText)
 
   return (

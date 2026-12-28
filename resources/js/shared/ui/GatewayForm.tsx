@@ -3,7 +3,7 @@ import { CreditCard, Loader2 } from 'lucide-react'
 import { alertInfo } from '@/shared/lib/alert'
 
 /**
- * دکمه‌ی «انتقال به درگاه» — پرداختِ یک قبض (`PayBillPage`) و چند قبضِ یک‌جا (`MyBillsPage`، ۱۶/۸).
+ * دکمه‌ی «انتقال به درگاه» — پرداختِ یک قبض (`PayBillPage`)، چند قبضِ یک‌جا (`MyBillsPage`، ۱۶/۸) و جای تبلیغ («جزئیات ۴»، بندِ ۱۰).
  *
  * فرمِ واقعیِ مرورگر است، نه `fetch`: مرورگر باید از سایتِ ما خارج و به بانک منتقل شود.
  *
@@ -15,10 +15,13 @@ import { alertInfo } from '@/shared/lib/alert'
 export function GatewayForm({
   action,
   billIds = [],
+  fields = {},
   label = 'انتقال به درگاه بانکی',
 }: {
   action: string
   billIds?: number[]
+  /** فیلدهای پنهانِ دیگر */
+  fields?: Record<string, string>
   label?: string
 }) {
   const [leavingToGateway, setLeavingToGateway] = useState(false)
@@ -40,6 +43,9 @@ export function GatewayForm({
       <input type="hidden" name="_token" value={csrf} />
       {billIds.map((id) => (
         <input key={id} type="hidden" name="bill_ids[]" value={id} />
+      ))}
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
       ))}
       <button
         type="submit"

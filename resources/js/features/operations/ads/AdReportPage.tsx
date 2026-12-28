@@ -62,7 +62,7 @@ export function AdReportPage() {
         <PageHeader
           title="گزارش درآمد و عملکرد"
           text="مبلغ هر قرارداد به نسبت روزهایش بین ماه‌ها تقسیم می‌شود."
-          back="/ad-spaces"
+          back="/ad-spaces/list"
         />
         <div className="max-w-40">
           <SelectField

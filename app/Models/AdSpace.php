@@ -26,6 +26,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property int|null $monthly_rial
  * @property bool $is_active
+ * @property int $unit_places
+ * @property int|null $price_rial
+ * @property int|null $period_days
+ * @property int $unit_limit
  * @property int|null $created_by
  * @property Carbon|null $removed_at
  * @property Carbon|null $created_at
@@ -40,14 +44,32 @@ class AdSpace extends Model
         'corridor' => 'راهرو', 'screen' => 'نمایشگر دیجیتال', 'stand' => 'استند و غرفه', 'parking' => 'پارکینگ', 'other' => 'سایر',
     ];
 
-    protected $fillable = ['name', 'kind', 'code', 'location', 'floor', 'width_cm', 'height_cm', 'is_lit', 'capacity', 'description', 'daily_rial', 'monthly_rial', 'is_active'];
+    protected $fillable = ['name', 'kind', 'code', 'location', 'floor', 'width_cm', 'height_cm', 'is_lit', 'capacity', 'description', 'daily_rial', 'monthly_rial', 'is_active', 'unit_places', 'price_rial', 'period_days', 'unit_limit'];
 
-    protected $attributes = ['kind' => 'other', 'capacity' => 1, 'is_lit' => false];
+    protected $attributes = ['kind' => 'other', 'capacity' => 1, 'is_lit' => false, 'unit_places' => 0, 'unit_limit' => 1];
 
     protected function casts(): array
     {
         return ['monthly_rial' => 'integer', 'daily_rial' => 'integer', 'capacity' => 'integer', 'width_cm' => 'integer', 'height_cm' => 'integer',
-            'is_lit' => 'boolean', 'is_active' => 'boolean', 'removed_at' => 'datetime'];
+            'unit_places' => 'integer', 'price_rial' => 'integer', 'period_days' => 'integer', 'unit_limit' => 'integer', 'is_lit' => 'boolean', 'is_active' => 'boolean', 'removed_at' => 'datetime'];
+    }
+
+    /** جاهایی که مالِ شرکت‌ها و افرادِ بیرون است */
+    public function outsidePlaces(): int
+    {
+        return max(0, $this->capacity - $this->unit_places);
+    }
+
+    /** کارتش برای واحدها می‌رود؟ */
+    public function isForUnits(): bool
+    {
+        return $this->is_active && $this->removed_at === null && $this->unit_places > 0 && $this->price_rial !== null && $this->period_days !== null;
+    }
+
+    /** @return HasMany<AdReservation, $this> */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(AdReservation::class);
     }
 
     /** @return HasMany<AdBooking, $this> */

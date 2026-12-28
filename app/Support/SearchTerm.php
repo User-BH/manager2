@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 final class SearchTerm
 {
     /** شماره‌ی واحد می‌تواند پسوندِ حرفی داشته باشد («۵ب»، «۵ ب»؛ `UnitNumber`). «مالک»، «مستأجر/مستاجر»، «ساکن» — با «ِ» ِ اضافه هم، چون پیش از خواندن حذف می‌شود. */
-    private const PATTERN = '/^(?:(مالک|مستاجر|ساکن)\s*)?(واحد\s*)?([0-9A-Za-z][0-9A-Za-z\/-]{0,19}|[0-9]{1,6}[\s\x{200C}\-]*[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]{1,3})$/u';
+    private const PATTERN = '/^(?:(مالک|مستاجر|ساکن)\s*)?(واحد\s*)?([0-9A-Za-z][0-9A-Za-z\/-]{0,19}|[0-9]{1,6}[\s\x{200C}\-]*[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]{1,3}|[0-9]{1,6}[\s\x{200C}\-]*(?:شرقی|غربی|شمالی|جنوبی|میانی|تجاری|همکف))$/u';
 
     private function __construct(
         /** عبارتِ یکدست برای جست‌وجوی متنی (نام، عنوان، متن). */
@@ -143,7 +143,7 @@ final class SearchTerm
 
         $unit = $columns['unit'];
         if ($term->exactUnit) {
-            return $query->whereRaw($unit.' = ?', [UnitNumber::key((string) $term->unit)])
+            return $query->whereRaw(self::unitSql($unit).' = ?', [UnitNumber::key((string) $term->unit)])
                 ->when($term->relation, fn ($q, ResidentRelation $relation) => $q->whereRaw($columns['role'].' = ?', [$relation->value]));
         }
 
@@ -168,7 +168,7 @@ final class SearchTerm
                 if ($word === 'واحد') {
                     $group->orWhereRaw($unit.' is not null');
                 } elseif (preg_match('/\d/', $word) === 1) {
-                    $group->orWhereRaw($unit.' = ?', [UnitNumber::key($word)]);
+                    $group->orWhereRaw(self::unitSql($unit).' = ?', [UnitNumber::key($word)]);
                     // شماره‌ی کوتاه (۱۲۵) کامل است؛ چهار رقمِ آخرِ موبایل هم نشانه‌ی رایجی است
                     $group->orWhere($columns['phone'], $word);
                     if (preg_match('/^\d{4}$/', $word) === 1) {
@@ -179,6 +179,12 @@ final class SearchTerm
         }
 
         return $query;
+    }
+
+    /** ستونِ شماره‌ی واحد به شکلِ `UnitNumber::key`: «2 شرقی» همان «2شرقی» و «5 a» همان «5A» است */
+    public static function unitSql(string $column): string
+    {
+        return "upper(replace({$column}, ' ', ''))";
     }
 
     /** همان قاعده‌ی `loose` برای متنی که در دیتابیس نیست */

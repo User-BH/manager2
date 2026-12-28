@@ -192,6 +192,7 @@ describe('کارت اطلاعیه با کیبورد', () => {
       isActive: true,
       isRead,
       publishedAt: null,
+      files: [],
     }
   }
 

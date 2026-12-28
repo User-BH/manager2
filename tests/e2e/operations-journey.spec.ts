@@ -54,8 +54,8 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
 
   // ── مدیر: سرویس ──
   await manager.goto('/services/manage')
-  await manager.getByRole('button', { name: 'ایجاد', exact: true }).click()
-  const serviceForm = manager.getByRole('dialog')
+  await manager.getByRole('link', { name: 'ایجاد', exact: true }).click()
+  const serviceForm = manager.locator('main form')
   await serviceForm.getByLabel('عنوان').fill(service)
   await serviceForm.getByLabel('نوع', { exact: true }).selectOption('elevator')
   await serviceForm.getByLabel('تکرار').selectOption('once')
@@ -68,8 +68,8 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
 
   // ── مدیر: دو نگهبان با هم، هر روزِ هفته ──
   await manager.goto('/guards/manage')
-  await manager.getByRole('button', { name: 'ایجاد', exact: true }).click()
-  const guardForm = manager.getByRole('dialog')
+  await manager.getByRole('link', { name: 'ایجاد', exact: true }).click()
+  const guardForm = manager.locator('main form')
   await guardForm.getByRole('button', { name: 'افزودن نگهبان دیگر' }).click()
   for (const [index, name] of [guard, `همکار ${engine}`].entries()) {
     await guardForm.getByLabel('نام و نام خانوادگی').nth(index).fill(name)
@@ -106,7 +106,7 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   const seen = tenant.getByRole('listitem').filter({ hasText: service })
   await expect(seen).toContainText('۰۲۱۵۵۵۱۲۳۴۵')
   await expect(seen).not.toContainText('آسانبر نمونه')
-  await expect(tenant.getByRole('button', { name: 'ایجاد', exact: true })).toHaveCount(0)
+  await expect(tenant.getByRole('link', { name: 'ایجاد', exact: true })).toHaveCount(0)
   await tenant.getByRole('button', { name: `امتیاز ۵ به ${service}` }).click()
   await tenant.getByRole('button', { name: 'ثبت امتیاز' }).click()
   await expect(tenant.getByText('امتیاز شما ثبت شد.')).toBeVisible()
@@ -123,7 +123,7 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await expect(today.getByText(guard)).toBeVisible()
   await expect(today.getByText('۰۹۱۲۰۰۰۰۷۰۰')).toBeVisible()
   await expect(tenant.getByText('۰۹۱۲۰۰۰۰۷۰۱')).toHaveCount(0)
-  await expect(tenant.getByRole('button', { name: 'ایجاد', exact: true })).toHaveCount(0)
+  await expect(tenant.getByRole('link', { name: 'ایجاد', exact: true })).toHaveCount(0)
 
   // ── تقویم: برنامه‌ی امروزِ مجتمع ──
   await tenant.goto('/calendar')

@@ -5,6 +5,7 @@ namespace App\Services\Search;
 use App\Enums\UserRole;
 use App\Models\ComplexMembership;
 use App\Services\Account\ComplexMembers;
+use App\Support\Information\UnitNumber;
 use App\Support\SearchTerm;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ final class CommunityLookup
             ->whereNull('units.deleted_at')
             ->when(
                 $term->exactUnit,
-                fn (Builder $q) => $q->where('units.unit_number', $term->unit),
+                fn (Builder $q) => $q->whereRaw(SearchTerm::unitSql('units.unit_number').' = ?', [UnitNumber::key($term->unit)]),
                 fn (Builder $q) => $q->where('units.unit_number', 'like', "%{$term->unit}%"),
             );
     }

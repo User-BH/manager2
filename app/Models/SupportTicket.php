@@ -40,7 +40,12 @@ class SupportTicket extends Model
     use NeverDeleted;
 
     /** سقفِ متنِ هر پیام — همان در فرم و در سرور (۱۱.۲) */
-    public const BODY_MAX = 5000;
+    public const BODY_MAX = 1000;
+
+    /** پاسخ و یادداشتِ تیم می‌تواند مفصل‌تر باشد */
+    public const STAFF_BODY_MAX = 3000;
+
+    public const TITLE_MAX = 80;
 
     protected $fillable = ['user_id', 'complex_id', 'title', 'topic', 'status', 'priority', 'last_activity_at'];
 

@@ -36,6 +36,8 @@ class SavePeriodicServiceRequest extends BaseFormRequest
             'weekdays' => ['required_if:repeat,weekly', 'nullable', 'array', 'max:7'],
             'weekdays.*' => ['integer', 'between:0,6'],
             'every_days' => ['required_if:repeat,every_days', 'nullable', 'integer', 'between:1,365'],
+            'dates' => ['required_if:repeat,dates', 'nullable', 'array', 'max:'.PeriodicService::MAX_DATES],
+            'dates.*' => ['date_format:Y-m-d', 'distinct'],
             'start_date' => ['required', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'start_time' => ['required', 'date_format:H:i'],
@@ -50,19 +52,25 @@ class SavePeriodicServiceRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['title' => 'عنوان', 'category' => 'نوع', 'category_other' => 'نوع سرویس', 'description' => 'توضیحات', 'provider_company' => 'شرکت', 'contact_name' => 'نام مسئول', 'contact_phone' => 'شماره‌ی تماس', 'link' => 'لینک اینترنتی', 'visible_to_units' => 'نمایش به واحدها', 'show_phone' => 'نمایش شماره', 'show_link' => 'نمایش لینک', 'show_company' => 'نمایش شرکت', 'show_cost' => 'نمایش هزینه', 'location' => 'مکان', 'repeat' => 'تکرار', 'weekdays' => 'روزهای هفته', 'every_days' => 'فاصله‌ی روزها', 'start_date' => 'تاریخ شروع', 'end_date' => 'تاریخ پایان', 'start_time' => 'ساعت', 'duration_minutes' => 'مدت', 'admin_note' => 'یادداشت مدیر', 'estimated_cost' => 'هزینه‌ی برآوردی', 'contract_ends_on' => 'پایان قرارداد', 'attachment' => 'پیوست'];
+        return ['title' => 'عنوان', 'category' => 'نوع', 'category_other' => 'نوع سرویس', 'description' => 'توضیحات', 'provider_company' => 'شرکت', 'contact_name' => 'نام مسئول', 'contact_phone' => 'شماره‌ی تماس', 'link' => 'لینک اینترنتی', 'visible_to_units' => 'نمایش به واحدها', 'show_phone' => 'نمایش شماره', 'show_link' => 'نمایش لینک', 'show_company' => 'نمایش شرکت', 'show_cost' => 'نمایش هزینه', 'location' => 'مکان', 'repeat' => 'تکرار', 'weekdays' => 'روزهای هفته', 'every_days' => 'فاصله‌ی روزها', 'dates' => 'روزهای انتخابی', 'dates.*' => 'روز انتخابی', 'start_date' => 'تاریخ شروع', 'end_date' => 'تاریخ پایان', 'start_time' => 'ساعت', 'duration_minutes' => 'مدت', 'admin_note' => 'یادداشت مدیر', 'estimated_cost' => 'هزینه‌ی برآوردی', 'contract_ends_on' => 'پایان قرارداد', 'attachment' => 'پیوست'];
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['category_other.required_if' => 'نوع سرویس را بنویسید.'];
+        return ['category_other.required_if' => 'نوع سرویس را بنویسید.', 'dates.required_if' => 'روزها را انتخاب کنید.', 'dates.*.distinct' => 'یک روز دو بار انتخاب شده است.'];
     }
 
     protected function prepareForValidation(): void
     {
         if ($this->filled('contact_phone')) {
             $this->merge(['contact_phone' => Phone::normalize((string) $this->input('contact_phone'))]);
+        }
+        // آغاز و پایانِ روزهای انتخابی همان اولین و آخرینِ آن‌هاست
+        $dates = $this->input('dates');
+        if ($this->input('repeat') === PeriodicService::DATES && is_array($dates) && $dates !== [] && array_filter($dates, 'is_string') === $dates) {
+            sort($dates);
+            $this->merge(['dates' => $dates, 'start_date' => $dates[0], 'end_date' => $dates[count($dates) - 1]]);
         }
         // «example.com» هم پیوند است
         $link = trim((string) $this->input('link'));
@@ -92,6 +100,7 @@ class SavePeriodicServiceRequest extends BaseFormRequest
             'category_other' => $data['category'] === ServiceCategory::Other->value ? $data['category_other'] : null,
             'weekdays' => $data['repeat'] === PeriodicService::WEEKLY ? array_values(array_map('intval', $data['weekdays'] ?? [])) : null,
             'every_days' => $data['repeat'] === PeriodicService::EVERY_DAYS ? $data['every_days'] : null,
+            'dates' => $data['repeat'] === PeriodicService::DATES ? $data['dates'] : null,
         ];
     }
 }

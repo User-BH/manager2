@@ -1,17 +1,32 @@
 import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Save } from 'lucide-react'
-import { Modal } from '@/shared/ui/Modal'
+import { Card, PageHeader } from '@/shared/ui/Card'
+import { PhotoPicker } from '@/shared/ui/DocumentPicker'
 import { ToggleCard } from '@/shared/ui/DocumentUi'
-import { CheckField, SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
-import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
+import { ErrorState } from '@/shared/ui/PageState'
+import { FormSkeleton } from '@/shared/ui/Skeleton'
+import { useDocumentTitle } from '@/shared/hooks'
+import {
+  CheckField,
+  DigitsField,
+  RialField,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from '@/shared/ui/Field'
+import { JalaliDatePicker, TimeField } from '@/shared/ui/JalaliDatePicker'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { normalizeDigits } from '@/shared/lib/calculator'
-import { WEEKDAYS, type Rating } from './communityParts'
-import { FilePicker, today } from './operationsParts'
+import { formatNumber } from '@/shared/lib/format'
+import { queryKeys } from '@/shared/lib/queryKeys'
+import { ManageGate, WEEKDAYS, type Rating } from './communityParts'
+import { today } from './operationsParts'
 
 export interface Service extends Rating {
   id: number
@@ -30,6 +45,7 @@ export interface Service extends Rating {
   repeatLabel: string
   weekdays: number[] | null
   everyDays: number | null
+  dates: string[] | null
   startDate: string
   endDate: string | null
   status: 'active' | 'paused' | 'ended'
@@ -37,6 +53,7 @@ export interface Service extends Rating {
   next: string | null
   hasAttachment: boolean
   hasImage: boolean
+  attachmentUrl: string | null
   link: string | null
   estimatedCost: number | null
   adminNote?: string | null
@@ -55,6 +72,9 @@ export interface ServicesResponse {
   currency: string
 }
 
+/** همان `PeriodicService::MAX_DATES` */
+const MAX_DATES = 60
+
 const schema = z
   .object({
     title: z.string().trim().min(2, 'عنوان را بنویسید').max(120),
@@ -62,7 +82,9 @@ const schema = z
     category_other: z.string().max(60).optional(),
     repeat: z.string(),
     every_days: z.string().optional(),
-    start_date: z.string().min(1, 'تاریخ شروع را انتخاب کنید'),
+    dates_count: z.string(),
+    dates: z.array(z.string()),
+    start_date: z.string(),
     end_date: z.string().optional(),
     start_time: z.string().min(1, 'ساعت را انتخاب کنید'),
     duration_minutes: z.string().optional(),
@@ -87,21 +109,69 @@ const schema = z
     path: ['category_other'],
     message: 'نوع سرویس را بنویسید',
   })
+  .superRefine((v, ctx) => {
+    const fail = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: 'custom', path, message })
+    if (v.repeat !== 'dates') {
+      if (!v.start_date) fail(['start_date'], 'تاریخ شروع را انتخاب کنید')
+      return
+    }
+    if (v.dates.length === 0) fail(['dates_count'], 'بنویسید چند روز')
+    v.dates.forEach((date, index) => {
+      if (!date) fail(['dates', index], 'این روز را انتخاب کنید')
+      else if (v.dates.indexOf(date) < index) fail(['dates', index], 'این روز تکراری است')
+    })
+  })
 
 type Values = z.input<typeof schema>
 
-/** ثبت و ویرایشِ سرویس؛ برنامه هزینه نمی‌سازد و تصویر با بارگذاریِ دوباره عوض می‌شود */
+/** صفحه‌ی «ایجاد» و «ویرایش» («جزئیات ۴»، بندِ ۷)؛ نشانیِ مستقیم هم مجوز می‌خواهد */
+export function ServiceFormPage() {
+  const { id } = useParams()
+  const title = id ? 'ویرایش سرویس دوره‌ای' : 'ایجاد سرویس دوره‌ای'
+  useDocumentTitle(title)
+  const navigate = useNavigate()
+  const client = useQueryClient()
+  const { data, error, refetch } = useQuery({
+    queryKey: queryKeys.operations.services(),
+    queryFn: ({ signal }) => api<ServicesResponse>('/services', { signal }),
+  })
+  const service = data?.data.find((row) => String(row.id) === id)
+  if (data && id && !service) return <Navigate to="/services/manage" replace />
+
+  return (
+    <ManageGate permission="periodic_services">
+      <div className="flex flex-col gap-5">
+        <PageHeader title={title} back="/services/manage" />
+        {error && <ErrorState error={error} onRetry={() => void refetch()} />}
+        {!data && !error && <FormSkeleton />}
+        {data && (
+          <ServiceForm
+            key={id ?? 'new'}
+            service={service ?? null}
+            categories={data.categories}
+            currency={data.currency}
+            onSaved={() => {
+              void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
+              void navigate('/services/manage')
+            }}
+          />
+        )}
+      </div>
+    </ManageGate>
+  )
+}
+
+/** ثبت و ویرایشِ سرویس؛ برنامه هزینه نمی‌سازد */
 export function ServiceForm({
   service,
   categories,
   currency,
-  onClose,
   onSaved,
 }: {
   service: Service | null
   categories: { value: string; label: string }[]
   currency: string
-  onClose: () => void
   onSaved: () => void
 }) {
   const [weekdays, setWeekdays] = useState<number[]>(service?.weekdays ?? [])
@@ -121,6 +191,8 @@ export function ServiceForm({
       category_other: service?.categoryOther ?? '',
       repeat: service?.repeat ?? 'monthly',
       every_days: service?.everyDays ? String(service.everyDays) : '',
+      dates_count: service?.dates ? String(service.dates.length) : '',
+      dates: service?.dates ?? [],
       start_date: service?.startDate ?? today(),
       end_date: service?.endDate ?? '',
       start_time: service?.startTime ?? '09:00',
@@ -145,13 +217,26 @@ export function ServiceForm({
   const startDate = useWatch({ control, name: 'start_date' })
   const endDate = useWatch({ control, name: 'end_date' })
   const visible = useWatch({ control, name: 'visible_to_units' })
+  const cost = useWatch({ control, name: 'estimated_cost' })
+  const dates = useWatch({ control, name: 'dates' })
+
+  /** به همان تعداد فیلدِ تاریخ؛ روزهای انتخاب‌شده با کم و زیاد کردنِ عدد نمی‌پرند */
+  function resize(count: number) {
+    const size = Math.min(Math.max(count, 0), MAX_DATES)
+    setValue(
+      'dates',
+      Array.from({ length: size }, (_, index) => dates[index] ?? ''),
+    )
+  }
 
   async function onSubmit(values: z.output<typeof schema>) {
     const form = new FormData()
-    Object.entries(values).forEach(([key, value]) => {
+    const { dates: chosen, dates_count: _count, ...rest } = values
+    Object.entries(rest).forEach(([key, value]) => {
       if (typeof value === 'boolean') form.append(key, value ? '1' : '0')
       else if (value) form.append(key, value)
     })
+    if (repeat === 'dates') chosen.forEach((date) => form.append('dates[]', date))
     if (repeat === 'weekly') weekdays.forEach((d) => form.append('weekdays[]', String(d)))
     if (file) form.append('attachment', file)
     try {
@@ -164,7 +249,9 @@ export function ServiceForm({
     } catch (error) {
       if (error instanceof ApiError && Object.keys(error.errors).length > 0) {
         for (const [field, messages] of Object.entries(error.errors)) {
-          setError(field as keyof Values, { message: messages[0] })
+          setError((field === 'dates' ? 'dates_count' : field) as keyof Values, {
+            message: messages[0],
+          })
         }
         return
       }
@@ -173,68 +260,124 @@ export function ServiceForm({
   }
 
   return (
-    <Modal open title={service ? 'ویرایش سرویس' : 'ایجاد سرویس دوره‌ای'} onClose={onClose}>
-      <form
-        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-        className="flex flex-col gap-3"
-        noValidate
-      >
-        <ToggleCard
-          title="نمایش به واحدها"
-          on="واحدها این سرویس را در صفحه‌ی سرویس‌ها و روی تقویم خود می‌بینند."
-          off="فقط مدیران این سرویس را می‌بینند؛ واحدها از آن خبر ندارند."
-          checked={visible}
-          onChange={(next) => setValue('visible_to_units', next)}
-        />
-        <TextField label="عنوان" error={errors.title?.message} {...register('title')} />
-        <SelectField
-          label="نوع"
-          placeholder="انتخاب کنید…"
-          options={categories}
-          error={errors.category?.message}
-          {...register('category')}
-        />
-        {category === 'other' && (
-          <TextField
-            label="نوع سرویس را بنویسید"
-            error={errors.category_other?.message}
-            {...register('category_other')}
+    <form
+      onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+      className="flex flex-col gap-5"
+      noValidate
+    >
+      <ToggleCard
+        title="نمایش به واحدها"
+        on="واحدها این سرویس را در صفحه‌ی سرویس‌ها و روی تقویم خود می‌بینند."
+        off="فقط مدیران این سرویس را می‌بینند؛ واحدها از آن خبر ندارند."
+        checked={visible}
+        onChange={(next) => setValue('visible_to_units', next)}
+      />
+
+      <Card title="مشخصات">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField label="عنوان" error={errors.title?.message} {...register('title')} />
+          <SelectField
+            label="نوع"
+            placeholder="انتخاب کنید…"
+            options={categories}
+            error={errors.category?.message}
+            {...register('category')}
           />
-        )}
-        <TextField
-          label="شماره‌ی تماس"
-          dir="ltr"
-          inputMode="tel"
-          error={errors.contact_phone?.message}
-          {...register('contact_phone')}
-        />
-        <Shown field={register('show_phone')} what="شماره‌ی تماس" disabled={!visible} />
-        <TextField
-          label="لینک اینترنتی (اختیاری)"
-          dir="ltr"
-          inputMode="url"
-          placeholder="example.com"
-          error={errors.link?.message}
-          {...register('link')}
-        />
-        <Shown field={register('show_link')} what="لینک" disabled={!visible} />
-        <SelectField
-          label="تکرار"
-          options={[
-            { value: 'once', label: 'یک‌باره' },
-            { value: 'weekly', label: 'هفتگی' },
-            { value: 'every_days', label: 'هر چند روز' },
-            { value: 'monthly', label: 'ماهانه' },
-          ]}
-          {...register('repeat')}
-        />
+          {category === 'other' && (
+            <TextField
+              label="نوع سرویس را بنویسید"
+              error={errors.category_other?.message}
+              {...register('category_other')}
+            />
+          )}
+          <TextField
+            label="مکان (اختیاری)"
+            error={errors.location?.message}
+            {...register('location')}
+          />
+          <div className="sm:col-span-2">
+            <TextAreaField
+              label="توضیحات (اختیاری)"
+              rows={3}
+              error={errors.description?.message}
+              {...register('description')}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <PhotoPicker
+              label={service?.hasImage ? 'تصویر سرویس' : 'تصویر سرویس (اختیاری)'}
+              file={file}
+              current={service?.hasImage ? service.attachmentUrl : null}
+              onChange={setFile}
+            />
+          </div>
+        </div>
+      </Card>
+
+      <Card title="برنامه">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <SelectField
+            label="تکرار"
+            options={[
+              { value: 'once', label: 'یک‌باره' },
+              { value: 'weekly', label: 'هفتگی' },
+              { value: 'every_days', label: 'هر چند روز' },
+              { value: 'monthly', label: 'ماهانه' },
+              { value: 'dates', label: 'روزهای انتخابی' },
+            ]}
+            error={errors.repeat?.message}
+            {...register('repeat')}
+          />
+          {repeat === 'every_days' && (
+            <DigitsField
+              label="هر چند روز"
+              error={errors.every_days?.message}
+              {...register('every_days')}
+            />
+          )}
+          {repeat === 'dates' && (
+            <DigitsField
+              label="تعداد روزها"
+              placeholder="مثلاً ۵"
+              maxLength={2}
+              error={errors.dates_count?.message}
+              {...register('dates_count', {
+                onChange: (event: { target: { value: string } }) =>
+                  resize(Number(event.target.value)),
+              })}
+            />
+          )}
+          {repeat !== 'dates' && (
+            <JalaliDatePicker
+              label="تاریخ شروع"
+              value={startDate}
+              onChange={(iso) => setValue('start_date', iso, { shouldValidate: true })}
+              error={errors.start_date?.message}
+            />
+          )}
+          {repeat !== 'dates' && repeat !== 'once' && (
+            <JalaliDatePicker
+              label="تاریخ پایان (اختیاری)"
+              value={endDate ?? ''}
+              onChange={(iso) => setValue('end_date', iso)}
+              error={errors.end_date?.message}
+            />
+          )}
+          <TimeField label="ساعت" error={errors.start_time?.message} {...register('start_time')} />
+          <DigitsField
+            label="مدت به دقیقه (اختیاری)"
+            error={errors.duration_minutes?.message}
+            {...register('duration_minutes')}
+          />
+        </div>
         {repeat === 'weekly' && (
-          <div
-            className="flex flex-wrap gap-2 text-small"
+          <fieldset
+            className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-small"
             style={{ color: 'var(--text-secondary)' }}
           >
+            <legend className="mb-2 font-semibold">روزهای هفته</legend>
             {WEEKDAYS.map(([day, label]) => (
-              <label key={day} className="flex items-center gap-1">
+              <label key={day} className="flex min-h-9 items-center gap-1.5">
                 <input
                   type="checkbox"
                   checked={weekdays.includes(day)}
@@ -247,67 +390,97 @@ export function ServiceForm({
                 {label}
               </label>
             ))}
+          </fieldset>
+        )}
+        {repeat === 'dates' && dates.length > 0 && (
+          <div
+            role="group"
+            aria-label="روزهای انتخابی"
+            className="mt-4 grid gap-4 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4"
+            style={{ backgroundColor: 'var(--surface-sunken)' }}
+          >
+            {dates.map((date, index) => (
+              <JalaliDatePicker
+                key={`date-${index}`}
+                label={`روز ${formatNumber(index + 1)}`}
+                value={date}
+                onChange={(iso) => setValue(`dates.${index}`, iso, { shouldValidate: true })}
+                error={errors.dates?.[index]?.message}
+              />
+            ))}
           </div>
         )}
-        {repeat === 'every_days' && (
+      </Card>
+
+      <Card title="تماس و مجری">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <TextField
+              label="شماره‌ی تماس"
+              dir="ltr"
+              inputMode="tel"
+              error={errors.contact_phone?.message}
+              {...register('contact_phone')}
+            />
+            <Shown field={register('show_phone')} what="شماره‌ی تماس" disabled={!visible} />
+          </div>
           <TextField
-            label="هر چند روز"
-            type="number"
-            error={errors.every_days?.message}
-            {...register('every_days')}
+            label="نام مسئول (اختیاری)"
+            error={errors.contact_name?.message}
+            {...register('contact_name')}
           />
-        )}
-        <JalaliDatePicker
-          label="تاریخ شروع"
-          value={startDate}
-          onChange={(iso) => setValue('start_date', iso, { shouldValidate: true })}
-          error={errors.start_date?.message}
-        />
-        {repeat !== 'once' && (
-          <JalaliDatePicker
-            label="تاریخ پایان (اختیاری)"
-            value={endDate ?? ''}
-            onChange={(iso) => setValue('end_date', iso)}
-            error={errors.end_date?.message}
+          <div className="flex flex-col gap-2">
+            <TextField
+              label="شرکت (اختیاری)"
+              error={errors.provider_company?.message}
+              {...register('provider_company')}
+            />
+            <Shown field={register('show_company')} what="نام شرکت" disabled={!visible} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <TextField
+              label="لینک اینترنتی (اختیاری)"
+              dir="ltr"
+              inputMode="url"
+              placeholder="example.com"
+              error={errors.link?.message}
+              {...register('link')}
+            />
+            <Shown field={register('show_link')} what="لینک" disabled={!visible} />
+          </div>
+        </div>
+      </Card>
+
+      <Card title="هزینه و یادداشت">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <RialField
+              label={`هزینه‌ی برآوردی، ${currency} (اختیاری)`}
+              amount={cost}
+              error={errors.estimated_cost?.message}
+              {...register('estimated_cost')}
+            />
+            <Shown field={register('show_cost')} what="هزینه‌ی برآوردی" disabled={!visible} />
+          </div>
+          <TextAreaField
+            label="یادداشت مدیر؛ ساکن نمی‌بیند"
+            rows={3}
+            error={errors.admin_note?.message}
+            {...register('admin_note')}
           />
-        )}
-        <TextField
-          label="ساعت"
-          type="time"
-          dir="ltr"
-          error={errors.start_time?.message}
-          {...register('start_time')}
-        />
-        <TextField label="مدت به دقیقه (اختیاری)" type="number" {...register('duration_minutes')} />
-        <TextField label="شرکت (اختیاری)" {...register('provider_company')} />
-        <Shown field={register('show_company')} what="نام شرکت" disabled={!visible} />
-        <TextField label="نام مسئول (اختیاری)" {...register('contact_name')} />
-        <TextField label="مکان (اختیاری)" {...register('location')} />
-        <TextAreaField label="توضیحات (اختیاری)" rows={2} {...register('description')} />
-        <TextAreaField label="یادداشت مدیر؛ ساکن نمی‌بیند" rows={2} {...register('admin_note')} />
-        <TextField
-          label={`هزینه‌ی برآوردی، ${currency} (اختیاری)`}
-          type="number"
-          error={errors.estimated_cost?.message}
-          {...register('estimated_cost')}
-        />
-        <Shown field={register('show_cost')} what="هزینه‌ی برآوردی" disabled={!visible} />
-        <FilePicker
-          file={file}
-          onChange={setFile}
-          label={service?.hasAttachment ? 'عوض‌کردن تصویر' : 'تصویر سرویس (اختیاری)'}
-        />
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="mt-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-body font-bold text-white disabled:opacity-60"
-          style={{ backgroundColor: 'var(--color-brand-500)' }}
-        >
-          {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-          ذخیره
-        </button>
-      </form>
-    </Modal>
+        </div>
+      </Card>
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="flex items-center justify-center gap-2 rounded-xl py-3 text-body font-bold text-white disabled:opacity-60"
+        style={{ backgroundColor: 'var(--color-brand-500)' }}
+      >
+        {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+        ذخیره
+      </button>
+    </form>
   )
 }
 

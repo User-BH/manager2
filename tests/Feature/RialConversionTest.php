@@ -69,6 +69,7 @@ class RialConversionTest extends TestCase
         $known = [
             // از اول ریال
             'unit_rents.amount_rial', 'contract_terms.rent_rial', 'contract_terms.increase_rial', 'ad_spaces.monthly_rial', 'ad_spaces.daily_rial', 'ad_payments.amount_rial', 'ad_bookings.amount_rial',
+            'ad_spaces.price_rial', 'ad_reservations.amount_rial', 'ad_orders.amount_rial',
             // پولِ سامانه؛ هنگامِ نمایش ریال می‌شود (`PlatformMoney`)
             'plans.price', 'plans.unit_price', 'plan_prices.price', 'subscriptions.amount', 'subscriptions.list_amount', 'subscriptions.unit_price', 'checkout_intents.amount', 'checkout_intents.list_amount',
             // کلیدِ «واحدها هزینه را ببینند»، نه مبلغ

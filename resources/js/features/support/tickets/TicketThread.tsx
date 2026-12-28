@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
@@ -18,8 +18,9 @@ import { alertError } from '@/shared/lib/alert'
 import { formatNumber } from '@/shared/lib/format'
 import { MAX_DOCUMENTS, TICKET_EXTENSIONS, acceptFor, uploadProblem } from '@/shared/lib/upload'
 import { isUploadCancelled, useUpload } from '@/shared/hooks/useUpload'
+import { CharCount } from '@/shared/ui/Field'
 import { UploadProgress } from '@/shared/ui/UploadProgress'
-import type { TicketMessage } from './ticketTypes'
+import { TICKET_BODY_MAX, TICKET_STAFF_BODY_MAX, type TicketMessage } from './ticketTypes'
 
 /** پیامِ تازه‌ی طرفِ مقابل بی تازه‌کردنِ صفحه می‌رسد */
 export const TICKET_POLL_MS = 12_000
@@ -76,16 +77,14 @@ export function TicketChat({
 
   return (
     <section
-      className="flex flex-col overflow-hidden rounded-2xl border"
+      className="chat-panel flex flex-col overflow-hidden rounded-2xl border"
       style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--surface-base)' }}
     >
       <ol
         ref={list}
         aria-label="گفت‌وگوی تیکت"
-        className="flex flex-col gap-2 overflow-y-auto p-4"
+        className="chat-log flex flex-col gap-2 overflow-y-auto p-4"
         style={{
-          maxHeight: 'min(62dvh, 40rem)',
-          minHeight: '16rem',
           backgroundColor: 'color-mix(in srgb, var(--color-brand-500) 4%, var(--surface-sunken))',
         }}
       >
@@ -103,7 +102,7 @@ export function TicketChat({
           </Fragment>
         ))}
       </ol>
-      <div className="border-t p-3" style={{ borderColor: 'var(--border-subtle)' }}>
+      <div className="shrink-0 border-t p-3" style={{ borderColor: 'var(--border-subtle)' }}>
         {children}
       </div>
     </section>
@@ -113,7 +112,7 @@ export function TicketChat({
 function Pill({ children }: { children: ReactNode }) {
   return (
     <li
-      className="self-center rounded-full px-3 py-1 text-tiny"
+      className="shrink-0 self-center rounded-full px-3 py-1 text-tiny"
       style={{ backgroundColor: 'var(--surface-base)', color: 'var(--text-tertiary)' }}
     >
       {children}
@@ -132,7 +131,7 @@ function Bubble({ message: m, mine }: { message: TicketMessage; mine: boolean })
 
   return (
     <li
-      className="flex max-w-[92%] flex-col gap-1.5 rounded-2xl px-4 py-3 text-body"
+      className="flex max-w-[92%] shrink-0 flex-col gap-1.5 rounded-2xl px-4 py-3 text-body"
       style={{
         alignSelf: mine ? 'flex-start' : 'flex-end',
         // گوشه‌ی تیز سمتِ گوینده
@@ -209,7 +208,7 @@ function Bubble({ message: m, mine }: { message: TicketMessage; mine: boolean })
 }
 
 const replySchema = z.object({
-  body: z.string().trim().max(5000, 'متن بیش از حد طولانی است'),
+  body: z.string().trim(),
   await_user: z.boolean(),
 })
 
@@ -232,12 +231,15 @@ export function TicketReplyForm({
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<ReplyValues>({
     resolver: zodResolver(replySchema),
     defaultValues: { body: '', await_user: false },
   })
   const message = errors.body?.message ?? problem
+  const max = awaitOption ? TICKET_STAFF_BODY_MAX : TICKET_BODY_MAX
+  const length = useWatch({ control, name: 'body' }).length
 
   async function onSubmit(values: ReplyValues) {
     if (values.body === '' && files.length === 0) {
@@ -277,7 +279,10 @@ export function TicketReplyForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-2">
       {files.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="فایل‌های انتخاب‌شده">
+        <ul
+          className="flex max-h-24 flex-wrap gap-2 overflow-y-auto"
+          aria-label="فایل‌های انتخاب‌شده"
+        >
           {files.map((file, index) => (
             <li
               key={`${file.name}-${index}`}
@@ -299,7 +304,7 @@ export function TicketReplyForm({
       )}
       <div className="flex items-end gap-2">
         <label
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl"
+          className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl"
           style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--color-brand-600)' }}
           title="افزودن فایل"
         >
@@ -319,9 +324,10 @@ export function TicketReplyForm({
         <textarea
           {...register('body')}
           rows={2}
+          maxLength={max}
           aria-label="متن پیام"
           placeholder="پیامتان را بنویسید…"
-          className="field min-w-0 flex-1 resize-y rounded-xl px-3 py-2 text-body"
+          className="field max-h-40 min-w-0 flex-1 resize-y rounded-xl px-3 py-2 text-body"
           onKeyDown={(event) => {
             if (event.key === 'Enter' && (event.ctrlKey || event.metaKey))
               void handleSubmit(onSubmit)()
@@ -347,16 +353,21 @@ export function TicketReplyForm({
           منتظر پاسخ کاربر
         </label>
       )}
-      {message ? (
-        <span role="alert" className="text-small" style={{ color: 'var(--color-danger)' }}>
-          {message}
+      <div className="flex items-start justify-between gap-3">
+        {message ? (
+          <span role="alert" className="text-small" style={{ color: 'var(--color-danger)' }}>
+            {message}
+          </span>
+        ) : (
+          <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+            عکس، PDF، ورد، اکسل یا پاورپوینت؛ تا {formatNumber(MAX_DOCUMENTS)} فایل ۴ مگابایتی. هر
+            فایل پیش از ثبت بررسی امنیتی می‌شود.
+          </span>
+        )}
+        <span className="shrink-0">
+          <CharCount count={length} max={max} />
         </span>
-      ) : (
-        <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-          عکس، PDF، ورد، اکسل یا پاورپوینت؛ تا {formatNumber(MAX_DOCUMENTS)} فایل ۴ مگابایتی. هر
-          فایل پیش از ثبت بررسی امنیتی می‌شود.
-        </span>
-      )}
+      </div>
     </form>
   )
 }

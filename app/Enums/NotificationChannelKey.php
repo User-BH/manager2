@@ -26,43 +26,4 @@ enum NotificationChannelKey: string
      * زنگوله را خاموش می‌کند لزوماً نمی‌خواهد پیامک هم قطع شود، و برعکس.
      */
     case SmsReminder = 'sms.reminder';
-
-    public function label(): string
-    {
-        return match ($this) {
-            self::BillDue => 'یادآوری سررسید قبض',
-            self::PaymentReviewed => 'نتیجه‌ی بررسی رسید پرداخت',
-            self::Operations => 'خسارات، شکایات، سرویس‌ها و رزروها',
-            self::Announcement => 'اطلاعیه‌های مجتمع',
-            self::SmsReminder => 'پیامک یادآوری شارژ',
-        };
-    }
-
-    public function description(): string
-    {
-        return match ($this) {
-            self::BillDue => 'وقتی مهلت پرداخت قبض نزدیک می‌شود.',
-            self::PaymentReviewed => 'وقتی مدیر رسید شما را تایید یا رد می‌کند.',
-            self::Operations => 'وقتی مورد جدیدی می‌رسد، پاسخی می‌آید، روز سرویس است یا رزروی لغو می‌شود.',
-            self::Announcement => 'اطلاعیه‌های عمومی و شمارنده‌ی زنگوله.',
-            self::SmsReminder => 'حداکثر ماهی یک پیامک از مدیر مجتمع، فقط اگر بدهی داشته باشید.',
-        };
-    }
-
-    /** آیا این کانال پیامک است؟ بقیه همه درون‌برنامه‌ای‌اند. */
-    public function isSms(): bool
-    {
-        return $this === self::SmsReminder;
-    }
-
-    /** @return array<int, array{value: string, label: string, description: string, isSms: bool}> */
-    public static function options(): array
-    {
-        return array_map(fn (self $c) => [
-            'value' => $c->value,
-            'label' => $c->label(),
-            'description' => $c->description(),
-            'isSms' => $c->isSms(),
-        ], self::cases());
-    }
 }

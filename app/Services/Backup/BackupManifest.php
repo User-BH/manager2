@@ -111,6 +111,8 @@ final class BackupManifest
         'ad_spaces',
         'ad_bookings',
         'ad_payments',
+        'ad_reservations',
+        'ad_orders',
         'complex_files',
         // اسنادِ ۱۴/۷ — بازنشسته از ۱۶/۱۱، داده‌اش مانده
         'meeting_minutes',

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccountContextController;
 use App\Http\Controllers\Api\AdContractController;
+use App\Http\Controllers\Api\AdReservationController;
 use App\Http\Controllers\Api\AdSpaceController;
 use App\Http\Controllers\Api\AdvertisementController;
 use App\Http\Controllers\Api\AmenityController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\Api\ManagerController;
 use App\Http\Controllers\Api\MessageActionController;
 use App\Http\Controllers\Api\MessageReportController;
 use App\Http\Controllers\Api\MessengerController;
+use App\Http\Controllers\Api\MyAdSpaceController;
 use App\Http\Controllers\Api\MyBillController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OperationReportController;
@@ -324,8 +326,10 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
     // گیرنده‌های «یک نفر، چند نفر یا همه» برای اطلاعیه، خسارت و شکایت (۱۶/۱۰)
     Route::get('audience', [AudienceController::class, 'index'])->middleware('manager:announcements|incidents|complaints')->name('audience.index');
-    Route::get('announcements/{announcement}/attachment', [AnnouncementController::class, 'attachment'])->name('announcements.attachment');
-    Route::post('announcements/{announcement}/attachment', [AnnouncementController::class, 'attach'])->middleware('manager:announcements')->name('announcements.attach');
+    Route::get('announcements/files/{file}', [AnnouncementController::class, 'file'])->whereNumber('file')->name('announcements.files.show');
+    Route::delete('announcements/files/{file}', [AnnouncementController::class, 'removeFile'])->whereNumber('file')->middleware('manager:announcements')->name('announcements.files.destroy');
+    Route::post('announcements/{announcement}/files', [AnnouncementController::class, 'addFiles'])->middleware('manager:announcements')->name('announcements.files.store');
+    Route::get('announcements/{announcement}', [AnnouncementController::class, 'show'])->whereNumber('announcement')->middleware('manager:announcements')->name('announcements.show');
     Route::post('announcements', [AnnouncementController::class, 'store'])->middleware('manager:announcements')->name('announcements.store');
     Route::put('announcements/{announcement}', [AnnouncementController::class, 'update'])
         ->middleware('manager:announcements')->name('announcements.update');
@@ -341,10 +345,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
      */
     Route::get('notifications/history', [NotificationController::class, 'history'])
         ->name('notifications.history');
-    Route::get('notifications/settings', [NotificationController::class, 'settings'])
-        ->name('notifications.settings');
-    Route::patch('notifications/settings', [NotificationController::class, 'updateSettings'])
-        ->name('notifications.settings.update');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     // ۱۴/۸: حذفِ نمایشی و اطلاعیه‌ی پلتفرم؛ منبع دست نمی‌خورد
     Route::post('notifications/clear', [NotificationController::class, 'clear'])->name('notifications.clear');
@@ -553,6 +553,21 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     });
 
     /*
+     * فضاهای تبلیغاتیِ واحدِ تجاری («جزئیات ۴»، بندِ ۱۰؛ پلنِ پیشرفته): انتخابِ جا، رسید و تاریخچه‌ی خودِ حساب. پرداخت از درگاه
+     * در `routes/web.php` است، چون مرورگر باید به بانک برود.
+     */
+    Route::middleware(['role:owner,tenant', 'entitled:ad_spaces'])->group(function () {
+        Route::get('my-ad-spaces', [MyAdSpaceController::class, 'index'])->name('my-ad-spaces.index');
+        Route::get('my-ad-spaces/history', [MyAdSpaceController::class, 'history'])->name('my-ad-spaces.history');
+        Route::get('my-ad-spaces/files/{file}', [MyAdSpaceController::class, 'file'])->whereNumber('file')->name('my-ad-spaces.files.show');
+        Route::get('my-ad-spaces/{space}', [MyAdSpaceController::class, 'show'])->whereNumber('space')->name('my-ad-spaces.show');
+        Route::post('my-ad-spaces/{space}/hold', [MyAdSpaceController::class, 'hold'])->whereNumber('space')->middleware('throttle:30,1')->name('my-ad-spaces.hold');
+        Route::delete('my-ad-spaces/reservations/{reservation}', [MyAdSpaceController::class, 'release'])->whereNumber('reservation')->name('my-ad-spaces.release');
+        Route::post('my-ad-spaces/reservations/{reservation}/receipt', [MyAdSpaceController::class, 'receipt'])
+            ->whereNumber('reservation')->middleware('throttle:receipt-upload')->name('my-ad-spaces.receipt');
+    });
+
+    /*
      * «اطلاعاتِ واحد» (مرحلهٔ ۱۰ · فاز ۷؛ بندِ ۹): مدیر یا مالک/مستأجرِ فعلیِ همان واحد — مجوز در کنترلر، و اتصالِ
      * مدلِ مسیر واحد را به مجتمعِ فعال محدود می‌کند. مشخصاتِ شارژ از این مسیر نوشته نمی‌شوند.
      */
@@ -722,13 +737,14 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::get('documents', [DocumentController::class, 'index'])->middleware('manager:primary')->name('documents.index');
         Route::post('documents/bills-bundle', [DocumentController::class, 'billsBundle'])
             ->middleware('throttle:backups')->middleware('manager:primary')->name('documents.bills-bundle');
+        Route::delete('documents/{document}', [DocumentController::class, 'destroy'])->middleware('manager:primary')->name('documents.destroy');
 
         Route::get('sms-campaign', [SmsCampaignController::class, 'show'])
-            ->middleware('manager:primary')->name('sms-campaign.show');
+            ->middleware(['manager:primary', 'entitled:sms'])->name('sms-campaign.show');
         Route::post('sms-campaign/preview', [SmsCampaignController::class, 'preview'])
-            ->middleware('manager:primary')->name('sms-campaign.preview');
+            ->middleware(['manager:primary', 'entitled:sms'])->name('sms-campaign.preview');
         Route::post('sms-campaign', [SmsCampaignController::class, 'store'])
-            ->middleware('throttle:sms-campaign')->middleware('manager:primary')->middleware('complex-complete')->name('sms-campaign.store');
+            ->middleware('throttle:sms-campaign')->middleware(['manager:primary', 'entitled:sms'])->middleware('complex-complete')->name('sms-campaign.store');
 
         // ۱۴/۱: دیدن با «مشاهده‌ی ساکنان»، ساختن و تغییر با «مدیریتِ ساکنان» (مدیرِ فرعی)
         Route::apiResource('units', UnitController::class)->only(['index', 'show'])->middleware('manager:primary');
@@ -870,6 +886,11 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             Route::post('ad-spaces/identify', [AdSpaceController::class, 'identify'])->name('ad-spaces.identify');
             Route::get('ad-spaces/contracts', [AdContractController::class, 'index'])->name('ad-spaces.contracts');
             Route::get('ad-spaces/schedule', [AdContractController::class, 'schedule'])->name('ad-spaces.schedule');
+            Route::get('ad-spaces/history', [AdReservationController::class, 'history'])->name('ad-spaces.history');
+            Route::post('ad-spaces/reservations/{reservation}/approve', [AdReservationController::class, 'approve'])->whereNumber('reservation')->name('ad-spaces.reservations.approve');
+            Route::post('ad-spaces/reservations/{reservation}/reject', [AdReservationController::class, 'reject'])->whereNumber('reservation')->name('ad-spaces.reservations.reject');
+            Route::post('ad-spaces/reservations/{reservation}/cancel', [AdReservationController::class, 'cancel'])->whereNumber('reservation')->name('ad-spaces.reservations.cancel');
+            Route::post('ad-spaces/orders/{order}/refund', [AdReservationController::class, 'refund'])->name('ad-spaces.orders.refund');
             Route::get('ad-spaces/report', [AdContractController::class, 'report'])->name('ad-spaces.report');
             Route::post('ad-spaces/bookings/{booking}/payments', [AdContractController::class, 'pay'])->whereNumber('booking')->name('ad-spaces.payments.store');
             Route::post('ad-spaces/payments/{payment}/void', [AdContractController::class, 'voidPayment'])->whereNumber('payment')->name('ad-spaces.payments.void');

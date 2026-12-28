@@ -33,6 +33,13 @@
     translate: 0 -3px;
     box-shadow: 0 14px 30px -18px rgb(15 40 60 / 0.45);
   }
+  /*
+   * کارتِ عکس‌دار سرِ جایش می‌ماند: عکسِ بزرگی که کوچک نشان داده می‌شود وسطِ جابه‌جایی دوباره و با کیفیتِ دیگری کشیده می‌شود
+   * و انگار خودِ عکس عوض می‌شود («جزئیات ۴»، بندِ ۷)
+   */
+  .dashboard-surface :is(a, button, article, li).card-still.border:not(.absolute, .fixed):hover {
+    translate: none;
+  }
   /* کادرِ بزرگ و فرم سرِ جایش می‌ماند تا ورودی زیرِ نشانگر نپرد؛ فقط سایه و مرزش جان می‌گیرد */
   .card-glow:hover {
     box-shadow: 0 16px 36px -24px rgb(15 40 60 / 0.4);
@@ -424,4 +431,32 @@
     max-height: none;
     overflow: visible;
   }
+}
+
+/*
+ * گفت‌وگوی تیکت («جزئیات ۴»، بندِ ۱): درست به اندازه‌ی جای خالیِ صفحه. فقط پیام‌ها اسکرول می‌خورند و کادرِ نوشتن، هر چند پیام هم که
+ * باشد، پایینِ صفحه دیده می‌شود. در صفحه‌ی خیلی کوتاه خودِ صفحه هم اسکرول دارد.
+ */
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  height: 100%;
+  min-height: 27rem;
+}
+.chat-page > * {
+  flex-shrink: 0;
+}
+.chat-page .chat-panel {
+  flex: 1 1 0;
+  min-height: 18rem;
+}
+.chat-page .chat-log {
+  flex: 1 1 0;
+  min-height: 0;
+  overscroll-behavior: auto;
+}
+/* دکمه‌ی دستیار روی دکمه‌ی «ارسال» می‌افتاد */
+:root:has(.chat-page) .assistant-launcher {
+  display: none;
 }

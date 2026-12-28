@@ -99,7 +99,7 @@ class ConversationController extends Controller
             'unreadTotal' => Notifications::messengerUnread($user),
             // فهرستِ واحدها فقط برای مدیر، برای ساختِ گروه
             'units' => $user->role->isAdmin()
-                ? Unit::orderBy('unit_number')->get(['id', 'unit_number'])
+                ? Unit::orderByRaw('unit_number + 0, length(unit_number), unit_number')->get(['id', 'unit_number'])
                     ->map(fn (Unit $u) => ['id' => $u->id, 'label' => 'واحد '.$u->unit_number])->values()
                 : [],
             // اعضای فعال، برای گفت‌وگوی خصوصی با یک نفر (۱۰/۹)

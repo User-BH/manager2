@@ -62,7 +62,7 @@ final class ContractDesk
     {
         $rows = DB::table('unit_user as uu')->join('units as un', 'un.id', '=', 'uu.unit_id')
             ->where('uu.complex_id', $complex->id)->where('uu.user_id', $person->id)->where('uu.is_current', true)->whereNull('un.deleted_at')
-            ->orderByRaw('LENGTH(un.unit_number), un.unit_number')->get(['uu.unit_id', 'un.unit_number', 'uu.relation']);
+            ->orderByRaw('un.unit_number + 0, length(un.unit_number), un.unit_number')->get(['uu.unit_id', 'un.unit_number', 'uu.relation']);
         $units = $rows->map(fn (stdClass $r) => [
             'unitId' => (int) $r->unit_id, 'label' => 'واحد '.Jalali::digits((string) $r->unit_number),
             'relation' => ResidentRelation::tryFrom((string) $r->relation)?->label(), 'current' => true,

@@ -100,6 +100,7 @@ class ArchitectureTest extends TestCase
         $allowed = [
             // بازگشت از درگاه ممکن است بدونِ نشست برسد، پس authorize() کار نمی‌کند
             'SubscriptionCheckoutController.php' => 1,
+            'AdGatewayController.php' => 1,
             // «کاربرِ نشستِ نیمه‌کاره وجود ندارد» — قاعده‌ی کسب‌وکار، نه دسترسی
             'AuthController.php' => 0,
         ];

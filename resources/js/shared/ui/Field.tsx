@@ -1,11 +1,14 @@
 import {
   forwardRef,
   useId,
+  type ComponentProps,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
+import { formatMoney, formatNumber } from '@/shared/lib/format'
+import { toAsciiDigits } from '@/shared/lib/inputFilters'
 
 /**
  * ورودی‌های فرم.
@@ -59,12 +62,17 @@ function Wrapper({
   errorId,
   label,
   error,
+  count,
+  max,
   children,
 }: {
   id: string
   errorId: string
   label: string
   error?: string
+  /** شمارِ نویسه‌های نوشته‌شده؛ با `max` زیرِ ورودی نشان داده می‌شود */
+  count?: number
+  max?: number
   children: ReactNode
 }) {
   return (
@@ -94,7 +102,20 @@ function Wrapper({
           {error}
         </p>
       )}
+      {count !== undefined && max !== undefined && <CharCount count={count} max={max} />}
     </div>
+  )
+}
+
+/** «۱۲ از ۸۰ حرف»؛ نزدیکِ سقف پررنگ می‌شود */
+export function CharCount({ count, max }: { count: number; max: number }) {
+  return (
+    <span
+      className="self-end text-tiny tabular-nums"
+      style={{ color: count >= max ? 'var(--color-danger)' : 'var(--text-tertiary)' }}
+    >
+      {formatNumber(count)} از {formatNumber(max)} حرف
+    </span>
   )
 }
 
@@ -103,15 +124,24 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string
   /** اعتبارسنجی انجام شد و مقدار درست است: حاشیه‌ی سبزِ موفقیت. */
   valid?: boolean
+  /** با `maxLength`: شمارنده‌ی نویسه */
+  count?: number
 }
 
 /** ورودی متنی سازگار با register() از React Hook Form. */
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
-  ({ label, error, valid, ...props }, ref) => {
+  ({ label, error, valid, count, ...props }, ref) => {
     const { id, errorId, control } = useFieldIds(Boolean(error), valid)
 
     return (
-      <Wrapper id={id} errorId={errorId} label={label} error={error}>
+      <Wrapper
+        id={id}
+        errorId={errorId}
+        label={label}
+        error={error}
+        count={count}
+        max={props.maxLength}
+      >
         <input ref={ref} className={baseInput} {...control} {...props} />
       </Wrapper>
     )
@@ -119,20 +149,64 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
 )
 TextField.displayName = 'TextField'
 
+/** فقط رقم: حرف و نماد همان لحظه کنار می‌رود و رقمِ فارسی همان عدد است («جزئیات ۴»، بندِ ۶) */
+export const DigitsField = forwardRef<HTMLInputElement, TextFieldProps>(
+  ({ onChange, ...props }, ref) => (
+    <TextField
+      ref={ref}
+      inputMode="numeric"
+      autoComplete="off"
+      maxLength={15}
+      {...props}
+      onChange={(event) => {
+        const digits = toAsciiDigits(event.target.value).replace(/\D/g, '')
+        if (digits !== event.target.value) event.target.value = digits
+        onChange?.(event)
+      }}
+    />
+  ),
+)
+DigitsField.displayName = 'DigitsField'
+
+/** مبلغ به ریال؛ `amount` مقدارِ فعلی است تا با جداکننده زیرِ فیلد خوانده شود و صفرِ کم یا زیاد دیده شود */
+export const RialField = forwardRef<
+  HTMLInputElement,
+  ComponentProps<typeof DigitsField> & { amount?: string }
+>(({ amount, ...props }, ref) => (
+  <div className="flex flex-col gap-1">
+    <DigitsField ref={ref} {...props} />
+    {Number(amount) > 0 && (
+      <p className="text-tiny tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
+        {formatMoney(Number(amount))} ریال
+      </p>
+    )}
+  </div>
+))
+RialField.displayName = 'RialField'
+
 interface TextAreaFieldProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string
   error?: string
   /** اعتبارسنجی انجام شد و مقدار درست است: حاشیه‌ی سبزِ موفقیت. */
   valid?: boolean
+  /** با `maxLength`: شمارنده‌ی نویسه */
+  count?: number
 }
 
 /** متنِ چندخطی با همان برچسب و اعلامِ خطا (مرحلهٔ ۶ · فاز ۱۱). */
 export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>(
-  ({ label, error, valid, ...props }, ref) => {
+  ({ label, error, valid, count, ...props }, ref) => {
     const { id, errorId, control } = useFieldIds(Boolean(error), valid)
 
     return (
-      <Wrapper id={id} errorId={errorId} label={label} error={error}>
+      <Wrapper
+        id={id}
+        errorId={errorId}
+        label={label}
+        error={error}
+        count={count}
+        max={props.maxLength}
+      >
         <textarea ref={ref} className={`${baseInput} leading-7`} {...control} {...props} />
       </Wrapper>
     )

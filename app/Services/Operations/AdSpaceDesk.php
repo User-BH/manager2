@@ -5,6 +5,7 @@ namespace App\Services\Operations;
 use App\Exceptions\DomainException;
 use App\Models\AdBooking;
 use App\Models\AdPayment;
+use App\Models\AdReservation;
 use App\Models\AdSpace;
 use App\Models\Complex;
 use App\Models\User;
@@ -75,6 +76,7 @@ final class AdSpaceDesk
         return DB::transaction(function () use ($space, $data, $by, $bookingId): AdBooking {
             $locked = AdSpace::query()->whereKey($space->id)->whereNull('removed_at')->lockForUpdate()->firstOrFail();
             $booking = $bookingId === null ? new AdBooking : AdBooking::query()->where('ad_space_id', $locked->id)->whereNull('cancelled_at')->findOrFail($bookingId);
+            self::ensureOutside($booking);
             if ($bookingId === null && ! $locked->is_active) {
                 throw DomainException::conflict('این فضا غیرفعال است؛ اول آن را فعال کنید.', 'ads.inactive');
             }
@@ -103,18 +105,26 @@ final class AdSpaceDesk
     {
         DB::transaction(function () use ($space, $data): void {
             $locked = AdSpace::query()->whereKey($space->id)->whereNull('removed_at')->lockForUpdate()->firstOrFail();
+            $outside = $locked->outsidePlaces();
             $locked->fill($data);
-            if ($locked->isDirty('capacity') && $locked->capacity < $locked->getOriginal('capacity')) {
+            if ($locked->outsidePlaces() < $outside) {
                 $live = $this->current($locked)->get();
                 foreach ($live as $booking) {
-                    $full = AdInventory::overflow($booking, $live->except([$booking->id]), $locked->capacity);
+                    $full = $locked->outsidePlaces() === 0 ? $booking->starts_on->toDateString() : AdInventory::overflow($booking, $live->except([$booking->id]), $locked->outsidePlaces());
                     if ($full !== null) {
-                        $message = 'در '.Jalali::date($full).' بیشتر از این تعداد قرارداد دارید؛ ظرفیت کمتر نمی‌شود.';
+                        $message = 'در '.Jalali::date($full).' بیشتر از این تعداد قرارداد با بیرون از مجتمع دارید؛ جای بیرونی کمتر نمی‌شود.';
                         throw DomainException::invalid($message, 'ads.capacity', ['capacity' => [$message]]);
                     }
                 }
             }
+            // جایی که همین حالا دستِ یک واحد است با ویرایش گم نمی‌شود
+            $highest = (int) AdReservation::query()->where('ad_space_id', $locked->id)->occupying()->max('place_no');
+            if ($locked->unit_places < $highest) {
+                $message = 'جای شماره‌ی '.Jalali::digits((string) $highest).' دست یک واحد است؛ جاهای واحدها کمتر از این نمی‌شود.';
+                throw DomainException::invalid($message, 'ads.unit_places', ['unit_places' => [$message]]);
+            }
             $locked->save();
+            $space->setRawAttributes($locked->getAttributes(), true);
         }, attempts: 3);
     }
 
@@ -123,6 +133,7 @@ final class AdSpaceDesk
     {
         return DB::transaction(function () use ($booking, $data, $by): AdPayment {
             $row = AdBooking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail()->load('payments');
+            self::ensureOutside($row);
             $left = $row->amount_rial === null ? null : $row->amount_rial - $row->paidRial();
             if ($left !== null && $data['amount_rial'] > $left) {
                 $message = $left > 0 ? 'مانده‌ی این قرارداد '.Jalali::money($left).' ریال است.' : 'این قرارداد کامل تسویه شده است.';
@@ -140,6 +151,7 @@ final class AdSpaceDesk
     {
         DB::transaction(function () use ($payment, $reason): void {
             $row = AdPayment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            self::ensureOutside(AdBooking::query()->findOrFail($row->ad_booking_id));
             if ($row->voided_at !== null) {
                 throw DomainException::conflict('این دریافتی قبلاً باطل شده است.', 'ads.voided');
             }
@@ -185,21 +197,26 @@ final class AdSpaceDesk
     /** @return Builder<AdBooking> */
     private function current(AdSpace $space): Builder
     {
-        return AdBooking::query()->where('ad_space_id', $space->id)->whereNull('cancelled_at')->whereDate('ends_on', '>=', ServiceSchedule::today()->toDateString())->orderBy('starts_on');
+        return AdBooking::query()->where('ad_space_id', $space->id)->whereNull('ad_reservation_id')->whereNull('cancelled_at')->whereDate('ends_on', '>=', ServiceSchedule::today()->toDateString())->orderBy('starts_on');
     }
 
     private function ensureRoom(AdSpace $space, AdBooking $booking): void
     {
-        $others = AdBooking::query()->where('ad_space_id', $space->id)->whereNull('cancelled_at')->whereKeyNot($booking->id ?? 0)
+        // جاهای واحدها جداست و از راهِ رزروِ خودشان پر می‌شود
+        if ($space->outsidePlaces() === 0) {
+            $message = 'همه‌ی جاهای این فضا برای واحدهای مجتمع است؛ برای قرارداد با بیرون، از «ویرایش» جا کنار بگذارید.';
+            throw DomainException::invalid($message, 'ads.taken', ['starts_on' => [$message]]);
+        }
+        $others = AdBooking::query()->where('ad_space_id', $space->id)->whereNull('ad_reservation_id')->whereNull('cancelled_at')->whereKeyNot($booking->id ?? 0)
             ->whereDate('starts_on', '<=', $booking->ends_on->toDateString())->whereDate('ends_on', '>=', $booking->starts_on->toDateString())->orderBy('starts_on')->get();
-        $full = AdInventory::overflow($booking, $others, $space->capacity);
+        $full = AdInventory::overflow($booking, $others, $space->outsidePlaces());
         if ($full === null) {
             return;
         }
         $clash = $others->first(fn (AdBooking $b) => AdInventory::showsOn($b, $full));
-        $message = $space->capacity === 1 && $clash !== null
+        $message = $space->outsidePlaces() === 1 && $clash !== null
             ? 'این فضا از '.Jalali::date($clash->starts_on->toDateString()).' تا '.Jalali::date($clash->ends_on->toDateString()).' برای «'.$clash->brand.'» رزرو است.'
-            : 'ظرفیت این فضا در '.Jalali::date($full).' پر است ('.Jalali::digits((string) $space->capacity).' تبلیغ همزمان).';
+            : 'ظرفیت این فضا در '.Jalali::date($full).' پر است ('.Jalali::digits((string) $space->outsidePlaces()).' تبلیغ همزمان).';
         throw DomainException::invalid($message, 'ads.taken', ['starts_on' => [$message]]);
     }
 
@@ -208,6 +225,7 @@ final class AdSpaceDesk
     {
         DB::transaction(function () use ($booking, $reason): void {
             $row = AdBooking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            self::ensureOutside($row);
             if ($row->cancelled_at !== null || $row->ends_on->toDateString() < ServiceSchedule::today()->toDateString()) {
                 throw DomainException::conflict('این قرارداد دیگر برقرار نیست.', 'ads.closed');
             }
@@ -215,15 +233,27 @@ final class AdSpaceDesk
         }, attempts: 3);
     }
 
-    /** حذفِ فضا و لغوِ رزروهای جاری و بعدی‌اش @return int شمارِ لغوشده‌ها */
-    public function remove(AdSpace $space): int
+    /** حذفِ فضا و لغوِ قراردادها و رزروهای جاری و بعدی‌اش؛ واحدهایی که پولشان رسیده خبردار می‌شوند @return int شمارِ لغوشده‌ها */
+    public function remove(AdSpace $space, AdReservations $reservations, User $by): int
     {
-        return DB::transaction(function () use ($space): int {
+        [$count, $cancelled] = DB::transaction(function () use ($space, $reservations, $by): array {
             $row = AdSpace::query()->whereKey($space->id)->whereNull('removed_at')->lockForUpdate()->firstOrFail();
             $row->forceFill(['removed_at' => now()])->save();
+            $cancelled = $reservations->cancelAll($row, $by, 'حذف فضا');
 
-            return AdBooking::query()->where('ad_space_id', $row->id)->whereNull('cancelled_at')
-                ->whereDate('ends_on', '>=', ServiceSchedule::today()->toDateString())->update(['cancelled_at' => now(), 'cancel_reason' => 'حذف فضا']);
+            return [count($cancelled) + AdBooking::query()->where('ad_space_id', $row->id)->whereNull('cancelled_at')
+                ->whereDate('ends_on', '>=', ServiceSchedule::today()->toDateString())->update(['cancelled_at' => now(), 'cancel_reason' => 'حذف فضا']), $cancelled];
         }, attempts: 3);
+        $reservations->tellCancelled($cancelled, 'حذف فضا');
+
+        return $count;
+    }
+
+    /** قراردادی که از رزروِ یک واحد آمده فقط با همان رزرو عوض یا لغو می‌شود، وگرنه این دو از هم جدا می‌افتند */
+    public static function ensureOutside(AdBooking $booking): void
+    {
+        if ($booking->ad_reservation_id !== null) {
+            throw DomainException::conflict('این قرارداد از رزرو یک واحد ساخته شده است؛ از کارت همان رزرو مدیریتش کنید.', 'ads.unit_booking');
+        }
     }
 }

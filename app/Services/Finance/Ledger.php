@@ -43,15 +43,19 @@ final class Ledger
     public function summary(LedgerBook $book, array $filters): array
     {
         $period = $filters['period'] ?? null;
-        $end = $period ?? Jalali::currentPeriod();
+        // «۱۴۰۵» همه‌ی ماه‌های همان سال است («جزئیات ۴»، بندِ ۴)
+        $end = match (true) {
+            $period === null => Jalali::currentPeriod(),
+            strlen($period) === 4 => $period.'-12',
+            default => $period,
+        };
         $rows = $this->filtered($book, $filters)->toBase()->selectRaw('COUNT(*) as n, COALESCE(SUM(amount), 0) as total')->first();
-        $previous = $period === null ? null : (float) $this->filtered($book, ['period' => Jalali::shiftPeriod($period, -1)] + $filters)->sum('amount');
 
         return [
             'count' => (int) ($rows->n ?? 0),
             'total' => (float) ($rows->total ?? 0),
-            'previous' => $previous,
-            // کارتش برداشته شد («جزئیات ۳»)؛ کلید فقط برای تبی است که با نسخه‌ی قبلی باز مانده
+            // کارتِ این دو برداشته شد («جزئیات ۳» و «جزئیات ۴»)؛ کلیدها فقط برای تبی است که با نسخه‌ی قبلی باز مانده
+            'previous' => null,
             'collected' => null,
             'types' => $this->byType($book, $this->filtered($book, $filters)),
             'months' => $this->byMonth($book, $this->filtered($book, ['period' => null] + $filters), Jalali::shiftPeriod($end, -11), $end),
@@ -201,7 +205,7 @@ final class Ledger
         $term = (string) ($filters['q'] ?? '');
 
         return $book->query($filters['removed'] ?? false)
-            ->when($filters['period'] ?? null, fn (Builder $q, string $period) => $q->where('period', $period))
+            ->when($filters['period'] ?? null, fn (Builder $q, string $period) => strlen($period) === 4 ? $q->whereBetween('period', [$period.'-01', $period.'-12']) : $q->where('period', $period))
             ->when($filters['type'] ?? null, fn (Builder $q, string $type) => $q->where($book->typeColumn(), $type))
             ->when($term !== '', fn (Builder $q) => SearchTerm::loose($q, ['title', 'description', 'type_note'], $term));
     }

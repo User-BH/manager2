@@ -620,9 +620,12 @@ class AuthorizationAttackTest extends TestCase
         'app/Services/Calendar/ReminderDispatcher.php' => [1, 'پلن مجتمع یادآوری که فرستاده می‌شود؛ بدون زمینه‌ی مستأجر'],
         'app/Console/Commands/CheckRaceConditions.php' => [13, 'ابزار سنجش همزمانی؛ عمداً کل داده را می‌بیند (+ صاحب کیف، + پذیرش هم‌زمان دعوت، + پرداخت تکراری از کیف، + تغییر هم‌زمان شماره)'],
         // پرداختِ قبضِ نامعلوم در همه‌ی مجتمع‌ها (۲۰۲۶-۱۰-۳۱)؛ فرمانِ سرور، بی کاربر، فقط تعیینِ تکلیف از خودِ درگاه
-        'app/Console/Commands/ReconcilePayments.php' => [1, 'بازبینی پرداخت قبض نامعلوم از خود درگاه؛ فرمان سرور'],
+        'app/Console/Commands/ReconcilePayments.php' => [2, 'بازبینی پرداخت قبض نامعلوم از خود درگاه؛ فرمان سرور'],
         'app/Console/Commands/RaceCheckout.php' => [7, 'آزمون همزمانی واقعی خرید (مرحلهٔ ۹ · فاز ۵)؛ فقط داده‌ی ساخته‌ی خودش را می‌خواند و پاک می‌کند'],
         'app/Console/Commands/RaceAmenity.php' => [3, 'دستور آزمون هم‌زمانی (۱۶/۱۳): مشاع، مجتمع و رزروکننده‌ی خود آزمون را بدون زمینه می‌خواند؛ روی Production اجرا نمی‌شود'],
+        'app/Console/Commands/RaceAdPlace.php' => [3, 'دستور آزمون هم‌زمانی رزرو فضای تبلیغاتی («جزئیات ۴»)؛ فقط داده‌ی خود آزمون را می‌خواند و روی Production اجرا نمی‌شود'],
+        'app/Http/Controllers/AdGatewayController.php' => [1, 'بازگشت بانک نشست ندارد؛ فقط شناسه‌ی فضا برای نشانی برگشت، از سفارشی که با شناسه‌ی عمومی آمده'],
+        'app/Services/Operations/AdReservations.php' => [12, 'از بازگشت بانک، زمان‌بند و پایان عضویت هم صدا می‌شود که زمینه‌ی مستأجر ندارند؛ هر کوئری شناسه‌ی همان فضا، رزرو یا سفارش را دارد'],
         'app/Console/Commands/RaceJoinRequest.php' => [4, 'دستور آزمون هم‌زمانی (۱۵/۷): داده‌ی خود آزمون را بدون زمینه می‌سازد، می‌شمارد و پاک می‌کند؛ روی Production اجرا نمی‌شود'],
         // مرحلهٔ ۹ · فاز ۸: «پایگاه‌داده کاربر دارد؟» پیش از پاک‌سازی — بی مجتمع، در کلِ پایگاه‌داده
         'app/Console/Commands/PreviewReset.php' => [1, 'قبل از پاک‌سازی می‌سنجد پایگاه‌داده‌ی بی‌برچسب هیچ کاربری ندارد'],
@@ -639,7 +642,7 @@ class AuthorizationAttackTest extends TestCase
         'app/Console/Commands/SendBillReminders.php' => [1, 'یادآوری زمان‌بندی‌شده برای همه‌ی مجتمع‌ها'],
         // ۲۰۲۶-۱۰-۳۰: نام کاربریِ ورودِ دو مدیرِ سامانه (/auth/admin) از کنسول — یافتنِ حساب با شماره و یکتاییِ نام در کلِ سکو
         'app/Console/Commands/SetAdminUsername.php' => [2, 'فرمان سرور: سوپر ادمین با شماره، بدون مجتمع؛ یکتایی نام کاربری در کل سکو'],
-        'app/Console/Commands/StalePayments.php' => [2, 'گزارش اپراتور از پرداخت‌های بلاتکلیف همه‌ی مجتمع‌ها (R59)'],
+        'app/Console/Commands/StalePayments.php' => [3, 'گزارش اپراتور از پرداخت‌های بلاتکلیف همه‌ی مجتمع‌ها (R59)'],
         'app/Jobs/BuildBillsBundleJob.php' => [3, 'صف؛ زمینه‌ی مستأجری در worker وجود ندارد'],
 
         // ── پلتفرم: عمداً فرامجتمعی، و پشتِ نقشِ super_admin ──
@@ -711,7 +714,7 @@ class AuthorizationAttackTest extends TestCase
         'app/Notifications/PaymentArrivedNotification.php' => [1, 'قبض‌های همان پرداخت، برای متن خبر مدیر همان مجتمع؛ از بازگشت بانک بدون زمینه هم صدا می‌شود'],
         'app/Models/Bill.php' => [1, 'تخصیص‌های همین قبض با پرداخت‌کننده‌ی همین حساب'],
         'app/Services/Payment/RefundLedger.php' => [4, 'سهم پرداخت‌کنندگان همان قبض و قفل همان ردیف بازپرداخت؛ قبض پیش‌تر مجاز شده'],
-        'app/Services/Payment/TrackingCodes.php' => [2, 'کد رهگیری بانک در همه‌ی مجتمع‌ها یکتاست؛ فقط exists، هیچ داده‌ای برنمی‌گرداند (فاز ۹)'],
+        'app/Services/Payment/TrackingCodes.php' => [3, 'کد رهگیری بانک در همه‌ی مجتمع‌ها یکتاست؛ فقط exists، هیچ داده‌ای برنمی‌گرداند (فاز ۹)'],
         // پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲)
         'app/Services/Messenger/ConversationDirectory.php' => [1, 'یافتن گفت‌وگو با مجتمع صریح و کلید یکتا، بعد از خطای یکتایی ساخت هم‌زمان'],
         'app/Services/Messenger/MessageActions.php' => [1, 'برداشتن سنجاق همان گفت‌وگویی که پیش‌تر دیده‌شدنش سنجیده شده، با شناسه‌ی صریح'],

@@ -36,6 +36,10 @@ final class AdSpacePresenter
             'isLit' => $space->is_lit,
             'description' => $space->description,
             'capacity' => $space->capacity,
+            'unitPlaces' => $space->unit_places,
+            'priceRial' => $space->price_rial,
+            'periodDays' => $space->period_days,
+            'unitLimit' => $space->unit_limit,
             'dailyRial' => $space->daily_rial,
             'monthlyRial' => $space->monthly_rial,
             'isActive' => $space->is_active,
@@ -77,7 +81,8 @@ final class AdSpacePresenter
             'note' => $booking->note,
             'statusLabel' => $label,
             'statusColor' => $color,
-            'canEdit' => $booking->cancelled_at === null,
+            'canEdit' => $booking->cancelled_at === null && $booking->ad_reservation_id === null,
+            'fromUnit' => $booking->ad_reservation_id !== null,
             'cancelReason' => $booking->cancel_reason,
         ];
     }

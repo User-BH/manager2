@@ -159,7 +159,8 @@ final class PhoneBook
     private function advertisers(Complex $complex): Builder
     {
         return DB::table('ad_bookings as b')->join('ad_spaces as sp', 'sp.id', '=', 'b.ad_space_id')->where('b.complex_id', $complex->id)
-            ->whereNull('sp.removed_at')->whereNull('b.cancelled_at')->whereDate('b.ends_on', '>=', now(Jalali::zone())->toDateString())
+            // رزروِ واحدها نه: خودشان از پیش در دفترچه‌اند
+            ->whereNull('b.ad_reservation_id')->whereNull('sp.removed_at')->whereNull('b.cancelled_at')->whereDate('b.ends_on', '>=', now(Jalali::zone())->toDateString())
             ->selectRaw("'ad' as source, b.id as ref_id, COALESCE(b.contact_name, b.brand) as name, b.contact_phone as phone, 'advertiser' as category")
             ->selectRaw(DB::connection()->getDriverName() === 'sqlite' ? "'تبلیغات ' || b.brand || '، ' || sp.name as role_text" : "CONCAT('تبلیغات ', b.brand, '، ', sp.name) as role_text")
             ->selectRaw('NULL as unit_number, 0 as is_sub, 5 as rank_no');

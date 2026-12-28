@@ -32,7 +32,7 @@ class UnitController extends Controller
                 SearchTerm::loose($query, ['unit_number', 'notes', DB::raw("'واحد'")], $search);
             })
             ->when($request->string('occupancy')->value(), fn ($q, $s) => $q->where('occupancy_status', $s))
-            ->orderByRaw('length(unit_number), unit_number') // ترتیبِ عددیِ طبیعی (۱۴/۲؛ سندِ مدیر ۹)
+            ->orderByRaw('unit_number + 0, length(unit_number), unit_number') // ترتیبِ عددیِ طبیعی (۱۴/۲؛ سندِ مدیر ۹)
             ->paginate(20)
             ->withQueryString();
 

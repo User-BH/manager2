@@ -64,6 +64,8 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   { path: '/announcements', page: page(operations, 'AnnouncementsHome') },
   { path: '/announcements/list', page: page(announcements, 'AnnouncementsPage') },
   { path: '/announcements/manage', page: page(announcements, 'ManageAnnouncementsPage') },
+  { path: '/announcements/manage/new', page: page(announcements, 'AnnouncementFormPage') },
+  { path: '/announcements/manage/:id/edit', page: page(announcements, 'AnnouncementFormPage') },
   {
     path: '/messenger',
     page: page(() => import('@/features/messaging/messenger/MessengerPage'), 'MessengerPage'),
@@ -72,7 +74,7 @@ export const SHARED_ROUTES: DashboardRoute[] = [
     path: '/messenger/:id',
     page: page(() => import('@/features/messaging/messenger/MessengerPage'), 'MessengerPage'),
   },
-  // تاریخچه و تنظیماتِ اعلان برای همه‌ی نقش‌ها (R27)
+  // همه‌ی اعلان‌ها، برای همه‌ی نقش‌ها (R27)
   {
     path: '/notifications',
     page: page(() => import('@/features/notifications/NotificationsPage'), 'NotificationsPage'),
@@ -91,9 +93,13 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   { path: '/services', page: page(operations, 'ServicesHome') },
   { path: '/services/list', page: page(operations, 'ServicesPage') },
   { path: '/services/manage', page: page(operations, 'ServicesManagePage') },
+  { path: '/services/manage/new', page: page(operations, 'ServiceFormPage') },
+  { path: '/services/manage/:id/edit', page: page(operations, 'ServiceFormPage') },
   { path: '/guards', page: page(operations, 'GuardsHome') },
   { path: '/guards/list', page: page(operations, 'GuardsPage') },
   { path: '/guards/manage', page: page(operations, 'GuardsManagePage') },
+  { path: '/guards/manage/new', page: page(operations, 'GuardFormPage') },
+  { path: '/guards/manage/:id/edit', page: page(operations, 'GuardFormPage') },
   { path: '/incidents', page: page(operations, 'IncidentsHome') },
   { path: '/incidents/list', page: page(operations, 'IncidentsPage') },
   { path: '/incidents/manage', page: page(operations, 'IncidentsManagePage') },
@@ -113,6 +119,10 @@ export const SHARED_ROUTES: DashboardRoute[] = [
   { path: '/rules', page: page(operations, 'RulesPage') },
   // قراردادها (۱۶/۱۱): برای مدیر جدولِ افراد، برای واحد پوشه‌های خودش
   { path: '/contracts', page: page(operations, 'ContractsPage') },
+  // فضاهای تبلیغاتی («جزئیات ۴»، بندِ ۱۰): برای مدیر دو کارت و مدیریتِ رزروها، برای واحد خودِ فضاها و خریدِ جا
+  { path: '/ad-spaces', page: page(operations, 'AdSpacesHome') },
+  { path: '/ad-spaces/history', page: page(operations, 'AdHistoryPage') },
+  { path: '/ad-spaces/:id', page: page(operations, 'AdSpaceDetailPage') },
   // ۱۴/۵: دفترچه‌ی تلفن برای هر عضو و مدیرانِ مجتمع برای ساکن
   {
     path: '/phone-book',
@@ -170,14 +180,13 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   // قراردادِ هر نفر، «قراردادهای دیگر» و فضاهای تبلیغاتی (۱۶/۱۱؛ فقط تجاری)
   { path: '/contracts/general', page: page(operations, 'GeneralContractsPage') },
   { path: '/contracts/people/:id', page: page(operations, 'ContractPersonPage') },
-  { path: '/ad-spaces', page: page(operations, 'AdSpacesHome') },
   { path: '/ad-spaces/list', page: page(operations, 'AdSpacesPage') },
+  { path: '/ad-spaces/manage', page: page(operations, 'AdSpacesManagePage') },
   { path: '/ad-spaces/new', page: page(operations, 'AdSpaceFormPage') },
   { path: '/ad-spaces/identify', page: page(operations, 'AdIdentifyPage') },
   { path: '/ad-spaces/contracts', page: page(operations, 'AdContractsPage') },
   { path: '/ad-spaces/schedule', page: page(operations, 'AdSchedulePage') },
   { path: '/ad-spaces/report', page: page(operations, 'AdReportPage') },
-  { path: '/ad-spaces/:id', page: page(operations, 'AdSpaceDetailPage') },
   { path: '/ad-spaces/:id/edit', page: page(operations, 'AdSpaceFormPage') },
   /*
    * «تنظیماتِ حساب» (۱۳/۶؛ ایرادات ۱۰، بندِ ۲): فقط داشبوردِ مدیر — نه واحد (پیش از این در مسیرهای مشترک بود). سوپر

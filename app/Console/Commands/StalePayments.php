@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Models\AdOrder;
 use App\Models\AuditLog;
 use App\Models\CheckoutIntent;
 use App\Models\Payment;
@@ -100,6 +101,11 @@ class StalePayments extends Command
         // افزایشِ واحدی که پولش گرفته شد ولی دوره‌اش پیش از تأیید خاتمه یافته بود (۱۶/۳) — بازپرداخت با آدم است
         $unapplied = Subscription::query()->where('status', 'paid')->orderBy('id')->get();
 
+        // خریدِ جای تبلیغ («جزئیات ۴»، بندِ ۱۰): نتیجه‌ی نامعلومِ بانک. پولی که باید برگردد کارِ مدیرِ مجتمع است و در صفحه‌ی خودش می‌ماند
+        $adOrders = AdOrder::withoutGlobalScopes()->where('method', AdOrder::ONLINE)->where('status', AdOrder::PENDING)->where('created_at', '<', $before)
+            ->whereIn('id', AuditLog::query()->where('action', 'ad_order.indeterminate')->where('subject_type', AdOrder::class)->select('subject_id'))
+            ->orderBy('id')->get();
+
         $this->line(sprintf(
             'رهاشده: %d پرداخت  ·  اشتراک نیمه‌کاره: %d  ·  خرید مجتمع رهاشده: %d',
             $abandoned->count(),
@@ -124,6 +130,15 @@ class StalePayments extends Command
             );
         }
 
+        if ($adOrders->isNotEmpty()) {
+            $this->newLine();
+            $this->error($adOrders->count().' خرید فضای تبلیغاتی نتیجه‌ی نامعلوم دارد:');
+            $this->table(
+                ['شناسه', 'مجتمع', 'مبلغ (ریال)', 'مرجع درگاه', 'زمان'],
+                $adOrders->map(fn (AdOrder $row) => [$row->id, $row->complex_id, number_format($row->amount_rial), $row->ref_id ?: '—', $row->created_at?->format('Y-m-d H:i') ?? '—'])->all(),
+            );
+        }
+
         if ($unapplied->isNotEmpty()) {
             $this->newLine();
             $this->error($unapplied->count().' پرداخت افزایش واحد اعمال نشده و بازپرداخت می‌خواهد:');
@@ -140,7 +155,7 @@ class StalePayments extends Command
         }
 
         if ($unknown->isEmpty()) {
-            if ($intentsToReview->isNotEmpty() || $unapplied->isNotEmpty()) {
+            if ($intentsToReview->isNotEmpty() || $unapplied->isNotEmpty() || $adOrders->isNotEmpty()) {
                 $this->newLine();
                 $this->line('رویه: docs/DISASTER_RECOVERY.md — سناریوی «درگاه پرداخت».');
 

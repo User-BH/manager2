@@ -34,6 +34,7 @@ final class ServiceSchedule
             PeriodicService::EVERY_DAYS => $service->every_days > 0 && (int) $start->diffInDays($day) % $service->every_days === 0,
             // همان روزِ ماهِ شمسی؛ روزِ شروع حداکثر ۲۹ است تا هر ماهی آن را داشته باشد
             PeriodicService::MONTHLY => Jalali::date($day->toDateString(), 'd') === Jalali::date($start->toDateString(), 'd'),
+            PeriodicService::DATES => in_array($day->toDateString(), $service->dates ?? [], true),
             default => $day->isSameDay($start),
         };
     }
@@ -57,6 +58,8 @@ final class ServiceSchedule
             PeriodicService::WEEKLY => 'هر هفته: '.implode('، ', array_map(fn ($d) => self::WEEKDAYS[(int) $d] ?? '', $service->weekdays ?? [])),
             PeriodicService::EVERY_DAYS => 'هر '.Jalali::digits((string) $service->every_days).' روز',
             PeriodicService::MONTHLY => 'هر ماه، از '.Jalali::longDate($service->start_date->toDateString()),
+            PeriodicService::DATES => 'روزهای انتخابی: '.implode('، ', array_map(fn (string $d): string => Jalali::longDate($d), array_slice($service->dates ?? [], 0, 3)))
+                .(count($service->dates ?? []) > 3 ? ' و '.Jalali::digits(count($service->dates ?? []) - 3).' روز دیگر' : ''),
             default => 'یک‌باره، '.Jalali::longDate($service->start_date->toDateString()),
         };
     }

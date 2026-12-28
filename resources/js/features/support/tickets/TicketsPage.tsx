@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { LifeBuoy, Plus } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
@@ -26,6 +26,21 @@ interface TicketsResponse {
   topics: Option[]
 }
 
+type State = (typeof STATES)[number]['value']
+
+const inState = (ticket: TicketSummary, state: State) =>
+  state === '' || (ticket.status === 'closed') === (state === 'closed')
+
+const listQuery = (page: number, state: State, q: string) =>
+  queryOptions({
+    queryKey: queryKeys.tickets.list({ page, state, q }),
+    queryFn: ({ signal }) =>
+      api<TicketsResponse>(
+        `/support/tickets?${new URLSearchParams({ page: String(page), state, q })}`,
+        { signal },
+      ),
+  })
+
 /**
  * «پشتیبانی» — تیکت‌های خودِ حساب (۱۴/۴؛ سندِ اولیه ۱۱.۷، سندِ واحد ۸۹ و ۶۵۹)، در هر چهار داشبورد. فقط تیکت‌های همین
  * حساب؛ مدیرِ مجتمع هم تیکتِ ساکنانش را نمی‌بیند (سرور).
@@ -33,22 +48,26 @@ interface TicketsResponse {
 export function TicketsPage() {
   useDocumentTitle('پشتیبانی سامانه')
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [adding, setAdding] = useState(false)
-  const [state, setState] = useState<'' | 'open' | 'closed'>('')
+  const [state, setState] = useState<State>('')
   const [search, setSearch] = useState('')
   const q = useDebounce(search.trim(), 300)
 
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.tickets.list({ page, state, q }),
-    queryFn: ({ signal }) =>
-      api<TicketsResponse>(
-        `/support/tickets?${new URLSearchParams({ page: String(page), state, q })}`,
-        { signal },
-      ),
-    placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
+    ...listQuery(page, state, q),
+    // تا جوابِ دکمه‌ی تازه برسد، همان فهرست با فیلترِ درست دیده می‌شود، نه تیکت‌های دکمه‌ی قبلی
+    placeholderData: (previous) =>
+      previous && { ...previous, data: previous.data.filter((ticket) => inState(ticket, state)) },
+    staleTime: 0,
+    refetchInterval: 15_000,
   })
+
+  // «همه»، «باز» و «بسته» از پیش آماده‌اند تا جابه‌جایی منتظرِ سرور نماند («جزئیات ۴»، بندِ ۱)
+  useEffect(() => {
+    STATES.forEach(({ value }) => void queryClient.prefetchQuery(listQuery(1, value, '')))
+  }, [queryClient])
 
   return (
     <div className="flex flex-col gap-5">
@@ -109,7 +128,7 @@ export function TicketsPage() {
                 setPage(1)
               }}
               aria-label="جست‌وجو در تیکت‌ها"
-              placeholder="شماره، عنوان یا متن پیام"
+              placeholder="عنوان یا متن پیام"
               className="field min-w-0 flex-1 rounded-xl px-3 py-2 text-body"
             />
           </div>
@@ -143,7 +162,7 @@ export function TicketsPage() {
                         )}
                       </p>
                       <p className="mt-0.5 text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-                        {ticket.number} · {ticket.topicLabel} · ثبت: {ticket.createdAt}
+                        {ticket.topicLabel} · ثبت: {ticket.createdAt}
                         {ticket.lastActivityAt && ` · آخرین تغییر: ${ticket.lastActivityAt}`} ·{' '}
                         {ticket.repliesCount} پیام
                       </p>
@@ -172,8 +191,31 @@ export function TicketsPage() {
           onClose={() => setAdding(false)}
           onCreated={(ticket, message) => {
             setAdding(false)
-            // شناسه‌ی تیکت پس از ثبتِ موفق (سندِ داشبوردِ اولیه ۱۳.۲)
-            toastSuccess(`${message} شماره: ${ticket.number}`)
+            toastSuccess(message)
+            // همان لحظه در «همه» و «باز» بنشیند؛ بعد هر سه فهرست از سرور تازه می‌شوند
+            queryClient.setQueriesData<TicketsResponse>(
+              {
+                predicate: ({ queryKey }) => {
+                  const params = queryKey[2] as Parameters<typeof queryKeys.tickets.list>[0]
+                  return (
+                    queryKey[0] === 'tickets' &&
+                    queryKey[1] === 'list' &&
+                    params.page === 1 &&
+                    params.q === '' &&
+                    inState(ticket, params.state as State)
+                  )
+                },
+              },
+              (old) =>
+                old && {
+                  ...old,
+                  data: [ticket, ...old.data.filter((row) => row.id !== ticket.id)],
+                },
+            )
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.tickets.all(),
+              refetchType: 'all',
+            })
             void navigate(`/tickets/${ticket.id}`)
           }}
         />

@@ -1,19 +1,26 @@
 import { useMemo } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useFieldArray, useForm, useWatch, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { z } from 'zod'
-import { CheckField, SelectField, TextField } from '@/shared/ui/Field'
-import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
-import { Modal } from '@/shared/ui/Modal'
+import { CheckField, DigitsField, SelectField, TextField } from '@/shared/ui/Field'
+import { JalaliDatePicker, TimeField } from '@/shared/ui/JalaliDatePicker'
+import { Card, PageHeader } from '@/shared/ui/Card'
+import { PhotoPicker } from '@/shared/ui/DocumentPicker'
+import { ErrorState } from '@/shared/ui/PageState'
+import { FormSkeleton } from '@/shared/ui/Skeleton'
+import { useDocumentTitle } from '@/shared/hooks'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
 import { normalizeDigits } from '@/shared/lib/calculator'
 import { formatNumber } from '@/shared/lib/format'
-import { ActionButton, WeekdaySelect, type Rating } from './communityParts'
+import { queryKeys } from '@/shared/lib/queryKeys'
+import { ActionButton, ManageGate, WeekdaySelect, type Rating } from './communityParts'
 import { nextShiftDays, PATTERNS, type Pattern } from './guardShifts'
-import { FilePicker, today } from './operationsParts'
+import { today } from './operationsParts'
 
 export interface GuardPerson {
   id: number
@@ -74,7 +81,7 @@ const schema = z
             .refine((value) => /^\+?\d{3,15}$/.test(value), 'شماره موبایل را درست بنویسید'),
           show_phone: z.boolean(),
           photo: z.instanceof(File).nullable(),
-          hasPhoto: z.boolean(),
+          photoUrl: z.string().nullable(),
         }),
       )
       .min(1),
@@ -112,22 +119,49 @@ const EMPTY_PERSON: Values['people'][number] = {
   phone: '',
   show_phone: true,
   photo: null,
-  hasPhoto: false,
+  photoUrl: null,
+}
+
+/** صفحه‌ی «ایجاد» و «ویرایش» («جزئیات ۴»، بندِ ۷)؛ نشانیِ مستقیم هم مجوز می‌خواهد */
+export function GuardFormPage() {
+  const { id } = useParams()
+  const title = id ? 'ویرایش نگهبانی' : 'ایجاد نگهبانی'
+  useDocumentTitle(title)
+  const navigate = useNavigate()
+  const client = useQueryClient()
+  const { data, error, refetch } = useQuery({
+    queryKey: queryKeys.operations.guards(),
+    queryFn: ({ signal }) => api<GuardsResponse>('/guards', { signal }),
+  })
+  const guard = data?.guards.find((row) => String(row.id) === id)
+  if (data && id && !guard) return <Navigate to="/guards/manage" replace />
+
+  return (
+    <ManageGate permission="guards">
+      <div className="flex flex-col gap-5">
+        <PageHeader title={title} back="/guards/manage" />
+        {error && <ErrorState error={error} onRetry={() => void refetch()} />}
+        {!data && !error && <FormSkeleton />}
+        {data && (
+          <GuardForm
+            key={id ?? 'new'}
+            guard={guard ?? null}
+            onSaved={() => {
+              void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
+              void navigate('/guards/manage')
+            }}
+          />
+        )}
+      </div>
+    </ManageGate>
+  )
 }
 
 /**
  * ایجاد و ویرایشِ کارتِ نگهبانی («جزئیات ۳»، بندِ ۱۸) — یک فرم برای هر دو: هر تعداد نگهبان با شماره و تصویرِ خودشان، و یک برنامه‌ی
  * شیفت که برای همه‌شان یکی است.
  */
-export function GuardForm({
-  guard,
-  onClose,
-  onSaved,
-}: {
-  guard: Guard | null
-  onClose: () => void
-  onSaved: () => void
-}) {
+export function GuardForm({ guard, onSaved }: { guard: Guard | null; onSaved: () => void }) {
   const {
     register,
     control,
@@ -145,7 +179,7 @@ export function GuardForm({
             phone: person.phone ?? '',
             show_phone: person.showPhone ?? true,
             photo: null,
-            hasPhoto: person.photoUrl !== null,
+            photoUrl: person.photoUrl,
           }))
         : [EMPTY_PERSON],
       company: guard?.company ?? '',
@@ -203,38 +237,38 @@ export function GuardForm({
   }
 
   return (
-    <Modal open title={guard ? 'ویرایش نگهبانی' : 'ایجاد نگهبانی'} onClose={onClose}>
-      <form
-        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-        className="flex flex-col gap-5"
-        noValidate
+    <form
+      onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+      className="flex flex-col gap-5"
+      noValidate
+    >
+      <Group
+        title="نگهبان‌ها"
+        text="نگهبان‌های یک کارت با هم هستند: در همان روزها و همان ساعت‌ها سر کار می‌آیند و می‌روند."
       >
-        <Group
-          title="نگهبان‌ها"
-          text="نگهبان‌های یک کارت با هم هستند: در همان روزها و همان ساعت‌ها سر کار می‌آیند و می‌روند."
-        >
-          {people.fields.map((field, index) => (
-            <div
-              key={field.id}
-              role="group"
-              aria-label={`نگهبان ${formatNumber(index + 1)}`}
-              className="flex flex-col gap-3 rounded-2xl border p-4"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <ToneBadge label={`نگهبان ${formatNumber(index + 1)}`} color="sky" />
-                {people.fields.length > 1 && (
-                  <button
-                    type="button"
-                    aria-label={`برداشتن نگهبان ${formatNumber(index + 1)}`}
-                    onClick={() => people.remove(index)}
-                    className="flex h-9 w-9 items-center justify-center rounded-lg"
-                    style={{ color: 'var(--color-danger)' }}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                )}
-              </div>
+        {people.fields.map((field, index) => (
+          <div
+            key={field.id}
+            role="group"
+            aria-label={`نگهبان ${formatNumber(index + 1)}`}
+            className="flex flex-col gap-3 rounded-2xl border p-4"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <ToneBadge label={`نگهبان ${formatNumber(index + 1)}`} color="sky" />
+              {people.fields.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`برداشتن نگهبان ${formatNumber(index + 1)}`}
+                  onClick={() => people.remove(index)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg"
+                  style={{ color: 'var(--color-danger)' }}
+                >
+                  <Trash2 size={15} />
+                </button>
+              )}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
               <TextField
                 label="نام و نام خانوادگی"
                 error={errors.people?.[index]?.name?.message}
@@ -247,119 +281,119 @@ export function GuardForm({
                 error={errors.people?.[index]?.phone?.message}
                 {...register(`people.${index}.phone`)}
               />
-              <CheckField
-                label="ساکنین این شماره را ببینند"
-                {...register(`people.${index}.show_phone`)}
-              />
-              <FilePicker
-                file={watched.people[index]?.photo ?? null}
-                onChange={(file) => setValue(`people.${index}.photo`, file)}
-                label={
-                  watched.people[index]?.hasPhoto ? 'عوض کردن تصویر' : 'تصویر نگهبان (اختیاری)'
-                }
-              />
             </div>
-          ))}
-          {people.fields.length < MAX_PEOPLE && (
-            <span className="self-start">
-              <ActionButton
-                label="افزودن نگهبان دیگر"
-                icon={<Plus size={14} />}
-                onClick={() => people.append(EMPTY_PERSON)}
-              />
-            </span>
-          )}
-        </Group>
-
-        <Group title="استخدام">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <JalaliDatePicker
-              label="از تاریخ"
-              value={watched.employed_from}
-              onChange={(iso) => setValue('employed_from', iso, { shouldValidate: true })}
-              error={errors.employed_from?.message}
+            <CheckField
+              label="ساکنین این شماره را ببینند"
+              {...register(`people.${index}.show_phone`)}
             />
-            <JalaliDatePicker
-              label="تا تاریخ"
-              value={watched.employed_to}
-              onChange={(iso) => setValue('employed_to', iso, { shouldValidate: true })}
-              error={errors.employed_to?.message}
+            <PhotoPicker
+              label="تصویر نگهبان"
+              file={watched.people[index]?.photo ?? null}
+              current={watched.people[index]?.photoUrl ?? null}
+              onChange={(file) => setValue(`people.${index}.photo`, file)}
             />
           </div>
-        </Group>
-
-        <Group title="شیفت">
-          <SelectField
-            label="روزهای شیفت"
-            placeholder="انتخاب کنید…"
-            options={PATTERNS}
-            error={errors.shift_pattern?.message}
-            {...register('shift_pattern')}
-          />
-          {pattern === 'weekdays' && (
-            <WeekdaySelect
-              value={watched.shift_weekdays}
-              onChange={(days) => setValue('shift_weekdays', days, { shouldValidate: true })}
-              error={(errors.shift_weekdays as FieldErrors[string])?.message as string | undefined}
+        ))}
+        {people.fields.length < MAX_PEOPLE && (
+          <span className="self-start">
+            <ActionButton
+              label="افزودن نگهبان دیگر"
+              icon={<Plus size={14} />}
+              onClick={() => people.append(EMPTY_PERSON)}
             />
-          )}
-          {pattern === 'interval' && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <JalaliDatePicker
-                label="تاریخ شروع به کار"
-                value={watched.shift_start}
-                onChange={(iso) => setValue('shift_start', iso, { shouldValidate: true })}
-                error={errors.shift_start?.message}
+          </span>
+        )}
+      </Group>
+
+      <Group title="استخدام">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <JalaliDatePicker
+            label="از تاریخ"
+            value={watched.employed_from}
+            onChange={(iso) => setValue('employed_from', iso, { shouldValidate: true })}
+            error={errors.employed_from?.message}
+          />
+          <JalaliDatePicker
+            label="تا تاریخ"
+            value={watched.employed_to}
+            onChange={(iso) => setValue('employed_to', iso, { shouldValidate: true })}
+            error={errors.employed_to?.message}
+          />
+        </div>
+      </Group>
+
+      <Group title="شیفت">
+        <SelectField
+          label="روزهای شیفت"
+          placeholder="انتخاب کنید…"
+          options={PATTERNS}
+          error={errors.shift_pattern?.message}
+          {...register('shift_pattern')}
+        />
+        {pattern === 'weekdays' && (
+          <WeekdaySelect
+            value={watched.shift_weekdays}
+            onChange={(days) => setValue('shift_weekdays', days, { shouldValidate: true })}
+            error={(errors.shift_weekdays as FieldErrors[string])?.message as string | undefined}
+          />
+        )}
+        {pattern === 'interval' && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <JalaliDatePicker
+              label="تاریخ شروع به کار"
+              value={watched.shift_start}
+              onChange={(iso) => setValue('shift_start', iso, { shouldValidate: true })}
+              error={errors.shift_start?.message}
+            />
+            <DigitsField
+              label="چند روز در میان"
+              placeholder="مثلاً ۳"
+              error={errors.shift_gap?.message}
+              {...register('shift_gap')}
+            />
+          </div>
+        )}
+        {pattern !== '' && (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <TimeField
+                label="از ساعت"
+                error={errors.shift_from?.message}
+                {...register('shift_from')}
               />
-              <TextField
-                label="چند روز در میان"
-                inputMode="numeric"
-                placeholder="مثلاً ۳"
-                error={errors.shift_gap?.message}
-                {...register('shift_gap')}
+              <TimeField
+                label="تا ساعت"
+                error={errors.shift_to?.message}
+                {...register('shift_to')}
               />
             </div>
-          )}
-          {pattern !== '' && (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <TextField
-                  label="از ساعت"
-                  type="time"
-                  dir="ltr"
-                  error={errors.shift_from?.message}
-                  {...register('shift_from')}
-                />
-                <TextField
-                  label="تا ساعت"
-                  type="time"
-                  dir="ltr"
-                  error={errors.shift_to?.message}
-                  {...register('shift_to')}
-                />
-              </div>
-              <ShiftPreview values={watched} />
-            </>
-          )}
-        </Group>
+            <ShiftPreview values={watched} />
+          </>
+        )}
+      </Group>
 
-        <Group title="توضیحات">
-          <TextField label="سمت (اختیاری)" {...register('title')} />
-          <TextField label="شرکت (اختیاری)" {...register('company')} />
-          <TextField label="توضیح (اختیاری)" {...register('note')} />
-        </Group>
+      <Group title="توضیحات">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <TextField label="سمت (اختیاری)" error={errors.title?.message} {...register('title')} />
+          <TextField
+            label="شرکت (اختیاری)"
+            error={errors.company?.message}
+            {...register('company')}
+          />
+          <TextField label="توضیح (اختیاری)" error={errors.note?.message} {...register('note')} />
+        </div>
+      </Group>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="flex items-center justify-center gap-2 rounded-xl py-3 text-body font-bold text-white disabled:opacity-60"
-          style={{ backgroundColor: 'var(--color-brand-500)' }}
-        >
-          {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-          ذخیره
-        </button>
-      </form>
-    </Modal>
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="flex items-center justify-center gap-2 rounded-xl py-3 text-body font-bold text-white disabled:opacity-60"
+        style={{ backgroundColor: 'var(--color-brand-500)' }}
+      >
+        {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+        ذخیره
+      </button>
+    </form>
   )
 }
 
@@ -373,17 +407,9 @@ function Group({
   children: React.ReactNode
 }) {
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="mb-3 text-body font-extrabold" style={{ color: 'var(--text-primary)' }}>
-        {title}
-      </legend>
-      {text && (
-        <p className="text-small leading-6" style={{ color: 'var(--text-tertiary)' }}>
-          {text}
-        </p>
-      )}
-      {children}
-    </fieldset>
+    <Card title={title} subtitle={text}>
+      <div className="flex flex-col gap-3">{children}</div>
+    </Card>
   )
 }
 

@@ -1,26 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { useForm, useWatch } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import {
-  Plus,
-  Pin,
-  PinOff,
-  Pencil,
-  Trash2,
-  Megaphone,
-  Loader2,
-  Save,
-  AlertCircle,
-  CheckCheck,
-} from 'lucide-react'
-import { z } from 'zod'
+import { CheckCheck, Megaphone, Paperclip, Pencil, Pin, PinOff, Plus, Trash2 } from 'lucide-react'
 import { Card, PageHeader } from '@/shared/ui/Card'
-import { Modal } from '@/shared/ui/Modal'
-import { CheckField, SelectField, TextField } from '@/shared/ui/Field'
-import { AudienceFields, FilePicker, type Audience } from '@/shared/ui/DocumentUi'
-import { JalaliDatePicker } from '@/shared/ui/JalaliDatePicker'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { Pager } from '@/shared/ui/Pager'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
@@ -28,52 +10,12 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useNotifications } from '@/shared/stores/notificationStore'
-import { api, ApiError } from '@/shared/lib/api'
+import { api } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { formatNumber } from '@/shared/lib/format'
+import type { Announcement, AnnouncementsResponse } from './types'
 
-const announcementSchema = z.object({
-  title: z.string().min(1, 'عنوان را وارد کنید').max(150, 'عنوان طولانی است'),
-  body: z.string().min(1, 'متن اطلاعیه را وارد کنید').max(5000, 'متن بیش از حد طولانی است'),
-  audience: z.string().min(1, 'مخاطب را انتخاب کنید'),
-  is_pinned: z.boolean().optional(),
-  is_active: z.boolean().optional(),
-  expires_on: z.string().optional(),
-  unit_ids: z.string().optional(),
-  user_ids: z.string().optional(),
-})
-
-type AnnouncementFormValues = z.infer<typeof announcementSchema>
-
-interface Announcement {
-  id: number
-  title: string
-  body: string
-  audience: string
-  audienceLabel: string
-  isPinned: boolean
-  isActive: boolean
-  isRead: boolean
-  publishedAt: string | null
-  expiresOn: string | null
-  expiresOnLabel: string | null
-  isExpired: boolean
-  editedAt: string | null
-  attachmentName: string | null
-  attachmentUrl: string | null
-  /** نامِ گیرنده‌ها؛ برای «همه» همان عنوانِ مخاطب */
-  recipients: string
-  unitIds: number[]
-  userIds: number[]
-}
-
-interface AnnouncementsResponse {
-  data: Announcement[]
-  meta: { currentPage: number; lastPage: number; total: number }
-  unreadCount: number
-  canManage: boolean
-  audienceOptions: { value: string; label: string }[]
-}
+export { AnnouncementFormPage } from './AnnouncementFormPage'
 
 /** کارتِ «اطلاعیه‌ها» (۱۶/۱۰): برای همه، فقط دیدن — تاریخ، ساعت و گیرنده‌ها */
 export const AnnouncementsPage = () => <Announcements manage={false} />
@@ -81,8 +23,7 @@ export const AnnouncementsPage = () => <Announcements manage={false} />
 export const ManageAnnouncementsPage = () => <Announcements manage />
 
 function Announcements({ manage }: { manage: boolean }) {
-  const [creating, setCreating] = useState(false)
-  const [editing, setEditing] = useState<Announcement | null>(null)
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const focusId = Number(params.get('focus')) || null
 
@@ -99,11 +40,15 @@ function Announcements({ manage }: { manage: boolean }) {
   const [page, setPage] = useState(1)
 
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.announcements.list(page),
-    queryFn: ({ signal }) => api<AnnouncementsResponse>(`/announcements?page=${page}`, { signal }),
+    queryKey: queryKeys.announcements.list(page, focusId),
+    queryFn: ({ signal }) =>
+      api<AnnouncementsResponse>(
+        `/announcements?page=${page}${focusId ? `&focus=${focusId}` : ''}`,
+        { signal },
+      ),
     placeholderData: keepPreviousData,
   })
-  const { markAnnouncementRead, markAllRead, refresh } = useNotifications()
+  const { markAnnouncementRead, refresh } = useNotifications()
 
   /*
    * ورود از دراپ‌داون اعلان‌ها با ?focus=ID: همان اطلاعیه در دید قرار
@@ -126,7 +71,7 @@ function Announcements({ manage }: { manage: boolean }) {
 
     // خوش‌بینانه: فوری «خوانده» علامت بخورد و از شمارنده کم شود
     queryClient.setQueryData<AnnouncementsResponse>(
-      queryKeys.announcements.list(page),
+      queryKeys.announcements.list(page, focusId),
       (current) =>
         current
           ? {
@@ -146,10 +91,16 @@ function Announcements({ manage }: { manage: boolean }) {
     }
   }
 
+  /** فقط اطلاعیه‌ها؛ اعلان‌های دیگر در صفحه‌ی خودشان خوانده می‌شوند */
   async function handleReadAll() {
-    await markAllRead()
-    void refetch()
-    toastSuccess('همه‌ی اطلاعیه‌ها خوانده شد.')
+    try {
+      await api('/notifications/read-all', { method: 'POST', body: { scope: 'announcements' } })
+      toastSuccess('همه‌ی اطلاعیه‌ها خوانده شد.')
+      void refresh()
+      void refetch()
+    } catch (err) {
+      alertError(err, 'خواندن همه ممکن نشد.')
+    }
   }
 
   // سنجاق‌کردن/برداشتن سنجاق بدون باز کردن فرم: همان endpoint ویرایش با
@@ -187,7 +138,7 @@ function Announcements({ manage }: { manage: boolean }) {
 
     // خوش‌بینانه: فوری از فهرست برداشته می‌شود؛ با شکست، از سرور بازمی‌گردد.
     queryClient.setQueryData<AnnouncementsResponse>(
-      queryKeys.announcements.list(page),
+      queryKeys.announcements.list(page, focusId),
       (current) =>
         current
           ? {
@@ -219,13 +170,16 @@ function Announcements({ manage }: { manage: boolean }) {
         text={
           data
             ? `${formatNumber(data.meta.total)} اطلاعیه` +
-              (data.unreadCount > 0 ? ` · ${formatNumber(data.unreadCount)} خوانده‌نشده` : '')
+              (!manage && data.unreadCount > 0
+                ? ` · ${formatNumber(data.unreadCount)} خوانده‌نشده`
+                : '')
             : 'در حال بارگذاری…'
         }
       >
-        {data && data.unreadCount > 0 && (
+        {!manage && data && data.unreadCount > 0 && (
           <button
-            onClick={handleReadAll}
+            type="button"
+            onClick={() => void handleReadAll()}
             className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-[13px] font-semibold"
             style={{ borderColor: 'var(--border-default)', color: 'var(--color-brand-600)' }}
           >
@@ -235,14 +189,14 @@ function Announcements({ manage }: { manage: boolean }) {
         )}
 
         {manage && data?.canManage && (
-          <button
-            onClick={() => setCreating(true)}
-            className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white transition-transform hover:scale-[1.03]"
+          <Link
+            to="/announcements/manage/new"
+            className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white"
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
             <Plus size={16} />
-            اطلاعیه جدید
-          </button>
+            ایجاد
+          </Link>
         )}
       </PageHeader>
 
@@ -257,7 +211,7 @@ function Announcements({ manage }: { manage: boolean }) {
                 message="اطلاعیه‌ای منتشر نشده است."
                 hint={
                   manage && data.canManage
-                    ? 'با دکمه‌ی «اطلاعیه جدید» اولین اطلاعیه را بنویسید.'
+                    ? 'با دکمه‌ی «ایجاد» اولین اطلاعیه را بنویسید.'
                     : undefined
                 }
               />
@@ -306,7 +260,7 @@ function Announcements({ manage }: { manage: boolean }) {
                     cursor: announcement.isRead ? undefined : 'pointer',
                   }}
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-2.5">
                       <span
                         className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
@@ -371,67 +325,33 @@ function Announcements({ manage }: { manage: boolean }) {
                             ` · ${announcement.isExpired ? 'منقضی شد' : 'تا'} ${announcement.expiresOnLabel}`}
                           {announcement.editedAt && ` · اصلاح‌شده در ${announcement.editedAt}`}
                         </p>
-                        {announcement.attachmentUrl && (
-                          <a
-                            href={announcement.attachmentUrl}
-                            target="_blank"
-                            rel="noopener"
-                            onClick={(event) => event.stopPropagation()}
-                            className="mt-0.5 block text-tiny font-semibold"
-                            style={{ color: 'var(--color-brand-600)' }}
-                          >
-                            پیوست: {announcement.attachmentName}
-                          </a>
-                        )}
+                        <FileLinks files={announcement.files} />
                       </div>
                     </div>
 
                     {manage && data.canManage && (
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        {/* سنجاق/برداشتن سنجاق سریع، بدون باز کردن فرم */}
-                        <button
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            void handleTogglePin(announcement)
-                          }}
-                          aria-label={announcement.isPinned ? 'برداشتن سنجاق' : 'سنجاق کردن'}
-                          title={announcement.isPinned ? 'برداشتن سنجاق' : 'سنجاق کردن'}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-(--surface-sunken)"
-                          style={{
-                            color: announcement.isPinned
-                              ? 'var(--color-accent-600)'
-                              : 'var(--text-tertiary)',
-                          }}
-                        >
-                          {announcement.isPinned ? <PinOff size={15} /> : <Pin size={15} />}
-                        </button>
-
-                        <button
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            setEditing(announcement)
-                          }}
-                          aria-label={`ویرایش ${announcement.title}`}
-                          title="ویرایش"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-(--surface-sunken)"
-                          style={{ color: 'var(--text-secondary)' }}
-                        >
-                          <Pencil size={15} />
-                        </button>
-
-                        <button
-                          onClick={(event) => {
-                            // وگرنه کلیک به کارت هم می‌رسد و اطلاعیه بی‌دلیل خوانده می‌شود
-                            event.stopPropagation()
-                            void handleDelete(announcement)
-                          }}
-                          aria-label={`حذف ${announcement.title}`}
-                          title="حذف"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-(--surface-sunken)"
-                          style={{ color: 'var(--color-danger)' }}
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <CardAction
+                          label={announcement.isPinned ? 'برداشتن سنجاق' : 'سنجاق'}
+                          name={announcement.title}
+                          icon={announcement.isPinned ? PinOff : Pin}
+                          onClick={() => void handleTogglePin(announcement)}
+                        />
+                        <CardAction
+                          label="ویرایش"
+                          name={announcement.title}
+                          icon={Pencil}
+                          onClick={() =>
+                            void navigate(`/announcements/manage/${announcement.id}/edit`)
+                          }
+                        />
+                        <CardAction
+                          label="حذف"
+                          name={announcement.title}
+                          icon={Trash2}
+                          danger
+                          onClick={() => void handleDelete(announcement)}
+                        />
                       </div>
                     )}
                   </div>
@@ -450,213 +370,63 @@ function Announcements({ manage }: { manage: boolean }) {
           <Pager meta={data.meta} onChange={setPage} noun="اطلاعیه" />
         </>
       )}
-
-      <Modal
-        open={creating || editing !== null}
-        title={editing ? 'ویرایش اطلاعیه' : 'اطلاعیه جدید'}
-        onClose={() => {
-          setCreating(false)
-          setEditing(null)
-        }}
-      >
-        {data && (
-          <AnnouncementForm
-            announcement={editing}
-            audienceOptions={data.audienceOptions}
-            onSaved={() => {
-              setCreating(false)
-              setEditing(null)
-              void refetch()
-            }}
-            onCancel={() => {
-              setCreating(false)
-              setEditing(null)
-            }}
-          />
-        )}
-      </Modal>
     </div>
   )
 }
 
-function AnnouncementForm({
-  announcement,
-  audienceOptions,
-  onSaved,
-  onCancel,
-}: {
-  /** اگر باشد، فرم در حالت ویرایش است و PUT می‌زند نه POST. */
-  announcement: Announcement | null
-  audienceOptions: { value: string; label: string }[]
-  onSaved: () => void
-  onCancel: () => void
-}) {
-  const [formError, setFormError] = useState<string | null>(null)
-  const isEditing = announcement !== null
-  const [audienceIds, setAudienceIds] = useState<Audience>({
-    units: announcement?.unitIds ?? [],
-    people: announcement?.userIds ?? [],
-  })
-  const [file, setFile] = useState<File | null>(null)
-
-  const {
-    register,
-    control,
-    setValue,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<AnnouncementFormValues>({
-    resolver: zodResolver(announcementSchema),
-    defaultValues: announcement
-      ? {
-          title: announcement.title,
-          body: announcement.body,
-          audience: announcement.audience,
-          is_pinned: announcement.isPinned,
-          is_active: announcement.isActive,
-          expires_on: announcement.expiresOn ?? '',
-        }
-      : {
-          title: '',
-          body: '',
-          audience: audienceOptions[0]?.value ?? 'all',
-          is_pinned: false,
-          is_active: true,
-          expires_on: '',
-        },
-  })
-  const audience = useWatch({ control, name: 'audience' })
-  const expiresOn = useWatch({ control, name: 'expires_on' })
-
-  async function onSubmit(values: AnnouncementFormValues) {
-    setFormError(null)
-    const payload = {
-      ...values,
-      expires_on: values.expires_on || null,
-      unit_ids: values.audience === 'units' ? audienceIds.units : [],
-      user_ids: values.audience === 'people' ? audienceIds.people : [],
-    }
-
-    try {
-      const saved = await api<{ announcement: { id: number } }>(
-        isEditing ? `/announcements/${announcement.id}` : '/announcements',
-        { method: isEditing ? 'PUT' : 'POST', body: payload },
-      )
-      if (file) {
-        const form = new FormData()
-        form.append('attachment', file)
-        await api(`/announcements/${saved.announcement.id}/attachment`, {
-          method: 'POST',
-          body: form,
-        })
-      }
-      onSaved()
-    } catch (err) {
-      if (err instanceof ApiError) {
-        let handled = false
-        for (const [field, messages] of Object.entries(err.errors)) {
-          setError(field as keyof AnnouncementFormValues, { message: messages[0] })
-          handled = true
-        }
-        if (!handled) setFormError(err.message)
-      } else {
-        setFormError('ارتباط با سرور برقرار نشد.')
-      }
-    }
-  }
-
+function FileLinks({ files }: { files: Announcement['files'] }) {
+  if (files.length === 0) return null
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      {formError && (
-        <div
-          className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--color-danger) 12%, transparent)',
-            color: 'var(--color-danger)',
-          }}
+    <span className="mt-1.5 flex flex-wrap gap-2">
+      {files.map((file) => (
+        <a
+          key={file.id}
+          href={file.url}
+          target="_blank"
+          rel="noopener"
+          onClick={(event) => event.stopPropagation()}
+          className="flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-small font-semibold"
+          style={{ borderColor: 'var(--border-default)', color: 'var(--color-brand-600)' }}
         >
-          <AlertCircle size={15} className="shrink-0" />
-          {formError}
-        </div>
-      )}
+          <Paperclip size={13} className="shrink-0" />
+          <bdi className="truncate">{file.name}</bdi>
+        </a>
+      ))}
+    </span>
+  )
+}
 
-      <TextField label="عنوان" error={errors.title?.message} {...register('title')} />
-
-      <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor="announcement-body"
-          className="text-[13px] font-medium"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          متن اطلاعیه
-        </label>
-        <textarea
-          id="announcement-body"
-          rows={6}
-          className="field w-full resize-none rounded-xl px-3 py-2.5 text-[13.5px]"
-          aria-invalid={Boolean(errors.body) || undefined}
-          {...register('body')}
-        />
-        {errors.body && (
-          <p className="text-xs" style={{ color: 'var(--color-danger)' }}>
-            {errors.body.message}
-          </p>
-        )}
-      </div>
-
-      <SelectField
-        label="مخاطب"
-        options={audienceOptions}
-        error={errors.audience?.message}
-        {...register('audience')}
-      />
-
-      <AudienceFields
-        scope={audience}
-        value={audienceIds}
-        onChange={setAudienceIds}
-        error={errors.unit_ids?.message ?? errors.user_ids?.message}
-      />
-
-      <JalaliDatePicker
-        label="تاریخ انقضا (اختیاری)"
-        value={expiresOn ?? ''}
-        onChange={(iso) => setValue('expires_on', iso)}
-        error={errors.expires_on?.message}
-      />
-      <FilePicker
-        file={file}
-        onChange={setFile}
-        label={announcement?.attachmentName ? 'جایگزینی پیوست' : 'افزودن پیوست (اختیاری)'}
-      />
-
-      <CheckField label="سنجاق شود (بالای فهرست بماند)" {...register('is_pinned')} />
-
-      {/* ستون is_active از قبل در دیتابیس و اعتبارسنجی سرور بود ولی هیچ
-          کنترلی برای تغییرش وجود نداشت؛ یعنی غیرفعال‌کردن اطلاعیه عملاً
-          در دسترس مدیر نبود. */}
-      <CheckField label="فعال باشد (برای ساکنین دیده شود)" {...register('is_active')} />
-
-      <div className="mt-2 flex items-center gap-2">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white disabled:opacity-70"
-          style={{ backgroundColor: 'var(--color-brand-500)' }}
-        >
-          {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-          {isEditing ? 'ذخیره تغییرات' : 'انتشار اطلاعیه'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-xl border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-        >
-          انصراف
-        </button>
-      </div>
-    </form>
+function CardAction({
+  label,
+  name,
+  icon: Icon,
+  danger = false,
+  onClick,
+}: {
+  label: string
+  /** عنوانِ اطلاعیه، برای صفحه‌خوان */
+  name: string
+  icon: typeof Pin
+  danger?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`${label} ${name}`}
+      // به کلیکِ خودِ کارت نرسد و اطلاعیه بی‌دلیل خوانده نشود
+      onClick={(event) => {
+        event.stopPropagation()
+        onClick()
+      }}
+      className="flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small font-semibold"
+      style={{
+        borderColor: 'var(--border-default)',
+        color: danger ? 'var(--color-danger)' : 'var(--text-primary)',
+      }}
+    >
+      <Icon size={13} />
+      {label}
+    </button>
   )
 }
