@@ -59,7 +59,7 @@ class MessageReportController extends Controller
         $actions->resolve($report, Auth::user(), (string) $request->validated('resolution'));
 
         return response()->json(['message' => $request->validated('resolution') === MessageReport::HIDE
-            ? 'پیام برای ساکنین پنهان شد.'
+            ? 'پیام برای اعضا پنهان شد.'
             : 'گزارش کنار گذاشته شد.']);
     }
 }

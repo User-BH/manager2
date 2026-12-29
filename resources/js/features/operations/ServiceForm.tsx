@@ -463,7 +463,7 @@ export function ServiceForm({
             <Shown field={register('show_cost')} what="هزینه‌ی برآوردی" disabled={!visible} />
           </div>
           <TextAreaField
-            label="یادداشت مدیر؛ ساکن نمی‌بیند"
+            label="یادداشت مدیر؛ واحدها نمی‌بینند"
             rows={3}
             error={errors.admin_note?.message}
             {...register('admin_note')}

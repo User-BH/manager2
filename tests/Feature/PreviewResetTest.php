@@ -95,7 +95,63 @@ class PreviewResetTest extends TestCase
 
         $this->assertSame('changed-by-the-reviewer', $this->pdo()->query("select password from users where username = 'demo.single'")->fetchColumn());
         $this->assertSame($before, $counts(), 'اجرای دوباره چیز تکراری ساخت.');
-        $this->assertStringNotContainsString('demo.single', $seed->output(), 'رمز حساب موجود دوباره چاپ شد.');
+        $this->assertStringNotContainsString('فقط همین یک بار', $seed->output(), 'رمز حساب موجود دوباره چاپ شد.');
+    }
+
+    /**
+     * Preview ِ قدیمیِ سرور فقط با `migrate` هم به ساختارِ تازه می‌رسد: `deploy.sh` ِ در حالِ اجرا نسخه‌ی پیش از pull است و گامِ
+     * `preview:seed` را ندارد؛ داشبوردهای آزمایشی برای همین دو بار روی سرور عوض نشده بودند.
+     */
+    public function test_an_old_preview_reaches_the_new_dashboards_with_the_migration_alone(): void
+    {
+        $this->assertTrue($this->artisan_('preview')->successful());
+        $db = $this->pdo();
+        $id = fn (string $sql): int => (int) $db->query($sql)->fetchColumn();
+        [$single, $multi] = [$id("select id from users where username = 'demo.single'"), $id("select id from users where username = 'demo.multi'")];
+        [$home, $shop, $large] = [$id("select id from complexes where slug = 'demo-res-advanced'"), $id("select id from complexes where slug = 'demo-com-advanced'"), $id("select id from complexes where slug = 'demo-res-pro'")];
+        $first = $id("select id from units where unit_number = '1' and complex_id = {$home}");
+
+        // ساختارِ پیش از «جزئیات ۳»: حسابِ تکی مالکِ مسکونی، پنج زمینه برای حسابِ چندتایی و چهار واحد در مجتمعِ بزرگ
+        $db->exec('pragma foreign_keys = off');
+        $db->exec("update complexes set slug = 'demo-single' where id = {$home}");
+        $db->exec("delete from complex_memberships where user_id = {$multi} and complex_id = {$home}");
+        $db->exec("delete from unit_user where unit_id = {$first} or user_id = {$single}");
+        $db->exec("insert into unit_user (complex_id, unit_id, user_id, relation, share_percent, is_current, start_date) values ({$home}, {$first}, {$single}, 'owner', 100, 1, '2026-10-01')");
+        $db->exec("update complex_memberships set complex_id = {$home}, role = 'owner' where user_id = {$single}");
+        $db->exec("update users set complex_id = {$home}, role = 'owner', password = 'changed-by-the-reviewer' where id = {$single}");
+        $db->exec("delete from unit_user where unit_id in (select id from units where complex_id = {$large} and unit_number not in ('1','2','3','4'))");
+        $db->exec("delete from units where complex_id = {$large} and unit_number not in ('1','2','3','4')");
+        $db->exec("update units set unit_type = 'residential', details = null where complex_id = {$shop} and unit_number = '1'");
+        $db->exec("delete from migrations where migration like '%refresh_preview_accounts'");
+        unset($db);
+
+        $run = $this->process(['migrate', '--force', '--no-interaction'], 'preview');
+        $this->assertTrue($run->successful(), $run->output().$run->errorOutput());
+        $this->assertStringNotContainsString('به‌روز نشدند', $run->output());
+
+        $db = $this->pdo();
+        $live = fn (int $user): array => $db->query("select c.slug || ':' || m.role from complex_memberships m join complexes c on c.id = m.complex_id where m.status = 'active' and m.user_id = {$user} order by 1")->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertSame(['demo-com-advanced:tenant'], $live($single));
+        $this->assertSame([
+            'demo-com-advanced:complex_admin', 'demo-com-basic:owner', 'demo-com-pro:owner',
+            'demo-res-advanced:tenant', 'demo-res-basic:complex_admin', 'demo-res-pro:complex_admin',
+        ], $live($multi));
+        $this->assertSame('changed-by-the-reviewer', $db->query("select password from users where id = {$single}")->fetchColumn(), 'رمز عوض شد.');
+
+        // واحدِ ۱ ِ تجاری مالِ حسابِ تکی و با مشخصاتِ تجاری است
+        $unit = $db->query("select n.unit_type, n.details, x.relation from units n join unit_user x on x.unit_id = n.id and x.is_current = 1 where x.user_id = {$single}")->fetchAll(PDO::FETCH_ASSOC);
+        $this->assertCount(1, $unit);
+        $this->assertSame(['commercial', 'tenant'], [$unit[0]['unit_type'], $unit[0]['relation']]);
+        $this->assertArrayHasKey('business_name', json_decode((string) $unit[0]['details'], true));
+
+        // پنجاه واحد: همه مالک، سی تا مستأجر هم؛ شماره‌ها هم عددِ تنها و هم عدد با حرف یا واژه
+        $people = fn (string $relation): int => (int) $db->query("select count(distinct x.unit_id) from unit_user x join units n on n.id = x.unit_id where n.complex_id = {$large} and x.is_current = 1 and x.relation = '{$relation}'")->fetchColumn();
+        $this->assertSame([50, 30], [$people('owner'), $people('tenant')]);
+        $numbers = $db->query("select unit_number from units where complex_id = {$large}")->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertCount(50, $numbers);
+        foreach (['1', '1 ب', '2', '2 شرقی'] as $number) {
+            $this->assertContains($number, $numbers);
+        }
     }
 
     /**

@@ -49,6 +49,8 @@ class PreviewSeedCommand extends Command
 
         self::printIssued($this, $seeder->issued());
 
+        $this->table(['نام کاربری', 'مجتمع', 'داشبورد', 'تعداد واحد'], $seeder->dashboards());
+
         return self::SUCCESS;
     }
 

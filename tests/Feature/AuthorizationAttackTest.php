@@ -651,7 +651,7 @@ class AuthorizationAttackTest extends TestCase
         // ۱۴/۹: پنلِ سوپر ادمین — مسیرها فقط `role:super_admin`
         'app/Services/System/PlatformOverview.php' => [14, 'نمای کلی و گزارش کل پلتفرم؛ فقط ادمین کل'],
         'app/Http/Controllers/Api/System/AccountDetailController.php' => [11, 'جزئیات هر مجتمع و حساب برای ادمین کل؛ فقط خواندن'],
-        'app/Http/Controllers/Api/System/ComplexController.php' => [1, 'اشتراک جاری مجتمع‌های همین صفحه برای ادمین کل'],
+        'app/Http/Controllers/Api/System/ComplexController.php' => [2, 'اشتراک جاری مجتمع‌های همین صفحه برای ادمین کل؛ و نوع واحدهای همان مجتمع با `complex_id` هنگام تغییر نوعش'],
         // ۱۳/۱: +۱ برای بخشِ «حساب‌های آزمایشی» (حساب‌های نشان‌دارِ همه‌ی مجتمع‌ها)
         // ۲۰۲۶-۱۰-۲۹: «فعالیتِ مدیران» — فهرستِ سوپر ادمین‌ها (بی مجتمع) برای فیلترِ «کدام مدیر»
         'app/Http/Controllers/Api/System/AuditLogController.php' => [1, 'مدیران سامانه (سوپر ادمین، بدون مجتمع) برای فیلتر لاگ؛ role:super_admin'],

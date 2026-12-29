@@ -147,7 +147,7 @@ export function MessageMenu({
       {isAdmin && !message.isDeleted && (
         <Item
           icon={message.isHidden ? Eye : EyeOff}
-          label={message.isHidden ? 'نمایش برای ساکنین' : 'پنهان کردن'}
+          label={message.isHidden ? 'نمایش برای اعضا' : 'پنهان کردن'}
           onClick={run(actions.onHide)}
         />
       )}

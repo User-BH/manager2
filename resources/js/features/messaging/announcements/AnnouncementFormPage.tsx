@@ -275,7 +275,7 @@ function AnnouncementForm({
             />
           </div>
           <CheckField label="سنجاق شود (بالای فهرست بماند)" {...register('is_pinned')} />
-          <CheckField label="فعال باشد (برای ساکنین دیده شود)" {...register('is_active')} />
+          <CheckField label="فعال باشد (برای اعضا دیده شود)" {...register('is_active')} />
         </div>
       </Card>
       <button

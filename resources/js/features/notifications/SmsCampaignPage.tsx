@@ -81,7 +81,7 @@ type Values = z.infer<typeof schema>
  */
 export function SmsCampaignPage() {
   const queryClient = useQueryClient()
-  useDocumentTitle('پیامک به ساکنان')
+  useDocumentTitle('پیامک به اعضا')
   const [units, setUnits] = useState<number[]>([])
   const [people, setPeople] = useState<number[]>([])
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -167,7 +167,7 @@ export function SmsCampaignPage() {
     <div className="flex flex-col gap-5">
       <header>
         <h1 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-          پیامک به ساکنان
+          پیامک به اعضا
         </h1>
         <p className="mt-1 text-small" style={{ color: 'var(--text-tertiary)' }}>
           {data.quotaLabel ?? 'سهمیه‌ی ماهانه'}؛ فقط با الگوهای ثابت، هر ارسال یک واحد از سهمیه.
@@ -230,7 +230,7 @@ export function SmsCampaignPage() {
           <SelectField
             label="گیرندگان"
             options={[
-              { value: 'all', label: 'همه‌ی ساکنان' },
+              { value: 'all', label: 'همه‌ی اعضا' },
               { value: 'owners', label: 'همه‌ی مالکان' },
               { value: 'tenants', label: 'همه‌ی مستأجران' },
               { value: 'units', label: 'واحدهای مشخص' },

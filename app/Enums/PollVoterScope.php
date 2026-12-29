@@ -21,7 +21,7 @@ enum PollVoterScope: string
     public function label(): string
     {
         return match ($this) {
-            self::Residents => 'همه‌ی ساکنین',
+            self::Residents => 'همه‌ی اعضا',
             self::Owners => 'فقط مالکان',
             self::Tenants => 'فقط مستأجران',
         };

@@ -84,6 +84,23 @@ class DeployScriptSafetyTest extends TestCase
         }
     }
 
+    /**
+     * bash متنِ اسکریپت را پیش از `git pull` باز کرده و تا آخر همان را اجرا می‌کند؛ پس از گرفتنِ کد باید با نسخه‌ی تازه ادامه دهد،
+     * وگرنه گامِ تازه (مثلِ `preview:seed`) یک استقرار جا می‌ماند.
+     */
+    public function test_the_deploy_continues_with_the_script_it_just_pulled(): void
+    {
+        $script = $this->script('deploy.sh');
+        $pull = (int) strpos($script, 'git pull --ff-only');
+        $again = (int) strpos($script, 'exec bash "$APP_ROOT/scripts/deploy.sh" "${again[@]}"');
+        $down = (int) strpos($script, 'artisan down');
+
+        $this->assertGreaterThan($pull, $again);
+        $this->assertLessThan($down, $again, 'پیش از حالت تعمیرات باید با نسخه‌ی تازه ادامه دهد.');
+        $this->assertStringContainsString('again=(--no-pull)', $script);
+        $this->assertStringContainsString('artisan preview:seed', $script);
+    }
+
     private function script(string $name): string
     {
         return (string) file_get_contents(base_path('scripts/'.$name));

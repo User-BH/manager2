@@ -55,7 +55,7 @@ export const ServicesHome = () => (
         to: '/services/list',
         icon: Wrench,
         title: 'سرویس‌های دوره‌ای',
-        text: 'برنامه‌ی سرویس‌ها با مجری، شماره‌ی تماس، ساعت و امتیاز ساکنان.',
+        text: 'برنامه‌ی سرویس‌ها با مجری، شماره‌ی تماس، ساعت و امتیاز اعضا.',
       },
       {
         to: '/services/manage',

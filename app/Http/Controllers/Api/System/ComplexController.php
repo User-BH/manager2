@@ -14,6 +14,7 @@ use App\Http\Resources\InvitationPresenter;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Subscription;
+use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\Membership;
 use App\Services\Assistant\AssistantCache;
@@ -192,7 +193,11 @@ class ComplexController extends Controller
             );
         }
 
-        $complex->update(['type' => $type]);
+        // واحدها هم با مجتمع: وگرنه در داشبورد و خروجی‌ها نوعِ قبلی می‌ماند
+        DB::transaction(function () use ($complex, $type): void {
+            $complex->update(['type' => $type]);
+            Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->update(['unit_type' => $type->value]);
+        }, attempts: 3);
 
         Audit::log('complex.retyped', 'نوع مجتمع به «'.$type->label().'» تغییر کرد.', $complex);
 

@@ -56,7 +56,7 @@ function sourceNote(tab: Tab, { sources, registered }: Overview, number: string 
 export function ResidentOverviewPage() {
   const { residentId } = useParams()
   const id = Number(residentId)
-  useDocumentTitle('نمای کلی ساکن')
+  useDocumentTitle('نمای کلی عضو')
   const queryClient = useQueryClient()
   const { run, pendingKey } = useAction()
   const [chosen, setChosen] = useState<Tab | null>(null)
@@ -206,9 +206,9 @@ export function ResidentOverviewPage() {
         title={number ? `واحد ${toPersianDigits(number)}` : 'اطلاعات واحد'}
         description={
           source
-            ? `نوشته‌ی ${source.name}${source.savedAt ? ` در ${source.savedAt}` : ''}. اگر ثبتش کنید، فقط برای شما ذخیره می‌شود و فرم خود ساکن عوض نمی‌شود.`
+            ? `نوشته‌ی ${source.name}${source.savedAt ? ` در ${source.savedAt}` : ''}. اگر ثبتش کنید، فقط برای شما ذخیره می‌شود و فرم خود عضو عوض نمی‌شود.`
             : tab === 'registered'
-              ? `ثبت‌شده‌ی شما در ${registered?.at ?? ''}؛ حتی اگر ساکنان عوض شوند هم باقی می‌ماند.`
+              ? `ثبت‌شده‌ی شما در ${registered?.at ?? ''}؛ حتی اگر مالک یا مستأجر عوض شود هم باقی می‌ماند.`
               : 'فرم را خودتان پر کنید، یا با دکمه‌های بالا از نوشته‌ی مالک یا مستأجر شروع کنید.'
         }
         fields={[...auto, ...data.fields]}

@@ -14,7 +14,7 @@ enum AnnouncementAudience: string
     public function label(): string
     {
         return match ($this) {
-            self::All => 'همه ساکنین',
+            self::All => 'همه‌ی اعضا',
             self::Owners => 'فقط مالکین',
             self::Tenants => 'فقط مستاجرین',
             self::Units => 'واحدهای مشخص',

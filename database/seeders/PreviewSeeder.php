@@ -144,6 +144,9 @@ class PreviewSeeder extends Seeder
             $complexes[$slug] = Complex::where('slug', $slug)->first() ?? $this->buildComplex($slug, $spec);
         }
         $this->growUnits($complexes[self::LARGE_CONTEXT]);
+        foreach ($complexes as $complex) {
+            $this->fitUnits($complex);
+        }
 
         $this->persona(self::ADMIN, 'سوپر ادمین آزمایشی', UserRole::SuperAdmin, null);
 
@@ -164,7 +167,10 @@ class PreviewSeeder extends Seeder
         }
 
         $single = $this->persona(self::SINGLE, 'داشبورد آزمایشی تک‌مجتمعی', self::SINGLE_ROLE, $complexes[self::SINGLE_CONTEXT]);
-        if ($moved) {
+        $placed = ComplexMembership::where('user_id', $single->id)->where('complex_id', $complexes[self::SINGLE_CONTEXT]->id)
+            ->where('role', self::SINGLE_ROLE)->where('status', ComplexMembership::ACTIVE)->exists();
+        if ($moved || ! $placed) {
+            // یک اجرای نیمه‌کاره هم همین‌جا کامل می‌شود: حسابِ تک‌مجتمعی همیشه واحدِ همان مجتمعی است که `demo.multi` مدیرش است
             $this->restoreMemberships($single);
             if (! AdSpace::query()->where('complex_id', $complexes[self::SINGLE_CONTEXT]->id)->exists()) {
                 $this->sampleAds($complexes[self::SINGLE_CONTEXT]);
@@ -387,6 +393,8 @@ class PreviewSeeder extends Seeder
         }
 
         $former->forceFill(['slug' => 'demo-res-advanced', 'name' => self::CONTEXTS['demo-res-advanced']['name']])->save();
+        User::withoutGlobalScopes()->where('complex_id', $former->id)->where('is_demo', true)->whereNull('username')->where('role', UserRole::ComplexAdmin)
+            ->update(['name' => 'مدیر نمونه‌ی '.self::CONTEXTS['demo-res-advanced']['name']]);
         $unit = Unit::withoutGlobalScopes()->where('complex_id', $former->id)->where('unit_number', '1')->first();
         if ($unit !== null) {
             $owner = $this->sample($former, 'مالک نمونه‌ی واحد 1', UserRole::Owner);
@@ -649,12 +657,7 @@ class PreviewSeeder extends Seeder
         ]);
 
         // اطلاعاتِ لازمِ واحد (۱۴/۱، د-۵): داده‌ی نمونه کامل است تا داشبوردِ واحد قفل نشود — بیرون از `fillable`
-        $unit->forceFill([
-            'unit_type' => $complex->type->value, 'block' => '1', 'rooms_count' => 3, 'bedrooms_count' => 2, 'bathrooms_count' => 1,
-            'details' => $complex->type === ComplexType::Commercial
-                ? ['corners_count' => '1', 'position' => 'main_corridor', 'business_name' => "فروشگاه نمونه {$spec['no']}", 'business_type' => 'clothing']
-                : null,
-        ])->save();
+        $this->describeUnit($unit, $complex->type);
 
         if (! $withOwner) {
             return;
@@ -673,6 +676,56 @@ class PreviewSeeder extends Seeder
                 'share_percent' => 100, 'is_current' => true, 'start_date' => now()->subMonths(6),
             ]);
         }
+    }
+
+    /** مشخصاتِ لازمِ واحد به شکلِ نوعِ مجتمع: تجاری نبش، موقعیت و کسب‌وکار دارد و خواب ندارد. نوشته‌ی آزماینده می‌ماند. */
+    private function describeUnit(Unit $unit, ComplexType $type): void
+    {
+        $commercial = $type === ComplexType::Commercial;
+        $business = ['corners_count' => '1', 'position' => 'main_corridor', 'business_name' => "فروشگاه نمونه {$unit->unit_number}", 'business_type' => 'clothing'];
+
+        $unit->forceFill([
+            'unit_type' => $type->value,
+            'block' => $unit->block ?? '1',
+            'rooms_count' => $unit->rooms_count ?? ($commercial ? 1 : 3),
+            'bedrooms_count' => $commercial ? null : ($unit->bedrooms_count ?? 2),
+            'bathrooms_count' => $unit->bathrooms_count ?? 1,
+            'details' => $commercial ? [...$business, ...($unit->details ?? [])] : $unit->details,
+        ]);
+        if ($unit->isDirty()) {
+            $unit->save();
+        }
+    }
+
+    /** واحدهای نمونه‌ی Preview ِ قدیمی که مشخصاتشان ناقص یا مالِ نوعِ دیگر است */
+    private function fitUnits(Complex $complex): void
+    {
+        Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('deleted_at')->get()
+            ->filter(fn (Unit $u): bool => $u->unit_type !== $complex->type->value || $u->block === null
+                || ($complex->type === ComplexType::Commercial && ! isset($u->details['business_name'], $u->details['position'], $u->details['corners_count'], $u->details['business_type'])))
+            ->each(fn (Unit $u) => $this->describeUnit($u, $complex->type));
+    }
+
+    /**
+     * آن‌چه پس از این اجرا واقعاً در پایگاه‌داده هست، برای خروجیِ فرمان: هر داشبوردِ آزمایشی یک سطر.
+     *
+     * @return list<array{0: string, 1: string, 2: string, 3: string}>
+     */
+    public function dashboards(): array
+    {
+        $rows = [];
+        foreach ([self::SINGLE, self::MULTI] as $username) {
+            $id = User::withoutGlobalScopes()->where('username', $username)->value('id');
+            $memberships = ComplexMembership::where('user_id', $id)->where('status', ComplexMembership::ACTIVE)->orderBy('id')->get();
+            foreach ($memberships as $membership) {
+                $complex = Complex::withoutGlobalScopes()->findOrFail($membership->complex_id);
+                $rows[] = [$username, $complex->name, match ($membership->role) {
+                    UserRole::ComplexAdmin => 'مدیر', UserRole::Tenant => 'واحد (مستأجر)', default => 'واحد (مالک)',
+                }.' '.$complex->type->label(), Jalali::digits((string) Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('deleted_at')->count())];
+            }
+        }
+
+        return $rows;
     }
 
     /**

@@ -78,6 +78,16 @@ if [ "$DO_PULL" != "0" ] && [ -d .git ] && command -v git >/dev/null 2>&1; then
     fi
     # نسخه‌ی مستقرشده: نوارِ Preview همین را نشان می‌دهد تا محصول با --ref به همان برسد
     git rev-parse --short HEAD > storage/app/deployed-commit 2>/dev/null || true
+
+    # bash متنِ همین فایل را پیش از pull باز کرده و تا آخر نسخه‌ی **قدیمی** را اجرا می‌کند؛ گامی که با کدِ تازه آمده جا می‌ماند
+    # (داشبوردهای آزمایشی همین‌طور عوض نمی‌شدند). پس ادامه‌ی کار با اسکریپتِ تازه است.
+    if [ "$before" != "$after" ]; then
+        again=(--no-pull)
+        [ "$MAINTENANCE" = "0" ] && again+=(--no-down)
+        [ "$RESET_PREVIEW" = "1" ] && again+=(--reset-preview)
+        ok "ادامه با نسخه‌ی تازه‌ی همین اسکریپت"
+        exec bash "$APP_ROOT/scripts/deploy.sh" "${again[@]}"
+    fi
 else
     if [ "$DO_PULL" = "0" ]; then
         ok "pull رد شد (--no-pull)"

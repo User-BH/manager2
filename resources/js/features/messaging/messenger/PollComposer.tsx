@@ -68,7 +68,7 @@ const MIN_OPTIONS = 2
 const MAX_OPTIONS = 10
 
 const SCOPES: Array<{ value: PollDraft['voterScope']; label: string }> = [
-  { value: 'residents', label: 'همه‌ی ساکنین' },
+  { value: 'residents', label: 'همه‌ی اعضا' },
   { value: 'owners', label: 'فقط مالکان' },
   { value: 'tenants', label: 'فقط مستأجران' },
 ]

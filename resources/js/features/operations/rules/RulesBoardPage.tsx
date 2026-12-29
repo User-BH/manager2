@@ -52,7 +52,7 @@ function RulesBoard({ back }: { back?: string }) {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="آیین‌نامه و مقررات"
-        text="قوانین و خبرهای مشترک همه ساکنان مجتمع."
+        text="قوانین و خبرهای مشترک همه‌ی اعضای مجتمع."
         back={back}
       />
 

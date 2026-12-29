@@ -166,7 +166,7 @@ describe('چینش داشبورد (۱۶/۵)', () => {
 
     await screen.findByText('سرویس‌ها')
     const text = container.textContent ?? ''
-    const places = ['سرویس‌ها', 'بدهی کل ساکنین', 'قبوض', 'بدهکاران'].map((t) => text.indexOf(t))
+    const places = ['سرویس‌ها', 'بدهی کل واحدها', 'قبوض', 'بدهکاران'].map((t) => text.indexOf(t))
     expect(places.every((place) => place >= 0)).toBe(true)
     expect(places).toEqual([...places].sort((x, y) => x - y))
     expect(text).not.toContain('پیامک')

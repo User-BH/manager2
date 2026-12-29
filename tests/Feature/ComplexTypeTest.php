@@ -8,6 +8,7 @@ use App\Models\CheckoutIntent;
 use App\Models\Complex;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\Unit;
 use App\Models\User;
 use App\Services\Account\ComplexUpgrader;
 use App\Services\Subscription\ComplexPurchase;
@@ -322,6 +323,8 @@ class ComplexTypeTest extends TestCase
     public function test_a_super_admin_can_change_the_type(): void
     {
         $complex = Complex::factory()->create(['type' => ComplexType::Residential]);
+        $unit = Unit::factory()->create(['complex_id' => $complex->id]);
+        $unit->forceFill(['unit_type' => 'residential'])->save();
 
         $this->actingAs($this->superAdmin())
             ->patchJson('/api/v1/system/complexes/'.$complex->id.'/type', [
@@ -330,6 +333,7 @@ class ComplexTypeTest extends TestCase
             ->assertOk();
 
         $this->assertSame(ComplexType::Commercial, $complex->fresh()->type);
+        $this->assertSame('commercial', Unit::withoutGlobalScopes()->findOrFail($unit->id)->unit_type, 'واحدها نوع قبلی را نگه داشتند.');
     }
 
     /**

@@ -46,7 +46,7 @@ function RegisteredInformation() {
       title={`اطلاعات واحد ${toPersianDigits(data.managed.unitNumber)}`}
       description={
         data.registeredAt === null
-          ? 'این اطلاعات را ساکن وارد کرده است؛ وقتی ذخیره کنید، اطلاعات شما ملاک قرار می‌گیرد.'
+          ? 'این اطلاعات را مالک یا مستأجر واحد وارد کرده است؛ وقتی ذخیره کنید، اطلاعات شما ملاک قرار می‌گیرد.'
           : undefined
       }
       fields={data.fields}
@@ -61,7 +61,7 @@ function RegisteredInformation() {
         return answer
       }}
     >
-      <ul className="flex flex-col gap-1.5 text-small" aria-label="ساکنان فعلی">
+      <ul className="flex flex-col gap-1.5 text-small" aria-label="مالک و مستأجر فعلی">
         {data.people.length === 0 && (
           <li style={{ color: 'var(--text-tertiary)' }}>هنوز ساکنی برای این واحد ثبت نشده است.</li>
         )}

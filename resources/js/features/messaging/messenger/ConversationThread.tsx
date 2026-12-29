@@ -443,7 +443,7 @@ export function ConversationThread({
           .then(({ message: updated }) => {
             replace(updated)
             toastSuccess(
-              updated.isHidden ? 'پیام برای ساکنین پنهان شد.' : 'پیام دوباره نمایش داده می‌شود.',
+              updated.isHidden ? 'پیام برای اعضا پنهان شد.' : 'پیام دوباره نمایش داده می‌شود.',
             )
           })
           .catch((error: unknown) => alertError(error, 'تغییر وضعیت پیام ممکن نشد.')),

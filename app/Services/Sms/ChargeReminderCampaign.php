@@ -216,7 +216,7 @@ class ChargeReminderCampaign
             'tenants' => 'همه‌ی مستأجران',
             'units' => 'واحدهای انتخابی',
             'users' => 'افراد انتخابی',
-            default => 'همه‌ی ساکنان',
+            default => 'همه‌ی اعضا',
         };
     }
 

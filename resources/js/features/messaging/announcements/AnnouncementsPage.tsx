@@ -130,7 +130,7 @@ function Announcements({ manage }: { manage: boolean }) {
   async function handleDelete(announcement: Announcement) {
     const ok = await confirmAction({
       title: `اطلاعیه «${announcement.title}» حذف شود؟`,
-      text: 'این اطلاعیه برای همه‌ی ساکنین حذف می‌شود.',
+      text: 'این اطلاعیه برای همه‌ی اعضا حذف می‌شود.',
       confirmLabel: 'حذف کن',
       danger: true,
     })

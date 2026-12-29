@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ComplexType;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateComplexInformationRequest;
@@ -119,7 +120,8 @@ class ComplexInformationController extends Controller
             'blocks' => (clone $units)->whereNotNull('block')->distinct()->count('block'),
             'floors' => (int) (Building::where('complex_id', $complex->id)->max('floors_count') ?? (clone $units)->max('floor') ?? 0),
             'units' => $unitsCount,
-            'commercialSpaces' => (clone $units)->whereIn('unit_type', self::COMMERCIAL_UNIT_TYPES)->count(),
+            // نوع مالِ مجتمع است: همه‌ی واحدهای مجتمعِ تجاری فضای تجاری‌اند، حتی واحدی که مدیر بی اطلاعات ساخته
+            'commercialSpaces' => $complex->type === ComplexType::Commercial ? $unitsCount : (clone $units)->whereIn('unit_type', self::COMMERCIAL_UNIT_TYPES)->count(),
             'owners' => (clone $current)->where('relation', 'owner')->distinct()->count('user_id'),
             'tenants' => (clone $current)->where('relation', 'tenant')->distinct()->count('user_id'),
             'occupiedUnits' => $occupied,

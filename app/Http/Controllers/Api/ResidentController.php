@@ -290,7 +290,7 @@ class ResidentController extends Controller
         $this->membership->end($resident, Auth::user(), $this->requireComplex()->id);
 
         return response()->json([
-            'message' => 'عضویت ساکن در مجتمع پایان یافت. حساب و سابقه‌اش حفظ شد.',
+            'message' => 'عضویت این شخص در مجتمع پایان یافت. حساب و سابقه‌اش حفظ شد.',
         ]);
     }
 
@@ -354,8 +354,8 @@ class ResidentController extends Controller
         return response()->json([
             'resident' => $this->present($fresh),
             'message' => $open
-                ? 'ارسال پیام برای این ساکن آزاد شد.'
-                : 'ارسال پیام برای این ساکن در این مجتمع بسته شد.',
+                ? 'ارسال پیام برای این عضو آزاد شد.'
+                : 'ارسال پیام برای این عضو در این مجتمع بسته شد.',
         ]);
     }
 

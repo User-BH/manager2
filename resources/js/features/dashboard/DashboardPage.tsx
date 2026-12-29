@@ -278,7 +278,7 @@ function summaryTiles(data: DashboardData): Tile[] {
     })
   if (data.totalDebt !== null)
     tiles.push({
-      label: 'بدهی کل ساکنین',
+      label: 'بدهی کل واحدها',
       value: formatMoney(data.totalDebt),
       unit,
       icon: AlertTriangle,

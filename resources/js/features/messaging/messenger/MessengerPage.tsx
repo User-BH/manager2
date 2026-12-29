@@ -142,7 +142,7 @@ export function MessengerPage() {
             پیام‌رسان
           </h1>
           <p className="mt-1 text-body" style={{ color: 'var(--text-tertiary)' }}>
-            گفت‌وگوی داخلی ساکنین و مدیریت مجتمع
+            گفت‌وگوی داخلی اعضا و مدیریت مجتمع
           </p>
         </div>
         <div className="flex items-center gap-2">

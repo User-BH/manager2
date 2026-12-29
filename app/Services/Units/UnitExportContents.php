@@ -73,7 +73,7 @@ class UnitExportContents
             'block' => $u->block,
             'floor' => $u->floor,
             'area' => $u->area,
-            'unit_type' => $u->unit_type,
+            'unit_type' => $complex->type->value,
             'rooms_count' => $u->rooms_count,
             'bedrooms_count' => $u->bedrooms_count,
             'bathrooms_count' => $u->bathrooms_count,

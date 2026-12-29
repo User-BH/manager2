@@ -287,7 +287,7 @@ function GuardPeople({ people }: { people: GuardPerson[] }) {
             {person.phone && <PhoneLink phone={person.phone} />}
             {person.showPhone === false && (
               <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-                ساکنین این شماره را نمی‌بینند
+                اعضا این شماره را نمی‌بینند
               </span>
             )}
           </span>

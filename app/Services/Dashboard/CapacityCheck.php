@@ -69,7 +69,7 @@ final class CapacityCheck
         if (count($units) > $purchased) {
             // واحدهای «اضافه» اول آن‌هایی‌اند که فقط با اعلامِ اعضا آمده‌اند؛ نامشان می‌آید چون مدیر باید همان‌ها را بررسی کند
             $extra = $registered <= $purchased ? array_slice($units, $registered) : [];
-            $issues[] = $this->issue('units', 'ساکنان '.count($units)." شماره واحد متفاوت نوشته‌اند، ولی اشتراک برای {$purchased} واحد است."
+            $issues[] = $this->issue('units', 'اعضا '.count($units)." شماره واحد متفاوت نوشته‌اند، ولی اشتراک برای {$purchased} واحد است."
                 .($extra !== [] ? ' شماره‌های اضافه: '.implode('، ', array_column($extra, 'number')).'.' : ''),
                 null, array_merge([], ...array_column($extra, 'people')));
         }

@@ -283,7 +283,7 @@ export function GuardForm({ guard, onSaved }: { guard: Guard | null; onSaved: ()
               />
             </div>
             <CheckField
-              label="ساکنین این شماره را ببینند"
+              label="اعضا این شماره را ببینند"
               {...register(`people.${index}.show_phone`)}
             />
             <PhotoPicker

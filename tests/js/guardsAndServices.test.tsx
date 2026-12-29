@@ -106,7 +106,7 @@ describe('نگهبانی', () => {
     const card = await screen.findByRole('listitem', { name: guard.name })
     expect(within(card).getByText('الان شیفت است، تا ۰۸:۰۰')).toBeInTheDocument()
     expect(within(card).getByText('چهارشنبه ۹ دی ۱۴۰۵، ۲۰:۰۰ تا ۰۸:۰۰ روز بعد')).toBeInTheDocument()
-    expect(within(card).getByText('ساکنین این شماره را نمی‌بینند')).toBeInTheDocument()
+    expect(within(card).getByText('اعضا این شماره را نمی‌بینند')).toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: /^شیفت/ })).toBeNull()
   })
 

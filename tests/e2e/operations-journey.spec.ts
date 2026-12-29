@@ -76,7 +76,7 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
     await guardForm.getByLabel('شماره موبایل (کاری)').nth(index).fill(`0912000070${index}`)
   }
   // شماره‌ی نفرِ دوم به ساکنان نشان داده نمی‌شود
-  await guardForm.getByLabel('ساکنین این شماره را ببینند').nth(1).uncheck()
+  await guardForm.getByLabel('اعضا این شماره را ببینند').nth(1).uncheck()
   await pickDate(manager, 'تا تاریخ')
   await guardForm.getByLabel('روزهای شیفت').selectOption('weekdays')
   await guardForm.getByText('روزهای هفته را انتخاب کنید').click()

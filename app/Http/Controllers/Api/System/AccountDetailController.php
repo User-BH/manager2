@@ -128,7 +128,7 @@ class AccountDetailController extends Controller
                 'block' => $u->block,
                 'floor' => $u->floor,
                 'area' => $u->area,
-                'type' => $u->unit_type,
+                'type' => $row->type->label(),
                 'rooms' => $u->rooms_count,
                 'parking' => $u->parking_numbers,
                 'storage' => $u->storage_numbers,
