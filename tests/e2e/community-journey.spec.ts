@@ -60,19 +60,39 @@ test('آیین‌نامه، شکایت و رزرو مشاع از دو سو', asy
   const complaint = `سر و صدای کارگاه ${run}`
   await tenant.goto('/complaints')
   await expect(tenant.getByRole('link', { name: /ایجاد شکایات/ })).toHaveCount(0)
+  await expect(tenant.getByRole('link', { name: /شکایات دریافتی/ })).toHaveCount(0)
   await tenant
     .getByRole('main')
     .getByRole('link', { name: /ثبت شکایات/ })
     .click()
-  await tenant.getByRole('button', { name: 'ثبت شکایت' }).click()
-  const form = tenant.getByRole('dialog')
-  await form.getByLabel('عنوان').fill(complaint)
-  await form.getByLabel('دسته').selectOption({ index: 1 })
-  await form.getByLabel('شرح').fill('هر روز قبل از ۸ صبح شروع می‌شود.')
-  await form.getByRole('button', { name: 'ثبت', exact: true }).click()
+  // فرم در صفحه‌ی خودش، با واحدهای کنارِ هم و چند فایل («جزئیات ۵»، بندِ ۱۰)
+  await tenant.getByRole('link', { name: 'ثبت شکایت' }).click()
+  await expect(tenant).toHaveURL(/\/complaints\/list\/new$/)
+  await tenant.getByLabel('عنوان').fill(complaint)
+  await tenant.getByLabel('دسته').selectOption({ index: 1 })
+  await tenant.getByLabel('شرح').fill('هر روز قبل از ۸ صبح شروع می‌شود.')
+  await tenant.getByLabel('واحد مرتبط').selectOption({ label: 'واحدهای انتخابی' })
+  await tenant.getByRole('group', { name: 'واحدهای مرتبط' }).getByRole('checkbox').first().check()
+  const pdf = (name: string) => ({
+    name,
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%sakena\n'),
+  })
+  await tenant.locator('input[type="file"]').setInputFiles([pdf('a.pdf'), pdf('b.pdf')])
+  await tenant.getByRole('button', { name: 'ثبت', exact: true }).click()
+  await expect(tenant).toHaveURL(/\/complaints\/list$/)
+  await tenant.getByRole('link', { name: new RegExp(complaint) }).click()
   await expect(tenant.getByRole('heading', { name: complaint })).toBeVisible()
+  await expect(tenant.getByRole('list', { name: 'پیوست‌ها' }).getByRole('listitem')).toHaveCount(2)
+  await tenant.locator('input[aria-label="افزودن فایل جدید"]').setInputFiles([pdf('c.pdf')])
+  await tenant.getByRole('button', { name: 'بارگذاری' }).click()
+  await expect(tenant.getByRole('list', { name: 'پیوست‌ها' }).getByRole('listitem')).toHaveCount(3)
 
-  await manager.goto('/complaints/list')
+  await manager.goto('/complaints')
+  await manager
+    .getByRole('main')
+    .getByRole('link', { name: /شکایات دریافتی/ })
+    .click()
   const row = manager.getByRole('link', { name: new RegExp(complaint) })
   await expect(row).toContainText('پروانه')
   await row.click()
@@ -89,6 +109,9 @@ test('آیین‌نامه، شکایت و رزرو مشاع از دو سو', asy
   await manager.goto('/amenities/manage')
   await manager.getByRole('link', { name: 'ایجاد', exact: true }).click()
   await manager.getByLabel('نام مشاع').fill(amenity)
+  // تا «بدون لینک» انتخاب نشود روز و ساعت بسته است
+  await expect(manager.getByRole('checkbox', { name: 'شنبه', exact: true })).toBeDisabled()
+  await manager.getByLabel('نوع رزرو').selectOption({ label: 'بدون لینک' })
   for (const day of ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه']) {
     await manager.getByRole('checkbox', { name: day, exact: true }).check()
   }

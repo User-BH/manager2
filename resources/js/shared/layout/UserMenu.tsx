@@ -46,7 +46,11 @@ export function UserMenu() {
   const others = platform
     ? []
     : (user?.memberships ?? []).filter(
-        (m) => m.status === 'active' && !m.current && m.complexId !== user?.complex?.id,
+        (m) =>
+          m.status === 'active' &&
+          !m.current &&
+          // همان مجتمع با نقشِ دیگر فقط در حسابِ آزمایشیِ Preview هست (مدیر و مستأجر)
+          !(m.complexId === user?.complex?.id && m.role === user.role),
       )
   /*
    * دعوت‌ها و درخواست‌های بی‌پاسخ («جزئیات ۱»، بندهای ۱۰ و ۲۲): یک عدد، روی آدمک و روی «داشبورد اولیه»، تا وقتی پاسخ
@@ -55,7 +59,8 @@ export function UserMenu() {
   const polled = useNotificationStore((state) => state.pendingInvitations)
   const invitations = platform ? 0 : (polled ?? user?.pendingInvitations ?? 0)
 
-  const switchTo = (complexId: number) => run(() => switchContext(complexId), { key: complexId })
+  const switchTo = (m: MembershipSummary) =>
+    run(() => switchContext(m.complexId, undefined, m.id), { key: m.id })
   // با دعوتِ منتظر، یک‌راست به همان صفحه‌ای که پاسخ می‌گیرد
   const openInitialDashboard = () =>
     run(() => enterInitialContext(invitations > 0 ? INVITATIONS_PATH : undefined), {
@@ -194,7 +199,7 @@ export function UserMenu() {
                 label={inCommunity ? 'مجتمع‌های دیگر' : 'مجتمع‌های من'}
                 communities={others}
                 disabled={pendingKey !== null}
-                onPick={(complexId) => void switchTo(complexId)}
+                onPick={(membership) => void switchTo(membership)}
               />
             )}
             {/*
@@ -241,7 +246,7 @@ function OtherCommunities({
   label: string
   communities: MembershipSummary[]
   disabled: boolean
-  onPick: (complexId: number) => void
+  onPick: (membership: MembershipSummary) => void
 }) {
   return (
     <div role="group" aria-label={label}>
@@ -251,8 +256,8 @@ function OtherCommunities({
       </p>
       {communities.map((m) => (
         <button
-          key={m.complexId}
-          onClick={() => onPick(m.complexId)}
+          key={m.id}
+          onClick={() => onPick(m)}
           disabled={disabled}
           className="flex w-full items-center gap-2.5 px-3.5 py-2 text-right text-sm transition-colors duration-150 hover:bg-(--surface-sunken) disabled:opacity-60"
           style={{ color: 'var(--text-secondary)' }}

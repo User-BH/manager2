@@ -127,6 +127,12 @@ class SetCurrentComplex
             ->get(['complexes.*', 'cm.role as membership_role', 'cm.permissions as membership_permissions', 'cm.disabled_at as membership_disabled_at'])
             ->keyBy('id');
 
+        // مجتمعی که این مرورگر در آن بود حذف شد («جزئیات ۵»، بندِ ۳): داشبوردِ اولیه، نه مجتمعِ دیگرِ همان حساب
+        if ($pinned !== null && ! $rows->has($pinned)
+            && Complex::withoutGlobalScopes()->whereKey($pinned)->whereNotNull('closed_at')->exists()) {
+            return $this->detached($request, $next, $user, SessionContext::DETACHED);
+        }
+
         $base = $rows->get($default);
         if ($base === null || $base->getAttribute('membership_role') !== $user->role->value) {
             app(TenantContext::class)->denyAll();

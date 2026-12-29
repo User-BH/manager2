@@ -25,3 +25,6 @@ playwright-report/
 
 # تولیدشده با `php artisan openapi:generate` — دستی ویرایش نمی‌شود
 public/openapi.json
+
+# تولیدشده با `npm run assistant:index`
+resources/assistant/ui.json

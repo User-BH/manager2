@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\CaseKind;
-use App\Enums\ComplexType;
 use App\Enums\IncidentSeverity;
 use App\Enums\IncidentStatus;
 use App\Http\Controllers\Controller;
@@ -17,6 +16,7 @@ use App\Models\Incident;
 use App\Models\IncidentAttachment;
 use App\Models\IncidentMessage;
 use App\Models\User;
+use App\Services\Operations\Audience;
 use App\Services\Operations\CaseDesk;
 use App\Services\Operations\OperationsDesk;
 use App\Support\Audit;
@@ -24,13 +24,14 @@ use App\Support\Jalali;
 use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * خسارات و حوادث، و شکایات (۱۴/۶، ۱۶/۱۰). دو کنترلرِ فرزند فقط نوع را می‌گویند؛ نوع از کلاس می‌آید، نه از درخواست.
  *
  * دیدن از `CaseDesk::visible`: موردِ نادیدنی، گفت‌وگو و پیوستش هم ۴۰۴ است. تغییر فقط با مجوزِ همان بخش و همیشه با ردی در
- * تاریخچه. هیچ موردی هزینه نمی‌سازد؛ فقط به هزینه‌ی ثبت‌شده اشاره می‌کند.
+ * تاریخچه. مبلغِ هزینه فقط روی همین مورد می‌ماند و در دفترِ هزینه‌ها چیزی نمی‌سازد.
  */
 abstract class CaseController extends Controller
 {
@@ -38,16 +39,20 @@ abstract class CaseController extends Controller
 
     abstract protected function kind(): CaseKind;
 
-    /** `box`: مدیر «رسیده از واحدها» و «فرستاده‌شده» را جدا می‌بیند (دو کارتِ سند) */
+    /**
+     * `box`: مدیر «دریافتی» (`received`) و «ایجاد» (`sent`) را جدا می‌بیند؛ بی آن، کارتِ «ثبت…» ِ عضو — مالِ خودش و آنچه برایش
+     * آمده، حتی اگر مدیرِ فرعی باشد («جزئیات ۵»، بندِ ۱۰).
+     */
     public function index(Request $request): JsonResponse
     {
         $complex = $this->requireComplex();
         $user = $request->user();
-        $page = $this->cases->visible($this->kind(), $complex, $user)
+        $box = $request->query('box');
+        $page = $this->cases->visible($this->kind(), $complex, $user, asMember: $box === 'mine')
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
-            ->when($request->query('box') === 'sent', fn ($q) => $q->where('from_manager', true))
-            ->when($request->query('box') === 'received', fn ($q) => $q->where('from_manager', false))
-            ->with(['unit:id,unit_number', 'reporter:id,name', 'visibleUnits:units.id,unit_number', 'people:users.id,name'])->latest('id')->paginate(20);
+            ->when($box === 'sent', fn ($q) => $q->where('from_manager', true))
+            ->when($box === 'received', fn ($q) => $q->where('from_manager', false))
+            ->with(['units:units.id,unit_number', 'reporter:id,name', 'visibleUnits:units.id,unit_number', 'people:users.id,name'])->latest('id')->paginate(20);
         $manage = $this->cases->canManage($this->kind(), $complex, $user);
 
         return response()->json([
@@ -58,7 +63,9 @@ abstract class CaseController extends Controller
                 'categories' => array_map(fn (string $value, string $label) => compact('value', 'label'), array_keys($this->kind()->categories()), $this->kind()->categories()),
                 'severities' => IncidentSeverity::options(),
                 'statuses' => IncidentStatus::options(),
-                'units' => $this->cases->unitOptions($this->kind(), $complex, $user),
+                'units' => $this->cases->unitOptions($complex),
+                // «انتخاب مسئولین»: نامِ اعضا فقط به صاحبِ مجوز
+                'people' => $manage ? Audience::everyone($complex) : [],
             ],
         ]);
     }
@@ -67,7 +74,7 @@ abstract class CaseController extends Controller
     {
         $complex = $this->requireComplex();
         $user = $request->user();
-        $row = $this->cases->visible($this->kind(), $complex, $user)->with(['unit:id,unit_number', 'reporter:id,name', 'assignee:id,name', 'expense:id,title,amount', 'visibleUnits:units.id,unit_number', 'people:users.id,name', 'attachments'])->findOrFail($case);
+        $row = $this->cases->visible($this->kind(), $complex, $user)->with(['units:units.id,unit_number', 'reporter:id,name', 'assignees:users.id,name', 'visibleUnits:units.id,unit_number', 'people:users.id,name', 'attachments'])->findOrFail($case);
         $manage = $this->cases->canManage($this->kind(), $complex, $user);
         $participant = $manage || $row->reporter_id === $user->id || $row->from_manager;
 
@@ -77,28 +84,26 @@ abstract class CaseController extends Controller
                 'description' => $row->description,
                 'location' => $row->location,
                 'attachments' => $row->attachments->filter(fn (IncidentAttachment $a) => $a->hidden_at === null || $manage)->map(fn (IncidentAttachment $a) => [
-                    'id' => $a->id, 'name' => $a->attachment_name, 'hidden' => $a->hidden_at !== null,
+                    'id' => $a->id, 'name' => $a->attachment_name, 'hidden' => $a->hidden_at !== null, 'isImage' => Uploads::isImage($a->attachment_path),
                     'url' => '/api/v1'.$this->kind()->path().'/'.$row->id.'/attachments/'.$a->id,
                 ])->values(),
                 'canAttach' => $manage || $row->reporter_id === $user->id,
                 'canWrite' => $participant,
                 ...($manage ? [
-                    'assigneeId' => $row->assignee_id,
-                    'assignee' => $row->assignee?->name,
+                    'assigneeIds' => $row->assignees->pluck('id')->values(),
+                    'cost' => $row->cost !== null ? (float) $row->cost : null,
                     'adminNote' => $row->admin_note,
                     'visibility' => $row->visibility,
                     'visibleUnitIds' => $row->visibleUnits->pluck('id')->values(),
                     'visiblePeopleIds' => $row->people->pluck('id')->values(),
-                    'expenseId' => $row->expense_id,
-                    'expense' => $row->expense ? ['title' => $row->expense->title, 'amount' => (float) $row->expense->amount] : null,
-                    'canLinkExpense' => $this->mayLinkExpense($complex, $user),
+
                 ] : []),
             ],
             'messages' => $participant ? $this->messages($row, $user, $manage) : [],
             'history' => $this->desk->history('incident', $row->id, $manage),
             // گزینه‌های رسیدگی فقط برای مدیر
-            'managers' => $manage ? $this->desk->managers($complex, $this->kind()->permission())
-                ->map(fn (User $m) => ['value' => $m->id, 'label' => $m->name])->values() : [],
+            'people' => $manage ? Audience::everyone($complex) : [],
+            'currency' => $complex->currencyLabel(),
             'quickReplies' => $manage ? $this->kind()->quickReplies() : [],
         ]);
     }
@@ -124,7 +129,7 @@ abstract class CaseController extends Controller
     {
         $complex = $this->requireComplex();
         $row = $this->managed($complex, $request->user(), $case);
-        $this->cases->handle($this->kind(), $complex, $request->user(), $row, $request->validated(), $this->mayLinkExpense($complex, $request->user()));
+        $this->cases->handle($this->kind(), $complex, $request->user(), $row, $request->validated());
         Audit::log($this->kind()->value.'.updated', 'رسیدگی به '.$this->kind()->noun(), $row, ['status' => $row->status->value]);
 
         return response()->json(['message' => $this->kind()->noun().' به‌روز شد.']);
@@ -147,13 +152,15 @@ abstract class CaseController extends Controller
             ->when(! $this->cases->canManage($this->kind(), $complex, $request->user()), fn ($q) => $q->where('reporter_id', $request->user()->id))
             ->findOrFail($case);
 
-        $file = $request->file('attachment');
-        Uploads::keepIf($file, 'operations/'.$complex->id, function (string $path) use ($row, $file, $request): void {
-            $row->attachments()->create(['attachment_path' => $path, 'attachment_name' => Uploads::safeOriginalName($file), 'uploaded_by' => $request->user()->id]);
-        });
-        $this->desk->log($complex, 'incident', $row->id, $request->user(), 'افزودن پیوست', null, true);
+        $files = $request->uploads();
+        Uploads::keepAll($files, 'operations/'.$complex->id, fn (array $stored) => DB::transaction(function () use ($complex, $row, $stored, $request): void {
+            foreach ($stored as $file) {
+                $row->attachments()->create(['attachment_path' => $file['path'], 'attachment_name' => $file['name'], 'uploaded_by' => $request->user()->id]);
+            }
+            $this->desk->log($complex, 'incident', $row->id, $request->user(), 'افزودن '.Jalali::digits(count($stored)).' فایل', null, true);
+        }));
 
-        return response()->json(['message' => 'پیوست اضافه شد.'], 201);
+        return response()->json(['message' => count($files) === 1 ? 'فایل اضافه شد.' : 'فایل‌ها اضافه شدند.'], 201);
     }
 
     /** پنهان از نمایش؛ فایل و ردش می‌مانند (مدیر ۲۰.۵) */
@@ -175,20 +182,13 @@ abstract class CaseController extends Controller
         $item = $row->attachments()->whereKey($attachment)
             ->when(! $this->cases->canManage($this->kind(), $complex, $request->user()), fn ($q) => $q->whereNull('hidden_at'))->firstOrFail();
 
-        return Uploads::serveAttachment($item->attachment_path, 'image', $item->attachment_name);
+        return Uploads::serveDocument($item->attachment_path, $item->attachment_name);
     }
 
     /** مجوز را میان‌افزار دیده؛ این‌جا نوع و مجتمع را — شکایت با شناسه از مسیرِ خسارات باز نمی‌شود */
     private function managed(Complex $complex, User $user, int $id): Incident
     {
         return $this->cases->visible($this->kind(), $complex, $user)->findOrFail($id);
-    }
-
-    /** هزینه فقط در تجاری هست و فقط مدیرِ اصلی می‌بیندش (۱۶/۹) */
-    private function mayLinkExpense(Complex $complex, User $user): bool
-    {
-        // مسکونی (`ComplexType::Residential`) دفترِ هزینه ندارد
-        return $complex->type === ComplexType::Commercial && $user->isAdmin();
     }
 
     /** @return list<array<string, mixed>> مدیر همه‌ی گفت‌وگوها، عضو فقط مالِ خودش */
@@ -223,7 +223,7 @@ abstract class CaseController extends Controller
             'statusColor' => $i->status->color(),
             'occurredOn' => Jalali::date($i->occurred_on->toDateString()),
             'createdAt' => $i->created_at ? Jalali::dateTime($i->created_at) : null,
-            'unitLabel' => $i->unit ? 'واحد '.$i->unit->unit_number : 'فضای مشترک',
+            'unitLabel' => $i->units->isEmpty() ? 'فضای مشترک' : 'واحد '.$i->units->pluck('unit_number')->implode('، '),
             'fromManager' => $i->from_manager,
             'visibilityLabel' => $manage || $i->from_manager ? $this->recipients($i, $manage) : Incident::visibilityLabel($i->visibility),
             // «دقیق نشان داده شود که مثلاً آقای فلان از واحد فلان این را ثبت کرده»؛ عضوِ دیگر نام را نمی‌بیند

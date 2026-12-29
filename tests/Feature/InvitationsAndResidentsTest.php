@@ -299,14 +299,14 @@ class InvitationsAndResidentsTest extends TestCase
 
     /* ── جدولِ ساکنین ─────────────────────────────────────────────────── */
 
-    public function test_the_table_is_alphabetical_with_unit_and_relation_and_finds_by_name_phone_or_unit(): void
+    public function test_the_table_follows_unit_numbers_and_finds_by_name_phone_or_unit(): void
     {
         $this->declared('12', 'tenant', 'پریسا نوری', '09121110001');
         $this->declared('2', 'owner', 'آرش صادقی', '09121110002');
         $this->declared('10', 'owner', 'مریم ایزدی', '09121110003');
 
-        $this->assertSame(['آرش صادقی', 'مریم ایزدی', 'پریسا نوری'], $this->names('sort=unit'), 'واحد ۲ قبل از ۱۰ و ۱۲');
-        $this->assertSame('آرش صادقی', $this->names('')[0]);
+        $this->assertSame(['آرش صادقی', 'مریم ایزدی', 'پریسا نوری'], $this->names(''), 'واحد ۲ قبل از ۱۰ و ۱۲');
+        $this->assertSame(['آرش صادقی', 'مریم ایزدی', 'پریسا نوری'], $this->names('sort=name'));
         $this->assertSame(['پریسا نوری'], $this->names('search='.urlencode('۱۲')), '«۱۲» شماره‌ی واحد است، نه تکه‌ی ۰۹۱۲');
         $this->assertSame(['مریم ایزدی'], $this->names('search='.urlencode('0912 111 0003')));
         $this->assertSame(['پریسا نوری'], $this->names('search='.urlencode('پریسا')));

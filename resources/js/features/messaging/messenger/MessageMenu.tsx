@@ -1,19 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react'
-import {
-  Copy,
-  Download,
-  Eye,
-  EyeOff,
-  Flag,
-  Pencil,
-  Pin,
-  PinOff,
-  Reply,
-  Share2,
-  Trash2,
-} from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { Copy, Download, Eye, EyeOff, Pencil, Pin, PinOff, Reply, Trash2 } from 'lucide-react'
 import { useClickOutside } from '@/shared/hooks'
-import { cn } from '@/shared/lib/cn'
+
 import { REACTIONS, type ChatMessage } from './types'
 
 export interface MessageMenuActions {
@@ -22,7 +11,7 @@ export interface MessageMenuActions {
   onEdit: () => void
   onDelete: () => void
   onPin: () => void
-  onReport: () => void
+
   onHide: () => void
   // ۱۰/۱۰ (بندِ ۵۰): کپی، هدایت، دانلود
   onCopy: () => void
@@ -30,8 +19,37 @@ export interface MessageMenuActions {
   onDownload: () => void
 }
 
+/** نقطه‌ای که منو کنارش باز می‌شود (نشانگر، انگشت یا دکمه‌ی «⋯») و قابِ پیام‌ها که از آن بیرون نمی‌زند */
+export interface MenuAnchor {
+  x: number
+  y: number
+  frame: { top: number; bottom: number }
+}
+
+/** فاصله‌ی منو تا لبه‌ی قاب و صفحه */
+const MARGIN = 8
+
+/** جای منو: کنارِ نقطه، ولی همیشه کامل درونِ قابِ پیام‌ها — و اگر قاب کوتاه‌تر از منوست، درونِ صفحه */
+export function placeMenu(
+  anchor: MenuAnchor,
+  size: { width: number; height: number },
+  screen: { width: number; height: number },
+): { left: number; top: number } {
+  const roomy = anchor.frame.bottom - anchor.frame.top >= size.height + 2 * MARGIN
+  const top = roomy ? anchor.frame.top : 0
+  const bottom = roomy ? anchor.frame.bottom : screen.height
+  const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
+
+  return {
+    left: clamp(anchor.x - size.width, MARGIN, screen.width - size.width - MARGIN),
+    top: clamp(anchor.y, top + MARGIN, bottom - size.height - MARGIN),
+  }
+}
+
 /**
  * منوی پیام (مرحلهٔ ۶ · فاز ۱۴) — با دکمه‌ی «⋯»، کلیکِ راست، یا کیبورد.
+ *
+ * 🔴 بیرون از ردیفِ پیام، روی خودِ صفحه («جزئیات ۵»، بندِ ۱۲): درونِ قابِ اسکرول بالای منوی پیامِ تصویری زیرِ سربرگ می‌ماند.
  *
  * ─── دسترس‌پذیری ─────────────────────────────────────────────────────────
  * `role="menu"`، فوکوس با باز شدن روی اولین گزینه، ↑/↓ برای جابه‌جایی و
@@ -44,7 +62,7 @@ export function MessageMenu({
   message,
   isAdmin,
   isPinned,
-  openUp = false,
+  anchor,
   onClose,
   onEscape,
   actions,
@@ -52,8 +70,7 @@ export function MessageMenu({
   message: ChatMessage
   isAdmin: boolean
   isPinned: boolean
-  /** نزدیکِ پایینِ فهرست رو به بالا باز می‌شود. */
-  openUp?: boolean
+  anchor: MenuAnchor
   onClose: () => void
   /** بستن با Escape — فوکوس به دکمه‌ی بازکننده برمی‌گردد. */
   onEscape: () => void
@@ -63,9 +80,33 @@ export function MessageMenu({
   const close = useCallback(() => onClose(), [onClose])
   useClickOutside(menuRef, close)
 
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    if (!menu) return
+    const { left, top } = placeMenu(
+      anchor,
+      { width: menu.offsetWidth, height: menu.offsetHeight },
+      { width: window.innerWidth, height: window.innerHeight },
+    )
+    menu.style.left = `${left}px`
+    menu.style.top = `${top}px`
+    menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true })
+  }, [anchor])
+
+  // پیمودنِ گفت‌وگو یا چرخاندنِ گوشی منو را از پیامش جدا می‌کند؛ پس بسته می‌شود
   useEffect(() => {
-    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-  }, [])
+    const away = (event: Event) => {
+      if (!menuRef.current?.contains(event.target as Node)) close()
+    }
+    window.addEventListener('wheel', away, { passive: true })
+    window.addEventListener('touchmove', away, { passive: true })
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('wheel', away)
+      window.removeEventListener('touchmove', away)
+      window.removeEventListener('resize', close)
+    }
+  }, [close])
 
   const live = !message.isDeleted && !(message.isHidden && !isAdmin)
   const canReact = live && !message.isHidden
@@ -91,17 +132,20 @@ export function MessageMenu({
     action()
   }
 
-  return (
+  return createPortal(
     <div
       ref={menuRef}
       role="menu"
       tabIndex={-1}
       aria-label="کارهای پیام"
       onKeyDown={onKeyDown}
-      className={cn(
-        'absolute z-20 w-52 rounded-xl border p-1 text-small shadow-lg',
-        openUp ? 'bottom-full mb-1' : 'top-full mt-1',
-      )}
+      // رویدادهای این منو از راهِ درختِ React به حباب می‌رسند؛ لمسِ آن «لمسِ طولانیِ پیام» نیست
+      onTouchStart={(event) => event.stopPropagation()}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+      }}
+      className="msg-menu scrollbar-thin fixed z-40 w-52 overflow-y-auto rounded-xl border p-1 text-small shadow-lg"
       style={{
         backgroundColor: 'var(--surface-raised)',
         borderColor: 'var(--border-subtle)',
@@ -128,7 +172,7 @@ export function MessageMenu({
       {live && <Item icon={Reply} label="پاسخ" onClick={run(actions.onReply)} />}
       {live && message.body && <Item icon={Copy} label="کپی" onClick={run(actions.onCopy)} />}
       {message.canForward && message.id > 0 && (
-        <Item icon={Share2} label="هدایت" onClick={run(actions.onForward)} />
+        <Item icon={ForwardIcon} label="هدایت" onClick={run(actions.onForward)} />
       )}
       {live && message.attachment && (
         <Item icon={Download} label="دانلود" onClick={run(actions.onDownload)} />
@@ -141,9 +185,7 @@ export function MessageMenu({
           onClick={run(actions.onPin)}
         />
       )}
-      {!isAdmin && !message.isMine && canReact && (
-        <Item icon={Flag} label="گزارش به مدیریت" onClick={run(actions.onReport)} />
-      )}
+
       {isAdmin && !message.isDeleted && (
         <Item
           icon={message.isHidden ? Eye : EyeOff}
@@ -154,7 +196,28 @@ export function MessageMenu({
       {message.canDelete && (
         <Item icon={Trash2} label="حذف" danger onClick={run(actions.onDelete)} />
       )}
-    </div>
+    </div>,
+    document.body,
+  )
+}
+
+/** پیکانِ «هدایت»، قرینه‌ی «پاسخ» مثلِ تلگرام؛ درون‌خطی به همان دلیلِ `CameraIcon` در `HoldRecorder` */
+function ForwardIcon({ size = 14 }: { size?: number | string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m15 17 5-5-5-5" />
+      <path d="M4 18v-2a4 4 0 0 1 4-4h12" />
+    </svg>
   )
 }
 
@@ -164,7 +227,7 @@ function Item({
   onClick,
   danger = false,
 }: {
-  icon: typeof Reply
+  icon: typeof Reply | typeof ForwardIcon
   label: string
   onClick: () => void
   danger?: boolean

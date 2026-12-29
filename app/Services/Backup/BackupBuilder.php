@@ -134,7 +134,7 @@ class BackupBuilder
             'periodic_services' => PeriodicService::query()->where('complex_id', $complex->id)->get()->toArray(),
             'complex_guards' => ComplexGuard::query()->where('complex_id', $complex->id)->with('people')->get()->toArray(),
             'guard_shifts' => GuardShift::query()->where('complex_id', $complex->id)->get()->toArray(),
-            'incidents' => Incident::query()->where('complex_id', $complex->id)->with(['attachments', 'messages', 'visibleUnits:units.id', 'people:users.id'])->get()->toArray(),
+            'incidents' => Incident::query()->where('complex_id', $complex->id)->with(['attachments', 'messages', 'units:units.id', 'assignees:users.id', 'visibleUnits:units.id', 'people:users.id'])->get()->toArray(),
             'service_ratings' => ServiceRating::query()->where('complex_id', $complex->id)->get()->toArray(),
             'guard_ratings' => GuardRating::query()->where('complex_id', $complex->id)->get()->toArray(),
             // آیین‌نامه و مشاعات (۱۶/۱۰)

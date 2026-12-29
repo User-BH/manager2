@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { PageHeader, SectionCards, type SectionCard } from '@/shared/ui/Card'
 import { useDocumentTitle } from '@/shared/hooks'
+import { useAuth } from '@/shared/stores/authStore'
 import { FeatureGate, useManages } from './communityParts'
 
 /** «کارتِ دوم برای واحد غیرفعال است، مگر اینکه مدیر آن را سپرده باشد» (سندِ واحد، امورِ عمومی) */
@@ -28,13 +29,14 @@ function Home({
   title: string
   text: string
   permission: string
-  /** آخرین کارت همان «ایجاد…» است */
-  cards: (manages: boolean) => SectionCard[]
+  /** «ایجاد…» و «…دریافتی» فقط با مجوز باز می‌شوند */
+  cards: (primary: boolean) => SectionCard[]
 }) {
   useDocumentTitle(title)
   const manages = useManages(permission)
-  const list = cards(manages).map((card) =>
-    card.to.endsWith('/manage') && !manages ? { ...card, disabled: CLOSED } : card,
+  const { user } = useAuth()
+  const list = cards(user?.role !== 'owner' && user?.role !== 'tenant').map((card) =>
+    /\/(manage|received)$/.test(card.to) && !manages ? { ...card, disabled: CLOSED } : card,
   )
 
   return (
@@ -117,22 +119,26 @@ export const IncidentsHome = () => (
       title="خسارات و حوادث"
       text="خسارت یا حادثه‌ی واحد و فضای مشترک، با پیگیری تا حل شدن."
       permission="incidents"
-      cards={(manages) => [
-        {
-          to: '/incidents/list',
-          icon: Inbox,
-          title: 'ثبت خسارات و حوادث',
-          text: manages
-            ? 'آنچه واحدها ثبت کرده‌اند؛ با نام و واحد، پاسخ و تاریخچه‌ی کامل.'
-            : 'ثبت خسارت، گفت‌وگو با مدیر و دیدن تاریخچه.',
-        },
-        {
-          to: '/incidents/manage',
-          icon: Send,
-          title: 'ایجاد خسارات و حوادث',
-          text: 'ثبت و فرستادن برای همه، چند واحد یا چند نفر، همراه با فایل.',
-        },
-      ]}
+      cards={(primary) =>
+        caseCards(primary, {
+          to: '/incidents',
+          mine: {
+            icon: PenLine,
+            title: 'ثبت خسارات و حوادث',
+            text: 'ثبت خسارت، گفت‌وگو با مدیر و دیدن تاریخچه.',
+          },
+          sent: {
+            icon: Send,
+            title: 'ایجاد خسارات و حوادث',
+            text: 'ثبت و فرستادن برای همه، چند واحد یا چند نفر، همراه با فایل.',
+          },
+          received: {
+            icon: Inbox,
+            title: 'خسارات و حوادث دریافتی',
+            text: 'آنچه واحدها ثبت کرده‌اند؛ با نام و واحد، پاسخ و تاریخچه‌ی کامل.',
+          },
+        })
+      }
     />
   </FeatureGate>
 )
@@ -143,25 +149,41 @@ export const ComplaintsHome = () => (
       title="شکایات"
       text="نارضایتی را بی‌واسطه به مدیر برسانید و پاسخش را همین‌جا بگیرید."
       permission="complaints"
-      cards={(manages) => [
-        {
-          to: '/complaints/list',
-          icon: MessageSquareWarning,
-          title: 'ثبت شکایات',
-          text: manages
-            ? 'شکایت‌های واحدها؛ با نام و واحد، پاسخ آماده و تاریخچه‌ی کامل.'
-            : 'نوشتن شکایت، گفت‌وگو با مدیر و دیدن تاریخچه.',
-        },
-        {
-          to: '/complaints/manage',
-          icon: Gavel,
-          title: 'ایجاد شکایات',
-          text: 'تذکر یا شکایت از سوی مدیریت، برای همه یا گیرنده‌های مشخص.',
-        },
-      ]}
+      cards={(primary) =>
+        caseCards(primary, {
+          to: '/complaints',
+          mine: {
+            icon: MessageSquareWarning,
+            title: 'ثبت شکایات',
+            text: 'نوشتن شکایت، گفت‌وگو با مدیر و دیدن تاریخچه.',
+          },
+          sent: {
+            icon: Gavel,
+            title: 'ایجاد شکایات',
+            text: 'تذکر یا شکایت از سوی مدیریت، برای همه یا گیرنده‌های مشخص.',
+          },
+          received: {
+            icon: Inbox,
+            title: 'شکایات دریافتی',
+            text: 'شکایت‌های واحدها؛ با نام و واحد، پاسخ آماده و تاریخچه‌ی کامل.',
+          },
+        })
+      }
     />
   </FeatureGate>
 )
+
+type Face = Pick<SectionCard, 'icon' | 'title' | 'text'>
+
+/** «جزئیات ۵»، بندِ ۱۰: مدیر «دریافتی» و «ایجاد»؛ واحد هر سه، که دو تای آخر با مجوزِ مدیرِ فرعی باز می‌شوند */
+function caseCards(
+  primary: boolean,
+  { to, mine, sent, received }: { to: string; mine: Face; sent: Face; received: Face },
+): SectionCard[] {
+  const create = { to: `${to}/manage`, ...sent }
+  const inbox = { to: `${to}/received`, ...received }
+  return primary ? [inbox, create] : [{ to: `${to}/list`, ...mine }, create, inbox]
+}
 
 export const AmenitiesHome = () => (
   <FeatureGate feature="amenities" label="رزرو مشاعات">

@@ -110,6 +110,9 @@
                                     "complex_id": {
                                         "type": "number",
                                         "description": "مجتمع"
+                                    },
+                                    "membership_id": {
+                                        "type": "number"
                                     }
                                 },
                                 "required": [
@@ -2458,6 +2461,14 @@
                                         "type": "string",
                                         "description": "محل"
                                     },
+                                    "external_url": {
+                                        "type": "string",
+                                        "description": "لینک رزرو"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "description": "وضعیت"
+                                    },
                                     "schedule": {
                                         "type": "array",
                                         "description": "روزها و ساعت‌ها"
@@ -2504,26 +2515,18 @@
                                     "cancel_hours": {
                                         "type": "number",
                                         "description": "مهلت لغو"
-                                    },
-                                    "external_url": {
-                                        "type": "string",
-                                        "description": "لینک رزرو"
-                                    },
-                                    "is_active": {
-                                        "type": "boolean",
-                                        "description": "وضعیت"
                                     }
                                 },
                                 "required": [
                                     "name",
+                                    "is_active",
                                     "schedule",
                                     "schedule.*.from",
                                     "schedule.*.to",
                                     "slot_minutes",
                                     "capacity",
                                     "slots_per_day",
-                                    "advance_days",
-                                    "is_active"
+                                    "advance_days"
                                 ]
                             }
                         }
@@ -2949,6 +2952,14 @@
                                         "type": "string",
                                         "description": "محل"
                                     },
+                                    "external_url": {
+                                        "type": "string",
+                                        "description": "لینک رزرو"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "description": "وضعیت"
+                                    },
                                     "schedule": {
                                         "type": "array",
                                         "description": "روزها و ساعت‌ها"
@@ -2995,26 +3006,18 @@
                                     "cancel_hours": {
                                         "type": "number",
                                         "description": "مهلت لغو"
-                                    },
-                                    "external_url": {
-                                        "type": "string",
-                                        "description": "لینک رزرو"
-                                    },
-                                    "is_active": {
-                                        "type": "boolean",
-                                        "description": "وضعیت"
                                     }
                                 },
                                 "required": [
                                     "name",
+                                    "is_active",
                                     "schedule",
                                     "schedule.*.from",
                                     "schedule.*.to",
                                     "slot_minutes",
                                     "capacity",
                                     "slots_per_day",
-                                    "advance_days",
-                                    "is_active"
+                                    "advance_days"
                                 ]
                             }
                         }
@@ -5740,9 +5743,12 @@
                                         "type": "string",
                                         "description": "شدت"
                                     },
-                                    "unit_id": {
-                                        "type": "number",
-                                        "description": "واحد"
+                                    "related_unit_ids": {
+                                        "type": "array",
+                                        "description": "واحدهای مرتبط"
+                                    },
+                                    "related_unit_ids.*": {
+                                        "type": "number"
                                     }
                                 },
                                 "required": [
@@ -5840,9 +5846,12 @@
                                         "type": "string",
                                         "description": "شدت"
                                     },
-                                    "unit_id": {
-                                        "type": "number",
-                                        "description": "واحد"
+                                    "related_unit_ids": {
+                                        "type": "array",
+                                        "description": "واحدهای مرتبط"
+                                    },
+                                    "related_unit_ids.*": {
+                                        "type": "number"
                                     },
                                     "visibility": {
                                         "type": "string",
@@ -5860,6 +5869,13 @@
                                         "description": "افراد"
                                     },
                                     "user_ids.*": {
+                                        "type": "number"
+                                    },
+                                    "assignee_ids": {
+                                        "type": "array",
+                                        "description": "مسئول پیگیری"
+                                    },
+                                    "assignee_ids.*": {
                                         "type": "number"
                                     }
                                 },
@@ -6031,15 +6047,18 @@
                                     "user_ids.*": {
                                         "type": "number"
                                     },
-                                    "assignee_id": {
-                                        "type": "number",
+                                    "assignee_ids": {
+                                        "type": "array",
                                         "description": "مسئول پیگیری"
+                                    },
+                                    "assignee_ids.*": {
+                                        "type": "number"
                                     },
                                     "admin_note": {
                                         "type": "string",
                                         "description": "یادداشت مدیر"
                                     },
-                                    "expense_id": {
+                                    "cost": {
                                         "type": "number",
                                         "description": "هزینه"
                                     }
@@ -6118,13 +6137,18 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "attachment": {
+                                    "attachments": {
+                                        "type": "array",
+                                        "description": "پیوست"
+                                    },
+                                    "attachments.*": {
                                         "type": "string",
                                         "description": "پیوست"
                                     }
                                 },
                                 "required": [
-                                    "attachment"
+                                    "attachments",
+                                    "attachments.*"
                                 ]
                             }
                         }
@@ -6362,6 +6386,61 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/complex": {
+            "delete": {
+                "summary": "api.complex.destroy",
+                "tags": [
+                    "complex"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin,complex_admin"
             }
         },
         "/api/v1/complex/information": {
@@ -9023,9 +9102,12 @@
                                         "type": "string",
                                         "description": "شدت"
                                     },
-                                    "unit_id": {
-                                        "type": "number",
-                                        "description": "واحد"
+                                    "related_unit_ids": {
+                                        "type": "array",
+                                        "description": "واحدهای مرتبط"
+                                    },
+                                    "related_unit_ids.*": {
+                                        "type": "number"
                                     }
                                 },
                                 "required": [
@@ -9123,9 +9205,12 @@
                                         "type": "string",
                                         "description": "شدت"
                                     },
-                                    "unit_id": {
-                                        "type": "number",
-                                        "description": "واحد"
+                                    "related_unit_ids": {
+                                        "type": "array",
+                                        "description": "واحدهای مرتبط"
+                                    },
+                                    "related_unit_ids.*": {
+                                        "type": "number"
                                     },
                                     "visibility": {
                                         "type": "string",
@@ -9143,6 +9228,13 @@
                                         "description": "افراد"
                                     },
                                     "user_ids.*": {
+                                        "type": "number"
+                                    },
+                                    "assignee_ids": {
+                                        "type": "array",
+                                        "description": "مسئول پیگیری"
+                                    },
+                                    "assignee_ids.*": {
                                         "type": "number"
                                     }
                                 },
@@ -9314,15 +9406,18 @@
                                     "user_ids.*": {
                                         "type": "number"
                                     },
-                                    "assignee_id": {
-                                        "type": "number",
+                                    "assignee_ids": {
+                                        "type": "array",
                                         "description": "مسئول پیگیری"
+                                    },
+                                    "assignee_ids.*": {
+                                        "type": "number"
                                     },
                                     "admin_note": {
                                         "type": "string",
                                         "description": "یادداشت مدیر"
                                     },
-                                    "expense_id": {
+                                    "cost": {
                                         "type": "number",
                                         "description": "هزینه"
                                     }
@@ -9401,13 +9496,18 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "attachment": {
+                                    "attachments": {
+                                        "type": "array",
+                                        "description": "پیوست"
+                                    },
+                                    "attachments.*": {
                                         "type": "string",
                                         "description": "پیوست"
                                     }
                                 },
                                 "required": [
-                                    "attachment"
+                                    "attachments",
+                                    "attachments.*"
                                 ]
                             }
                         }
@@ -23188,61 +23288,6 @@
                         }
                     }
                 }
-            }
-        },
-        "/api/v1/services/expense-options": {
-            "get": {
-                "summary": "api.services.expense-options",
-                "tags": [
-                    "services"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقش: super_admin,complex_admin"
             }
         },
         "/api/v1/services/{service}": {

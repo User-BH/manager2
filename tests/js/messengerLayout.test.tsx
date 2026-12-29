@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Composer } from '@/features/messaging/messenger/Composer'
-import { MessageBubble, type BubbleHandlers } from '@/features/messaging/messenger/MessageBubble'
+import { placeMenu } from '@/features/messaging/messenger/MessageMenu'
 import {
   dayLabel,
   firstUnreadId,
@@ -116,15 +116,15 @@ describe('کادر نوشتن در یک ردیف', () => {
     })
 
     render(<Composer {...props} />)
-    expect(screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^پیام صوتی: برای ضبط/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'ارسال پیام' })).toBeNull()
 
     fireEvent.change(screen.getByLabelText('متن پیام'), { target: { value: 'سلام' } })
     expect(screen.getByRole('button', { name: 'ارسال پیام' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^پیام صوتی: برای ضبط/ })).toBeNull()
 
     fireEvent.change(screen.getByLabelText('متن پیام'), { target: { value: '   ' } })
-    expect(screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^پیام صوتی: برای ضبط/ })).toBeInTheDocument()
   })
 
   it('مرورگر بدون ضبط همیشه «ارسال پیام» دارد', () => {
@@ -135,93 +135,34 @@ describe('کادر نوشتن در یک ردیف', () => {
   })
 })
 
-describe('جهت منوی پیام', () => {
+describe('جای منوی پیام', () => {
   /*
-   * 🔴 ۱۲/۷ (سفرِ مرورگرِ `messenger-journey`): پیامِ بالای قاب با جای کمِ پایین منو را رو به بالا، بیرون از قابِ اسکرول و
-   * زیرِ سربرگ باز می‌کرد. رو به بالا فقط وقتی پایین جا نیست و بالا جای بیشتری هست.
+   * 🔴 «جزئیات ۵»، بندِ ۱۲: بالای منوی پیامِ تصویری زیرِ سربرگِ گفت‌وگو می‌ماند. منو هر جا باز شود کامل درونِ قابِ پیام‌هاست.
    */
-  function openAt(rowTop: number, rowBottom: number) {
-    const handlers = new Proxy({}, { get: () => vi.fn() }) as BubbleHandlers
-    const { container, rerender } = render(
-      <div className="overflow-y-auto">
-        <ul>
-          <li className="chat-row">
-            <MessageBubble
-              message={message(7)}
-              isAdmin={false}
-              isPinned={false}
-              menuOpen={false}
-              onToggleMenu={() => undefined}
-              handlers={handlers}
-            />
-          </li>
-        </ul>
-      </div>,
-    )
-    const rect = (top: number, bottom: number) => ({
-      top,
-      bottom,
-      left: 0,
-      right: 0,
-      width: 0,
-      height: bottom - top,
-      x: 0,
-      y: top,
-      toJSON: () => ({}),
-    })
-    vi.spyOn(container.querySelector('.overflow-y-auto')!, 'getBoundingClientRect').mockReturnValue(
-      rect(200, 600),
-    )
-    vi.spyOn(container.querySelector('.chat-row')!, 'getBoundingClientRect').mockReturnValue(
-      rect(rowTop, rowBottom),
-    )
+  const size = { width: 208, height: 300 }
+  const screenSize = { width: 1200, height: 800 }
+  const frame = { top: 120, bottom: 700 }
 
-    let open = false
-    const toggle = (value: boolean) => (open = value)
-    rerender(
-      <div className="overflow-y-auto">
-        <ul>
-          <li className="chat-row">
-            <MessageBubble
-              message={message(7)}
-              isAdmin={false}
-              isPinned={false}
-              menuOpen={false}
-              onToggleMenu={toggle}
-              handlers={handlers}
-            />
-          </li>
-        </ul>
-      </div>,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'کارهای پیام' }))
-    expect(open).toBe(true)
-    rerender(
-      <div className="overflow-y-auto">
-        <ul>
-          <li className="chat-row">
-            <MessageBubble
-              message={message(7)}
-              isAdmin={false}
-              isPinned={false}
-              menuOpen
-              onToggleMenu={toggle}
-              handlers={handlers}
-            />
-          </li>
-        </ul>
-      </div>,
-    )
-
-    return screen.getByRole('menu').className
-  }
-
-  it('پیام بالای قاب رو به پایین باز می‌شود، حتی با جای کم پایین', () => {
-    // بالا ۲۲، پایین ۲۶۰: هیچ‌کدام کافی نیست، ولی بالا کمتر است
-    expect(openAt(222, 340)).toContain('top-full')
+  it('هر جای گفت‌وگو کلیک شود، منو کامل دیده می‌شود', () => {
+    for (const x of [0, 5, 400, 1199]) {
+      for (const y of [0, 121, 400, 699, 799]) {
+        const { left, top } = placeMenu({ x, y, frame }, size, screenSize)
+        expect(top).toBeGreaterThanOrEqual(frame.top)
+        expect(top + size.height).toBeLessThanOrEqual(frame.bottom)
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(left + size.width).toBeLessThanOrEqual(screenSize.width)
+      }
+    }
+    // جا که هست، درست کنارِ نشانگر
+    expect(placeMenu({ x: 500, y: 200, frame }, size, screenSize)).toEqual({ left: 292, top: 200 })
   })
 
-  it('پیام پایین قاب رو به بالا باز می‌شود', () => {
-    expect(openAt(500, 580)).toContain('bottom-full')
+  it('قاب کوتاه‌تر از منو (گوشی خوابیده): درون خود صفحه', () => {
+    const { top } = placeMenu({ x: 300, y: 200, frame: { top: 60, bottom: 240 } }, size, {
+      width: 700,
+      height: 340,
+    })
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(top + size.height).toBeLessThanOrEqual(340)
   })
 })

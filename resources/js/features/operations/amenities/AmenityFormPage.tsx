@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { Loader2, Save } from 'lucide-react'
 import { Card, PageHeader } from '@/shared/ui/Card'
-import { CheckField, SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
+import { CheckField, DigitsField, SelectField, TextAreaField, TextField } from '@/shared/ui/Field'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
@@ -25,8 +25,25 @@ import {
 } from '../communityParts'
 import type { AmenitiesResponse, Amenity } from './amenityParts'
 
-const number = (min: number, max: number, message: string) =>
-  z.string().refine((v) => /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max, message)
+/** سقفِ دوره که در فهرستِ آماده نیست */
+const CUSTOM = 'custom'
+
+/** قاعده‌های رزرو: فقط عددِ حسابی، و فقط وقتی رزرو در خودِ ساکنا انجام می‌شود */
+const RULES = {
+  slot_minutes: [10, 1440, 'از ۱۰ تا ۱۴۴۰ دقیقه'],
+  gap_minutes: [0, 240, 'از صفر تا ۲۴۰ دقیقه'],
+  capacity: [1, 500, 'از ۱ تا ۵۰۰ نفر'],
+  slots_per_day: [1, 20, 'از ۱ تا ۲۰ نوبت'],
+  advance_days: [1, 90, 'از ۱ تا ۹۰ روز'],
+  cancel_hours: [0, 168, 'از صفر تا ۱۶۸ ساعت'],
+} as const
+
+const between = (v: string, min: number, max: number) =>
+  /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max
+
+/** طولِ دوره به روز؛ خالی یعنی بدون سقف */
+const periodOf = (v: { limit_period: string; limit_custom: string }) =>
+  v.limit_period === CUSTOM ? v.limit_custom : v.limit_period
 
 const schema = z
   .object({
@@ -34,28 +51,35 @@ const schema = z
     kind: z.string(),
     description: z.string().max(2000),
     location: z.string().max(120),
-    slot_minutes: number(10, 1440, 'از ۱۰ تا ۱۴۴۰ دقیقه'),
-    gap_minutes: number(0, 240, 'از صفر تا ۲۴۰ دقیقه'),
-    capacity: number(1, 500, 'از ۱ تا ۵۰۰ نفر'),
-    slots_per_day: number(1, 20, 'از ۱ تا ۲۰ نوبت'),
+    booking_type: z.enum(['link', 'inside'], { error: 'نوع رزرو را انتخاب کنید' }),
+    external_url: z.string().trim(),
+    slot_minutes: z.string(),
+    gap_minutes: z.string(),
+    capacity: z.string(),
+    slots_per_day: z.string(),
     limit_period: z.string(),
+    limit_custom: z.string(),
     limit_days: z.string(),
-    advance_days: number(1, 90, 'از ۱ تا ۹۰ روز'),
-    cancel_hours: number(0, 168, 'از صفر تا ۱۶۸ ساعت'),
-    external_url: z
-      .string()
-      .trim()
-      .refine((v) => v === '' || /^https?:\/\/\S+\.\S+/.test(v), 'آدرس باید با https:// شروع شود'),
+    advance_days: z.string(),
+    cancel_hours: z.string(),
     is_active: z.boolean(),
   })
-  .refine(
-    (v) =>
-      v.limit_period === '' ||
-      (/^\d+$/.test(v.limit_days) &&
-        Number(v.limit_days) >= 1 &&
-        Number(v.limit_days) <= Number(v.limit_period)),
-    { path: ['limit_days'], message: 'تعداد روز باید از ۱ تا طول دوره باشد' },
-  )
+  .superRefine((v, ctx) => {
+    const issue = (field: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: [field], message })
+    if (v.booking_type === 'link') {
+      if (!/^https?:\/\/\S+\.\S+/.test(v.external_url))
+        issue('external_url', 'لینک سایت رزرو را کامل و با https:// بنویسید')
+      return
+    }
+    for (const [field, [min, max, message]] of Object.entries(RULES)) {
+      if (!between(v[field as keyof typeof RULES], min, max)) issue(field, message)
+    }
+    if (v.limit_period === '') return
+    if (!between(periodOf(v), 2, 90)) issue('limit_custom', 'از ۲ تا ۹۰ روز')
+    else if (!between(v.limit_days, 1, Number(periodOf(v))))
+      issue('limit_days', 'تعداد روز باید از ۱ تا طول دوره باشد')
+  })
 
 type Values = z.infer<typeof schema>
 
@@ -65,6 +89,7 @@ const PERIODS = [
   { value: '14', label: 'هر دو هفته' },
   { value: '30', label: 'هر ۳۰ روز' },
   { value: '60', label: 'هر ۶۰ روز' },
+  { value: CUSTOM, label: 'تعداد روز انتخابی' },
 ]
 
 export function AmenityFormPage() {
@@ -104,6 +129,7 @@ function AmenityForm({
 }) {
   const navigate = useNavigate()
   const client = useQueryClient()
+  const period = amenity?.limitPeriod ? String(amenity.limitPeriod) : ''
   const [week, setWeek] = useState<Week>(amenity?.schedule ?? {})
   const [weekError, setWeekError] = useState<string>()
   const [files, setFiles] = useState<File[]>([])
@@ -118,6 +144,7 @@ function AmenityForm({
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
+      booking_type: amenity ? (amenity.externalUrl ? 'link' : 'inside') : undefined,
       name: amenity?.name ?? '',
       kind: amenity?.kind ?? '',
       description: amenity?.description ?? '',
@@ -126,7 +153,8 @@ function AmenityForm({
       gap_minutes: String(amenity?.gapMinutes ?? 0),
       capacity: String(amenity?.capacity ?? 1),
       slots_per_day: String(amenity?.slotsPerDay ?? 1),
-      limit_period: amenity?.limitPeriod ? String(amenity.limitPeriod) : '',
+      limit_period: !period ? '' : PERIODS.some((p) => p.value === period) ? period : CUSTOM,
+      limit_custom: period,
       limit_days: amenity?.limitDays ? String(amenity.limitDays) : '2',
       advance_days: String(amenity?.advanceDays ?? 14),
       cancel_hours: String(amenity?.cancelHours ?? 0),
@@ -136,22 +164,38 @@ function AmenityForm({
   })
 
   const limitPeriod = useWatch({ control, name: 'limit_period' })
+  const type = useWatch({ control, name: 'booking_type' })
 
   async function onSubmit(values: Values) {
     setWeekError(undefined)
-    if (Object.keys(week).length === 0) {
+    const linked = values.booking_type === 'link'
+    if (!linked && Object.keys(week).length === 0) {
       setWeekError('حداقل یک روز را انتخاب کنید.')
       return
     }
     const limited = values.limit_period !== ''
-    const body = {
-      ...values,
+    const about = {
+      name: values.name,
       kind: values.kind || null,
-      schedule: week,
-      external_url: values.external_url || null,
-      limit_period: limited ? Number(values.limit_period) : null,
-      limit_days: limited ? Number(values.limit_days) : null,
+      description: values.description,
+      location: values.location,
+      is_active: values.is_active,
     }
+    const body = linked
+      ? { ...about, external_url: values.external_url }
+      : {
+          ...about,
+          external_url: null,
+          schedule: week,
+          slot_minutes: values.slot_minutes,
+          gap_minutes: values.gap_minutes,
+          capacity: values.capacity,
+          slots_per_day: values.slots_per_day,
+          advance_days: values.advance_days,
+          cancel_hours: values.cancel_hours,
+          limit_period: limited ? Number(periodOf(values)) : null,
+          limit_days: limited ? Number(values.limit_days) : null,
+        }
     try {
       const res = await api<{ message: string; id?: number }>(
         amenity ? `/amenities/${amenity.id}` : '/amenities',
@@ -178,7 +222,6 @@ function AmenityForm({
     }
   }
 
-  const numeric = { type: 'number', inputMode: 'numeric', dir: 'ltr' } as const
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <Card title="مشخصات">
@@ -196,14 +239,28 @@ function AmenityForm({
             error={errors.location?.message}
             {...register('location')}
           />
-          <TextField
-            label="لینک رزرو در سایت دیگر (اختیاری)"
-            dir="ltr"
-            inputMode="url"
-            placeholder="https://"
-            error={errors.external_url?.message}
-            {...register('external_url')}
+          <SelectField
+            label="نوع رزرو"
+            placeholder="انتخاب کنید…"
+            options={[
+              { value: 'link', label: 'با لینک' },
+              { value: 'inside', label: 'بدون لینک' },
+            ]}
+            error={errors.booking_type?.message}
+            {...register('booking_type')}
           />
+          {type === 'link' && (
+            <div className="sm:col-span-2">
+              <TextField
+                label="لینک سایت رزرو"
+                dir="ltr"
+                inputMode="url"
+                placeholder="https://"
+                error={errors.external_url?.message}
+                {...register('external_url')}
+              />
+            </div>
+          )}
           <div className="sm:col-span-2">
             <TextAreaField
               label="توضیحات (اختیاری)"
@@ -212,41 +269,38 @@ function AmenityForm({
               {...register('description')}
             />
           </div>
+          <CheckField label="فعال باشد و رزرو بپذیرد" {...register('is_active')} />
         </div>
       </Card>
 
-      <Card title="روزها و ساعت‌های استفاده">
+      <InsideOnly open={type === 'inside'} title="روزها و ساعت‌های استفاده">
         <WeekField
           label="در چه روزهایی و چه ساعت‌هایی باز است؟"
           value={week}
           onChange={setWeek}
           error={weekError}
         />
-      </Card>
+      </InsideOnly>
 
-      <Card title="قاعده‌های رزرو">
+      <InsideOnly open={type === 'inside'} title="قاعده‌های رزرو">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <TextField
+          <DigitsField
             label="مدت هر رزرو (دقیقه)"
-            {...numeric}
             error={errors.slot_minutes?.message}
             {...register('slot_minutes')}
           />
-          <TextField
+          <DigitsField
             label="فاصله‌ی دو نوبت (دقیقه)"
-            {...numeric}
             error={errors.gap_minutes?.message}
             {...register('gap_minutes')}
           />
-          <TextField
+          <DigitsField
             label="ظرفیت هم‌زمان (نفر)"
-            {...numeric}
             error={errors.capacity?.message}
             {...register('capacity')}
           />
-          <TextField
+          <DigitsField
             label="حداکثر نوبت هر نفر در روز"
-            {...numeric}
             error={errors.slots_per_day?.message}
             {...register('slots_per_day')}
           />
@@ -256,31 +310,33 @@ function AmenityForm({
             error={errors.limit_period?.message}
             {...register('limit_period')}
           />
+          {limitPeriod === CUSTOM && (
+            <DigitsField
+              label="طول دوره (روز)"
+              maxLength={2}
+              error={errors.limit_custom?.message}
+              {...register('limit_custom')}
+            />
+          )}
           {limitPeriod !== '' && (
-            <TextField
+            <DigitsField
               label="چند روز در هر دوره"
-              {...numeric}
               error={errors.limit_days?.message}
               {...register('limit_days')}
             />
           )}
-          <TextField
+          <DigitsField
             label="رزرو از چند روز قبل باز باشد"
-            {...numeric}
             error={errors.advance_days?.message}
             {...register('advance_days')}
           />
-          <TextField
+          <DigitsField
             label="مهلت لغو (ساعت قبل از نوبت)"
-            {...numeric}
             error={errors.cancel_hours?.message}
             {...register('cancel_hours')}
           />
         </div>
-        <div className="mt-4">
-          <CheckField label="فعال باشد و رزرو بپذیرد" {...register('is_active')} />
-        </div>
-      </Card>
+      </InsideOnly>
 
       <Card title="تصویر و فایل" subtitle="اولین تصویر، کاور کارت می‌شود">
         <div className="flex flex-col gap-4">
@@ -307,5 +363,27 @@ function AmenityForm({
         {amenity ? 'ذخیره‌ی تغییرات' : 'ایجاد مشاع'}
       </button>
     </form>
+  )
+}
+
+/** «جزئیات ۵»، بندِ ۱۱: روز و ساعت و قاعده تا «بدون لینک» انتخاب نشود بسته است */
+function InsideOnly({
+  open,
+  title,
+  children,
+}: {
+  open: boolean
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <Card
+      title={title}
+      subtitle={open ? undefined : 'با انتخاب «بدون لینک» در نوع رزرو باز می‌شود'}
+    >
+      <fieldset disabled={!open} className={open ? undefined : 'pointer-events-none opacity-50'}>
+        {children}
+      </fieldset>
+    </Card>
   )
 }

@@ -139,8 +139,8 @@ final class ManagerAuthority
     }
 
     /**
-     * مدیرِ اصلی را به عضوِ واحد برمی‌گرداند. هیچ مدیری خودش را خارج نمی‌کند (مدیرِ اصلیِ دیگری باید این کار را بکند) و نخستین
-     * مدیرِ مجتمع را هیچ‌کس («جزئیات ۳»، بندِ ۱۱).
+     * مدیرِ اصلی را به عضوِ واحد برمی‌گرداند. نخستین مدیرِ مجتمع را هیچ‌کسِ دیگر خارج نمی‌کند («جزئیات ۳»، بندِ ۱۱) و فقط **او**
+     * می‌تواند خودش کنار برود («جزئیات ۵»، بندِ ۳)؛ آن‌وقت دومین مدیر نخستین می‌شود (`MembershipLedger::passFounder`).
      */
     public function demote(User $by, User $member, Complex $complex): void
     {
@@ -148,10 +148,11 @@ final class ManagerAuthority
             if ($membership->role !== UserRole::ComplexAdmin) {
                 throw DomainException::conflict('این فرد مدیر اصلی نیست.', 'manager.not_primary');
             }
-            if ($by->id === $member->id) {
+            $founder = $this->isFounder($member, $complex->id);
+            if ($by->id === $member->id && ! $founder) {
                 throw DomainException::invalid('خودتان را نمی‌توانید از مدیریت خارج کنید؛ مدیر اصلی دیگری باید این کار را بکند.', 'manager.self');
             }
-            if ($this->isFounder($member, $complex->id)) {
+            if ($by->id !== $member->id && $founder) {
                 throw DomainException::invalid('نخستین مدیر مجتمع از مدیریت خارج نمی‌شود.', 'manager.founder');
             }
             $this->assertNotLast($member, $complex->id);

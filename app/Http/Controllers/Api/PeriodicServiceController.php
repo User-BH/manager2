@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\RateServiceRequest;
 use App\Http\Requests\SavePeriodicServiceRequest;
 use App\Http\Requests\SetServiceStatusRequest;
-use App\Models\Expense;
 use App\Models\PeriodicService;
 use App\Models\ServiceRating;
 use App\Services\Operations\OperationsDesk;
@@ -39,7 +38,7 @@ class PeriodicServiceController extends Controller
 
         $services = PeriodicService::query()->where('complex_id', $complex->id)->where('status', '!=', PeriodicService::REMOVED)
             ->when(! $manage, fn ($q) => $q->where('status', '!=', PeriodicService::ENDED)->where('visible_to_units', true))
-            ->withAvg('ratings', 'score')->withCount('ratings')
+            ->withRatingSummary()
             ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END")->orderBy('title')
             ->limit(200)->get();
         $mine = ServiceRating::query()->where('user_id', $user->id)->where('period', $period)
@@ -73,9 +72,7 @@ class PeriodicServiceController extends Controller
                 'status' => $s->status,
                 'statusLabel' => self::statusLabel($s->status),
                 'next' => $this->next($s, $today),
-                'ratingAverage' => $s->getAttribute('ratings_avg_score') !== null ? round((float) $s->getAttribute('ratings_avg_score'), 1) : null,
-                'ratingPercent' => $s->getAttribute('ratings_avg_score') !== null ? (int) round((float) $s->getAttribute('ratings_avg_score') * 20) : null,
-                'ratingCount' => (int) $s->ratings_count,
+                ...$s->ratingSummary(),
                 'myScore' => $mine[$s->id] ?? null,
                 'hasAttachment' => $s->attachment_path !== null,
                 'hasImage' => $s->attachment_path !== null && ! str_ends_with($s->attachment_path, '.pdf'),
@@ -156,35 +153,26 @@ class PeriodicServiceController extends Controller
     public function details(PeriodicService $service): JsonResponse
     {
         return response()->json([
-            'ratings' => ServiceRating::query()->where('periodic_service_id', $service->id)->with('user:id,name')->latest('id')->limit(50)->get()
+            'ratings' => ServiceRating::query()->where('periodic_service_id', $service->id)->with('user:id,name')->latest('id')->limit(500)->get()
                 ->map(fn (ServiceRating $r) => ['id' => $r->id, 'name' => $r->user?->name, 'score' => $r->score, 'comment' => $r->comment, 'period' => Jalali::periodLabel($r->period)])->values(),
             'history' => $this->desk->history('service', $service->id, true),
         ]);
     }
 
     /**
-     * امتیازِ این دوره (واحد ۶۴): یک ردیف برای هر حساب، سرویس و ماهِ شمسی؛ ثبتِ دوباره همان را عوض می‌کند. فقط سرویسی که برنامه‌اش
-     * شروع شده و پایان نیافته.
+     * امتیازِ این دوره (واحد ۶۴): یک ردیف برای هر حساب، سرویس و ماهِ شمسی؛ ثبتِ دوباره همان را عوض می‌کند. هر سرویسی که واحد
+     * کارتش را می‌بیند امتیاز می‌گیرد، حتی پیش از نخستین نوبت («جزئیات ۵»، بندِ ۴).
      */
     public function rate(RateServiceRequest $request, PeriodicService $service): JsonResponse
     {
-        abort_unless($service->visible_to_units, 404);
-        abort_if($service->status === PeriodicService::ENDED || $service->start_date->toDateString() > ServiceSchedule::today()->toDateString(), 422, 'این سرویس هنوز شروع نشده یا پایان یافته است.');
+        abort_unless($service->visible_to_units && $service->status !== PeriodicService::REMOVED, 404);
+        abort_if($service->status === PeriodicService::ENDED, 422, 'این سرویس پایان یافته است.');
 
         $rating = ServiceRating::query()->firstOrNew(['periodic_service_id' => $service->id, 'user_id' => $request->user()->id, 'period' => Jalali::currentPeriod()]);
         $rating->fill($request->validated());
         $rating->forceFill(['complex_id' => $service->complex_id])->save();
 
         return response()->json(['message' => 'امتیاز شما ثبت شد.']);
-    }
-
-    /** هزینه‌های ثبت‌شده‌ی همین مجتمع برای پیوند به یک خسارت (`Expense` فقط تأییدشده و ابطال‌نشده را می‌دهد) */
-    public function expenseOptions(): JsonResponse
-    {
-        $this->requireComplex();
-
-        return response()->json(['data' => Expense::query()->latest('id')->limit(100)->get(['id', 'title', 'amount', 'periodic_service_id'])
-            ->map(fn (Expense $e) => ['id' => $e->id, 'title' => $e->title, 'amount' => (float) $e->amount, 'serviceId' => $e->getAttribute('periodic_service_id')])->values()]);
     }
 
     public function attachment(Request $request, PeriodicService $service): Response

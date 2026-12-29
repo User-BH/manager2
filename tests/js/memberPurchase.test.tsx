@@ -13,6 +13,7 @@ import type { CurrentUser, MembershipSummary } from '@/shared/types'
  */
 
 const membership = (complexId: number, current: boolean, role = 'owner'): MembershipSummary => ({
+  id: complexId,
   complexId,
   complexName: `مجتمع ${complexId}`,
   role: role as MembershipSummary['role'],

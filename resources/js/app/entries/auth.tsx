@@ -2,6 +2,7 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { createRoot } from 'react-dom/client'
 import { initObservability, trackPageView } from '@/shared/lib/observability'
+import { installHoverTitles } from '@/shared/lib/hoverTitles'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { VerifyOtpPage } from '@/features/auth/VerifyOtpPage'
@@ -37,6 +38,7 @@ takeInviteTokenFromUrl()
 // کدِ QR ِ ورودِ عمومی هم (مرحلهٔ ۱۰ · فاز ۵)
 takeJoinCodeFromUrl()
 initObservability()
+installHoverTitles()
 trackPageView(window.location.pathname)
 
 /*

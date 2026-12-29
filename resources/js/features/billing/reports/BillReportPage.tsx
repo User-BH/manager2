@@ -289,7 +289,7 @@ function StatusChart({ rows, total }: { rows: Report['statuses']; total: number 
         {rows.map((row) => (
           <div
             key={row.key}
-            title={`${row.label}: ${formatNumber(row.count)} قبض`}
+            data-tip={`${row.label}: ${formatNumber(row.count)} قبض (${formatNumber(percent(row.count))}٪)`}
             className="rounded-[4px]"
             style={{ flexGrow: row.count, backgroundColor: STATUS_FILL[row.key] }}
           />
@@ -324,7 +324,7 @@ function BarChart({ title, bars, currency }: { title: string; bars: Bar[]; curre
         {bars.map((bar) => (
           <li
             key={bar.label}
-            title={`${bar.label}: ${formatMoney(bar.paid)} پرداخت‌شده از ${formatMoney(bar.total)} ${currency}`}
+            data-tip={`${bar.label}: ${formatMoney(bar.paid)} پرداخت‌شده از ${formatMoney(bar.total)} ${currency}`}
           >
             <p className="flex justify-between gap-3 text-small">
               <span className="truncate" style={{ color: 'var(--text-secondary)' }}>

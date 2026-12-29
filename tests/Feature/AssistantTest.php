@@ -576,7 +576,10 @@ class AssistantTest extends TestCase
     /** آزمونِ ۳۱: ماژولِ تازه با توصیفِ ساختاریافته — و قراردادِ نامعتبر رد */
     public function test_31_a_new_module_connects_through_its_descriptor(): void
     {
-        $this->assertSame('unsupported', $this->ask($this->sara, $this->aftab, 'قراردادها')['status']);
+        // بی ماژول هم بخشِ داشبورد شناخته می‌شود و می‌گوید این مجتمع آن را ندارد («جزئیات ۵»، بندِ ۱۵)
+        $locked = $this->ask($this->sara, $this->aftab, 'قراردادها');
+        $this->assertSame('forbidden', $locked['status']);
+        $this->assertStringContainsString('در داشبورد این مجتمع نیست', $locked['text']);
 
         $this->withModule();
         $this->assertSame('قراردادهای «مجتمع مسکونی آفتاب»: ۲ قرارداد.', $this->ask($this->sara, $this->aftab, 'قراردادها')['headline']);

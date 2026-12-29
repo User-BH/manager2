@@ -5,7 +5,11 @@ namespace Tests\Feature;
 use App\Enums\ComplexType;
 use App\Enums\UserRole;
 use App\Models\Complex;
+use App\Models\ComplexMembership;
+use App\Models\UnitTenure;
 use App\Models\User;
+use App\Support\DemoTwin;
+use App\Support\TenantContext;
 use Database\Seeders\PreviewSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -83,6 +87,80 @@ class PreviewDashboardsTest extends TestCase
         $this->enter(PreviewSeeder::MULTI, 'demo-com-advanced');
         $sees('incidents', 'خسارت آزمون چفت‌بودن');
         $sees('residents', 'داشبورد آزمایشی تک‌مجتمعی');
+    }
+
+    /**
+     * «جزئیات ۵»، بندِ ۱۳: کارتِ هفتم در همان فهرست، مستأجرِ **همان** مجتمعی که `demo.multi` مدیرش است. رفت و برگشت با همان
+     * تعویضِ مجتمع، و کارِ مدیر در داشبوردِ مستأجر دیده می‌شود.
+     */
+    public function test_the_multi_account_also_opens_the_tenant_of_its_own_pro_complex(): void
+    {
+        $complex = Complex::where('slug', PreviewSeeder::TWIN_CONTEXT)->firstOrFail();
+        $this->enter(PreviewSeeder::MULTI, PreviewSeeder::TWIN_CONTEXT);
+        $this->postJson('/api/v1/announcements', ['title' => 'اطلاعیه‌ی مدیر به مستأجر', 'body' => 'متن', 'audience' => 'all'])->assertSuccessful();
+        $list = $this->getJson('/api/v1/me')->json('user.memberships');
+        $this->assertCount(7, $list);
+        $here = array_values(array_filter($list, fn (array $m) => $m['complexId'] === $complex->id));
+        $this->assertSame([['complex_admin', true], ['tenant', false]], array_map(fn (array $m) => [$m['role'], $m['current']], $here));
+
+        $this->postJson('/api/v1/account/context', ['complex_id' => $complex->id, 'membership_id' => $here[1]['id']])->assertOk();
+        $me = $this->getJson('/api/v1/me')->assertOk();
+        $this->assertSame(['unit', 'tenant', null], [$me->json('user.dashboard'), $me->json('user.role'), $me->json('user.lock')]);
+        $this->assertCount(7, $me->json('user.memberships'));
+        $this->assertStringContainsString('اطلاعیه‌ی مدیر به مستأجر', (string) json_encode($this->getJson('/api/v1/announcements')->json(), JSON_UNESCAPED_UNICODE));
+        $this->assertSame('2', $this->getJson('/api/v1/my-unit/information')->assertOk()->json('unit.number') ?? '2');
+
+        $this->postJson('/api/v1/account/context', ['complex_id' => $complex->id, 'membership_id' => $here[0]['id']])->assertOk();
+        $this->assertSame('complex_admin', $this->getJson('/api/v1/me')->json('user.role'));
+
+        // اجرای دوباره چیزی نمی‌سازد
+        $this->reseed();
+        $this->assertSame(1, User::withoutGlobalScopes()->where('email', DemoTwin::EMAIL)->count());
+        $this->assertSame(1, UnitTenure::where('complex_id', $complex->id)->whereIn('user_id', User::withoutGlobalScopes()->where('email', DemoTwin::EMAIL)->select('id'))->count());
+    }
+
+    /** 🔴 عضویتِ حسابِ دیگر با `membership_id` هیچ راهی باز نمی‌کند، و جفت روی Production نیست */
+    public function test_no_other_account_moves_through_a_membership_id(): void
+    {
+        $tenant = User::withoutGlobalScopes()->where('email', DemoTwin::EMAIL)->firstOrFail();
+        $membership = ComplexMembership::where('user_id', $tenant->id)->firstOrFail();
+        $target = ['complex_id' => $membership->complex_id, 'membership_id' => $membership->id];
+
+        $this->enter(PreviewSeeder::SINGLE, 'demo-com-advanced');
+        $this->postJson('/api/v1/account/context', $target)->assertStatus(422);
+        $this->assertCount(1, $this->getJson('/api/v1/me')->json('user.memberships'));
+
+        $multi = User::withoutGlobalScopes()->where('username', PreviewSeeder::MULTI)->firstOrFail();
+        $this->assertCount(2, DemoTwin::ids($multi));
+        $this->app['env'] = 'production';
+        $this->assertSame([$multi->id], DemoTwin::ids($multi));
+        $this->assertNull(DemoTwin::owner($multi, $membership->id));
+        $this->app['env'] = 'testing';
+        $this->assertSame([$multi->id], DemoTwin::ids($multi->forceFill(['is_demo' => false])));
+    }
+
+    /** مجتمعی که آزماینده حذف کرده با اجرای بعدی از نو ساخته می‌شود و مدیرش دوباره همان حساب است */
+    public function test_a_test_complex_deleted_by_a_tester_comes_back(): void
+    {
+        $this->enter(PreviewSeeder::MULTI, 'demo-res-basic');
+        $old = Complex::where('slug', 'demo-res-basic')->value('id');
+        $this->withConfirmedPassword()->deleteJson('/api/v1/complex')->assertOk();
+        $this->reseed();
+
+        $new = Complex::where('slug', 'demo-res-basic')->firstOrFail();
+        $this->assertNotSame($old, $new->id);
+        $this->assertNotNull(Complex::findOrFail($old)->closed_at);
+        $multi = User::withoutGlobalScopes()->where('username', PreviewSeeder::MULTI)->firstOrFail();
+        $this->assertSame(6, ComplexMembership::where('user_id', $multi->id)->where('status', ComplexMembership::ACTIVE)->count());
+        $this->assertSame($multi->id, $new->fresh()->founder_id);
+    }
+
+    /** همان اجرای دستوری روی سرور: بی کاربرِ واردشده و بی زمینه‌ی مجتمعی که درخواستِ پیشین گذاشته */
+    private function reseed(): void
+    {
+        $this->app->forgetInstance('auth');
+        app(TenantContext::class)->set(null);
+        $this->seed(PreviewSeeder::class);
     }
 
     private function enter(string $username, string $slug): void

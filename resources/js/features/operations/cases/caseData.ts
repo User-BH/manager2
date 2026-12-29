@@ -1,3 +1,4 @@
+import { api } from '@/shared/lib/api'
 import type { EntitlementKey } from '@/shared/layout/DashboardGuards'
 import type { PageMeta } from '@/shared/ui/Pager'
 import type { Option } from '../operationsParts'
@@ -7,12 +8,23 @@ export type CaseBox = 'incidents' | 'complaints'
 
 export const CASE_TEXT: Record<
   CaseBox,
-  { feature: EntitlementKey; noun: string; list: string; manage: string; create: string }
+  {
+    feature: EntitlementKey
+    noun: string
+    /** کارتِ «ثبت…» ِ واحد */
+    list: string
+    /** کارتِ «…دریافتی»: آنچه واحدها ثبت کرده‌اند */
+    received: string
+    /** کارتِ «ایجاد…»: آنچه مدیر می‌فرستد */
+    manage: string
+    create: string
+  }
 > = {
   incidents: {
     feature: 'incidents',
     noun: 'حادثه',
     list: 'ثبت خسارات و حوادث',
+    received: 'خسارات و حوادث دریافتی',
     manage: 'ایجاد خسارات و حوادث',
     create: 'ثبت خسارت یا حادثه',
   },
@@ -20,6 +32,7 @@ export const CASE_TEXT: Record<
     feature: 'complaints',
     noun: 'شکایت',
     list: 'ثبت شکایات',
+    received: 'شکایات دریافتی',
     manage: 'ایجاد شکایات',
     create: 'ثبت شکایت',
   },
@@ -47,6 +60,7 @@ export interface CaseOptions {
   severities: Option[]
   statuses: Option[]
   units: Option[]
+  people: Option[]
 }
 
 export interface CasesPageData {
@@ -74,18 +88,28 @@ export interface CaseDetail {
     location: string | null
     canAttach: boolean
     canWrite: boolean
-    attachments: { id: number; name: string; hidden: boolean; url: string }[]
+    attachments: { id: number; name: string; hidden: boolean; isImage: boolean; url: string }[]
     // فقط مدیر
-    assigneeId?: number | null
+    assigneeIds?: number[]
+    cost?: number | null
     adminNote?: string | null
     visibility?: string
     visibleUnitIds?: number[]
     visiblePeopleIds?: number[]
-    expenseId?: number | null
-    canLinkExpense?: boolean
   }
   messages: CaseMessage[]
   history: { at: string | null; summary: string; note: string | null; actor: string | null }[]
-  managers: Option[]
+  people: Option[]
+  currency: string
   quickReplies: string[]
+}
+
+/** تا پنج فایل در یک درخواست: همه می‌مانند یا هیچ‌کدام */
+export function uploadCaseFiles(box: CaseBox, id: number | string, files: File[]) {
+  const form = new FormData()
+  files.forEach((file) => form.append('attachments[]', file))
+  return api<{ message: string }>(`/${box}/${encodeURIComponent(id)}/attachments`, {
+    method: 'POST',
+    body: form,
+  })
 }

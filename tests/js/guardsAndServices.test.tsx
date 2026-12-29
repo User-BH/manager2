@@ -129,7 +129,7 @@ describe('نگهبانی', () => {
     show(<GuardForm guard={null} onSaved={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: 'افزودن نگهبان دیگر' }))
     expect(screen.getAllByLabelText('نام و نام خانوادگی')).toHaveLength(2)
-    expect(screen.getAllByLabelText('شماره موبایل (کاری)')).toHaveLength(2)
+    expect(screen.getAllByLabelText('شماره موبایل یا شماره دفتر')).toHaveLength(2)
 
     await userEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
     expect(await screen.findByText('روزهای شیفت را انتخاب کنید')).toBeInTheDocument()
@@ -181,9 +181,9 @@ describe('فرم سرویس دوره‌ای', () => {
     await userEvent.type(screen.getByLabelText('عنوان'), 'سرویس آسانسور')
     await userEvent.selectOptions(screen.getByLabelText('نوع'), ['elevator'])
     await userEvent.click(screen.getByRole('button', { name: 'ذخیره' }))
-    expect(await screen.findByText('شماره‌ی تماس را درست بنویسید')).toBeInTheDocument()
+    expect(await screen.findByText(/^شماره موبایل \(مثل 09123456789\)/)).toBeInTheDocument()
 
-    await userEvent.type(screen.getByLabelText('شماره‌ی تماس'), '۰۲۱۵۵۵۵۱۲۳۴')
+    await userEvent.type(screen.getByLabelText('شماره موبایل یا شماره دفتر'), '۰۲۱۵۵۵۵۱۲۳۴')
     await userEvent.click(screen.getByRole('checkbox', { name: 'واحدها لینک را ببینند' }))
     await userEvent.click(screen.getByRole('switch', { name: 'نمایش به واحدها' }))
     await userEvent.click(screen.getByRole('button', { name: 'ذخیره' }))

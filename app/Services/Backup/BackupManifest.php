@@ -97,6 +97,8 @@ final class BackupManifest
         'operation_reports',
         'incidents',
         'incident_units',
+        'incident_related_units',
+        'incident_assignees',
         'incident_people',
         'incident_messages',
         'incident_attachments',
@@ -128,6 +130,7 @@ final class BackupManifest
         'discounts',
         'announcements',
         'announcement_reads',
+        'notification_marks',
         // اطلاع‌رسانی (۱۴/۸)
         'announcement_units',
         'announcement_people',

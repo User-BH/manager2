@@ -117,6 +117,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
 
   markRead: async (item) => {
+    // سطرِ تجمیعیِ پیام‌رسان شناسه ندارد؛ در خودِ پیام‌رسان خوانده می‌شود
+    if (item.kind === 'messenger') return
     if (item.kind === 'announcement') {
       // `announcementId` همیشه برای اطلاعیه‌ها می‌آید؛ `id` پیشونددار است
       await get().markAnnouncementRead(item.announcementId!)

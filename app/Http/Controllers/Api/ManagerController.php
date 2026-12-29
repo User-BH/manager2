@@ -91,6 +91,10 @@ class ManagerController extends Controller
         $this->authorize('appointManager', $manager);
         $this->authority->demote($request->user(), $manager, $this->requireComplex());
 
+        if ($manager->is($request->user())) {
+            return response()->json(['message' => 'از مدیریت مجتمع خارج شدید؛ داشبورد شما حالا داشبورد واحد است.']);
+        }
+
         return response()->json(['message' => "{$manager->name} دیگر مدیر اصلی نیست و داشبورد واحد دارد."]);
     }
 

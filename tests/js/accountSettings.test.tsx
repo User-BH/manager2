@@ -136,6 +136,8 @@ beforeEach(() => {
         paidUnits: 10,
         addedUnits: 10,
         days: 30,
+        span: 30,
+        months: 1,
         unitAmount: 50000,
         unitPrice: 50000,
         discountPercent: 0,
@@ -194,7 +196,7 @@ describe('تنظیمات اشتراک مدیر', () => {
     renderPage()
 
     await user.click(await screen.findByRole('button', { name: 'ویرایش تعداد واحدها' }))
-    const input = screen.getByRole('textbox', { name: /تعداد جدید واحدها/ })
+    const input = screen.getByRole('textbox', { name: /تعداد کل واحدها بعد از تغییر/ })
     await user.clear(input)
     await user.type(input, 'ده')
     await user.click(screen.getByRole('button', { name: 'محاسبه‌ی مبلغ' }))
@@ -205,9 +207,10 @@ describe('تنظیمات اشتراک مدیر', () => {
     await user.click(screen.getByRole('button', { name: 'محاسبه‌ی مبلغ' }))
 
     const note = await screen.findByRole('note')
-    expect(note).toHaveTextContent('تعداد واحدها از ۱۰ به ۲۰ می‌رسد')
-    expect(note).toHaveTextContent('۱۰ واحد جدید × ۵۰۰,۰۰۰ ریال = ۵,۰۰۰,۰۰۰ ریال')
-    expect(note).not.toHaveTextContent('روز مانده')
+    expect(note).toHaveTextContent('۱۰ واحد از قبل دارید و پولش پرداخت شده است')
+    expect(note).toHaveTextContent('۱۰ واحد جدید اضافه می‌شود')
+    expect(note).toHaveTextContent('۲۰ − ۱۰ = ۱۰ واحد')
+    expect(note).toHaveTextContent('مبلغ این ۱۰ واحد۵,۰۰۰,۰۰۰ ریال')
     expect(note).toHaveTextContent('تاریخ پایان اشتراک عوض نمی‌شود')
     expect(state.requested.map((r) => r.path)).toContain('/subscription/units/quote?units=20')
 
@@ -231,7 +234,7 @@ describe('تنظیمات اشتراک مدیر', () => {
     renderPage()
 
     await user.click(await screen.findByRole('button', { name: 'ویرایش تعداد واحدها' }))
-    const input = screen.getByRole('textbox', { name: /تعداد جدید واحدها/ })
+    const input = screen.getByRole('textbox', { name: /تعداد کل واحدها بعد از تغییر/ })
     await user.clear(input)
     await user.type(input, '5')
     await user.click(screen.getByRole('button', { name: 'محاسبه‌ی مبلغ' }))

@@ -26,7 +26,7 @@ final class CasesTool extends Tool
             dashboards: ['unit', 'manager'],
             source: 'incidents — CaseDesk::visible',
             fields: ['title' => 'string', 'status' => 'enum', 'created_at' => 'datetime'],
-            relations: ['unit', 'reporter'],
+            relations: ['units', 'reporter'],
             filters: ['period', 'باز'],
             operations: ['read', 'aggregate'],
             derivation: 'شمارش به تفکیک نوع و وضعیت',

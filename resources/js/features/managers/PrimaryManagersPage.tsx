@@ -12,6 +12,7 @@ import { toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useAction } from '@/shared/hooks/useAction'
+import { useAuthStore } from '@/shared/stores/authStore'
 
 interface Member {
   id: number
@@ -27,14 +28,15 @@ interface Member {
 
 /**
  * «ایجاد مدیر اصلی» (۱۶/۷): همه‌ی اعضا به ترتیبِ الفبا. مدیرِ اصلیِ تازه هم‌رده‌ی همین مدیر است و داشبوردش همان لحظه عوض
- * می‌شود؛ پس پیش از هر کار نتیجه‌اش گفته و تأیید گرفته می‌شود. هیچ‌کس خودش را خارج نمی‌کند و نخستین مدیر همیشه مدیر می‌ماند
- * («جزئیات ۳»، بندِ ۱۱).
+ * می‌شود؛ پس پیش از هر کار نتیجه‌اش گفته و تأیید گرفته می‌شود. نخستین مدیر را کسی خارج نمی‌کند («جزئیات ۳»، بندِ ۱۱) و فقط
+ * خودش می‌تواند کنار برود؛ جایش را دومین مدیر می‌گیرد («جزئیات ۵»، بندِ ۳).
  */
 export function PrimaryManagersPage() {
   useDocumentTitle('ایجاد مدیر اصلی')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const queryClient = useQueryClient()
+  const isFounder = useAuthStore((state) => state.user?.isFounder === true)
   const { run, pendingKey } = useAction()
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.managers.members(search, page),
@@ -78,6 +80,19 @@ export function PrimaryManagersPage() {
     )
   }
 
+  /** فقط نخستین مدیر: داشبوردش همان لحظه داشبوردِ واحد می‌شود، پس صفحه از نو بار می‌شود */
+  const stepDown = (member: Member) =>
+    run(() => api<{ message: string }>(`/managers/${member.id}/primary`, { method: 'DELETE' }), {
+      key: member.id,
+      confirm: {
+        title: 'از مدیریت مجتمع خارج می‌شوید؟',
+        text: 'داشبورد شما بلافاصله به داشبورد واحد تبدیل می‌شود و دیگر اختیارات مدیر را ندارید. دومین مدیر اصلی، نخستین مدیر مجتمع می‌شود و فقط او یا مدیران دیگر می‌توانند دوباره شما را مدیر کنند.',
+        confirmLabel: 'از مدیریت خارج شوم',
+        danger: true,
+      },
+      onDone: () => window.location.assign('/dashboard'),
+    })
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="ایجاد مدیر اصلی" back="/managers/assign" />
@@ -86,8 +101,10 @@ export function PrimaryManagersPage() {
         با انتخاب یک نفر، او <b>هم‌رده‌ی خود شما</b> و مدیر اصلی مجتمع می‌شود. داشبوردش همان لحظه از
         داشبورد واحد به داشبورد مدیر تغییر می‌کند و دقیقاً همه‌ی اختیارات شما را دارد. این برای
         مجتمع‌هایی است که چند مدیر اصلی دارند؛ اگر فقط می‌خواهید بخشی از کارها را بسپارید، «مدیر
-        فرعی» بسازید. مدیران اصلی دیگر را از همین جدول می‌توانید به داشبورد واحد برگردانید؛ فقط
-        نخستین مدیر مجتمع همیشه مدیر می‌ماند.
+        فرعی» بسازید. مدیران اصلی دیگر را از همین جدول می‌توانید به داشبورد واحد برگردانید.{' '}
+        {isFounder
+          ? 'شما نخستین مدیر مجتمع هستید: مدیر دیگری نمی‌تواند شما را خارج کند و فقط خودتان، از ردیف نام خودتان، می‌توانید از مدیریت کنار بروید؛ بعد از آن دومین مدیر اصلی جای شما را می‌گیرد.'
+          : 'نخستین مدیر مجتمع را کسی جز خودش نمی‌تواند خارج کند.'}
       </Explanation>
 
       <SearchInput onSearch={handleSearch} placeholder="نام، موبایل، واحد یا نقش…" />
@@ -145,11 +162,11 @@ export function PrimaryManagersPage() {
                         <bdi>{toPersianDigits(member.phone ?? '—')}</bdi>
                       </td>
                       <td className="rounded-e-xl max-sm:ms-auto sm:px-3 sm:py-2.5">
-                        {!member.isSelf && !member.isFounder && (
+                        {(member.isSelf ? isFounder : !member.isFounder) && (
                           <button
                             type="button"
                             disabled={pendingKey !== null}
-                            onClick={() => void change(member)}
+                            onClick={() => void (member.isSelf ? stepDown(member) : change(member))}
                             className="ms-auto flex items-center gap-1.5 rounded-lg border px-3 py-2 font-semibold disabled:opacity-60"
                             style={{
                               borderColor: 'var(--border-default)',
@@ -165,7 +182,11 @@ export function PrimaryManagersPage() {
                             ) : (
                               <Crown size={14} />
                             )}
-                            {member.isPrimary ? 'خارج کردن' : 'انتخاب'}
+                            {member.isSelf
+                              ? 'خروج از مدیریت'
+                              : member.isPrimary
+                                ? 'خارج کردن'
+                                : 'انتخاب'}
                           </button>
                         )}
                       </td>

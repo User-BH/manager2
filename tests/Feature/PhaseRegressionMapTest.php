@@ -390,7 +390,7 @@ class PhaseRegressionMapTest extends TestCase
                 'MessengerEnrichmentTest', 'test_a_voice_message_accepts_only_audio_of_bounded_size', '۶',
             ],
             'میکروفون فقط برای همین مبدأ' => [
-                'SecurityHeadersTest', 'test_only_this_origin_may_ask_for_the_microphone', '۶',
+                'SecurityHeadersTest', 'test_only_this_origin_may_ask_for_the_microphone_and_camera', '۶',
             ],
 
             /* ── مرحلهٔ ۶، فاز ۱۵: دستیارِ پشتیبانیِ قاعده‌محور ─────────────────── */

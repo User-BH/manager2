@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Card, ListEnd, PageHeader } from '@/shared/ui/Card'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
@@ -11,50 +10,51 @@ import { useInfiniteList } from '@/shared/hooks/useInfiniteList'
 import { useAuth } from '@/shared/stores/authStore'
 import { api } from '@/shared/lib/api'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { FeatureGate, ManageGate, useManages } from '../communityParts'
+import { FeatureGate, ManageGate } from '../communityParts'
 import { Badge } from '../operationsParts'
 import { CASE_TEXT, type CaseBox, type CaseRow, type CasesPageData } from './caseData'
-import { CaseForm } from './CaseForm'
 
-export const IncidentsPage = () => <Gate box="incidents" />
-export const ComplaintsPage = () => <Gate box="complaints" />
-export const IncidentsManagePage = () => <Gate box="incidents" sending />
-export const ComplaintsManagePage = () => <Gate box="complaints" sending />
+/** سه کارتِ سند («جزئیات ۵»، بندِ ۱۰): «ثبت…» ِ واحد، «ایجاد…» و «…دریافتی» ِ صاحبِ مجوز */
+type View = 'mine' | 'sent' | 'received'
 
-function Gate({ box, sending = false }: { box: CaseBox; sending?: boolean }) {
-  const list = <Cases key={`${box}-${String(sending)}`} box={box} sending={sending} />
+export const IncidentsPage = () => <Gate box="incidents" view="mine" />
+export const ComplaintsPage = () => <Gate box="complaints" view="mine" />
+export const IncidentsManagePage = () => <Gate box="incidents" view="sent" />
+export const ComplaintsManagePage = () => <Gate box="complaints" view="sent" />
+export const IncidentsReceivedPage = () => <Gate box="incidents" view="received" />
+export const ComplaintsReceivedPage = () => <Gate box="complaints" view="received" />
+
+function Gate({ box, view }: { box: CaseBox; view: View }) {
+  const { user } = useAuth()
+  const [params] = useSearchParams()
+  const list = <Cases key={`${box}-${view}`} box={box} view={view} />
+  // مدیرِ اصلی برای خودش ثبت نمی‌کند؛ نشانیِ قدیمیِ این صفحه همان «دریافتی» ِ اوست
+  if (view === 'mine' && user?.role !== 'owner' && user?.role !== 'tenant')
+    return <Navigate to={`/${box}/received?${params}`} replace />
   return (
     <FeatureGate feature={CASE_TEXT[box].feature} label={CASE_TEXT[box].list}>
-      {sending ? <ManageGate permission={box}>{list}</ManageGate> : list}
+      {view === 'mine' ? list : <ManageGate permission={box}>{list}</ManageGate>}
     </FeatureGate>
   )
 }
 
-/**
- * دو کارتِ سند با یک فهرست (۱۶/۱۰): کارتِ اول آنچه واحدها ثبت کرده‌اند — برای عضو، مالِ خودش و آنچه برایش آمده — و کارتِ دوم
- * آنچه مدیر فرستاده، با دکمه‌ی «ایجاد». سرور تعیین می‌کند چه کسی چه می‌بیند؛ این صفحه چیزی پنهان نمی‌کند.
- */
-function Cases({ box, sending }: { box: CaseBox; sending: boolean }) {
+/** یک فهرست برای هر سه کارت؛ سرور تعیین می‌کند چه کسی چه می‌بیند و این صفحه چیزی پنهان نمی‌کند (۱۶/۱۰) */
+function Cases({ box, view }: { box: CaseBox; view: View }) {
   const text = CASE_TEXT[box]
-  const title = sending ? text.manage : text.list
+  const sending = view === 'sent'
+  const title = { mine: text.list, sent: text.manage, received: text.received }[view]
+  const path = `/${box}/${{ mine: 'list', sent: 'manage', received: 'received' }[view]}`
   useDocumentTitle(title)
-  const client = useQueryClient()
-  const navigate = useNavigate()
-  const { user } = useAuth()
-  const manages = useManages(box)
   // فیلترِ اولیه از کارتِ نمای کلی (۱۴/۱۱)
   const [params] = useSearchParams()
   const [status, setStatus] = useState(params.get('status') ?? '')
-  const [adding, setAdding] = useState(false)
-  const from = sending ? 'sent' : manages ? 'received' : ''
-  // مدیرِ اصلی برای خودش ثبت نمی‌کند؛ مدیرِ فرعی همچنان ساکن است
-  const files = sending || user?.role === 'owner' || user?.role === 'tenant'
+  const files = view !== 'received'
 
   const list = useInfiniteList<CaseRow, CasesPageData>(
-    queryKeys.operations.cases(box, { from, status }),
+    queryKeys.operations.cases(box, { from: view, status }),
     (page, signal) =>
       api<Omit<CasesPageData, 'items'> & { data: CaseRow[]; meta: PageMeta }>(
-        `/${box}?page=${page}&status=${status}&box=${from}`,
+        `/${box}?page=${page}&status=${status}&box=${view}`,
         { signal },
       ).then(({ data, ...rest }) => ({ ...rest, items: data })),
     (row) => row.id,
@@ -78,16 +78,14 @@ function Cases({ box, sending }: { box: CaseBox; sending: boolean }) {
           ))}
         </select>
         {files && (
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            disabled={!options}
-            className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white disabled:opacity-60"
+          <Link
+            to={`${path}/new`}
+            className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white"
             style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
             <Plus size={16} />
             {sending ? 'ایجاد' : text.create}
-          </button>
+          </Link>
         )}
       </PageHeader>
 
@@ -95,7 +93,9 @@ function Cases({ box, sending }: { box: CaseBox; sending: boolean }) {
       {list.error && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
 
       {list.first && (
-        <Card title={sending ? 'فرستاده‌شده‌ها' : manages ? 'رسیده از واحدها' : 'موردهای من'}>
+        <Card
+          title={{ mine: 'موردهای من', sent: 'فرستاده‌شده‌ها', received: 'رسیده از واحدها' }[view]}
+        >
           {list.rows.length === 0 && (
             <EmptyState
               message={`${text.noun}ی برای نمایش نیست.`}
@@ -107,6 +107,7 @@ function Cases({ box, sending }: { box: CaseBox; sending: boolean }) {
               <li key={row.id}>
                 <Link
                   to={`/${box}/${row.id}`}
+                  state={{ from: path }}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-3"
                   style={{ backgroundColor: 'var(--surface-sunken)' }}
                 >
@@ -146,20 +147,6 @@ function Cases({ box, sending }: { box: CaseBox; sending: boolean }) {
           </ul>
           <ListEnd sentinel={list.sentinel} loading={list.isLoadingMore} />
         </Card>
-      )}
-
-      {adding && options && (
-        <CaseForm
-          box={box}
-          sending={sending}
-          options={options}
-          onClose={() => setAdding(false)}
-          onSaved={(id) => {
-            setAdding(false)
-            void client.invalidateQueries({ queryKey: queryKeys.operations.all() })
-            if (!sending) void navigate(`/${box}/${id}`)
-          }}
-        />
       )}
     </div>
   )

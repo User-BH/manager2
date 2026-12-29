@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { createRoot, type Root } from 'react-dom/client'
 import { initObservability, trackPageView } from '@/shared/lib/observability'
+import { installHoverTitles } from '@/shared/lib/hoverTitles'
 import { HomeNavbar } from '@/features/landing/home/components/HomeNavbar'
 import { InstallPrompt } from '@/shared/pwa/InstallPrompt'
 import { ScrollProgressBar } from '@/features/landing/home/components/ScrollProgressBar'
@@ -25,6 +26,7 @@ import { reportError } from '@/shared/lib/observability/errorReporting'
 // ⚠️ بدونِ تگ‌های بازاریابی (ضبطِ جلسه، GTM): قاعده‌ی فاز ۷ فقط خانه، دمو و
 // پشتیبانی را مجاز می‌داند و خواندنِ مقاله دلیلی برای ضبطِ جلسه نیست
 initObservability()
+installHoverTitles()
 trackPageView(window.location.pathname)
 
 const isArticle = () => document.querySelector('[data-reading-progress]') !== null

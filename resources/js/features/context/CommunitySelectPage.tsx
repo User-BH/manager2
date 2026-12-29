@@ -71,13 +71,15 @@ export function CommunitySelectPage() {
 
         <ul className="mt-6 flex flex-col gap-2.5" aria-label="مجتمع‌های شما">
           {communities.map((m) => {
-            const pending = pendingKey === m.complexId
+            const pending = pendingKey === m.id
 
             return (
-              <li key={m.complexId}>
+              <li key={m.id}>
                 <button
                   type="button"
-                  onClick={() => void run(() => switchContext(m.complexId), { key: m.complexId })}
+                  onClick={() =>
+                    void run(() => switchContext(m.complexId, undefined, m.id), { key: m.id })
+                  }
                   disabled={pendingKey !== null}
                   aria-busy={pending || undefined}
                   className="flex min-h-14 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-right transition-colors duration-150 hover:bg-(--surface-sunken) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"

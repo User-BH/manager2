@@ -41,14 +41,29 @@ final class Audience
     }
 
     /**
+     * «انتخاب مسئولین» («جزئیات ۵»، بندِ ۱۰): همه‌ی کاربرانِ مجتمع، مدیران هم؛ اول مدیران.
+     *
+     * @return list<array{value: int, label: string}>
+     */
+    public static function everyone(Complex $complex): array
+    {
+        $managers = ComplexMembers::query($complex->id, [UserRole::ComplexAdmin])->where('users.is_active', true)->orderBy('users.name')->get();
+
+        return [
+            ...array_values($managers->map(fn ($p) => ['value' => $p->id, 'label' => $p->name.'، مدیر'])->all()),
+            ...self::options($complex)['people'],
+        ];
+    }
+
+    /**
      * @param  array<int, mixed>  $ids
      * @return list<int>
      */
-    public static function units(Complex $complex, array $ids): array
+    public static function units(Complex $complex, array $ids, string $field = 'unit_ids'): array
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $found = array_map('intval', Unit::query()->where('complex_id', $complex->id)->whereIn('id', $ids)->pluck('id')->all());
-        self::check($ids, $found, 'unit_ids', 'حداقل یک واحد انتخاب کنید.');
+        self::check($ids, $found, $field, 'حداقل یک واحد انتخاب کنید.');
 
         return $found;
     }
@@ -57,11 +72,11 @@ final class Audience
      * @param  array<int, mixed>  $ids
      * @return list<int>
      */
-    public static function people(Complex $complex, array $ids): array
+    public static function people(Complex $complex, array $ids, string $field = 'user_ids'): array
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $found = array_map('intval', ComplexMembers::query($complex->id, ComplexMembership::ROLES)->whereIn('users.id', $ids)->pluck('users.id')->all());
-        self::check($ids, $found, 'user_ids', 'حداقل یک نفر انتخاب کنید.');
+        self::check($ids, $found, $field, 'حداقل یک نفر انتخاب کنید.');
 
         return $found;
     }
@@ -76,7 +91,7 @@ final class Audience
             throw ValidationException::withMessages([$field => $empty]);
         }
         if (count($asked) !== count($found)) {
-            throw ValidationException::withMessages([$field => 'یکی از گیرنده‌ها در این مجتمع نیست؛ فهرست را دوباره باز کنید.']);
+            throw ValidationException::withMessages([$field => 'یکی از انتخاب‌ها در این مجتمع نیست؛ فهرست را دوباره باز کنید.']);
         }
     }
 }

@@ -12,8 +12,10 @@ use App\Models\User;
 use App\Notifications\OperationNotification;
 use App\Services\Units\UnitExportContents;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsCommunity;
 use Tests\Concerns\TestPlans;
@@ -30,6 +32,7 @@ class CommunityCasesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
         $this->buildCommunity(PlanTier::Professional);
     }
 
@@ -138,12 +141,61 @@ class CommunityCasesTest extends TestCase
         $this->assertSame(0, Incident::count());
     }
 
-    public function test_the_expense_link_belongs_to_the_primary_manager_of_a_commercial_complex(): void
+    /** «جزئیات ۵»، بندِ ۱۰: چند واحدِ مرتبط، چند مسئول از میانِ همه، مبلغِ هزینه، و تا پنج فایل */
+    #[DataProvider('boxes')]
+    public function test_related_units_assignees_cost_and_five_files(string $box, string $category): void
     {
-        // این مجتمع مسکونی (`residential`) است و دفترِ هزینه ندارد؛ در تجاری (`commercial`) هست
-        $id = $this->fileCase('incidents', 'water');
-        $this->assertFalse($this->as($this->primary)->getJson("/api/v1/incidents/{$id}")->json('incident.canLinkExpense'));
-        $this->as($this->primary)->patchJson("/api/v1/incidents/{$id}", ['expense_id' => 1])->assertStatus(422);
+        [$foreign, $foreignUnit] = $this->member('09120000899', 'بیگانه', '1', Complex::factory()->create());
+        $units = [$this->ownerUnit->id, $this->neighborUnit->id];
+
+        // واحد همه‌ی واحدها را برای انتخاب می‌بیند، ولی نامِ اعضا را نه
+        $options = $this->as($this->owner)->getJson("/api/v1/{$box}?box=mine")->assertOk()->json('options');
+        $this->assertGreaterThanOrEqual(2, count($options['units']));
+        $this->assertSame([], $options['people']);
+        $this->as($this->owner)->postJson("/api/v1/{$box}", [...$this->body($category), 'related_unit_ids' => [$foreignUnit->id]])->assertStatus(422)->assertJsonValidationErrors('related_unit_ids');
+        $mine = $this->as($this->owner)->postJson("/api/v1/{$box}", [...$this->body($category), 'related_unit_ids' => $units, 'assignee_ids' => [$this->owner->id]])->assertCreated()->json('id');
+        $this->assertSame(0, DB::table('incident_assignees')->count(), 'واحد مسئول تعیین نمی‌کند');
+        $this->assertSame('واحد 21، 22', $this->as($this->primary)->getJson("/api/v1/{$box}/{$mine}")->json('incident.unitLabel'));
+
+        // مدیر با همان فرم مسئول هم می‌گذارد؛ مدیر و همسایه هر دو از «همه‌ی کاربران»
+        Notification::fake();
+        $people = array_column($this->as($this->primary)->getJson("/api/v1/{$box}")->json('options.people'), 'value');
+        $this->assertContains($this->primary->id, $people);
+        $send = fn (array $extra) => $this->as($this->primary)->postJson("/api/v1/{$box}/send", [...$this->body($category), 'visibility' => 'units', 'unit_ids' => [$this->ownerUnit->id], ...$extra]);
+        $send(['assignee_ids' => [$foreign->id]])->assertStatus(422)->assertJsonValidationErrors('assignee_ids');
+        $sent = $send(['assignee_ids' => [$this->primary->id, $this->neighbor->id]])->assertCreated()->json('id');
+        Notification::assertSentTo($this->neighbor, OperationNotification::class);
+        $this->as($this->neighbor)->getJson("/api/v1/{$box}/{$sent}")->assertOk();
+
+        // در رسیدگی مسئول و مبلغ عوض می‌شوند؛ مبلغ فقط عددِ نامنفی است
+        $patch = fn (array $body) => $this->as($this->primary)->patchJson("/api/v1/{$box}/{$sent}", $body);
+        $patch(['cost' => 'سلام'])->assertStatus(422);
+        $patch(['cost' => -5])->assertStatus(422);
+        $patch(['cost' => 2500000, 'assignee_ids' => [$this->primary->id]])->assertOk();
+        $detail = $this->as($this->primary)->getJson("/api/v1/{$box}/{$sent}")->json('incident');
+        $this->assertEquals([2500000, [$this->primary->id]], [$detail['cost'], $detail['assigneeIds']]);
+        $this->as($this->neighbor)->getJson("/api/v1/{$box}/{$sent}")->assertNotFound();
+        $this->as($this->primary)->patchJson("/api/v1/{$box}/{$mine}", ['title' => 'عنوان دیگر', 'description' => 'شرح دیگر'])->assertOk();
+        $this->assertSame('مورد آزمون', Incident::findOrFail($mine)->title, 'آنچه ثبت شده ویرایش نمی‌شود');
+
+        // پنج فایل با هم؛ شش تا نه
+        $files = fn (int $n) => array_map(fn (int $i) => UploadedFile::fake()->image("f{$i}.jpg", 20, 20), range(1, $n));
+        $upload = fn (int $n) => $this->as($this->owner)->post("/api/v1/{$box}/{$mine}/attachments", ['attachments' => $files($n)], ['Accept' => 'application/json']);
+        $upload(6)->assertStatus(422);
+        $upload(5)->assertCreated();
+        $this->assertCount(5, $this->as($this->owner)->getJson("/api/v1/{$box}/{$mine}")->json('incident.attachments'));
+    }
+
+    /** کارتِ «ثبت…» ِ مدیرِ فرعی فقط مالِ خودش است؛ «دریافتی» همه‌ی رسیده‌ها */
+    public function test_a_sub_manager_keeps_an_own_box_beside_the_received_one(): void
+    {
+        $theirs = $this->fileCase('incidents', 'water');
+        $this->permit($this->neighbor, ManagerPermission::Incidents);
+        $own = $this->as($this->neighbor)->postJson('/api/v1/incidents', $this->body('water'))->assertCreated()->json('id');
+        $ids = fn (string $box) => array_column($this->as($this->neighbor)->getJson("/api/v1/incidents?box={$box}")->assertOk()->json('data'), 'id');
+
+        $this->assertSame([$own], $ids('mine'));
+        $this->assertSame([$own, $theirs], $ids('received'));
     }
 
     public function test_the_units_export_carries_only_its_own_conversation(): void
@@ -166,6 +218,6 @@ class CommunityCasesTest extends TestCase
 
     private function fileCase(string $box, string $category): int
     {
-        return (int) $this->as($this->owner)->postJson("/api/v1/{$box}", [...$this->body($category), 'unit_id' => $this->ownerUnit->id])->assertCreated()->json('id');
+        return (int) $this->as($this->owner)->postJson("/api/v1/{$box}", [...$this->body($category), 'related_unit_ids' => [$this->ownerUnit->id]])->assertCreated()->json('id');
     }
 }

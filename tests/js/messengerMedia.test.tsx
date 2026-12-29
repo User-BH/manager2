@@ -63,8 +63,10 @@ async function press(button: HTMLElement, x = 100) {
 describe('نگه دار، ضبط کن، رها کن', () => {
   it('رها کردن می‌فرستد', async () => {
     const onRecorded = vi.fn()
-    render(<HoldRecorder mode="voice" onRecorded={onRecorded} onError={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })
+    render(
+      <HoldRecorder mode="voice" onToggle={vi.fn()} onRecorded={onRecorded} onError={vi.fn()} />,
+    )
+    const button = screen.getByRole('button', { name: /^پیام صوتی: برای ضبط/ })
 
     await press(button)
     now += MIN_RECORD_MS + 500
@@ -78,8 +80,10 @@ describe('نگه دار، ضبط کن، رها کن', () => {
 
   it('کشیدن به کنار لغو است و چیزی نمی‌فرستد', async () => {
     const onRecorded = vi.fn()
-    render(<HoldRecorder mode="voice" onRecorded={onRecorded} onError={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })
+    render(
+      <HoldRecorder mode="voice" onToggle={vi.fn()} onRecorded={onRecorded} onError={vi.fn()} />,
+    )
+    const button = screen.getByRole('button', { name: /^پیام صوتی: برای ضبط/ })
 
     await press(button)
     now += 2000
@@ -95,8 +99,10 @@ describe('نگه دار، ضبط کن، رها کن', () => {
   it('رها کردن زودهنگام فقط راهنما می‌گوید', async () => {
     const onRecorded = vi.fn()
     const onError = vi.fn()
-    render(<HoldRecorder mode="voice" onRecorded={onRecorded} onError={onError} />)
-    const button = screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })
+    render(
+      <HoldRecorder mode="voice" onToggle={vi.fn()} onRecorded={onRecorded} onError={onError} />,
+    )
+    const button = screen.getByRole('button', { name: /^پیام صوتی: برای ضبط/ })
 
     await press(button)
     act(() => {
@@ -107,10 +113,34 @@ describe('نگه دار، ضبط کن، رها کن', () => {
     expect(onError).toHaveBeenCalledWith('برای ضبط پیام صوتی دکمه را نگه دارید.')
   })
 
+  it('کلیک کوتاه صدا و ویدیو را جابه‌جا می‌کند و دستگاهی باز نمی‌شود', () => {
+    const onToggle = vi.fn()
+    const props = { onToggle, onRecorded: vi.fn(), onError: vi.fn() }
+    render(<HoldRecorder mode="voice" {...props} />)
+    const button = screen.getByRole('button', { name: /^پیام صوتی: برای ضبط/ })
+
+    fireEvent.pointerDown(button, { clientX: 100, pointerId: 1, button: 0 })
+    fireEvent.pointerUp(button, { clientX: 100, pointerId: 1 })
+    expect(onToggle).toHaveBeenCalledTimes(1)
+    expect(getUserMedia).not.toHaveBeenCalled()
+  })
+
+  it('نبود دستگاه با نبود اجازه یکی گفته نمی‌شود', async () => {
+    const onError = vi.fn()
+    getUserMedia.mockRejectedValue(Object.assign(new Error(), { name: 'NotFoundError' }))
+    render(<HoldRecorder mode="video" onToggle={vi.fn()} onRecorded={vi.fn()} onError={onError} />)
+    fireEvent.pointerDown(screen.getByRole('button'), { clientX: 1, pointerId: 1, button: 0 })
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledWith('روی این دستگاه دوربین یا میکروفون پیدا نشد.'),
+    )
+  })
+
   it('با کیبورد: نگه داشتن Space می‌فرستد، Escape لغو می‌کند', async () => {
     const onRecorded = vi.fn()
-    render(<HoldRecorder mode="voice" onRecorded={onRecorded} onError={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'برای ضبط پیام صوتی نگه دارید' })
+    render(
+      <HoldRecorder mode="voice" onToggle={vi.fn()} onRecorded={onRecorded} onError={vi.fn()} />,
+    )
+    const button = screen.getByRole('button', { name: /^پیام صوتی: برای ضبط/ })
 
     fireEvent.keyDown(button, { key: ' ' })
     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'))
@@ -128,8 +158,10 @@ describe('نگه دار، ضبط کن، رها کن', () => {
 
   it('پیام ویدیویی دوربین می‌خواهد و فایل ویدیویی می‌سازد', async () => {
     const onRecorded = vi.fn()
-    render(<HoldRecorder mode="video" onRecorded={onRecorded} onError={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'برای ضبط پیام ویدیویی نگه دارید' })
+    render(
+      <HoldRecorder mode="video" onToggle={vi.fn()} onRecorded={onRecorded} onError={vi.fn()} />,
+    )
+    const button = screen.getByRole('button', { name: /^پیام ویدیویی: برای ضبط/ })
 
     await press(button)
     expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ video: expect.anything() }))
@@ -172,9 +204,11 @@ describe('کادر نوشتن', () => {
   it('پیام ویدیویی همان لحظه‌ی رها کردن فرستاده می‌شود', async () => {
     const onSend = vi.fn(() => Promise.resolve())
     render(<Composer {...props} uploads={uploads} onSend={onSend} onNotice={vi.fn()} />)
-    // ۱۲/۷: پیامِ ویدیویی زیرِ «بیشتر» است تا ردیفِ نوشتن یک ردیف بماند
-    fireEvent.click(screen.getByRole('button', { name: /^بیشتر/ }))
-    const button = screen.getByRole('button', { name: 'برای ضبط پیام ویدیویی نگه دارید' })
+    // کلیک روی آیکونِ صدا آن را ویدیو می‌کند («جزئیات ۵»، بندِ ۱۲)
+    const voice = screen.getByRole('button', { name: /^پیام صوتی: برای ضبط/ })
+    fireEvent.pointerDown(voice, { clientX: 1, pointerId: 1, button: 0 })
+    fireEvent.pointerUp(voice, { clientX: 1, pointerId: 1 })
+    const button = screen.getByRole('button', { name: /^پیام ویدیویی: برای ضبط/ })
 
     await press(button)
     now += 2000

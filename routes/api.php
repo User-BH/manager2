@@ -600,12 +600,12 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
     Route::get('services', [PeriodicServiceController::class, 'index'])->name('services.index');
     Route::get('services/{service}/attachment', [PeriodicServiceController::class, 'attachment'])->whereNumber('service')->name('services.attachment');
     Route::post('services/{service}/rate', [PeriodicServiceController::class, 'rate'])
-        ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('services.rate');
+        ->middleware(['role:owner,tenant', 'throttle:ratings'])->name('services.rate');
     Route::get('guards', [GuardController::class, 'index'])->name('guards.index');
     Route::get('guards/day', [GuardController::class, 'day'])->name('guards.day');
     Route::get('guard-people/{guardPerson}/photo', [GuardController::class, 'photo'])->name('guards.photo');
     Route::post('guards/{guard}/rate', [GuardController::class, 'rate'])
-        ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('guards.rate');
+        ->middleware(['role:owner,tenant', 'throttle:ratings'])->name('guards.rate');
     Route::get('operation-reports', [OperationReportController::class, 'index'])->name('operation-reports.index');
     Route::post('operation-reports', [OperationReportController::class, 'store'])
         ->middleware(['role:owner,tenant', 'throttle:service-requests'])->name('operation-reports.store');
@@ -794,6 +794,7 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         // «اطلاعاتِ مجتمع» (مرحلهٔ ۱۰ · فاز ۷؛ بندهای ۷ و ۱۸): نوشته‌های مدیر + شمارش‌های بیرون‌آمده از داده
         Route::get('complex/information', [ComplexInformationController::class, 'show'])->name('complex.information.show');
         Route::put('complex/information', [ComplexInformationController::class, 'update'])->middleware('manager:primary')->name('complex.information.update');
+        Route::delete('complex', [ComplexInformationController::class, 'destroy'])->middleware('manager:primary')->name('complex.destroy');
 
         Route::get('join-link', [JoinLinkController::class, 'show'])->middleware('manager:primary')->name('join-link.show');
         Route::post('join-link', [JoinLinkController::class, 'store'])->middleware('manager:primary')->middleware('complex-complete')->name('join-link.store');
@@ -867,11 +868,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             Route::delete('managers/{manager}/primary', [ManagerController::class, 'demote'])->name('managers.demote');
             Route::put('managers/{manager}/permissions', [ManagerController::class, 'permissions'])->name('managers.permissions');
             Route::put('managers/{manager}/duties', [ManagerController::class, 'duties'])->name('managers.duties');
-        });
-
-        // پیوندِ سرویس به هزینه مالی است و فقط با مدیرِ اصلی (۱۶/۱)
-        Route::middleware('manager:primary')->group(function () {
-            Route::get('services/expense-options', [PeriodicServiceController::class, 'expenseOptions'])->name('services.expense-options');
         });
 
         // ۱۶/۱۱: قراردادِ افراد و فضاهای تبلیغاتی — فقط تجاری، فقط مدیرِ اصلی

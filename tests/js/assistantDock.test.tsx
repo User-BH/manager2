@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AssistantDock } from '@/features/assistant/AssistantDock'
 import { useAuthStore } from '@/shared/stores/authStore'
@@ -31,6 +31,8 @@ const answer = (extra: Partial<AssistantAnswer> = {}): AssistantAnswer => ({
   tool: 'finance.expenses',
   source: 'expenses',
   engine: 'none',
+  details: [],
+  links: [],
   ...extra,
 })
 
@@ -60,11 +62,23 @@ vi.mock('@/shared/lib/api', () => ({
 }))
 vi.mock('@/shared/lib/alert', () => ({ alertError: vi.fn() }))
 
+/** صفحه‌ای که دکمه‌ی پاسخ به آن می‌رود */
+function Page() {
+  const { pathname } = useLocation()
+  return (
+    <main>
+      <h1>{pathname}</h1>
+      <button type="button">پیش‌نمایش سهم‌ها</button>
+    </main>
+  )
+}
+
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
+        <Page />
         <AssistantDock />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -181,6 +195,32 @@ describe('دستیار داخلی', () => {
       question: 'مجموع هزینه‌های ماه گذشته',
     })
     expect(screen.getByLabelText('پرسش از دستیار')).toHaveValue('')
+  })
+
+  it('پاسخ راهنما گام‌ها را می‌نویسد و دکمه‌اش همان صفحه را باز و همان دکمه را نشان می‌دهد', async () => {
+    state.reply = answer({
+      headline: 'دکمه‌ی «پیش‌نمایش سهم‌ها» در «صدور قبض» است.',
+      details: ['از منو به «قبوض و شارژ» بروید.', 'مبلغ کل را بنویسید.'],
+      links: [{ label: 'باز کردن «صدور قبض»', path: '/bills/new', mark: 'پیش‌نمایش سهم‌ها' }],
+      facts: [],
+      rows: [],
+      columns: [],
+      basis: null,
+      period: null,
+      note: null,
+    })
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'دستیار هوشمند ساکنا' }))
+    await user.type(await screen.findByLabelText('پرسش از دستیار'), 'پیش‌نمایش سهم‌ها{Enter}')
+    expect(await screen.findByText('مبلغ کل را بنویسید.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'باز کردن «صدور قبض»' }))
+    expect(screen.getByRole('heading', { name: '/bills/new' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'پیش‌نمایش سهم‌ها' })).toHaveAttribute(
+      'data-assistant-mark',
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('«اجازه نیست» و «پیدا نشد» از پاسخ یافته جدا و روشن‌اند', async () => {

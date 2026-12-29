@@ -87,6 +87,7 @@ class ComplexController extends Controller
                 'isSuspended' => ! $c->is_active,
                 'suspendedAt' => $c->suspended_at ? Jalali::dateTime($c->suspended_at) : null,
                 'suspensionReason' => $c->suspension_reason,
+                'isClosed' => $c->closed_at !== null,
                 'isDemo' => $c->is_demo,
                 'primaryManager' => $primary[$c->id] ?? null,
                 'plan' => isset($current[$c->id]) ? $current[$c->id]->planLabel() : null,
@@ -239,6 +240,10 @@ class ComplexController extends Controller
 
     public function activate(Complex $complex): JsonResponse
     {
+        if ($complex->closed_at !== null) {
+            throw DomainException::conflict('این مجتمع را نخستین مدیرش حذف کرده و دوباره باز نمی‌شود؛ مدیر می‌تواند مجتمع تازه بسازد.', 'complex.closed');
+        }
+
         $complex->update([
             'is_active' => true,
             // دلیل هم پاک می‌شود، وگرنه در تعلیقِ بعدی متنِ کهنه نشان داده می‌شد

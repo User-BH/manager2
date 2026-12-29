@@ -7,6 +7,7 @@
     "dev": "vite",
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
+    "assistant:index": "node scripts/assistant-index.mjs",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "check": "npm run format:check && npm run typecheck && npm run lint && npm run test",

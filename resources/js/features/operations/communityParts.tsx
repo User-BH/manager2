@@ -137,7 +137,7 @@ export function RatingRow({
               {formatNumber(value.ratingPercent)}٪ رضایت
             </strong>
             <span style={{ color: 'var(--text-tertiary)' }}>
-              ({formatNumber(value.ratingCount)} نظر)
+              (از {formatNumber(value.ratingCount)} نفر)
             </span>
           </>
         )}

@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Notifications\BillChangedNotification;
 use App\Notifications\BillDueReminderNotification;
 use App\Notifications\CapacityFullNotification;
+use App\Notifications\ComplexClosedNotification;
 use App\Notifications\EmailLoginChangedNotification;
 use App\Notifications\FeedbackReplyNotification;
 use App\Notifications\InvitationReceivedNotification;
@@ -147,6 +148,8 @@ class CommunityIsolationTest extends TestCase
             FeedbackReplyNotification::class => null,
             // دعوتِ مدیرِ مجتمعِ دیگر (۱۳/۵): مجتمعِ مقصد هنوز زمینه‌ی گیرنده نیست — حسابی، در هر زمینه
             InvitationReceivedNotification::class => new InvitationReceivedNotification($this->joinA),
+            // حذفِ مجتمع («جزئیات ۵»): دیگر مجتمعی نیست که در زمینه‌اش دیده شود
+            ComplexClosedNotification::class => new ComplexClosedNotification('م'),
             // تیکتِ پشتیبانی (۱۴/۴): مالِ حساب است، نه مجتمع — در هر زمینه‌ای به همان حساب
             SupportTicketNotification::class => new SupportTicketNotification((new SupportTicket)->forceFill(['id' => 1, 'title' => 'ت', 'status' => 'answered']), SupportTicketNotification::REPLIED),
             SupportTicketAdminNotification::class => new SupportTicketAdminNotification((new SupportTicket)->forceFill(['id' => 1, 'title' => 'ت']), SupportTicketAdminNotification::OPENED),

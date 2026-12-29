@@ -19,7 +19,6 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $complex_id
  * @property int|null $reporter_id
- * @property int|null $unit_id
  * @property string $title
  * @property CaseKind $kind
  * @property bool $from_manager
@@ -30,9 +29,8 @@ use Illuminate\Support\Carbon;
  * @property IncidentSeverity $severity
  * @property IncidentStatus $status
  * @property string $visibility
- * @property int|null $assignee_id
  * @property string|null $admin_note
- * @property int|null $expense_id
+ * @property string|null $cost هزینه‌ای که مدیر برای همین مورد نوشته؛ در دفترِ هزینه‌ها نمی‌نشیند
  * @property Carbon|null $resolved_at
  * @property Carbon|null $created_at
  */
@@ -50,7 +48,7 @@ class Incident extends Model
 
     public const VISIBILITIES = [self::MANAGERS, self::UNITS, self::PEOPLE, self::ALL];
 
-    protected $fillable = ['reporter_id', 'unit_id', 'title', 'category', 'description', 'occurred_on', 'location', 'severity'];
+    protected $fillable = ['reporter_id', 'title', 'category', 'description', 'occurred_on', 'location', 'severity'];
 
     protected function casts(): array
     {
@@ -85,22 +83,16 @@ class Incident extends Model
         return $this->belongsTo(User::class, 'reporter_id');
     }
 
-    /** @return BelongsTo<User, $this> */
-    public function assignee(): BelongsTo
+    /** @return BelongsToMany<User, $this> مسئولانِ پیگیری */
+    public function assignees(): BelongsToMany
     {
-        return $this->belongsTo(User::class, 'assignee_id');
+        return $this->belongsToMany(User::class, 'incident_assignees');
     }
 
-    /** @return BelongsTo<Unit, $this> */
-    public function unit(): BelongsTo
+    /** @return BelongsToMany<Unit, $this> واحدهای مرتبط؛ خالی یعنی فضای مشترک */
+    public function units(): BelongsToMany
     {
-        return $this->belongsTo(Unit::class);
-    }
-
-    /** @return BelongsTo<Expense, $this> */
-    public function expense(): BelongsTo
-    {
-        return $this->belongsTo(Expense::class);
+        return $this->belongsToMany(Unit::class, 'incident_related_units');
     }
 
     /** @return BelongsToMany<Unit, $this> */

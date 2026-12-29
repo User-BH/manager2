@@ -122,6 +122,8 @@ export interface CurrentUser {
   completion?: { unitId: number | null; missing: string[]; complexMissing: string[] } | null
   /** مدیرِ اصلیِ همین مجتمع (۱۴/۱، پ۴) */
   isPrimaryManager?: boolean
+  /** نخستین مدیرِ اصلیِ مجتمع: حذفِ مجتمع و کناره‌گیری فقط با اوست */
+  isFounder?: boolean
   /** مجوزهای مدیریتیِ همین زمینه — مدیرِ اصلی همه را دارد */
   managerPermissions?: string[]
   complex: ComplexSummary | null
@@ -160,6 +162,7 @@ export interface CurrentUser {
 }
 
 export interface MembershipSummary {
+  id: number
   complexId: number
   complexName: string
   /** «مسکونی» یا «تجاری» (۱۳/۳)؛ اختیاری فقط برای پاسخِ سرورِ پیشین */
@@ -258,7 +261,7 @@ export interface RecentSearch {
  */
 export interface NotificationItem {
   id: string
-  kind: 'announcement' | 'personal' | 'platform'
+  kind: 'announcement' | 'personal' | 'platform' | 'messenger'
   title: string
   excerpt: string
   isPinned: boolean

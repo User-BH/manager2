@@ -12,27 +12,37 @@ class SaveAmenityRequest extends BaseFormRequest
 {
     use HasWeekSchedule;
 
+    /** «با لینک» («جزئیات ۵»، بندِ ۱۱): رزرو در سایتِ دیگری است؛ روز و ساعت و قاعده نه خواسته می‌شود نه ذخیره */
+    private function linked(): bool
+    {
+        return $this->filled('external_url');
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return [
+        $about = [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             // خالی یعنی از روی نام
             'kind' => ['nullable', Rule::enum(AmenityKind::class)],
             'description' => ['nullable', 'string', 'max:2000'],
             'location' => ['nullable', 'string', 'max:120'],
+            // فقط وب؛ `javascript:` و `data:` روی دکمه‌ی همه‌ی ساکنان نمی‌نشیند
+            'external_url' => ['nullable', 'string', 'max:500', 'url:http,https'],
+            'is_active' => ['required', 'boolean'],
+        ];
+
+        return $this->linked() ? $about : [
+            ...$about,
             ...$this->weekRules('schedule'),
             'slot_minutes' => ['required', 'integer', 'between:10,1440'],
             'gap_minutes' => ['nullable', 'integer', 'between:0,240'],
             'capacity' => ['required', 'integer', 'between:1,500'],
             'slots_per_day' => ['required', 'integer', 'between:1,20'],
-            'limit_days' => ['nullable', 'integer', 'between:1,31', 'required_with:limit_period'],
-            'limit_period' => ['nullable', 'integer', 'between:2,60', 'required_with:limit_days'],
+            'limit_days' => ['nullable', 'integer', 'between:1,90', 'required_with:limit_period'],
+            'limit_period' => ['nullable', 'integer', 'between:2,90', 'required_with:limit_days'],
             'advance_days' => ['required', 'integer', 'between:1,90'],
             'cancel_hours' => ['nullable', 'integer', 'between:0,168'],
-            // فقط وب؛ `javascript:` و `data:` روی دکمه‌ی همه‌ی ساکنان نمی‌نشیند
-            'external_url' => ['nullable', 'string', 'max:500', 'url:http,https'],
-            'is_active' => ['required', 'boolean'],
         ];
     }
 
@@ -46,7 +56,7 @@ class SaveAmenityRequest extends BaseFormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty()) {
+            if ($this->linked() || $validator->errors()->isNotEmpty()) {
                 return;
             }
             $this->checkWeek($validator, 'schedule');
@@ -66,10 +76,11 @@ class SaveAmenityRequest extends BaseFormRequest
     public function fields(): array
     {
         $data = $this->validated();
+        $data['kind'] ??= AmenityKind::guess($data['name'])->value;
 
-        return [
+        return $this->linked() ? [...$data, 'schedule' => [], 'slot_minutes' => 60, 'limit_days' => null, 'limit_period' => null] : [
             ...$data,
-            'kind' => $data['kind'] ?? AmenityKind::guess($data['name'])->value,
+            'external_url' => null,
             'schedule' => $this->week('schedule'),
             'gap_minutes' => $data['gap_minutes'] ?? 0,
             'cancel_hours' => $data['cancel_hours'] ?? 0,

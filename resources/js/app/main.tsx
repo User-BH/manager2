@@ -11,6 +11,7 @@ import { contextMismatch, enterNewContext } from '@/shared/lib/accountContext'
 import { listenForAuthChanges } from '@/shared/lib/authChannel'
 import { leaveToAuth } from '@/shared/lib/leaveToAuth'
 import { initObservability, reportError } from '@/shared/lib/observability'
+import { installHoverTitles } from '@/shared/lib/hoverTitles'
 import { createQueryClient } from '@/shared/lib/queryClient'
 import { useAuthStore } from '@/shared/stores/authStore'
 import { requestReauth } from '@/shared/stores/reauthStore'
@@ -42,6 +43,7 @@ import { AppRouter } from './AppRouter'
  * اگر هیچ شناسه‌ای تنظیم نشده باشد این فراخوانی عملاً بی‌اثر است.
  */
 initObservability()
+installHoverTitles()
 
 /*
  * حالتِ تعمیر: پوسته‌ی داشبورد را سرور در این حالت نمی‌دهد، پس بارگذاریِ

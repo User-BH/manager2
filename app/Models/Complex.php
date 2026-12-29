@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $board
  * @property string|null $response_hours
  * @property string|null $emergency_info
+ * @property Carbon|null $closed_at نخستین مدیر حذفش کرده (`ComplexClosure`)؛ دیگر باز نمی‌شود
  * @property bool $is_demo نشانگرِ سمتِ سرورِ مجتمعِ آزمایشی (۱۳/۱)؛ فقط seeder ِ Preview می‌نویسد، نه در `fillable`
  */
 class Complex extends Model
@@ -94,6 +95,7 @@ class Complex extends Model
             'penalty_value' => 'decimal:2',
             'is_active' => 'boolean',
             'suspended_at' => 'datetime',
+            'closed_at' => 'datetime',
             'join_code_created_at' => 'datetime',
             'invite_code_created_at' => 'datetime',
             'invites_history_cleared_at' => 'datetime',
@@ -213,12 +215,10 @@ class Complex extends Model
         return $this->currency === 'rial' ? 1 : 10;
     }
 
-    /**
-     * مبلغِ پیامک به تومان: متنِ الگوها نزدِ سرویسِ پیامک با واژه‌ی «تومان» تأیید شده و از این‌جا عوض نمی‌شود.
-     */
-    public function toToman(float $amount): int
+    /** مبلغِ پیامک، همیشه به ریال («جزئیات ۵»، بندِ ۸) */
+    public function toRial(float $amount): int
     {
-        return (int) round($this->currency === 'rial' ? $amount / 10 : $amount);
+        return (int) round($amount * $this->rialRate());
     }
 
     public function currencyLabel(): string

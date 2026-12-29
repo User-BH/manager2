@@ -10,11 +10,14 @@ use App\Models\Building;
 use App\Models\Complex;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Account\ComplexClosure;
 use App\Services\Account\ComplexMembers;
 use App\Services\Completion\CompletionPolicy;
 use App\Support\Audit;
 use App\Support\Information\InformationForms;
+use App\Support\SessionContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -55,6 +58,19 @@ class ComplexInformationController extends Controller
             ...$this->payload($complex->fresh() ?? $complex),
             'message' => 'اطلاعات مجتمع ذخیره شد.',
         ]);
+    }
+
+    /** حذفِ مجتمع — فقط نخستین مدیر (`ComplexClosure` زیرِ قفل می‌سنجد)؛ همه به داشبوردِ اولیه می‌روند («جزئیات ۵»، بندِ ۳) */
+    public function destroy(Request $request, ComplexClosure $closure): JsonResponse
+    {
+        $user = $request->user();
+        $closure->close($user, $this->requireComplex()->id);
+        // حسابی که مجتمعِ دیگری هم دارد: این مرورگر به داشبوردِ اولیه می‌رود، نه به مجتمعِ دیگر
+        if ($user->complex_id !== null) {
+            SessionContext::pin($user, SessionContext::DETACHED);
+        }
+
+        return response()->json(['message' => 'مجتمع حذف شد.']);
     }
 
     /** @return array<string, mixed> */

@@ -40,7 +40,7 @@ class NotificationController extends Controller
         $limit = min(max((int) $request->integer('limit', 3), 1), 10);
 
         $recent = Notifications::recent($user, $limit);
-        $readIds = Notifications::readIds($user, $recent->pluck('id'));
+        $readIds = Notifications::bellReadIds($user, $recent->pluck('id'));
 
         $announcements = $recent->map(fn (Announcement $a) => [
             'id' => 'a:'.$a->id,
@@ -64,7 +64,7 @@ class NotificationController extends Controller
          * وضعیتِ خوانده‌شدنش در خودِ پیام‌رسان عوض می‌شود، پس اینجا فقط
          * نمایش داده می‌شود.
          */
-        $messenger = Notifications::messengerUnread($user);
+        $messenger = Notifications::bellMessages($user);
         $platform = Notifications::platform($user, $limit, 70);
 
         $items = collect([
@@ -131,7 +131,7 @@ class NotificationController extends Controller
             ->limit($cap)
             ->get();
 
-        $readIds = Notifications::readIds($user, $announcements->pluck('id'));
+        $readIds = Notifications::bellReadIds($user, $announcements->pluck('id'));
 
         // در متنِ کامل می‌گردد، نه فقط در خلاصه‌ی کارت
         if ($search !== '') {
@@ -163,8 +163,8 @@ class NotificationController extends Controller
             'total' => $items->count(),
             'currentPage' => $page,
             'lastPage' => max(1, (int) ceil($items->count() / $perPage)),
-            // همین فهرست؛ پیام‌های پیام‌رسان این‌جا کارتی ندارند و «خواندن همه» به آن‌ها نمی‌رسد
-            'unreadCount' => Notifications::unreadCount($user, 0),
+            // همان عددِ زنگوله، با پیام‌رسان: «خواندن همه» تا وقتی عددی هست فعال است («جزئیات ۵»، بندِ ۷)
+            'unreadCount' => Notifications::unreadCount($user),
             // نشانِ آدمک (۱۳/۵) با همان پاسخ به‌روز می‌شود: نظرسنجیِ زنگوله و هر «خوانده شد»
             ...Notifications::invitationCounts($user),
         ]);
@@ -265,15 +265,6 @@ class NotificationController extends Controller
             return $this->counters(['marked' => Notifications::markAnnouncementsRead($user)]);
         }
 
-        // هر دو منبع با هم صفر می‌شوند، وگرنه شمارنده روی عددی گیر می‌کرد
-        // که کاربر راهی برای پاک‌کردنش نداشت.
-        $marked = Notifications::markAllRead($user) + Notifications::markAllPersonalRead($user);
-
-        return response()->json([
-            'marked' => $marked,
-            'unreadCount' => Notifications::unreadCount($user),
-            // نشانِ آدمک (۱۳/۵) با همان پاسخ به‌روز می‌شود: نظرسنجیِ زنگوله و هر «خوانده شد»
-            ...Notifications::invitationCounts($user),
-        ]);
+        return $this->counters(['marked' => Notifications::readAll($user)]);
     }
 }

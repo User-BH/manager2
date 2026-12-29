@@ -6,7 +6,6 @@ use App\Enums\AnnouncementAudience;
 use App\Enums\OccupancyStatus;
 use App\Enums\UserRole;
 use App\Models\Announcement;
-use App\Models\AnnouncementRead;
 use App\Models\Complex;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -14,6 +13,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\Subscription\UnitPricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -169,7 +169,8 @@ class DashboardToolsTest extends TestCase
             ->assertJsonPath('marked', 0)
             ->assertJsonPath('unreadCount', 0);
 
-        $this->assertSame(3, AnnouncementRead::where('user_id', $this->resident->id)->count());
+        // «خواندن همه» یک نشانِ زمان است، نه یک ردیف برای هر اطلاعیه («جزئیات ۵»، بندِ ۷)
+        $this->assertSame(1, DB::table('notification_marks')->where('user_id', $this->resident->id)->count());
     }
 
     /** خوانده‌شدن باید مخصوص هر کاربر باشد، نه سراسری. */

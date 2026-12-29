@@ -26,6 +26,7 @@ use App\Services\Messenger\ConversationDirectory;
 use App\Services\Messenger\ConversationParticipants;
 use App\Services\Messenger\ConversationRights;
 use App\Services\Messenger\GroupModeration;
+use App\Services\Messenger\LiveSignal;
 use App\Services\Messenger\MessageSender;
 use App\Services\Messenger\MessagingAccess;
 use App\Services\Messenger\Presence;
@@ -84,9 +85,11 @@ class ConversationController extends Controller
         }
 
         // جست‌وجوی فهرست (۱۰/۸): کمتر از دو نویسه یعنی فهرستِ کامل، همان قاعده‌ی جست‌وجوی کلی
+        $live = LiveSignal::complex($complex->id);
         $search = SearchTerm::parse(is_string($request->query('q')) ? $request->query('q') : '');
 
         return response()->json([
+            'live' => $live,
             ...$this->directory->page(
                 $user,
                 $request->query('cursor') ? (string) $request->query('cursor') : null,
@@ -147,6 +150,8 @@ class ConversationController extends Controller
          * `visibleTo` جز دیدنِ گفت‌وگو، مرزِ دوره‌ی سکونت را هم دارد: در رشته‌ی
          * واحد، پیامِ ساکنِ قبلی برای ساکنِ تازه نیست (مرحلهٔ ۹ · فاز ۶، F4).
          */
+        // شماره‌ی خبر **پیش از** خواندنِ پیام‌ها: تغییرِ وسطِ همین درخواست در پرسشِ بعد دیده می‌شود، نه گم
+        $live = LiveSignal::conversation($conversation);
         $base = Message::query()->where('conversation_id', $conversation->id)->visibleTo($user)->with(MessageResource::RELATIONS);
         // اختیارِ بیننده در همین گفت‌وگو، یک بار برای کلِ صفحه (۱۰/۱۰)
         $rights = ConversationRights::for($conversation, $user);
@@ -163,6 +168,7 @@ class ConversationController extends Controller
         }
 
         return response()->json([
+            'live' => $live,
             'messages' => $page['data'],
             'hasOlder' => $page['hasMore'],
             'nextCursor' => $page['nextCursor'],
@@ -341,6 +347,7 @@ class ConversationController extends Controller
         }
 
         $conversation->update(['members_can_post' => $request->boolean('members_can_post')]);
+        LiveSignal::bump($conversation->id, null);
 
         Audit::log(
             'messenger.posting_changed',
@@ -368,6 +375,11 @@ class ConversationController extends Controller
             DB::table('message_reads')->insertOrIgnore($chunk->map(fn ($id) => [
                 'message_id' => $id, 'user_id' => $user->id, 'read_at' => now(),
             ])->values()->all());
+        }
+
+        // «خوانده شد» لحظه‌ای فقط در گفت‌وگوی دونفره؛ در گروه هر خواننده همه را به پرسیدن می‌انداخت
+        if ($ids->isNotEmpty() && ! in_array($conversation->type, [Conversation::CHANNEL, Conversation::GROUP], true)) {
+            LiveSignal::bump($conversation->id, null);
         }
 
         return response()->json(['marked' => $ids->count(), 'unreadTotal' => Notifications::messengerUnread($user)]);

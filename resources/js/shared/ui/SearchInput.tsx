@@ -74,10 +74,13 @@ export function DateSelects({
   value,
   onChange,
   withDay = false,
+  yearRequired = false,
 }: {
   value: string
   onChange: (next: string) => void
   withDay?: boolean
+  /** «همه‌ی سال‌ها» ندارد؛ همیشه یک سال انتخاب است */
+  yearRequired?: boolean
 }) {
   const [year = 0, month = 0, day = 0] = value === '' ? [] : value.split('-').map(Number)
   const today = todayInTehran()
@@ -114,7 +117,7 @@ export function DateSelects({
       />
       <FilterSelect
         label="سال"
-        all="همه‌ی سال‌ها"
+        all={yearRequired ? null : 'همه‌ی سال‌ها'}
         value={year}
         options={years.map((y) => [y, toPersianDigits(String(y))])}
         onChange={(next) => (Number(next) ? pick(Number(next), month, day) : onChange(''))}
@@ -132,7 +135,8 @@ export function FilterSelect({
   onChange,
 }: {
   label: string
-  all: string
+  /** `null` یعنی گزینه‌ی «همه» ندارد */
+  all: string | null
   value: string | number
   options: readonly (readonly [string | number, string])[]
   onChange: (next: string) => void
@@ -144,7 +148,7 @@ export function FilterSelect({
       onChange={(event) => onChange(event.target.value)}
       className="field min-w-0 rounded-xl px-3 py-2.5 text-small"
     >
-      <option value="">{all}</option>
+      {all !== null && <option value="">{all}</option>}
       {options.map(([key, text]) => (
         <option key={key} value={key}>
           {text}

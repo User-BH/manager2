@@ -151,6 +151,8 @@ export const TimeField = forwardRef<
 >(({ bare = false, onBlur, onKeyDown, onChange, ...props }, ref) => {
   const input = useRef<HTMLInputElement | null>(null)
   const panel = useRef<HTMLDivElement>(null)
+  /** انگشت یا ماوس روی خودِ فهرست (نوارِ اسکرول هم): برداشته‌شدنِ فوکوس فهرست را نمی‌بندد («جزئیات ۵»، بندِ ۵) */
+  const pressing = useRef(false)
   const [open, setOpen] = useState(false)
   const [time, setTime] = useState('')
 
@@ -178,8 +180,25 @@ export const TimeField = forwardRef<
       const target = event.target as Node
       if (!panel.current?.contains(target) && !input.current?.contains(target)) setOpen(false)
     }
+    // نوارِ اسکرول رها شد: فوکوس به ورودی برمی‌گردد تا نوشتن و Escape کار کنند
+    const released = () => {
+      if (!pressing.current) return
+      pressing.current = false
+      if (document.activeElement !== input.current) input.current?.focus({ preventScroll: true })
+    }
+    const box = panel.current
+    const pressed = () => {
+      pressing.current = true
+    }
+    box?.addEventListener('mousedown', pressed)
     document.addEventListener('pointerdown', away)
-    return () => document.removeEventListener('pointerdown', away)
+    document.addEventListener('mouseup', released)
+    return () => {
+      pressing.current = false
+      box?.removeEventListener('mousedown', pressed)
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('mouseup', released)
+    }
   }, [open])
 
   const [hour, minute] = TIME.test(time) ? time.split(':') : ['', '']
@@ -213,6 +232,7 @@ export const TimeField = forwardRef<
     },
     onBlur: (event: FocusEvent<HTMLInputElement>) => {
       write(readTime(event.target.value))
+      if (pressing.current) return
       if (!panel.current?.contains(event.relatedTarget)) setOpen(false)
       onBlur?.(event)
     },
@@ -287,7 +307,7 @@ function TimeColumn({
       <p className="pb-1 text-center text-tiny font-bold" style={{ color: 'var(--text-tertiary)' }}>
         {title}
       </p>
-      <div className="scrollbar-thin relative flex max-h-40 flex-col gap-0.5 overflow-y-auto">
+      <div className="time-column relative flex h-44 flex-col gap-0.5 overflow-y-scroll pe-1">
         {values.map((item) => (
           <button
             key={item}
@@ -298,7 +318,7 @@ function TimeColumn({
             // فوکوس روی ورودی می‌ماند تا فهرست وسطِ انتخاب بسته نشود
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onPick(item)}
-            className="h-9 shrink-0 rounded-lg text-body font-semibold tabular-nums"
+            className="h-10 shrink-0 rounded-lg text-body font-semibold tabular-nums"
             style={
               item === value
                 ? { backgroundColor: 'var(--color-brand-500)', color: '#fff' }

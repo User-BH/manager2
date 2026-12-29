@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\DocumentFile;
+use Illuminate\Http\UploadedFile;
+
 /** پیوستِ حادثه (۱۴/۶): تصویر یا PDF، نوع از محتوا. */
 class IncidentAttachmentRequest extends BaseFormRequest
 {
@@ -9,13 +12,20 @@ class IncidentAttachmentRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'attachment' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
+            'attachments' => ['required', 'array', 'min:1', 'max:'.DocumentFile::MAX_FILES],
+            'attachments.*' => ['required', new DocumentFile],
         ];
+    }
+
+    /** @return list<UploadedFile> */
+    public function uploads(): array
+    {
+        return array_values($this->file('attachments', []));
     }
 
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['attachment' => 'پیوست'];
+        return ['attachments' => 'پیوست', 'attachments.*' => 'پیوست'];
     }
 }

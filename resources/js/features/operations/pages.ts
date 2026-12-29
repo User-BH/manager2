@@ -14,9 +14,17 @@ export { GuardFormPage } from './GuardForms'
 export {
   ComplaintsManagePage,
   ComplaintsPage,
+  ComplaintsReceivedPage,
   IncidentsManagePage,
   IncidentsPage,
+  IncidentsReceivedPage,
 } from './cases/CasesPage'
+export {
+  ComplaintFormPage,
+  ComplaintSendPage,
+  IncidentFormPage,
+  IncidentSendPage,
+} from './cases/CaseFormPage'
 export { ComplaintDetailPage, IncidentDetailPage } from './cases/CaseDetailPage'
 export { RulesBoardPage, RulesPage } from './rules/RulesBoardPage'
 export { RulesManagePage } from './rules/RulesManagePage'

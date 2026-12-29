@@ -9,7 +9,10 @@ import {
   AmenityBookingPage,
   AmenityFormPage,
   ComplaintDetailPage,
-  ComplaintsPage,
+  ComplaintSendPage,
+  ComplaintsHome,
+  ComplaintsReceivedPage,
+  IncidentsHome,
   RulesPage,
   ServicesHome,
   ServicesManagePage,
@@ -112,9 +115,28 @@ describe('کارت «ایجاد…»', () => {
   })
 })
 
+describe('کارت‌های خسارت و شکایت', () => {
+  it('مدیر «دریافتی» و «ایجاد» دارد؛ واحد سه کارت، که دو تای آخر با مجوز باز می‌شوند', () => {
+    const hrefs = () => screen.queryAllByRole('link').map((a) => a.getAttribute('href'))
+    const primary = show(<IncidentsHome />, '/x', '/x', { role: 'complex_admin' })
+    expect(hrefs()).toEqual(['/incidents/received', '/incidents/manage'])
+    expect(screen.getByText('خسارات و حوادث دریافتی')).toBeInTheDocument()
+    primary.unmount()
+
+    const unit = show(<ComplaintsHome />)
+    expect(hrefs()).toEqual(['/complaints/list'])
+    expect(screen.getByText('ایجاد شکایات')).toBeInTheDocument()
+    expect(screen.getByText('شکایات دریافتی')).toBeInTheDocument()
+    unit.unmount()
+
+    show(<ComplaintsHome />, '/x', '/x', { managerPermissions: ['complaints'] })
+    expect(hrefs()).toEqual(['/complaints/list', '/complaints/manage', '/complaints/received'])
+  })
+})
+
 describe('پلن', () => {
   it('شکایت بدون پلن حرفه‌ای راه ارتقا نشان می‌دهد و چیزی نمی‌خواند', () => {
-    show(<ComplaintsPage />, '/x', '/x', { role: 'complex_admin', entitlements: [] })
+    show(<ComplaintsReceivedPage />, '/x', '/x', { role: 'complex_admin', entitlements: [] })
     expect(screen.getByText(/حرفه‌ای/)).toBeInTheDocument()
     expect(api).not.toHaveBeenCalled()
   })
@@ -180,7 +202,19 @@ describe('تابلوی آیین‌نامه', () => {
 })
 
 describe('شکایات', () => {
-  const options = { categories: [], severities: [], statuses: [], units: [] }
+  const options = {
+    categories: [{ value: 'noise', label: 'سر و صدا' }],
+    severities: [{ value: 'normal', label: 'عادی' }],
+    statuses: [],
+    units: [
+      { value: 4, label: 'واحد ۴' },
+      { value: 5, label: 'واحد ۵' },
+    ],
+    people: [
+      { value: 1, label: 'سارا، مدیر' },
+      { value: 2, label: 'پروانه، واحد ۴' },
+    ],
+  }
 
   it('مدیر رسیده‌ها را با نام و واحد می‌بیند و از سرور فقط همان‌ها را می‌خواهد', async () => {
     serve({
@@ -208,12 +242,48 @@ describe('شکایات', () => {
         options,
       },
     })
-    show(<ComplaintsPage />, '/x', '/x', { role: 'complex_admin' })
+    show(<ComplaintsReceivedPage />, '/x', '/x', { role: 'complex_admin' })
 
     expect(await screen.findByText('ثبت‌کننده: پروانه از واحد ۴')).toBeInTheDocument()
     expect(vi.mocked(api).mock.calls[0][0]).toContain('box=received')
     // مدیرِ اصلی برای خودش شکایت ثبت نمی‌کند
-    expect(screen.queryByRole('button', { name: 'ثبت شکایت' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'ثبت شکایت' })).toBeNull()
+  })
+
+  it('مدیر واحدهای مرتبط و مسئولان را با تیک برمی‌گزیند و فایل‌ها با هم می‌روند', async () => {
+    serve({
+      '/complaints/9/attachments': { message: 'ok' },
+      '/complaints/send': { message: 'فرستاده شد', id: 9 },
+      '/complaints': { data: [], meta, can: { manage: true }, options },
+    })
+    show(<ComplaintSendPage />, '/x', '/x', { role: 'complex_admin' })
+
+    await userEvent.type(await screen.findByLabelText('عنوان'), 'سر و صدا')
+    await userEvent.selectOptions(screen.getByLabelText('دسته'), 'noise')
+    await userEvent.type(screen.getByLabelText('شرح'), 'شرح کامل')
+    await userEvent.selectOptions(screen.getByLabelText('واحد مرتبط'), 'units')
+    await userEvent.selectOptions(screen.getByLabelText('مسئول پیگیری'), 'people')
+    await userEvent.click(screen.getByRole('button', { name: 'ثبت و ارسال' }))
+    expect(await screen.findByText('حداقل یک واحد انتخاب کنید.')).toBeInTheDocument()
+    expect(screen.getByText('حداقل یک مسئول انتخاب کنید.')).toBeInTheDocument()
+    expect(sent('POST')).toHaveLength(0)
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'واحد ۴' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'واحد ۵' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'سارا، مدیر' }))
+    await userEvent.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, [
+      new File(['a'], 'a.png', { type: 'image/png' }),
+      new File(['b'], 'b.png', { type: 'image/png' }),
+    ])
+    await userEvent.click(screen.getByRole('button', { name: 'ثبت و ارسال' }))
+    await waitFor(() => expect(sent('POST')).toHaveLength(2))
+    expect((sent('POST')[0][1] as { body: Record<string, unknown> }).body).toMatchObject({
+      related_unit_ids: [4, 5],
+      assignee_ids: [1],
+      visibility: 'all',
+    })
+    const form = (sent('POST')[1][1] as { body: FormData }).body
+    expect(form.getAll('attachments[]')).toHaveLength(2)
   })
 
   it('پاسخ آماده بدون متن هم فرستاده می‌شود', async () => {
@@ -236,7 +306,8 @@ describe('شکایات', () => {
         },
         messages: [],
         history: [],
-        managers: [],
+        people: options.people,
+        currency: 'ریال',
         quickReplies: ['بررسی می‌کنیم', 'برطرف شد'],
       },
     })
@@ -248,6 +319,19 @@ describe('شکایات', () => {
     expect(sent('POST')[0]).toEqual([
       '/complaints/3/messages',
       { method: 'POST', body: { body: null, tags: ['برطرف شد'], member_id: null } },
+    ])
+
+    // رسیدگی: مبلغ فقط عدد می‌پذیرد و مسئولان با تیک ثبت می‌شوند («جزئیات ۵»، بندِ ۱۰)
+    await userEvent.type(screen.getByLabelText('هزینه (ریال)'), '-۲۵ab۰')
+    await userEvent.click(screen.getByRole('button', { name: 'ثبت هزینه' }))
+    await waitFor(() => expect(sent('PATCH')).toHaveLength(1))
+    await userEvent.selectOptions(screen.getByLabelText('مسئول پیگیری'), 'people')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'پروانه، واحد ۴' }))
+    await userEvent.click(screen.getByRole('button', { name: 'ثبت مسئولین' }))
+    await waitFor(() => expect(sent('PATCH')).toHaveLength(2))
+    expect(sent('PATCH').map(([, o]) => (o as { body: unknown }).body)).toEqual([
+      { cost: 250 },
+      { assignee_ids: [2] },
     ])
   })
 })
@@ -316,6 +400,18 @@ describe('مشاعات', () => {
     show(<AmenityFormPage />, '/x', '/x', { role: 'complex_admin' })
 
     await userEvent.type(await screen.findByLabelText('نام مشاع'), 'سالن ورزشی')
+    // تا «بدون لینک» نباشد روز، ساعت و قاعده بسته است («جزئیات ۵»، بندِ ۱۱)
+    expect(screen.getByRole('checkbox', { name: 'یکشنبه' })).toBeDisabled()
+    expect(screen.getByLabelText('ظرفیت هم‌زمان (نفر)')).toBeDisabled()
+    await userEvent.selectOptions(screen.getByLabelText('نوع رزرو'), 'link')
+    expect(screen.getByLabelText('لینک سایت رزرو')).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: 'یکشنبه' })).toBeDisabled()
+    await userEvent.selectOptions(screen.getByLabelText('نوع رزرو'), 'inside')
+    await userEvent.clear(screen.getByLabelText('ظرفیت هم‌زمان (نفر)'))
+    await userEvent.type(screen.getByLabelText('ظرفیت هم‌زمان (نفر)'), '-۴')
+    expect(screen.getByLabelText('ظرفیت هم‌زمان (نفر)')).toHaveValue('4')
+    await userEvent.selectOptions(screen.getByLabelText('سقف هر نفر در دوره'), 'custom')
+    await userEvent.type(screen.getByLabelText('طول دوره (روز)'), '۴۵')
     await userEvent.click(screen.getByRole('button', { name: 'ایجاد مشاع' }))
     expect(await screen.findByText('حداقل یک روز را انتخاب کنید.')).toBeInTheDocument()
     expect(sent('POST')).toHaveLength(0)
@@ -326,8 +422,10 @@ describe('مشاعات', () => {
     expect((sent('POST')[0][1] as { body: Record<string, unknown> }).body).toMatchObject({
       name: 'سالن ورزشی',
       schedule: { 0: { from: '08:00', to: '20:00' } },
-      limit_period: null,
-      limit_days: null,
+      capacity: '4',
+      external_url: null,
+      limit_period: 45,
+      limit_days: 2,
     })
   })
 })

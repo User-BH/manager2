@@ -32,12 +32,14 @@ use App\Models\PhoneBookContact;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Unit;
+use App\Models\UnitTenure;
 use App\Models\User;
 use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Auth\SessionRegistry;
 use App\Services\Charge\BillIssuer;
 use App\Support\Audit;
+use App\Support\DemoTwin;
 use App\Support\Information\UnitNumber;
 use App\Support\Jalali;
 use Illuminate\Database\Seeder;
@@ -59,6 +61,8 @@ use RuntimeException;
  *                  ۱ مسکونی · پایه · مدیر        ۲ مسکونی · حرفه‌ای · مدیر (۵۰ واحد)
  *                  ۳ تجاری · پایه · واحد          ۴ تجاری · حرفه‌ای · واحد        ۵ تجاری · پیشرفته · مدیر
  *                  ۶ مسکونی · پیشرفته · واحد (مستأجر)
+ *                و یک کارتِ هفتم در همان فهرست: مسکونی · حرفه‌ای · واحد (مستأجر)، در **همان** مجتمعِ سطرِ ۲ («جزئیات ۵»،
+ *                بندِ ۱۳). یک حساب در یک مجتمع دو نقش ندارد، پس این کارت حسابِ جفتِ `DemoTwin` است.
  *   demo.admin   «سوپر ادمینِ آزمایشی» برای بررسیِ قابلیت‌های مدیریتی، فقط در Preview (بندِ ۴.۵)
  *
  * ⚠️ تا ۲۰۲۶-۱۰-۲۵ داشبوردِ اولیه «وضعیت، نه حساب» بود و `demo.initial` غیرفعال می‌شد. «حفره ها۲» (بندِ ۳.۱) صریحاً
@@ -121,6 +125,11 @@ class PreviewSeeder extends Seeder
 
     public const LARGE_UNITS = 50;
 
+    /** مجتمعی که `demo.multi` مدیرش است و جفتش مستأجرِ واحدِ ۲ ِ آن */
+    public const TWIN_CONTEXT = 'demo-res-pro';
+
+    private const TWIN_UNIT = '2';
+
     /** @var list<array{label: string, username: string, password: string}> */
     private array $issued = [];
 
@@ -138,6 +147,8 @@ class PreviewSeeder extends Seeder
 
         $this->retireLegacy();
         $moved = $this->adoptFormerSingle();
+
+        $reopened = $this->replaceClosed();
 
         $complexes = [];
         foreach (self::CONTEXTS as $slug => $spec) {
@@ -165,6 +176,10 @@ class PreviewSeeder extends Seeder
                 $this->ensureResident($multi, $complexes[$slug], $spec['role'], '1');
             }
         }
+        if ($reopened) {
+            $this->restoreMemberships($multi);
+        }
+        $this->ensureTwin($complexes[self::TWIN_CONTEXT]);
 
         $single = $this->persona(self::SINGLE, 'داشبورد آزمایشی تک‌مجتمعی', self::SINGLE_ROLE, $complexes[self::SINGLE_CONTEXT]);
         $placed = ComplexMembership::where('user_id', $single->id)->where('complex_id', $complexes[self::SINGLE_CONTEXT]->id)
@@ -198,6 +213,52 @@ class PreviewSeeder extends Seeder
                 ]);
             }
         }
+    }
+
+    /**
+     * مجتمعِ آزمایشی‌ای که آزماینده «حذف مجتمع» را رویش زده («جزئیات ۵»، بندِ ۳): بسته می‌ماند و یکی مثلِ روزِ اول جایش می‌آید.
+     */
+    private function replaceClosed(): bool
+    {
+        $closed = Complex::whereIn('slug', array_keys(self::CONTEXTS))->where('is_demo', true)->whereNotNull('closed_at')->get();
+        foreach ($closed as $complex) {
+            $complex->forceFill(['slug' => $complex->slug.'-closed-'.$complex->id])->save();
+        }
+
+        return $closed->isNotEmpty();
+    }
+
+    /**
+     * کارتِ مستأجر در مجتمعِ مسکونیِ حرفه‌ای («جزئیات ۵»، بندِ ۱۳): حسابی بی نام کاربری و شماره که فقط از فهرستِ `demo.multi` باز
+     * می‌شود (`DemoTwin`). جای مستأجرِ نمونه‌ی واحدِ ۲ می‌نشیند تا شمارِ مستأجرها همان بماند.
+     */
+    private function ensureTwin(Complex $complex): void
+    {
+        $twin = User::withoutGlobalScopes()->where('email', DemoTwin::EMAIL)->first();
+        if ($twin === null) {
+            $name = 'مستأجر آزمایشی مسکونی حرفه‌ای';
+            $twin = (new User)->forceFill([
+                'complex_id' => $complex->id, 'name' => $name, ...$this->personal($name), 'email' => DemoTwin::EMAIL,
+                'password' => Hash::make(Str::random(40)), 'role' => UserRole::Tenant, 'is_active' => true, 'is_demo' => true, 'terms_accepted_at' => now(),
+            ]);
+            $twin->save();
+        }
+        // مدیر شاید همین مستأجر را غیرفعال کرده باشد تا قفلش را ببیند؛ فقط عضویتِ پایان‌یافته دوباره برقرار می‌شود
+        $live = ComplexMembership::where('user_id', $twin->id)->where('complex_id', $complex->id)->whereIn('status', ComplexMembership::LIVE)->exists();
+        if (! $live) {
+            $this->ensureMembership($twin, $complex, UserRole::Tenant);
+        }
+
+        $unit = Unit::withoutGlobalScopes()->where('complex_id', $complex->id)->whereNull('deleted_at')->where('unit_number', self::TWIN_UNIT)->first();
+        if ($unit === null || UnitTenure::where('user_id', $twin->id)->where('complex_id', $complex->id)->where('is_current', true)->exists()) {
+            return;
+        }
+        $sample = $unit->residents()->wherePivot('is_current', true)->wherePivot('relation', ResidentRelation::Tenant->value)
+            ->where('users.is_demo', true)->whereNull('users.username')->first();
+        if ($sample !== null) {
+            app(Membership::class)->end(User::withoutGlobalScopes()->findOrFail($sample->id), null, $complex->id);
+        }
+        $this->ensureResident($twin, $complex, UserRole::Tenant, self::TWIN_UNIT);
     }
 
     /**
@@ -273,6 +334,9 @@ class PreviewSeeder extends Seeder
             }
 
             $actions = [...$actions, ...$this->restoreMemberships($user)];
+        }
+        if ($username === self::MULTI) {
+            $this->ensureTwin(Complex::where('slug', self::TWIN_CONTEXT)->firstOrFail());
         }
 
         $sessions = app(SessionRegistry::class)->endAll($user);
@@ -715,8 +779,8 @@ class PreviewSeeder extends Seeder
     {
         $rows = [];
         foreach ([self::SINGLE, self::MULTI] as $username) {
-            $id = User::withoutGlobalScopes()->where('username', $username)->value('id');
-            $memberships = ComplexMembership::where('user_id', $id)->where('status', ComplexMembership::ACTIVE)->orderBy('id')->get();
+            $user = User::withoutGlobalScopes()->where('username', $username)->first();
+            $memberships = ComplexMembership::whereIn('user_id', $user === null ? [] : DemoTwin::ids($user))->where('status', ComplexMembership::ACTIVE)->orderBy('id')->get();
             foreach ($memberships as $membership) {
                 $complex = Complex::withoutGlobalScopes()->findOrFail($membership->complex_id);
                 $rows[] = [$username, $complex->name, match ($membership->role) {

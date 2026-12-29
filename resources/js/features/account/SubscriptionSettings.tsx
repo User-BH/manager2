@@ -83,6 +83,9 @@ export interface UnitsQuote {
     paidUnits: number
     addedUnits: number
     days: number
+    /** طولِ کلِ دوره به روز و ماهِ خریداری‌شده‌اش */
+    span: number
+    months: number
     unitPrice: number
     unitAmount: number
     discountPercent: number
@@ -527,9 +530,9 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
             data={data}
             amount={quote.amount}
             rows={[
-              ['خرید', 'افزایش تعداد واحد'],
-              ['تعداد فعلی', formatNumber(quote.current)],
-              ['تعداد جدید', formatNumber(quote.target)],
+              ['خرید', `${formatNumber(quote.target - quote.current)} واحد جدید`],
+              ['واحدهای قبلی', formatNumber(quote.current)],
+              ['مجموع بعد از پرداخت', `${formatNumber(quote.target)} واحد`],
               [
                 'مدت اشتراک',
                 `بدون تغییر${quote.coverageEnds ? ` (تا ${quote.coverageEnds})` : ''}`,
@@ -564,7 +567,7 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
         className="flex flex-col gap-1.5 text-body font-semibold"
         style={{ color: 'var(--text-primary)' }}
       >
-        تعداد جدید واحدها
+        تعداد کل واحدها بعد از تغییر
         <input
           {...form.register('units')}
           inputMode="numeric"
@@ -573,7 +576,8 @@ function UnitsEditor({ data, onDone }: { data: ManageResponse; onDone: () => voi
           className="field rounded-xl px-3.5 py-2.5 text-sm font-normal tabular-nums"
         />
         <span className="text-small font-normal" style={{ color: 'var(--text-tertiary)' }}>
-          تعداد فعلی: {formatNumber(data.units.current)} واحد · ثبت‌شده در داشبورد:{' '}
+          الان {formatNumber(data.units.current)} واحد دارید؛ مثلاً برای اضافه کردن ۴ واحد،{' '}
+          {formatNumber(data.units.current + 4)} بنویسید. ثبت‌شده در داشبورد:{' '}
           {formatNumber(data.units.registered)} واحد
         </span>
         {form.formState.errors.units && (
@@ -650,35 +654,90 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
       style={box}
     >
       <p>
-        تعداد واحدها از {formatNumber(quote.current)} به {formatNumber(quote.target)} می‌رسد. فقط
-        هزینه‌ی واحدهای جدید را، آن هم برای روزهای باقی‌مانده‌ی اشتراک، می‌پردازید.
+        <strong>{formatNumber(quote.current)} واحد</strong> از قبل دارید و پولش پرداخت شده است. با
+        رسیدن به {formatNumber(quote.target)} واحد،{' '}
+        <strong>{formatNumber(quote.target - quote.current)} واحد جدید</strong> اضافه می‌شود و فقط
+        هزینه‌ی همین واحدهای جدید را، برای زمان باقی‌مانده‌ی اشتراک، می‌پردازید.
       </p>
-      <ul className="flex flex-col gap-1.5">
-        {quote.periods.map((period) => (
-          <li
-            key={period.endsAt}
-            className="rounded-xl px-3.5 py-2.5 tabular-nums"
-            style={{ backgroundColor: 'var(--surface-sunken)' }}
-          >
-            <span className="block">
-              {formatNumber(period.addedUnits)} واحد جدید × {planPrice(period.unitAmount)} ={' '}
-              <strong>{planPrice(period.amount)}</strong>
-            </span>
-            <span className="block text-small" style={{ color: 'var(--text-secondary)' }}>
-              مبلغ هر واحد برای {formatNumber(period.days)} روز باقی‌مانده تا {period.endsAt}
-              {period.discountPercent > 0
-                ? `، با ${formatNumber(period.discountPercent)}٪ تخفیف`
-                : '، بدون تخفیف'}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {quote.periods.map((period, index) => (
+        <UnitsBill
+          key={period.endsAt}
+          period={period}
+          title={
+            quote.periods.length > 1
+              ? index === 0
+                ? 'دوره‌ی فعلی'
+                : `تمدیدی که از قبل خریده‌اید (${formatNumber(index)})`
+              : null
+          }
+        />
+      ))}
       <p style={{ color: 'var(--text-secondary)' }}>
         تاریخ پایان اشتراک عوض نمی‌شود. بعد از پرداخت، ظرفیت داشبورد بلافاصله{' '}
         {formatNumber(quote.target)} واحد (و تا {formatNumber(quote.target * 2)} عضو) می‌شود و تمدید
         بعدی هم با همین تعداد است.
       </p>
     </div>
+  )
+}
+
+/** صورت‌حسابِ یک دوره، سطر به سطر؛ جمعِ سطرها دقیقاً همان مبلغِ درگاه است («جزئیات ۵»، بندِ ۲) */
+function UnitsBill({
+  period,
+  title,
+}: {
+  period: UnitsQuote['periods'][number]
+  title: string | null
+}) {
+  const added = formatNumber(period.addedUnits)
+  const rows: [string, string][] = [
+    [
+      'واحدهای جدید',
+      `${formatNumber(period.paidUnits + period.addedUnits)} − ${formatNumber(period.paidUnits)} = ${added} واحد`,
+    ],
+    ['قیمت هر واحد در ماه', planPrice(period.unitPrice)],
+    [
+      'زمان باقی‌مانده',
+      `${formatNumber(period.days)} روز از ${formatNumber(period.span)} روز (تا ${period.endsAt})`,
+    ],
+    [
+      `${added} واحد × ${planPrice(period.unitPrice)} × ${formatNumber(period.months)} ماه` +
+        (period.days < period.span
+          ? ` × ${formatNumber(period.days)} ÷ ${formatNumber(period.span)}`
+          : ''),
+      planPrice(period.listAmount),
+    ],
+    ...(period.discountPercent > 0
+      ? ([
+          [
+            `تخفیف مدت باقی‌مانده (${formatNumber(period.discountPercent)}٪)`,
+            `− ${planPrice(period.listAmount - period.amount)}`,
+          ],
+        ] as [string, string][])
+      : []),
+  ]
+  return (
+    <section
+      aria-label={title ?? 'محاسبه‌ی مبلغ'}
+      className="rounded-xl px-4 py-3"
+      style={{ backgroundColor: 'var(--surface-sunken)' }}
+    >
+      {title && <h4 className="mb-1 font-bold">{title}</h4>}
+      <dl className="flex flex-col divide-y divide-[var(--border-subtle)] tabular-nums">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4 py-1.5">
+            <dt style={{ color: 'var(--text-secondary)' }}>{label}</dt>
+            <dd className="font-semibold">{value}</dd>
+          </div>
+        ))}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 pt-2">
+          <dt className="font-bold">مبلغ این {added} واحد</dt>
+          <dd className="text-base font-extrabold" style={{ color: 'var(--color-brand-700)' }}>
+            {planPrice(period.amount)}
+          </dd>
+        </div>
+      </dl>
+    </section>
   )
 }
 

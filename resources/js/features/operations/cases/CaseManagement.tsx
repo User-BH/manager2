@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { Loader2, Save } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
-import { AudienceFields, type Audience } from '@/shared/ui/DocumentUi'
+import { AudienceFields, CheckList, type Audience } from '@/shared/ui/DocumentUi'
 import { Modal } from '@/shared/ui/Modal'
-import { SelectField } from '@/shared/ui/Field'
+import { RialField, SelectField } from '@/shared/ui/Field'
 import { useApiAction } from '@/shared/hooks/useAction'
-import { api } from '@/shared/lib/api'
 import { promptText } from '@/shared/lib/alert'
-import { formatMoney } from '@/shared/lib/format'
+
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ActionButton } from '../communityParts'
 import type { CaseBox, CaseDetail } from './caseData'
@@ -25,23 +27,25 @@ const VISIBILITIES = [
   { value: 'all', label: 'همه‌ی اعضا' },
 ]
 
-/** رسیدگیِ مدیر: وضعیت، مسئولِ پیگیری، سیاستِ نمایش، یادداشت و هزینه‌ی مرتبط. هر تغییر ردی در تاریخچه می‌گذارد. */
+/** خالی یعنی بی هزینه */
+const costSchema = z.object({ cost: z.string().regex(/^\d{0,13}$/, 'هزینه را با عدد بنویسید') })
+
+/** رسیدگیِ مدیر: وضعیت، مسئولانِ پیگیری، سیاستِ نمایش، یادداشت و هزینه. هر تغییر ردی در تاریخچه می‌گذارد. */
 export function CaseManagement({ box, data }: { box: CaseBox; data: CaseDetail }) {
-  const { incident, managers } = data
+  const { incident, people } = data
   const { call, isBusy } = useApiAction()
   const [scope, setScope] = useState<string | null>(null)
   const [audience, setAudience] = useState<Audience>({
     units: incident.visibleUnitIds ?? [],
     people: incident.visiblePeopleIds ?? [],
   })
-  const expenses = useQuery({
-    queryKey: queryKeys.operations.expenseOptions(),
-    queryFn: ({ signal }) =>
-      api<{ data: { id: number; title: string; amount: number }[] }>('/services/expense-options', {
-        signal,
-      }),
-    enabled: incident.canLinkExpense === true,
-  })
+  const assigned = incident.assigneeIds ?? []
+  // `null` یعنی همان که ثبت شده؛ آرایه یعنی فهرستِ «انتخاب مسئولین» باز است
+  const [choosing, setChoosing] = useState<number[] | null>(null)
+  const saved = incident.cost ? String(incident.cost) : ''
+  const costForm = useForm({ resolver: zodResolver(costSchema), values: { cost: saved } })
+  const cost = useWatch({ control: costForm.control, name: 'cost' })
+  const picked = choosing ?? assigned
 
   const change = (body: Record<string, unknown>) =>
     call(
@@ -85,13 +89,17 @@ export function CaseManagement({ box, data }: { box: CaseBox; data: CaseDetail }
         />
         <SelectField
           label="مسئول پیگیری"
-          placeholder="بدون مسئول"
-          options={managers}
-          value={incident.assigneeId ?? ''}
+          options={[
+            { value: 'none', label: 'بدون مسئول' },
+            { value: 'people', label: 'انتخاب مسئولین' },
+          ]}
+          value={choosing !== null || assigned.length > 0 ? 'people' : 'none'}
           disabled={isBusy}
-          onChange={(e) =>
-            void change({ assignee_id: e.target.value ? Number(e.target.value) : null })
-          }
+          onChange={(e) => {
+            if (e.target.value === 'people') return setChoosing(assigned)
+            setChoosing(null)
+            if (assigned.length > 0) void change({ assignee_ids: [] })
+          }}
         />
         {!incident.fromManager && (
           <SelectField
@@ -106,22 +114,48 @@ export function CaseManagement({ box, data }: { box: CaseBox; data: CaseDetail }
             }
           />
         )}
-        {incident.canLinkExpense && (
-          <SelectField
-            label="هزینه‌ی ثبت‌شده‌ی مرتبط"
-            placeholder="بدون هزینه"
-            options={(expenses.data?.data ?? []).map((e) => ({
-              value: e.id,
-              label: `${e.title} (${formatMoney(e.amount)})`,
-            }))}
-            value={incident.expenseId ?? ''}
-            disabled={isBusy}
-            onChange={(e) =>
-              void change({ expense_id: e.target.value ? Number(e.target.value) : null })
-            }
-          />
-        )}
+        <form
+          className="flex items-start gap-2"
+          onSubmit={(event) =>
+            void costForm.handleSubmit((values) =>
+              change({ cost: values.cost ? Number(values.cost) : null }),
+            )(event)
+          }
+        >
+          <div className="min-w-0 flex-1">
+            <RialField
+              label={`هزینه (${data.currency})`}
+              placeholder="فقط عدد"
+              maxLength={13}
+              amount={cost}
+              error={costForm.formState.errors.cost?.message}
+              {...costForm.register('cost')}
+            />
+          </div>
+          {cost !== saved && <SaveButton label="ثبت هزینه" busy={isBusy} />}
+        </form>
       </div>
+      {(choosing !== null || assigned.length > 0) && (
+        <form
+          className="mt-4 flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void change({ assignee_ids: picked }).then(
+              (done) => done !== undefined && setChoosing(null),
+            )
+          }}
+        >
+          <CheckList
+            label="مسئولان پیگیری"
+            options={people}
+            value={picked}
+            onChange={setChoosing}
+          />
+          {choosing !== null && (
+            <SaveButton label="ثبت مسئولین" busy={isBusy} disabled={choosing.length === 0} />
+          )}
+        </form>
+      )}
       <div
         className="mt-3 flex flex-wrap items-center gap-2 text-small"
         style={{ color: 'var(--text-secondary)' }}
@@ -157,5 +191,27 @@ export function CaseManagement({ box, data }: { box: CaseBox; data: CaseDetail }
         </Modal>
       )}
     </Card>
+  )
+}
+
+function SaveButton({
+  label,
+  busy,
+  disabled = false,
+}: {
+  label: string
+  busy: boolean
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="submit"
+      disabled={busy || disabled}
+      className="mt-6 flex h-11 shrink-0 items-center gap-1.5 self-start rounded-xl px-4 text-small font-bold text-white disabled:opacity-60"
+      style={{ backgroundColor: 'var(--color-brand-500)' }}
+    >
+      {busy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+      {label}
+    </button>
   )
 }

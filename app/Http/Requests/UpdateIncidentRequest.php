@@ -20,15 +20,16 @@ class UpdateIncidentRequest extends BaseFormRequest
             'unit_ids.*' => ['integer'],
             'user_ids' => ['nullable', 'array', 'max:200'],
             'user_ids.*' => ['integer'],
-            'assignee_id' => ['sometimes', 'nullable', 'integer'],
+            'assignee_ids' => ['sometimes', 'nullable', 'array', 'max:100'],
+            'assignee_ids.*' => ['integer'],
             'admin_note' => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'expense_id' => ['sometimes', 'nullable', 'integer'],
+            'cost' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:9999999999999'],
         ];
     }
 
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['status' => 'وضعیت', 'public_note' => 'توضیح', 'visibility' => 'نمایش', 'unit_ids' => 'واحدها', 'user_ids' => 'افراد', 'assignee_id' => 'مسئول پیگیری', 'admin_note' => 'یادداشت مدیر', 'expense_id' => 'هزینه'];
+        return ['status' => 'وضعیت', 'public_note' => 'توضیح', 'visibility' => 'نمایش', 'unit_ids' => 'واحدها', 'user_ids' => 'افراد', 'assignee_ids' => 'مسئول پیگیری', 'admin_note' => 'یادداشت مدیر', 'cost' => 'هزینه'];
     }
 }

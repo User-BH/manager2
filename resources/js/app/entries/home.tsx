@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { createRoot } from 'react-dom/client'
 import { initObservability, trackPageView } from '@/shared/lib/observability'
+import { installHoverTitles } from '@/shared/lib/hoverTitles'
 import { HomePage } from '@/features/landing/home/HomePage'
 
 /**
@@ -16,6 +17,7 @@ import { HomePage } from '@/features/landing/home/HomePage'
  * (برخلافِ SPA که ناوبریِ داخلی دارد و در روتر ثبت می‌کند).
  */
 initObservability({ marketingTags: true })
+installHoverTitles()
 trackPageView(window.location.pathname)
 
 createRoot(document.getElementById('root')!).render(

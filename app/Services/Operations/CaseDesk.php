@@ -8,13 +8,13 @@ use App\Enums\IncidentStatus;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Models\Complex;
-use App\Models\Expense;
 use App\Models\Incident;
 use App\Models\IncidentMessage;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\OperationNotification;
 use App\Services\Account\ComplexMembers;
+use App\Support\Jalali;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,20 +37,22 @@ final class CaseDesk
     }
 
     /**
-     * 🔴 مرزِ دیدن: ثبت‌کننده همیشه مالِ خودش را می‌بیند؛ بقیه طبقِ سیاستِ همان رکورد.
+     * 🔴 مرزِ دیدن: ثبت‌کننده و مسئولِ پیگیری همیشه می‌بینند؛ بقیه طبقِ سیاستِ همان رکورد.
      *
+     * @param  bool  $asMember  همان که این حساب بی مجوزِ مدیریت می‌دید: کارتِ «ثبت…» ِ مدیرِ فرعی فقط مالِ خودش است
      * @return Builder<Incident>
      */
-    public function visible(CaseKind $kind, Complex $complex, User $user): Builder
+    public function visible(CaseKind $kind, Complex $complex, User $user, bool $asMember = false): Builder
     {
         $query = Incident::query()->where('incidents.complex_id', $complex->id)->where('incidents.kind', $kind);
 
-        if ($this->canManage($kind, $complex, $user)) {
+        if (! $asMember && $this->canManage($kind, $complex, $user)) {
             return $query;
         }
 
         return $query->where(fn (Builder $q) => $q
-            ->where('reporter_id', $user->id)
+            ->where(fn (Builder $w) => $w->where('reporter_id', $user->id)->when($asMember, fn (Builder $o) => $o->where('from_manager', false)))
+            ->orWhereHas('assignees', fn (Builder $a) => $a->where('users.id', $user->id))
             ->orWhere('visibility', Incident::ALL)
             ->orWhere(fn (Builder $w) => $w->where('visibility', Incident::PEOPLE)->whereHas('people', fn (Builder $p) => $p->where('users.id', $user->id)))
             ->orWhere(fn (Builder $w) => $w->where('visibility', Incident::UNITS)->whereHas('visibleUnits', fn (Builder $u) => $u->whereIn('units.id', $this->unitsOf($complex, $user)))));
@@ -63,13 +65,12 @@ final class CaseDesk
      */
     public function file(CaseKind $kind, Complex $complex, User $user, array $data): Incident
     {
-        $unitId = $data['unit_id'] ?? null;
-        if ($unitId !== null && ! $this->canManage($kind, $complex, $user) && ! in_array((int) $unitId, $this->unitsOf($complex, $user), true)) {
-            throw ValidationException::withMessages(['unit_id' => 'فقط برای واحد خودتان یا فضای مشترک می‌توانید ثبت کنید.']);
-        }
+        $case = DB::transaction(function () use ($kind, $complex, $user, $data): Incident {
+            $case = $this->create($kind, $complex, $user, $data, Incident::MANAGERS, false);
+            $this->desk->log($complex, 'incident', $case->id, $user, 'ثبت '.$kind->noun(), null, true);
 
-        $case = $this->create($kind, $complex, $user, $data, Incident::MANAGERS, false);
-        $this->desk->log($complex, 'incident', $case->id, $user, 'ثبت '.$kind->noun(), null, true);
+            return $case;
+        });
         $this->desk->notify(
             $this->desk->managers($complex, $kind->permission())->reject(fn (User $m) => $m->id === $user->id),
             new OperationNotification($complex->id, $kind->value, $kind->noun().' جدید: '.$case->title, $kind->path().'/'.$case->id),
@@ -93,6 +94,7 @@ final class CaseDesk
             $case->visibleUnits()->sync($units);
             $case->people()->sync($people);
             $this->desk->log($complex, 'incident', $case->id, $manager, 'ارسال '.$kind->noun().' به '.Incident::visibilityLabel($data['visibility']), null, true);
+            $this->assign($kind, $complex, $manager, $case, $data['assignee_ids'] ?? []);
 
             return $case;
         });
@@ -107,11 +109,11 @@ final class CaseDesk
      *
      * @param  array<string, mixed>  $data
      */
-    public function handle(CaseKind $kind, Complex $complex, User $user, Incident $case, array $data, bool $mayLinkExpense): void
+    public function handle(CaseKind $kind, Complex $complex, User $user, Incident $case, array $data): void
     {
         $publicNote = $data['public_note'] ?? null;
 
-        DB::transaction(function () use ($kind, $complex, $case, $data, $user, $publicNote, $mayLinkExpense): void {
+        DB::transaction(function () use ($kind, $complex, $case, $data, $user, $publicNote): void {
             if (isset($data['status']) && $data['status'] !== $case->status->value) {
                 $to = IncidentStatus::from($data['status']);
                 $this->desk->log($complex, 'incident', $case->id, $user, 'وضعیت: '.$case->status->label().' ← '.$to->label(), $publicNote, true);
@@ -134,13 +136,8 @@ final class CaseDesk
                 $case->visibility = $data['visibility'];
             }
 
-            if (array_key_exists('assignee_id', $data) && $data['assignee_id'] !== $case->assignee_id) {
-                $assignee = $data['assignee_id'] === null ? null : $this->desk->managers($complex, $kind->permission())->firstWhere('id', $data['assignee_id']);
-                if ($data['assignee_id'] !== null && $assignee === null) {
-                    throw ValidationException::withMessages(['assignee_id' => 'مسئول پیگیری باید مدیر همین مجتمع باشد.']);
-                }
-                $this->desk->log($complex, 'incident', $case->id, $user, 'مسئول پیگیری: '.($assignee->name ?? 'بدون مسئول'));
-                $case->assignee_id = $assignee?->id;
+            if (array_key_exists('assignee_ids', $data)) {
+                $this->assign($kind, $complex, $user, $case, $data['assignee_ids'] ?? []);
             }
 
             if (array_key_exists('admin_note', $data) && $data['admin_note'] !== $case->admin_note) {
@@ -148,11 +145,9 @@ final class CaseDesk
                 $case->admin_note = $data['admin_note'];
             }
 
-            if (array_key_exists('expense_id', $data) && $data['expense_id'] !== $case->expense_id) {
-                if (! $mayLinkExpense) {
-                    throw ValidationException::withMessages(['expense_id' => 'لینک هزینه فقط با مدیر اصلی مجتمع تجاری است.']);
-                }
-                $this->linkExpense($complex, $user, $case, $data['expense_id']);
+            if (array_key_exists('cost', $data) && (float) $data['cost'] !== (float) $case->cost) {
+                $this->desk->log($complex, 'incident', $case->id, $user, $data['cost'] === null ? 'برداشتن هزینه' : 'هزینه: '.Jalali::money((float) $data['cost']).' '.$complex->currencyLabel());
+                $case->cost = $data['cost'];
             }
 
             $case->save();
@@ -219,23 +214,34 @@ final class CaseDesk
     private function create(CaseKind $kind, Complex $complex, User $user, array $data, string $visibility, bool $fromManager): Incident
     {
         $case = new Incident([
-            'reporter_id' => $user->id, 'unit_id' => $data['unit_id'] ?? null, 'title' => $data['title'], 'category' => $data['category'],
+            'reporter_id' => $user->id, 'title' => $data['title'], 'category' => $data['category'],
             'description' => $data['description'], 'occurred_on' => $data['occurred_on'], 'location' => $data['location'] ?? null,
             'severity' => $data['severity'] ?? IncidentSeverity::Normal->value,
         ]);
         $case->forceFill(['complex_id' => $complex->id, 'kind' => $kind, 'from_manager' => $fromManager, 'status' => IncidentStatus::Registered, 'visibility' => $visibility])->save();
+        if (($data['related_unit_ids'] ?? []) !== []) {
+            $case->units()->sync(Audience::units($complex, $data['related_unit_ids'], 'related_unit_ids'));
+        }
 
         return $case;
     }
 
-    private function linkExpense(Complex $complex, User $user, Incident $case, ?int $expenseId): void
+    /**
+     * مسئولانِ پیگیری: یک یا چند نفر از همه‌ی کاربرانِ مجتمع؛ فهرستِ خالی یعنی بدون مسئول. فقط مسئولِ تازه خبر می‌گیرد.
+     *
+     * @param  array<int, mixed>  $ids
+     */
+    private function assign(CaseKind $kind, Complex $complex, User $by, Incident $case, array $ids): void
     {
-        $expense = $expenseId === null ? null : $this->desk->validExpense($expenseId);
-        if ($expense instanceof Expense && Incident::query()->where('expense_id', $expense->id)->whereKeyNot($case->id)->exists()) {
-            throw ValidationException::withMessages(['expense_id' => 'این هزینه پیش‌تر به مورد دیگری پیوند خورده است.']);
+        $changes = $case->assignees()->sync($ids === [] ? [] : Audience::people($complex, $ids, 'assignee_ids'));
+        if ($changes['attached'] === [] && $changes['detached'] === []) {
+            return;
         }
-        $this->desk->log($complex, 'incident', $case->id, $user, $expense ? 'لینک به هزینه‌ی «'.$expense->title.'»' : 'برداشتن لینک هزینه');
-        $case->expense_id = $expense?->id;
+
+        $people = $case->assignees()->orderBy('users.name')->get();
+        $this->desk->log($complex, 'incident', $case->id, $by, 'مسئول پیگیری: '.($people->isEmpty() ? 'بدون مسئول' : $people->pluck('name')->implode('، ')));
+        $added = $people->whereIn('id', $changes['attached'])->where('id', '!=', $by->id);
+        DB::afterCommit(fn () => $this->desk->notify($added, new OperationNotification($complex->id, $kind->value.'_assigned', 'مسئول پیگیری '.$kind->noun().' شدید: '.$case->title, $kind->path().'/'.$case->id)));
     }
 
     /** @return list<int> واحدهای فعلیِ این حساب در این مجتمع */
@@ -244,11 +250,10 @@ final class CaseDesk
         return array_map('intval', DB::table('unit_user')->where('user_id', $user->id)->where('complex_id', $complex->id)->where('is_current', true)->pluck('unit_id')->all());
     }
 
-    /** @return list<array{value: int, label: string}> واحدهای قابلِ انتخاب: مدیر همه، عضو واحدِ خودش */
-    public function unitOptions(CaseKind $kind, Complex $complex, User $user): array
+    /** @return list<array{value: int, label: string}> «واحدهای انتخابی» ِ فرم: همه‌ی واحدهای مجتمع، فقط با شماره («جزئیات ۵»، بندِ ۱۰) */
+    public function unitOptions(Complex $complex): array
     {
         return array_values(Unit::query()->where('complex_id', $complex->id)
-            ->when(! $this->canManage($kind, $complex, $user), fn ($q) => $q->whereIn('id', $this->unitsOf($complex, $user)))
             ->orderByRaw('unit_number + 0, length(unit_number), unit_number')->limit(500)->get(['id', 'unit_number'])
             ->map(fn (Unit $u) => ['value' => $u->id, 'label' => 'واحد '.$u->unit_number])->all());
     }

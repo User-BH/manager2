@@ -119,7 +119,7 @@ export function PaidMeter({ paid, total, label }: { paid: number; total: number;
     <div
       role="img"
       aria-label={label}
-      title={label}
+      data-tip={label}
       className="h-2 w-full overflow-hidden rounded-full"
       style={{ backgroundColor: 'var(--surface-sunken)' }}
     >

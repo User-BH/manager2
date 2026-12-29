@@ -150,7 +150,25 @@ class SubscriptionSettingsTest extends TestCase
         $this->assertSame(['increase', 10, 20, 250_000, 250_000, 0, true], [
             $quote['direction'], $quote['current'], $quote['target'], $quote['amount'], $quote['listAmount'], $quote['discountPercent'], $quote['needsPayment'],
         ]);
-        $this->assertSame([10, 10, 15, 25_000], array_map(fn (string $k) => $quote['periods'][0][$k], ['paidUnits', 'addedUnits', 'days', 'unitAmount']));
+        $this->assertSame([10, 10, 15, 30, 1, 25_000], array_map(fn (string $k) => $quote['periods'][0][$k], ['paidUnits', 'addedUnits', 'days', 'span', 'months', 'unitAmount']));
+    }
+
+    /** «جزئیات ۵»، بندِ ۲: اشتراکی که تعدادش ثبت نشده (فعال‌سازیِ دستی) پولِ واحدهای قبلی را دوباره نمی‌گرفت: ۴ ← ۸ یعنی ۴ واحد */
+    public function test_a_period_without_a_recorded_count_never_charges_the_units_already_there(): void
+    {
+        $period = $this->period('basic', 1, 1, '-15 days', '+15 days');
+        $period->forceFill(['units' => null])->save();
+        $this->complex->forceFill(['units_purchased' => null])->save();
+        Unit::withoutGlobalScopes()->where('complex_id', $this->complex->id)->forceDelete();
+        Unit::factory()->count(4)->create(['complex_id' => $this->complex->id]);
+
+        $quote = fn (int $units): array => app(UnitAdjustment::class)->quote($this->complex->fresh(), $units);
+        $this->assertSame([4, 4, 4, 100_000], [$quote(8)['current'], $quote(8)['periods'][0]['paidUnits'], $quote(8)['periods'][0]['addedUnits'], $quote(8)['amount']]);
+
+        // کم کردن و برگشتن به همان تعداد هنوز پولی نیست
+        app(UnitAdjustment::class)->applyWithoutPayment($this->complex->fresh(), $this->manager, 2);
+        $this->assertSame([2, 0], [$quote(4)['current'], $quote(4)['amount']]);
+        $this->assertSame([4, 100_000], [$quote(8)['periods'][0]['addedUnits'], $quote(8)['amount']]);
     }
 
     /**

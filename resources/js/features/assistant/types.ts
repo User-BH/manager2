@@ -17,6 +17,16 @@ export interface AssistantAnswer {
   tool: string | null
   source: string | null
   engine: string
+  /** گام‌ها و توضیح‌ها، هر کدام یک بند */
+  details: string[]
+  links: AssistantLink[]
+}
+
+/** دکمه‌ی باز کردنِ صفحه‌ی مربوط؛ `mark` نوشته‌ی همان دکمه یا فیلد روی صفحه است */
+export interface AssistantLink {
+  label: string
+  path: string
+  mark: string | null
 }
 
 export interface AssistantAskResponse {

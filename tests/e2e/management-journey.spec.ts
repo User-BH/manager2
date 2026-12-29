@@ -479,13 +479,13 @@ test.describe('سفر مدیریت', () => {
     // ویرایشِ تعدادِ واحد: یک واحد بیشتر ← توضیحِ دقیق ← پرداخت ← داشبورد با تعدادِ تازه
     await page.goto('/account')
     await page.getByRole('button', { name: 'ویرایش تعداد واحدها' }).click()
-    const units = page.getByRole('textbox', { name: /تعداد جدید واحدها/ })
+    const units = page.getByRole('textbox', { name: /تعداد کل واحدها بعد از تغییر/ })
     const before = Number(await units.inputValue())
     await units.fill(String(before + 1))
     await page.getByRole('button', { name: 'محاسبه‌ی مبلغ' }).click()
     // پوسته‌ی داشبورد هم یادداشتِ «مجتمعِ فعال» دارد — توضیحِ محاسبه درونِ همین بخش است
     const settings = page.getByRole('region', { name: 'تنظیمات اشتراک' })
-    await expect(settings.getByRole('note')).toContainText('فقط هزینه‌ی واحدهای جدید')
+    await expect(settings.getByRole('note')).toContainText('فقط هزینه‌ی همین واحدهای جدید')
     await page.getByRole('button', { name: 'پرداخت', exact: true }).click()
     await page.waitForURL(/\/account\?checkout=/, { timeout: 20_000 })
     expect(new URL(page.url()).searchParams.get('kind')).toBe('units')

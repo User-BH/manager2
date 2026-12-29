@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\MessageAudience;
 use App\Models\Concerns\BelongsToComplex;
 use App\Models\Concerns\KeepsHistory;
+use App\Services\Messenger\LiveSignal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,6 +58,12 @@ class Message extends Model
             'deleted_at' => 'datetime',
             'audience' => MessageAudience::class,
         ];
+    }
+
+    /** پیامِ تازه، ویرایش، حذف، واکنش و پنهان‌کردن همان لحظه به کلاینت‌های باز خبر داده می‌شود («جزئیات ۵»، بندِ ۱۲) */
+    protected static function booted(): void
+    {
+        static::saved(fn (self $message) => LiveSignal::bump($message->conversation_id, $message->complex_id));
     }
 
     /**

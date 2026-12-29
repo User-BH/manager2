@@ -164,6 +164,7 @@ class MessageActions
             DB::table('conversation_pins')->where('conversation_id', $conversation->id)
                 ->when($message, fn ($q, $m) => $q->where('message_id', $m->id))
                 ->delete();
+            LiveSignal::bump($conversation->id, null);
 
             return;
         }
@@ -182,6 +183,7 @@ class MessageActions
             DB::table('conversation_pins')->insertOrIgnore([
                 'conversation_id' => $conversation->id, 'message_id' => $message->id, 'pinned_by' => $user->id, 'created_at' => now(),
             ]);
+            LiveSignal::bump($conversation->id, null);
         }, attempts: 3);
     }
 
@@ -211,7 +213,7 @@ class MessageActions
     {
         DB::transaction(function () use ($report, $admin, $resolution): void {
             if ($resolution === MessageReport::HIDE) {
-                Message::whereKey($report->message_id)->update(['is_hidden' => true, 'hidden_by' => $admin->id]);
+                Message::whereKey($report->message_id)->first()?->forceFill(['is_hidden' => true, 'hidden_by' => $admin->id])->save();
                 $this->touchReplies($report->message_id);
             }
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ServiceCategory;
 use App\Models\Concerns\BelongsToComplex;
 use App\Models\Concerns\NeverDeleted;
+use App\Models\Concerns\RatedByMembers;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -46,7 +47,7 @@ use Illuminate\Support\Carbon;
  */
 class PeriodicService extends Model
 {
-    use BelongsToComplex, NeverDeleted;
+    use BelongsToComplex, NeverDeleted, RatedByMembers;
 
     public const ACTIVE = 'active';
 

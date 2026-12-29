@@ -426,6 +426,20 @@ class BolaSweepTest extends TestCase
         $this->assertSame($actual, $documented, 'سیاهه‌ی مجوز مسیرها با روتر نمی‌خواند؛ دوباره تولیدش کنید.');
     }
 
+    /** حذفِ مجتمع («جزئیات ۵»، بندِ ۳): شناسه‌ی مجتمعِ دیگر در بدنه هیچ اثری ندارد و غیرِ مدیر رد می‌شود. */
+    public function test_deleting_a_complex_ignores_a_foreign_id_in_the_body(): void
+    {
+        foreach (['residentA', 'registrant', 'formerB', 'dualInB'] as $actor) {
+            $this->assertContains($this->hit($this->actors[$actor], 'DELETE', '/api/v1/complex', 'b')->getStatusCode(), [403, 404], $actor);
+        }
+        $before = DB::table('complexes')->where('id', $this->b->id)->first();
+        $members = DB::table('complex_memberships')->where('complex_id', $this->b->id)->orderBy('id')->get();
+        $this->hit($this->actors['managerA'], 'DELETE', '/api/v1/complex', 'b')->assertOk();
+        $this->assertEquals($before, DB::table('complexes')->where('id', $this->b->id)->first());
+        $this->assertEquals($members, DB::table('complex_memberships')->where('complex_id', $this->b->id)->orderBy('id')->get());
+        $this->assertNotNull(DB::table('complexes')->where('id', $this->a->id)->value('closed_at'));
+    }
+
     /** هر مسیرِ `/api` ِ قدیمی همان کنترلر و همان محافظ‌های `/api/v1` را دارد. */
     public function test_legacy_aliases_carry_the_same_guards(): void
     {
@@ -769,6 +783,11 @@ class BolaSweepTest extends TestCase
             }
             // مسیرهای مهمان در `EndpointInventoryTest` سیاهه دارند؛ این‌جا فقط مسیرهای واردشده
             if (! in_array('auth', $route->gatherMiddleware(), true)) {
+                continue;
+            }
+            // حذفِ مجتمع پارامتر ندارد و مجتمعِ خودِ مهاجم را می‌بندد؛ پس از آن هیچ زمینه‌ای برای باقیِ جارو نمی‌ماند.
+            // آزمونِ خودش: `test_deleting_a_complex_ignores_a_foreign_id_in_the_body`
+            if ($route->getName() === 'api.complex.destroy') {
                 continue;
             }
             $routes[] = $route;

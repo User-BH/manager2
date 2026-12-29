@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useForm } from 'react-hook-form'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Lock, Send, Sparkles, Trash2, X } from 'lucide-react'
@@ -9,11 +9,13 @@ import { alertError } from '@/shared/lib/alert'
 import { themeAttributes, useAuthStore } from '@/shared/stores/authStore'
 import { BUY_PLAN, LockReason, LockedSurface, useCanBuyPlan } from '@/shared/layout/DashboardGuards'
 import { queryKeys } from '@/shared/lib/queryKeys'
+import { revealMark } from './reveal'
 import { questionSchema, type QuestionValues } from './schema'
 import type {
   AssistantAnswer,
   AssistantAskResponse,
   AssistantHistory,
+  AssistantLink,
   AssistantStatus,
   AssistantTurn,
 } from './types'
@@ -150,6 +152,7 @@ interface PanelProps {
 
 function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const theme = useAuthStore((state) => state.user?.themes?.assistant)
   const history = useQuery({
     queryKey: queryKeys.assistant.history(),
@@ -234,6 +237,13 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
     }
   }
 
+  // روی گوشی پنل جای صفحه را می‌گیرد، پس با رفتن به صفحه بسته می‌شود؛ گفت‌وگو می‌ماند
+  function open(link: AssistantLink) {
+    void navigate(link.path)
+    if (window.matchMedia?.('(max-width: 639px)').matches) onClose()
+    if (link.mark) revealMark(link.mark)
+  }
+
   function suggest(text: string) {
     setValue('question', text, { shouldValidate: false })
     input.current?.focus()
@@ -304,7 +314,7 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
         {conversation.length === 0 && history.data && (
           <div className="flex flex-col gap-1.5">
             <p className="text-small" style={{ color: 'var(--text-secondary)' }}>
-              درباره‌ی داده‌های همین داشبورد بپرسید؛ پاسخ از داده‌ی واقعی مجاز ساخته می‌شود. نمونه:
+              درباره‌ی هر بخش، دکمه یا عدد این داشبورد بپرسید؛ راه انجام کارها را هم می‌گویم. نمونه:
             </p>
             {history.data.suggestions.map((s) => (
               <SuggestionButton key={s} text={s} onPick={suggest} />
@@ -313,7 +323,7 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
         )}
 
         {conversation.map((turn) => (
-          <Turn key={turn.key} turn={turn} onPick={suggest} />
+          <Turn key={turn.key} turn={turn} onPick={suggest} onOpen={open} />
         ))}
 
         {isSubmitting && (
@@ -365,7 +375,12 @@ function AssistantPanel({ id, onClose, turns, setTurns }: PanelProps) {
   )
 }
 
-function Turn({ turn, onPick }: { turn: AssistantTurn; onPick: (text: string) => void }) {
+interface TurnActions {
+  onPick: (text: string) => void
+  onOpen: (link: AssistantLink) => void
+}
+
+function Turn({ turn, onPick, onOpen }: TurnActions & { turn: AssistantTurn }) {
   const label = STATUS_LABEL[turn.status]
   const warn = turn.status === 'forbidden' || turn.status === 'error'
 
@@ -403,7 +418,7 @@ function Turn({ turn, onPick }: { turn: AssistantTurn; onPick: (text: string) =>
             </span>
           )}
           {turn.answer ? (
-            <AnswerBody answer={turn.answer} onPick={onPick} />
+            <AnswerBody answer={turn.answer} onPick={onPick} onOpen={onOpen} />
           ) : (
             turn.text.split('\n').map((line, i) => <p key={i}>{line}</p>)
           )}
@@ -416,23 +431,20 @@ function Turn({ turn, onPick }: { turn: AssistantTurn; onPick: (text: string) =>
   )
 }
 
-function AnswerBody({
-  answer,
-  onPick,
-}: {
-  answer: AssistantAnswer
-  onPick: (text: string) => void
-}) {
+function AnswerBody({ answer, onPick, onOpen }: TurnActions & { answer: AssistantAnswer }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="font-semibold">{answer.headline}</p>
+      {answer.details.map((line, i) => (
+        <p key={i}>{line}</p>
+      ))}
 
       {answer.facts.length > 0 && (
         <dl className="flex flex-col gap-1">
-          {answer.facts.map((fact) => (
-            <div key={fact.label} className="flex flex-wrap justify-between gap-x-3">
+          {answer.facts.map((fact, i) => (
+            <div key={i} className="flex flex-wrap justify-between gap-x-3">
               <dt style={{ color: 'var(--text-tertiary)' }}>{fact.label}</dt>
-              <dd className="font-bold">{fact.value}</dd>
+              <dd className="min-w-0 break-words font-bold">{fact.value}</dd>
             </div>
           ))}
         </dl>
@@ -480,6 +492,22 @@ function AnswerBody({
         <div className="flex flex-col gap-1.5">
           {answer.options.map((option) => (
             <SuggestionButton key={option} text={option} onPick={onPick} />
+          ))}
+        </div>
+      )}
+
+      {answer.links.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {answer.links.map((link) => (
+            <button
+              key={link.path + link.label}
+              type="button"
+              onClick={() => onOpen(link)}
+              className="rounded-xl px-3 py-1.5 text-small font-semibold text-white transition-opacity hover:opacity-90"
+              style={{ backgroundColor: 'var(--color-brand-600)' }}
+            >
+              {link.label}
+            </button>
           ))}
         </div>
       )}

@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flag, Hash, Lock, MessageSquare, Plus, Users } from 'lucide-react'
+import { Hash, Lock, MessageSquare, Plus, Users } from 'lucide-react'
 import { ErrorState, InlineSpinner } from '@/shared/ui/PageState'
 import { useDebounce, useDocumentTitle } from '@/shared/hooks'
 import { api } from '@/shared/lib/api'
@@ -9,9 +9,13 @@ import { cn } from '@/shared/lib/cn'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ConversationThread } from './ConversationThread'
 import { NewConversationDialog } from './NewConversationDialog'
-import { ReportsPanel } from './ReportsPanel'
-import { messageActions } from './messageActions'
-import type { ConversationSummary, ConversationsResponse, ConversationType } from './types'
+import { useLiveSignal } from './liveSignal'
+import type {
+  ChatMessage,
+  ConversationSummary,
+  ConversationsResponse,
+  ConversationType,
+} from './types'
 import { OnlineDot, clockOffset } from './presence'
 // ظاهرِ پیام‌رسان (۱۲/۷) فقط همراهِ همین صفحه‌ی تنبل، نه در CSS ِ سراسری
 import './messenger.css'
@@ -46,7 +50,8 @@ export function MessengerPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [creating, setCreating] = useState(false)
-  const [reviewing, setReviewing] = useState(false)
+  // پیامی که از گفت‌وگوی دیگر به این‌جا هدایت شده و خودِ گفت‌وگوی مقصد می‌فرستدش
+  const forward = (useLocation().state as { forward?: ChatMessage } | null)?.forward ?? null
   const [term, setTerm] = useState('')
   const [pages, setPages] = useState(1)
 
@@ -102,13 +107,21 @@ export function MessengerPage() {
   })
   const first = data
 
-  // شمارِ گزارش‌های باز — فقط مدیر؛ همان کلیدِ پنلِ گزارش‌ها
-  const { data: reports } = useQuery({
-    queryKey: queryKeys.messenger.reports(),
-    queryFn: ({ signal }) => messageActions.reports(signal),
-    enabled: Boolean(first?.isAdmin),
-    refetchInterval: 60_000,
-    refetchIntervalInBackground: false,
+  /*
+   * پیامِ تازه در هر گفت‌وگوی مجتمع فهرست را همان لحظه تازه می‌کند. چند خبرِ پشتِ‌هم یک خواندن می‌شوند و زمانش کمی پراکنده
+   * است تا پیامِ گروهِ پانصدنفره همه را در یک لحظه به سرور نفرستد.
+   */
+  const refreshing = useRef(false)
+  useLiveSignal(data?.live, () => {
+    if (refreshing.current) return
+    refreshing.current = true
+    setTimeout(
+      () => {
+        refreshing.current = false
+        void queryClient.invalidateQueries({ queryKey: queryKeys.messenger.all() })
+      },
+      200 + Math.random() * 800,
+    )
   })
 
   if (isLoading) return <InlineSpinner />
@@ -146,25 +159,6 @@ export function MessengerPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {first?.isAdmin && (
-            <button
-              type="button"
-              onClick={() => setReviewing(true)}
-              className="flex items-center gap-1.5 rounded-xl border px-3 py-2 text-small font-semibold"
-              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-            >
-              <Flag size={15} /> گزارش‌ها
-              {reports && reports.openCount > 0 && (
-                <span
-                  className="rounded-full px-1.5 text-tiny font-bold tabular-nums text-white"
-                  style={{ backgroundColor: 'var(--color-danger)' }}
-                  aria-label={`${reports.openCount} گزارش باز`}
-                >
-                  {reports.openCount}
-                </span>
-              )}
-            </button>
-          )}
           {first?.isAdmin && first.canSend && (
             <button
               type="button"
@@ -293,6 +287,13 @@ export function MessengerPage() {
                 key={selectedId}
                 conversationId={selectedId}
                 onBack={() => void navigate('/messenger')}
+                forward={forward}
+                onForwardTaken={() =>
+                  void navigate(`/messenger/${selectedId}`, { replace: true, state: null })
+                }
+                onForward={(target, message) =>
+                  void navigate(`/messenger/${target}`, { state: { forward: message } })
+                }
               />
             </div>
           ) : (
@@ -308,16 +309,6 @@ export function MessengerPage() {
           )}
         </section>
       </div>
-
-      {reviewing && (
-        <ReportsPanel
-          onClose={() => setReviewing(false)}
-          onOpenConversation={(conversationId) => {
-            setReviewing(false)
-            void navigate(`/messenger/${conversationId}`)
-          }}
-        />
-      )}
 
       {creating && first && (
         <NewConversationDialog

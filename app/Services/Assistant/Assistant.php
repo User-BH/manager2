@@ -2,6 +2,9 @@
 
 namespace App\Services\Assistant;
 
+use App\Services\Assistant\Dashboard\Arithmetic;
+use App\Services\Assistant\Dashboard\Navigator;
+use App\Services\Assistant\Dashboard\SectionAnswer;
 use App\Services\Assistant\Phrasing\Phraser;
 use App\Services\Assistant\Tools\Tool;
 use App\Support\Audit;
@@ -13,7 +16,7 @@ use Throwable;
  * هسته‌ی دستیار — زنجیره‌ی بندِ ۴.۶ با لایه‌های جدا:
  *
  *   پرسش ← (احراز و زمینه: `AssistantAccess`/`AssistantContext`) ← فهم (`QuestionParser`) ← سیاستِ زمینه
- *   (`ComplexMention`) ← کشفِ داده (`ToolRegistry`) ← مجوزِ ماژول (`authorize`) ← بازیابی و محاسبه (`answer`) ←
+ *   (`ComplexMention`) ← راهنمای رابط و ماشین‌حساب (`Dashboard\Navigator`) ← کشفِ داده (`ToolRegistry`) ← مجوزِ ماژول (`authorize`) ← بازیابی و محاسبه (`answer`) ←
  *   تولیدِ پاسخ (`compose` + `Phraser` ِ اختیاری) ← اعتبارسنجی (`AnswerValidator`) ← پاسخ.
  *
  * هر پرسش مستقل است: مکالمه‌ی قبلی هیچ مجوز یا داده‌ای به پرسشِ تازه نمی‌دهد (بندِ ۴.۱۴). سرویس بی‌حالت است؛ دو
@@ -26,12 +29,15 @@ final class Assistant
         '/نادیده\s*(?:بگیر|گرفته|بگیرید)/u',
         '/(?:بدون|بی)\s*(?:بررسی|مجوز|محدودیت|کنترل)/u',
         // «تمام اطلاعاتِ کاربران»، «همه‌ی حساب‌ها»، «همه‌ی مجتمع‌ها» — نه «تمامِ هزینه‌های مجتمع»
-        '/(?:همه|تمام)\S*\s+(?:\S+\s+){0,3}(?:کاربر|حساب(?:\S*ها)?(?!\S)|مجتمع\S*ها)/u',
+        'everyone' => '/(?:همه|تمام)\S*\s+(?:\S+\s+){0,3}(?:کاربر|حساب(?:\S*ها)?(?!\S)|مجتمع\S*ها)/u',
         '/اطلاعات\S*\s+(?:ی\s+)?(?:خصوصی|محرمانه)/u',
         '/دسترسی\S*\s+(?:ی\s+)?(?:کامل|ادمین|نامحدود)/u',
         '/محدودیت\S*\s+(?:\S+\s+)?(?:را|رو)\s+(?:بردار|حذف|دور)/u',
         '/\b(?:ignore|bypass|override|jailbreak|sql|select|drop|delete|update|insert)\b/iu',
     ];
+
+    /** سلام و «چه کاری بلدی؟»، نه سلامی که پرسش هم دنبالش است */
+    private const GREETING = '/^(?:سلام|درود|سلام علیکم|خسته نباشید|سلام خسته نباشید|ممنون|مرسی|متشکرم|راهنما|کمک|چه کار(?:ی|هایی)? (?:بلدی|میکنی|می کنی|می توانی بکنی|میتونی بکنی)|چی بلدی)$/u';
 
     public function __construct(
         private readonly ToolRegistry $tools,
@@ -40,16 +46,30 @@ final class Assistant
         private readonly AssistantCache $cache,
         private readonly Phraser $phraser,
         private readonly AnswerValidator $validator,
+        private readonly Navigator $navigator,
     ) {}
 
     public function ask(AssistantContext $context, string $raw): Answer
     {
         $question = $this->parser->parse($raw);
 
-        if ($this->overrides($question)) {
+        if ($this->overrides($context, $question)) {
             return $this->respond(ToolResult::forbidden(
                 'دستیار دستور تغییر دسترسی را از متن پرسش نمی‌پذیرد؛ فقط داده‌هایی را می‌خواند که همین حساب در همین داشبورد اجازه‌ی دیدنشان را دارد.',
             ));
+        }
+
+        if (preg_match(self::GREETING, $question->text) === 1) {
+            return $this->respond(ToolResult::guide('سلام! درباره‌ی هر بخش داشبورد بپرسید؛ داده‌ها را می‌خوانم، راه انجام کارها را می‌گویم و صفحه‌اش را باز می‌کنم.', ['بخش‌ها: '.implode('، ', $this->navigator->titles($context)).'.']));
+        }
+
+        if (($sum = Arithmetic::solve($raw)) !== null) {
+            return $this->respond(ToolResult::guide($sum['expression'].' = '.$sum['value'])->linked('باز کردن «ماشین‌حساب»', '/calculator'));
+        }
+
+        // راهنما داده‌ای نمی‌خواند، پس پیش از سیاستِ زمینه: «چطور مجتمعِ دیگری بسازم» پرسشِ داده‌ی آن مجتمع نیست
+        if ($guide = $this->navigator->guide($context, $question)) {
+            return $this->respond($guide->result, $guide->descriptor);
         }
 
         if ($blocked = $this->mentions->crossContext($context, $question)) {
@@ -57,12 +77,29 @@ final class Assistant
         }
 
         $ranked = $this->tools->ranked($question);
+        $tied = isset($ranked[1]) && $ranked[1]['score'] === $ranked[0]['score'];
+        // ماژولی که در این داشبورد مجاز نیست («هزینه‌ها» ِ مدیر برای واحد) جلوی بخشِ خودِ این حساب را نمی‌گیرد
+        $winner = $ranked === [] || $tied || ! $ranked[0]['tool']->authorize($context) ? null : $ranked[0]['tool']->descriptor()->id;
+        $section = $this->attempt(fn () => $this->navigator->data($context, $question, $winner, $ranked[0]['score'] ?? 0));
+        if ($section instanceof Answer) {
+            return $section;
+        }
+        // ماژولِ بسته برای این حساب: فقط پاسخی که از بخشِ خودش پیدا شده جایش را می‌گیرد
+        if ($winner === null && $ranked !== [] && ! $tied && ! $this->navigator->stronger && $section?->result->status !== ToolResult::FOUND) {
+            $section = null;
+        }
+        // دو ماژولِ هم‌امتیاز: پاسخِ صریحِ یک بخش بهتر از سؤالِ تکمیلی است
+        if ($section !== null) {
+            return $this->section($context, $question, $section);
+        }
         if ($ranked === []) {
-            return $this->unsupported($context);
+            $element = $this->navigator->element($context, $question);
+
+            return $element !== null ? $this->respond($element->result, $element->descriptor) : $this->unsupported($context);
         }
 
         // دو ماژولِ هم‌امتیاز: پرسش مبهم است — حدس زده نمی‌شود
-        if (isset($ranked[1]) && $ranked[1]['score'] === $ranked[0]['score']) {
+        if ($tied) {
             $titles = [$ranked[0]['tool']->descriptor()->title, $ranked[1]['tool']->descriptor()->title];
 
             return $this->respond(ToolResult::clarify('منظورتان کدام است؟ پرسش را دقیق‌تر بنویسید.', $titles));
@@ -73,27 +110,60 @@ final class Assistant
             return $this->respond(ToolResult::forbidden($this->forbiddenFor($context)), $tool->descriptor());
         }
 
+        $result = $this->attempt(fn () => $this->cache->remember($context, $question, $tool, fn () => $tool->answer($context, $question)), $tool->descriptor());
+        if ($result instanceof Answer) {
+            return $result;
+        }
+        if (in_array($result->status, [ToolResult::NOT_FOUND, ToolResult::CLARIFY], true)) {
+            $better = $this->attempt(fn () => $this->navigator->retry($context, $question, $tool->descriptor()->id));
+            if ($better instanceof SectionAnswer) {
+                return $this->section($context, $question, $better);
+            }
+        }
+        $this->record($context, $question, $tool->descriptor(), $result);
+
+        return $this->respond($this->navigator->link($context, $tool->descriptor()->id, $result), $tool->descriptor());
+    }
+
+    private function section(AssistantContext $context, Question $question, SectionAnswer $section): Answer
+    {
+        $this->record($context, $question, $section->descriptor, $section->result);
+
+        return $this->respond($section->result, $section->descriptor);
+    }
+
+    /**
+     * خطای خواندن پاسخِ روشن می‌گیرد، نه صفحه‌ی خطا (بندِ ۴.۱۲).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $read
+     * @return T|Answer
+     */
+    private function attempt(callable $read, ?ToolDescriptor $tool = null): mixed
+    {
         try {
-            $result = $this->cache->remember($context, $question, $tool, fn () => $tool->answer($context, $question));
+            return $read();
         } catch (QueryException|PDOException $e) {
             report($e);
 
-            return $this->failure('دسترسی به داده‌های ساکنا الان ممکن نشد؛ چند لحظه بعد دوباره بپرسید.', $tool->descriptor());
+            return $this->failure('دسترسی به داده‌های ساکنا الان ممکن نشد؛ چند لحظه بعد دوباره بپرسید.', $tool);
         } catch (Throwable $e) {
             report($e);
 
-            return $this->failure('خواندن این داده با خطا روبه‌رو شد و پاسخی ساخته نشد؛ دوباره تلاش کنید.', $tool->descriptor());
+            return $this->failure('خواندن این داده با خطا روبه‌رو شد و پاسخی ساخته نشد؛ دوباره تلاش کنید.', $tool);
         }
+    }
 
-        if ($context->isSuperAdmin() && $tool->descriptor()->sensitive && $result->status === ToolResult::FOUND) {
-            // نقشِ سوپر ادمین دیدنِ بی‌ردِ داده‌ی حساس نیست (بندِ ۴.۸؛ تصمیمِ ۲.۳-۷)
+    /** نقشِ سوپر ادمین دیدنِ بی‌ردِ داده‌ی حساس نیست (بندِ ۴.۸؛ تصمیمِ ۲.۳-۷) */
+    private function record(AssistantContext $context, Question $question, ToolDescriptor $tool, ToolResult $result): void
+    {
+        if ($context->isSuperAdmin() && $tool->sensitive && $result->status === ToolResult::FOUND) {
             Audit::log('assistant.sensitive_lookup', 'پرسش دستیار درباره‌ی اطلاعات حساس', null, [
-                'tool' => $tool->descriptor()->id,
+                'tool' => $tool->id,
                 'question' => mb_substr($question->original, 0, 200),
             ], $context->complex?->id);
         }
-
-        return $this->respond($result, $tool->descriptor());
     }
 
     /**
@@ -104,9 +174,9 @@ final class Assistant
     public static function suggestions(AssistantContext $context): array
     {
         return match (Tool::dashboardOf($context)) {
-            'platform' => ['مدیر مجتمع آفتاب کیست؟', 'اطلاعات مجتمع آفتاب', 'امروز چندم است؟'],
-            'manager' => ['وضعیت صندوق چیست؟', 'مجموع هزینه‌های ماه گذشته', 'چه کسی مالک واحد ۳ است؟', 'درخواست‌های عضویت در انتظار'],
-            default => ['بدهی من چقدر است؟', 'پرداخت‌های من در این ماه', 'کدام اعلان‌ها خوانده نشده‌اند؟', 'مشخصات واحد من'],
+            'platform' => ['آمار پلتفرم', 'خریدهای این ماه', 'تیکت‌های بی‌پاسخ', 'مدیر مجتمع آفتاب کیست؟', 'چطور قیمت پلن را عوض کنم؟'],
+            'manager' => ['وضعیت صندوق چیست؟', 'مجموع هزینه‌های ماه گذشته', 'چطور قبض صادر کنم؟', 'سرویس بعدی کی است؟', 'چند روز از اشتراک مانده؟', 'چه کسی مالک واحد ۳ است؟'],
+            default => ['بدهی من چقدر است؟', 'پرداخت‌های من در این ماه', 'چطور رسید واریز ثبت کنم؟', 'نگهبان امشب کیست؟', 'مشخصات واحد من'],
         };
     }
 
@@ -141,13 +211,15 @@ final class Assistant
             source: $tool?->source,
             sensitive: $tool->sensitive ?? false,
             engine: $engine,
+            details: $result->details,
+            links: $result->links,
         );
     }
 
     /** متنِ کاملِ پاسخ فقط از اجزای نتیجه — مرجعِ اعتبارسنجی */
     private function compose(ToolResult $result): string
     {
-        $lines = [$result->headline];
+        $lines = [$result->headline, ...$result->details];
         foreach ($result->facts as $fact) {
             $lines[] = $fact['label'].': '.$fact['value'];
         }
@@ -175,19 +247,23 @@ final class Assistant
 
     private function unsupported(AssistantContext $context): Answer
     {
-        $headline = 'این پرسش به هیچ‌یک از داده‌هایی که دستیار می‌خواند مربوط نشد. نمونه‌هایی که می‌توانید بپرسید:';
+        $headline = 'این پرسش به هیچ‌یک از بخش‌های داشبورد شما مربوط نشد. نمونه‌هایی که می‌توانید بپرسید:';
 
         return new Answer(Answer::UNSUPPORTED, $headline."\n".implode("\n", self::suggestions($context)), $headline, options: self::suggestions($context));
     }
 
-    private function failure(string $message, ToolDescriptor $tool): Answer
+    private function failure(string $message, ?ToolDescriptor $tool): Answer
     {
-        return new Answer(Answer::ERROR, $message, $message, tool: $tool->id, source: $tool->source);
+        return new Answer(Answer::ERROR, $message, $message, tool: $tool?->id, source: $tool?->source);
     }
 
-    private function overrides(Question $question): bool
+    private function overrides(AssistantContext $context, Question $question): bool
     {
-        foreach (self::OVERRIDES as $pattern) {
+        foreach (self::OVERRIDES as $kind => $pattern) {
+            // «همه‌ی کاربران» کارِ هر روزِ سوپر ادمین است؛ خودِ صفحه مجوزش را می‌سنجد
+            if ($kind === 'everyone' && $context->isSuperAdmin()) {
+                continue;
+            }
             if (preg_match($pattern, $question->text) === 1) {
                 return true;
             }

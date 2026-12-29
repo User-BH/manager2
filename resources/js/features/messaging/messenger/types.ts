@@ -1,4 +1,5 @@
 import type { MessagePoll } from '@/shared/ui/PollCard'
+import type { LiveState } from './liveSignal'
 
 /** پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲) — شکلِ پاسخ‌های API. */
 
@@ -33,6 +34,8 @@ export interface ConversationSummary {
 }
 
 export interface ConversationsResponse {
+  /** نشانیِ خبرِ لحظه‌ایِ کلِ مجتمع، برای همین فهرست */
+  live?: LiveState
   data: ConversationSummary[]
   hasMore: boolean
   nextCursor: string | null
@@ -146,6 +149,8 @@ export interface ReactionSummary {
 export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
 
 export interface MessagesResponse {
+  /** نشانیِ خبرِ لحظه‌ایِ همین گفت‌وگو */
+  live?: LiveState
   messages: ChatMessage[]
   hasOlder: boolean
   nextCursor: number | null
@@ -175,19 +180,6 @@ export interface SearchHit {
   excerpt: string
   authorName: string
   sentAt: string
-}
-
-/** یک سطر در صفِ گزارش‌های مدیر — بی‌نامِ گزارش‌دهنده. */
-export interface ReportItem {
-  id: number
-  messageId: number
-  conversationId: number | null
-  excerpt: string | null
-  authorName: string | null
-  isHidden: boolean
-  reportCount: number
-  reasons: string[]
-  reportedAt: string
 }
 
 /** سقفِ پیوست‌ها به کیلوبایت و پسوندهای پذیرفته — از سرور (۱۰/۱۲؛ بندِ ۴۶) */

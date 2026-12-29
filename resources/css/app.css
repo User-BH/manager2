@@ -363,6 +363,32 @@ button:disabled {
     }
 }
 
+/* ستونِ ساعت و دقیقه (`TimeField`): غلتک و انگشت همان ستون را می‌چرخانند نه صفحه را، و نوارِ کنارش گرفتنی است */
+.time-column {
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: y proximity;
+    scrollbar-width: auto;
+    scrollbar-color: var(--color-brand-400) var(--surface-sunken);
+
+    > button {
+        scroll-snap-align: center;
+    }
+    &::-webkit-scrollbar {
+        width: 12px;
+    }
+    &::-webkit-scrollbar-thumb {
+        background-color: var(--color-brand-400);
+        border: 3px solid var(--surface-sunken);
+        border-radius: 9999px;
+    }
+    &::-webkit-scrollbar-track {
+        background: var(--surface-sunken);
+        border-radius: 9999px;
+    }
+}
+
 /* جفت رنگ نشان‌ها و هشدارها — یک کلاس به‌جای نوشتن bg/text و نسخهٔ dark: هرکدام جدا.
    نام‌ها با کلیدهای @props کامپوننت‌های x-badge و x-alert یکی هستند. */
 .tone-neutral {
@@ -502,6 +528,27 @@ button:disabled {
     .support-chat-frame {
         animation: none;
         background: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-400));
+    }
+}
+
+/* دکمه یا فیلدی که دستیار از آن حرف زده، چند لحظه پس از باز شدن صفحه دیده می‌شود (`features/assistant/reveal.ts`). */
+[data-assistant-mark] {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 4px;
+    border-radius: 0.5rem;
+    animation: assistant-mark 0.8s ease-in-out 3 alternate;
+}
+
+@keyframes assistant-mark {
+    to {
+        outline-offset: 8px;
+        outline-color: color-mix(in srgb, var(--color-brand-500) 35%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-assistant-mark] {
+        animation: none;
     }
 }
 
@@ -2382,4 +2429,41 @@ html:has(.dashboard-surface) {
   width: 20px;
   border-radius: 4px;
   transition: width 0.25s ease;
+}
+
+/* تولتیپِ خودِ ساکنا به‌جای تولتیپِ مرورگر (`shared/lib/hoverTitles.ts`) */
+.hover-title {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 120;
+  max-width: min(22rem, calc(100vw - 16px));
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.6rem;
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-ambient);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.7;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.14s ease-out,
+    transform 0.14s ease-out;
+}
+
+.hover-title[data-open='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-title {
+    transition: none;
+  }
 }

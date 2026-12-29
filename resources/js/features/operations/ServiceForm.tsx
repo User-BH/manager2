@@ -12,6 +12,7 @@ import { ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import {
+  PhoneField,
   CheckField,
   DigitsField,
   RialField,
@@ -22,8 +23,8 @@ import {
 import { JalaliDatePicker, TimeField } from '@/shared/ui/JalaliDatePicker'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
-import { normalizeDigits } from '@/shared/lib/calculator'
 import { formatNumber } from '@/shared/lib/format'
+import { contactPhone } from '@/shared/lib/iranPhone'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ManageGate, WEEKDAYS, type Rating } from './communityParts'
 import { today } from './operationsParts'
@@ -90,10 +91,7 @@ const schema = z
     duration_minutes: z.string().optional(),
     provider_company: z.string().max(120).optional(),
     contact_name: z.string().max(120).optional(),
-    contact_phone: z
-      .string()
-      .transform((value) => normalizeDigits(value).replace(/[\s-]/g, ''))
-      .refine((value) => /^\+?\d{3,15}$/.test(value), 'شماره‌ی تماس را درست بنویسید'),
+    contact_phone: contactPhone,
     link: z.string().trim().max(500).optional(),
     visible_to_units: z.boolean(),
     show_phone: z.boolean(),
@@ -415,10 +413,8 @@ export function ServiceForm({
       <Card title="تماس و مجری">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <TextField
-              label="شماره‌ی تماس"
-              dir="ltr"
-              inputMode="tel"
+            <PhoneField
+              label="شماره موبایل یا شماره دفتر"
               error={errors.contact_phone?.message}
               {...register('contact_phone')}
             />

@@ -256,6 +256,8 @@ class SubscriptionController extends Controller
                 'paidUnits' => $p['paidUnits'],
                 'addedUnits' => $p['addedUnits'],
                 'days' => $p['days'],
+                'span' => $p['span'],
+                'months' => $p['months'],
                 'unitPrice' => $p['unitPrice'],
                 'discountPercent' => $p['discountPercent'],
                 'unitAmount' => $p['unitAmount'],

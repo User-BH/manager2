@@ -38,7 +38,7 @@ class GuardController extends Controller
 
         $guards = ComplexGuard::query()->where('complex_id', $complex->id)
             ->whereNull('removed_at')->when(! $manage, fn ($q) => $q->where('is_active', true))
-            ->with('people')->withAvg('ratings', 'score')->withCount('ratings')
+            ->with('people')->withRatingSummary()
             ->orderByDesc('is_active')->orderBy('name')->limit(200)->get();
         $outlook = $this->roster->outlook($complex);
         $mine = GuardRating::query()->where('user_id', $request->user()->id)->where('period', Jalali::currentPeriod())
@@ -65,9 +65,7 @@ class GuardController extends Controller
                 'shiftLabel' => GuardRoster::label($g),
                 'onShiftUntil' => isset($outlook[$g->id]['now']) ? self::moment($outlook[$g->id]['now']['end']) : null,
                 'next' => isset($outlook[$g->id]['next']) ? self::shift($outlook[$g->id]['next']) : null,
-                'ratingAverage' => $g->getAttribute('ratings_avg_score') !== null ? round((float) $g->getAttribute('ratings_avg_score'), 1) : null,
-                'ratingPercent' => $g->getAttribute('ratings_avg_score') !== null ? (int) round((float) $g->getAttribute('ratings_avg_score') * 20) : null,
-                'ratingCount' => (int) $g->getAttribute('ratings_count'),
+                ...$g->ratingSummary(),
                 'myScore' => $mine[$g->id] ?? null,
             ])->values(),
             'can' => ['manage' => $manage, 'rate' => in_array($request->user()->role->value, ['owner', 'tenant'], true), 'report' => in_array($request->user()->role->value, ['owner', 'tenant'], true)],
@@ -164,7 +162,7 @@ class GuardController extends Controller
     public function details(ComplexGuard $guard): JsonResponse
     {
         return response()->json([
-            'ratings' => GuardRating::query()->where('complex_guard_id', $guard->id)->with('user:id,name')->latest('id')->limit(50)->get()
+            'ratings' => GuardRating::query()->where('complex_guard_id', $guard->id)->with('user:id,name')->latest('id')->limit(500)->get()
                 ->map(fn (GuardRating $r) => ['id' => $r->id, 'name' => $r->user?->name, 'score' => $r->score, 'comment' => $r->comment, 'period' => Jalali::periodLabel($r->period)])->values(),
             'history' => $this->desk->history('guard', $guard->id, true),
         ]);

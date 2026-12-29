@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { toPersianDigits } from '@/shared/lib/format'
+import { useTurn } from './useTurn'
 
 const two = (value: number) => String(value).padStart(2, '0')
 
@@ -86,6 +87,8 @@ function Wheel({
     onChange((base + by * step + count) % count)
   }
 
+  const box = useTurn(move)
+
   function onKeyDown(event: React.KeyboardEvent) {
     const steps = { ArrowUp: 1, ArrowDown: -1 }[event.key]
     if (steps !== undefined) {
@@ -110,6 +113,7 @@ function Wheel({
         <ChevronUp size={20} />
       </StepButton>
       <div
+        ref={box}
         role="spinbutton"
         tabIndex={0}
         aria-label={label}

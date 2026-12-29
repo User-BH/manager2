@@ -55,7 +55,7 @@ final class DashboardLock
 
     /** نمای کلیِ مدیر: داشبورد، اشتراک، اطلاعاتِ مجتمع، اطلاعاتِ بانکی و دعوت */
     private const MANAGER_OVERVIEW_ROUTES = [
-        '*.dashboard', '*.dashboard.overview', '*.subscription.*', '*.complex.information.*', '*.settings.*',
+        '*.dashboard', '*.dashboard.overview', '*.subscription.*', '*.complex.information.*', '*.complex.destroy', '*.settings.*',
         '*.settlement-account.*', '*.sent-invitations.*', '*.join-link.*', '*.invite-link.*', '*.join-requests.*', '*.dashboard.preferences.*',
     ];
 
@@ -109,7 +109,7 @@ final class DashboardLock
                     'تا تمدید اشتراک، امکانات داشبورد در دسترس نیست؛ همه‌ی اطلاعات و سابقه‌ی شما محفوظ است.',
                     ['label' => 'تمدید اشتراک', 'path' => '/account'],
                     ['dashboard', 'subscription', 'complex-information', 'support'],
-                    ['*.dashboard', '*.dashboard.overview', '*.dashboard.preferences.*', '*.subscription.*', '*.complex.information.show', '*.settings.show', '*.backups.*'])
+                    ['*.dashboard', '*.dashboard.overview', '*.dashboard.preferences.*', '*.subscription.*', '*.complex.information.show', '*.complex.destroy', '*.settings.show', '*.backups.*'])
                 : $this->lock(self::EXPIRED, 'اشتراک مجتمع به پایان رسیده',
                     'تا مدیر مجتمع اشتراک را تمدید نکند، امکانات داشبورد در دسترس نیست؛ اطلاعات شما محفوظ است.',
                     null,

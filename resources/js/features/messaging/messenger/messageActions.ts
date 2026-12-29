@@ -1,5 +1,5 @@
 import { api } from '@/shared/lib/api'
-import type { ChatMessage, ReportItem, SearchHit } from './types'
+import type { ChatMessage, SearchHit } from './types'
 
 /**
  * کار روی پیامِ موجود (مرحلهٔ ۶ · فاز ۱۴) — فقط تماس با API.
@@ -21,13 +21,6 @@ export const messageActions = {
 
   react: (conversationId: number, id: number, emoji: string): MessageReply =>
     api(`${base(conversationId)}/messages/${id}/reactions`, { method: 'POST', body: { emoji } }),
-
-  report: (
-    conversationId: number,
-    id: number,
-    reason: string | null,
-  ): Promise<{ message: string }> =>
-    api(`${base(conversationId)}/messages/${id}/report`, { method: 'POST', body: { reason } }),
 
   pin: (
     conversationId: number,
@@ -60,10 +53,4 @@ export const messageActions = {
     signal?: AbortSignal,
   ): Promise<{ results: SearchHit[]; message?: string }> =>
     api(`${base(conversationId)}/search?q=${encodeURIComponent(query)}`, { signal }),
-
-  reports: (signal?: AbortSignal): Promise<{ data: ReportItem[]; openCount: number }> =>
-    api('/messenger/reports', { signal }),
-
-  resolve: (reportId: number, resolution: 'hidden' | 'dismissed'): Promise<{ message: string }> =>
-    api(`/messenger/reports/${reportId}/resolve`, { method: 'POST', body: { resolution } }),
 }

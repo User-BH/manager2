@@ -59,7 +59,7 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await serviceForm.getByLabel('عنوان').fill(service)
   await serviceForm.getByLabel('نوع', { exact: true }).selectOption('elevator')
   await serviceForm.getByLabel('تکرار').selectOption('once')
-  await serviceForm.getByLabel('شماره‌ی تماس', { exact: true }).fill('02155512345')
+  await serviceForm.getByLabel('شماره موبایل یا شماره دفتر', { exact: true }).fill('02155512345')
   await serviceForm.getByLabel('شرکت (اختیاری)').fill('آسانبر نمونه')
   await serviceForm.getByLabel('واحدها نام شرکت را ببینند').uncheck()
   await serviceForm.getByRole('button', { name: 'ذخیره' }).click()
@@ -73,7 +73,7 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
   await guardForm.getByRole('button', { name: 'افزودن نگهبان دیگر' }).click()
   for (const [index, name] of [guard, `همکار ${engine}`].entries()) {
     await guardForm.getByLabel('نام و نام خانوادگی').nth(index).fill(name)
-    await guardForm.getByLabel('شماره موبایل (کاری)').nth(index).fill(`0912000070${index}`)
+    await guardForm.getByLabel('شماره موبایل یا شماره دفتر').nth(index).fill(`0912000070${index}`)
   }
   // شماره‌ی نفرِ دوم به ساکنان نشان داده نمی‌شود
   await guardForm.getByLabel('اعضا این شماره را ببینند').nth(1).uncheck()
@@ -133,15 +133,16 @@ test('سرویس، شیفت، تقویم، امتیاز و حادثه', async ({
 
   // ── ساکن حادثه ثبت می‌کند، مدیر رسیدگی ──
   await tenant.goto('/incidents/list')
-  await tenant.getByRole('button', { name: 'ثبت خسارت یا حادثه' }).click()
-  const incidentForm = tenant.getByRole('dialog')
-  await incidentForm.getByLabel('عنوان').fill(incident)
-  await incidentForm.getByLabel('دسته').selectOption('water')
-  await incidentForm.getByLabel('شرح').fill('آب از سقف پارکینگ می‌چکد')
-  await incidentForm.getByRole('button', { name: 'ثبت', exact: true }).click()
-  await expect(incidentForm).toBeHidden()
+  await tenant.getByRole('link', { name: 'ثبت خسارت یا حادثه' }).click()
+  await tenant.getByLabel('عنوان').fill(incident)
+  await tenant.getByLabel('دسته').selectOption('water')
+  await tenant.getByLabel('شرح').fill('آب از سقف پارکینگ می‌چکد')
+  await tenant.getByRole('button', { name: 'ثبت', exact: true }).click()
+  await expect(tenant).toHaveURL(/\/incidents\/list$/)
 
+  // نشانیِ قدیمیِ مدیر همان «دریافتی» است
   await manager.goto('/incidents/list')
+  await expect(manager).toHaveURL(/\/incidents\/received/)
   await manager.getByRole('link', { name: new RegExp(incident) }).click()
   await expect(manager).toHaveURL(/\/incidents\/\d+$/)
   // فهرست هم انتخابگرِ «وضعیت» دارد و تا بار شدنِ صفحه‌ی جزئیات همان روی صفحه است

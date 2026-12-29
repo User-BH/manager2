@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
 import { toAsciiDigits } from '@/shared/lib/inputFilters'
+import { cleanPhone } from '@/shared/lib/iranPhone'
 
 /**
  * ورودی‌های فرم.
@@ -167,6 +168,26 @@ export const DigitsField = forwardRef<HTMLInputElement, TextFieldProps>(
   ),
 )
 DigitsField.displayName = 'DigitsField'
+
+/** شماره‌ی تماسِ کاری: فقط رقم، موبایل یا تلفنِ ثابت؛ `+98` ِ چسبانده‌شده همان لحظه `0` می‌شود (`iranPhone`) */
+export const PhoneField = forwardRef<HTMLInputElement, TextFieldProps>(
+  ({ onChange, ...props }, ref) => (
+    <TextField
+      ref={ref}
+      dir="ltr"
+      inputMode="tel"
+      autoComplete="off"
+      placeholder="09123456789"
+      {...props}
+      onChange={(event) => {
+        const phone = cleanPhone(event.target.value)
+        if (phone !== event.target.value) event.target.value = phone
+        onChange?.(event)
+      }}
+    />
+  ),
+)
+PhoneField.displayName = 'PhoneField'
 
 /** مبلغ به ریال؛ `amount` مقدارِ فعلی است تا با جداکننده زیرِ فیلد خوانده شود و صفرِ کم یا زیاد دیده شود */
 export const RialField = forwardRef<

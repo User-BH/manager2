@@ -5,7 +5,7 @@ import { useFieldArray, useForm, useWatch, type FieldErrors } from 'react-hook-f
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { z } from 'zod'
-import { CheckField, DigitsField, SelectField, TextField } from '@/shared/ui/Field'
+import { CheckField, DigitsField, PhoneField, SelectField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker, TimeField } from '@/shared/ui/JalaliDatePicker'
 import { Card, PageHeader } from '@/shared/ui/Card'
 import { PhotoPicker } from '@/shared/ui/DocumentPicker'
@@ -17,6 +17,7 @@ import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
 import { normalizeDigits } from '@/shared/lib/calculator'
 import { formatNumber } from '@/shared/lib/format'
+import { contactPhone } from '@/shared/lib/iranPhone'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ActionButton, ManageGate, WeekdaySelect, type Rating } from './communityParts'
 import { nextShiftDays, PATTERNS, type Pattern } from './guardShifts'
@@ -75,10 +76,7 @@ const schema = z
         z.object({
           key: z.number().nullable(),
           name: z.string().trim().min(2, 'نام و نام خانوادگی را بنویسید').max(120),
-          phone: z
-            .string()
-            .transform((value) => normalizeDigits(value).replace(/[\s-]/g, ''))
-            .refine((value) => /^\+?\d{3,15}$/.test(value), 'شماره موبایل را درست بنویسید'),
+          phone: contactPhone,
           show_phone: z.boolean(),
           photo: z.instanceof(File).nullable(),
           photoUrl: z.string().nullable(),
@@ -274,10 +272,8 @@ export function GuardForm({ guard, onSaved }: { guard: Guard | null; onSaved: ()
                 error={errors.people?.[index]?.name?.message}
                 {...register(`people.${index}.name`)}
               />
-              <TextField
-                label="شماره موبایل (کاری)"
-                dir="ltr"
-                inputMode="tel"
+              <PhoneField
+                label="شماره موبایل یا شماره دفتر"
                 error={errors.people?.[index]?.phone?.message}
                 {...register(`people.${index}.phone`)}
               />

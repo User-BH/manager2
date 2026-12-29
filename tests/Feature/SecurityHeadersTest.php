@@ -34,12 +34,14 @@ class SecurityHeadersTest extends TestCase
      * سخت‌افزار همچنان خاموش. ⚠️ `*` یا حذفِ سرآیند، میکروفون را به هر iframe
      * هم می‌داد.
      */
-    public function test_only_this_origin_may_ask_for_the_microphone(): void
+    public function test_only_this_origin_may_ask_for_the_microphone_and_camera(): void
     {
         $policy = (string) $this->get('/')->headers->get('Permissions-Policy');
 
         $this->assertStringContainsString('microphone=(self)', $policy);
-        foreach (['camera=()', 'geolocation=()', 'payment=()', 'usb=()'] as $off) {
+        // پیامِ ویدیویی («جزئیات ۵»، بندِ ۱۲)
+        $this->assertStringContainsString('camera=(self)', $policy);
+        foreach (['geolocation=()', 'payment=()', 'usb=()'] as $off) {
             $this->assertStringContainsString($off, $policy);
         }
         $this->assertStringNotContainsString('*', $policy);

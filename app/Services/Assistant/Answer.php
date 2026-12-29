@@ -17,6 +17,8 @@ final class Answer
      * @param  list<string>  $columns
      * @param  list<list<string>>  $rows
      * @param  list<string>  $options
+     * @param  list<string>  $details
+     * @param  list<array{label: string, path: string, mark: string|null}>  $links
      */
     public function __construct(
         public readonly string $status,
@@ -36,6 +38,8 @@ final class Answer
         public readonly bool $sensitive = false,
         /** «none» یا نامِ موتورِ محلی‌ای که متن را بازنویسی کرد */
         public readonly string $engine = 'none',
+        public readonly array $details = [],
+        public readonly array $links = [],
     ) {}
 
     /** @return array<string, mixed> */
@@ -56,6 +60,8 @@ final class Answer
             'tool' => $this->tool,
             'source' => $this->source,
             'engine' => $this->engine,
+            'details' => $this->details,
+            'links' => $this->links,
         ];
     }
 }

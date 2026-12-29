@@ -33,9 +33,9 @@ interface Response {
 }
 
 const SORTS = [
-  { value: '', label: 'نام (الفبا)' },
+  { value: '', label: 'شماره واحد' },
+  { value: 'name', label: 'نام (الفبا)' },
   { value: 'last_name', label: 'نام خانوادگی' },
-  { value: 'unit', label: 'شماره واحد' },
 ]
 
 const ROLES = [
@@ -279,7 +279,7 @@ export function ResidentsPage() {
 
 const filterSchema = z.object({
   role: z.enum(['', 'owner', 'tenant']).catch(''),
-  sort: z.enum(['', 'last_name', 'unit']).catch(''),
+  sort: z.enum(['', 'name', 'last_name']).catch(''),
 })
 
 function FilterForm({

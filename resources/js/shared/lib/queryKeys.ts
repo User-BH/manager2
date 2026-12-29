@@ -143,7 +143,7 @@ export const queryKeys = {
     cases: (box: string, params: { from: string; status: string }) =>
       ['operations', 'cases', box, params] as const,
     case: (box: string, id: string) => ['operations', 'case', box, id] as const,
-    expenseOptions: () => ['operations', 'expenses'] as const,
+
     calendar: (from: string, to: string) => ['operations', 'calendar', from, to] as const,
   },
 
@@ -235,7 +235,6 @@ export const queryKeys = {
     // اطلاعاتِ گروه با شمارِ صفحه‌های اعضا (۱۰/۹)
     info: (id: number, pages = 1) => ['messenger', 'info', id, pages] as const,
     // صفِ گزارش‌های پیام برای مدیر (فاز ۱۴)
-    reports: () => ['messenger', 'reports'] as const,
   },
 
   // ── بلاگ (فاز ۱۱) ────────────────────────────────────────────────────────

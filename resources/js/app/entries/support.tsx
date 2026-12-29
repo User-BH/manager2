@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { createRoot } from 'react-dom/client'
 import { initObservability, trackPageView } from '@/shared/lib/observability'
+import { installHoverTitles } from '@/shared/lib/hoverTitles'
 import { SupportPage } from '@/features/landing/support/SupportPage'
 
 /** Entryِ صفحه‌ی پشتیبانی (island). تم store‌ی zustand است و Provider نمی‌خواهد. */
@@ -10,6 +11,7 @@ import { SupportPage } from '@/features/landing/support/SupportPage'
  * (برخلافِ SPA که ناوبریِ داخلی دارد و در روتر ثبت می‌کند).
  */
 initObservability({ marketingTags: true })
+installHoverTitles()
 trackPageView(window.location.pathname)
 
 createRoot(document.getElementById('root')!).render(

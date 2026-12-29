@@ -54,6 +54,17 @@ final class ToolDescriptor
         public readonly bool $cacheable = false,
     ) {}
 
+    /** بخشِ داشبورد («جزئیات ۵»، بندِ ۱۵): داده و مجوزش همان صفحه‌ی خودش است (`Dashboard\PageReader`) */
+    public static function section(string $key, string $title, bool $sensitive, string $source): self
+    {
+        return new self(
+            id: 'section.'.str_replace('-', '_', $key), title: $title, dashboards: self::DASHBOARDS, source: $source, fields: ['*' => 'page'], relations: [],
+            filters: ['unit', 'period', 'text'], operations: self::OPERATIONS, derivation: 'همان عدد و ردیف‌های صفحه', access: 'همان دسترسی صفحه',
+            privacy: 'فقط آنچه همین حساب در همین صفحه می‌بیند', time: 'همان بازه‌ی صفحه', limit: 10, presentation: 'خلاصه، جدول و دکمه‌ی باز کردن', keywords: [$title => 1],
+            sensitive: $sensitive,
+        );
+    }
+
     /** @throws InvalidArgumentException */
     public function validate(): void
     {

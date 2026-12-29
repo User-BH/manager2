@@ -4,6 +4,9 @@ namespace App\Support;
 
 class Phone
 {
+    /** شماره‌ی تماسِ کاری پس از `normalize`: موبایلِ ایرانی، تلفنِ ثابت با کدِ شهر، یا ثابتِ هشت‌رقمیِ بی کد («جزئیات ۵»، بندِ ۶) */
+    public const CONTACT = '/^(?:09\d{9}|0[1-8]\d{9}|[1-9]\d{7})$/';
+
     /**
      * Normalise an Iranian mobile number to the canonical 09xxxxxxxxx form.
      * Accepts Persian/Arabic digits, spaces, +98 / 0098 / 98 prefixes.

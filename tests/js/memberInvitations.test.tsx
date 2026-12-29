@@ -57,6 +57,7 @@ function member(pendingInvitations: number): CurrentUser {
     pendingInvitations,
     memberships: [
       {
+        id: 1,
         complexId: 1,
         complexName: 'الف',
         role: 'owner',

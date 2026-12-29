@@ -56,7 +56,7 @@ final class UnitAdjustment
      *
      * @return array{current: int, target: int, registered: int, direction: string, amount: int, listAmount: int,
      *     discountPercent: int, coverageEnds: Carbon|null, periods: list<array{id: int, paidUnits: int, addedUnits: int,
-     *     days: int, unitPrice: int, discountPercent: int, unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}>}
+     *     days: int, span: int, months: int, unitPrice: int, discountPercent: int, unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}>}
      */
     public function quote(Complex $complex, int $target): array
     {
@@ -73,7 +73,7 @@ final class UnitAdjustment
         if ($target > $current) {
             $discounts = $this->pricing->discounts();
             foreach ($this->running($complex) as $period) {
-                $periods[] = $this->periodCharge($complex, $period, $target, $discounts);
+                $periods[] = $this->periodCharge($complex, $period, $current, $target, $discounts);
             }
             $periods = array_values(array_filter($periods, fn (array $p) => $p['addedUnits'] > 0 && $p['days'] > 0));
         }
@@ -108,6 +108,9 @@ final class UnitAdjustment
                 throw DomainException::invalid('افزایش واحد پرداخت لازم دارد؛ از دکمه‌ی پرداخت استفاده کنید.', 'subscription.units_payment_required');
             }
 
+            // دوره‌ی بی‌ثبتِ تعداد (فعال‌سازیِ دستی) همان تعدادِ پرداخت‌شده‌اش را نگه می‌دارد: کاهش و افزایشِ دوباره پولی نیست
+            Subscription::query()->where('complex_id', $locked->id)->where('status', 'active')->whereNull('units')
+                ->where('ends_at', '>', now())->update(['units' => $quote['current']]);
             $locked->forceFill(['units_purchased' => $target])->save();
             // اعلام‌هایی که بی‌ظرفیت مانده بودند (۱۶/۵)
             $this->declarations->reconcile($locked);
@@ -235,12 +238,14 @@ final class UnitAdjustment
 
     /**
      * @param  array<int, int>  $discounts  ماه ← درصد
-     * @return array{id: int, paidUnits: int, addedUnits: int, days: int, unitPrice: int, discountPercent: int,
+     * @return array{id: int, paidUnits: int, addedUnits: int, days: int, span: int, months: int, unitPrice: int, discountPercent: int,
      *     unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}
      */
-    private function periodCharge(Complex $complex, Subscription $period, int $target, array $discounts): array
+    private function periodCharge(Complex $complex, Subscription $period, int $current, int $target, array $discounts): array
     {
-        $paid = (int) ($period->units ?? $complex->units_purchased ?? 0);
+        // دوره‌ای که تعدادش ثبت نشده (فعال‌سازیِ دستی، پیش از ۱۶/۱) با همان واحدهای فعلی خریده شده؛ صفر گرفتنش پولِ واحدهای
+        // قبلی را دوباره می‌گرفت («جزئیات ۵»، بندِ ۲)
+        $paid = (int) ($period->units ?? $current);
         $added = max(0, $target - $paid);
         $ends = Carbon::parse($period->ends_at);
         $starts = $period->starts_at !== null ? Carbon::parse($period->starts_at) : now();
@@ -258,6 +263,8 @@ final class UnitAdjustment
             'paidUnits' => $paid,
             'addedUnits' => $added,
             'days' => $days,
+            'span' => $span,
+            'months' => $months,
             'unitPrice' => $unitPrice,
             'discountPercent' => $discount,
             'unitAmount' => intdiv($units * (100 - $discount), $span * 100),

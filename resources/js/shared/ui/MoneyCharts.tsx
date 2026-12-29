@@ -74,14 +74,17 @@ export function TypeDonut({
               strokeDasharray={`${Math.max(0.4, slice.percent - (slices.length > 1 ? 0.7 : 0))} 100`}
               strokeDashoffset={-slice.start}
               style={{ stroke: slice.color }}
-            >
-              <title>{`${slice.label}: ${formatMoney(slice.total)} ${currency}`}</title>
-            </circle>
+              data-tip={`${slice.label}: ${formatMoney(slice.total)} ${currency} (${formatNumber(Math.round(slice.percent))}٪)`}
+            />
           ))}
         </svg>
         <ul className="flex w-full min-w-0 flex-col gap-2 text-small">
           {slices.map((slice) => (
-            <li key={slice.label} className="flex items-center gap-2">
+            <li
+              key={slice.label}
+              className="flex items-center gap-2"
+              data-tip={`${slice.label}: ${formatMoney(slice.total)} ${currency}`}
+            >
               <span
                 aria-hidden
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -125,6 +128,7 @@ export function MonthBars({ months, currency }: { months: MonthTotal[]; currency
             <button
               type="button"
               aria-label={`${month.label}: ${formatMoney(month.total)} ${currency}`}
+              data-tip={`${month.label}: ${formatMoney(month.total)} ${currency}`}
               onClick={() => setActive(month.period)}
               onMouseEnter={() => setActive(month.period)}
               onFocus={() => setActive(month.period)}

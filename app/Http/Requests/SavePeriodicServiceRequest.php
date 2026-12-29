@@ -22,7 +22,7 @@ class SavePeriodicServiceRequest extends BaseFormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             'provider_company' => ['nullable', 'string', 'max:120'],
             'contact_name' => ['nullable', 'string', 'max:120'],
-            'contact_phone' => ['required', 'regex:/^\d{3,15}$/'],
+            'contact_phone' => ['required', 'regex:'.Phone::CONTACT],
             // نشانیِ سایت یا هر پیوندِ دیگرِ همین سرویس؛ فقط http و https تا `javascript:` پیوند نشود
             'link' => ['nullable', 'url:http,https', 'max:500'],
             // آنچه واحدها می‌بینند («جزئیات ۳»، بندِ ۱۵)

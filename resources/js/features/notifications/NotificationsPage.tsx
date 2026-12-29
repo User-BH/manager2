@@ -14,7 +14,8 @@ import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { Pager } from '@/shared/ui/Pager'
 import { DateSelects, SearchInput } from '@/shared/ui/SearchInput'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
-import { formatNumber } from '@/shared/lib/format'
+import { formatNumber, toPersianDigits } from '@/shared/lib/format'
+import { todayInTehran } from '@/shared/lib/jalali'
 import type { NotificationItem } from '@/shared/types'
 
 interface HistoryResponse {
@@ -25,8 +26,6 @@ interface HistoryResponse {
   unreadCount: number
 }
 
-const PAGE = '/notifications'
-
 /**
  * همه‌ی اعلان‌های حساب (R27؛ «جزئیات ۴»، بندِ ۱۴): جستجو با متن و روز و ماه و سال، خواندنِ همه و پاک کردن. تنظیماتی ندارد؛ اعلان
  * همیشه خودکار می‌رسد.
@@ -36,7 +35,12 @@ export function NotificationsPage() {
   const { user } = useAuth()
   const client = useQueryClient()
   const navigate = useNavigate()
-  const [filter, setFilter] = useState({ q: '', date: '', page: 1 })
+  // همیشه یک سال انتخاب است؛ آغازش امسال («جزئیات ۵»، بندِ ۷)
+  const [filter, setFilter] = useState(() => ({
+    q: '',
+    date: String(todayInTehran().jy),
+    page: 1,
+  }))
   const { q, date, page } = filter
   const path = `/notifications/history?page=${page}&q=${encodeURIComponent(q)}&date=${date}`
   const { data, error, isLoading, refetch } = useQuery({
@@ -94,7 +98,7 @@ export function NotificationsPage() {
         .then(() => client.invalidateQueries({ queryKey: queryKeys.notifications.all() }))
     }
     // دعوت (۱۳/۵) در داشبوردِ اولیه است: از داشبوردِ مجتمع با زمینه‌ی اولیه، نه نشانیِ بی‌صاحب
-    if (item.link && item.link !== PAGE) openTarget(item.link, user, (to) => void navigate(to))
+    if (item.link) openTarget(item.link, user, (to) => void navigate(to))
   }
 
   return (
@@ -131,6 +135,7 @@ export function NotificationsPage() {
         <div className="grid grid-cols-3 gap-2 lg:w-[26rem]">
           <DateSelects
             withDay
+            yearRequired
             value={date}
             onChange={(next) => setFilter((old) => ({ ...old, date: next, page: 1 }))}
           />
@@ -142,12 +147,14 @@ export function NotificationsPage() {
       {data?.items.length === 0 && (
         <Card>
           <EmptyState
-            message={q || date ? 'اعلانی با این مشخصات پیدا نشد.' : 'هنوز اعلانی ندارید.'}
-            hint={
-              q || date
-                ? 'تاریخ یا متن جستجو را عوض کنید.'
-                : 'اطلاعیه‌ها و خبرهای شما اینجا جمع می‌شوند.'
+            message={
+              q
+                ? 'اعلانی با این مشخصات پیدا نشد.'
+                : date.length === 4
+                  ? `در سال ${toPersianDigits(date)} اعلانی ندارید.`
+                  : 'در این تاریخ اعلانی ندارید.'
             }
+            hint="سال، ماه، روز یا متن جستجو را عوض کنید."
           />
         </Card>
       )}
@@ -184,7 +191,7 @@ function NotificationCard({
   onRemove: () => void
 }) {
   const Icon = item.kind === 'personal' ? Bell : Megaphone
-  const leads = Boolean(item.link) && item.link !== PAGE
+  const leads = Boolean(item.link)
   // اعلانی که نه مقصد دارد و نه نخوانده است دکمه نیست: کلیکش کاری نمی‌کرد
   const active = leads || !item.isRead
   const text = (

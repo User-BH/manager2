@@ -228,16 +228,17 @@ describe('ساکنین', () => {
     await waitFor(() => expect(screen.queryByLabelText('نام، شماره تلفن یا شماره واحد')).toBeNull())
   })
 
-  it('فیلتر در مودال: فقط مستأجرها به ترتیب واحد', async () => {
+  it('فیلتر در مودال: فقط مستأجرها به ترتیب الفبا؛ پیش‌فرض ترتیب واحد است', async () => {
     const user = userEvent.setup()
     show(<ResidentsPage />)
     await screen.findByText('آرش')
     await user.click(screen.getByRole('button', { name: 'فیلتر' }))
     await user.click(screen.getByLabelText('فقط مستأجرها'))
-    await user.click(screen.getByLabelText('شماره واحد'))
+    expect(screen.getByLabelText('شماره واحد')).toBeChecked()
+    await user.click(screen.getByLabelText('نام (الفبا)'))
     await user.click(screen.getByRole('button', { name: 'نمایش نتیجه' }))
 
-    await waitFor(() => expect(calls.list.at(-1)?.path).toMatch(/role=tenant&sort=unit/))
+    await waitFor(() => expect(calls.list.at(-1)?.path).toMatch(/role=tenant&sort=name/))
   })
 
   it('حذف نام شخص را می‌پرسد و بدون تأیید چیزی نمی‌رود', async () => {

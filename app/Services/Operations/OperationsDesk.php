@@ -4,10 +4,8 @@ namespace App\Services\Operations;
 
 use App\Enums\ManagerPermission;
 use App\Enums\UserRole;
-use App\Exceptions\DomainException;
 use App\Models\Complex;
 use App\Models\ComplexGuard;
-use App\Models\Expense;
 use App\Models\GuardPerson;
 use App\Models\GuardShift;
 use App\Models\OperationEvent;
@@ -126,12 +124,5 @@ final class OperationsDesk
             $this->cancelShiftsAhead($row, 'حذف نگهبان');
             $this->log($complex, 'guard', $row->id, $actor, 'حذف نگهبان');
         }, attempts: 3);
-    }
-
-    /** هزینه‌ی انتخابی باید ثبت‌شده، تأییدشده و مالِ همین مجتمع باشد (`Expense` دامنه دارد) — هیچ هزینه‌ای این‌جا ساخته نمی‌شود */
-    public function validExpense(int $id): Expense
-    {
-        return Expense::query()->find($id)
-            ?? throw DomainException::invalid('این هزینه در هزینه‌های ثبت‌شده‌ی این مجتمع نیست.', 'operations.expense', ['expense_id' => ['هزینه‌ی معتبر انتخاب کنید.']]);
     }
 }

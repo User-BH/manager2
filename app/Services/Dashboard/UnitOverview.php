@@ -175,7 +175,7 @@ class UnitOverview extends OverviewBuilder
             $card = $this->casesCard($kind, $complex, $user, false);
             $units = $this->cases->unitsOf($complex, $user);
             $own = $this->cases->visible($kind, $complex, $user)
-                ->where(fn ($q) => $q->where('reporter_id', $user->id)->orWhereIn('unit_id', $units))->count();
+                ->where(fn ($q) => $q->where('reporter_id', $user->id)->orWhereHas('units', fn ($u) => $u->whereIn('units.id', $units)))->count();
             $shared = $this->cases->visible($kind, $complex, $user)->where('visibility', '!=', Incident::MANAGERS)
                 ->where(fn ($q) => $q->whereNull('reporter_id')->orWhere('reporter_id', '!=', $user->id))->count();
 

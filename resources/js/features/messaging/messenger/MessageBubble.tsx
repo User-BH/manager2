@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { PollCard } from '@/shared/ui/PollCard'
 import { cn } from '@/shared/lib/cn'
-import { MessageMenu, type MessageMenuActions } from './MessageMenu'
+import { MessageMenu, type MenuAnchor, type MessageMenuActions } from './MessageMenu'
 import { nameTone, splitSentAt } from './messageLayout'
 import type { ChatMessage, DeliveryStatus } from './types'
 
@@ -36,8 +36,15 @@ function StatusIcon({ status }: { status: DeliveryStatus }) {
   )
 }
 
-/** جای لازم برای منوی کامل زیرِ پیام (شش واکنش و چند گزینه). */
-const MENU_ROOM = 280
+/**
+ * ضبطِ مرورگر مدتِ فایل را در آن نمی‌نویسد و پخش‌کننده زمان و نوارِ پیشرفتِ خراب نشان می‌داد؛ یک پرش به ته، مدت را پیدا می‌کند.
+ */
+function fixDuration(event: React.SyntheticEvent<HTMLMediaElement>) {
+  const media = event.currentTarget
+  if (media.duration !== Infinity) return
+  media.addEventListener('timeupdate', () => (media.currentTime = 0), { once: true })
+  media.currentTime = 1e7
+}
 
 /** لمسِ طولانی برای منوی پیام روی موبایل */
 const LONG_PRESS_MS = 500
@@ -89,29 +96,20 @@ export function MessageBubble({
     if (pressTimer.current !== null) window.clearTimeout(pressTimer.current)
     pressTimer.current = null
   }
-  // پیامِ پایینِ فهرست: منو رو به بالا، وگرنه لبه‌ی قابِ اسکرول می‌بُردش
-  const [openUp, setOpenUp] = useState(false)
+  const [anchor, setAnchor] = useState<MenuAnchor>({ x: 0, y: 0, frame: { top: 0, bottom: 0 } })
   const { time } = splitSentAt(message.sentAt)
   const isManagement = message.unitLabel === 'مدیریت'
 
-  function openMenu(open: boolean) {
-    if (open) {
-      const wrapper = triggerRef.current?.closest('.chat-row')
-      const frame = wrapper?.closest('.overflow-y-auto')
-      if (wrapper && frame) {
-        const row = wrapper.getBoundingClientRect()
-        const box = frame.getBoundingClientRect()
-        /*
-         * 🔴 ۱۲/۷ (سفرِ مرورگرِ `messenger-journey`): فقط جای **پایین** سنجیده می‌شد؛ پیامِ بالای قاب با جای کمِ پایین
-         * منو را رو به بالا باز می‌کرد، بیرون از قابِ اسکرول — زیرِ سربرگِ گفت‌وگو و کلیک‌ناپذیر. حالا رو به بالا
-         * فقط وقتی پایین جا نیست **و** بالا جای بیشتری هست.
-         */
-        const below = box.bottom - row.bottom
-        const above = row.top - box.top
-        setOpenUp(below < MENU_ROOM && above > below)
-      }
-    }
-    onToggleMenu(open)
+  /** منو کنارِ نشانگر یا انگشت؛ از دکمه یا کیبورد، زیرِ خودِ دکمه */
+  function openMenu(point?: { x: number; y: number }) {
+    const trigger = triggerRef.current
+    const button = trigger?.getBoundingClientRect()
+    const frame = trigger?.closest('.chat-list')?.getBoundingClientRect()
+    setAnchor({
+      ...(point ?? { x: button?.right ?? 0, y: (button?.bottom ?? 0) + 4 }),
+      frame: frame ?? { top: 0, bottom: 0 },
+    })
+    onToggleMenu(true)
   }
 
   return (
@@ -120,12 +118,17 @@ export function MessageBubble({
       onContextMenu={(event) => {
         if (!hasMenu) return
         event.preventDefault()
-        openMenu(true)
+        cancelPress()
+        // کلیدِ «منو» ِ کیبورد مختصات ندارد
+        openMenu(
+          event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined,
+        )
       }}
-      onTouchStart={() => {
+      onTouchStart={(event) => {
         if (!hasMenu) return
         cancelPress()
-        pressTimer.current = window.setTimeout(() => openMenu(true), LONG_PRESS_MS)
+        const { clientX: x, clientY: y } = event.touches[0]
+        pressTimer.current = window.setTimeout(() => openMenu({ x, y }), LONG_PRESS_MS)
       }}
       onTouchEnd={cancelPress}
       onTouchMove={cancelPress}
@@ -200,6 +203,7 @@ export function MessageBubble({
                 controls
                 playsInline
                 preload="metadata"
+                onLoadedMetadata={fixDuration}
                 src={message.attachment.url}
                 aria-label={
                   message.attachment.kind === 'video_message'
@@ -218,7 +222,8 @@ export function MessageBubble({
               // eslint-disable-next-line jsx-a11y/media-has-caption -- کمبودِ ثبت‌شده در CANONICAL_INVENTORY (فاز ۱۴)
               <audio
                 controls
-                preload="none"
+                preload="metadata"
+                onLoadedMetadata={fixDuration}
                 src={message.attachment.url}
                 className="msg-media block w-60 max-w-full"
                 aria-label="پیام صوتی"
@@ -236,7 +241,7 @@ export function MessageBubble({
                   alt={message.attachment.name}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full rounded-lg object-contain object-right"
+                  className="h-full w-full rounded-lg object-cover"
                 />
               </a>
             ) : message.attachment ? (
@@ -306,7 +311,7 @@ export function MessageBubble({
           type="button"
           // ⚠️ بی‌این، «کلیک بیرونِ منو» پیش از کلیکِ همین دکمه منو را می‌بست و دکمه دوباره بازش می‌کرد
           onMouseDown={(event) => event.stopPropagation()}
-          onClick={() => openMenu(!menuOpen)}
+          onClick={() => (menuOpen ? onToggleMenu(false) : openMenu())}
           aria-label="کارهای پیام"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
@@ -353,7 +358,7 @@ export function MessageBubble({
           message={message}
           isAdmin={isAdmin}
           isPinned={isPinned}
-          openUp={openUp}
+          anchor={anchor}
           onClose={() => onToggleMenu(false)}
           onEscape={() => {
             onToggleMenu(false)

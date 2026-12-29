@@ -41,7 +41,7 @@ class ResidentController extends Controller
     ) {}
 
     /**
-     * جدولِ «ساکنین» (۱۶/۶): به ترتیبِ الفبا، با شماره‌ی واحد و مالک یا مستأجر بودن؛ جست‌وجو با نام، تلفن یا شماره‌ی واحد.
+     * جدولِ «ساکنین» (۱۶/۶): به ترتیبِ شماره‌ی واحد («جزئیات ۵»، بندِ ۹)، با شماره‌ی واحد و مالک یا مستأجر بودن؛ جست‌وجو با نام، تلفن یا شماره‌ی واحد.
      *
      * عضوی که شماره‌ی واحدش جا نداشته (`unit_id` خالی) هم با همان شماره دیده می‌شود (`unit.linked = false`): مدیر باید
      * ناسازگاری را در همین جدول پیدا کند.
@@ -57,7 +57,10 @@ class ResidentController extends Controller
             ->selectRaw($unitSql.' as unit_number')
             ->tap(fn ($query) => ComplexMembers::search($query, $request->string('search')->value()))
             ->when(in_array($request->query('role'), ['owner', 'tenant'], true), fn ($q) => $q->where('cm.role', $request->query('role')))
-            ->when($request->query('sort') === 'unit', fn ($q) => $q->orderByRaw('CASE WHEN unit_number IS NULL THEN 1 ELSE 0 END, LENGTH(unit_number), unit_number'))
+            // پیش‌فرض: ۱، ۱ ب، ۲، … ۱۰؛ در هر واحد اول مالک. عضوِ بی‌واحد آخر
+            ->when(! in_array($request->query('sort'), ['name', 'last_name'], true), fn ($q) => $q
+                ->orderByRaw('CASE WHEN unit_number IS NULL THEN 1 ELSE 0 END, unit_number + 0, LENGTH(unit_number), unit_number')
+                ->orderByRaw("CASE WHEN cm.role = 'owner' THEN 0 ELSE 1 END"))
             ->when($request->query('sort') === 'last_name', fn ($q) => $q->orderBy('users.last_name'))
             ->with('currentUnits')
             ->orderBy('users.name')

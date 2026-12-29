@@ -292,7 +292,7 @@ class ChargeReminderCampaign
             ...array_map(fn ($v) => (string) $v, $values),
             'complex' => $complex->name,
             'unit' => Jalali::digits((string) $recipient['unit']),
-            'amount' => Jalali::money($complex->toToman((float) $recipient['debt'])),
+            'amount' => Jalali::money($complex->toRial((float) $recipient['debt'])),
             'period' => (string) ($recipient['period'] ?? ''),
             'due' => (string) ($recipient['due'] ?? ''),
         ];
@@ -452,7 +452,7 @@ class ChargeReminderCampaign
         return [
             'complex' => $complex->name,
             'unit' => Jalali::digits($recipient['unit']),
-            'amount' => Jalali::money($complex->toToman($recipient['debt'])),
+            'amount' => Jalali::money($complex->toRial($recipient['debt'])),
         ];
     }
 

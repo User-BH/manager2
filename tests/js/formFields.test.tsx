@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PhotoPicker } from '@/shared/ui/DocumentPicker'
@@ -43,6 +43,20 @@ describe('TimeField', () => {
     expect(screen.getByText('۱ بعدازظهر')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'دقیقه ۳۰' }))
     expect(shown()).toBe('13:30')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('گرفتن نوار اسکرول فهرست را نمی‌بندد؛ کلیک بیرون می‌بندد', () => {
+    render(<Time />)
+    const input = screen.getByLabelText('ساعت')
+    act(() => input.focus())
+    const dialog = screen.getByRole('dialog')
+    fireEvent.mouseDown(dialog.querySelector('.time-column')!)
+    fireEvent.blur(input, { relatedTarget: null })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.mouseUp(document)
+    expect(input).toHaveFocus()
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

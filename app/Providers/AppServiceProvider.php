@@ -280,9 +280,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(40)->by($request->user()?->id ?: $request->ip()),
         ]);
 
-        // پیام‌رسان هر ۸ ثانیه poll می‌شود (≈۷ در دقیقه)؛ سقف جای تنفس دارد
+        // هر ۸ ثانیه یک پرسش، به‌علاوه‌ی یکی برای هر خبرِ لحظه‌ای (`LiveSignal`، دست‌بالا یکی در ثانیه)، فهرست و رسیدِ خواندن
         RateLimiter::for('messenger', fn (Request $request) => [
-            Limit::perMinute(40)->by($request->user()?->id ?: $request->ip()),
+            Limit::perMinute(200)->by($request->user()?->id ?: $request->ip()),
         ]);
 
         /*
@@ -417,10 +417,10 @@ class AppServiceProvider extends ServiceProvider
             return $limits;
         });
 
-        // پیام به همه‌ی همسایه‌ها می‌رسد: ده در دقیقه برای گفت‌وگو کافی است، سیصد در روز برای هر آدمی
+        // گفت‌وگوی زنده جمله‌های کوتاهِ پشتِ هم است («جزئیات ۵»، بندِ ۱۲): سی در دقیقه؛ سقفِ روزانه هزار
         RateLimiter::for('messenger-send', fn (Request $request) => [
-            Limit::perMinute(10)->by('min:'.$request->user()?->id),
-            Limit::perDay(300)->by('day:'.$request->user()?->id),
+            Limit::perMinute(30)->by('min:'.$request->user()?->id),
+            Limit::perDay(1000)->by('day:'.$request->user()?->id),
         ]);
 
         // درخواستِ خدمات و نظرش به صفِ کارِ مدیر می‌رود و پیوست دارد
@@ -449,6 +449,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('min:'.$request->user()?->id),
             Limit::perDay(500)->by('day:'.$request->user()?->id),
         ]);
+
+        // امتیازِ سرویس و نگهبانی: واحد می‌تواند همه‌ی کارت‌ها را پشتِ سرِ هم امتیاز بدهد («جزئیات ۵»، بندِ ۴)
+        RateLimiter::for('ratings', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id));
 
         RateLimiter::for('service-requests', fn (Request $request) => [
             Limit::perMinute(5)->by('min:'.$request->user()?->id),

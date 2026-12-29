@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { BarChart3, Loader2, Mic, Paperclip, Pencil, Plus, Reply, Send, X } from 'lucide-react'
+import { BarChart3, Loader2, Mic, Paperclip, Pencil, Reply, Send, X } from 'lucide-react'
 import { z } from 'zod'
 import { alertError } from '@/shared/lib/alert'
 import { EmojiPicker } from './EmojiPicker'
 import { PollComposer, emptyPoll, type PollDraft } from './PollComposer'
-import { HoldRecorder, isRecordingSupported } from './HoldRecorder'
+import { HoldRecorder, isRecordingSupported, type RecordMode } from './HoldRecorder'
 import type { ChatMessage, UploadRules } from './types'
 
 /**
@@ -68,6 +68,8 @@ export interface OutgoingDraft {
   videoMessage?: boolean
   poll: PollDraft | null
   replyTo: ChatMessage | null
+  /** هدایتِ پیامِ گفت‌وگوی دیگر به این‌جا: نسخه‌اش را سرور می‌سازد */
+  forward?: ChatMessage
 }
 
 /** پاسخ به یک پیام، یا ویرایشِ پیامِ خود (مرحلهٔ ۶ · فاز ۱۴). */
@@ -105,8 +107,8 @@ export function Composer({
 }) {
   const [attachment, setAttachment] = useState<{ file: File; voice: boolean } | null>(null)
   const [pollDraft, setPollDraft] = useState<PollDraft | null>(null)
-  // «بیشتر» (۱۲/۷): نظرسنجی و پیامِ ویدیویی، تا ردیفِ نوشتن یک ردیف بماند
-  const [extrasOpen, setExtrasOpen] = useState(false)
+  // دکمه‌ی ضبط با کلیک میانِ صدا و ویدیو می‌رود («جزئیات ۵»، بندِ ۱۲)
+  const [recordMode, setRecordMode] = useState<RecordMode>('voice')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
 
@@ -228,7 +230,6 @@ export function Composer({
   const bodyField = register('body')
   const body = useWatch({ control, name: 'body' }) ?? ''
   const recording = isRecordingSupported()
-  const hasExtras = recording || canPoll
   // دکمه‌ی اصلی: ضبطِ صدا فقط وقتی هیچ چیزِ آماده‌ی ارسالی نیست (و مرورگر ضبط دارد)
   const showRecorder = recording && !editing && !attachment && !pollDraft && !body.trim()
 
@@ -281,44 +282,8 @@ export function Composer({
         </div>
       )}
 
-      {/* «بیشتر»: نظرسنجی و پیامِ ویدیویی — فقط آن‌چه این گفت‌وگو و این مرورگر دارد */}
-      {extrasOpen && !editing && hasExtras && (
-        <div
-          role="group"
-          aria-label="بیشتر"
-          className="mb-2 flex items-center gap-2 rounded-xl px-2 py-1"
-          style={{ backgroundColor: 'var(--surface-sunken)' }}
-        >
-          {recording && (
-            <span
-              className="flex items-center gap-1 text-tiny"
-              style={{ color: 'var(--text-tertiary)' }}
-            >
-              <HoldRecorder
-                mode="video"
-                onRecorded={(file) => void sendRecorded(file, 'video_message')}
-                onError={onNotice}
-              />
-              پیام ویدیویی
-            </span>
-          )}
-          {canPoll && (
-            <button
-              type="button"
-              onClick={() => setPollDraft((draft) => (draft ? null : emptyPoll()))}
-              aria-label="ساخت نظرسنجی"
-              aria-pressed={pollDraft !== null}
-              className="flex h-9 items-center gap-1 rounded-lg px-2 text-tiny"
-              style={{ color: pollDraft ? 'var(--color-brand-500)' : 'var(--text-tertiary)' }}
-            >
-              <BarChart3 size={16} /> نظرسنجی
-            </button>
-          )}
-        </div>
-      )}
-
       {/*
-       * یک ردیف (۱۲/۷، بندهای ۴۴ و ۴۵): اموجی، متن، پیوست و «بیشتر» درونِ کادر؛ کنارش دکمه‌ی اصلی — ضبطِ صدا تا کادر
+       * یک ردیف (۱۲/۷، بندهای ۴۴ و ۴۵): اموجی، متن، پیوست و نظرسنجی درونِ کادر؛ کنارش دکمه‌ی اصلی — ضبطِ صدا یا ویدیو تا کادر
        * خالی است و «ارسال» از نخستین نویسه، پیوست یا نظرسنجی. همه‌ی دکمه‌ها دست‌کم ۳۶ پیکسل.
        */}
       <form
@@ -363,16 +328,16 @@ export function Composer({
                   event.target.value = ''
                 }}
               />
-              {hasExtras && (
+              {canPoll && (
                 <button
                   type="button"
-                  onClick={() => setExtrasOpen((open) => !open)}
-                  aria-label="بیشتر: نظرسنجی و پیام ویدیویی"
-                  aria-expanded={extrasOpen}
+                  onClick={() => setPollDraft((draft) => (draft ? null : emptyPoll()))}
+                  aria-label="ساخت نظرسنجی"
+                  aria-pressed={pollDraft !== null}
                   className="flex h-9 w-9 items-center justify-center rounded-full"
-                  style={{ color: extrasOpen ? 'var(--color-brand-500)' : 'var(--text-tertiary)' }}
+                  style={{ color: pollDraft ? 'var(--color-brand-500)' : 'var(--text-tertiary)' }}
                 >
-                  <Plus size={19} />
+                  <BarChart3 size={18} />
                 </button>
               )}
             </div>
@@ -381,9 +346,14 @@ export function Composer({
 
         {showRecorder ? (
           <HoldRecorder
-            primary
-            mode="voice"
-            onRecorded={(file) => void sendRecorded(file, 'voice')}
+            mode={recordMode}
+            onToggle={() => {
+              onNotice(null)
+              setRecordMode((mode) => (mode === 'voice' ? 'video' : 'voice'))
+            }}
+            onRecorded={(file) =>
+              void sendRecorded(file, recordMode === 'voice' ? 'voice' : 'video_message')
+            }
             onError={onNotice}
           />
         ) : (

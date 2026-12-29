@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Building2, Loader2, Lock, Pin, Search, Users } from 'lucide-react'
 import { ErrorState, InlineSpinner } from '@/shared/ui/PageState'
 import { api, ApiError } from '@/shared/lib/api'
-import { alertError, confirmAction, promptText, toastSuccess } from '@/shared/lib/alert'
+import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
 import { cn } from '@/shared/lib/cn'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useAuth } from '@/shared/stores/authStore'
@@ -14,6 +14,8 @@ import { ThreadSearch } from './ThreadSearch'
 import { GroupInfoPanel } from './GroupInfoPanel'
 import { ForwardDialog } from './ForwardDialog'
 import { OnlineCount, OnlineLabel, clockOffset } from './presence'
+import { useLiveSignal, type LiveState } from './liveSignal'
+import { useStickToBottom, useVisiblePolling } from './threadEffects'
 import { copyText } from '@/shared/lib/clipboard'
 import { formatNumber } from '@/shared/lib/format'
 import { UserAvatar } from '@/shared/ui/UserAvatar'
@@ -50,15 +52,15 @@ interface ThreadInfo {
 /**
  * یک گفت‌وگو (مرحلهٔ ۶ · فاز ۱۲ و ۱۴).
  *
- * ─── بی‌درنگ نیست (تصمیمِ ۲) ────────────────────────────────────────────────
- * پیامِ تازه با پرسشِ دوره‌ای (`since`) می‌رسد — فقط وقتی تب دیده می‌شود. همان
- * پرسش ویرایش، حذف، واکنش و پنهان‌شدنِ پیام‌های از قبل رسیده را هم می‌آورد
- * (`changed_after`، فاز ۱۴).
+ * ─── لحظه‌ای («جزئیات ۵»، بندِ ۱۲) ──────────────────────────────────────────
+ * `useLiveSignal` هر ثانیه می‌پرسد «چیزی عوض شد؟» و با خبرِ تازه همان پرسشِ `since`
+ * می‌رود — ویرایش، حذف، واکنش و پنهان‌شدنِ پیام‌های از قبل رسیده هم با آن می‌آیند
+ * (`changed_after`، فاز ۱۴). پرسشِ ۸ ثانیه‌ای پشتیبانِ آن است.
  *
  * ─── تاریخچه ─────────────────────────────────────────────────────────────
  * صفحه‌ی آخر اول می‌آید و قدیمی‌تر با نشانگر، بی‌آنکه جای اسکرول بپرد. کلِ
- * تاریخچه هرگز یک‌جا بار نمی‌شود، و ردیف‌های بیرون از قاب با
- * `content-visibility: auto` رندر نمی‌شوند (`.chat-row` در CSS).
+ * تاریخچه هرگز یک‌جا بار نمی‌شود. تا خواننده پایینِ گفت‌وگوست، پایین می‌ماند: پیامِ
+ * تازه، بار شدنِ تصویر و باز شدنِ صفحه‌کلیدِ گوشی جایش را عوض نمی‌کند (`stickRef`).
  *
  * ─── تحویل ───────────────────────────────────────────────────────────────
  * ارسال خوش‌بینانه است و `client_id` دارد: پیامِ ناموفق با متنش می‌ماند و
@@ -68,8 +70,16 @@ interface ThreadInfo {
 export function ConversationThread({
   conversationId,
   onBack,
+  forward = null,
+  onForwardTaken,
+  onForward,
 }: {
   conversationId: number
+  /** پیامی که به همین گفت‌وگو هدایت شده؛ پس از بار شدن یک بار فرستاده می‌شود */
+  forward?: ChatMessage | null
+  onForwardTaken?: () => void
+  /** مقصدِ هدایت انتخاب شد: همان لحظه به آن گفت‌وگو */
+  onForward?: (conversationId: number, message: ChatMessage) => void
   /** موبایل (۱۲/۷): برگشت به فهرست از سربرگِ خودِ گفت‌وگو، نه پیوندِ جدا بالای صفحه */
   onBack?: () => void
 }) {
@@ -78,6 +88,7 @@ export function ConversationThread({
 
   const [showInfo, setShowInfo] = useState(false)
   const [forwarding, setForwarding] = useState<ChatMessage | null>(null)
+  const [live, setLive] = useState<LiveState | null>(null)
   const [pinIndex, setPinIndex] = useState(0)
   const [uploads, setUploads] = useState<UploadRules | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -110,7 +121,7 @@ export function ConversationThread({
     search: false,
   })
 
-  const listRef = useRef<HTMLDivElement>(null)
+  const { listRef, stickRef, scrollToBottom } = useStickToBottom(!load.loading)
   const outgoingRef = useRef(new Map<string, OutgoingDraft>())
   const readUpToRef = useRef(0)
   const serverTimeRef = useRef(0)
@@ -120,15 +131,9 @@ export function ConversationThread({
     messagesRef.current = messages
   }, [messages])
 
-  const scrollToBottom = useCallback((force = false) => {
-    const el = listRef.current
-    if (!el) return
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120
-    if (force || nearBottom) requestAnimationFrame(() => (el.scrollTop = el.scrollHeight))
-  }, [])
-
   const apply = useCallback((data: MessagesResponse) => {
     if (data.serverTime) serverTimeRef.current = data.serverTime
+    if (data.live) setLive(data.live)
     setInfo({
       conversation: data.conversation,
       canSend: data.canSend,
@@ -178,14 +183,18 @@ export function ConversationThread({
     }
   }, [conversationId, apply, scrollToBottom])
 
-  // پیام‌های تازه و تغییرها، فقط وقتی تب دیده می‌شود
-  useEffect(() => {
-    if (load.loading) return
-
-    const poll = () => {
+  /** پیام‌های تازه و تغییرها؛ خبری که وسطِ یک پرسش برسد، یک پرسشِ دیگر پشتِ همان می‌برد */
+  const asking = useRef<'no' | 'yes' | 'again'>('no')
+  const poll = useCallback(() => {
+    if (asking.current !== 'no') {
+      asking.current = 'again'
+      return
+    }
+    asking.current = 'yes'
+    const ask = (): Promise<void> => {
       const changedAfter = Math.max(0, serverTimeRef.current - CHANGE_OVERLAP_SECONDS)
 
-      void api<MessagesResponse>(
+      return api<MessagesResponse>(
         `/messenger/conversations/${conversationId}/messages?since=${newestId(messagesRef.current)}&changed_after=${changedAfter}`,
       )
         .then((data) => {
@@ -195,33 +204,24 @@ export function ConversationThread({
         .catch(() => {
           // خطای گذرا؛ تیکِ بعدی دوباره می‌پرسد
         })
+        .then(() => {
+          if (asking.current !== 'again') {
+            asking.current = 'no'
+            return
+          }
+          asking.current = 'yes'
+          return ask()
+        })
     }
+    void ask()
+  }, [conversationId, apply, scrollToBottom])
 
-    let timer: ReturnType<typeof setInterval> | null = null
-    const start = () => {
-      if (timer === null) timer = setInterval(poll, POLL_INTERVAL)
-    }
-    const stop = () => {
-      if (timer !== null) clearInterval(timer)
-      timer = null
-    }
-    const onVisibility = () => {
-      if (document.hidden) {
-        stop()
-      } else {
-        poll()
-        start()
-      }
-    }
+  const isGroup = info.conversation?.type === 'channel' || info.conversation?.type === 'group'
+  // در گروه زمانِ پرسیدن کمی پراکنده است تا همه‌ی اعضا در یک لحظه به سرور نزنند
+  useLiveSignal(live, () => void setTimeout(poll, isGroup ? Math.random() * 400 : 0))
 
-    if (!document.hidden) start()
-    document.addEventListener('visibilitychange', onVisibility)
-
-    return () => {
-      stop()
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
-  }, [conversationId, load.loading, apply, scrollToBottom])
+  // پشتیبانِ خبرِ لحظه‌ای، فقط وقتی تب دیده می‌شود
+  useVisiblePolling(!load.loading, poll, POLL_INTERVAL)
 
   /*
    * رسیدِ خواندن: «تا این پیام خواندم» — یک درخواست برای کلِ گفت‌وگو، نه یکی
@@ -310,10 +310,12 @@ export function ConversationThread({
     setMessages((current) => markPending(current, clientId))
 
     try {
-      const { message } = await api<{ message: ChatMessage }>(
-        `/messenger/conversations/${conversationId}/messages`,
-        { method: 'POST', body },
-      )
+      const { message } = await (outgoing.forward
+        ? messageActions.forward(conversationId, outgoing.forward.id, clientId)
+        : api<{ message: ChatMessage }>(`/messenger/conversations/${conversationId}/messages`, {
+            method: 'POST',
+            body,
+          }))
       outgoingRef.current.delete(clientId)
       replace(message)
       void queryClient.invalidateQueries({ queryKey: queryKeys.messenger.all() })
@@ -340,6 +342,8 @@ export function ConversationThread({
             : draft.videoMessage
               ? 'پیام ویدیویی'
               : (draft.attachment?.name ?? '')),
+        attachment: draft.forward?.attachment,
+        forwardedFrom: draft.forward ? { authorName: draft.forward.authorName } : null,
         authorName: user?.name ?? 'شما',
         unitLabel: '',
         isMine: true,
@@ -360,6 +364,23 @@ export function ConversationThread({
 
     await deliver(clientId)
   }
+
+  // هدایت: گفت‌وگوی مقصد همان لحظه باز شده و پیام را خودش می‌فرستد؛ شکست هم همین‌جا «دوباره» دارد
+  const taken = useRef<ChatMessage | null>(null)
+  useEffect(() => {
+    if (!forward || load.loading || load.error || taken.current === forward) return
+    taken.current = forward
+    onForwardTaken?.()
+    void send({
+      body: forward.body ?? '',
+      attachment: null,
+      voice: false,
+      poll: null,
+      replyTo: null,
+      forward,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- یک بار برای هر پیامِ هدایت‌شده
+  }, [forward, load.loading, load.error])
 
   async function edit(message: ChatMessage, body: string) {
     const { message: updated } = await messageActions.edit(conversationId, message.id, body)
@@ -423,19 +444,7 @@ export function ConversationThread({
         link.download = message.attachment.name
         link.click()
       },
-      onReport: () =>
-        void promptText({
-          title: 'گزارش به مدیریت',
-          text: 'مدیریت پیام را می‌بیند، نه نام شما را.',
-          placeholder: 'دلیل (اختیاری)',
-          confirmLabel: 'گزارش',
-        }).then((reason) => {
-          if (reason === null) return
-          messageActions
-            .report(conversationId, message.id, reason.trim() || null)
-            .then(({ message: text }) => toastSuccess(text))
-            .catch((error: unknown) => alertError(error, 'گزارش ثبت نشد.'))
-        }),
+
       onHide: () =>
         void api<{ message: ChatMessage }>(`/messenger/${message.id}/toggle-hide`, {
           method: 'PATCH',
@@ -577,94 +586,101 @@ export function ConversationThread({
       <div
         ref={listRef}
         // پس‌زمینه‌ی اختصاصی (۱۲/۷، بندِ ۴۲): `.chat-surface` در `app.css`
-        className="chat-surface chat-list scrollbar-thin min-h-0 flex-1 overflow-y-auto py-3"
+        className="chat-surface chat-list scrollbar-thin min-h-0 flex-1 overflow-y-auto"
         style={{ borderColor: 'var(--border-subtle)' }}
+        onScroll={(event) => {
+          const el = event.currentTarget
+          stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120
+        }}
       >
-        {older.has && (
-          <div className="mb-3 flex justify-center">
-            <button
-              type="button"
-              onClick={() => void loadOlder()}
-              disabled={older.loading}
-              className="flex items-center gap-1 rounded-full border px-3 py-1 text-tiny"
-              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-            >
-              {older.loading && <Loader2 size={12} className="animate-spin" />}
-              پیام‌های قدیمی‌تر
-            </button>
-          </div>
-        )}
+        {/* پیام‌های کم کنارِ کادرِ نوشتن می‌نشینند، نه بالای صفحه‌ی خالی */}
+        <div className="flex min-h-full flex-col justify-end py-3">
+          {older.has && (
+            <div className="mb-3 flex justify-center">
+              <button
+                type="button"
+                onClick={() => void loadOlder()}
+                disabled={older.loading}
+                className="flex items-center gap-1 rounded-full border px-3 py-1 text-tiny"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                {older.loading && <Loader2 size={12} className="animate-spin" />}
+                پیام‌های قدیمی‌تر
+              </button>
+            </div>
+          )}
 
-        {messages.length === 0 ? (
-          <p className="py-10 text-center text-small" style={{ color: 'var(--text-tertiary)' }}>
-            هنوز پیامی رد و بدل نشده است.
-          </p>
-        ) : (
-          <ul className="flex flex-col" aria-label="پیام‌ها">
-            {(() => {
-              const rows = layoutRows(messages, firstUnread)
-              const showNames = info.conversation?.type !== 'saved'
+          {messages.length === 0 ? (
+            <p className="py-10 text-center text-small" style={{ color: 'var(--text-tertiary)' }}>
+              هنوز پیامی رد و بدل نشده است.
+            </p>
+          ) : (
+            <ul className="flex flex-col" aria-label="پیام‌ها">
+              {(() => {
+                const rows = layoutRows(messages, firstUnread)
+                const showNames = info.conversation?.type !== 'saved'
 
-              return messages.map((message, index) => {
-                const row = rows[index]
+                return messages.map((message, index) => {
+                  const row = rows[index]
 
-                return (
-                  <li
-                    key={message.clientId && message.id < 0 ? message.clientId : message.id}
-                    data-message-id={message.id > 0 ? message.id : undefined}
-                    className={cn(
-                      'chat-row flex flex-col',
-                      row.groupStart ? 'mt-2.5' : 'mt-0.5',
-                      ui.menu === message.id && 'chat-row-active',
-                    )}
-                  >
-                    {row.day && (
-                      <span className="msg-pill mb-2 rounded-full px-3 py-0.5 text-tiny">
-                        {row.day}
-                      </span>
-                    )}
-                    {row.unreadStart && (
-                      <span className="msg-unread mb-2 py-0.5 text-center text-tiny font-semibold">
-                        پیام‌های خوانده‌نشده
-                      </span>
-                    )}
-                    <div
+                  return (
+                    <li
+                      key={message.clientId && message.id < 0 ? message.clientId : message.id}
+                      data-message-id={message.id > 0 ? message.id : undefined}
                       className={cn(
-                        'flex items-end gap-1.5',
-                        message.isMine ? 'justify-start' : 'justify-end',
+                        'chat-row flex flex-col',
+                        row.groupStart ? 'mt-2.5' : 'mt-0.5',
+                        ui.menu === message.id && 'chat-row-active',
                       )}
                     >
-                      <MessageBubble
-                        message={message}
-                        isAdmin={info.isAdmin}
-                        isPinned={pins.some((pin) => pin.id === message.id)}
-                        menuOpen={ui.menu === message.id}
-                        onToggleMenu={(open) =>
-                          setUi((current) => ({ ...current, menu: open ? message.id : null }))
-                        }
-                        handlers={handlersFor(message)}
-                        showSender={showNames && row.groupStart}
-                        tail={row.groupEnd}
-                      />
-                      {/* آواتارِ دیگران کنارِ آخرینِ دسته؛ بقیه جای خالی تا لبه‌ها هم‌تراز بمانند */}
-                      {!message.isMine && (
-                        <span className="w-7 shrink-0" aria-hidden="true">
-                          {row.groupEnd && (
-                            <UserAvatar
-                              name={message.authorName}
-                              url={message.authorAvatarUrl}
-                              size={28}
-                            />
-                          )}
+                      {row.day && (
+                        <span className="msg-pill mb-2 rounded-full px-3 py-0.5 text-tiny">
+                          {row.day}
                         </span>
                       )}
-                    </div>
-                  </li>
-                )
-              })
-            })()}
-          </ul>
-        )}
+                      {row.unreadStart && (
+                        <span className="msg-unread mb-2 py-0.5 text-center text-tiny font-semibold">
+                          پیام‌های خوانده‌نشده
+                        </span>
+                      )}
+                      <div
+                        className={cn(
+                          'flex items-end gap-1.5',
+                          message.isMine ? 'justify-start' : 'justify-end',
+                        )}
+                      >
+                        <MessageBubble
+                          message={message}
+                          isAdmin={info.isAdmin}
+                          isPinned={pins.some((pin) => pin.id === message.id)}
+                          menuOpen={ui.menu === message.id}
+                          onToggleMenu={(open) =>
+                            setUi((current) => ({ ...current, menu: open ? message.id : null }))
+                          }
+                          handlers={handlersFor(message)}
+                          showSender={showNames && row.groupStart}
+                          tail={row.groupEnd}
+                        />
+                        {/* آواتارِ دیگران کنارِ آخرینِ دسته؛ بقیه جای خالی تا لبه‌ها هم‌تراز بمانند */}
+                        {!message.isMine && (
+                          <span className="w-7 shrink-0" aria-hidden="true">
+                            {row.groupEnd && (
+                              <UserAvatar
+                                name={message.authorName}
+                                url={message.authorAvatarUrl}
+                                size={28}
+                              />
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  )
+                })
+              })()}
+            </ul>
+          )}
+        </div>
       </div>
 
       {notice && (
@@ -719,8 +735,11 @@ export function ConversationThread({
 
       {forwarding && (
         <ForwardDialog
-          message={forwarding}
           fromConversationId={conversationId}
+          onPick={(target) => {
+            setForwarding(null)
+            onForward?.(target, forwarding)
+          }}
           onClose={() => setForwarding(null)}
         />
       )}

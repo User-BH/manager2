@@ -56,13 +56,58 @@ class Notifications
          * ۱۴/۸: سه شمارش در یک کوئری. این مسیر هر دقیقه زده می‌شود و بودجه‌ی کوئری دارد؛ منبعِ سوم (اطلاعیه‌ی پلتفرم) رفت‌وبرگشتِ تازه نمی‌سازد.
          */
         $counts = DB::query()
-            ->selectSub(self::unreadAnnouncements($user)->selectRaw('count(*)'), 'announcements')
+            ->selectSub(self::sinceMark(self::unreadAnnouncements($user), $user)->selectRaw('count(*)'), 'announcements')
             ->selectSub(self::unreadPlatform($user)->selectRaw('count(*)'), 'platform')
             ->selectSub(self::inContext($user->unreadNotifications()->getQuery(), $user)->selectRaw('count(*)'), 'personal')
             ->first();
 
         return (int) $counts->announcements + (int) $counts->platform + (int) $counts->personal
-            + ($messenger ?? self::messengerUnread($user));
+            + ($messenger ?? self::bellMessages($user));
+    }
+
+    /** پیام‌های نخوانده‌ای که پس از آخرین «خواندن همه» رسیده‌اند؛ عددِ خودِ پیام‌رسان `messengerUnread` است */
+    public static function bellMessages(User $user): int
+    {
+        return $user->complex_id === null ? 0 : self::unreadMessages($user)
+            ->whereNotExists(self::mark($user)->selectRaw('1')->whereColumn('message_id', '>=', 'messages.id'))
+            ->count();
+    }
+
+    /**
+     * فقط اطلاعیه‌های پس از آخرین «خواندن همه» ِ زنگوله.
+     *
+     * @param  Builder<Announcement>  $query
+     * @return Builder<Announcement>
+     */
+    private static function sinceMark(Builder $query, User $user): Builder
+    {
+        return $query->whereNotExists(self::mark($user)->selectRaw('1')->whereColumn('read_until', '>=', 'announcements.published_at'));
+    }
+
+    private static function mark(User $user): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('notification_marks')->where('user_id', $user->id)->where('complex_id', (int) $user->complex_id);
+    }
+
+    /**
+     * «خواندن همه» ِ زنگوله («جزئیات ۵»، بندِ ۷): همه‌ی اعلان‌ها خوانده می‌شوند، ولی پیام‌رسان، اطلاعیه‌ها و پشتیبانی عددِ خودشان را
+     * نگه می‌دارند — آن‌ها در بخشِ خودشان خوانده می‌شوند.
+     */
+    public static function readAll(User $user): int
+    {
+        $before = self::unreadCount($user);
+        foreach (self::unreadPlatform($user)->limit(500)->get(['id']) as $row) {
+            self::markPlatform($user, $row, 'read_at');
+        }
+        self::markAllPersonalRead($user);
+        if ($user->complex_id !== null) {
+            DB::table('notification_marks')->upsert([
+                'user_id' => $user->id, 'complex_id' => $user->complex_id, 'read_until' => now(),
+                'message_id' => (int) Message::where('complex_id', $user->complex_id)->max('id'),
+            ], ['user_id', 'complex_id'], ['read_until', 'message_id']);
+        }
+
+        return $before;
     }
 
     /** @return Builder<Announcement> */
@@ -109,18 +154,19 @@ class Notifications
      */
     public static function messengerUnread(User $user): int
     {
-        if ($user->complex_id === null) {
-            return 0;
-        }
+        return $user->complex_id === null ? 0 : self::unreadMessages($user)->count();
+    }
 
+    /** @return Builder<Message> */
+    private static function unreadMessages(User $user): Builder
+    {
         return Message::where('complex_id', $user->complex_id)
             ->visibleTo($user)
             ->where('user_id', '!=', $user->id)
             ->where('is_hidden', false)
             // حذف‌شده «پیامِ خوانده‌نشده» نیست (فاز ۱۴)
             ->whereNull('deleted_at')
-            ->whereDoesntHave('readers', fn ($q) => $q->where('users.id', $user->id))
-            ->count();
+            ->whereDoesntHave('readers', fn ($q) => $q->where('users.id', $user->id));
     }
 
     /** فقط اطلاعیه‌های همگانیِ نخوانده. */
@@ -199,8 +245,9 @@ class Notifications
     {
         return match (true) {
             isset($data['billId']) => '/my-bills',
-            // پاسخ به بازخورد: متنِ کامل در تاریخچه‌ی اعلان‌ها (مرحلهٔ ۸ · فاز ۶)
-            isset($data['feedbackReplyId']) => '/notifications',
+            // پاسخ به بازخورد، ورود از دستگاهِ تازه و تغییرِ شماره یا ایمیل صفحه‌ای ندارند: متنشان همان‌جا کامل است و کلیک جایی
+            // نمی‌برد («جزئیات ۵»، بندِ ۷)
+            isset($data['feedbackReplyId']) => null,
             // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱.۶): کاربر به همان تیکت، سوپر ادمین به همان تیکت در صفِ خودش
             // عملیاتِ مجتمع (۱۴/۶): سرویس، نگهبانی یا همان حادثه
             isset($data['operationUrl']) => (string) $data['operationUrl'],
@@ -216,8 +263,7 @@ class Notifications
             isset($data['reminderId']) => '/calendar?date='.($data['occurrence'] ?? ''),
             // یادآورِ تمدیدِ اشتراک (۱۶/۳): «تنظیماتِ اشتراک»
             isset($data['subscriptionReminderId']) => '/account',
-            // ورود از دستگاهِ جدید، تغییرِ شماره و «ورود با ایمیل»: رمز، ایمیل و دستگاه‌ها در پروفایل («جزئیات ۴»، بندِ ۱۴)
-            in_array($data['type'] ?? null, ['security.new_device', 'account.email_login_changed', 'account.phone_changed'], true) => '/profile',
+            in_array($data['type'] ?? null, ['security.new_device', 'account.email_login_changed', 'account.phone_changed'], true) => null,
             ($data['type'] ?? null) === 'system_health' => '/system/observability',
             // ظرفیتِ پر و تغییرِ نقشِ مدیر نشانیِ خودشان را دارند؛ فقط مسیرِ درونِ سایت
             isset($data['url']) && preg_match('~^/(?!/)~', (string) $data['url']) === 1 => (string) $data['url'],
@@ -285,8 +331,8 @@ class Notifications
                 'isRead' => (bool) $a->getAttribute('is_read'),
                 'publishedAt' => $a->publish_at ? Jalali::dateTime($a->publish_at) : null,
                 'sortAt' => $a->publish_at ? $a->publish_at->timestamp : 0,
-                // بی پیوند: متنِ کامل در تاریخچه‌ی اعلان‌ها
-                'link' => $a->link ?? '/notifications',
+                // بی پیوندی که تیم ساکنا گذاشته باشد، کلیک جایی نمی‌برد («جزئیات ۵»، بندِ ۷)
+                'link' => $a->link,
             ])->all();
     }
 
@@ -335,7 +381,7 @@ class Notifications
      */
     public static function recent(User $user, int $limit = 3): Collection
     {
-        $unreadIds = Announcement::query()
+        $unreadIds = self::sinceMark(Announcement::query(), $user)
             ->visibleTo($user)
             ->notHiddenFor($user)
             ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id))
@@ -396,23 +442,23 @@ class Notifications
             ->all();
     }
 
+    /** همان برای زنگوله: آنچه پیش از آخرین «خواندن همه» منتشر شده هم خوانده است. */
+    public static function bellReadIds(User $user, iterable $announcementIds): array
+    {
+        $ids = collect($announcementIds)->all();
+
+        return $ids === [] ? [] : Announcement::query()->whereIn('announcements.id', $ids)
+            ->where(fn ($q) => $q->whereHas('reads', fn ($r) => $r->where('user_id', $user->id))
+                ->orWhereExists(self::mark($user)->selectRaw('1')->whereColumn('read_until', '>=', 'announcements.published_at')))
+            ->pluck('announcements.id')->all();
+    }
+
     public static function markRead(Announcement $announcement, User $user): void
     {
         AnnouncementRead::firstOrCreate(
             ['announcement_id' => $announcement->id, 'user_id' => $user->id],
             ['read_at' => now()],
         );
-    }
-
-    /** همه‌ی اطلاعیه‌های قابل‌مشاهده (و اطلاعیه‌های تیمِ ساکنا) را خوانده علامت می‌زند و تعداد را برمی‌گرداند. */
-    public static function markAllRead(User $user): int
-    {
-        $platform = self::unreadPlatform($user)->limit(500)->get(['id']);
-        foreach ($platform as $row) {
-            self::markPlatform($user, $row, 'read_at');
-        }
-
-        return self::markAnnouncementsRead($user) + $platform->count();
     }
 
     /** فقط اطلاعیه‌های مجتمع */

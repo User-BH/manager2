@@ -64,6 +64,8 @@ interface ComplexRow {
   isSuspended: boolean
   suspendedAt: string | null
   suspensionReason: string | null
+  /** نخستین مدیر حذفش کرده؛ دوباره باز نمی‌شود */
+  isClosed?: boolean
 }
 
 export function ComplexesPage() {
@@ -326,7 +328,7 @@ export function ComplexesPage() {
                             }}
                           >
                             <PauseCircle size={10} />
-                            تعلیق‌شده
+                            {complex.isClosed ? 'حذف‌شده' : 'تعلیق‌شده'}
                           </span>
                         )}
                       </p>
@@ -357,7 +359,7 @@ export function ComplexesPage() {
                     >
                       دعوت مدیر
                     </button>
-                    {complex.isSuspended ? (
+                    {complex.isClosed ? null : complex.isSuspended ? (
                       <button
                         onClick={() => void activate(complex)}
                         disabled={busy}

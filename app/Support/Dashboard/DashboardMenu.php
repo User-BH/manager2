@@ -267,6 +267,11 @@ final class DashboardMenu
         ))];
     }
 
+    public static function label(string $key): string
+    {
+        return self::ITEMS[$key]['label'] ?? $key;
+    }
+
     /** @return list<string> همه‌ی کلیدهای آیتم — برای آزمونِ رابط (هر کلید آیکون دارد) */
     public static function keys(): array
     {

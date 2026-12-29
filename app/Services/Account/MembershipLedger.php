@@ -82,6 +82,7 @@ class MembershipLedger
                 'source' => $source,
                 'invitation_id' => $via?->id,
                 'started_at' => now(),
+                'primary_since' => $role === UserRole::ComplexAdmin ? now() : null,
                 'active_key' => ComplexMembership::activeKey($account->id, $complex->id),
             ]);
             $membership->save();
@@ -117,6 +118,8 @@ class MembershipLedger
             UnitDeclaration::withoutGlobalScopes()->where('complex_id', $target)->where('user_id', $account->id)->delete();
             AmenityDesk::releaseFor($target, $account->id);
 
+            $this->passFounder($account, $target);
+
             if ($account->complex_id === $target) {
                 $this->fallBack($account);
             }
@@ -142,10 +145,17 @@ class MembershipLedger
                 // رفت‌وآمد به مدیریتِ اصلی مجوزِ مدیرِ فرعی را کهنه می‌کند؛ مالک ↔ مستأجر نه (۱۶/۷)
                 $crossing = ($role === UserRole::ComplexAdmin) !== ($this->liveOf($account)->where('complex_id', $target)->value('role') === UserRole::ComplexAdmin);
                 $updated = $this->liveOf($account)->where('complex_id', $target)
-                    ->update(['role' => $role->value, ...($crossing ? ['permissions' => null, 'manager_duties' => null] : []), 'updated_at' => now()]);
+                    ->update(['role' => $role->value, ...($crossing ? [
+                        'permissions' => null, 'manager_duties' => null, 'primary_since' => $role === UserRole::ComplexAdmin ? now() : null,
+                    ] : []), 'updated_at' => now()]);
 
                 if ($updated === 0) {
                     throw DomainException::invalid('این کاربر عضو فعال این مجتمع نیست.', 'membership.not_member');
+                }
+                if ($role !== UserRole::ComplexAdmin) {
+                    $this->passFounder($account, $target);
+                } else {
+                    Complex::withoutGlobalScopes()->whereKey($target)->whereNull('founder_id')->update(['founder_id' => $account->id]);
                 }
                 if ($account->complex_id === $target) {
                     $this->writeAccount($account, ['role' => $role]);
@@ -280,6 +290,7 @@ class MembershipLedger
             'status' => ComplexMembership::ACTIVE,
             'source' => ComplexMembership::SOURCE_DIRECT,
             'started_at' => now(),
+            'primary_since' => $user->role === UserRole::ComplexAdmin ? now() : null,
             'active_key' => ComplexMembership::activeKey($user->id, $user->complex_id),
         ]);
         $membership->save();
@@ -338,6 +349,20 @@ class MembershipLedger
     {
         if ($membership->role === UserRole::ComplexAdmin) {
             Complex::withoutGlobalScopes()->whereKey($membership->complex_id)->whereNull('founder_id')->update(['founder_id' => $membership->user_id]);
+        }
+    }
+
+    /**
+     * نخستین مدیر دیگر مدیرِ اصلی نیست (خودش کنار رفت یا عضویتش پایان یافت): دومین مدیرِ اصلی خودکار نخستین می‌شود
+     * («جزئیات ۵»، بندِ ۳).
+     */
+    private function passFounder(User $leaving, int $complexId): void
+    {
+        $founded = Complex::withoutGlobalScopes()->whereKey($complexId)->where('founder_id', $leaving->id);
+        if ($founded->exists()) {
+            $founded->update(['founder_id' => ComplexMembership::withoutGlobalScopes()->active()->where('complex_id', $complexId)
+                ->where('role', UserRole::ComplexAdmin->value)->where('user_id', '!=', $leaving->id)
+                ->orderBy('primary_since')->orderBy('id')->value('user_id')]);
         }
     }
 

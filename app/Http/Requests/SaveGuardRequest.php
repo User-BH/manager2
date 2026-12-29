@@ -22,7 +22,7 @@ class SaveGuardRequest extends BaseFormRequest
             'people' => ['required', 'array', 'min:1', 'max:'.self::MAX_PEOPLE],
             'people.*.id' => ['nullable', 'integer'],
             'people.*.name' => ['required', 'string', 'min:2', 'max:120'],
-            'people.*.phone' => ['required', 'regex:/^\d{3,15}$/'],
+            'people.*.phone' => ['required', 'regex:'.Phone::CONTACT],
             'people.*.show_phone' => ['sometimes', 'boolean'],
             'people.*.photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'company' => ['nullable', 'string', 'max:120'],

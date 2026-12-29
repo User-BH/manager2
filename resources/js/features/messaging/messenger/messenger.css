@@ -192,6 +192,31 @@
 
 .chat-list {
   padding-inline: 0.5rem;
+  /* جای خواندن را خودِ صفحه نگه می‌دارد (`loadOlder`، `stickRef`)؛ لنگرِ مرورگر همان را دو بار جابه‌جا می‌کرد */
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+
+/* منوی پیام روی خودِ صفحه؛ جایش را `placeMenu` می‌دهد */
+.msg-menu {
+  max-height: calc(100vh - 1rem);
+}
+
+/* هنگامِ ضبط: وضعیت بالای دکمه، و تصویرِ گردِ دوربین برای پیامِ ویدیویی */
+.recorder-status {
+  inset-inline-end: 0;
+  z-index: 20;
+}
+
+.recorder-status:has(.recorder-preview) {
+  flex-direction: column;
+  padding: 0.75rem;
+}
+
+.recorder-preview {
+  width: 13rem;
+  height: 13rem;
+  background-color: var(--surface-sunken);
 }
 
 .chat-foot {
@@ -307,20 +332,6 @@
 }
 
 /*
- * ردیفِ گفت‌وگو (مرحلهٔ ۶ · فاز ۱۲) — مجازی‌سازیِ بی‌کتابخانه.
- *
- * `useVirtualRows` فقط ردیفِ هم‌ارتفاع را می‌شناسد و حباب‌های گفت‌وگو هم‌ارتفاع
- * نیستند. `content-visibility: auto` مرورگر را از رندرِ ردیف‌های بیرون از قاب
- * معاف می‌کند؛ `contain-intrinsic-size` جایشان را نگه می‌دارد تا اسکرول نپرد.
- * مرورگرِ قدیمی‌تر این را نادیده می‌گیرد و فقط همه را رندر می‌کند — همراه با
- * صفحه‌بندیِ نشانگری که هرگز کلِ تاریخچه را یک‌جا نمی‌آورد.
- */
-.chat-row {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 72px;
-}
-
-/*
  * پیامی که به آن پریده‌ایم (پاسخ، سنجاق، جست‌وجو · فاز ۱۴) — فقط حاشیه، بی‌حرکت،
  * تا با `prefers-reduced-motion` هم سازگار باشد.
  */
@@ -328,19 +339,4 @@
   outline: 2px solid var(--color-brand-500);
   outline-offset: 3px;
   border-radius: 1rem;
-}
-
-/*
- * 🔴 ردیفی که منوی پیامش باز است (فاز ۱۴).
- *
- * `content-visibility: auto` مهارِ رنگ‌آمیزی (paint containment) هم می‌آورد:
- * هر چه از قابِ ردیف بیرون بزند بریده و کلیک‌ناپذیر می‌شود. منوی پیام درست همین
- * بود — سفرِ مرورگر نشان داد گزینه‌هایش در مرورگرِ واقعی زده نمی‌شدند (در jsdom
- * CSS اعمال نمی‌شود و تستِ کامپوننت سبز بود). فقط همان یک ردیف، فقط تا منو باز است.
- */
-.chat-row.chat-row-active {
-  content-visibility: visible;
-  contain: none;
-  position: relative;
-  z-index: 10;
 }

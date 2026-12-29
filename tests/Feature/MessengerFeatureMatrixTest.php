@@ -131,7 +131,7 @@ class MessengerFeatureMatrixTest extends TestCase
         'Accessibility: contrast and menu placement (46)' => [
             'js:tests/js/messengerContrast.test.ts::🔴 برچسب «مدیریت» و نوار «خوانده‌نشده»، در هر دو حالت',
             'js:tests/js/messengerContrast.test.ts::متن و زمان پیام خود روی حباب سبز، در هر دو حالت',
-            'js:tests/js/messengerLayout.test.tsx::پیام بالای قاب رو به پایین باز می‌شود، حتی با جای کم پایین',
+            'js:tests/js/messengerLayout.test.tsx::هر جای گفت‌وگو کلیک شود، منو کامل دیده می‌شود',
         ],
         // ── بندهای ۳۸، ۳۹ و ۴۸ ──
         'Membership-based access (38)' => [

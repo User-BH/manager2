@@ -18,12 +18,14 @@ class SendCaseRequest extends StoreIncidentRequest
             'unit_ids.*' => ['integer'],
             'user_ids' => ['nullable', 'array', 'max:500'],
             'user_ids.*' => ['integer'],
+            'assignee_ids' => ['nullable', 'array', 'max:100'],
+            'assignee_ids.*' => ['integer'],
         ];
     }
 
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return [...parent::attributes(), 'visibility' => 'گیرنده', 'unit_ids' => 'واحدها', 'user_ids' => 'افراد'];
+        return [...parent::attributes(), 'visibility' => 'گیرنده', 'unit_ids' => 'واحدها', 'user_ids' => 'افراد', 'assignee_ids' => 'مسئول پیگیری'];
     }
 }

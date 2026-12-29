@@ -46,9 +46,9 @@ class RialConversionTest extends TestCase
         $this->assertSame('نام: الف ← ب؛ مبلغ: ۵۰,۰۰۰ ← ۷۰,۰۰۰ تومان', $expense->fresh()->revisions[0]['text']);
         $this->assertStringContainsString('سهم شما ۳۰۰,۰۰۰ تومان است', (string) json_decode((string) DB::table('notifications')->where('id', '11111111-1111-1111-1111-111111111111')->value('data'))->body);
 
-        // پیامک با الگوی تأییدشده‌ی «تومان»: همان مبلغِ واقعی
+        // پیامک هم ریالی است
         $campaign = app(ChargeReminderCampaign::class);
-        $this->assertStringContainsString(Jalali::money((float) $bill->total_amount).' تومان', $campaign->message($complex, ['unit' => '1', 'debt' => $after->remaining()]));
+        $this->assertStringContainsString(Jalali::money((float) $bill->total_amount * 10).' ریال', $campaign->message($complex, ['unit' => '1', 'debt' => $after->remaining()]));
 
         // مدیر دیگر واحدِ پول را عوض نمی‌کند، حتی با درخواستِ تبِ قدیمی
         $this->actingAs($manager)->putJson('/api/v1/settings', ['name' => 'نام تازه', 'currency' => 'toman', 'payment_gateway' => 'none', 'messenger_enabled' => true]);
@@ -70,6 +70,7 @@ class RialConversionTest extends TestCase
             // از اول ریال
             'unit_rents.amount_rial', 'contract_terms.rent_rial', 'contract_terms.increase_rial', 'ad_spaces.monthly_rial', 'ad_spaces.daily_rial', 'ad_payments.amount_rial', 'ad_bookings.amount_rial',
             'ad_spaces.price_rial', 'ad_reservations.amount_rial', 'ad_orders.amount_rial',
+            'incidents.cost',
             // پولِ سامانه؛ هنگامِ نمایش ریال می‌شود (`PlatformMoney`)
             'plans.price', 'plans.unit_price', 'plan_prices.price', 'subscriptions.amount', 'subscriptions.list_amount', 'subscriptions.unit_price', 'checkout_intents.amount', 'checkout_intents.list_amount',
             // کلیدِ «واحدها هزینه را ببینند»، نه مبلغ

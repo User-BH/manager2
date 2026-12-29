@@ -100,7 +100,12 @@ function Services({ manage }: { manage: boolean }) {
             <RatingRow
               value={service}
               name={service.title}
-              canRate={!manage && data?.can.rate === true && service.status !== 'ended'}
+              canRate={
+                !manage &&
+                data?.can.rate === true &&
+                service.status !== 'ended' &&
+                service.visibleToUnits !== false
+              }
               onRate={(score, comment) =>
                 void call(
                   `/services/${service.id}/rate`,

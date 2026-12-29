@@ -57,14 +57,15 @@ export function RatingDetailsModal({
                   className="rounded-2xl px-4 py-3 text-body font-bold"
                   style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-primary)' }}
                 >
-                  {formatNumber(rating.ratingPercent)}٪ رضایت از {formatNumber(rating.ratingCount)}{' '}
-                  نظر
+                  {formatNumber(rating.ratingPercent)}٪ رضایت؛ {formatNumber(rating.ratingCount)}{' '}
+                  نفر امتیاز داده‌اند
                 </p>
                 <ul aria-label="امتیازها" className="flex flex-col gap-2">
                   {data.ratings.map((row) => (
                     <li key={row.id}>
                       <strong style={{ color: 'var(--text-primary)' }}>
-                        {formatNumber(row.score)} از {formatNumber(5)}
+                        {formatNumber(row.score * 20)}٪ ({formatNumber(row.score)} از{' '}
+                        {formatNumber(5)})
                       </strong>
                       {' · '}
                       {[row.name, row.period].filter(Boolean).join(' · ')}

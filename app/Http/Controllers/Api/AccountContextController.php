@@ -9,10 +9,12 @@ use App\Models\ComplexMembership;
 use App\Models\User;
 use App\Services\Account\MembershipLedger;
 use App\Services\Assistant\AssistantCache;
+use App\Support\DemoTwin;
 use App\Support\Jalali;
 use App\Support\SessionContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * عضویت‌های خودِ حساب و زمینه‌ی فعال (مرحلهٔ ۱۰ · فاز ۳؛ بندهای ۱۳، ۱۴ و ۹۲ ِ فایلِ معماری).
@@ -40,6 +42,14 @@ class AccountContextController extends Controller
 
         if ($user->isSuperAdmin()) {
             throw DomainException::invalid('ادمین کل مجتمع کاری را از پنل سیستم انتخاب می‌کند.', 'membership.platform_account');
+        }
+
+        $twin = DemoTwin::owner($user, $request->has('membership_id') ? $request->integer('membership_id') : null);
+        if ($twin !== null) {
+            // کارتِ جفتِ آزمایشی: نشستِ تازه به نامِ همان حساب، مثلِ یک ورود
+            Auth::login($twin);
+            $request->session()->regenerate(true);
+            $user = $twin;
         }
 
         $this->ledger->switchTo($user, (int) $request->validated()['complex_id']);

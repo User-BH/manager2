@@ -107,7 +107,7 @@ class AbusePreventionTest extends TestCase
             'api.complaints.store' => 'throttle:service-requests',
             'api.complaints.messages.store' => 'throttle:case-messages',
             'api.amenities.bookings.store' => 'throttle:bookings',
-            'api.guards.rate' => 'throttle:service-requests',
+            'api.guards.rate' => 'throttle:ratings',
             'api.profile.password' => 'throttle:password-change',
             'api.system.sms.test' => 'throttle:sms-test',
             'payments.online' => 'throttle:payment-start',
@@ -126,13 +126,13 @@ class AbusePreventionTest extends TestCase
     /** 🔴 همان مثالِ خودِ بندِ ۷۳: هزاران پیام. */
     public function test_a_user_cannot_flood_the_messenger(): void
     {
-        for ($i = 1; $i <= 10; $i++) {
+        for ($i = 1; $i <= 30; $i++) {
             $this->actingAs($this->manager)->postJson('/api/v1/messenger', ['body' => "پیام {$i}"])->assertSuccessful();
         }
 
-        $this->actingAs($this->manager)->postJson('/api/v1/messenger', ['body' => 'یازدهم'])->assertStatus(429);
+        $this->actingAs($this->manager)->postJson('/api/v1/messenger', ['body' => 'سی‌ویکم'])->assertStatus(429);
 
-        $this->assertSame(10, Message::withoutGlobalScopes()->count());
+        $this->assertSame(30, Message::withoutGlobalScopes()->count());
     }
 
     /** ⚠️ دو پیشوند یک شمارنده دارند؛ عوض‌کردنِ `/api` و `/api/v1` دورش نمی‌زند. */

@@ -41,6 +41,7 @@ use App\Support\Audit;
 use App\Support\Dashboard\DashboardMenu;
 use App\Support\Dashboard\DashboardThemes;
 use App\Support\DemoData;
+use App\Support\DemoTwin;
 use App\Support\Digits;
 use App\Support\Jalali;
 use App\Support\Notifications;
@@ -870,6 +871,8 @@ class AuthController extends Controller
              */
             // مدیرِ اصلی و مجوزهای مدیرِ فرعی در همین زمینه (۱۴/۱): رابط منو را از همین می‌چیند، سرور با `manager:` می‌بندد
             'isPrimaryManager' => $isPrimary,
+            // نخستین مدیرِ اصلی: حذفِ مجتمع و کناره‌گیری فقط با اوست («جزئیات ۵»، بندِ ۳)
+            'isFounder' => $isPrimary && $complex->founder_id === $user->id,
             'managerPermissions' => $permissions,
             /*
              * تکمیلِ اطلاعات (۱۴/۱، د-۵): ساکن — نخستین واحدِ ناقصش و کمبودش (بقیه‌ی داشبورد تا تکمیل بسته)؛ مدیر — کمبودِ
@@ -927,12 +930,14 @@ class AuthController extends Controller
              */
             'memberships' => $user->isSuperAdmin() ? [] : DB::table('complex_memberships as cm')
                 ->join('complexes', 'complexes.id', '=', 'cm.complex_id')
-                ->where('cm.user_id', $user->id)
+                // فقط خودِ حساب؛ جفتِ آزمایشیِ Preview دو حسابِ یک فهرست است (`DemoTwin`)
+                ->whereIn('cm.user_id', DemoTwin::ids($user))
                 // معلق‌ها هم، با وضعیت (۱۰/۶): کاربر می‌بیند کجا معلق است؛ تعویض به آن‌جا را سرور رد می‌کند
                 ->whereIn('cm.status', ComplexMembership::LIVE)
                 ->orderBy('cm.started_at')
-                ->get(['cm.complex_id', 'cm.role', 'cm.status', 'complexes.name', 'complexes.type'])
+                ->get(['cm.id', 'cm.user_id', 'cm.complex_id', 'cm.role', 'cm.status', 'complexes.name', 'complexes.type'])
                 ->map(fn (object $m) => [
+                    'id' => (int) $m->id,
                     'complexId' => (int) $m->complex_id,
                     'complexName' => $m->name,
                     // کارتِ صفحه‌ی انتخاب (۱۳/۳): «مسکونی» یا «تجاری» کنارِ نام
@@ -940,7 +945,7 @@ class AuthController extends Controller
                     'role' => $m->role,
                     'roleLabel' => UserRole::from($m->role)->label(),
                     'status' => $m->status,
-                    'current' => (int) $m->complex_id === $user->complex_id,
+                    'current' => (int) $m->complex_id === $user->complex_id && (int) $m->user_id === $user->id,
                 ])->values()->all(),
         ];
     }

@@ -16,11 +16,13 @@ use App\Models\Expense;
 use App\Models\Message;
 use App\Models\Unit;
 use App\Models\User;
+use App\Notifications\ComplexClosedNotification;
 use App\Notifications\ManagerRoleNotification;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Units\TenureService;
+use App\Support\SessionContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -85,14 +87,13 @@ class PrimaryManagerTest extends TestCase
         $this->assertSame([], app(MembershipLedger::class)->violations());
     }
 
-    /** «جزئیات ۳»، بندِ ۱۱: هیچ‌کس خودش را خارج نمی‌کند و نخستین مدیر را هیچ‌کس */
-    public function test_nobody_removes_oneself_and_nobody_removes_the_first_manager(): void
+    /** «جزئیات ۳»، بندِ ۱۱: هیچ مدیرِ دیگری خودش را خارج نمی‌کند و نخستین مدیر را هیچ‌کسِ دیگر */
+    public function test_other_managers_cannot_leave_and_nobody_removes_the_first_manager(): void
     {
         $this->assertSame($this->primary->id, $this->complex->fresh()->founder_id);
         $this->promote($this->primary, $this->owner)->assertOk();
         $this->promote($this->owner, $this->tenant)->assertOk();
 
-        $this->demote($this->primary, $this->primary)->assertStatus(422)->assertJsonPath('code', 'manager.self');
         $this->demote($this->owner, $this->owner)->assertStatus(422)->assertJsonPath('code', 'manager.self');
         $this->demote($this->owner, $this->primary)->assertStatus(422)->assertJsonPath('code', 'manager.founder');
 
@@ -109,6 +110,65 @@ class PrimaryManagerTest extends TestCase
         // (۴۲۳: داشبوردِ واحدش تا نوشتنِ مشخصاتِ واحد قفل است)
         $this->assertContains($this->demote($this->owner, $this->primary)->status(), [403, 423]);
         $this->assertSame(1, $this->primaries());
+    }
+
+    /** «جزئیات ۵»، بندِ ۳: فقط نخستین مدیر خودش کنار می‌رود؛ دومین مدیر (به ترتیبِ مدیر شدن، نه عضویت) نخستین می‌شود */
+    public function test_the_first_manager_steps_down_and_the_second_takes_the_place(): void
+    {
+        $this->demote($this->primary, $this->primary)->assertStatus(422)->assertJsonPath('code', 'manager.last_primary');
+        $this->promote($this->primary, $this->tenant)->assertOk();
+        $this->travel(1)->minutes();
+        $this->promote($this->primary, $this->owner)->assertOk();
+        $this->as($this->primary)->getJson('/api/v1/me')->assertJsonPath('user.isFounder', true);
+        $this->as($this->tenant)->getJson('/api/v1/me')->assertJsonPath('user.isFounder', false);
+
+        $this->demote($this->primary, $this->primary)->assertOk();
+
+        $this->assertSame($this->tenant->id, $this->complex->fresh()->founder_id);
+        $this->as($this->primary)->getJson('/api/v1/me')->assertJsonPath('user.dashboard', 'unit')->assertJsonPath('user.isFounder', false);
+        $this->as($this->tenant)->getJson('/api/v1/me')->assertJsonPath('user.isFounder', true);
+        $this->demote($this->owner, $this->owner)->assertJsonPath('code', 'manager.self');
+        $this->demote($this->owner, $this->tenant)->assertJsonPath('code', 'manager.founder');
+        $this->demote($this->tenant, $this->tenant)->assertOk();
+        $this->assertSame($this->owner->id, $this->complex->fresh()->founder_id);
+        $this->assertSame([], app(MembershipLedger::class)->violations());
+    }
+
+    /** «جزئیات ۵»، بندِ ۳: حذفِ مجتمع فقط با نخستین مدیر؛ همه همان لحظه بیرون‌اند و سوابق می‌ماند */
+    public function test_only_the_first_manager_deletes_the_complex_and_everyone_leaves_at_once(): void
+    {
+        $this->promote($this->primary, $this->owner)->assertOk();
+        // این مستأجر مجتمعِ دیگری هم دارد
+        $other = Complex::factory()->create();
+        TestPlans::subscribe($other, PlanTier::Advanced);
+        app(MembershipLedger::class)->start($this->tenant, $other, UserRole::Owner, ComplexMembership::SOURCE_DIRECT, null, false);
+        $expense = Expense::factory()->create(['complex_id' => $this->complex->id]);
+
+        $this->as($this->owner)->deleteJson('/api/v1/complex')->assertForbidden()->assertJsonPath('code', 'complex.founder_only');
+        $this->assertContains($this->as($this->tenant)->deleteJson('/api/v1/complex')->status(), [403, 423]);
+        $this->assertNull($this->complex->fresh()->closed_at);
+
+        $this->as($this->primary)->deleteJson('/api/v1/complex')->assertOk();
+
+        $this->assertNotNull($this->complex->fresh()->closed_at);
+        $this->assertFalse($this->complex->fresh()->is_active);
+        $this->assertSame(0, ComplexMembership::withoutGlobalScopes()->live()->where('complex_id', $this->complex->id)->count());
+        $this->assertNotNull(Expense::withoutGlobalScopes()->find($expense->id));
+        foreach ([$this->primary, $this->owner] as $member) {
+            $me = $this->as($member)->getJson('/api/v1/me')->assertJsonPath('user.dashboard', 'initial');
+            $this->assertSame([], $me->json('user.memberships') ?? []);
+        }
+        // پیش‌فرضِ حساب به مجتمعِ دیگرش می‌رود، ولی مرورگری که در همین مجتمع بود داشبوردِ اولیه را می‌بیند
+        $this->assertSame($other->id, $this->tenant->fresh()->complex_id);
+        $this->withCredentials()->withCookie(SessionContext::COOKIE, $this->tenant->id.':'.$this->complex->id)->as($this->tenant)
+            ->getJson('/api/v1/me')->assertJsonPath('user.dashboard', 'initial');
+        $this->assertSame([], app(MembershipLedger::class)->violations());
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $this->owner->id, 'type' => ComplexClosedNotification::class]);
+        $this->assertDatabaseMissing('subscriptions', ['complex_id' => $this->complex->id, 'status' => 'active']);
+
+        // دوباره باز نمی‌شود
+        $admin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
+        $this->actingAs($admin)->postJson("/api/v1/system/complexes/{$this->complex->id}/activate")->assertStatus(409)->assertJsonPath('code', 'complex.closed');
     }
 
     public function test_the_last_primary_cannot_end_the_membership(): void

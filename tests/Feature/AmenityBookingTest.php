@@ -198,11 +198,19 @@ class AmenityBookingTest extends TestCase
         $bad(['limit_days' => 9, 'limit_period' => 7], 'limit_days');
         $bad(['external_url' => 'javascript:alert(1)'], 'external_url');
         $bad(['capacity' => 0], 'capacity');
+        $bad(['gap_minutes' => -5], 'gap_minutes');
+        $bad(['cancel_hours' => -1], 'cancel_hours');
+        $bad(['limit_days' => 2, 'limit_period' => 91], 'limit_period');
+        // «تعداد روز انتخابی»: هر طولِ دوره‌ای تا ۹۰ روز
+        $this->as($this->primary)->postJson('/api/v1/amenities', $this->body(['limit_days' => 3, 'limit_period' => 45]))->assertCreated();
     }
 
     public function test_an_amenity_with_its_own_site_is_not_booked_here(): void
     {
-        $id = $this->amenity(['external_url' => 'https://example.com/book']);
+        // «با لینک» روز، ساعت و قاعده نمی‌خواهد؛ برگشت به «بدون لینک» دوباره می‌خواهد («جزئیات ۵»، بندِ ۱۱)
+        $about = ['name' => 'استخر', 'is_active' => true];
+        $id = $this->as($this->primary)->postJson('/api/v1/amenities', [...$about, 'external_url' => 'https://example.com/book'])->assertCreated()->json('id');
+        $this->as($this->primary)->putJson("/api/v1/amenities/{$id}", $about)->assertStatus(422)->assertJsonValidationErrors(['schedule', 'slot_minutes']);
         $this->assertSame([], $this->as($this->owner)->getJson("/api/v1/amenities/{$id}")->assertOk()->json('days'));
         $this->book($this->owner, $id, 1, '09:00')->assertStatus(422)->assertJsonPath('code', 'amenity.external');
     }

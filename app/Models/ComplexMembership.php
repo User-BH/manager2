@@ -38,6 +38,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $ended_unit_number شماره‌ی واحد در لحظه‌ی حذف
  * @property list<string>|null $permissions مجوزهای مدیرِ فرعی (۱۶/۷) — نویسنده‌ی این و شرحِ وظایف فقط `ManagerAuthority`
  * @property string|null $manager_duties
+ * @property Carbon|null $primary_since از کی مدیرِ اصلی است؛ ترتیبِ جانشینیِ نخستین مدیر
  */
 class ComplexMembership extends Model
 {
@@ -77,6 +78,9 @@ class ComplexMembership extends Model
 
     /** به ادمینِ کل ارتقا یافت — نقشِ سکو، نه مجتمع */
     public const END_PROMOTED = 'promoted';
+
+    /** نخستین مدیر مجتمع را حذف کرد (`ComplexClosure`) */
+    public const END_CLOSED = 'complex_closed';
 
     /** نقش‌هایی که عضویت دارند */
     public const ROLES = [UserRole::Owner, UserRole::Tenant, UserRole::ComplexAdmin];

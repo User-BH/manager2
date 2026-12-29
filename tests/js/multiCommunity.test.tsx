@@ -41,6 +41,7 @@ const membership = (
   complexId: number,
   extra: Partial<MembershipSummary> = {},
 ): MembershipSummary => ({
+  id: complexId,
   complexId,
   complexName: `مجتمع ${complexId}`,
   complexTypeLabel: complexId % 2 === 0 ? 'تجاری' : 'مسکونی',

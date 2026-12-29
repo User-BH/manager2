@@ -18,6 +18,7 @@ const membership = (
   current: boolean,
   status: MembershipSummary['status'] = 'active',
 ): MembershipSummary => ({
+  id: complexId,
   complexId,
   complexName: `مجتمع ${complexId}`,
   role: 'owner',

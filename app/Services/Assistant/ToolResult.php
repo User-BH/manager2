@@ -24,6 +24,8 @@ final class ToolResult
      * @param  list<list<string>>  $rows
      * @param  list<string>  $columns
      * @param  list<string>  $options  گزینه‌های سؤالِ تکمیلی
+     * @param  list<string>  $details  جمله‌ها یا گام‌های راهنما
+     * @param  list<array{label: string, path: string, mark: string|null}>  $links  دکمه‌هایی که همان محتوا را در داشبورد باز می‌کنند
      */
     private function __construct(
         public readonly string $status,
@@ -35,6 +37,8 @@ final class ToolResult
         public readonly ?Period $period = null,
         public readonly array $options = [],
         public readonly bool $more = false,
+        public readonly array $details = [],
+        public readonly array $links = [],
     ) {}
 
     /**
@@ -61,6 +65,29 @@ final class ToolResult
     public static function clarify(string $headline, array $options = []): self
     {
         return new self(self::CLARIFY, $headline, options: $options);
+    }
+
+    /**
+     * راهنما: «چطور…»، «این دکمه چیست؟» («جزئیات ۵»، بندِ ۱۵) — متنِ خودِ رابط، نه داده.
+     *
+     * @param  list<string>  $details
+     */
+    public static function guide(string $headline, array $details = []): self
+    {
+        return new self(self::FOUND, $headline, details: $details);
+    }
+
+    /** دکمه‌ی «باز کردن» زیرِ پاسخ؛ `mark` نوشته‌ای است که در آن صفحه پیدا و روشن می‌شود */
+    public function linked(string $label, string $path, ?string $mark = null): self
+    {
+        foreach ($this->links as $link) {
+            if ($link['path'] === $path) {
+                return $this;
+            }
+        }
+
+        return new self($this->status, $this->headline, $this->facts, $this->columns, $this->rows, $this->basis, $this->period, $this->options, $this->more, $this->details,
+            [...$this->links, ['label' => $label, 'path' => $path, 'mark' => $mark]]);
     }
 
     /** @return array{label: string, value: string} */

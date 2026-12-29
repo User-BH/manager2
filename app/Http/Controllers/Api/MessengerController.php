@@ -228,6 +228,8 @@ class MessengerController extends Controller
          * نباید سه نسخه‌ی جدا داشته باشد.
          */
         $this->polls->castVote($poll, $user, $options);
+        // نتیجه‌ی تازه به بقیه هم می‌رسد (`changed_after`)
+        $poll->message?->touch();
 
         return response()->json([
             'message' => 'رأی شما ثبت شد.',

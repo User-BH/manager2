@@ -18,6 +18,7 @@ const membership = (
   current: boolean,
   role: 'owner' | 'tenant' | 'complex_admin' = 'owner',
 ): MembershipSummary => ({
+  id: complexId,
   complexId,
   complexName: `مجتمع ${complexId}`,
   role,

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MessageBubble, type BubbleHandlers } from '@/features/messaging/messenger/MessageBubble'
-import { isVoiceSupported } from '@/features/messaging/messenger/VoiceRecorder'
+import { isRecordingSupported } from '@/features/messaging/messenger/HoldRecorder'
 import { mergeMessages } from '@/features/messaging/messenger/threadState'
 import type { ChatMessage } from '@/features/messaging/messenger/types'
 
@@ -44,7 +44,7 @@ function handlers(): BubbleHandlers {
     onEdit: vi.fn(),
     onDelete: vi.fn(),
     onPin: vi.fn(),
-    onReport: vi.fn(),
+
     onHide: vi.fn(),
     onCopy: vi.fn(),
     onForward: vi.fn(),
@@ -161,11 +161,12 @@ describe('حباب پیام', () => {
 describe('منوی پیام', () => {
   const labels = () => screen.queryAllByRole('menuitem').map((item) => item.textContent?.trim())
 
-  it('ساکن روی پیام دیگران: پاسخ، واکنش و گزارش — نه ویرایش، حذف، سنجاق یا پنهان', () => {
+  // «گزارش به مدیریت» با برداشته‌شدنِ «گزارش‌ها» ِ مدیر رفت: گزارشی که کسی نمی‌بیند وعده‌ی دروغ است
+  it('ساکن روی پیام دیگران: پاسخ و واکنش — نه گزارش، ویرایش، حذف، سنجاق یا پنهان', () => {
     bubble(message(10), { menuOpen: true })
 
     expect(labels()).toContain('پاسخ')
-    expect(labels()).toContain('گزارش به مدیریت')
+    expect(labels()).not.toContain('گزارش به مدیریت')
     expect(labels()).not.toContain('ویرایش')
     expect(labels()).not.toContain('حذف')
     expect(labels()).not.toContain('سنجاق')
@@ -178,16 +179,14 @@ describe('منوی پیام', () => {
 
     expect(labels()).toContain('ویرایش')
     expect(labels()).not.toContain('حذف')
-    expect(labels()).not.toContain('گزارش به مدیریت')
   })
 
   /** ⚠️ ۱۰/۱۰: «سنجاق» را سرور می‌گوید (`canPin`)، نه «مدیر بودن» — در گفت‌وگوی خصوصی عضو هم سنجاق می‌کند. */
-  it('مدیر: سنجاق و پنهان کردن، بی‌گزارش', () => {
+  it('مدیر: سنجاق و پنهان کردن', () => {
     bubble(message(12, { canPin: true }), { menuOpen: true, isAdmin: true })
 
     expect(labels()).toContain('سنجاق')
     expect(labels()).toContain('پنهان کردن')
-    expect(labels()).not.toContain('گزارش به مدیریت')
   })
 
   it('سنجاق همان است که سرور اجازه داده، برای عضو هم', () => {
@@ -234,7 +233,7 @@ describe('هم‌رسانی تغییرها', () => {
   })
 
   it('مرورگری که MediaRecorder ندارد دکمه‌ی ضبط نمی‌بیند', () => {
-    expect(isVoiceSupported()).toBe(false)
+    expect(isRecordingSupported()).toBe(false)
   })
 })
 

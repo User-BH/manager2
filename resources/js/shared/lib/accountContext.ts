@@ -31,10 +31,18 @@ export async function enterNewContext(path = '/dashboard'): Promise<void> {
 
 /**
  * رفتن به مجتمعی که حساب در آن عضویتِ فعال دارد؛ اجازه را سرور از همان عضویت می‌دهد. `path` فقط برای
- * بازگشت از خرید است (۱۰/۵) که پیامِ موفقیت را به داشبوردِ مجتمعِ تازه می‌برد.
+ * بازگشت از خرید است (۱۰/۵) که پیامِ موفقیت را به داشبوردِ مجتمعِ تازه می‌برد. `membershipId` کارتِ انتخاب‌شده است؛ فقط
+ * حسابِ آزمایشیِ Preview دو کارت از یک مجتمع دارد (مدیر و مستأجر).
  */
-export async function switchContext(complexId: number, path = '/dashboard'): Promise<void> {
-  await api('/account/context', { method: 'POST', body: { complex_id: complexId } })
+export async function switchContext(
+  complexId: number,
+  path = '/dashboard',
+  membershipId?: number,
+): Promise<void> {
+  await api('/account/context', {
+    method: 'POST',
+    body: { complex_id: complexId, ...(membershipId && { membership_id: membershipId }) },
+  })
   await enterNewContext(path)
 }
 

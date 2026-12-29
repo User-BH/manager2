@@ -137,7 +137,7 @@ class FeedbackReplyTest extends TestCase
         $item = collect($history)->firstWhere('excerpt', 'ممنون؛ مشکل برطرف شد.');
         $this->assertNotNull($item);
         $this->assertFalse($item['isRead']);
-        $this->assertSame('/notifications', $item['link']);
+        $this->assertNull($item['link'], 'صفحه‌ای ندارد؛ کلیک جایی نمی‌برد');
 
         $this->actingAs($user)->postJson("/api/v1/notifications/personal/{$notification->id}/read")->assertOk();
         $this->assertNotNull($notification->fresh()->read_at);
