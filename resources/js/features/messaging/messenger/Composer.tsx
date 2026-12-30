@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { BarChart3, Loader2, Mic, Paperclip, Pencil, Reply, Send, X } from 'lucide-react'
+import { FileText, Loader2, Paperclip, Pencil, Reply, Send, X } from 'lucide-react'
 import { z } from 'zod'
 import { alertError } from '@/shared/lib/alert'
+import { cn } from '@/shared/lib/cn'
+import { toPersianDigits } from '@/shared/lib/format'
 import { EmojiPicker } from './EmojiPicker'
+import { PollIcon } from './chatIcons'
 import { PollComposer, emptyPoll, type PollDraft } from './PollComposer'
 import { HoldRecorder, isRecordingSupported, type RecordMode } from './HoldRecorder'
 import type { ChatMessage, UploadRules } from './types'
@@ -58,6 +61,17 @@ function kindOf(name: string): 'image' | 'video' | 'audio' | 'file' {
 const messageSchema = z.object({ body: z.string().max(1000, 'پیام بیش از حد طولانی است') })
 type MessageFormValues = z.infer<typeof messageSchema>
 
+/** فایلِ هم‌زمان؛ هر کدام یک پیام می‌شود و سقفِ ارسال در دقیقه نباید با یک بار انداختن پر شود */
+const MAX_FILES = 10
+
+/** «۱٫۲ مگابایت» کنارِ نامِ فایلِ آماده‌ی ارسال */
+function sizeLabel(bytes: number): string {
+  const kb = bytes / 1024
+  return kb < 1024
+    ? `${toPersianDigits(Math.max(1, Math.round(kb)))} کیلوبایت`
+    : `${toPersianDigits((kb / 1024).toFixed(1).replace('.', '٫'))} مگابایت`
+}
+
 /** آنچه برای ارسال آماده است — «دوباره» عیناً همین را با همان شناسه می‌فرستد. */
 export interface OutgoingDraft {
   body: string
@@ -85,8 +99,8 @@ export type ComposeTarget = { mode: 'reply' | 'edit'; message: ChatMessage } | n
  * متن را با دو شناسه‌ی جدا دو بار می‌فرستاد (قراردادِ فرم‌ها).
  */
 export function Composer({
-  isAdmin,
-  canPoll = isAdmin,
+  pollBlocked = null,
+  dropRef,
   uploads = DEFAULT_UPLOADS,
   target,
   onCancelTarget,
@@ -94,9 +108,10 @@ export function Composer({
   onEdit,
   onNotice,
 }: {
-  isAdmin: boolean
-  /** نظرسنجی فقط در گروه (۱۰/۱۱؛ بندِ ۶۱) — گفت‌وگوی خصوصی دکمه‌اش را ندارد */
-  canPoll?: boolean
+  /** چرا این شخص این‌جا نظرسنجی نمی‌سازد؛ null یعنی می‌سازد. دکمه همیشه هست («جزئیات ۶»، بندِ ۲) */
+  pollBlocked?: string | null
+  /** گفت‌وگو فایل‌های انداخته‌شده را از همین‌جا به پیوست‌ها می‌دهد */
+  dropRef?: React.Ref<(files: File[]) => void>
   /** سقف و پسوندهای سرور (۱۰/۱۲) */
   uploads?: UploadRules
   target: ComposeTarget
@@ -105,7 +120,7 @@ export function Composer({
   onEdit: (message: ChatMessage, body: string) => Promise<void>
   onNotice: (message: string | null) => void
 }) {
-  const [attachment, setAttachment] = useState<{ file: File; voice: boolean } | null>(null)
+  const [files, setFiles] = useState<File[]>([])
   const [pollDraft, setPollDraft] = useState<PollDraft | null>(null)
   // دکمه‌ی ضبط با کلیک میانِ صدا و ویدیو می‌رود («جزئیات ۵»، بندِ ۱۲)
   const [recordMode, setRecordMode] = useState<RecordMode>('voice')
@@ -147,22 +162,34 @@ export function Composer({
     })
   }
 
-  function pickAttachment(file: File | null) {
-    if (file) {
-      const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
-      if (!uploads.extensions.includes(extension)) {
-        onNotice('این نوع فایل پذیرفته نیست.')
-        return
-      }
-      const limitKb = uploads.limitsKb[kindOf(file.name)]
-      if (file.size > limitKb * 1024) {
-        onNotice(`حجم فایل از سقف ${Math.round(limitKb / 1024)} مگابایت بیشتر است.`)
-        return
-      }
-    }
-    onNotice(null)
-    setAttachment(file ? { file, voice: false } : null)
+  /** پیوست از دکمه، انداختن در گفت‌وگو یا چسباندن؛ فایلِ ناپذیرفته کنار می‌ماند و بقیه می‌آیند */
+  function addFiles(picked: File[]) {
+    if (picked.length === 0) return
+    const refused = picked.map(refusal)
+    const accepted = picked.filter((_, index) => refused[index] === null)
+    const room = MAX_FILES - files.length
+    onNotice(
+      refused.find((reason) => reason !== null) ??
+        (accepted.length > room
+          ? `هر بار حداکثر ${toPersianDigits(MAX_FILES)} فایل فرستاده می‌شود.`
+          : null),
+    )
+    if (accepted.length > 0) setFiles((current) => [...current, ...accepted].slice(0, MAX_FILES))
   }
+
+  function refusal(file: File): string | null {
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+    if (!uploads.extensions.includes(extension)) return 'این نوع فایل پذیرفته نیست.'
+    const limitKb = uploads.limitsKb[kindOf(file.name)]
+    return file.size > limitKb * 1024
+      ? `حجم فایل از سقف ${toPersianDigits(Math.round(limitKb / 1024))} مگابایت بیشتر است.`
+      : null
+  }
+
+  // انداختنِ فایل هنگامِ ویرایشِ پیام پیوستی نمی‌سازد؛ ویرایش فقط متن است
+  useImperativeHandle(dropRef, () => (picked: File[]) => {
+    if (!editing) addFiles(picked)
+  })
 
   /**
    * پیامِ صوتی یا ویدیوییِ ضبط‌شده همان لحظه‌ی رها کردن فرستاده می‌شود (بندهای ۴۴ و ۴۵) — نه پیوستی که باید دوباره
@@ -202,7 +229,7 @@ export function Composer({
 
     const hasPoll = Boolean(pollDraft?.question.trim())
 
-    if (!values.body.trim() && !attachment && !hasPoll) {
+    if (!values.body.trim() && files.length === 0 && !hasPoll) {
       setFormError('body', { message: 'متن پیام را وارد کنید' })
       return
     }
@@ -211,27 +238,32 @@ export function Composer({
       return
     }
 
-    const draft: OutgoingDraft = {
-      body: values.body,
-      attachment: attachment?.file ?? null,
-      voice: attachment?.voice ?? false,
-      poll: hasPoll ? pollDraft : null,
-      replyTo: target?.mode === 'reply' ? target.message : null,
-    }
+    const replyTo = target?.mode === 'reply' ? target.message : null
+    const sending = files
 
     onNotice(null)
     reset()
-    setAttachment(null)
+    setFiles([])
     setPollDraft(null)
 
-    await onSend(draft)
+    // هر فایل یک پیام؛ متن، پاسخ و نظرسنجی همراهِ اولی
+    await onSend({
+      body: values.body,
+      attachment: sending[0] ?? null,
+      voice: false,
+      poll: hasPoll ? pollDraft : null,
+      replyTo,
+    })
+    for (const file of sending.slice(1)) {
+      await onSend({ body: '', attachment: file, voice: false, poll: null, replyTo: null })
+    }
   }
 
   const bodyField = register('body')
   const body = useWatch({ control, name: 'body' }) ?? ''
   const recording = isRecordingSupported()
   // دکمه‌ی اصلی: ضبطِ صدا فقط وقتی هیچ چیزِ آماده‌ی ارسالی نیست (و مرورگر ضبط دارد)
-  const showRecorder = recording && !editing && !attachment && !pollDraft && !body.trim()
+  const showRecorder = recording && !editing && files.length === 0 && !pollDraft && !body.trim()
 
   return (
     <div className="flex flex-col">
@@ -259,7 +291,7 @@ export function Composer({
         </div>
       )}
 
-      {pollDraft && canPoll && !editing && (
+      {pollDraft && !pollBlocked && !editing && (
         <PollComposer
           draft={pollDraft}
           onChange={setPollDraft}
@@ -267,19 +299,32 @@ export function Composer({
         />
       )}
 
-      {attachment && (
-        <div
-          className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-small"
-          style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
-        >
-          {attachment.voice ? <Mic size={13} /> : <Paperclip size={13} />}
-          <span className="flex-1 truncate">
-            {attachment.voice ? 'پیام صوتی آماده‌ی ارسال' : attachment.file.name}
-          </span>
-          <button type="button" onClick={() => pickAttachment(null)} aria-label="حذف پیوست">
-            <X size={14} />
-          </button>
-        </div>
+      {files.length > 0 && !editing && (
+        <ul className="mb-2 flex flex-wrap gap-2" aria-label="فایل‌های آماده‌ی ارسال">
+          {files.map((file, index) => (
+            <li key={`${file.name}-${file.lastModified}-${file.size}`} className="file-chip">
+              <span className="file-chip-icon">
+                <FileText size={16} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-small font-semibold" dir="auto">
+                  {file.name}
+                </span>
+                <span className="block text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+                  {sizeLabel(file.size)}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setFiles((current) => current.filter((_, at) => at !== index))}
+                aria-label={`حذف پیوست ${file.name}`}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+              >
+                <X size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/*
@@ -301,6 +346,12 @@ export function Composer({
             className="composer-input min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-body"
             style={{ color: 'var(--text-primary)' }}
             aria-invalid={Boolean(errors.body) || undefined}
+            onPaste={(event) => {
+              const pasted = Array.from(event.clipboardData?.files ?? [])
+              if (pasted.length === 0 || editing) return
+              event.preventDefault()
+              addFiles(pasted)
+            }}
             {...bodyField}
             ref={(element) => {
               bodyField.ref(element)
@@ -313,6 +364,7 @@ export function Composer({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 aria-label="پیوست فایل"
+                title="پیوست فایل"
                 className="flex h-9 w-9 items-center justify-center rounded-full"
                 style={{ color: 'var(--text-tertiary)' }}
               >
@@ -321,25 +373,33 @@ export function Composer({
               <input
                 ref={fileInputRef}
                 type="file"
+                multiple
                 accept={uploads.extensions.map((extension) => `.${extension}`).join(',')}
                 className="hidden"
                 onChange={(event) => {
-                  pickAttachment(event.target.files?.[0] ?? null)
+                  addFiles(Array.from(event.target.files ?? []))
                   event.target.value = ''
                 }}
               />
-              {canPoll && (
-                <button
-                  type="button"
-                  onClick={() => setPollDraft((draft) => (draft ? null : emptyPoll()))}
-                  aria-label="ساخت نظرسنجی"
-                  aria-pressed={pollDraft !== null}
-                  className="flex h-9 w-9 items-center justify-center rounded-full"
-                  style={{ color: pollDraft ? 'var(--color-brand-500)' : 'var(--text-tertiary)' }}
-                >
-                  <BarChart3 size={18} />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (pollBlocked) onNotice(pollBlocked)
+                  else setPollDraft((draft) => (draft ? null : emptyPoll()))
+                }}
+                aria-label="نظرسنجی"
+                aria-pressed={pollDraft !== null}
+                // `aria-disabled` نه `disabled`: دلیلِ خاموش بودن با نشانگر و لمس گفته می‌شود
+                aria-disabled={pollBlocked !== null || undefined}
+                title={pollBlocked ?? 'نظرسنجی'}
+                className={cn(
+                  'flex h-9 w-9 items-center justify-center rounded-full',
+                  pollBlocked && 'cursor-not-allowed opacity-40',
+                )}
+                style={{ color: pollDraft ? 'var(--color-brand-500)' : 'var(--text-tertiary)' }}
+              >
+                <PollIcon size={18} />
+              </button>
             </div>
           )}
         </div>

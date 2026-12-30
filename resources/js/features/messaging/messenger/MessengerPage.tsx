@@ -1,37 +1,26 @@
 import { useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Hash, Lock, MessageSquare, Plus, Users } from 'lucide-react'
+import { MessageSquare, Plus } from 'lucide-react'
 import { ErrorState, InlineSpinner } from '@/shared/ui/PageState'
 import { useDebounce, useDocumentTitle } from '@/shared/hooks'
+import { alertError } from '@/shared/lib/alert'
 import { api } from '@/shared/lib/api'
 import { cn } from '@/shared/lib/cn'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ConversationThread } from './ConversationThread'
+import { ChatListItem } from './ChatListItem'
 import { NewConversationDialog } from './NewConversationDialog'
+import { messageActions } from './messageActions'
+import { removeGroup } from './removeGroup'
 import { useLiveSignal } from './liveSignal'
-import type {
-  ChatMessage,
-  ConversationSummary,
-  ConversationsResponse,
-  ConversationType,
-} from './types'
-import { OnlineDot, clockOffset } from './presence'
+import type { ChatMessage, ConversationSummary, ConversationsResponse } from './types'
+import { clockOffset } from './presence'
 // ظاهرِ پیام‌رسان (۱۲/۷) فقط همراهِ همین صفحه‌ی تنبل، نه در CSS ِ سراسری
 import './messenger.css'
 
 /** پرسشِ دوره‌ایِ فهرست؛ در جدولِ بارِ `FINAL_PERFORMANCE_REPORT` (`DocumentedNumbersTest`) */
 const LIST_POLL_MS = 15_000
-
-const ICONS: Record<ConversationType, typeof Hash> = {
-  channel: Hash,
-  unit: Lock,
-  user: Lock,
-  group: Users,
-  pair: Lock,
-  // خصوصی مثلِ بقیه؛ آیکونِ تازه چانکِ مشترکِ آیکون‌ها را از سقفِ صفحه‌ی پشتیبانی رد می‌کرد
-  saved: Lock,
-}
 
 /**
  * پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲).
@@ -50,8 +39,8 @@ export function MessengerPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [creating, setCreating] = useState(false)
-  // پیامی که از گفت‌وگوی دیگر به این‌جا هدایت شده و خودِ گفت‌وگوی مقصد می‌فرستدش
-  const forward = (useLocation().state as { forward?: ChatMessage } | null)?.forward ?? null
+  // پیام‌هایی که از گفت‌وگوی دیگر به این‌جا هدایت شده‌اند و خودِ گفت‌وگوی مقصد می‌فرستدشان
+  const forward = (useLocation().state as { forward?: ChatMessage[] } | null)?.forward ?? null
   const [term, setTerm] = useState('')
   const [pages, setPages] = useState(1)
 
@@ -133,6 +122,23 @@ export function MessengerPage() {
     void navigate(`/messenger/${conversation.id}`)
   }
 
+  const refreshList = () => queryClient.invalidateQueries({ queryKey: queryKeys.messenger.all() })
+
+  async function keepOnTop(conversation: ConversationSummary) {
+    try {
+      await messageActions.keepOnTop(conversation.id, !conversation.isTop)
+      await refreshList()
+    } catch (failure) {
+      alertError(failure, 'سنجاق گفت‌وگو ثبت نشد.')
+    }
+  }
+
+  async function remove(conversation: ConversationSummary) {
+    if (!(await removeGroup(conversation.id, conversation.title))) return
+    if (conversation.id === selectedId) void navigate('/messenger')
+    void refreshList()
+  }
+
   return (
     /*
      * موبایل (۱۲/۷، بندِ ۴۵): گفت‌وگوی باز کلِ صفحه را می‌گیرد — سربرگِ صفحه پنهان، لبه‌به‌لبه (بی فاصله‌ی `main`) و
@@ -181,14 +187,14 @@ export function MessengerPage() {
         </p>
       )}
 
-      <div className="messenger-grid grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="messenger-grid grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[20rem_minmax(0,1fr)]">
         <nav
           aria-label="گفت‌وگوها"
           className={cn(
-            'scrollbar-thin min-h-0 overflow-y-auto rounded-2xl border p-2',
+            'scrollbar-thin min-h-0 overflow-y-auto rounded-2xl border p-2.5',
             selectedId !== null && 'hidden md:block',
           )}
-          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
+          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-sunken)' }}
         >
           {/* بندِ ۴۱: مدیر با صدها گفت‌وگو؛ برای ساکن (بندِ ۴۲) الزامی نیست و گفت‌وگوهایش انگشت‌شمارند */}
           {first?.isAdmin && (
@@ -201,7 +207,7 @@ export function MessengerPage() {
               }}
               placeholder="مالک واحد ۱۰، نام ساکن، واحد ۲۵…"
               aria-label="جست‌وجوی گفت‌وگوها"
-              className="field mb-2 w-full rounded-xl px-3 py-2 text-small"
+              className="field mb-2.5 w-full rounded-xl px-3 py-2 text-small"
             />
           )}
           {conversations.length === 0 ? (
@@ -209,62 +215,19 @@ export function MessengerPage() {
               {search ? `گفت‌وگویی با «${search}» پیدا نشد.` : 'گفت‌وگویی نیست.'}
             </p>
           ) : (
-            <ul className="flex flex-col gap-1">
-              {conversations.map((conversation) => {
-                const Icon = ICONS[conversation.type]
-                const active = conversation.id === selectedId
-
-                return (
-                  <li key={conversation.id}>
-                    <button
-                      type="button"
-                      onClick={() => open(conversation)}
-                      aria-current={active ? 'true' : undefined}
-                      className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-right"
-                      style={{ backgroundColor: active ? 'var(--tone-brand-bg)' : 'transparent' }}
-                    >
-                      <Icon
-                        size={16}
-                        className="mt-0.5 shrink-0"
-                        style={{ color: 'var(--text-tertiary)' }}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <span
-                              className="truncate text-small font-semibold"
-                              style={{ color: 'var(--text-primary)' }}
-                            >
-                              {conversation.title}
-                            </span>
-                            <OnlineDot
-                              until={conversation.peerOnlineUntil}
-                              offsetMs={data?.clockOffsetMs ?? 0}
-                            />
-                          </span>
-                          {conversation.unreadCount > 0 && (
-                            <span
-                              className="rounded-full px-1.5 text-tiny font-bold tabular-nums text-white"
-                              style={{ backgroundColor: 'var(--color-brand-500)' }}
-                              aria-label={`${conversation.unreadCount} پیام نخوانده`}
-                            >
-                              {conversation.unreadCount}
-                            </span>
-                          )}
-                        </span>
-                        <span
-                          className="block truncate text-tiny"
-                          style={{ color: 'var(--text-tertiary)' }}
-                        >
-                          {conversation.lastMessage
-                            ? `${conversation.lastMessage.isMine ? 'شما' : conversation.lastMessage.authorName}: ${conversation.lastMessage.preview ?? 'پیام پنهان‌شده'}`
-                            : 'هنوز پیامی نیست'}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
+            <ul className="flex flex-col gap-2">
+              {conversations.map((conversation) => (
+                <ChatListItem
+                  key={conversation.id}
+                  conversation={conversation}
+                  active={conversation.id === selectedId}
+                  isAdmin={first?.isAdmin ?? false}
+                  clockOffsetMs={data?.clockOffsetMs ?? 0}
+                  onOpen={() => open(conversation)}
+                  onTop={() => void keepOnTop(conversation)}
+                  onRemove={() => void remove(conversation)}
+                />
+              ))}
             </ul>
           )}
           {data?.nextCursor && (
@@ -291,8 +254,11 @@ export function MessengerPage() {
                 onForwardTaken={() =>
                   void navigate(`/messenger/${selectedId}`, { replace: true, state: null })
                 }
-                onForward={(target, message) =>
-                  void navigate(`/messenger/${target}`, { state: { forward: message } })
+                onForward={(target, messages) =>
+                  void navigate(`/messenger/${target}`, { state: { forward: messages } })
+                }
+                onOpenChat={(target) =>
+                  void navigate(target === null ? '/messenger' : `/messenger/${target}`)
                 }
               />
             </div>
@@ -317,7 +283,7 @@ export function MessengerPage() {
           onClose={() => setCreating(false)}
           onCreated={(conversation) => {
             setCreating(false)
-            void queryClient.invalidateQueries({ queryKey: queryKeys.messenger.all() })
+            void refreshList()
             open(conversation)
           }}
         />

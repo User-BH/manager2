@@ -28,8 +28,10 @@ export interface AdBooking {
   showWeekdays: number[] | null
   showFrom: string | null
   showTo: string | null
-  /** روز و ساعتِ نمایش؛ null یعنی همه‌ی روزها و تمام‌وقت */
-  showLabel: string | null
+  /** «کل روزهای هفته» یا نامِ روزها */
+  showDays: string
+  /** «تمام‌وقت» یا «ساعت ۱۰:۰۰ تا ۲۲:۰۰» */
+  showHours: string
   note: string | null
   statusLabel: string
   statusColor: string
@@ -37,6 +39,12 @@ export interface AdBooking {
   /** از رزروِ یک واحد ساخته شده و فقط با همان رزرو عوض می‌شود */
   fromUnit?: boolean
   cancelReason: string | null
+  cancelledAt?: string | null
+  createdAt?: string | null
+  /** لغو شده یا روزِ آخرش گذشته */
+  isOver?: boolean
+  /** کارتش از صفحه برداشته شده و فقط در تاریخچه است */
+  cardRemoved?: boolean
   files?: OwnedFile[]
 }
 
@@ -76,6 +84,7 @@ export interface AdSpace {
   places?: Place[]
   /** رسیدهای منتظرِ تأیید */
   waiting?: number
+  /** روزانه و ماهانه را سرور از همان قیمت حساب می‌کند */
   dailyRial: number | null
   monthlyRial: number | null
   isActive: boolean
@@ -83,6 +92,10 @@ export interface AdSpace {
   statusLabel: string
   statusColor: string
   usedToday: number
+  /** جای خالیِ همین امروز، جدا برای واحدها و برای بیرون */
+  unitFree: number
+  outsideFree: number
+  outsideFreeFromLabel: string | null
   freeFrom: string | null
   freeFromLabel: string | null
   /** درصدِ فروخته‌ی سی روزِ پیش رو، و روزهای خالی‌مانده‌اش */
@@ -121,6 +134,17 @@ export function roomLabel(space: AdSpace): string {
     : `امروز ${formatNumber(free)} از ${formatNumber(rooms)} جا خالی است`
 }
 
+/** چرا همین حالا نمی‌شود قرارداد بست؛ `null` یعنی می‌شود */
+export function contractBlock(space: AdSpace): string | null {
+  if (!space.isActive) return 'فضا غیرفعال است؛ اول آن را فعال کنید.'
+  if (outsidePlaces(space) === 0) return 'همه‌ی جاهای این فضا برای واحدهای مجتمع است.'
+  if (space.priceRial === null) return 'قیمت این فضا نوشته نشده است؛ آن را از «ویرایش» بنویسید.'
+  if (space.outsideFree > 0) return null
+  return space.outsideFreeFromLabel
+    ? `فضا پر است و از ${space.outsideFreeFromLabel} خالی می‌شود.`
+    : 'فضا پر است و هنوز جای خالی ندارد.'
+}
+
 /** متنِ تأییدِ حذفِ یک فضا */
 export const removal = (space: Pick<AdSpace, 'name'>) => ({
   title: `«${space.name}» حذف شود؟`,
@@ -129,18 +153,25 @@ export const removal = (space: Pick<AdSpace, 'name'>) => ({
   danger: true,
 })
 
-/** بهای یک بازه: ماه‌های کاملِ شمسی با تعرفه‌ی ماهانه و روزهای باقی‌مانده با روزانه (یا یک‌سی‌امِ ماهانه) */
+/** بهای چند روزِ یک جا از قیمتِ آن، گرد به ده ریال؛ همان `AdTariff::for` ِ سرور */
+export function tariff(space: Pick<AdSpace, 'priceRial' | 'periodDays'>, days: number) {
+  if (space.priceRial === null || !space.periodDays) return null
+  return Math.round((space.priceRial * days) / space.periodDays / 10) * 10
+}
+
+/**
+ * مبلغِ یک بازه از تعرفه: هر ماهِ کاملِ شمسی ۳۰ روز، و روزهای مانده تا سقفِ یک ماه. فقط برای نمایش؛ مبلغ را سرور با همین حساب
+ * می‌نویسد (`AdTariff::amount`).
+ */
 export function quote(
-  space: Pick<AdSpace, 'dailyRial' | 'monthlyRial'>,
+  space: Pick<AdSpace, 'priceRial' | 'periodDays'>,
   startsOn: string,
   endsOn: string,
 ): number | null {
   if (!startsOn || !endsOn || endsOn < startsOn) return null
-  if (space.dailyRial === null && space.monthlyRial === null) return null
   const DAY = 86_400_000
   const days = Math.round((Date.parse(endsOn) - Date.parse(startsOn)) / DAY) + 1
-  const daily = space.dailyRial ?? (space.monthlyRial ?? 0) / 30
-  if (space.monthlyRial === null) return days * daily
+  if (days === space.periodDays) return space.priceRial
   let months = 0
   let from = startsOn
   for (;;) {
@@ -149,10 +180,8 @@ export function quote(
     months += 1
     from = next
   }
-  const rest = Math.round((Date.parse(endsOn) - Date.parse(from)) / DAY) + 1
-  // مبلغ مضربِ ۱۰ ِ ریال می‌ماند؛ چند روزِ اضافه هم از یک ماهِ کامل گران‌تر نمی‌شود
-  const extra = Math.min(space.monthlyRial, rest * daily)
-  return months * space.monthlyRial + Math.round(extra / 10) * 10
+  const rest = Math.max(0, Math.round((Date.parse(endsOn) - Date.parse(from)) / DAY) + 1)
+  return tariff(space, months * 30 + Math.min(30, rest))
 }
 
 /** همان روز در چند ماهِ شمسیِ بعد */

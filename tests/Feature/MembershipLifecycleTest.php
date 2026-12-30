@@ -297,16 +297,16 @@ class MembershipLifecycleTest extends TestCase
         $this->assertStringContainsString('راز ساکن قبلی', $this->decoded($admin));
     }
 
-    /* ── ادمینِ کل: «حذف» = غیرفعال‌سازی ─────────────────────────────── */
+    /* ── ادمینِ کل: خاموش کردنِ «فعال» (حذفِ کامل در `AccountErasureTest`) ─────────────────────────────── */
 
-    public function test_the_super_admin_delete_deactivates_and_keeps_everything(): void
+    public function test_the_super_admin_deactivates_and_everything_stays(): void
     {
         $superAdmin = $this->superAdmin();
         TrustedDevice::create([
             'user_id' => $this->alice->id, 'token_hash' => hash('sha256', Str::random(48)), 'expires_at' => now()->addDays(10),
         ]);
 
-        $this->as($superAdmin)->withConfirmedPassword()->deleteJson("/api/v1/system/members/{$this->alice->id}")->assertOk();
+        $this->deactivate($superAdmin);
 
         $alice = User::withoutGlobalScopes()->find($this->alice->id);
         $this->assertNotNull($alice, 'حذف سخت.');
@@ -317,13 +317,18 @@ class MembershipLifecycleTest extends TestCase
         $this->assertTrue((bool) UnitTenure::withoutGlobalScopes()->where('user_id', $alice->id)->sole()->is_current);
         $this->assertSame($alice->id, Payment::withoutGlobalScopes()->find($this->oldPayment->id)->user_id);
         $this->assertSame(0, TrustedDevice::where('user_id', $alice->id)->count());
-        $this->assertDatabaseHas('audit_logs', ['action' => 'member.deactivated']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'member.updated']);
+    }
+
+    private function deactivate(User $superAdmin): void
+    {
+        $this->as($superAdmin)->withConfirmedPassword()->patchJson("/api/v1/system/members/{$this->alice->id}", ['role' => $this->alice->role->value, 'is_active' => false])->assertOk();
     }
 
     public function test_a_deactivated_member_is_locked_out_until_reactivated(): void
     {
         $superAdmin = $this->superAdmin();
-        $this->as($superAdmin)->withConfirmedPassword()->deleteJson("/api/v1/system/members/{$this->alice->id}")->assertOk();
+        $this->deactivate($superAdmin);
 
         // نشستِ باز در درخواستِ بعدی بسته می‌شود
         $this->as($this->alice->fresh())->getJson('/api/v1/my-bills')
@@ -344,7 +349,7 @@ class MembershipLifecycleTest extends TestCase
         $this->assertSame($this->complex->id, $this->alice->fresh()->complex_id);
     }
 
-    public function test_only_the_super_admin_can_deactivate_and_never_themselves(): void
+    public function test_only_the_super_admin_can_delete_a_member_and_never_themselves(): void
     {
         $superAdmin = $this->superAdmin();
 
@@ -388,7 +393,7 @@ class MembershipLifecycleTest extends TestCase
 
         $this->as($superAdmin)->postJson("/api/v1/system/complexes/{$this->complex->id}/suspend", ['reason' => 'بدهی اشتراک'])->assertOk();
         $this->as($superAdmin)->postJson("/api/v1/system/complexes/{$this->complex->id}/activate")->assertOk();
-        $this->as($superAdmin)->withConfirmedPassword()->deleteJson("/api/v1/system/members/{$this->alice->id}")->assertOk();
+        $this->deactivate($superAdmin);
         $this->as($superAdmin)->withConfirmedPassword()->patchJson("/api/v1/system/members/{$this->alice->id}", [
             'role' => UserRole::Owner->value, 'is_active' => true,
         ])->assertOk();
@@ -396,19 +401,19 @@ class MembershipLifecycleTest extends TestCase
             'name' => 'مجتمع حسابرسی', 'type' => 'residential', 'admin_phone' => '09126660088',
         ])->assertCreated();
 
-        foreach (['complex.suspended', 'complex.activated', 'member.deactivated', 'member.updated', 'invitation.sent'] as $action) {
+        foreach (['complex.suspended', 'complex.activated', 'member.updated', 'invitation.sent'] as $action) {
             $this->assertDatabaseHas('audit_logs', ['action' => $action, 'user_id' => $superAdmin->id]);
         }
-        $update = AuditLog::where('action', 'member.updated')->firstOrFail();
+        $update = AuditLog::where('action', 'member.updated')->orderByDesc('id')->firstOrFail();
         $this->assertSame(['role' => 'tenant', 'is_active' => false], $update->properties['before']);
         $this->assertSame(['role' => 'owner', 'is_active' => true], $update->properties['after']);
     }
 
     /**
-     * حذفِ سختِ مجتمع **عمداً ساخته نشده**: تعلیق جایش است و هیچ سابقه‌ی مالی،
+     * حذفِ **سختِ** مجتمع ساخته نشده: بستنش با `ComplexClosure` است و تعلیق هیچ سابقه‌ی مالی،
      * عضو یا دفترِ کیفی را دست نمی‌زند؛ بازفعال‌سازی همه را همان‌طور برمی‌گرداند.
      */
-    public function test_suspending_a_complex_keeps_every_record_and_no_hard_delete_exists(): void
+    public function test_suspending_a_complex_keeps_every_record_and_managers_have_no_delete_route(): void
     {
         $counts = fn () => [
             Bill::withoutGlobalScopes()->where('complex_id', $this->complex->id)->count(),
@@ -421,12 +426,12 @@ class MembershipLifecycleTest extends TestCase
 
         $this->as($superAdmin)->postJson("/api/v1/system/complexes/{$this->complex->id}/suspend", ['reason' => 'آزمون'])->assertOk();
         $this->assertSame($before, $counts());
-        // هیچ مسیرِ حذفی برای مجتمع نیست — نه در سیستم نه در پنلِ مدیر
-        $this->assertContains($this->as($superAdmin)->deleteJson("/api/v1/system/complexes/{$this->complex->id}")->status(), [404, 405]);
+        // تنها راهِ حذف مالِ سوپر ادمین است («جزئیات ۶»، بندِ ۴) و رمز می‌خواهد؛ پنلِ مدیر راهی ندارد
+        $this->as($superAdmin)->deleteJson("/api/v1/system/complexes/{$this->complex->id}")->assertForbidden();
         $deletes = collect(app('router')->getRoutes()->getRoutes())
-            ->filter(fn ($route) => in_array('DELETE', $route->methods(), true) && str_contains($route->uri(), 'complexes'))
+            ->filter(fn ($route) => in_array('DELETE', $route->methods(), true) && preg_match('#/complex(es)?(/\{complex\})?$#', $route->uri()) === 1)
             ->map(fn ($route) => $route->uri())->values()->all();
-        $this->assertSame([], $deletes, 'مسیر حذف مجتمع پیدا شد.');
+        $this->assertSame([], array_values(array_filter($deletes, fn (string $uri) => ! str_contains($uri, 'system/'))), 'مسیر حذف مجتمع بیرون از سوپر ادمین پیدا شد.');
         $this->as($superAdmin)->postJson("/api/v1/system/complexes/{$this->complex->id}/activate")->assertOk();
 
         $this->assertSame($before, $counts());

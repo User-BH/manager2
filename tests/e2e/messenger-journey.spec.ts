@@ -153,7 +153,7 @@ test('پاسخ، واکنش، ویرایش و حذف به طرف مقابل می
     resident.getByRole('list', { name: 'پیام‌ها' }).getByRole('listitem').filter({ hasText: text })
   await expect(residentRow(first).getByText('ارسال شد')).toBeAttached({ timeout: 15_000 })
 
-  // ── مدیر: پاسخ و واکنش از منوی پیام ──
+  // ── مدیر: پاسخ و واکنش از منوی پیام (کلیکِ راست) ──
   const manager = await signedIn(browser, MANAGER)
   await manager.goto('/messenger')
   await manager
@@ -165,13 +165,13 @@ test('پاسخ، واکنش، ویرایش و حذف به طرف مقابل می
   const managerRow = (text: string) =>
     manager.getByRole('list', { name: 'پیام‌ها' }).getByRole('listitem').filter({ hasText: text })
 
-  await managerRow(first).getByRole('button', { name: 'کارهای پیام' }).click()
+  await managerRow(first).click({ button: 'right' })
   await manager.getByRole('menuitem', { name: 'پاسخ' }).click()
   await manager.getByLabel('متن پیام').fill(reply)
   await manager.getByRole('button', { name: 'ارسال پیام' }).click()
   await expect(managerRow(reply)).toBeVisible()
 
-  await managerRow(first).first().getByRole('button', { name: 'کارهای پیام' }).click()
+  await managerRow(first).first().click({ button: 'right' })
   await manager.getByRole('menuitem', { name: 'واکنش 👍' }).click()
 
   // ── ساکن: پاسخ با تکه‌متنِ پیامِ خودش، و واکنش روی پیامش ──
@@ -182,14 +182,14 @@ test('پاسخ، واکنش، ویرایش و حذف به طرف مقابل می
   })
 
   // ── ساکن ویرایش می‌کند؛ مدیر متنِ تازه و «ویرایش‌شده» را می‌بیند ──
-  await residentRow(first).first().getByRole('button', { name: 'کارهای پیام' }).click()
+  await residentRow(first).first().click({ button: 'right' })
   await resident.getByRole('menuitem', { name: 'ویرایش' }).click()
   await resident.getByLabel('متن پیام').fill(fixed)
   await resident.getByRole('button', { name: 'ذخیره‌ی ویرایش' }).click()
   await expect(managerRow(fixed).getByText('ویرایش‌شده')).toBeVisible({ timeout: 25_000 })
 
   // ── ساکن حذف می‌کند؛ متن برای مدیر هم می‌رود ──
-  await residentRow(fixed).first().getByRole('button', { name: 'کارهای پیام' }).click()
+  await residentRow(fixed).first().click({ button: 'right' })
   await resident.getByRole('menuitem', { name: 'حذف' }).click()
   await resident.getByRole('button', { name: 'حذف' }).click()
   await expect(residentRow('این پیام حذف شد').first()).toBeVisible()

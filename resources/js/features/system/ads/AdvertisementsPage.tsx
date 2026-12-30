@@ -95,10 +95,10 @@ export function AdvertisementsPage() {
           <button
             onClick={openCreate}
             className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ backgroundColor: 'var(--color-primary)' }}
+            style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
             <Plus size={16} />
-            بنر جدید
+            ایجاد
           </button>
         }
       >

@@ -3,7 +3,6 @@
 namespace App\Services\Operations;
 
 use App\Models\AdBooking;
-use App\Models\AdSpace;
 use App\Support\Jalali;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -69,35 +68,33 @@ final class AdInventory
     }
 
     /**
-     * جای خالیِ یک فضا از امروز: پرشده‌ی امروز، نخستین روزِ آزاد و درصدِ فروخته‌ی سی روزِ پیش رو.
+     * جای خالیِ چند جا از امروز: پرشده‌ی امروز، نخستین روزِ آزاد و درصدِ فروخته‌ی سی روزِ پیش رو. با قراردادهای بیرون و جاهای بیرون،
+     * همین حساب فقط برای بیرون است.
      *
      * @param  Collection<int, AdBooking>  $live
      * @return array{usedToday: int, freeFrom: string|null, sold30: int, freeDays30: int}
      */
-    public static function outlook(AdSpace $space, Collection $live): array
+    public static function outlook(int $places, Collection $live): array
     {
+        if ($places < 1) {
+            return ['usedToday' => 0, 'freeFrom' => null, 'sold30' => 0, 'freeDays30' => 0];
+        }
         $today = ServiceSchedule::today();
         $usedToday = $sold = 0;
         $freeFrom = null;
         // یک سالِ پیش رو؛ پس از آخرین قرارداد همیشه جا هست
         for ($i = 0; $i < 366 && ($i < 30 || $freeFrom === null); $i++) {
             $date = $today->addDays($i)->toDateString();
-            $used = min($space->capacity, self::used($live, $date));
+            $used = min($places, self::used($live, $date));
             $usedToday = $i === 0 ? $used : $usedToday;
             $sold += $i < 30 ? $used : 0;
-            if ($used < $space->capacity) {
+            if ($used < $places) {
                 $freeFrom ??= $date;
             }
         }
-        $all = 30 * $space->capacity;
+        $all = 30 * $places;
 
         return ['usedToday' => $usedToday, 'freeFrom' => $freeFrom, 'sold30' => (int) round($sold * 100 / $all), 'freeDays30' => $all - $sold];
-    }
-
-    /** بهای یک روزِ یک جا: تعرفه‌ی روزانه، یا یک‌سی‌ام ِ ماهانه */
-    public static function dailyRate(AdSpace $space): ?int
-    {
-        return $space->daily_rial ?? ($space->monthly_rial === null ? null : intdiv($space->monthly_rial, 30));
     }
 
     private static function meets(AdBooking $a, AdBooking $b): bool

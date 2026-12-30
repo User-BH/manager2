@@ -198,6 +198,7 @@ class DashboardController extends Controller
              */
             ->whereIn('message_id', Message::where('complex_id', $complex->id)
                 ->where('is_hidden', false)
+                ->whereNull('deleted_at')
                 ->visibleTo($user)
                 ->select('id'))
             ->with(['message', 'options', 'votes'])

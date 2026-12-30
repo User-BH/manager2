@@ -1,27 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Building2, Loader2, Lock, Pin, Search, Users } from 'lucide-react'
+import { ArrowRight, Loader2, Lock, Pin, Search, Upload } from 'lucide-react'
 import { ErrorState, InlineSpinner } from '@/shared/ui/PageState'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
-import { cn } from '@/shared/lib/cn'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useAuth } from '@/shared/stores/authStore'
 import { Composer, type ComposeTarget, type OutgoingDraft } from './Composer'
-import { MessageBubble, type BubbleHandlers } from './MessageBubble'
+import type { BubbleHandlers } from './MessageBubble'
+import { MessageRows, type OpenMenu } from './MessageRows'
+import { SelectionBar, ThreadMenu } from './ThreadMenu'
+import { ChatAvatar } from './chatIcons'
 import { messageActions } from './messageActions'
 import { ThreadSearch } from './ThreadSearch'
 import { GroupInfoPanel } from './GroupInfoPanel'
 import { ForwardDialog } from './ForwardDialog'
 import { OnlineCount, OnlineLabel, clockOffset } from './presence'
 import { useLiveSignal, type LiveState } from './liveSignal'
-import { useStickToBottom, useVisiblePolling } from './threadEffects'
+import { useFileDrop, useStickToBottom, useVisiblePolling } from './threadEffects'
 import { copyText } from '@/shared/lib/clipboard'
 import { formatNumber } from '@/shared/lib/format'
-import { UserAvatar } from '@/shared/ui/UserAvatar'
-import { firstUnreadId, layoutRows } from './messageLayout'
+import { firstUnreadId } from './messageLayout'
 import {
+  MAX_SELECTED,
   applyReadUpTo,
+  dropCleared,
   markFailed,
   markPending,
   mergeMessages,
@@ -41,12 +44,21 @@ interface ThreadInfo {
   canSend: boolean
   isAdmin: boolean
   canPoll: boolean
+  rights: NonNullable<MessagesResponse['rights']>
   /** ۱۰/۱۰: چند سنجاق، تازه‌ترین اول */
   pins: ChatMessage[]
   /** حضور («چند نکته»، بندِ ۳): شمارِ آنلاینِ گروه، ساعتِ سرور و اختلافش با این دستگاه */
   onlineCount: number | null
   serverTime: number | undefined
   clockOffsetMs: number
+}
+
+const NO_RIGHTS: ThreadInfo['rights'] = {
+  isModerator: false,
+  canPin: false,
+  canDeleteOthers: false,
+  canHide: false,
+  canClear: false,
 }
 
 /**
@@ -73,13 +85,16 @@ export function ConversationThread({
   forward = null,
   onForwardTaken,
   onForward,
+  onOpenChat,
 }: {
   conversationId: number
-  /** پیامی که به همین گفت‌وگو هدایت شده؛ پس از بار شدن یک بار فرستاده می‌شود */
-  forward?: ChatMessage | null
+  /** پیام‌هایی که به همین گفت‌وگو هدایت شده‌اند؛ پس از بار شدن یک بار فرستاده می‌شوند */
+  forward?: ChatMessage[] | null
   onForwardTaken?: () => void
   /** مقصدِ هدایت انتخاب شد: همان لحظه به آن گفت‌وگو */
-  onForward?: (conversationId: number, message: ChatMessage) => void
+  onForward?: (conversationId: number, messages: ChatMessage[]) => void
+  /** رفتن به گفت‌وگویی دیگر (خصوصی با نویسنده)، یا null به فهرست وقتی گروه حذف شد */
+  onOpenChat?: (conversationId: number | null) => void
   /** موبایل (۱۲/۷): برگشت به فهرست از سربرگِ خودِ گفت‌وگو، نه پیوندِ جدا بالای صفحه */
   onBack?: () => void
 }) {
@@ -87,7 +102,7 @@ export function ConversationThread({
   const queryClient = useQueryClient()
 
   const [showInfo, setShowInfo] = useState(false)
-  const [forwarding, setForwarding] = useState<ChatMessage | null>(null)
+  const [forwarding, setForwarding] = useState<ChatMessage[] | null>(null)
   const [live, setLive] = useState<LiveState | null>(null)
   const [pinIndex, setPinIndex] = useState(0)
   const [uploads, setUploads] = useState<UploadRules | null>(null)
@@ -97,6 +112,7 @@ export function ConversationThread({
     canSend: false,
     isAdmin: false,
     canPoll: false,
+    rights: NO_RIGHTS,
     pins: [],
     onlineCount: null,
     serverTime: undefined,
@@ -115,11 +131,16 @@ export function ConversationThread({
   // مرزِ «پیام‌های خوانده‌نشده» — فقط همان لحظه‌ی باز کردن (۱۲/۷)
   const [firstUnread, setFirstUnread] = useState<number | null>(null)
   const [compose, setCompose] = useState<ComposeTarget>(null)
-  // یک منوی باز در هر لحظه، و جعبه‌ی جست‌وجو
-  const [ui, setUi] = useState<{ menu: number | null; search: boolean }>({
-    menu: null,
-    search: false,
-  })
+  // یک منوی باز در هر لحظه، جعبه‌ی جست‌وجو، و پیام‌های انتخاب‌شده (null یعنی حالتِ انتخاب نیست)
+  const [ui, setUi] = useState<{
+    menu: OpenMenu | null
+    search: boolean
+    selected: Set<number> | null
+  }>({ menu: null, search: false, selected: null })
+  const dropRef = useRef<(files: File[]) => void>(null)
+  const { areaRef, dragging } = useFileDrop(info.canSend && ui.selected === null, (files) =>
+    dropRef.current?.(files),
+  )
 
   const { listRef, stickRef, scrollToBottom } = useStickToBottom(!load.loading)
   const outgoingRef = useRef(new Map<string, OutgoingDraft>())
@@ -139,6 +160,7 @@ export function ConversationThread({
       canSend: data.canSend,
       isAdmin: data.isAdmin,
       canPoll: data.canPoll ?? data.isAdmin,
+      rights: data.rights ?? NO_RIGHTS,
       pins: data.pins ?? (data.pinned ? [data.pinned] : []),
       onlineCount: data.onlineCount ?? null,
       serverTime: data.serverTime,
@@ -148,10 +170,10 @@ export function ConversationThread({
     setMessages((current) =>
       applyReadUpTo(
         mergeMessages(
-          current,
+          dropCleared(current, data.clearedUpTo ?? 0),
           [...(data.changed ?? []), ...data.messages],
           data.hiddenIds,
-          data.isAdmin,
+          data.rights?.canHide ?? data.isAdmin,
         ),
         data.readUpTo,
       ),
@@ -201,8 +223,9 @@ export function ConversationThread({
           apply(data)
           if (data.messages.length > 0) scrollToBottom()
         })
-        .catch(() => {
-          // خطای گذرا؛ تیکِ بعدی دوباره می‌پرسد
+        .catch((error: unknown) => {
+          // گروهی که همین لحظه حذف شد یا دیگر عضوش نیستید؛ خطای گذرا را تیکِ بعدی جبران می‌کند
+          if (error instanceof ApiError && error.status === 404) setLoad({ loading: false, error })
         })
         .then(() => {
           if (asking.current !== 'again') {
@@ -217,6 +240,7 @@ export function ConversationThread({
   }, [conversationId, apply, scrollToBottom])
 
   const isGroup = info.conversation?.type === 'channel' || info.conversation?.type === 'group'
+  const refreshList = () => queryClient.invalidateQueries({ queryKey: queryKeys.messenger.all() })
   // در گروه زمانِ پرسیدن کمی پراکنده است تا همه‌ی اعضا در یک لحظه به سرور نزنند
   useLiveSignal(live, () => void setTimeout(poll, isGroup ? Math.random() * 400 : 0))
 
@@ -317,8 +341,11 @@ export function ConversationThread({
             body,
           }))
       outgoingRef.current.delete(clientId)
+      // نسخه‌ی حافظه‌ی مرورگر (ضبطِ تازه) جایش را به نشانیِ سرور داد
+      const local = messagesRef.current.find((m) => m.clientId === clientId)?.attachment?.url
+      if (local?.startsWith('blob:')) URL.revokeObjectURL(local)
       replace(message)
-      void queryClient.invalidateQueries({ queryKey: queryKeys.messenger.all() })
+      void refreshList()
     } catch (error) {
       setMessages((current) => markFailed(current, clientId))
       setNotice(error instanceof ApiError ? error.message : 'ارسال پیام ناموفق بود.')
@@ -327,6 +354,7 @@ export function ConversationThread({
 
   async function send(draft: OutgoingDraft) {
     const clientId = newClientId()
+    const recorded = draft.voice || draft.videoMessage
     outgoingRef.current.set(clientId, draft)
     setCompose(null)
 
@@ -335,14 +363,16 @@ export function ConversationThread({
       {
         id: -Date.now(),
         clientId,
-        body:
-          draft.body ||
-          (draft.voice
-            ? 'پیام صوتی'
-            : draft.videoMessage
-              ? 'پیام ویدیویی'
-              : (draft.attachment?.name ?? '')),
-        attachment: draft.forward?.attachment,
+        // ضبطِ تازه همان لحظه با پخش‌کننده‌ی خودش دیده و شنیده می‌شود، پیش از رسیدنِ پاسخِ سرور
+        body: draft.body || (recorded ? '' : (draft.attachment?.name ?? '')),
+        attachment:
+          recorded && draft.attachment
+            ? {
+                name: draft.attachment.name,
+                kind: draft.voice ? 'audio' : 'video_message',
+                url: URL.createObjectURL(draft.attachment),
+              }
+            : draft.forward?.attachment,
         forwardedFrom: draft.forward ? { authorName: draft.forward.authorName } : null,
         authorName: user?.name ?? 'شما',
         unitLabel: '',
@@ -365,22 +395,90 @@ export function ConversationThread({
     await deliver(clientId)
   }
 
+  /** چند پیامِ انتخاب‌شده، یک‌جا و به ترتیب؛ سرور یا همه را می‌پذیرد یا هیچ‌کدام */
+  async function receiveMany(ids: number[]) {
+    try {
+      const { messages: copies } = await messageActions.forwardMany(
+        conversationId,
+        ids,
+        newClientId(),
+      )
+      setMessages((current) => mergeMessages(current, copies))
+      scrollToBottom(true)
+      void refreshList()
+    } catch (error) {
+      alertError(error, 'هدایت پیام‌ها انجام نشد.')
+    }
+  }
+
   // هدایت: گفت‌وگوی مقصد همان لحظه باز شده و پیام را خودش می‌فرستد؛ شکست هم همین‌جا «دوباره» دارد
-  const taken = useRef<ChatMessage | null>(null)
+  const taken = useRef<ChatMessage[] | null>(null)
   useEffect(() => {
     if (!forward || load.loading || load.error || taken.current === forward) return
     taken.current = forward
     onForwardTaken?.()
+    if (forward.length > 1) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- یک بار، با رسیدن به گفت‌وگوی مقصد
+      void receiveMany(forward.map((message) => message.id))
+      return
+    }
     void send({
-      body: forward.body ?? '',
+      body: forward[0].body ?? '',
       attachment: null,
       voice: false,
       poll: null,
       replyTo: null,
-      forward,
+      forward: forward[0],
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- یک بار برای هر پیامِ هدایت‌شده
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- یک بار برای هر هدایت
   }, [forward, load.loading, load.error])
+
+  async function removeSelected() {
+    const ids = [...(ui.selected ?? [])]
+    const ok = await confirmAction({
+      title: `حذف ${formatNumber(ids.length)} پیام`,
+      text: 'متن و پیوست این پیام‌ها برای همه پاک می‌شود و برنمی‌گردد.',
+      confirmLabel: 'حذف',
+      danger: true,
+    })
+    if (!ok) return
+    try {
+      const { messages: gone } = await messageActions.removeMany(conversationId, ids)
+      setMessages((current) => mergeMessages(current, gone))
+      setUi((current) => ({ ...current, selected: null }))
+      void refreshList()
+    } catch (error) {
+      alertError(error, 'حذف انجام نشد.')
+    }
+  }
+
+  async function clearHistory() {
+    const ok = await confirmAction({
+      title: 'پاک کردن تاریخچه',
+      text: 'همه‌ی پیام‌ها و فایل‌های این گفت‌وگو برای همه پاک می‌شود و برنمی‌گردد.',
+      confirmLabel: 'پاک کن',
+      danger: true,
+    })
+    if (!ok) return
+    try {
+      await messageActions.clear(conversationId)
+      setMessages((current) => dropCleared(current, newestId(current)))
+      setOlder({ has: false, cursor: null, loading: false })
+      setInfo((current) => ({ ...current, pins: [] }))
+      toastSuccess('تاریخچه گفت‌وگو پاک شد.')
+      void refreshList()
+    } catch (error) {
+      alertError(error, 'پاک کردن تاریخچه انجام نشد.')
+    }
+  }
+
+  function toggleSelected(id: number) {
+    setUi((current) => {
+      const next = new Set(current.selected)
+      if (!next.delete(id) && next.size < MAX_SELECTED) next.add(id)
+      return { ...current, selected: next }
+    })
+  }
 
   async function edit(message: ChatMessage, body: string) {
     const { message: updated } = await messageActions.edit(conversationId, message.id, body)
@@ -436,7 +534,15 @@ export function ConversationThread({
         void copyText(message.body ?? '').then((ok) =>
           ok ? toastSuccess('متن کپی شد.') : alertError(null, 'کپی ممکن نشد.'),
         ),
-      onForward: () => setForwarding(message),
+      onForward: () => setForwarding([message]),
+      onOpenPrivate: () =>
+        void messageActions
+          .openPrivate(conversationId, message.id)
+          .then(({ conversation }) => {
+            void refreshList()
+            onOpenChat?.(conversation.id)
+          })
+          .catch((error: unknown) => alertError(error, 'گفت‌وگوی خصوصی باز نشد.')),
       onDownload: () => {
         if (!message.attachment) return
         const link = document.createElement('a')
@@ -469,9 +575,19 @@ export function ConversationThread({
   const { conversation, pins } = info
   const pinned = pins.length > 0 ? pins[pinIndex % pins.length] : null
   const readOnlyGroup = conversation && !conversation.canPost
+  const chosen = messages.filter((message) => ui.selected?.has(message.id))
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div ref={areaRef} className="relative flex h-full min-h-0 flex-col">
+      {dragging && (
+        <div className="drop-here" role="status">
+          <span className="drop-here-box">
+            <Upload size={34} aria-hidden="true" />
+            <span className="text-body font-bold">فایل را همین‌جا رها کنید</span>
+            <span className="text-small">پیش از ارسال می‌توانید برایش متن بنویسید.</span>
+          </span>
+        </div>
+      )}
       {/*
        * سربرگِ فشرده (۱۲/۷، بندهای ۴۳ و ۴۵): برگشت (موبایل)، نشانِ گفت‌وگو، نام و حضور، جست‌وجو. کلیک روی نامِ گروه
        * اطلاعاتِ گروه را باز می‌کند (بندِ ۳۵).
@@ -491,20 +607,20 @@ export function ConversationThread({
             <ArrowRight size={20} />
           </button>
         )}
-        {conversation?.type === 'channel' || conversation?.type === 'group' ? (
-          <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
-            style={{ backgroundColor: 'var(--color-brand-500)' }}
-            aria-hidden="true"
-          >
-            {conversation.type === 'channel' ? <Building2 size={20} /> : <Users size={20} />}
-          </span>
-        ) : conversation ? (
-          <span className="shrink-0" aria-hidden="true">
-            <UserAvatar name={conversation.title} url={null} size={40} />
-          </span>
-        ) : null}
-        {conversation?.type === 'channel' || conversation?.type === 'group' ? (
+        {conversation &&
+          (isGroup ? (
+            <button
+              type="button"
+              onClick={() => setShowInfo(true)}
+              className="rounded-full"
+              aria-label="اعضا و ناظرهای گروه"
+            >
+              <ChatAvatar conversation={conversation} isAdmin={info.isAdmin} size={40} />
+            </button>
+          ) : (
+            <ChatAvatar conversation={conversation} isAdmin={info.isAdmin} size={40} />
+          ))}
+        {conversation && isGroup ? (
           <div className="flex min-w-0 flex-1 flex-col">
             <button
               type="button"
@@ -530,7 +646,7 @@ export function ConversationThread({
           </div>
         )}
         <div className="flex shrink-0 items-center gap-1">
-          {conversation && ['unit', 'user', 'pair', 'saved'].includes(conversation.type) ? (
+          {conversation && !isGroup ? (
             <span
               className="flex items-center gap-1 px-1 text-tiny"
               style={{ color: 'var(--text-tertiary)' }}
@@ -548,6 +664,18 @@ export function ConversationThread({
           >
             <Search size={18} />
           </button>
+          <ThreadMenu
+            canClear={info.rights.canClear ?? false}
+            selecting={ui.selected !== null}
+            onClear={() => void clearHistory()}
+            onSelect={() =>
+              setUi((current) => ({
+                ...current,
+                menu: null,
+                selected: current.selected ? null : new Set(),
+              }))
+            }
+          />
         </div>
       </header>
 
@@ -615,70 +743,18 @@ export function ConversationThread({
               هنوز پیامی رد و بدل نشده است.
             </p>
           ) : (
-            <ul className="flex flex-col" aria-label="پیام‌ها">
-              {(() => {
-                const rows = layoutRows(messages, firstUnread)
-                const showNames = info.conversation?.type !== 'saved'
-
-                return messages.map((message, index) => {
-                  const row = rows[index]
-
-                  return (
-                    <li
-                      key={message.clientId && message.id < 0 ? message.clientId : message.id}
-                      data-message-id={message.id > 0 ? message.id : undefined}
-                      className={cn(
-                        'chat-row flex flex-col',
-                        row.groupStart ? 'mt-2.5' : 'mt-0.5',
-                        ui.menu === message.id && 'chat-row-active',
-                      )}
-                    >
-                      {row.day && (
-                        <span className="msg-pill mb-2 rounded-full px-3 py-0.5 text-tiny">
-                          {row.day}
-                        </span>
-                      )}
-                      {row.unreadStart && (
-                        <span className="msg-unread mb-2 py-0.5 text-center text-tiny font-semibold">
-                          پیام‌های خوانده‌نشده
-                        </span>
-                      )}
-                      <div
-                        className={cn(
-                          'flex items-end gap-1.5',
-                          message.isMine ? 'justify-start' : 'justify-end',
-                        )}
-                      >
-                        <MessageBubble
-                          message={message}
-                          isAdmin={info.isAdmin}
-                          isPinned={pins.some((pin) => pin.id === message.id)}
-                          menuOpen={ui.menu === message.id}
-                          onToggleMenu={(open) =>
-                            setUi((current) => ({ ...current, menu: open ? message.id : null }))
-                          }
-                          handlers={handlersFor(message)}
-                          showSender={showNames && row.groupStart}
-                          tail={row.groupEnd}
-                        />
-                        {/* آواتارِ دیگران کنارِ آخرینِ دسته؛ بقیه جای خالی تا لبه‌ها هم‌تراز بمانند */}
-                        {!message.isMine && (
-                          <span className="w-7 shrink-0" aria-hidden="true">
-                            {row.groupEnd && (
-                              <UserAvatar
-                                name={message.authorName}
-                                url={message.authorAvatarUrl}
-                                size={28}
-                              />
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </li>
-                  )
-                })
-              })()}
-            </ul>
+            <MessageRows
+              messages={messages}
+              firstUnread={firstUnread}
+              pinnedIds={pins.map((pin) => pin.id)}
+              isAdmin={info.isAdmin}
+              showNames={conversation?.type !== 'saved'}
+              menu={ui.menu}
+              onMenu={(menu) => setUi((current) => ({ ...current, menu }))}
+              selected={ui.selected}
+              onSelect={toggleSelected}
+              handlersFor={handlersFor}
+            />
           )}
         </div>
       </div>
@@ -697,18 +773,45 @@ export function ConversationThread({
         </p>
       )}
 
-      {info.canSend ? (
+      {ui.selected !== null ? (
+        <div
+          className="chat-foot px-2 py-2"
+          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
+        >
+          <SelectionBar
+            count={chosen.length}
+            deleteBlocked={
+              isGroup && !info.rights.canDeleteOthers
+                ? 'در گروه فقط مدیر و ناظر پیام حذف می‌کنند.'
+                : chosen.some((message) => !message.canDelete)
+                  ? 'در گفت‌وگوی خصوصی فقط پیام‌های خودتان حذف می‌شود.'
+                  : null
+            }
+            forwardBlocked={
+              chosen.some((message) => !message.canForward)
+                ? 'نظرسنجی و پیام پنهان‌شده هدایت نمی‌شود؛ از انتخاب بیرونشان بیاورید.'
+                : null
+            }
+            onDelete={() => void removeSelected()}
+            onForward={() => setForwarding(chosen)}
+            onLeave={() => setUi((current) => ({ ...current, selected: null }))}
+          />
+        </div>
+      ) : info.canSend ? (
         <div
           className="chat-foot px-2 py-2"
           style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-base)' }}
         >
           <Composer
-            // نظرسنجی فقط در گروه (بندِ ۶۱) — دکمه‌اش هم فقط همان‌جا
-            isAdmin={info.isAdmin}
             uploads={uploads ?? undefined}
-            canPoll={
-              info.canPoll &&
-              (info.conversation?.type === 'channel' || info.conversation?.type === 'group')
+            dropRef={dropRef}
+            // دکمه همه‌جا هست («جزئیات ۶»، بندِ ۲)؛ کسی که نمی‌تواند، دلیلش را می‌بیند
+            pollBlocked={
+              !info.canPoll
+                ? 'نظرسنجی را مدیر، یا مدیر فرعی دارای این اجازه، می‌سازد.'
+                : !isGroup
+                  ? 'نظرسنجی فقط در گروه ساخته می‌شود.'
+                  : null
             }
             target={compose}
             onCancelTarget={() => setCompose(null)}
@@ -730,14 +833,20 @@ export function ConversationThread({
       )}
 
       {showInfo && (
-        <GroupInfoPanel conversationId={conversationId} onClose={() => setShowInfo(false)} />
+        <GroupInfoPanel
+          conversationId={conversationId}
+          onClose={() => setShowInfo(false)}
+          onRemoved={() => onOpenChat?.(null)}
+        />
       )}
 
       {forwarding && (
         <ForwardDialog
           fromConversationId={conversationId}
+          isAdmin={info.isAdmin}
           onPick={(target) => {
             setForwarding(null)
+            setUi((current) => ({ ...current, selected: null }))
             onForward?.(target, forwarding)
           }}
           onClose={() => setForwarding(null)}

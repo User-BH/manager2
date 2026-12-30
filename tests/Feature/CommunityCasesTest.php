@@ -60,13 +60,16 @@ class CommunityCasesTest extends TestCase
         $this->assertSame('مدیریت', $seen[1]['author'], 'عضو نام پاسخ‌دهنده را نمی‌گیرد');
 
         $manager = $this->as($this->primary)->getJson("/api/v1/{$box}")->assertOk();
-        $this->assertSame(['ساکن یک', 'واحد 21'], [$manager->json('data.0.reporter'), $manager->json('data.0.unitLabel')]);
+        // «جزئیات ۶»، بندِ ۷: از طرفِ چه کسی — مدیر نام و واحد، خودِ ثبت‌کننده «شما»
+        $this->assertSame(['ساکن یک از واحد '.$this->ownerUnit->unit_number, 'واحد 21'], [$manager->json('data.0.sender'), $manager->json('data.0.unitLabel')]);
+        $this->assertSame('شما', $this->as($this->owner)->getJson("/api/v1/{$box}/{$id}")->json('incident.sender'));
 
         // همسایه نه می‌بیند نه می‌نویسد؛ و اگر مدیر مورد را برای همه منتشر کند، گفت‌وگو همچنان خصوصی است
         $this->as($this->neighbor)->postJson("/api/v1/{$box}/{$id}/messages", ['body' => 'نفوذ'])->assertNotFound();
         $this->as($this->primary)->patchJson("/api/v1/{$box}/{$id}", ['visibility' => 'all'])->assertOk();
         $public = $this->as($this->neighbor)->getJson("/api/v1/{$box}/{$id}")->assertOk();
         $this->assertSame([], $public->json('messages'));
+        $this->assertSame('یکی از اعضای مجتمع', $public->json('incident.sender'));
         $this->assertStringNotContainsString('ساکن یک', (string) json_encode($public->json(), JSON_UNESCAPED_UNICODE));
         $this->as($this->neighbor)->postJson("/api/v1/{$box}/{$id}/messages", ['body' => 'نفوذ'])->assertForbidden()->assertJsonPath('code', 'case.not_participant');
         $this->assertSame(2, IncidentMessage::count());
@@ -96,6 +99,8 @@ class CommunityCasesTest extends TestCase
         $this->assertSame([$all, $person], $ids($this->neighbor));
         $this->assertSame([$all, $person, $unit], $ids($this->primary, '?box=sent'));
         $this->assertSame([], $ids($this->primary, '?box=received'));
+        $this->assertSame('مدیریت مجتمع', $this->as($this->owner)->getJson("/api/v1/{$box}")->json('data.0.sender'));
+        $this->assertSame('مدیریت مجتمع ('.$this->primary->name.')', $this->as($this->primary)->getJson("/api/v1/{$box}")->json('data.0.sender'));
 
         // گیرنده پاسخ می‌دهد؛ مدیر به همان کس جواب می‌دهد و گیرنده‌ی دیگر هیچ‌کدام را نمی‌بیند
         $this->as($this->owner)->postJson("/api/v1/{$box}/{$all}/messages", ['body' => 'پاسخ من'])->assertCreated();

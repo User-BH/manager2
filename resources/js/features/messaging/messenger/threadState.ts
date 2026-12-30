@@ -39,7 +39,8 @@ export function mergeMessages(
   current: ChatMessage[],
   incoming: ChatMessage[],
   hiddenIds: number[] = [],
-  isAdmin = false,
+  /** مدیر و ناظر متنِ پنهان‌شده را می‌بینند تا بتوانند آشکارش کنند */
+  readsHidden = false,
 ): ChatMessage[] {
   const byId = new Map<number, ChatMessage>()
   const confirmedClientIds = new Set(
@@ -58,7 +59,9 @@ export function mergeMessages(
 
   return order(
     [...byId.values()].map((m) =>
-      hidden.has(m.id) && !m.isHidden ? { ...m, isHidden: true, body: isAdmin ? m.body : null } : m,
+      hidden.has(m.id) && !m.isHidden
+        ? { ...m, isHidden: true, body: readsHidden ? m.body : null }
+        : m,
     ),
   )
 }
@@ -80,6 +83,18 @@ export function applyReadUpTo(list: ChatMessage[], readUpTo: number): ChatMessag
 /** بزرگ‌ترین شناسه‌ی سرور — نقطه‌ی شروعِ پرسشِ `since`. */
 export function newestId(list: ChatMessage[]): number {
   return list.reduce((max, m) => (m.id > max ? m.id : max), 0)
+}
+
+/** تاریخچه تا `upTo` پاک شده؛ پیامِ در راه (شناسه‌ی منفی) و تازه‌تر می‌مانند. */
+export function dropCleared(list: ChatMessage[], upTo: number): ChatMessage[] {
+  return upTo > 0 ? list.filter((m) => m.id < 0 || m.id > upTo) : list
+}
+
+/** سقفِ انتخابِ هم‌زمان — همان سقفِ سرور (`ThreadCleanup::MAX_SELECTED`) */
+export const MAX_SELECTED = 100
+
+export function selectable(message: ChatMessage): boolean {
+  return message.id > 0 && !message.isDeleted
 }
 
 /** پیامِ در راهی که ارسالش شکست خورد: می‌ماند، با دکمه‌ی «دوباره». */

@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Trash2 } from 'lucide-react'
 import { Modal } from '@/shared/ui/Modal'
 import { ErrorState, InlineSpinner } from '@/shared/ui/PageState'
 import { UserAvatar } from '@/shared/ui/UserAvatar'
+import { CheckTile } from './CheckTile'
+import { ChatAvatar } from './chatIcons'
+import { removeGroup } from './removeGroup'
 import { api } from '@/shared/lib/api'
 import { alertError } from '@/shared/lib/alert'
 import { formatNumber } from '@/shared/lib/format'
@@ -24,9 +28,12 @@ const INFO_REFRESH_MS = 30_000
 export function GroupInfoPanel({
   conversationId,
   onClose,
+  onRemoved,
 }: {
   conversationId: number
   onClose: () => void
+  /** گروه همین حالا حذف شد */
+  onRemoved?: () => void
 }) {
   const queryClient = useQueryClient()
   const [pages, setPages] = useState(1)
@@ -86,8 +93,20 @@ export function GroupInfoPanel({
 
       {data && (
         <div className="flex flex-col gap-4">
+          {/* «جزئیات ۶»، بندِ ۲: پیش از دکمه‌ها گفته می‌شود «ناظر کن» چه اختیاری می‌دهد */}
+          {data.conversation.canManage && (
+            <p
+              className="rounded-xl px-3 py-2.5 text-small leading-6"
+              style={{ backgroundColor: 'var(--tone-info-bg)', color: 'var(--tone-info-fg)' }}
+            >
+              با «ناظر کن» آن فرد در همین گروه مثل شما می‌تواند پیام‌های خودش و دیگران را حذف کند،
+              پیامی را برای بقیه پنهان یا آشکار کند، پیام‌ها را سنجاق کند یا بردارد و تاریخچه‌ی گروه
+              را پاک کند. به بخش‌های دیگر مجتمع دسترسی نمی‌گیرد.
+            </p>
+          )}
+
           <div className="flex items-center gap-3">
-            <UserAvatar name={data.conversation.title} url={null} size={48} />
+            <ChatAvatar conversation={data.conversation} isAdmin size={48} />
             <div className="min-w-0">
               <p className="truncate text-body font-bold" style={{ color: 'var(--text-primary)' }}>
                 {data.conversation.title}
@@ -128,22 +147,20 @@ export function GroupInfoPanel({
           </dl>
 
           {data.conversation.canManage && (
-            <label
-              className="flex items-center gap-2 text-small"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <input
-                type="checkbox"
-                checked={!data.conversation.membersCanPost}
-                onChange={(event) => void setPosting(!event.target.checked)}
-              />
-              فقط مدیریت در این گروه بنویسد
-            </label>
+            <CheckTile
+              label="فقط مدیریت در این گروه بنویسد"
+              checked={!data.conversation.membersCanPost}
+              onChange={(checked) => void setPosting(!checked)}
+            />
           )}
 
-          <ul aria-label="اعضای گروه" className="flex flex-col gap-1">
+          <ul aria-label="اعضای گروه" className="flex flex-col gap-2">
             {data.members.map((member) => (
-              <li key={member.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5">
+              <li
+                key={member.id}
+                className="flex items-center gap-3 rounded-xl border px-2.5 py-2"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
                 <UserAvatar name={member.name} url={member.avatarUrl} size={36} />
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center gap-1.5">
@@ -164,8 +181,16 @@ export function GroupInfoPanel({
                   <button
                     type="button"
                     onClick={() => void setModerator(member.id, !member.isModerator)}
-                    className="shrink-0 rounded-lg border px-2 py-1 text-tiny"
-                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                    className="shrink-0 rounded-lg border px-2.5 py-1.5 text-tiny font-semibold"
+                    style={
+                      member.isModerator
+                        ? { borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }
+                        : {
+                            borderColor: 'var(--color-brand-500)',
+                            color: 'var(--tone-brand-fg)',
+                            backgroundColor: 'var(--tone-brand-bg)',
+                          }
+                    }
                   >
                     {member.isModerator ? 'برداشتن ناظر' : 'ناظر کن'}
                   </button>
@@ -183,6 +208,25 @@ export function GroupInfoPanel({
               style={{ color: 'var(--color-brand-600)', backgroundColor: 'var(--surface-sunken)' }}
             >
               {isFetching ? 'در حال بارگذاری…' : 'اعضای بیشتر'}
+            </button>
+          )}
+
+          {/* گروهِ مجتمع حذف نمی‌شود؛ فقط گروهی که مدیر خودش ساخته */}
+          {data.conversation.canManage && data.conversation.type === 'group' && (
+            <button
+              type="button"
+              onClick={() =>
+                void removeGroup(conversationId, data.conversation.title).then((gone) => {
+                  if (!gone) return
+                  onClose()
+                  onRemoved?.()
+                  void queryClient.invalidateQueries({ queryKey: queryKeys.messenger.all() })
+                })
+              }
+              className="flex items-center justify-center gap-2 rounded-xl border py-2.5 text-small font-bold"
+              style={{ borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}
+            >
+              <Trash2 size={16} /> حذف کامل گروه
             </button>
           )}
         </div>

@@ -11,9 +11,10 @@ import { SearchInput } from '@/shared/ui/SearchInput'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { api } from '@/shared/lib/api'
+import { formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { ActionButton, FeatureGate } from '../communityParts'
-import { Chips, outsidePlaces, roomLabel, type AdContract, type AdSpacesResponse } from './adParts'
+import { Chips, contractBlock, type AdContract, type AdSpacesResponse } from './adParts'
 import { ContractCard } from './ContractCard'
 
 type Row = AdContract & { spaceId: number; spaceName: string | null; spaceRemoved: boolean }
@@ -91,7 +92,7 @@ export function AdContractsPage() {
                 onEdit={
                   row.spaceRemoved
                     ? undefined
-                    : () => void navigate(`/ad-spaces/${row.spaceId}?edit=${row.id}`)
+                    : () => void navigate(`/ad-spaces/${row.spaceId}/contracts?edit=${row.id}`)
                 }
               />
             ))}
@@ -117,7 +118,7 @@ function PickSpace({ onClose }: { onClose: () => void }) {
     queryKey: queryKeys.adSpaces.list(),
     queryFn: ({ signal }) => api<AdSpacesResponse>('/ad-spaces', { signal }),
   })
-  const spaces = data?.data.filter((space) => space.isActive && outsidePlaces(space) > 0) ?? []
+  const spaces = data?.data.filter((space) => contractBlock(space) === null) ?? []
 
   return (
     <Modal open title="قرارداد برای کدام فضا؟" onClose={onClose}>
@@ -126,8 +127,8 @@ function PickSpace({ onClose }: { onClose: () => void }) {
       {data &&
         (spaces.length === 0 ? (
           <EmptyState
-            message="فضای فعالی با جای بیرونی ندارید."
-            hint="هنگام ایجاد فضا، چند جا برای بیرون از مجتمع بگذارید."
+            message="امروز هیچ فضایی جای خالی برای بیرون از مجتمع ندارد."
+            hint="برای روزهای بعد، از «زمان‌بندی نمایش» روز خالی را انتخاب کنید."
           />
         ) : (
           <SelectField
@@ -136,9 +137,9 @@ function PickSpace({ onClose }: { onClose: () => void }) {
             defaultValue=""
             options={spaces.map((space) => ({
               value: space.id,
-              label: `${space.name}، ${roomLabel(space)}`,
+              label: `${space.name}، ${formatNumber(space.outsideFree)} جای خالی`,
             }))}
-            onChange={(event) => void navigate(`/ad-spaces/${event.target.value}?book=1`)}
+            onChange={(event) => void navigate(`/ad-spaces/${event.target.value}/contracts?book=1`)}
           />
         ))}
     </Modal>

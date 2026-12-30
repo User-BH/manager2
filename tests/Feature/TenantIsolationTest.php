@@ -356,6 +356,11 @@ class TenantIsolationTest extends TestCase
             'حذف پیام مجتمع دیگر' => ['DELETE', 'messenger/conversations/%d/messages/%d', 'conversation+message', []],
             'واکنش به پیام مجتمع دیگر' => ['POST', 'messenger/conversations/%d/messages/%d/reactions', 'conversation+message', ['emoji' => '👍']],
             'گزارش پیام مجتمع دیگر' => ['POST', 'messenger/conversations/%d/messages/%d/report', 'conversation+message', []],
+            'گفت‌وگوی خصوصی از روی پیام مجتمع دیگر' => ['POST', 'messenger/conversations/%d/messages/%d/private', 'conversation+message', []],
+            'حذف چند پیام مجتمع دیگر' => ['POST', 'messenger/conversations/%d/messages/delete', 'conversation', ['message_ids' => [1]]],
+            'پاک کردن تاریخچه‌ی مجتمع دیگر' => ['DELETE', 'messenger/conversations/%d/messages', 'conversation', []],
+            'حذف گروه مجتمع دیگر' => ['DELETE', 'messenger/conversations/%d', 'group', []],
+            'سنجاق گفت‌وگوی مجتمع دیگر بالای فهرست' => ['POST', 'messenger/conversations/%d/top', 'conversation', ['pinned' => true]],
             'سنجاق در گفت‌وگوی مجتمع دیگر' => ['POST', 'messenger/conversations/%d/pin', 'conversation', ['message_id' => null]],
             'جست‌وجو در گفت‌وگوی مجتمع دیگر' => ['GET', 'messenger/conversations/%d/search', 'conversation', []],
             // ۱۰/۹: اطلاعاتِ گروه و «فقط مدیریت بنویسد»

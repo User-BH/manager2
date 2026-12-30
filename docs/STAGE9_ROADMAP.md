@@ -1337,7 +1337,7 @@ Prettier، ESLint و tsc؛ یک کامیت (کد و سند با هم) و بی ا
 **یافته در راه:** نسخه‌ی اولِ مسیرِ رأی گزینه‌ی تکراری (`[الف، الف]`) را بی‌صدا یکی می‌کرد و می‌پذیرفت؛ آزمون گرفت و
 حالا ۴۲۲ است.
 
-**آزمون‌هایی که قاعده‌شان عمداً عوض شد:** `MessengerEnrichmentTest::test_only_the_author_deletes_and_never_a_poll_or_moderated_message`
+**آزمون‌هایی که قاعده‌شان عمداً عوض شد:** `MessengerEnrichmentTest::test_only_the_author_deletes_in_private_and_a_deleted_poll_keeps_its_votes`
 نظرسنجی را در گفت‌وگوی خصوصی می‌ساخت؛ حالا در گروهِ مجتمع (همان ادعا: پیامِ نظرسنجی حذف نمی‌شود). هیچ آزمونی حذف نشد.
 
 **اجرا شده در این بخش:** `PollRulesTest` (۵)، `tests/js/pollRules.test.tsx` (۶)، و آزمون‌های نظرسنجی، پیام‌رسان،

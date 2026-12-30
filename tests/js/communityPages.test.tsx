@@ -234,7 +234,8 @@ describe('شکایات', () => {
             unitLabel: 'واحد ۴',
             fromManager: false,
             visibilityLabel: '',
-            reporter: 'پروانه',
+            sender: 'پروانه از واحد ۷',
+            mine: false,
           },
         ],
         meta,
@@ -244,7 +245,7 @@ describe('شکایات', () => {
     })
     show(<ComplaintsReceivedPage />, '/x', '/x', { role: 'complex_admin' })
 
-    expect(await screen.findByText('ثبت‌کننده: پروانه از واحد ۴')).toBeInTheDocument()
+    expect(await screen.findByText('از طرف: پروانه از واحد ۷')).toBeInTheDocument()
     expect(vi.mocked(api).mock.calls[0][0]).toContain('box=received')
     // مدیرِ اصلی برای خودش شکایت ثبت نمی‌کند
     expect(screen.queryByRole('link', { name: 'ثبت شکایت' })).toBeNull()

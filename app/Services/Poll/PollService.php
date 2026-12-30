@@ -52,7 +52,11 @@ class PollService
             MessageAudience::All => Unit::where('complex_id', $message->complex_id)
                 ->where('is_active', true)->get(),
 
-            MessageAudience::Units => $message->recipientUnits()->where('is_active', true)->get(),
+            MessageAudience::Units => ($people = $this->namedPeople($poll)) !== null
+                // «گروهی از افراد»: واحدهای فعلیِ همان افراد («جزئیات ۶»، بندِ ۲)
+                ? Unit::where('complex_id', $message->complex_id)->where('is_active', true)
+                    ->whereHas('residents', fn ($q) => $q->whereIn('users.id', $people)->where('unit_user.is_current', true))->get()
+                : $message->recipientUnits()->where('is_active', true)->get(),
 
             // پیامِ ساکن به مدیریت؛ نظرسنجی روی آن عملاً پیش نمی‌آید
             MessageAudience::Management => $message->unit_id
@@ -88,7 +92,11 @@ class PollService
          * `where('pivot', 'is_current')` تبدیل می‌شد — روی MySQL خطای
          * «Unknown column 'pivot'» و روی SQLite بی‌صدا صفر.
          */
+        $people = $this->namedPeople($poll);
+
         return User::where('is_active', true)
+            // هم‌واحدیِ کسی که در گروه است ولی خودش نیست، رأی‌دهنده نیست
+            ->when($people !== null, fn ($q) => $q->whereIn('id', $people))
             ->whereHas('units', function ($query) use ($unitIds, $poll) {
                 $query->whereIn('units.id', $unitIds)->where('unit_user.is_current', true);
 
@@ -118,6 +126,14 @@ class PollService
         }
 
         return $query->first();
+    }
+
+    /** @return list<int>|null افرادِ «گروهی از افراد»؛ null یعنی گروه از واحدهاست */
+    private function namedPeople(MessagePoll $poll): ?array
+    {
+        $ids = DB::table('conversation_people')->where('conversation_id', $poll->message->conversation_id)->pluck('user_id');
+
+        return $ids->isEmpty() ? null : array_values($ids->map(fn ($id) => (int) $id)->all());
     }
 
     /** «فقط مالکان» و «فقط مستأجران» (بندِ ۶۵)؛ «همه‌ی ساکنین» هر دو. */

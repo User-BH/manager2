@@ -2,6 +2,7 @@
 
 namespace App\Services\Assistant;
 
+use App\Services\Assistant\Understanding\Numbers;
 use App\Support\Digits;
 use App\Support\SearchTerm;
 
@@ -13,7 +14,7 @@ use App\Support\SearchTerm;
 final class QuestionParser
 {
     /** واژه‌هایی که پس از نامِ شخص می‌آیند و جزوِ نام نیستند */
-    private const AFTER_NAME = 'چیست|چیه|کیست|کیه|را|رو|است|هست|چه|کجا|در|از|واحد|کدام|چند|بده|بگو';
+    private const AFTER_NAME = 'چیست|چیه|کیست|کیه|چیکار\S*|چکار\S*|چه کار\S*|شماره\S*|تلفن\S*|کارش|را|رو|است|هست|چه|کجا|در|از|واحد|کدام|چند|بده|بگو';
 
     /** نسبت‌هایی که «شماره‌ی X» را پرسشِ واحد می‌کنند، نه پرسشِ شخص */
     private const ROLE_WORDS = ['مالک', 'مستاجر', 'ساکن', 'ساکنین', 'ساکنان', 'مدیر', 'مدیران', 'واحد', 'مجتمع', 'من', 'خودم'];
@@ -22,7 +23,8 @@ final class QuestionParser
 
     public function parse(string $raw): Question
     {
-        $text = self::normalize($raw);
+        // «واحد سه» و «پنج میلیون» همان «واحد ۳» و «۵ میلیون» است
+        $text = Numbers::digits(self::normalize($raw));
 
         return new Question(
             original: trim($raw),

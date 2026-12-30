@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * گفت‌وگوی تازه (مرحلهٔ ۶ · فاز ۱۲) — فقط مدیریت: رشته‌ی خصوصی با یک واحد، یا
- * گروهی از واحدها. کانال و رشته‌ی خودِ ساکن خودبه‌خود ساخته می‌شوند.
+ * گروهی از واحدها یا از افراد. کانال و رشته‌ی خودِ ساکن خودبه‌خود ساخته می‌شوند.
  */
 class StoreConversationRequest extends BaseFormRequest
 {
@@ -34,8 +34,11 @@ class StoreConversationRequest extends BaseFormRequest
             'type' => ['required', Rule::in([Conversation::USER, Conversation::GROUP])],
             'user_id' => ['required_if:type,user', 'nullable', 'integer', $memberHere],
             'title' => ['required_if:type,group', 'nullable', 'string', 'max:120'],
-            'unit_ids' => ['required_if:type,group', 'nullable', 'array', 'min:1', 'max:200'],
+            // گروه یا از واحدهاست یا از افرادِ نام‌برده («جزئیات ۶»، بندِ ۲)، نه هر دو
+            'unit_ids' => [Rule::requiredIf($this->input('type') === Conversation::GROUP && ! $this->filled('user_ids')), 'nullable', 'array', 'min:1', 'max:200', 'prohibits:user_ids'],
             'unit_ids.*' => ['integer', $unitInComplex],
+            'user_ids' => ['nullable', 'array', 'min:1', 'max:500'],
+            'user_ids.*' => ['integer', 'distinct', $memberHere],
             'members_can_post' => ['nullable', 'boolean'],
         ];
     }
@@ -43,6 +46,6 @@ class StoreConversationRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['user_id' => 'عضو', 'title' => 'نام گروه', 'unit_ids' => 'واحدها'];
+        return ['user_id' => 'عضو', 'title' => 'نام گروه', 'unit_ids' => 'واحدها', 'user_ids' => 'افراد', 'user_ids.*' => 'فرد انتخابی'];
     }
 }

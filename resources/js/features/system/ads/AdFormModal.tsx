@@ -350,7 +350,7 @@ export function AdFormModal({
             type="submit"
             disabled={isSubmitting}
             className="flex items-center gap-2 rounded-xl px-5 py-2 text-[13px] font-semibold text-white transition-opacity disabled:opacity-60"
-            style={{ backgroundColor: 'var(--color-primary)' }}
+            style={{ backgroundColor: 'var(--color-brand-500)' }}
           >
             {isSubmitting && <Loader2 size={15} className="animate-spin" />}
             ذخیره

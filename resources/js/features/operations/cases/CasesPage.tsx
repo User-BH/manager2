@@ -12,6 +12,7 @@ import { api } from '@/shared/lib/api'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { FeatureGate, ManageGate } from '../communityParts'
 import { Badge } from '../operationsParts'
+import { CaseSender } from './CaseSender'
 import { CASE_TEXT, type CaseBox, type CaseRow, type CasesPageData } from './caseData'
 
 /** سه کارتِ سند («جزئیات ۵»، بندِ ۱۰): «ثبت…» ِ واحد، «ایجاد…» و «…دریافتی» ِ صاحبِ مجوز */
@@ -118,11 +119,7 @@ function Cases({ box, view }: { box: CaseBox; view: View }) {
                     >
                       {row.title}
                     </span>
-                    {row.reporter && !row.fromManager && (
-                      <span className="block text-small" style={{ color: 'var(--text-secondary)' }}>
-                        ثبت‌کننده: {row.reporter} از {row.unitLabel}
-                      </span>
-                    )}
+                    <CaseSender row={row} />
                     <span
                       className="mt-0.5 block text-tiny leading-5"
                       style={{ color: 'var(--text-tertiary)' }}
@@ -130,11 +127,10 @@ function Cases({ box, view }: { box: CaseBox; view: View }) {
                       {[
                         row.number,
                         row.categoryLabel,
-                        !row.reporter && row.unitLabel,
+                        row.unitLabel,
                         row.createdAt,
                         `شدت: ${row.severityLabel}`,
-                        row.fromManager &&
-                          (sending ? `گیرنده: ${row.visibilityLabel}` : 'از مدیریت'),
+                        sending && `گیرنده: ${row.visibilityLabel}`,
                       ]
                         .filter(Boolean)
                         .join(' · ')}

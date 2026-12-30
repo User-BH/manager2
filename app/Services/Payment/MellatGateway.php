@@ -197,8 +197,7 @@ class MellatGateway implements PaymentGateway
 
     private function toRial(float|string $amount): int
     {
-        $amount = (int) round((float) $amount);
-
-        return $this->currency === 'toman' ? $amount * 10 : $amount;
+        // ریالِ آخرِ مبلغِ تومانی (رقمِ اعشار) هم می‌رود؛ گرد کردنِ پیش از ضرب آن را می‌انداخت
+        return (int) round((float) $amount * ($this->currency === 'toman' ? 10 : 1));
     }
 }

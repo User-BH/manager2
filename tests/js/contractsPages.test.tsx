@@ -5,7 +5,7 @@ import type { ReactElement } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  AdSpaceDetailPage,
+  AdSpaceContractsPage,
   AdSpacesPage,
   ContractPersonPage,
   ContractsPage,
@@ -188,13 +188,16 @@ const space = {
   description: null,
   capacity: 1,
   unitPlaces: 0,
-  priceRial: null,
-  periodDays: null,
   unitLimit: 1,
   dailyRial: null,
+  priceRial: 20_000_000,
+  periodDays: 30,
   monthlyRial: 20_000_000,
   isActive: true,
   usedToday: 0,
+  unitFree: 0,
+  outsideFree: 1,
+  outsideFreeFromLabel: '۱۴۰۵/۱۰/۰۷',
   freeFrom: '2026-12-28',
   freeFromLabel: '۱۴۰۵/۱۰/۰۷',
   sold30: 0,
@@ -234,20 +237,26 @@ describe('فضاهای تبلیغاتی', () => {
   it('مدت با یک دکمه تاریخ و مبلغ را پر می‌کند و رزرو بدون برند نمی‌رود', async () => {
     serve({
       '/ad-spaces/2/bookings': { message: 'ثبت شد.' },
-      '/ad-spaces/2': { space, places: [], reservations: [], bookings: [], history: [] },
+      '/ad-spaces/contracts': { data: [], meta: { currentPage: 1, lastPage: 1, total: 0 } },
+      '/ad-spaces/2/contracts': { space, data: [] },
     })
-    show(<AdSpaceDetailPage />, '/ad-spaces/:id', '/ad-spaces/2?book=1', 'complex_admin')
+    show(
+      <AdSpaceContractsPage />,
+      '/ad-spaces/:id/contracts',
+      '/ad-spaces/2/contracts?book=1',
+      'complex_admin',
+    )
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'سه ماه' }))
-    expect(within(dialog).getByLabelText('مبلغ کل به ریال (اختیاری)')).toHaveValue('60000000')
+    expect(within(dialog).getByText(/^۶۰.۰۰۰.۰۰۰ ریال$/)).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'ثبت قرارداد' }))
     expect(await within(dialog).findByText('نام برند را بنویسید')).toBeInTheDocument()
     expect(sent('POST')).toHaveLength(0)
 
     await userEvent.type(within(dialog).getByLabelText('نام برند'), 'کافه')
-    await userEvent.type(within(dialog).getByLabelText('شماره تماس'), '02155')
+    await userEvent.type(within(dialog).getByLabelText('شماره موبایل یا شماره دفتر'), '02155667788')
     await userEvent.click(within(dialog).getByRole('button', { name: 'ثبت قرارداد' }))
     await waitFor(() => expect(sent('POST')).toHaveLength(1))
-    expect(sent('POST')[0][1]).toMatchObject({ brand: 'کافه', amount_rial: 60_000_000 })
+    expect(sent('POST')[0][1]).toMatchObject({ brand: 'کافه', contact_phone: '02155667788' })
   })
 })

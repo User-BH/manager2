@@ -5,9 +5,10 @@ import type { LiveState } from './liveSignal'
 
 /**
  * ۱۰/۹: `channel` گروهِ مجتمع است، `user` گفت‌وگوی خصوصیِ یک عضو با مدیریت، `pair` «مالک ↔ مستأجر»، `saved`
- * «پیام‌های ذخیره‌شده»، و `unit` بایگانیِ فقط‌خواندنیِ رشته‌ی مشترکِ پیشینِ واحد.
+ * «پیام‌های ذخیره‌شده»، `direct` گفت‌وگوی خصوصیِ دو عضو («جزئیات ۶») و `unit` بایگانیِ فقط‌خواندنیِ رشته‌ی مشترکِ پیشینِ
+ * واحد.
  */
-export type ConversationType = 'channel' | 'unit' | 'user' | 'group' | 'pair' | 'saved'
+export type ConversationType = 'channel' | 'unit' | 'user' | 'group' | 'pair' | 'saved' | 'direct'
 
 export interface ConversationSummary {
   id: number
@@ -18,6 +19,13 @@ export interface ConversationSummary {
   /** چرا این بیننده نمی‌نویسد؛ وقتی می‌نویسد null. */
   readOnlyReason: string | null
   membersCanPost: boolean
+  /** عکسِ طرفِ گفت‌وگوی دونفره؛ بقیه نشانِ نوعِ خودشان را دارند */
+  avatarUrl?: string | null
+  /** مدیر این گفت‌وگو را بالای فهرستِ خودش نگه داشته («جزئیات ۶»، بندِ ۲) */
+  isTop?: boolean
+  canTop?: boolean
+  /** گروهی که مدیر ساخته؛ بقیه‌ی گفت‌وگوها حذف نمی‌شوند */
+  canRemove?: boolean
   unreadCount: number
   /**
    * «آنلاین تا» ِ طرفِ گفت‌وگوی یک‌به‌یک (ثانیه‌ی یونیکس، ساعتِ سرور) — فقط «مالک ↔ مستأجر» و، برای مدیر،
@@ -93,6 +101,8 @@ export interface ChatMessage {
   authorName: string
   /** تصویرِ **فعلیِ** نویسنده (مرحلهٔ ۱۰ · فاز ۷)؛ نام snapshot است، تصویر canonical */
   authorAvatarUrl?: string | null
+  /** در گروه: کلیک روی نام یا عکس، گفت‌وگوی خصوصی با نویسنده را باز می‌کند («جزئیات ۶»، بندِ ۲) */
+  canOpenPrivate?: boolean
   unitLabel: string
   isMine: boolean
   isHidden: boolean
@@ -117,8 +127,10 @@ export interface ChatMessage {
   isEdited?: boolean
   /** سرور می‌گوید، نه کلاینت: پنجره‌ی ۱۵ دقیقه و پنهان‌نبودن را همان‌جا می‌سنجد. */
   canEdit?: boolean
-  /** ۱۰/۱۰: در گروه مدیر و ناظر پیامِ دیگران را هم حذف می‌کنند — باز هم سرور می‌گوید */
+  /** در گروه فقط مدیر و ناظر، پیامِ خود و دیگران؛ در خصوصی هر کس پیامِ خودش — سرور می‌گوید («جزئیات ۶»، بندِ ۲) */
   canDelete?: boolean
+  /** پنهان و آشکار کردن: مدیر، و ناظر در گروهِ خودش */
+  canHide?: boolean
   /** سنجاق در این گفت‌وگو: گروه مدیر و ناظر، خصوصی هر دو طرف (۱۰/۱۰) */
   canPin?: boolean
   canForward?: boolean
@@ -164,7 +176,15 @@ export interface MessagesResponse {
   pinned?: ChatMessage | null
   /** ۱۰/۱۰: چند سنجاق، تازه‌ترین اول */
   pins?: ChatMessage[]
-  rights?: { isModerator: boolean; canPin: boolean; canDeleteOthers: boolean }
+  rights?: {
+    isModerator: boolean
+    canPin: boolean
+    canDeleteOthers: boolean
+    canHide?: boolean
+    canClear?: boolean
+  }
+  /** تاریخچه تا این پیام پاک شده؛ صفحه‌ی باز هم همان‌ها را برمی‌دارد */
+  clearedUpTo?: number
   uploads?: UploadRules
   conversation: ConversationSummary
   /** شمارِ اعضای آنلاینِ گروه؛ گفت‌وگوی یک‌به‌یک null («چند نکته»، بندِ ۳) */

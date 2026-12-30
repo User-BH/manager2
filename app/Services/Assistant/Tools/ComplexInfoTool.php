@@ -56,8 +56,18 @@ final class ComplexInfoTool extends Tool
             $complex = Complex::findOrFail($context->complex?->id);
         }
 
-        return ToolResult::found("اطلاعات «{$complex->name}»:", $this->facts($complex), basis: 'ردیف مجتمع و شمارش ساختمان‌ها و واحدهای ثبت‌شده‌ی همان مجتمع');
+        $facts = $this->facts($complex);
+        $asked = array_keys(array_filter(self::ASKED, fn (string $pattern): bool => preg_match('/'.$pattern.'/u', $question->text) === 1));
+        $fact = count($asked) === 1 ? collect($facts)->firstWhere('label', $asked[0]) : null;
+
+        // «آدرس مجتمع چیه»: همان یکی جواب است و بقیه زیرش می‌آید
+        return ToolResult::found($fact === null ? "اطلاعات «{$complex->name}»:" : (str_ends_with($fact['label'], 'ها') ? "تعداد {$fact['label']}ی" : $fact['label'])." «{$complex->name}»: {$fact['value']}.", $facts, basis: 'ردیف مجتمع و شمارش ساختمان‌ها و واحدهای ثبت‌شده‌ی همان مجتمع');
     }
+
+    private const ASKED = [
+        'آدرس' => 'آدرس|ادرس|نشانی|کجاست|کجا هست', 'نوع' => 'نوع|تجاری است|مسکونی است', 'تلفن' => 'تلفن|شماره', 'ساختمان‌ها' => '(?:چند|تعداد) ساختمان', 'بلوک‌ها' => 'بلوک',
+        'بیشترین تعداد طبقات' => 'طبقه|طبقات', 'واحدها' => '(?:چند|تعداد) واحد', 'هیئت‌مدیره' => 'هیئت|هیات', 'ساعت پاسخ‌گویی' => 'ساعت',
+    ];
 
     /** @return list<array{label: string, value: string}> */
     private function facts(Complex $complex): array

@@ -655,7 +655,7 @@ class AuthorizationAttackTest extends TestCase
         // ۱۳/۱: +۱ برای بخشِ «حساب‌های آزمایشی» (حساب‌های نشان‌دارِ همه‌ی مجتمع‌ها)
         // ۲۰۲۶-۱۰-۲۹: «فعالیتِ مدیران» — فهرستِ سوپر ادمین‌ها (بی مجتمع) برای فیلترِ «کدام مدیر»
         'app/Http/Controllers/Api/System/AuditLogController.php' => [1, 'مدیران سامانه (سوپر ادمین، بدون مجتمع) برای فیلتر لاگ؛ role:super_admin'],
-        'app/Http/Controllers/Api/System/MemberController.php' => [4, 'فهرست کاربران همه‌ی مجتمع‌ها؛ role:super_admin'],
+        'app/Http/Controllers/Api/System/MemberController.php' => [5, 'فهرست کاربران همه‌ی مجتمع‌ها؛ role:super_admin'],
         // ۱۶/۱۲: «خریدها» — دفترِ همه‌ی مجتمع‌ها؛ فقط خواندن
         'app/Services/System/PurchaseLedger.php' => [2, 'خریدهای همه‌ی مجتمع‌ها برای ادمین کل؛ role:super_admin، فقط خواندن'],
 
@@ -705,7 +705,8 @@ class AuthorizationAttackTest extends TestCase
         'app/Services/Charge/BillVoiding.php' => [2, 'قفل همان قبض و رسیدهای همان قبض'],
         // بازپرداختِ معوق (۲۰۲۶-۱۰-۳۱): خواندنِ دفترِ همان قبض و قفلِ همان ردیف، در هر زمینه‌ای که کاهش یا تسویه رخ دهد
         // مدیرِ اصلی و مجوزِ مدیرِ فرعی (۱۴/۱): عضویتِ مدیریتیِ مجتمعی که صریحاً داده شده — پیش از زمینه یا بیرون از آن (Job، دفترِ عضویت)
-        'app/Services/Account/ComplexClosure.php' => [1, 'حذف مجتمع به دست نخستین مدیر: همه‌ی اعضای همان مجتمع، حتی عضوی که حسابش روی مجتمع دیگری است'],
+        'app/Services/Account/AccountErasure.php' => [6, 'حذف کامل یک کاربر به دست سوپر ادمین: عضویت، قبض و نام مجتمع‌های خود او در همه‌ی مجتمع‌ها'],
+        'app/Services/Account/ComplexClosure.php' => [1, 'حذف مجتمع به دست سوپر ادمین: همه‌ی اعضای همان مجتمع، حتی عضوی که حسابش روی مجتمع دیگری است'],
         'app/Services/Account/ManagerAuthority.php' => [10, 'نخستین مدیر، سقف پنج مدیر اصلی و عضویت همان مجتمع داده‌شده: مدیر اصلی و فرعی، قفل ردیف مجتمع و «آخرین مدیر»، و نسبت خود شخص با واحدش (۱۶/۷)'],
         // قفلِ واحدِ ناقص (۱۴/۱، د-۵): واحدهای فعلیِ همین حساب در مجتمعِ داده‌شده، از دوره‌های سکونتِ خودش
         'app/Services/Completion/CompletionPolicy.php' => [2, 'واحدهای فعلی خود حساب در همان مجتمع؛ قبل از زمینه در میان‌افزار'],
@@ -720,6 +721,7 @@ class AuthorizationAttackTest extends TestCase
         // پیام‌رسانِ گفت‌وگومحور (مرحلهٔ ۶ · فاز ۱۲)
         'app/Services/Messenger/ConversationDirectory.php' => [1, 'یافتن گفت‌وگو با مجتمع صریح و کلید یکتا، بعد از خطای یکتایی ساخت هم‌زمان'],
         'app/Services/Messenger/MessageActions.php' => [1, 'برداشتن سنجاق همان گفت‌وگویی که پیش‌تر دیده‌شدنش سنجیده شده، با شناسه‌ی صریح'],
+        'app/Services/Messenger/ThreadCleanup.php' => [2, 'پاک کردن تاریخچه و حذف گروهی که پیش‌تر دیده‌شدن و اجازه‌اش سنجیده شده، با شناسه‌ی صریح'],
         'app/Services/Messenger/MessageSender.php' => [3, 'پیام قبلی همان کاربر با همان client_id، و جلو بردن آخرین پیام گفت‌وگویی که از قبل مجاز شده — در ارسال و در هدایت (مرحلهٔ ۱۰ · فاز ۱۰)'],
         // مرحلهٔ ۱۰ · فاز ۱۳: فرمانِ کنسولیِ `finance:check --repair` — بی کاربر و بی مجتمعِ فعال، روی واحدی که خودِ سنجش در همه‌ی مجتمع‌ها یافته
         'app/Http/Controllers/Api/ContractController.php' => [1, 'نام طرف قراردادی که شاید رفته باشد؛ عضویتش (جاری یا گذشته) در همین مجتمع یک خط بالاتر سنجیده شده (۱۶/۱۱)'],

@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { ChevronDown, Plus, Trash2, X } from 'lucide-react'
 import { DateTimeField } from '@/shared/ui/JalaliDatePicker'
+import { cn } from '@/shared/lib/cn'
+import { toPersianDigits } from '@/shared/lib/format'
+import { PollIcon } from './chatIcons'
 
 /**
  * یک گزینه‌ی نظرسنجی در حالتِ پیش‌نویس.
@@ -99,214 +102,212 @@ export function PollComposer({
   onClose: () => void
 }) {
   const [showSettings, setShowSettings] = useState(false)
+  const patch = (next: Partial<PollDraft>) => onChange({ ...draft, ...next })
+  const full = draft.options.length >= MAX_OPTIONS
 
-  // حاشیه و فوکوس از `.field`؛ فقط زمینه روشن‌تر است چون خودِ کادر sunken است
-  const inputStyle = { backgroundColor: 'var(--surface-base)' }
+  // آنچه الان انتخاب شده، کنارِ عنوانِ بسته: مدیر بی باز کردنش می‌داند رأی چطور گرفته می‌شود
+  const summary = [
+    SCOPES.find((scope) => scope.value === draft.voterScope)?.label,
+    WEIGHTS.find((weight) => weight.value === draft.weightMode)?.label,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
-    <div
-      className="mb-2 rounded-xl border p-3"
-      style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-sunken)' }}
-    >
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-[12.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
-          نظرسنجی
+    <section className="poll-form" aria-label="نظرسنجی تازه">
+      <header className="flex items-center gap-2.5">
+        <span className="poll-form-badge">
+          <PollIcon size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-body font-bold" style={{ color: 'var(--text-primary)' }}>
+            نظرسنجی تازه
+          </span>
+          <span className="block text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+            سؤال و گزینه‌ها را بنویسید و دکمه‌ی ارسال را بزنید.
+          </span>
         </span>
         <button
           type="button"
           onClick={onClose}
           aria-label="حذف نظرسنجی"
-          style={{ color: 'var(--text-tertiary)' }}
+          title="حذف نظرسنجی"
+          className="poll-form-icon"
         >
-          <X size={15} />
+          <X size={18} />
         </button>
-      </div>
+      </header>
 
       <input
         value={draft.question}
-        onChange={(event) => onChange({ ...draft, question: event.target.value })}
+        onChange={(event) => patch({ question: event.target.value })}
         maxLength={255}
+        aria-label="سوال نظرسنجی"
         placeholder="سوال نظرسنجی…"
-        className="field mb-2 w-full rounded-lg px-3 py-2 text-[13px]"
-        style={inputStyle}
+        className="field poll-form-question"
       />
 
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col gap-2">
         {draft.options.map((option, index) => (
-          <li key={option.id} className="flex items-center gap-1.5">
+          <li key={option.id} className="field poll-form-option">
+            <span className="poll-form-number" aria-hidden="true">
+              {toPersianDigits(index + 1)}
+            </span>
             <input
               value={option.text}
               onChange={(event) =>
-                onChange({
-                  ...draft,
+                patch({
                   options: draft.options.map((current) =>
                     current.id === option.id ? { ...current, text: event.target.value } : current,
                   ),
                 })
               }
               maxLength={120}
+              aria-label={`گزینه ${index + 1}`}
               placeholder={`گزینه ${index + 1}`}
-              className="field flex-1 rounded-lg px-3 py-1.5 text-[12.5px]"
-              style={inputStyle}
+              className="min-w-0 flex-1 bg-transparent py-2 text-small outline-none"
+              style={{ color: 'var(--text-primary)' }}
             />
             {draft.options.length > MIN_OPTIONS && (
               <button
                 type="button"
                 onClick={() =>
-                  onChange({
-                    ...draft,
-                    options: draft.options.filter((current) => current.id !== option.id),
-                  })
+                  patch({ options: draft.options.filter((current) => current.id !== option.id) })
                 }
                 aria-label={`حذف گزینه ${index + 1}`}
-                style={{ color: 'var(--text-tertiary)' }}
+                className="poll-form-icon"
               >
-                <Trash2 size={14} />
+                <Trash2 size={15} />
               </button>
             )}
           </li>
         ))}
       </ul>
 
-      <div className="mt-2 flex items-center justify-between">
-        {draft.options.length < MAX_OPTIONS ? (
-          <button
-            type="button"
-            onClick={() => onChange({ ...draft, options: [...draft.options, emptyOption()] })}
-            className="flex items-center gap-1 text-[12px]"
-            style={{ color: 'var(--color-brand-500)' }}
-          >
-            <Plus size={13} />
-            افزودن گزینه
-          </button>
-        ) : (
-          <span />
-        )}
-
+      {!full && (
         <button
           type="button"
-          onClick={() => setShowSettings((open) => !open)}
-          aria-expanded={showSettings}
-          className="flex items-center gap-1 text-[12px]"
-          style={{ color: 'var(--text-tertiary)' }}
+          onClick={() => patch({ options: [...draft.options, emptyOption()] })}
+          className="poll-form-add"
         >
-          <ChevronDown
-            size={13}
-            className={showSettings ? 'rotate-180 transition-transform' : 'transition-transform'}
-          />
-          تنظیمات رأی‌گیری
+          <Plus size={16} />
+          افزودن گزینه
         </button>
-      </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setShowSettings((open) => !open)}
+        aria-expanded={showSettings}
+        className="poll-form-toggle"
+      >
+        <span className="min-w-0 flex-1 text-right">
+          <span className="block text-small font-bold" style={{ color: 'var(--text-primary)' }}>
+            تنظیمات رأی‌گیری
+          </span>
+          <span className="block truncate text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+            {summary}
+          </span>
+        </span>
+        <ChevronDown
+          size={18}
+          className={cn('shrink-0 transition-transform', showSettings && 'rotate-180')}
+        />
+      </button>
 
       {showSettings && (
-        <div
-          className="mt-2 flex flex-col gap-2.5 border-t pt-2.5"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <label
-            className="flex flex-col gap-1 text-[11.5px]"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            حق رأی با
-            <select
-              value={draft.voterScope}
-              onChange={(event) =>
-                onChange({ ...draft, voterScope: event.target.value as PollDraft['voterScope'] })
-              }
-              className="field rounded-lg px-2.5 py-1.5 text-[12.5px]"
-              style={inputStyle}
-            >
+        <div className="flex flex-col gap-4">
+          <fieldset>
+            <legend className="poll-form-label">حق رأی با</legend>
+            <div className="poll-form-segments">
               {SCOPES.map((scope) => (
-                <option key={scope.value} value={scope.value}>
+                <label key={scope.value} className="poll-form-segment">
+                  <input
+                    type="radio"
+                    name="poll-scope"
+                    className="sr-only"
+                    checked={draft.voterScope === scope.value}
+                    onChange={() => patch({ voterScope: scope.value })}
+                  />
                   {scope.label}
-                </option>
+                </label>
               ))}
-            </select>
-          </label>
+            </div>
+          </fieldset>
 
-          <label
-            className="flex flex-col gap-1 text-[11.5px]"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            شمارش رأی
-            <select
-              value={draft.weightMode}
-              onChange={(event) =>
-                onChange({ ...draft, weightMode: event.target.value as PollDraft['weightMode'] })
-              }
-              className="field rounded-lg px-2.5 py-1.5 text-[12.5px]"
-              style={inputStyle}
-            >
+          <fieldset>
+            <legend className="poll-form-label">شمارش رأی</legend>
+            <div className="grid gap-2 sm:grid-cols-3">
               {WEIGHTS.map((weight) => (
-                <option key={weight.value} value={weight.value}>
-                  {weight.label} — {weight.hint}
-                </option>
+                <label key={weight.value} className="poll-form-card">
+                  <input
+                    type="radio"
+                    name="poll-weight"
+                    className="sr-only"
+                    checked={draft.weightMode === weight.value}
+                    onChange={() => patch({ weightMode: weight.value })}
+                  />
+                  <span className="block text-small font-bold">{weight.label}</span>
+                  <span className="block text-tiny" style={{ color: 'var(--text-tertiary)' }}>
+                    {weight.hint}
+                  </span>
+                </label>
               ))}
-            </select>
-          </label>
+            </div>
+          </fieldset>
 
-          <div className="flex flex-wrap gap-2">
-            <label
-              className="flex flex-1 flex-col gap-1 text-[11.5px]"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              حد نصاب مشارکت (٪)
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>
+              <span className="poll-form-label">حد نصاب مشارکت (٪)</span>
               <input
                 type="number"
                 min={1}
                 max={100}
                 value={draft.quorumPercent}
-                onChange={(event) => onChange({ ...draft, quorumPercent: event.target.value })}
+                onChange={(event) => patch({ quorumPercent: event.target.value })}
                 placeholder="بدون حد نصاب"
-                className="field rounded-lg px-2.5 py-1.5 text-[12.5px]"
-                style={inputStyle}
+                className="field w-full rounded-xl px-3 py-2 text-small"
               />
             </label>
 
-            <div className="min-w-60 flex-1">
-              <DateTimeField
-                label="مهلت رأی‌گیری"
-                value={draft.closesAt}
-                onChange={(closesAt) => onChange({ ...draft, closesAt })}
-              />
-            </div>
+            <label>
+              <span className="poll-form-label">حداکثر گزینه‌ی قابل انتخاب</span>
+              <select
+                value={draft.maxSelections}
+                onChange={(event) => patch({ maxSelections: event.target.value })}
+                aria-label="حداکثر گزینه‌ی قابل انتخاب"
+                className="field w-full rounded-xl px-3 py-2 text-small"
+              >
+                {/* شمارِ مجاز ۱ تا n — کلید خودِ عدد است، نه جایگاهِ گزینه‌ای که حذف‌شدنی است */}
+                {Array.from({ length: draft.options.length }, (_, index) => index + 1).map(
+                  (count) => (
+                    <option key={count} value={String(count)}>
+                      {count === 1 ? 'یک (تک‌گزینه‌ای)' : toPersianDigits(count)}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
           </div>
 
-          <label
-            className="flex items-center gap-2 text-[11.5px]"
-            style={{ color: 'var(--text-secondary)' }}
-          >
+          <DateTimeField
+            label="مهلت رأی‌گیری"
+            value={draft.closesAt}
+            onChange={(closesAt) => patch({ closesAt })}
+          />
+
+          <label className="poll-form-switch">
+            <span className="min-w-0 flex-1">رأی بعد از ثبت قابل تغییر نباشد</span>
             <input
               type="checkbox"
               checked={!draft.allowChange}
-              onChange={(event) => onChange({ ...draft, allowChange: !event.target.checked })}
+              onChange={(event) => patch({ allowChange: !event.target.checked })}
+              className="peer sr-only"
             />
-            رأی بعد از ثبت قابل تغییر نباشد
-          </label>
-
-          <label
-            className="flex items-center gap-2 text-tiny"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            حداکثر گزینه‌ی قابل انتخاب
-            <select
-              value={draft.maxSelections}
-              onChange={(event) => onChange({ ...draft, maxSelections: event.target.value })}
-              aria-label="حداکثر گزینه‌ی قابل انتخاب"
-              className="field rounded-lg px-2 py-1 text-small"
-            >
-              {/* شمارِ مجاز ۱ تا n — کلید خودِ عدد است، نه جایگاهِ گزینه‌ای که حذف‌شدنی است */}
-              {Array.from({ length: draft.options.length }, (_, index) => index + 1).map(
-                (count) => (
-                  <option key={count} value={String(count)}>
-                    {count === 1 ? 'یک (تک‌گزینه‌ای)' : String(count)}
-                  </option>
-                ),
-              )}
-            </select>
+            <span className="poll-form-knob" aria-hidden="true" />
           </label>
         </div>
       )}
-    </div>
+    </section>
   )
 }

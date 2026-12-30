@@ -797,8 +797,8 @@ class PhaseRegressionMapTest extends TestCase
             '🔴 عملیات حساس ادمین کل رد حسابرسی دارند' => [
                 'MembershipLifecycleTest', 'test_sensitive_super_admin_operations_are_audited', '۹',
             ],
-            '🔴 تعلیق مجتمع هیچ سابقه‌ای را دست نمی‌زند؛ حذف سخت نیست' => [
-                'MembershipLifecycleTest', 'test_suspending_a_complex_keeps_every_record_and_no_hard_delete_exists', '۹',
+            '🔴 تعلیق مجتمع هیچ سابقه‌ای را دست نمی‌زند؛ مدیر مسیر حذف ندارد' => [
+                'MembershipLifecycleTest', 'test_suspending_a_complex_keeps_every_record_and_managers_have_no_delete_route', '۹',
             ],
             '🔴 مدیر مسیرهای ادمین کل را نمی‌زند' => [
                 'MembershipLifecycleTest', 'test_a_manager_cannot_use_super_admin_routes', '۹',
@@ -1198,8 +1198,8 @@ class PhaseRegressionMapTest extends TestCase
             '🔴 ساکن جدید رشته‌ی واحد ساکن قبلی را نمی‌خواند' => [
                 'MembershipLifecycleTest', 'test_the_next_tenant_does_not_read_the_previous_tenants_thread', '۹',
             ],
-            '🔴 «حذف عضو» ادمین کل غیرفعال‌سازی است و هیچ داده‌ای نمی‌رود' => [
-                'MembershipLifecycleTest', 'test_the_super_admin_delete_deactivates_and_keeps_everything', '۹',
+            '🔴 غیرفعال کردن عضو به دست ادمین کل هیچ داده‌ای را نمی‌برد' => [
+                'MembershipLifecycleTest', 'test_the_super_admin_deactivates_and_everything_stays', '۹',
             ],
             'ادمین کل مجتمع را با دعوت مدیر می‌سازد' => [
                 'SecureInvitationTest', 'test_the_super_admin_creates_a_complex_with_a_manager_invitation', '۹',

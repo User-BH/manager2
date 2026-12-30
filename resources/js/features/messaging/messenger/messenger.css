@@ -115,30 +115,13 @@
 }
 
 /*
- * دکمه‌ی «کارهای پیام» بیرونِ حباب، رو به میانه (بند ۴۱: پیام شلوغ نیست). با نشانگر، فوکوسِ صفحه‌کلید یا منوی باز
- * دیده می‌شود؛ روی صفحه‌ی لمسی کم‌رنگ می‌ماند تا پیدا باشد (لمسِ طولانی هم همان منو را باز می‌کند) — بند ۴۶.
+ * منو با کلیکِ راست یا یک لمس روی پیام یا کنارش («جزئیات ۶»، بندِ ۲). دکمه‌ی نادیدنیِ صفحه‌کلید وقتی فوکوس دارد، خودِ حباب قاب
+ * می‌گیرد؛ پیامی که منویش باز است هم.
  */
-.msg-more {
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-
-.chat-row:hover .msg-more,
-.chat-row:focus-within .msg-more,
-.chat-row-active .msg-more {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .msg-more {
-    opacity: 0.6;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .msg-more {
-    transition: none;
-  }
+.msg-wrap:has(.msg-key:focus-visible) .msg-bubble,
+.chat-row-active .msg-bubble {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
 }
 
 /*
@@ -200,6 +183,13 @@
 /* منوی پیام روی خودِ صفحه؛ جایش را `placeMenu` می‌دهد */
 .msg-menu {
   max-height: calc(100vh - 1rem);
+}
+
+/* لمسی: هر واکنش ۴۴ پیکسل است و هر شش‌تا باید در یک ردیف دیده شوند */
+@media (pointer: coarse) {
+  .msg-menu {
+    width: 17.75rem;
+  }
 }
 
 /* هنگامِ ضبط: وضعیت بالای دکمه، و تصویرِ گردِ دوربین برای پیامِ ویدیویی */
@@ -290,14 +280,6 @@
   clear: both;
 }
 
-.msg-more-mine {
-  left: -2.25rem;
-}
-
-.msg-more-theirs {
-  right: -2.25rem;
-}
-
 .msg-reacts {
   margin-top: -0.375rem;
 }
@@ -339,4 +321,737 @@
   outline: 2px solid var(--color-brand-500);
   outline-offset: 3px;
   border-radius: 1rem;
+}
+
+/* ── «جزئیات ۶»، بندِ ۲ ─────────────────────────────────────────────────────── */
+
+/* فهرستِ گفت‌وگوها: هر کدام یک کارتِ جدا با قاب، روی زمینه‌ی کمی تیره‌تر */
+.chat-card {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  background-color: var(--surface-base);
+  color: var(--text-primary);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.chat-card:hover {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 2px 8px rgb(16 40 30 / 10%);
+}
+
+.chat-card-active {
+  border-color: var(--color-brand-500);
+  background-color: var(--tone-brand-bg);
+}
+
+.chat-card-online {
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--surface-base);
+}
+
+.chat-card-tools {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding-inline-end: 0.375rem;
+}
+
+.chat-card-tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  color: var(--text-tertiary);
+}
+
+.chat-card-tool:hover {
+  background-color: var(--surface-sunken);
+  color: var(--text-primary);
+}
+
+.chat-card-tool-on {
+  color: var(--tone-brand-fg);
+  background-color: var(--tone-brand-bg);
+}
+
+.chat-card-tool-danger:hover {
+  color: var(--color-danger);
+}
+
+/* رایانه: ابزارِ کارت با نشانگر یا فوکوس؛ سنجاقِ روشن همیشه پیداست */
+@media (hover: hover) {
+  .chat-card-tool:not(.chat-card-tool-on) {
+    opacity: 0;
+  }
+
+  .chat-card:hover .chat-card-tool,
+  .chat-card:focus-within .chat-card-tool {
+    opacity: 1;
+  }
+}
+
+/* نام و عکسِ فرستنده: کلیک، گفت‌وگوی خصوصی */
+.msg-name-link:hover {
+  text-decoration: underline;
+}
+
+.msg-ava {
+  display: block;
+  transition: transform 0.15s;
+}
+
+.msg-ava:hover {
+  transform: scale(1.08);
+}
+
+/* سه‌نقطه‌ی بالای گفت‌وگو */
+.thread-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 100%;
+  z-index: 30;
+  width: max-content;
+  min-width: 13rem;
+  padding: 0.375rem;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  background-color: var(--surface-overlay);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+}
+
+.thread-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: start;
+  color: var(--text-primary);
+}
+
+.thread-menu-item:hover,
+.thread-menu-item:focus-visible {
+  background-color: var(--surface-sunken);
+}
+
+.thread-menu-danger {
+  color: var(--color-danger);
+}
+
+.thread-menu-off {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* انتخابِ پیام‌ها */
+.pick-circle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--border-default);
+  border-radius: 999px;
+  background-color: var(--surface-base);
+  color: #ffffff;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.pick-circle-on {
+  border-color: var(--color-brand-500);
+  background-color: var(--color-brand-500);
+}
+
+.chat-row-picked {
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  background-color: color-mix(in srgb, var(--color-brand-500) 14%, transparent);
+}
+
+.select-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.select-action {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--color-brand-500);
+  border-radius: 999px;
+  background-color: var(--tone-brand-bg);
+  color: var(--tone-brand-fg);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.select-action-danger {
+  border-color: var(--color-danger);
+  background-color: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
+}
+
+.select-action[aria-disabled] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* انداختنِ فایل */
+.drop-here {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  padding: 0.75rem;
+  border-radius: 1rem;
+  background-color: color-mix(in srgb, var(--surface-base) 82%, transparent);
+  pointer-events: none;
+}
+
+.drop-here-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 100%;
+  border: 2px dashed var(--color-brand-500);
+  border-radius: 0.875rem;
+  background-color: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
+  color: var(--tone-brand-fg);
+}
+
+.file-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(100%, 17rem);
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.875rem;
+  background-color: var(--surface-base);
+  color: var(--text-primary);
+}
+
+.file-chip-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 0.625rem;
+  background-color: var(--tone-brand-bg);
+  color: var(--tone-brand-fg);
+}
+
+/* ── صدا و ویدیو ── */
+.msg-seek {
+  touch-action: none;
+  cursor: pointer;
+  border-radius: 0.375rem;
+}
+
+.msg-voice {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 16rem;
+  max-width: 100%;
+  padding-block: 0.125rem;
+}
+
+.msg-play {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border-radius: 999px;
+  background-color: var(--color-brand-500);
+  color: #ffffff;
+  transition: transform 0.12s;
+}
+
+.msg-play:hover {
+  transform: scale(1.05);
+}
+
+.msg-mine .msg-play {
+  background-color: #ffffff;
+  color: #0c5a46;
+}
+
+.msg-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 2rem;
+}
+
+.msg-wave-bar {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 999px;
+  background-color: currentColor;
+  opacity: 0.35;
+  transition: opacity 0.1s;
+}
+
+.msg-wave-bar[data-done] {
+  opacity: 1;
+}
+
+.msg-theirs .msg-wave-bar[data-done],
+.msg-theirs .msg-track-fill {
+  background-color: var(--color-brand-500);
+}
+
+.msg-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 1.25rem;
+}
+
+.msg-track::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 0.25rem;
+  border-radius: 999px;
+  background-color: currentColor;
+  opacity: 0.25;
+}
+
+.msg-track-fill {
+  position: relative;
+  height: 0.25rem;
+  border-radius: 999px;
+  background-color: currentColor;
+}
+
+.msg-voice-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.125rem;
+  font-size: 0.6875rem;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+.msg-speed {
+  padding: 0.1875rem 0.4375rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, currentColor 16%, transparent);
+  font-weight: 700;
+}
+
+.msg-note {
+  position: relative;
+  width: 12.5rem;
+  max-width: 100%;
+  aspect-ratio: 1;
+  transition: width 0.25s ease;
+}
+
+.msg-note[data-playing] {
+  width: 15.5rem;
+}
+
+.msg-note video {
+  width: 100%;
+  height: 100%;
+  padding: 5px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+.msg-note-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.msg-note-ring circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-opacity: 0.22;
+}
+
+.msg-note-ring .msg-note-done {
+  stroke-width: 2.6;
+  stroke-opacity: 1;
+  stroke-linecap: round;
+}
+
+.msg-theirs .msg-note-ring .msg-note-done,
+.recorder-round .msg-note-done {
+  stroke: var(--color-brand-500);
+}
+
+.msg-note-hit,
+.msg-video-hit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.msg-note-hit {
+  border-radius: 999px;
+}
+
+.msg-cover-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 999px;
+  background-color: rgb(0 0 0 / 55%);
+  color: #ffffff;
+  backdrop-filter: blur(4px);
+}
+
+.msg-duration {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 999px;
+  background-color: rgb(0 0 0 / 60%);
+  color: #ffffff;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.msg-video {
+  position: relative;
+  width: 20rem;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background-color: #0b0f0d;
+}
+
+.msg-video video {
+  display: block;
+  width: 100%;
+  min-height: 9rem;
+  max-height: 20rem;
+}
+
+.msg-video-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0.75rem 0.375rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 70%));
+  color: #ffffff;
+  font-size: 0.75rem;
+}
+
+.msg-video-bar .msg-track-fill {
+  background-color: #ffffff;
+}
+
+@media (hover: hover) {
+  .msg-video[data-playing] .msg-video-bar {
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .msg-video[data-playing]:hover .msg-video-bar,
+  .msg-video[data-playing]:focus-within .msg-video-bar {
+    opacity: 1;
+  }
+}
+
+/* هنگامِ ضبط */
+.recorder-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: 7rem;
+  height: 1.5rem;
+}
+
+.recorder-wave span {
+  flex: 1;
+  height: 15%;
+  border-radius: 999px;
+  background-color: var(--color-brand-500);
+}
+
+.recorder-round {
+  position: relative;
+  color: var(--text-tertiary);
+}
+
+.recorder-round .recorder-preview {
+  padding: 5px;
+}
+
+.recorder-live {
+  animation: recorder-pulse 1.2s ease-out infinite;
+}
+
+@keyframes recorder-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-danger) 55%, transparent);
+  }
+
+  100% {
+    box-shadow: 0 0 0 1.1rem transparent;
+  }
+}
+
+/* ── نظرسنجی ── */
+.msg-bubble .poll-card {
+  width: 21rem;
+}
+
+.poll-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: min(62vh, 34rem);
+  margin-bottom: 0.625rem;
+  padding: 1rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: 1.25rem;
+  background-color: var(--surface-base);
+  box-shadow: 0 8px 28px rgb(16 40 30 / 12%);
+}
+
+/* قاب می‌پیماید؛ ردیف‌هایش فشرده نمی‌شوند */
+.poll-form > * {
+  flex-shrink: 0;
+}
+
+.poll-form-badge {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.875rem;
+  background-color: var(--tone-brand-bg);
+  color: var(--tone-brand-fg);
+}
+
+.poll-form-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  color: var(--text-tertiary);
+}
+
+.poll-form-icon:hover {
+  background-color: var(--surface-sunken);
+  color: var(--color-danger);
+}
+
+.poll-form-question {
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.poll-form-option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding-inline: 0.625rem 0.25rem;
+  border-radius: 0.875rem;
+}
+
+.poll-form-number {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 999px;
+  background-color: var(--tone-brand-bg);
+  color: var(--tone-brand-fg);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.poll-form-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding-block: 0.625rem;
+  border: 1.5px dashed var(--color-brand-500);
+  border-radius: 0.875rem;
+  color: var(--tone-brand-fg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.poll-form-add:hover {
+  background-color: var(--tone-brand-bg);
+}
+
+.poll-form-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.875rem;
+  background-color: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+
+.poll-form-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.poll-form-segments {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  background-color: var(--surface-sunken);
+}
+
+.poll-form-segment {
+  flex: 1;
+  padding: 0.5rem 0.25rem;
+  border-radius: 0.625rem;
+  cursor: pointer;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.poll-form-segment:has(:checked) {
+  background-color: var(--surface-base);
+  color: var(--tone-brand-fg);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 14%);
+}
+
+.poll-form-card {
+  padding: 0.625rem 0.75rem;
+  border: 1.5px solid var(--border-default);
+  border-radius: 0.875rem;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.poll-form-card:has(:checked) {
+  border-color: var(--color-brand-500);
+  background-color: var(--tone-brand-bg);
+}
+
+.poll-form-segment:has(:focus-visible),
+.poll-form-card:has(:focus-visible),
+.poll-form-switch:has(:focus-visible) {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+.poll-form-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px solid var(--border-default);
+  border-radius: 0.875rem;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.poll-form-knob {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background-color: var(--border-default);
+  transition: background-color 0.15s;
+}
+
+.poll-form-knob::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0.1875rem;
+  inset-inline-start: 0.1875rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 999px;
+  background-color: #ffffff;
+  transition: inset-inline-start 0.15s;
+}
+
+.poll-form-switch:has(:checked) .poll-form-knob {
+  background-color: var(--color-brand-500);
+}
+
+.poll-form-switch:has(:checked) .poll-form-knob::after {
+  inset-inline-start: 1.1875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recorder-live {
+    animation: none;
+  }
+
+  .msg-note,
+  .msg-ava,
+  .msg-play {
+    transition: none;
+  }
 }

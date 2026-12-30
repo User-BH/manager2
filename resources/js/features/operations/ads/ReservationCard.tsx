@@ -1,6 +1,16 @@
 import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Ban, CalendarDays, Check, CreditCard, Phone, Receipt, Undo2, X } from 'lucide-react'
+import {
+  Ban,
+  CalendarDays,
+  Check,
+  CreditCard,
+  Phone,
+  Receipt,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-react'
 import { ToneBadge } from '@/shared/ui/DocumentUi'
 import { useApiAction } from '@/shared/hooks/useAction'
 import { promptText } from '@/shared/lib/alert'
@@ -48,6 +58,9 @@ export interface AdReservation {
   startLabel: string | null
   endLabel: string | null
   closeReason: string | null
+  confirmedAt?: string | null
+  /** تمام شده و پولی نمانده که برگردد؛ کارتش برداشتنی است */
+  canRemove?: boolean
   createdAt: string | null
   orders: AdOrder[]
 }
@@ -57,11 +70,14 @@ export function ReservationCard({
   row,
   manager = false,
   withSpace = false,
+  removable = false,
 }: {
   row: AdReservation
   /** نامِ واحد و تصمیم‌ها فقط برای مدیر است */
   manager?: boolean
   withSpace?: boolean
+  /** دکمه‌ی «حذف» ِ کارتِ تمام‌شده؛ در تاریخچه می‌ماند */
+  removable?: boolean
 }) {
   const { call, isBusy } = useApiAction()
   const place = `جای ${formatNumber(row.placeNo)}`
@@ -92,6 +108,22 @@ export function ReservationCard({
       reason,
     )
   }
+
+  const removeCard = () =>
+    call(
+      `/ad-spaces/reservations/${row.id}/card`,
+      { method: 'DELETE' },
+      {
+        confirm: {
+          title: `کارت ${row.unitLabel} حذف شود؟`,
+          text: 'فقط از این صفحه برداشته می‌شود؛ رزرو و پرداخت‌هایش در تاریخچه می‌ماند.',
+          confirmLabel: 'حذف کارت',
+          danger: true,
+        },
+        success: 'کارت حذف شد.',
+        invalidate: [queryKeys.adSpaces.all()],
+      },
+    )
 
   async function refund(order: AdOrder) {
     const note = await promptText({
@@ -157,6 +189,16 @@ export function ReservationCard({
             )}
           </span>
         )}
+        {removable && row.canRemove && (
+          <ActionButton
+            label="حذف"
+            ariaLabel={`حذف کارت ${row.unitLabel}`}
+            danger
+            busy={isBusy}
+            icon={<Trash2 size={13} />}
+            onClick={() => void removeCard()}
+          />
+        )}
       </span>
       <span className="flex flex-wrap gap-x-5 gap-y-1">
         <span className="flex items-center gap-1.5">
@@ -174,7 +216,9 @@ export function ReservationCard({
             {toPersianDigits(row.phone)}
           </a>
         )}
+        <span>نمایش: کل روزهای هفته، تمام‌وقت</span>
         <span>ثبت: {row.createdAt}</span>
+        {row.confirmedAt && <span>تایید: {row.confirmedAt}</span>}
       </span>
       {row.title && <p>عنوان تبلیغ: {row.title}</p>}
       {row.note && <p className="whitespace-pre-line">{row.note}</p>}

@@ -44,7 +44,7 @@ class AdReservationsTest extends TestCase
     public function test_a_space_reaches_the_units_only_when_a_place_is_theirs(): void
     {
         Notification::fake();
-        $id = $this->space(['unit_places' => 0, 'price_rial' => null, 'period_days' => null]);
+        $id = $this->space(['unit_places' => 0]);
         $this->as($this->owner)->getJson('/api/v1/my-ad-spaces')->assertOk()->assertJsonCount(0, 'data');
         $this->as($this->owner)->getJson("/api/v1/my-ad-spaces/{$id}")->assertNotFound();
         Notification::assertNothingSent();
@@ -148,9 +148,13 @@ class AdReservationsTest extends TestCase
         $this->assertSame(['حراج پاییز', self::PRICE, 1, self::PRICE], [$booking->brand, $booking->amount_rial, $booking->payments->count(), $booking->payments->first()->amount_rial]);
         Notification::assertSentTo($this->primary, OperationNotification::class, fn (OperationNotification $n) => $n->toArray($this->primary)['type'] === 'operations.ad_paid');
 
-        $detail = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk();
-        $detail->assertJsonPath('reservations.0.unitLabel', 'واحد ۲۱')->assertJsonPath('reservations.0.person', 'ساکن یک')->assertJsonPath('reservations.0.orders.0.method', 'online')->assertJsonCount(0, 'bookings');
-        $this->assertNotNull($detail->json('reservations.0.orders.0.trackingCode'));
+        $detail = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}/reservations")->assertOk();
+        $detail->assertJsonPath('data.0.unitLabel', 'واحد ۲۱')->assertJsonPath('data.0.person', 'ساکن یک')->assertJsonPath('data.0.orders.0.method', 'online');
+        $this->assertNotNull($detail->json('data.0.orders.0.trackingCode'));
+        // خریدِ واحد در کارت‌های «بیرون از مجتمع» نیست
+        $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}/contracts")->assertOk()->assertJsonCount(0, 'data');
+        $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk()->assertJsonPath('units.bought', 1)->assertJsonPath('units.paidRial', self::PRICE)
+            ->assertJsonPath('space.unitFree', 1)->assertJsonPath('space.outsideFree', 0)->assertJsonPath('outside.total', 0);
 
         // قراردادِ ساخته‌شده از رزرو از راهِ قراردادها دستکاری نمی‌شود
         $this->as($this->primary)->postJson("/api/v1/ad-spaces/bookings/{$booking->id}/cancel", ['reason' => 'x'])->assertStatus(409)->assertJsonPath('code', 'ads.unit_booking');
@@ -188,7 +192,8 @@ class AdReservationsTest extends TestCase
         $this->assertSame([AdOrder::SUCCESS, AdOrder::REFUND_DUE], [$order->status, $order->refund_state]);
         $this->assertSame(0, AdBooking::query()->count());
         $this->assertSame(AdReservation::HELD, $this->row($taken)->status);
-        $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk()->assertJsonPath('reservations.1.orders.0.refund', 'due');
+        $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}/reservations")->assertOk()->assertJsonPath('data.1.orders.0.refund', 'due')->assertJsonPath('data.1.canRemove', false);
+        $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertJsonPath('units.refundRial', self::PRICE);
 
         // برگرداندن یک بار ثبت می‌شود
         $url = "/api/v1/ad-spaces/orders/{$order->public_id}/refund";
@@ -223,7 +228,9 @@ class AdReservationsTest extends TestCase
         $this->assertSame(['taken', 'free'], $this->states($this->neighbor, $id));
 
         $list = $this->as($this->primary)->getJson('/api/v1/ad-spaces')->assertOk()->assertJsonPath('data.0.waiting', 1);
-        $file = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->json('reservations.0.orders.0.files.0');
+        $file = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}/reservations")->json('data.0.orders.0.files.0');
+        // جای منتظرِ تایید خالی شمرده نمی‌شود، با این که هنوز قرارداد ندارد
+        $this->assertSame([1, 1], [$list->json('data.0.unitFree'), $list->json('data.0.usedToday')]);
         $this->get($file['url'])->assertOk();
         // رسید سندِ واحد است: مدیر می‌بیند و حذف نمی‌کند؛ همسایه اصلاً نمی‌بیند
         $this->as($this->primary)->deleteJson("/api/v1/ad-spaces/files/{$file['id']}")->assertNotFound();
@@ -296,6 +303,40 @@ class AdReservationsTest extends TestCase
         // فقط یک جا از سه جا مالِ بیرون است
         $contract()->assertStatus(422);
         $this->edit($id, ['capacity' => 3, 'unit_places' => 3])->assertStatus(422)->assertJsonValidationErrors('capacity');
+    }
+
+    /** «جزئیات ۶»، بندِ ۱: پس از پایان جا خودش برمی‌گردد و کارت برداشتنی است، ولی تاریخچه نه */
+    public function test_a_finished_purchase_frees_the_place_and_its_card_can_go(): void
+    {
+        $id = $this->space(['unit_places' => 1]);
+        $held = $this->hold($this->owner, $id, 1)->json('id');
+        $this->receipt($this->owner, $held)->assertCreated();
+        $this->as($this->primary)->postJson("/api/v1/ad-spaces/reservations/{$held}/approve")->assertOk();
+        $remove = fn (): TestResponse => $this->as($this->primary)->deleteJson("/api/v1/ad-spaces/reservations/{$held}/card");
+        $remove()->assertStatus(409)->assertJsonPath('code', 'ads.running');
+        $this->as($this->owner)->deleteJson("/api/v1/ad-spaces/reservations/{$held}/card")->assertForbidden();
+        $this->hold($this->neighbor, $id, 1)->assertStatus(409);
+
+        $this->travel(30)->days();
+        $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk()->assertJsonPath('space.unitFree', 1)->assertJsonPath('units.bought', 0)->assertJsonPath('units.total', 1);
+        $remove()->assertOk();
+        $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}/reservations")->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('places.0.state', 'free');
+        $this->as($this->primary)->getJson("/api/v1/ad-spaces/history?space={$id}")->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.cardRemoved', true)->assertJsonPath('summary.paidRial', self::PRICE);
+        $this->hold($this->neighbor, $id, 1)->assertCreated();
+    }
+
+    public function test_a_cancelled_purchase_is_not_income_and_waits_for_its_refund(): void
+    {
+        $id = $this->space(['unit_places' => 1]);
+        $held = $this->hold($this->owner, $id, 1)->json('id');
+        $this->receipt($this->owner, $held)->assertCreated();
+        $this->as($this->primary)->postJson("/api/v1/ad-spaces/reservations/{$held}/approve")->assertOk();
+        $this->travel(5)->days();
+        $this->as($this->primary)->postJson("/api/v1/ad-spaces/reservations/{$held}/cancel", ['reason' => 'تعمیرات'])->assertOk();
+        $this->as($this->primary)->deleteJson("/api/v1/ad-spaces/reservations/{$held}/card")->assertStatus(409)->assertJsonPath('code', 'ads.refund_due');
+        $this->assertSame([0, 0], array_values(array_intersect_key($this->as($this->primary)->getJson('/api/v1/ad-spaces/report')->assertOk()->json('totals'), ['contractedRial' => 1, 'receivedRial' => 1])));
+        $this->as($this->primary)->postJson('/api/v1/ad-spaces/orders/'.AdOrder::query()->sole()->public_id.'/refund')->assertOk();
+        $this->as($this->primary)->deleteJson("/api/v1/ad-spaces/reservations/{$held}/card")->assertOk();
     }
 
     public function test_other_plans_and_other_complexes_are_shut_out(): void

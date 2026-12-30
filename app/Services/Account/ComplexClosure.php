@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * حذفِ مجتمع به دستِ نخستین مدیرش («جزئیات ۵»، بندِ ۳).
+ * حذفِ مجتمع — فقط به دستِ سوپر ادمین («جزئیات ۶»، بندِ ۴؛ جایگزینِ «جزئیات ۵»، بندِ ۳: مدیرِ مجتمع دیگر این اختیار را ندارد).
  *
  * داشبوردِ مدیران و واحدها همان لحظه می‌رود: همه‌ی عضویت‌ها پایان می‌یابد، دعوت‌ها و لینک‌ها بسته می‌شود و مجتمع از منوی آدمکِ
  * همه حذف می‌شود. ردیفِ مجتمع و سوابقِ مالی‌اش پاک نمی‌شود (`KeepsHistory`، بندِ ۷۹)؛ فقط سوپر ادمین می‌بیندش و هیچ‌کس دوباره
@@ -24,25 +24,25 @@ use Illuminate\Support\Facades\Notification;
 final class ComplexClosure
 {
     public function __construct(
-        private readonly ManagerAuthority $authority,
         private readonly MembershipLedger $ledger,
         private readonly TenureService $tenures,
     ) {}
 
-    public function close(User $by, int $complexId): void
+    /** @return int شمارِ کسانی که داشبوردشان بسته شد */
+    public function close(User $by, int $complexId, ?string $reason = null): int
     {
-        [$name, $others] = DB::transaction(function () use ($by, $complexId): array {
+        [$name, $members] = DB::transaction(function () use ($by, $complexId, $reason): array {
             $complex = Complex::query()->whereKey($complexId)->lockForUpdate()->firstOrFail();
-            // زیرِ قفل: شاید همین لحظه از مدیریت خارج شده یا مجتمع را در تبِ دیگری حذف کرده باشد
-            if ($complex->closed_at !== null || $complex->founder_id !== $by->id || ! $this->authority->isPrimary($by, $complexId)) {
-                throw new DomainException('فقط نخستین مدیر اصلی مجتمع می‌تواند آن را حذف کند.', 'complex.founder_only', 403);
+            // زیرِ قفل: شاید همین لحظه در تبِ دیگری حذف شده باشد
+            if ($complex->closed_at !== null) {
+                throw DomainException::conflict('این مجتمع قبلاً حذف شده است.', 'complex.closed');
             }
 
             $complex->forceFill([
                 'closed_at' => now(),
                 'is_active' => false,
                 'suspended_at' => now(),
-                'suspension_reason' => 'به درخواست نخستین مدیر حذف شد.',
+                'suspension_reason' => $reason ?? 'ساکنا این مجتمع را حذف کرد.',
                 'join_code' => null, 'join_code_created_at' => null,
                 'invite_code' => null, 'invite_code_created_at' => null,
             ])->save();
@@ -59,11 +59,13 @@ final class ComplexClosure
                 $this->ledger->end($member, ComplexMembership::END_CLOSED, $by, $complexId);
             }
 
-            Audit::log('complex.closed', 'حذف مجتمع به دست نخستین مدیر', $complex, ['by' => $by->id, 'members' => $members->count()], $complexId);
+            Audit::log('complex.closed', 'حذف مجتمع «'.$complex->name.'»', $complex, ['by' => $by->id, 'members' => $members->count(), 'reason' => $reason], $complexId);
 
-            return [$complex->name, $members->where('id', '!=', $by->id)->values()];
+            return [$complex->name, $members];
         }, attempts: 3);
 
-        rescue(fn () => Notification::send($others, new ComplexClosedNotification($name)));
+        rescue(fn () => Notification::send($members, new ComplexClosedNotification($name)));
+
+        return $members->count();
     }
 }

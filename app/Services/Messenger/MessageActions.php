@@ -64,35 +64,51 @@ class MessageActions
     }
 
     /**
-     * حذفِ پیامِ خود: ردیف می‌ماند («این پیام حذف شد»)، محتوا نه.
+     * حذفِ یک پیام: ردیف می‌ماند («این پیام حذف شد»)، محتوا نه.
      *
      * گزارشِ بازِ رویش مانعِ حذف نیست: مانع‌شدن به نویسنده می‌گفت گزارش شده.
-     *
-     * پیامِ نظرسنجی حذف نمی‌شود — رأیِ دیگران رویش است؛ نظرسنجی بسته می‌شود.
      */
     public function delete(Conversation $conversation, Message $message, User $user): Message
     {
-        /*
-         * بندِ ۵۵ (مرحلهٔ ۱۰ · فاز ۱۰): در گروه مدیر و ناظرِ همان گروه پیامِ دیگران را هم حذف می‌کنند؛ در گفت‌وگوی خصوصی
-         * هر کس فقط پیامِ خودش را. پیش از این مدیر فقط «پنهان» می‌کرد.
-         */
-        $own = $message->user_id === $user->id;
+        $path = $this->erase($conversation, $message, $user);
 
-        if (! $own && ! ConversationRights::for($conversation, $user)->canDeleteOthers) {
-            throw new DomainException('فقط پیام خودتان را می‌توانید حذف کنید.', 'messenger.not_yours', 403);
+        // فایل پس از ثبتِ تراکنش: اگر تراکنش برمی‌گشت، پیوستِ پیامِ زنده گم نمی‌شد
+        if ($path !== null) {
+            Storage::disk(PrivateFiles::name())->delete($path);
+        }
+
+        return $message;
+    }
+
+    /**
+     * همان حذف، بی دست زدن به فایل: مسیرش را برمی‌گرداند تا فراخواننده پس از ثبتِ تراکنش برش دارد.
+     *
+     * در گروه فقط مدیر و ناظرِ همان گروه، پیامِ خود یا دیگران («جزئیات ۶»، بندِ ۲)؛ در گفت‌وگوی خصوصی هر کس فقط پیامِ
+     * خودش را. نظرسنجی را هم همان مدیر و ناظر حذف می‌کنند: از گفت‌وگو می‌رود، ولی رأی‌ها در دیتابیس می‌مانند تا
+     * صورت‌جلسه‌ای که به آن ارجاع داده بی‌سند نشود.
+     */
+    public function erase(Conversation $conversation, Message $message, User $user): ?string
+    {
+        $own = $message->user_id === $user->id;
+        $rights = ConversationRights::for($conversation, $user);
+
+        if ($own ? ! $rights->canDeleteOwn : ! $rights->canDeleteOthers) {
+            throw $rights->isGroup
+                ? new DomainException('در گروه فقط مدیر و ناظر پیام حذف می‌کنند.', 'messenger.delete_forbidden', 403)
+                : new DomainException('فقط پیام خودتان را می‌توانید حذف کنید.', 'messenger.not_yours', 403);
         }
 
         if ($message->isDeleted()) {
-            return $message;
+            return null;
         }
 
         // نویسنده پیامِ پنهان‌شده‌اش را پاک نمی‌کند (سابقه‌ی مدیریت)؛ مدیر و ناظر چرا
-        if ($own) {
+        if (! $rights->canDeleteOthers) {
             $this->ensureNotModerated($message);
-        }
 
-        if ($message->poll !== null) {
-            throw DomainException::conflict('پیام نظرسنجی حذف نمی‌شود؛ می‌توانید نظرسنجی را ببندید.', 'messenger.poll_message');
+            if ($message->poll !== null) {
+                throw DomainException::conflict('پیام نظرسنجی حذف نمی‌شود؛ می‌توانید نظرسنجی را ببندید.', 'messenger.poll_message');
+            }
         }
 
         $path = $message->attachment_path;
@@ -118,12 +134,7 @@ class MessageActions
             ]);
         }
 
-        // فایل پس از ثبتِ تراکنش: اگر تراکنش برمی‌گشت، پیوستِ پیامِ زنده گم نمی‌شد
-        if ($path !== null) {
-            Storage::disk(PrivateFiles::name())->delete($path);
-        }
-
-        return $message;
+        return $path;
     }
 
     /** همان واکنشِ دوباره برمی‌داردش؛ واکنشِ دیگر جایش را می‌گیرد. */

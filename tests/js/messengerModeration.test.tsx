@@ -132,11 +132,11 @@ describe('منوی پیام', () => {
 
     // همان لحظه به گفت‌وگوی مقصد؛ خودش پیام را یک بار می‌فرستد («جزئیات ۵»، بندِ ۱۲)
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره‌شده' }))
-    expect(onForward).toHaveBeenCalledWith(8, expect.objectContaining({ id: 7 }))
+    expect(onForward).toHaveBeenCalledWith(8, [expect.objectContaining({ id: 7 })])
     view.unmount()
 
     const taken = vi.fn()
-    wrap(<ConversationThread conversationId={8} forward={withFile} onForwardTaken={taken} />)
+    wrap(<ConversationThread conversationId={8} forward={[withFile]} onForwardTaken={taken} />)
     await waitFor(() => expect(taken).toHaveBeenCalledTimes(1))
     const forwards = apiMock.mock.calls.filter(([url]) => String(url).endsWith('/forward'))
     expect(forwards).toEqual([

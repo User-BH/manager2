@@ -52,6 +52,7 @@ function handlers(): BubbleHandlers {
     onRetry: vi.fn(),
     onDiscard: vi.fn(),
     onJump: vi.fn(),
+    onOpenPrivate: vi.fn(),
     onPollChange: vi.fn(),
   }
 }
@@ -67,8 +68,8 @@ function bubble(
       message={m}
       isAdmin={options.isAdmin ?? false}
       isPinned={false}
-      menuOpen={options.menuOpen ?? false}
-      onToggleMenu={toggle}
+      menu={options.menuOpen ? { x: 0, y: 0, frame: { top: 0, bottom: 0 } } : null}
+      onMenu={toggle}
       handlers={on}
     />,
   )
@@ -148,9 +149,10 @@ describe('حباب پیام', () => {
     expect(on.onJump).toHaveBeenCalledWith(2)
   })
 
-  it('کلیک راست منو را باز می‌کند؛ پیام در راه منو ندارد', () => {
-    const { container, toggle } = bubble(message(6))
-    fireEvent.contextMenu(container.firstElementChild!)
+  // کلیکِ راست و لمس کارِ ردیف است (`messengerCare`)؛ صفحه‌کلید دکمه‌ی نادیدنیِ خودش را دارد
+  it('صفحه‌کلید منو را باز می‌کند؛ پیام در راه منو ندارد', () => {
+    const { toggle } = bubble(message(6))
+    fireEvent.click(screen.getByRole('button', { name: 'کارهای پیام' }))
     expect(toggle).toHaveBeenCalledWith(true)
 
     const pending = bubble(message(-1, { status: 'pending' }))
@@ -182,8 +184,8 @@ describe('منوی پیام', () => {
   })
 
   /** ⚠️ ۱۰/۱۰: «سنجاق» را سرور می‌گوید (`canPin`)، نه «مدیر بودن» — در گفت‌وگوی خصوصی عضو هم سنجاق می‌کند. */
-  it('مدیر: سنجاق و پنهان کردن', () => {
-    bubble(message(12, { canPin: true }), { menuOpen: true, isAdmin: true })
+  it('مدیر و ناظر: سنجاق و پنهان کردن، از پاسخ سرور', () => {
+    bubble(message(12, { canPin: true, canHide: true }), { menuOpen: true, isAdmin: true })
 
     expect(labels()).toContain('سنجاق')
     expect(labels()).toContain('پنهان کردن')

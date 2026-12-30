@@ -313,7 +313,7 @@ class MessengerEnrichmentTest extends TestCase
         $this->assertSame(0, $list['unreadCount'], 'پیام حذف‌شده «نخوانده» شمرده شد.');
     }
 
-    public function test_only_the_author_deletes_and_never_a_poll_or_moderated_message(): void
+    public function test_only_the_author_deletes_in_private_and_a_deleted_poll_keeps_its_votes(): void
     {
         $thread = $this->thread($this->unitA);
         $alices = $this->say($this->alice, $thread, ['body' => 'متن آلیس']);
@@ -323,8 +323,9 @@ class MessengerEnrichmentTest extends TestCase
 
         // ۱۰/۱۱ (بندِ ۶۱): نظرسنجی فقط در گروه — پس در گروهِ مجتمع
         $poll = $this->say($this->admin, $this->channel(), ['poll_question' => 'رنگ لابی؟', 'poll_options' => ['سفید', 'کرم']]);
-        $this->as($this->admin)->deleteJson($this->url($this->channel(), "/messages/{$poll}"))
-            ->assertStatus(409)->assertJsonPath('code', 'messenger.poll_message');
+        // «جزئیات ۶»، بندِ ۲: مدیر نظرسنجی را هم از گفت‌وگو برمی‌دارد، ولی رکوردش برای صورت‌جلسه می‌ماند
+        $this->as($this->admin)->deleteJson($this->url($this->channel(), "/messages/{$poll}"))->assertOk();
+        $this->assertDatabaseHas('message_polls', ['message_id' => $poll]);
 
         Message::whereKey($alices)->update(['is_hidden' => true]);
         $this->as($this->alice)->deleteJson($this->url($thread, "/messages/{$alices}"))

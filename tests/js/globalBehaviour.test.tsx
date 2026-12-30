@@ -166,6 +166,8 @@ describe('فیلد فرم', () => {
       'features/tools/calculator/Display.tsx': 'نمایشگر ماشین‌حساب، نه فیلد فرم',
       'features/messaging/messenger/ThreadSearch.tsx': 'قاب `.field` دارد (`:focus-within`)',
       // ۱۲/۷: کادرِ نوشتن در یک ردیف — اموجی، متن و دکمه‌ها درونِ همان قابِ `.field`
+      'features/messaging/messenger/PollComposer.tsx':
+        'هر گزینه یک ردیفِ `.field` است: شماره، متن و حذف',
       'features/messaging/messenger/Composer.tsx': 'قاب `.field` دارد (`:focus-within`)',
     }
     const skipTypes = /type="(hidden|checkbox|radio|range|file)"/

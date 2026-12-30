@@ -80,9 +80,13 @@ export function PollCard({
   const multiple = maxSelections > 1
   const [picked, setPicked] = useState<number[]>(() => poll.myOptionIds ?? [])
 
-  const muted = isMine ? 'rgba(255,255,255,0.75)' : 'var(--text-tertiary)'
-  const track = isMine ? 'rgba(255,255,255,0.18)' : 'var(--surface-base)'
-  const fill = isMine ? 'rgba(255,255,255,0.42)' : 'var(--color-brand-500)'
+  // پیامِ خود روی زمینه‌ی سبز است؛ همان نقش‌ها با سفیدِ نیم‌شفاف
+  const muted = isMine ? 'rgba(255,255,255,0.8)' : 'var(--text-secondary)'
+  const line = isMine ? 'rgba(255,255,255,0.28)' : 'var(--border-default)'
+  const soft = isMine ? 'rgba(255,255,255,0.14)' : 'var(--surface-sunken)'
+  const strong = isMine ? '#ffffff' : 'var(--color-brand-500)'
+  const onStrong = isMine ? 'var(--color-brand-700)' : '#ffffff'
+  const chip = 'flex items-center gap-1 rounded-full px-2 py-0.5 text-tiny'
 
   const canVote = poll.blockReason === null
 
@@ -176,49 +180,57 @@ export function PollCard({
   }
 
   return (
-    <div
-      className="mt-2 rounded-xl border p-3"
-      style={{ borderColor: isMine ? 'rgba(255,255,255,0.25)' : 'var(--border-subtle)' }}
-    >
-      <p className="mb-1 flex items-center gap-1.5 text-[12.5px] font-bold">
-        <BarChart3 size={13} />
-        {poll.question}
-      </p>
+    <div className="poll-card flex max-w-full flex-col gap-3 py-1">
+      <div className="flex items-start gap-2.5">
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+          style={{ backgroundColor: soft, color: strong }}
+        >
+          <BarChart3 size={18} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            className="flex items-center justify-between gap-2 text-tiny"
+            style={{ color: muted }}
+          >
+            نظرسنجی
+            <span className={chip} style={{ backgroundColor: soft }}>
+              {poll.isClosed ? <Lock size={10} aria-hidden="true" /> : null}
+              {poll.isClosed ? 'بسته شد' : 'در حال رأی‌گیری'}
+            </span>
+          </span>
+          <span className="mt-0.5 block text-body font-bold leading-7">{poll.question}</span>
+        </span>
+      </div>
 
       {/* قواعدِ نظرسنجی پیش از گزینه‌ها، تا کاربر بداند رأیش چطور شمرده می‌شود */}
-      <p
-        className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px]"
-        style={{ color: muted }}
-      >
-        <span className="flex items-center gap-1">
-          <Users size={10} />
+      <div className="flex flex-wrap gap-1.5" style={{ color: muted }}>
+        <span className={chip} style={{ backgroundColor: soft }}>
+          <Users size={11} aria-hidden="true" />
           {poll.voterScopeLabel}
         </span>
-        <span>·</span>
-        <span>{poll.weightModeLabel}</span>
+        <span className={chip} style={{ backgroundColor: soft }}>
+          {poll.weightModeLabel}
+        </span>
         {multiple && (
-          <>
-            <span>·</span>
-            <span>تا {maxSelections} گزینه</span>
-          </>
+          <span className={chip} style={{ backgroundColor: soft }}>
+            تا {maxSelections} گزینه
+          </span>
         )}
         {!poll.allowChange && (
-          <>
-            <span>·</span>
-            <span className="flex items-center gap-1">
-              <Lock size={10} />
-              رأی قابل تغییر نیست
-            </span>
-          </>
+          <span className={chip} style={{ backgroundColor: soft }}>
+            <Lock size={10} aria-hidden="true" />
+            رأی قابل تغییر نیست
+          </span>
         )}
-      </p>
+      </div>
 
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col gap-2">
         {poll.options.map((option) => {
           const isMyVote = multiple
             ? (poll.myOptionIds ?? []).includes(option.id)
             : poll.myOptionId === option.id
-          const isPicked = picked.includes(option.id)
+          const isPicked = multiple ? picked.includes(option.id) : isMyVote
           const isLeader = poll.leaderId === option.id
 
           return (
@@ -227,29 +239,49 @@ export function PollCard({
                 type="button"
                 onClick={() => (multiple ? toggle(option.id) : void vote(option.id))}
                 disabled={!canVote || pendingId !== null}
-                aria-pressed={multiple ? isPicked : isMyVote}
-                className="relative w-full overflow-hidden rounded-lg px-2.5 py-1.5 text-right text-[12px] disabled:cursor-default"
-                style={{ backgroundColor: track }}
+                aria-pressed={isPicked}
+                className="block w-full rounded-xl border px-3 py-2.5 text-right text-small transition-colors disabled:cursor-default"
+                style={{
+                  borderColor: isPicked || isLeader ? strong : line,
+                  backgroundColor: isPicked ? soft : 'transparent',
+                }}
               >
-                {/* نوارِ نتیجه پشتِ برچسب، نه کنارش — عرضِ حباب چت کم است */}
-                <span
-                  className="absolute inset-y-0 right-0 transition-[width] duration-300"
-                  style={{ width: `${option.share}%`, backgroundColor: fill, opacity: 0.5 }}
-                  aria-hidden
-                />
-                <span className="relative flex items-center justify-between gap-2">
-                  <span className={cn('flex items-center gap-1.5', isLeader && 'font-bold')}>
-                    {pendingId === option.id ? (
-                      <Loader2 size={11} className="animate-spin" />
-                    ) : (
-                      (multiple ? isPicked : isMyVote) && <Check size={11} />
-                    )}
-                    {isLeader && <Trophy size={11} />}
+                <span className="flex items-center gap-2.5">
+                  <span className={cn('min-w-0 flex-1', (isLeader || isPicked) && 'font-bold')}>
                     {option.label}
                   </span>
-                  <span className="tabular-nums" style={{ color: muted }}>
-                    {option.share}٪
+                  {isLeader && <Trophy size={14} style={{ color: strong }} aria-label="برنده" />}
+                  <span className="font-bold tabular-nums">{option.share}٪</span>
+                  <span
+                    className={cn(
+                      'flex h-5 w-5 shrink-0 items-center justify-center border-2',
+                      multiple ? 'rounded-md' : 'rounded-full',
+                    )}
+                    style={{
+                      borderColor: isPicked ? strong : line,
+                      backgroundColor: isPicked ? strong : 'transparent',
+                      color: onStrong,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {pendingId === option.id ? (
+                      <Loader2 size={12} className="animate-spin" />
+                    ) : (
+                      isPicked && <Check size={12} strokeWidth={3.5} />
+                    )}
                   </span>
+                </span>
+                <span
+                  className="mt-2 block h-1.5 overflow-hidden rounded-full"
+                  style={{
+                    backgroundColor: isMine ? 'rgba(255,255,255,0.18)' : 'var(--border-subtle)',
+                  }}
+                  aria-hidden="true"
+                >
+                  <span
+                    className="block h-full rounded-full transition-[width] duration-500"
+                    style={{ width: `${option.share}%`, backgroundColor: strong }}
+                  />
                 </span>
               </button>
             </li>
@@ -262,15 +294,18 @@ export function PollCard({
           type="button"
           onClick={() => void submitMany()}
           disabled={pendingId !== null || picked.length === 0}
-          className="mt-2 w-full rounded-lg py-1.5 text-small font-semibold disabled:opacity-60"
-          style={{ backgroundColor: track }}
+          className="w-full rounded-xl py-2.5 text-small font-bold disabled:opacity-60"
+          style={{ backgroundColor: strong, color: onStrong }}
         >
           {pendingId !== null ? 'در حال ثبت…' : 'ثبت رأی'}
         </button>
       )}
 
       {/* ── آمار ─────────────────────────────────────────────────────────── */}
-      <div className="mt-2 flex flex-col gap-0.5 text-[10.5px]" style={{ color: muted }}>
+      <div
+        className="flex flex-col gap-1 border-t pt-2 text-tiny leading-5"
+        style={{ borderColor: line, color: muted }}
+      >
         <p className="tabular-nums">
           مشارکت {poll.turnoutPercent}٪ ({poll.castWeight} از {poll.eligibleWeight}{' '}
           {poll.weightUnit})
@@ -278,18 +313,24 @@ export function PollCard({
             <>
               {' · '}
               حد نصاب {poll.quorumPercent}٪{' '}
-              <span style={{ color: poll.quorumMet ? undefined : 'var(--color-danger)' }}>
+              <span
+                className="font-bold"
+                style={{ color: poll.quorumMet || isMine ? undefined : 'var(--color-danger)' }}
+              >
                 {poll.quorumMet ? '✓' : '✗'}
               </span>
             </>
           )}
         </p>
 
-        {poll.isTie && <p>نتیجه مساوی شد.</p>}
+        {poll.isTie && <p className="font-semibold">نتیجه مساوی شد.</p>}
 
         {poll.weightUnavailable && (
-          <p className="flex items-center gap-1" style={{ color: 'var(--color-warning)' }}>
-            <TriangleAlert size={10} />
+          <p
+            className="flex items-center gap-1"
+            style={{ color: isMine ? undefined : 'var(--tone-warning-fg)' }}
+          >
+            <TriangleAlert size={11} aria-hidden="true" />
             متراژ واحدها ثبت نشده؛ نتیجه‌ی وزنی معتبر نیست.
           </p>
         )}
@@ -306,10 +347,14 @@ export function PollCard({
           type="button"
           onClick={() => void close()}
           disabled={isClosing}
-          className="mt-2 flex items-center gap-1 text-[11px] underline disabled:opacity-60"
-          style={{ color: muted }}
+          className="flex items-center justify-center gap-1.5 rounded-xl border py-2 text-small font-semibold disabled:opacity-60"
+          style={{ borderColor: line }}
         >
-          {isClosing ? <Loader2 size={10} className="animate-spin" /> : <Lock size={10} />}
+          {isClosing ? (
+            <Loader2 size={13} className="animate-spin" />
+          ) : (
+            <Lock size={13} aria-hidden="true" />
+          )}
           بستن نظرسنجی و اعلام نتیجه
         </button>
       )}

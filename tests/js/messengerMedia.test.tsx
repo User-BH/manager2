@@ -176,7 +176,6 @@ describe('نگه دار، ضبط کن، رها کن', () => {
 
 describe('کادر نوشتن', () => {
   const props = {
-    isAdmin: false,
     target: null,
     onCancelTarget: vi.fn(),
     onEdit: vi.fn(() => Promise.resolve()),
@@ -245,16 +244,16 @@ describe('حباب پیام', () => {
           }}
           isAdmin={false}
           isPinned={false}
-          menuOpen={false}
-          onToggleMenu={vi.fn()}
+          menu={null}
+          onMenu={vi.fn()}
           handlers={handlers}
         />
         <MessageBubble
           message={{ ...base, id: 2, attachment: { name: 'clip.mp4', kind: 'video', url: '/a/2' } }}
           isAdmin={false}
           isPinned={false}
-          menuOpen={false}
-          onToggleMenu={vi.fn()}
+          menu={null}
+          onMenu={vi.fn()}
           handlers={handlers}
         />
       </>,

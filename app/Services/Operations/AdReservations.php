@@ -261,6 +261,21 @@ final class AdReservations
         $this->tellUnit($reservation, 'ad_cancelled', fn (string $space): string => 'رزرو شما در '.$space.' لغو شد: '.$reason);
     }
 
+    /** برداشتنِ کارتِ تمام‌شده از صفحه‌ی مدیر؛ رزرو و پرداختش در تاریخچه می‌ماند («جزئیات ۶»، بندِ ۱) */
+    public function removeCard(AdReservation $reservation): void
+    {
+        $this->onSpace($reservation->ad_space_id, function () use ($reservation): void {
+            $row = $this->fresh($reservation);
+            if ($row->occupies()) {
+                throw DomainException::conflict('این رزرو هنوز برقرار است؛ بعد از پایان یا لغو می‌توانید کارتش را بردارید.', 'ads.running');
+            }
+            if ($row->orders()->where('refund_state', AdOrder::REFUND_DUE)->exists()) {
+                throw DomainException::conflict('اول برگشت مبلغ این رزرو را ثبت کنید.', 'ads.refund_due');
+            }
+            $row->forceFill(['card_removed_at' => $row->card_removed_at ?? now()])->save();
+        });
+    }
+
     /** مدیر پول را بیرون از برنامه برگردانده و این‌جا ثبت می‌کند */
     public function refunded(AdOrder $order, User $by, ?string $note): void
     {
@@ -356,10 +371,10 @@ final class AdReservations
         $user = $row->user;
         $unit = self::unitLabel($row->unit);
         $booking = new AdBooking([
-            'brand' => $row->title ?: $unit, 'contact_name' => $user?->name, 'contact_phone' => (string) $user?->phone, 'amount_rial' => $row->amount_rial,
+            'brand' => $row->title ?: $unit, 'contact_name' => $user?->name, 'contact_phone' => (string) $user?->phone,
             'starts_on' => $row->starts_on, 'ends_on' => $row->ends_on, 'note' => $row->note,
         ]);
-        $booking->forceFill(['complex_id' => $space->complex_id, 'ad_space_id' => $space->id, 'ad_reservation_id' => $row->id, 'created_by' => $row->user_id])->save();
+        $booking->forceFill(['amount_rial' => $row->amount_rial, 'complex_id' => $space->complex_id, 'ad_space_id' => $space->id, 'ad_reservation_id' => $row->id, 'created_by' => $row->user_id])->save();
         $payment = new AdPayment(['amount_rial' => $order->amount_rial, 'paid_on' => $today->toDateString(), 'note' => $order->method === AdOrder::ONLINE ? 'درگاه، پیگیری '.$order->tracking_code : 'کارت‌به‌کارت']);
         $payment->forceFill(['complex_id' => $space->complex_id, 'ad_booking_id' => $booking->id, 'created_by' => $row->user_id])->save();
     }
@@ -480,7 +495,7 @@ final class AdReservations
     /** @param  Closure(string, string): string  $title */
     private function tellManagers(AdReservation $row, string $event, Closure $title): void
     {
-        $this->desk->notify($this->desk->managers($row->complex), new OperationNotification($row->complex_id, $event, $title($this->who($row), '«'.$this->spaceName($row).'»'), '/ad-spaces/'.$row->ad_space_id));
+        $this->desk->notify($this->desk->managers($row->complex), new OperationNotification($row->complex_id, $event, $title($this->who($row), '«'.$this->spaceName($row).'»'), '/ad-spaces/'.$row->ad_space_id.'/units'));
     }
 
     /** @param  Closure(string): string  $title */

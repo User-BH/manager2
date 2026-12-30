@@ -12,11 +12,15 @@ use Illuminate\Support\Facades\DB;
  *
  * | کار                      | عضو | مدیر | ناظرِ همین گروه |
  * | ------------------------ | --- | ---- | --------------- |
- * | حذفِ پیامِ دیگران در گروه | ✗   | ✓    | ✓               |
+ * | حذفِ پیام در گروه (خود و دیگران) | ✗ | ✓ | ✓            |
+ * | پنهان و آشکار کردن در گروه | ✗  | ✓    | ✓               |
+ * | پاک کردنِ تاریخچه         | ✗   | ✓    | ✓ (همان گروه)    |
  * | سنجاق در گروه            | ✗   | ✓    | ✓               |
  * | سنجاق در گفت‌وگوی خصوصی   | ✓   | ✓    | —               |
  * | ساختِ نظرسنجی            | ✗   | ✓    | ✗ (`MessageSender`) |
  * | عضویت، واحد، مالی، دعوت  | ✗   | ✓    | ✗ (نقشِ عضویت؛ ناظر نقش نیست) |
+ *
+ * «جزئیات ۶» (بندِ ۲): عضو در گروه پیامِ خودش را هم حذف نمی‌کند؛ در گفت‌وگوی خصوصی هر کس پیامِ خودش را.
  *
  * ⚠️ ناظر **نقشِ عضویت نیست** (بندِ ۱۶): هیچ میان‌افزار یا سیاستی آن را نمی‌شناسد جز همین کلاس، و این کلاس فقط درونِ
  * همان گفت‌وگو اختیار می‌دهد. ناظری به عضویتِ **فعالِ** همان مجتمع بسته است؛ معلق یا رفته ناظر نیست.
@@ -29,11 +33,19 @@ final class ConversationRights
         public readonly bool $canDeleteOthers,
         /** سنجاق و برداشتنِ سنجاق (بندهای ۵۸ و ۵۹) */
         public readonly bool $canPin,
+        /** گروهِ مجتمع یا گروهِ ساخته‌ی مدیر */
+        public readonly bool $isGroup = false,
+        /** حذفِ پیامِ خود؛ در گروه فقط مدیر و ناظر */
+        public readonly bool $canDeleteOwn = true,
+        /** پنهان و آشکار کردن، و خواندنِ متنِ پنهان‌شده */
+        public readonly bool $canHide = false,
+        /** پاک کردنِ کلِ تاریخچه: مدیرِ اصلی هر جا که می‌بیند، ناظر در گروهِ خودش */
+        public readonly bool $canClear = false,
     ) {}
 
     public static function for(Conversation $conversation, User $viewer): self
     {
-        $group = in_array($conversation->type, [Conversation::CHANNEL, Conversation::GROUP], true);
+        $group = $conversation->isGroup();
         $admin = $viewer->role->isAdmin();
         $moderator = $group && ! $admin && self::isModerator($conversation, $viewer);
 
@@ -44,6 +56,10 @@ final class ConversationRights
                 ? $admin || $moderator
                 // خصوصی: هر دو طرف (بندِ ۵۹)؛ بایگانی و گفت‌وگوی بسته‌شده نه
                 : $conversation->type !== Conversation::UNIT && $conversation->allowsPostingBy($viewer),
+            isGroup: $group,
+            canDeleteOwn: ! $group || $admin || $moderator,
+            canHide: $admin || $moderator,
+            canClear: $admin || $moderator,
         );
     }
 

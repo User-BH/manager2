@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import {
   AlertCircle,
   Check,
@@ -7,7 +7,6 @@ import {
   Eye,
   EyeOff,
   FileText,
-  MoreHorizontal,
   Pin,
   RotateCcw,
   Trash2,
@@ -15,6 +14,7 @@ import {
 import { PollCard } from '@/shared/ui/PollCard'
 import { cn } from '@/shared/lib/cn'
 import { MessageMenu, type MenuAnchor, type MessageMenuActions } from './MessageMenu'
+import { VideoNote, VideoPlayer, VoicePlayer } from './mediaPlayers'
 import { nameTone, splitSentAt } from './messageLayout'
 import type { ChatMessage, DeliveryStatus } from './types'
 
@@ -36,23 +36,12 @@ function StatusIcon({ status }: { status: DeliveryStatus }) {
   )
 }
 
-/**
- * ضبطِ مرورگر مدتِ فایل را در آن نمی‌نویسد و پخش‌کننده زمان و نوارِ پیشرفتِ خراب نشان می‌داد؛ یک پرش به ته، مدت را پیدا می‌کند.
- */
-function fixDuration(event: React.SyntheticEvent<HTMLMediaElement>) {
-  const media = event.currentTarget
-  if (media.duration !== Infinity) return
-  media.addEventListener('timeupdate', () => (media.currentTime = 0), { once: true })
-  media.currentTime = 1e7
-}
-
-/** لمسِ طولانی برای منوی پیام روی موبایل */
-const LONG_PRESS_MS = 500
-
 export interface BubbleHandlers extends MessageMenuActions {
   onRetry: () => void
   onDiscard: () => void
   onJump: (id: number) => void
+  /** گفت‌وگوی خصوصی با نویسنده («جزئیات ۶»، بندِ ۲) */
+  onOpenPrivate: () => void
   onPollChange: (poll: NonNullable<ChatMessage['poll']>) => void
 }
 
@@ -64,15 +53,18 @@ export interface BubbleHandlers extends MessageMenuActions {
  *
  * ─── ظاهر (۱۲/۷، نمونه‌ی تأییدشده) ───────────────────────────────────────────
  * پیام‌های پشتِ‌سرِهمِ یک نفر یک دسته‌اند (`messageLayout.ts`): نامِ فرستنده فقط روی اولی (`showSender`)، گوشه‌ی
- * دُم‌دار روی آخری (`tail`). زمان و وضعیتِ خواندن کنارِ متن؛ تاریخِ کامل برای صفحه‌خوان و راهنمای نشانگر. دکمه‌ی
- * «کارهای پیام» بیرونِ حباب و رو به میانه است و با نشانگر، فوکوس یا منوی باز دیده می‌شود (`.msg-more`).
+ * دُم‌دار روی آخری (`tail`). زمان و وضعیتِ خواندن کنارِ متن؛ تاریخِ کامل برای صفحه‌خوان و راهنمای نشانگر.
+ *
+ * ─── منو («جزئیات ۶»، بندِ ۲) ────────────────────────────────────────────────
+ * سه‌نقطه‌ای کنارِ پیام نیست: کلیکِ راست در رایانه و یک لمس در گوشی، روی خودِ پیام یا کنارش (`MessageRows`).
+ * صفحه‌کلید و صفحه‌خوان دکمه‌ی نادیدنیِ «کارهای پیام» را دارند که با فوکوس، خودِ حباب قاب می‌گیرد.
  */
 export function MessageBubble({
   message,
   isAdmin,
   isPinned,
-  menuOpen,
-  onToggleMenu,
+  menu,
+  onMenu,
   handlers,
   showSender = true,
   tail = true,
@@ -80,8 +72,9 @@ export function MessageBubble({
   message: ChatMessage
   isAdmin: boolean
   isPinned: boolean
-  menuOpen: boolean
-  onToggleMenu: (open: boolean) => void
+  /** جای منو وقتی باز است؛ ردیف آن را از نشانگر، انگشت یا خودِ حباب می‌گیرد (`MessageRows`) */
+  menu: MenuAnchor | null
+  onMenu: (open: boolean) => void
   handlers: BubbleHandlers
   /** نام و برچسبِ فرستنده — نخستینِ دسته‌ی پیامِ دیگران */
   showSender?: boolean
@@ -90,50 +83,11 @@ export function MessageBubble({
 }) {
   const hasMenu = message.id > 0
   const triggerRef = useRef<HTMLButtonElement>(null)
-  // لمسِ طولانی روی موبایل همان منو را باز می‌کند (بندِ ۵۰)؛ حرکت یا رها کردن لغوش می‌کند
-  const pressTimer = useRef<number | null>(null)
-  const cancelPress = () => {
-    if (pressTimer.current !== null) window.clearTimeout(pressTimer.current)
-    pressTimer.current = null
-  }
-  const [anchor, setAnchor] = useState<MenuAnchor>({ x: 0, y: 0, frame: { top: 0, bottom: 0 } })
   const { time } = splitSentAt(message.sentAt)
   const isManagement = message.unitLabel === 'مدیریت'
 
-  /** منو کنارِ نشانگر یا انگشت؛ از دکمه یا کیبورد، زیرِ خودِ دکمه */
-  function openMenu(point?: { x: number; y: number }) {
-    const trigger = triggerRef.current
-    const button = trigger?.getBoundingClientRect()
-    const frame = trigger?.closest('.chat-list')?.getBoundingClientRect()
-    setAnchor({
-      ...(point ?? { x: button?.right ?? 0, y: (button?.bottom ?? 0) + 4 }),
-      frame: frame ?? { top: 0, bottom: 0 },
-    })
-    onToggleMenu(true)
-  }
-
   return (
-    <div
-      className="msg-wrap relative"
-      onContextMenu={(event) => {
-        if (!hasMenu) return
-        event.preventDefault()
-        cancelPress()
-        // کلیدِ «منو» ِ کیبورد مختصات ندارد
-        openMenu(
-          event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined,
-        )
-      }}
-      onTouchStart={(event) => {
-        if (!hasMenu) return
-        cancelPress()
-        const { clientX: x, clientY: y } = event.touches[0]
-        pressTimer.current = window.setTimeout(() => openMenu({ x, y }), LONG_PRESS_MS)
-      }}
-      onTouchEnd={cancelPress}
-      onTouchMove={cancelPress}
-      onTouchCancel={cancelPress}
-    >
+    <div className="msg-wrap relative">
       <div
         className={cn(
           'msg-bubble',
@@ -145,9 +99,23 @@ export function MessageBubble({
       >
         {showSender && !message.isMine && (
           <div className="msg-sender text-tiny">
-            <span className={cn('font-bold', `msg-name-${nameTone(message.authorName)}`)}>
-              {message.authorName}
-            </span>
+            {message.canOpenPrivate ? (
+              <button
+                type="button"
+                onClick={handlers.onOpenPrivate}
+                title={`گفت‌وگوی خصوصی با ${message.authorName}`}
+                className={cn(
+                  'msg-name-link font-bold',
+                  `msg-name-${nameTone(message.authorName)}`,
+                )}
+              >
+                {message.authorName}
+              </button>
+            ) : (
+              <span className={cn('font-bold', `msg-name-${nameTone(message.authorName)}`)}>
+                {message.authorName}
+              </span>
+            )}
             {message.unitLabel &&
               (isManagement ? (
                 <span className="msg-badge rounded-full px-1.5 font-medium">
@@ -194,40 +162,12 @@ export function MessageBubble({
           </p>
         ) : (
           <>
-            {message.attachment?.kind === 'video' ||
-            message.attachment?.kind === 'video_message' ? (
-              // ۱۰/۱۲: پخش از همان مسیرِ مجاز با Range؛ پیامِ ویدیویی گرد، مثلِ پیام‌رسان‌های آشنا.
-              // ⚠️ ویدیوی کاربر زیرنویس ندارد؛ `<track>`ِ خالی فقط قاعده را ساکت می‌کرد — همان کمبودِ ثبت‌شده‌ی پیامِ صوتی.
-              // eslint-disable-next-line jsx-a11y/media-has-caption -- کمبودِ ثبت‌شده در CANONICAL_INVENTORY (۱۰/۱۲)
-              <video
-                controls
-                playsInline
-                preload="metadata"
-                onLoadedMetadata={fixDuration}
-                src={message.attachment.url}
-                aria-label={
-                  message.attachment.kind === 'video_message'
-                    ? 'پیام ویدیویی'
-                    : message.attachment.name
-                }
-                className={cn(
-                  'msg-media max-w-full',
-                  message.attachment.kind === 'video_message'
-                    ? 'h-48 w-48 rounded-full object-cover'
-                    : 'max-h-72 rounded-lg',
-                )}
-              />
+            {message.attachment?.kind === 'video_message' ? (
+              <VideoNote url={message.attachment.url} />
+            ) : message.attachment?.kind === 'video' ? (
+              <VideoPlayer url={message.attachment.url} name={message.attachment.name} />
             ) : message.attachment?.kind === 'audio' ? (
-              // ⚠️ پیامِ صوتیِ ساکن متنِ پیاده‌شده ندارد؛ `<track>`ِ خالی فقط قاعده را ساکت می‌کرد.
-              // eslint-disable-next-line jsx-a11y/media-has-caption -- کمبودِ ثبت‌شده در CANONICAL_INVENTORY (فاز ۱۴)
-              <audio
-                controls
-                preload="metadata"
-                onLoadedMetadata={fixDuration}
-                src={message.attachment.url}
-                className="msg-media block w-60 max-w-full"
-                aria-label="پیام صوتی"
-              />
+              <VoicePlayer url={message.attachment.url} name={message.attachment.name} />
             ) : message.attachment?.kind === 'image' ? (
               /* cls-safe: ابعاد از ظرفِ ثابت می‌آید */
               <a
@@ -311,22 +251,12 @@ export function MessageBubble({
           type="button"
           // ⚠️ بی‌این، «کلیک بیرونِ منو» پیش از کلیکِ همین دکمه منو را می‌بست و دکمه دوباره بازش می‌کرد
           onMouseDown={(event) => event.stopPropagation()}
-          onClick={() => (menuOpen ? onToggleMenu(false) : openMenu())}
+          onClick={() => onMenu(!menu)}
           aria-label="کارهای پیام"
           aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          className={cn(
-            'msg-more absolute top-1 flex h-8 w-8 items-center justify-center rounded-full border',
-            message.isMine ? 'msg-more-mine' : 'msg-more-theirs',
-          )}
-          style={{
-            backgroundColor: 'var(--surface-raised)',
-            borderColor: 'var(--border-subtle)',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <MoreHorizontal size={16} />
-        </button>
+          aria-expanded={menu !== null}
+          className="msg-key sr-only"
+        />
       )}
 
       {message.reactions && message.reactions.length > 0 && (
@@ -353,15 +283,14 @@ export function MessageBubble({
         </div>
       )}
 
-      {menuOpen && (
+      {menu && (
         <MessageMenu
           message={message}
-          isAdmin={isAdmin}
           isPinned={isPinned}
-          anchor={anchor}
-          onClose={() => onToggleMenu(false)}
+          anchor={menu}
+          onClose={() => onMenu(false)}
           onEscape={() => {
-            onToggleMenu(false)
+            onMenu(false)
             triggerRef.current?.focus()
           }}
           actions={handlers}

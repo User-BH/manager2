@@ -10,6 +10,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Units\UnitDeclarations;
 use App\Support\Audit;
+use App\Support\PlatformMoney;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,16 +18,18 @@ use Illuminate\Support\Facades\DB;
 /**
  * «ویرایشِ تعدادِ واحدها» (مرحلهٔ ۱۶ · فاز ۳؛ سندِ مدیر، تنظیماتِ اشتراک «پ»؛ تصمیمِ ت-۲).
  *
- *   افزایش: فقط واحدهای افزوده × قیمتِ ماهانه × **مدتِ مانده** از دوره، با تخفیفِ همان مدتِ مانده (سندِ «جزئیات ۳»، بندِ ۲؛
- *           جایگزینِ «جزئیات ۱»، بندِ ۴): تا ۱ ماه بی تخفیف، تا ۲ ماه ۱۰٪، تا ۳ ماه ۲۰٪، تا ۶ ماه ۳۰٪، تا ۹ ماه ۴۰٪ و
- *           بیشتر ۵۰٪ — همان درصدهای «تنظیمات حساب» (`UnitPricing::discounts`). مدتِ دوره عوض نمی‌شود.
- *           مدتِ مانده از خودِ دوره سنجیده می‌شود (روزِ مانده ÷ روزِ دوره × ماهِ خریداری‌شده)، نه با ماهِ ۳۰روزه: روزِ
- *           اولِ اشتراکِ یک‌ساله دقیقاً ۱۲ ماه است و مبلغش با خریدِ همان واحد در روزِ خرید یکی می‌شود.
+ *   افزایش (سندِ «جزئیات ۶»، بندِ ۵؛ جایگزینِ «جزئیات ۱» و «جزئیات ۳»):
+ *           مبلغِ بی تخفیف = واحدهای افزوده × قیمتِ امروزِ هر واحد در ماه برای همین پلن و همین نوعِ مجتمع × روزِ مانده ÷ ۳۰
+ *           مبلغِ پرداختی = همان × (۱۰۰ − درصدِ تخفیفِ مدتِ مانده) ÷ ۱۰۰
+ *           تا ۳۰ روز درصدِ یک‌ماهه، تا ۶۰ روز دوماهه، تا ۹۰، ۱۸۰ و ۲۷۰ روز سه، شش و نُه‌ماهه و بیشتر یک‌ساله — همان درصدهای
+ *           زنده‌ی «تنظیمات حساب» (`UnitPricing::discounts`). مثالِ سند: ۴ واحدِ پیشرفته‌ی تجاری، ۳۹۵ روز = ۱۰۵٬۳۳۳٬۳۳۳ ریال
+ *           ← ۵۲٬۶۶۶٬۶۶۶ ریال. مدتِ اشتراک عوض نمی‌شود.
  *   کاهش:  بی پرداخت و بی بازپرداخت؛ ظرفیت فوراً با تعدادِ تازه سنجیده می‌شود.
  *   هر دو: تمدیدِ بعدی با تعدادِ تازه حساب می‌شود (`UnitPricing::renewalUnits`).
  *
- * مبلغ برای **هر دوره‌ی پرداخت‌شده** جدا حساب می‌شود (دوره‌ی جاری و تمدیدهای صف‌شده‌ی پشتش)، چون هر دوره با تعداد و
- * تخفیفِ خودش خریده شده: واحدی که در یک دوره پرداخت شده دوباره گرفته نمی‌شود (مثالِ سند: ۱۰ ← ۲۰ فقط ۱۰ واحد).
+ * روزِ مانده تا **آخرِ آخرین تمدیدِ خریده‌شده** است (همان عددِ کارتِ پلن) و یک تخفیف دارد. دوره‌های پشتِ هم که تعدادِ
+ * پرداخت‌شده‌شان یکی است یک سطرند؛ دوره‌ای که از قبل برای تعدادِ بیشتری خریده شده فقط کمبودِ خودش را می‌پردازد.
+ * حساب به ریال و صحیح است؛ ستون‌ها تومان‌اند و ریالِ آخر رقمِ اعشارِ آن‌هاست.
  *
  * 🔴 مقاوم در برابرِ دستکاری و هم‌زمانی (فایلِ اجرایی ۲۳۷): مبلغ فقط این‌جا و از داده‌ی سرور حساب می‌شود؛ ردیفِ
  * `purchase_kind = units` تا تأییدِ مستقلِ درگاه `pending` است و اعمالش زیرِ قفلِ همان ردیف و دوره‌ها، یک بار. پوششِ
@@ -38,6 +41,9 @@ use Illuminate\Support\Facades\DB;
 final class UnitAdjustment
 {
     public const KIND = 'units';
+
+    /** ماهِ حساب («جزئیات ۶»، بندِ ۵): ۳۹۵ روز یعنی ۳۹۵ ÷ ۳۰ ماه */
+    private const MONTH_DAYS = 30;
 
     public function __construct(
         private readonly PlanGate $gate,
@@ -52,11 +58,11 @@ final class UnitAdjustment
     }
 
     /**
-     * پیش‌نمایشِ دقیقِ تغییر — همان که فرم نشان می‌دهد و همان که هنگامِ پرداخت از نو حساب می‌شود.
+     * پیش‌نمایشِ دقیقِ تغییر — همان که فرم نشان می‌دهد و همان که هنگامِ پرداخت از نو حساب می‌شود. مبلغ‌ها تومان‌اند.
      *
-     * @return array{current: int, target: int, registered: int, direction: string, amount: int, listAmount: int,
-     *     discountPercent: int, coverageEnds: Carbon|null, periods: list<array{id: int, paidUnits: int, addedUnits: int,
-     *     days: int, span: int, months: int, unitPrice: int, discountPercent: int, unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}>}
+     * @return array{current: int, target: int, registered: int, direction: string, amount: int|float, listAmount: int|float,
+     *     discountPercent: int, days: int, coverageEnds: Carbon|null, covered: list<int>, tiers: list<array{months: int, percent: int, applied: bool}>,
+     *     periods: list<array{ids: list<int>, paidUnits: int, addedUnits: int, days: int, unitPrice: int, listAmount: int|float, endsAt: Carbon}>}
      */
     public function quote(Complex $complex, int $target): array
     {
@@ -69,27 +75,33 @@ final class UnitAdjustment
             throw DomainException::invalid('تعداد جدید با تعداد فعلی واحدها یکی است.', 'subscription.units_unchanged');
         }
 
-        $periods = [];
-        if ($target > $current) {
-            $discounts = $this->pricing->discounts();
-            foreach ($this->running($complex) as $period) {
-                $periods[] = $this->periodCharge($complex, $period, $current, $target, $discounts);
-            }
-            $periods = array_values(array_filter($periods, fn (array $p) => $p['addedUnits'] > 0 && $p['days'] > 0));
-        }
-
-        $coverage = collect($periods)->max('endsAt');
+        $running = $target > $current ? $this->running($complex) : collect();
+        $lines = $this->lines($complex, $running, $current, $target);
+        $days = $running->isEmpty() ? 0 : (int) $running->max(fn (Subscription $p) => self::daysUntil(Carbon::parse($p->ends_at)));
+        $discounts = $this->pricing->discounts();
+        $tier = $this->tierFor($days, $discounts);
+        $list = array_sum(array_column($lines, 'rials'));
+        $discount = $lines === [] ? 0 : $discounts[$tier];
 
         return [
             'current' => $current,
             'target' => $target,
             'registered' => $this->gate->occupiedUnits($complex),
             'direction' => $target > $current ? 'increase' : 'decrease',
-            'amount' => array_sum(array_column($periods, 'amount')),
-            'listAmount' => array_sum(array_column($periods, 'listAmount')),
-            'discountPercent' => $periods[0]['discountPercent'] ?? 0,
-            'coverageEnds' => $coverage !== null ? Carbon::parse($coverage) : null,
-            'periods' => $periods,
+            'amount' => self::toman(intdiv($list * (100 - $discount), 100)),
+            'listAmount' => self::toman($list),
+            'discountPercent' => $discount,
+            'days' => $days,
+            'coverageEnds' => $lines === [] ? null : $lines[array_key_last($lines)]['endsAt'],
+            // پوششِ پرداخت — همان دوره‌هایی که مبلغشان حساب شد
+            'covered' => array_merge(...array_column($lines, 'ids')),
+            'tiers' => array_map(fn (int $months) => ['months' => $months, 'percent' => $discounts[$months], 'applied' => $months === $tier], array_keys($discounts)),
+            'periods' => array_map(function (array $line): array {
+                $line['listAmount'] = self::toman($line['rials']);
+                unset($line['rials']);
+
+                return $line;
+            }, $lines),
         ];
     }
 
@@ -152,7 +164,7 @@ final class UnitAdjustment
             'list_amount' => $quote['listAmount'],
             'discount_percent' => $quote['discountPercent'],
             // پوششِ این پرداخت — همان دوره‌هایی که مبلغشان حساب شد، نه دوره‌ای که بعداً خریده شود
-            'covered_periods' => array_column($quote['periods'], 'id'),
+            'covered_periods' => $quote['covered'],
             'starts_at' => now(),
             'ends_at' => $quote['coverageEnds'],
         ]);
@@ -197,7 +209,7 @@ final class UnitAdjustment
 
         Audit::log('subscription.units_increased', 'افزایش تعداد واحدهای اشتراک با پرداخت آنلاین', $row, [
             'units' => $target,
-            'amount' => (int) $row->amount,
+            'amount' => (float) $row->amount,
             'tracking_code' => $tracking,
             'periods' => $covered->pluck('id')->all(),
         ], $row->complex_id);
@@ -217,7 +229,7 @@ final class UnitAdjustment
 
         Audit::log('subscription.units_unapplied', 'پرداخت افزایش واحد اعمال نشد؛ دوره‌ی اشتراکش تمام شده بود', $row, [
             'units' => (int) $row->units,
-            'amount' => (int) $row->amount,
+            'amount' => (float) $row->amount,
             'tracking_code' => $tracking,
             'periods' => $row->covered_periods,
         ], $row->complex_id);
@@ -237,93 +249,83 @@ final class UnitAdjustment
     }
 
     /**
-     * @param  array<int, int>  $discounts  ماه ← درصد
-     * @return array{id: int, paidUnits: int, addedUnits: int, days: int, span: int, months: int, unitPrice: int, discountPercent: int,
-     *     unitAmount: int, listAmount: int, amount: int, endsAt: Carbon}
-     */
-    private function periodCharge(Complex $complex, Subscription $period, int $current, int $target, array $discounts): array
-    {
-        // دوره‌ای که تعدادش ثبت نشده (فعال‌سازیِ دستی، پیش از ۱۶/۱) با همان واحدهای فعلی خریده شده؛ صفر گرفتنش پولِ واحدهای
-        // قبلی را دوباره می‌گرفت («جزئیات ۵»، بندِ ۲)
-        $paid = (int) ($period->units ?? $current);
-        $added = max(0, $target - $paid);
-        $ends = Carbon::parse($period->ends_at);
-        $starts = $period->starts_at !== null ? Carbon::parse($period->starts_at) : now();
-        // روزِ ناقص یک روز است: کمتر از یک روز هم مدتی است که واحدِ افزوده استفاده می‌شود
-        $span = max(1, self::daysBetween($starts, $ends));
-        $days = min($span, self::daysBetween($starts->isFuture() ? $starts : now(), $ends));
-        $months = $this->monthsOf($period, $ends);
-        $unitPrice = $this->unitPriceOf($complex, $period);
-        // مدتِ مانده به ماه = $days × $months ÷ $span؛ همه عددِ صحیح تا گرد کردن فقط یک بار و در آخر باشد
-        $discount = $this->discountFor($days * $months, $span, $discounts);
-        $units = $unitPrice * $days * $months;
-
-        return [
-            'id' => $period->id,
-            'paidUnits' => $paid,
-            'addedUnits' => $added,
-            'days' => $days,
-            'span' => $span,
-            'months' => $months,
-            'unitPrice' => $unitPrice,
-            'discountPercent' => $discount,
-            'unitAmount' => intdiv($units * (100 - $discount), $span * 100),
-            'listAmount' => intdiv($units * $added, $span),
-            'amount' => intdiv($units * $added * (100 - $discount), $span * 100),
-            'endsAt' => $ends,
-        ];
-    }
-
-    private static function daysBetween(Carbon $from, Carbon $to): int
-    {
-        return $to->gt($from) ? (int) ceil($from->diffInSeconds($to) / 86400) : 0;
-    }
-
-    /**
-     * تخفیفِ مدتِ مانده (کسرِ `$numerator ÷ $span` به ماه): کوچک‌ترین مدتی که آن را می‌پوشاند؛ بیش از ۹ ماه همان درصدِ یک‌ساله.
+     * سطرهای صورت‌حساب: دوره‌های پشتِ هم با همان تعدادِ پرداخت‌شده و همان قیمت یکی می‌شوند، پس روزِ اشتراکِ تمدیدشده یک عدد است.
      *
-     * @param  array<int, int>  $discounts
+     * @param  Collection<int, Subscription>  $running
+     * @return list<array{ids: list<int>, paidUnits: int, addedUnits: int, days: int, unitPrice: int, rials: int, endsAt: Carbon}>
      */
-    private function discountFor(int $numerator, int $span, array $discounts): int
+    private function lines(Complex $complex, Collection $running, int $current, int $target): array
     {
-        foreach ($discounts as $months => $percent) {
-            if ($numerator <= $months * $span) {
-                return $percent;
+        $lines = [];
+        foreach ($running as $period) {
+            // دوره‌ای که تعدادش ثبت نشده (فعال‌سازیِ دستی، پیش از ۱۶/۱) با همان واحدهای فعلی خریده شده؛ صفر گرفتنش پولِ واحدهای
+            // قبلی را دوباره می‌گرفت («جزئیات ۵»، بندِ ۲)
+            $paid = (int) ($period->units ?? $current);
+            $ends = Carbon::parse($period->ends_at);
+            // تفاضلِ دو شمارشِ از امروز، نه شمارشِ جدا: جمعِ سطرها همیشه همان روزِ مانده‌ی کارتِ پلن است
+            $days = self::daysUntil($ends) - ($period->starts_at !== null ? self::daysUntil(Carbon::parse($period->starts_at)) : 0);
+            if ($paid >= $target || $days <= 0) {
+                continue;
+            }
+
+            $price = $this->unitPriceOf($complex, $period);
+            $last = array_key_last($lines);
+            if ($last !== null && $lines[$last]['paidUnits'] === $paid && $lines[$last]['unitPrice'] === $price) {
+                $lines[$last]['ids'][] = $period->id;
+                $lines[$last]['days'] += $days;
+                $lines[$last]['endsAt'] = $ends;
+            } else {
+                $lines[] = ['ids' => [$period->id], 'paidUnits' => $paid, 'addedUnits' => $target - $paid, 'days' => $days, 'unitPrice' => $price, 'rials' => 0, 'endsAt' => $ends];
             }
         }
 
-        return (int) end($discounts);
+        return array_map(fn (array $line): array => [
+            ...$line,
+            'rials' => intdiv($line['addedUnits'] * $line['unitPrice'] * PlatformMoney::RIALS * $line['days'], self::MONTH_DAYS),
+        ], $lines);
     }
 
-    /** ماه‌های خریداری‌شده‌ی دوره؛ دوره‌ی بی‌ماه (فعال‌سازیِ دستی) از طولِ خودش، و دست‌کم یک ماه */
-    private function monthsOf(Subscription $period, Carbon $ends): int
+    /** روز از همین حالا تا آن لحظه؛ روزِ ناقص یک روز است */
+    private static function daysUntil(Carbon $moment): int
     {
-        if ((int) $period->months > 0) {
-            return (int) $period->months;
+        return max(0, (int) ceil(now()->diffInSeconds($moment, false) / 86400));
+    }
+
+    /** ریالِ صحیح ← تومانِ ستون‌ها؛ عددِ گرد `int` می‌ماند */
+    private static function toman(int $rials): int|float
+    {
+        return $rials % PlatformMoney::RIALS === 0 ? intdiv($rials, PlatformMoney::RIALS) : $rials / PlatformMoney::RIALS;
+    }
+
+    /**
+     * کوچک‌ترین مدتی که روزهای مانده را می‌پوشاند؛ بیش از ۹ ماه همان مدتِ یک‌ساله.
+     *
+     * @param  array<int, int>  $discounts  ماه ← درصد
+     */
+    private function tierFor(int $days, array $discounts): int
+    {
+        foreach (array_keys($discounts) as $months) {
+            if ($days <= $months * self::MONTH_DAYS) {
+                return $months;
+            }
         }
 
-        return max(1, $period->starts_at !== null ? (int) round(Carbon::parse($period->starts_at)->diffInDays($ends) / 30.4) : 1);
+        return (int) array_key_last($discounts);
     }
 
-    /** قیمتِ ماهانه‌ی هر واحد در لحظه‌ی خریدِ همان دوره؛ خریدِ بی‌ثبت با قیمتِ امروزِ همان سطح */
+    /** قیمتِ امروزِ هر واحد در ماه برای پلن و نوعِ همین مجتمع؛ پلنی که دیگر فروخته نمی‌شود با قیمتِ خریدِ همان دوره */
     private function unitPriceOf(Complex $complex, Subscription $period): int
     {
-        if ((int) $period->unit_price > 0) {
-            return (int) $period->unit_price;
-        }
-
         $plan = $period->planRef;
-        if ($plan instanceof Plan && (int) $plan->unit_price > 0) {
-            return (int) $plan->unit_price;
-        }
-
         $tier = $plan?->tier;
-        $price = $tier !== null ? $this->pricing->plans($complex->type)->first(fn (Plan $p) => $p->tier === $tier)?->unit_price : null;
+        $today = $tier !== null ? $this->pricing->plans($complex->type)->first(fn (Plan $p) => $p->tier === $tier)?->unit_price : null;
 
-        if ((int) $price <= 0) {
-            throw DomainException::invalid('پلن فعلی این مجتمع تعرفه‌ی واحدمحور ندارد؛ ابتدا پلن را تمدید یا عوض کنید.', 'subscription.invalid_plan');
+        foreach ([$today, $plan?->unit_price, $period->unit_price] as $price) {
+            if ((int) $price > 0) {
+                return (int) $price;
+            }
         }
 
-        return (int) $price;
+        throw DomainException::invalid('پلن فعلی این مجتمع تعرفه‌ی واحدمحور ندارد؛ ابتدا پلن را تمدید یا عوض کنید.', 'subscription.invalid_plan');
     }
 }

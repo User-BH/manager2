@@ -1,26 +1,16 @@
-import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Eye, Pencil, Trash2 } from 'lucide-react'
 import { Card, PageHeader } from '@/shared/ui/Card'
 import { HistoryCard, ToneBadge, type HistoryRow } from '@/shared/ui/DocumentUi'
-import { Modal } from '@/shared/ui/Modal'
-import { EmptyState, ErrorState } from '@/shared/ui/PageState'
+import { ErrorState } from '@/shared/ui/PageState'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useApiAction } from '@/shared/hooks/useAction'
 import { api } from '@/shared/lib/api'
 import { formatMoney, formatNumber, toPersianDigits } from '@/shared/lib/format'
-import { isoTodayInTehran } from '@/shared/lib/jalali'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import {
-  ActionButton,
-  FeatureGate,
-  FileGallery,
-  StagedFiles,
-  useFileRemoval,
-  useFileSender,
-} from '../communityParts'
+import { ActionButton, FeatureGate } from '../communityParts'
 import {
   AdCover,
   HistoryLink,
@@ -30,24 +20,32 @@ import {
   sizeLabel,
   Spec,
   useIsManager,
-  type AdContract,
   type AdSpace,
-  type Place,
 } from './adParts'
-import { BookingForm } from './BookingForm'
-import { ContractCard } from './ContractCard'
-import { ReservationCard, type AdReservation } from './ReservationCard'
 import { UnitAdSpacePage } from './UnitAdSpaces'
 
 interface Detail {
   space: AdSpace
-  places: Place[]
-  reservations: AdReservation[]
-  bookings: AdContract[]
+  outside: {
+    total: number
+    running: number
+    upcoming: number
+    amountRial: number
+    owedRial: number
+    nextEnd: { name: string; label: string } | null
+  }
+  units: {
+    bought: number
+    waiting: number
+    total: number
+    paidRial: number
+    refundRial: number
+    nextEnd: { name: string; label: string } | null
+  }
   history: HistoryRow[]
 }
 
-/** یک نشانی، دو نگاه: مدیر رزروها و قراردادها را می‌بیند، واحد جا می‌خرد */
+/** یک نشانی، دو نگاه: مدیر مشخصات و خلاصه‌ی خریدها و قراردادها را می‌بیند، واحد جا می‌خرد */
 export function AdSpaceDetailPage() {
   const { id = '' } = useParams()
   const manager = useIsManager()
@@ -72,13 +70,12 @@ function ManagerDetail({ id }: { id: string }) {
       {data && (
         <div className="flex flex-col gap-5">
           <Overview space={data.space} />
-          <Reservations data={data} />
-          {(outsidePlaces(data.space) > 0 || data.bookings.length > 0) && (
-            <Contracts space={data.space} contracts={data.bookings} />
+          {(data.space.unitPlaces > 0 || data.units.total > 0) && (
+            <UnitsBox id={data.space.id} units={data.units} />
           )}
-          <Card title="تصویرها و فایل‌های فضا">
-            <Files files={data.space.files} upload={`/ad-spaces/${data.space.id}/files`} />
-          </Card>
+          {(outsidePlaces(data.space) > 0 || data.outside.total > 0) && (
+            <OutsideBox id={data.space.id} outside={data.outside} />
+          )}
           <HistoryCard rows={[...data.history].reverse()} />
         </div>
       )}
@@ -151,14 +148,25 @@ function Overview({ space }: { space: AdSpace }) {
               label="تعداد جا"
               value={`${formatNumber(space.capacity)}؛ ${formatNumber(space.unitPlaces)} برای واحدها، ${formatNumber(outsidePlaces(space))} برای بیرون`}
             />
+            <Spec
+              label="جای باقی‌مانده"
+              value={[
+                `${formatNumber(space.capacity - space.usedToday)} از ${formatNumber(space.capacity)}`,
+                space.unitPlaces > 0 && `${formatNumber(space.unitFree)} برای واحدها`,
+                outsidePlaces(space) > 0 && `${formatNumber(space.outsideFree)} برای بیرون`,
+              ]
+                .filter(Boolean)
+                .join('؛ ')}
+            />
+            <Spec
+              label="قیمت هر جا"
+              value={
+                space.priceRial !== null &&
+                `${formatMoney(space.priceRial)} ریال برای ${formatNumber(space.periodDays ?? 0)} روز`
+              }
+            />
             {space.unitPlaces > 0 && (
-              <>
-                <Spec
-                  label="قیمت هر جا برای واحد"
-                  value={`${formatMoney(space.priceRial ?? 0)} ریال برای ${formatNumber(space.periodDays ?? 0)} روز`}
-                />
-                <Spec label="سقف هر واحد" value={`${formatNumber(space.unitLimit)} جا`} />
-              </>
+              <Spec label="سقف هر واحد" value={`${formatNumber(space.unitLimit)} جا`} />
             )}
             <Spec label="سی روز آینده" value={`${formatNumber(space.sold30)}٪ فروخته شده`} />
             <Spec
@@ -181,179 +189,110 @@ function Overview({ space }: { space: AdSpace }) {
   )
 }
 
-const PLACE_LABEL: Record<Place['state'], string> = {
-  free: 'خالی',
-  busy: 'در حال پرداخت',
-  taken: 'گرفته شده',
-  mine: 'گرفته شده',
-}
-
-/** رزرو و خریدِ واحدها: جاها، رسیدهای منتظر و همه‌ی خریدارها */
-function Reservations({ data }: { data: Detail }) {
-  const { places, reservations } = data
-  if (places.length === 0 && reservations.length === 0) return null
-  const waiting = reservations.filter((row) => row.status === 'review')
-  const rest = reservations.filter((row) => row.status !== 'review')
-  return (
-    <>
-      {waiting.length > 0 && (
-        <Card
-          title={`رسیدهای منتظر تایید (${formatNumber(waiting.length)})`}
-          subtitle="با تایید، جا از همان روز برای واحد رزرو می‌شود؛ با رد کردن آزاد می‌شود."
-        >
-          <ul aria-label="رسیدهای منتظر تایید" className="flex flex-col gap-3">
-            {waiting.map((row) => (
-              <ReservationCard key={row.id} row={row} manager />
-            ))}
-          </ul>
-        </Card>
-      )}
-      <Card title="جاهای واحدها و خریدارها">
-        <div className="flex flex-col gap-4">
-          <ul aria-label="جاهای واحدها" className="flex flex-wrap gap-2">
-            {places.map((place) => (
-              <li
-                key={place.no}
-                className="flex items-center gap-2 rounded-xl border px-3 py-2 text-small"
-                style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
-              >
-                <strong style={{ color: 'var(--text-primary)' }}>
-                  جای {formatNumber(place.no)}
-                </strong>
-                {place.untilLabel ? `تا ${place.untilLabel}` : PLACE_LABEL[place.state]}
-              </li>
-            ))}
-          </ul>
-          {rest.length === 0 && waiting.length === 0 && (
-            <EmptyState message="هنوز واحدی جایی نخریده است." />
-          )}
-          <ul aria-label="رزروهای واحدها" className="flex flex-col gap-3">
-            {rest.map((row) => (
-              <ReservationCard key={row.id} row={row} manager />
-            ))}
-          </ul>
-        </div>
-      </Card>
-    </>
-  )
-}
-
-type FormState = { contract: AdContract | null; from?: string; copy?: AdContract }
-
-function Contracts({ space, contracts }: { space: AdSpace; contracts: AdContract[] }) {
-  // پیوندِ «قرارداد از این روز» ِ زمان‌بندی و «ویرایش» ِ فهرستِ قراردادها همین‌جا باز می‌شوند
-  const [params, setParams] = useSearchParams()
-  const [form, setForm] = useState<FormState | null>(null)
-  const asked = contracts.find((row) => String(row.id) === params.get('edit') && row.canEdit)
-  const open: FormState | null =
-    form ??
-    (asked
-      ? { contract: asked }
-      : params.get('book') !== null && space.isActive
-        ? { contract: null, from: params.get('from') ?? undefined }
-        : null)
-  const close = () => {
-    setForm(null)
-    setParams({}, { replace: true })
-  }
-
+/** یک باکسِ کوتاه؛ خودِ کارت‌ها در صفحه‌ی خودش است («جزئیات ۶»، بندِ ۱) */
+function SummaryBox({
+  title,
+  to,
+  action,
+  facts,
+}: {
+  title: string
+  to: string
+  action: string
+  facts: { label: string; value: string | false | null; tone?: string }[]
+}) {
+  const shown = facts.filter((fact) => fact.value)
   return (
     <Card
-      title="قراردادهای بیرون از مجتمع"
-      subtitle="شماره‌ی تماس قراردادهای جاری و آینده خودکار به دفترچه تلفن اضافه می‌شود."
+      title={title}
       actions={
-        space.isActive &&
-        outsidePlaces(space) > 0 && (
-          <ActionButton
-            label="قرارداد تازه"
-            icon={<Plus size={14} />}
-            onClick={() => setForm({ contract: null })}
-          />
-        )
+        <Link
+          to={to}
+          aria-label={`${action} ${title}`}
+          className="flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-small font-bold text-white"
+          style={{ backgroundColor: 'var(--color-brand-500)' }}
+        >
+          <Eye size={14} />
+          {action}
+        </Link>
       }
     >
-      {contracts.length === 0 && <EmptyState message="هنوز قراردادی ثبت نشده است." />}
-      <ul aria-label="قراردادها" className="flex flex-col gap-3">
-        {contracts.map((contract) => (
-          <ContractCard
-            key={contract.id}
-            contract={contract}
-            onEdit={() => setForm({ contract })}
-            onRenew={
-              space.isActive && contract.canEdit
-                ? () => setForm({ contract: null, from: nextDay(contract.endsOn), copy: contract })
-                : undefined
-            }
-          >
-            <Files
-              files={contract.files ?? []}
-              upload={`/ad-spaces/bookings/${contract.id}/files`}
-            />
-          </ContractCard>
-        ))}
-      </ul>
-      {open && (
-        <Modal
-          open
-          title={open.contract ? `قرارداد ${open.contract.brand}` : `قرارداد ${space.name}`}
-          onClose={close}
-        >
-          <BookingForm
-            key={open.contract?.id ?? open.copy?.id ?? 'new'}
-            space={space}
-            booking={open.contract}
-            from={open.from}
-            copy={open.copy}
-            onDone={close}
-          />
-        </Modal>
+      {shown.length > 0 && (
+        <dl className="grid grid-cols-2 gap-3 text-small sm:grid-cols-3 xl:grid-cols-4">
+          {shown.map((fact) => (
+            <div
+              key={fact.label}
+              className="flex flex-col gap-0.5 rounded-xl px-3 py-2.5"
+              style={{ backgroundColor: 'var(--surface-sunken)' }}
+            >
+              <dt style={{ color: 'var(--text-tertiary)' }}>{fact.label}</dt>
+              <dd
+                className="font-bold tabular-nums"
+                style={{ color: fact.tone ?? 'var(--text-primary)' }}
+              >
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
     </Card>
   )
 }
 
-/** تمدید از فردای پایانِ قرارداد، یا از امروز اگر گذشته */
-function nextDay(iso: string): string {
-  const next = new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
-  const today = isoTodayInTehran()
-  return next > today ? next : today
+const rial = (amount: number) => amount > 0 && `${formatMoney(amount)} ریال`
+const count = (value: number, noun: string) => value > 0 && `${formatNumber(value)} ${noun}`
+
+function UnitsBox({ id, units }: { id: number; units: Detail['units'] }) {
+  return (
+    <SummaryBox
+      title="جاهای واحدها و خریدارها"
+      to={`/ad-spaces/${id}/units`}
+      action="مشاهده کل"
+      facts={[
+        { label: 'خریدار فعلی', value: count(units.bought, 'واحد') },
+        {
+          label: 'رسید منتظر تایید',
+          value: count(units.waiting, 'رسید'),
+          tone: 'var(--color-brand-600)',
+        },
+        { label: 'همه‌ی خریدها', value: count(units.total, 'خرید') },
+        { label: 'پرداخت‌شده', value: rial(units.paidRial) },
+        {
+          label: 'باید برگردد',
+          value: rial(units.refundRial),
+          tone: 'var(--color-danger)',
+        },
+        {
+          label: 'نزدیک‌ترین پایان',
+          value: units.nextEnd && `${units.nextEnd.name}، ${units.nextEnd.label}`,
+        },
+      ]}
+    />
+  )
 }
 
-/** فایل‌های فضا یا یک قرارداد: انتخاب، فرستادن، دیدن و حذف */
-function Files({ files, upload }: { files: AdSpace['files']; upload: string }) {
-  const [staged, setStaged] = useState<File[]>([])
-  const { run, isBusy } = useApiAction()
-  const sender = useFileSender()
-  const removeFile = useFileRemoval([queryKeys.adSpaces.all()])
-
+function OutsideBox({ id, outside }: { id: number; outside: Detail['outside'] }) {
   return (
-    <div className="flex flex-col gap-3">
-      <FileGallery
-        files={files}
-        onRemove={(file) =>
-          removeFile(file, () => api(`/ad-spaces/files/${file.id}`, { method: 'DELETE' }))
-        }
-      />
-      <StagedFiles files={staged} onChange={setStaged} label="افزودن قرارداد، تصویر یا فایل" />
-      {sender.bar}
-      {staged.length > 0 && (
-        <span className="self-start">
-          <ActionButton
-            label="بارگذاری"
-            busy={isBusy}
-            onClick={() =>
-              void run(
-                () =>
-                  sender.send(
-                    (form, options) => api(upload, { method: 'POST', body: form, ...options }),
-                    staged,
-                  ),
-                { invalidate: [queryKeys.adSpaces.all()], onDone: () => setStaged([]) },
-              )
-            }
-          />
-        </span>
-      )}
-    </div>
+    <SummaryBox
+      title="قراردادهای بیرون از مجتمع"
+      to={`/ad-spaces/${id}/contracts`}
+      action="مشاهده"
+      facts={[
+        { label: 'تعداد کل', value: `${formatNumber(outside.total)} قرارداد` },
+        { label: 'در حال نمایش', value: count(outside.running, 'قرارداد') },
+        { label: 'رزرو شده برای بعد', value: count(outside.upcoming, 'قرارداد') },
+        { label: 'مبلغ قراردادها', value: rial(outside.amountRial) },
+        {
+          label: 'مانده‌ی دریافت‌نشده',
+          value: rial(outside.owedRial),
+          tone: 'var(--color-danger)',
+        },
+        {
+          label: 'نزدیک‌ترین پایان',
+          value: outside.nextEnd && `${outside.nextEnd.name}، ${outside.nextEnd.label}`,
+        },
+      ]}
+    />
   )
 }

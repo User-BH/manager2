@@ -86,7 +86,7 @@ final class Presence
     public static function peerOf(Conversation $conversation, User $viewer): ?int
     {
         $peer = match ($conversation->type) {
-            Conversation::PAIR => $conversation->user_id === $viewer->id ? $conversation->peer_id : $conversation->user_id,
+            Conversation::PAIR, Conversation::DIRECT => $conversation->user_id === $viewer->id ? $conversation->peer_id : $conversation->user_id,
             Conversation::USER => $viewer->role->isAdmin() ? $conversation->user_id : null,
             default => null,
         };

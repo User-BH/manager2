@@ -3,11 +3,13 @@
 namespace App\Services\Messenger;
 
 use App\Enums\UserRole;
+use App\Exceptions\DomainException;
 use App\Models\Complex;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Account\ProfilePhoto;
 use App\Services\Search\CommunityLookup;
 use App\Support\Jalali;
 use App\Support\SearchTerm;
@@ -26,6 +28,12 @@ use Illuminate\Support\Str;
 class ConversationDirectory
 {
     public const PAGE = 30;
+
+    /** گفت‌وگویی که مدیر بالای فهرستش نگه می‌دارد؛ بیش از این دیگر «بالا» معنا ندارد */
+    public const MAX_TOPS = 10;
+
+    /** طرف‌های گفت‌وگو برای نام و تصویر — یک کوئری برای کلِ صفحه */
+    private const SIDES = ['unit:id,unit_number', 'user:id,name,avatar_path', 'peer:id,name,avatar_path', 'complex:id,name'];
 
     /**
      * گروهِ اصلیِ مجتمع (بندِ ۳۲). از ۱۰/۹ اعضا در آن می‌نویسند — فایل ویرایش و حذفِ پیامِ خودِ «هر member» را در
@@ -50,6 +58,16 @@ class ConversationDirectory
     public function savedThread(Complex $complex, User $user): Conversation
     {
         return $this->ensure($complex, 'saved:'.$user->id, ['type' => Conversation::SAVED, 'user_id' => $user->id]);
+    }
+
+    /** گفت‌وگوی خصوصیِ دو نفر؛ ترتیبشان مهم نیست، پس کلیک از هر طرف به همان یکی می‌رسد («جزئیات ۶»، بندِ ۲). */
+    public function directThread(Complex $complex, int $one, int $other): Conversation
+    {
+        [$first, $second] = [min($one, $other), max($one, $other)];
+
+        return $this->ensure($complex, "direct:{$first}:{$second}", [
+            'type' => Conversation::DIRECT, 'user_id' => $first, 'peer_id' => $second,
+        ]);
     }
 
     /**
@@ -127,9 +145,12 @@ class ConversationDirectory
      * پیام‌های قبلی با همان مجموعه دیده شده‌اند و ویرایشِ عضویت دیدِ گذشته را
      * جابه‌جا می‌کرد. گروهِ دیگر، گروهِ تازه است.
      *
+     * اعضا یا واحدهای انتخابی‌اند، یا افرادِ نام‌برده («جزئیات ۶»، بندِ ۲) — هرگز هر دو.
+     *
      * @param  array<int, int>  $unitIds
+     * @param  array<int, int>  $userIds
      */
-    public function createGroup(Complex $complex, string $title, array $unitIds, bool $membersCanPost, User $creator): Conversation
+    public function createGroup(Complex $complex, string $title, array $unitIds, bool $membersCanPost, User $creator, array $userIds = []): Conversation
     {
         $conversation = Conversation::create([
             'complex_id' => $complex->id,
@@ -141,6 +162,7 @@ class ConversationDirectory
         ]);
 
         $conversation->units()->sync($unitIds);
+        $conversation->people()->sync($userIds);
 
         return $conversation;
     }
@@ -161,7 +183,8 @@ class ConversationDirectory
     public function page(User $viewer, ?string $cursor, ?SearchTerm $search = null, ?Complex $within = null): array
     {
         $query = Conversation::query()->visibleTo($viewer)
-            ->with(['unit:id,unit_number', 'user:id,name', 'peer:id,name', 'complex:id,name']);
+            ->with(self::SIDES);
+        $tops = self::tops($viewer);
 
         /*
          * مدیر رشته‌ی بی‌پیامِ واحدها را در فهرست نمی‌بیند؛ گروه و کانال را چرا. ⚠️ در جست‌وجو می‌بیند: رشته‌ی
@@ -173,12 +196,20 @@ class ConversationDirectory
 
         // بایگانیِ بی‌پیامِ واحد (ساخته‌ی نسخه‌ی پیش از ۱۰/۹) چیزی برای خواندن ندارد
         if (! $viewer->role->isAdmin()) {
-            $query->where(fn (Builder $q) => $q->where('type', '!=', Conversation::UNIT)->orWhere('last_message_id', '>', 0));
+            $query->where(fn (Builder $q) => $q->whereNotIn('type', [Conversation::UNIT, Conversation::DIRECT])->orWhere('last_message_id', '>', 0));
         }
 
         if ($search !== null) {
             // مجتمع صریح است، نه `users.complex_id`: ادمینِ کل مجتمعش را از نشست می‌گیرد
             $this->narrow($query, $viewer, $search, $within ?? throw new \LogicException('جست‌وجوی گفت‌وگو مجتمع صریح می‌خواهد.'));
+        }
+
+        // سنجاق‌شده‌ها یک بار، بالای صفحه‌ی اول؛ بقیه بی آن‌ها صفحه می‌خورند («جزئیات ۶»، بندِ ۲)
+        $pinned = $tops !== [] && $search === null
+            ? ($cursor === null ? (clone $query)->whereIn('id', $tops)->get()->sortBy(fn (Conversation $c) => array_search($c->id, $tops, true))->values() : null)
+            : null;
+        if ($tops !== [] && $search === null) {
+            $query->whereNotIn('id', $tops);
         }
 
         if ($cursor !== null && preg_match('/^(\d+):(\d+)$/', $cursor, $m)) {
@@ -190,6 +221,8 @@ class ConversationDirectory
         $rows = $query->orderByDesc('last_message_id')->orderByDesc('id')->limit(self::PAGE + 1)->get();
         $hasMore = $rows->count() > self::PAGE;
         $page = $rows->take(self::PAGE);
+        $nextCursor = $hasMore ? $page->last()->last_message_id.':'.$page->last()->id : null;
+        $page = $pinned === null ? $page : $pinned->concat($page);
 
         $unread = $this->unreadCounts($viewer, $page->pluck('id')->all());
         // پیش‌نمایش هم همان قاعده‌ی دید: آخرین پیامِ ساکنِ قبلی پیش‌نمایشِ ساکنِ تازه نیست (F4)
@@ -198,9 +231,9 @@ class ConversationDirectory
         $peers = Presence::peers($page, $viewer);
 
         return [
-            'data' => $page->map(fn (Conversation $c) => $this->present($c, $viewer, $unread[$c->id] ?? 0, $last->get($c->last_message_id), $peers))->values()->all(),
+            'data' => $page->map(fn (Conversation $c) => $this->present($c, $viewer, $unread[$c->id] ?? 0, $last->get($c->last_message_id), $peers, $tops))->values()->all(),
             'hasMore' => $hasMore,
-            'nextCursor' => $hasMore ? $page->last()->last_message_id.':'.$page->last()->id : null,
+            'nextCursor' => $nextCursor,
         ];
     }
 
@@ -238,6 +271,12 @@ class ConversationDirectory
             if (SearchTerm::matches('پیام‌های ذخیره‌شده', $text)) {
                 $q->orWhere('type', Conversation::SAVED);
             }
+
+            // گفت‌وگوی خصوصی با نامِ طرفِ دیگر — آن دو از قبل نامِ هم را در همین فهرست می‌بینند
+            $q->orWhere(fn (Builder $d) => $d->where('type', Conversation::DIRECT)
+                ->where(fn (Builder $side) => $side
+                    ->whereHas('user', fn (Builder $u) => $u->where('users.id', '!=', $viewer->id)->where(fn (Builder $t) => SearchTerm::loose($t, ['name'], $text)))
+                    ->orWhereHas('peer', fn (Builder $u) => $u->where('users.id', '!=', $viewer->id)->where(fn (Builder $t) => SearchTerm::loose($t, ['name'], $text)))));
 
             if (! $viewer->role->isAdmin()) {
                 return;
@@ -303,9 +342,10 @@ class ConversationDirectory
 
     /**
      * @param  array<int, int|null>|null  $peers  «آنلاین تا» ِ طرفِ گفت‌وگو از `Presence::peers` — null یعنی همین‌جا بخوان
+     * @param  list<int>|null  $tops  سنجاق‌شده‌های فهرستِ بیننده؛ null یعنی همین‌جا بخوان
      * @return array<string, mixed>
      */
-    public function present(Conversation $conversation, User $viewer, int $unread = 0, ?Message $last = null, ?array $peers = null): array
+    public function present(Conversation $conversation, User $viewer, int $unread = 0, ?Message $last = null, ?array $peers = null, ?array $tops = null): array
     {
         $hiddenForViewer = $last && $last->is_hidden && ! $viewer->isAdmin();
 
@@ -317,6 +357,12 @@ class ConversationDirectory
             // چرا نه — بایگانیِ واحد، «مالک ↔ مستأجر»ِ پس از رفتن، گروهِ «فقط مدیریت» (۱۰/۹)
             'readOnlyReason' => $canPost ? null : $conversation->readOnlyReason(),
             'membersCanPost' => $conversation->members_can_post,
+            // تصویرِ طرفِ گفت‌وگوی دونفره؛ بقیه نشانِ نوعِ خودشان را دارند
+            'avatarUrl' => ProfilePhoto::url($conversation->counterpartOf($viewer)),
+            // سنجاقِ فهرست و حذفِ گروهِ ساخته‌ی مدیر — فقط مدیر («جزئیات ۶»، بندِ ۲)
+            'isTop' => in_array($conversation->id, $tops ?? self::tops($viewer), true),
+            'canTop' => $viewer->role->isAdmin(),
+            'canRemove' => $viewer->role->isAdmin() && $conversation->type === Conversation::GROUP,
             'unreadCount' => $unread,
             // فقط یک‌به‌یک و فقط عضوِ فعالِ همین مجتمع (`Presence::peerOf`)؛ ثانیه‌ی یونیکس، کلاینت با `serverTime` می‌سنجد
             'peerOnlineUntil' => ($peers ?? Presence::peers([$conversation], $viewer))[$conversation->id] ?? null,
@@ -325,6 +371,7 @@ class ConversationDirectory
                     $hiddenForViewer => null,
                     $last->isDeleted() => 'این پیام حذف شد',
                     $last->attachment_kind === 'audio' && ! $last->body => 'پیام صوتی',
+                    $last->attachment_kind === 'video_message' && ! $last->body => 'پیام ویدیویی',
                     default => Str::limit((string) ($last->body ?: $last->attachment_name ?: 'نظرسنجی'), 80),
                 },
                 'authorName' => $last->author_name,
@@ -332,6 +379,35 @@ class ConversationDirectory
                 'sentAt' => Jalali::dateTime($last->created_at),
             ] : null,
         ];
+    }
+
+    /**
+     * بالا نگه داشتن یا برداشتنش در فهرستِ همین مدیر؛ تازه‌ترین سنجاق بالاتر است.
+     */
+    public function keepOnTop(Conversation $conversation, User $user, bool $top): void
+    {
+        $mine = DB::table('conversation_tops')->where('user_id', $user->id);
+
+        if (! $top) {
+            $mine->where('conversation_id', $conversation->id)->delete();
+
+            return;
+        }
+
+        // شمار در همین مجتمع (دامنه‌ی مستأجر)؛ سنجاقِ مجتمعِ دیگرِ همین حساب جا نمی‌گیرد
+        if (Conversation::query()->whereIn('id', self::tops($user))->whereKeyNot($conversation->id)->count() >= self::MAX_TOPS) {
+            throw DomainException::conflict('حداکثر '.self::MAX_TOPS.' گفت‌وگو بالا نگه داشته می‌شود؛ یکی را بردارید.', 'messenger.too_many_tops');
+        }
+
+        DB::table('conversation_tops')->insertOrIgnore(['conversation_id' => $conversation->id, 'user_id' => $user->id, 'created_at' => now()]);
+    }
+
+    /** @return list<int> تازه‌ترین اول؛ در داشبوردِ واحد نیست */
+    private static function tops(User $viewer): array
+    {
+        return $viewer->role->isAdmin()
+            ? array_values(DB::table('conversation_tops')->where('user_id', $viewer->id)->orderByDesc('id')->pluck('conversation_id')->map(fn ($id) => (int) $id)->all())
+            : [];
     }
 
     /** @param  array<string, mixed>  $attributes */

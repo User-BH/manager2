@@ -126,9 +126,7 @@ class MessageSender
             throw new DomainException($target->readOnlyReason(), 'messenger.read_only', 403);
         }
 
-        if ($source->isDeleted() || $source->is_hidden || $source->poll !== null) {
-            throw DomainException::invalid('این پیام هدایت نمی‌شود.', 'messenger.not_forwardable');
-        }
+        $this->ensureForwardable($source);
 
         if ($clientId !== null && ($existing = $this->existing($user, $clientId, $target))) {
             return [$existing, false];
@@ -184,6 +182,14 @@ class MessageSender
         }
 
         return [$message, true];
+    }
+
+    /** پیامِ حذف‌شده، پنهان‌شده و نظرسنجی هدایت نمی‌شوند. */
+    public function ensureForwardable(Message $source): void
+    {
+        if ($source->isDeleted() || $source->is_hidden || $source->poll !== null) {
+            throw DomainException::invalid('این پیام هدایت نمی‌شود.', 'messenger.not_forwardable');
+        }
     }
 
     /** @param  array<string, mixed>  $data */
@@ -301,7 +307,7 @@ class MessageSender
         // پاسخ به پیامی که برایش دیدنی نیست (ساکنِ قبلیِ واحد) پیش‌نمایشش را لو می‌داد (F4)
         $target = Message::query()->where('conversation_id', $conversation->id)->visibleTo($user)->whereKey((int) $replyToId)->first();
 
-        if ($target === null || $target->isDeleted() || ($target->is_hidden && ! $user->isAdmin())) {
+        if ($target === null || $target->isDeleted() || ($target->is_hidden && ! ConversationRights::for($conversation, $user)->canHide)) {
             throw DomainException::invalid('پیامی که به آن پاسخ می‌دهید در دسترس نیست.', 'messenger.reply_unavailable');
         }
 

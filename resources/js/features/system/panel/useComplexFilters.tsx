@@ -44,6 +44,7 @@ export function useComplexFilters(initialStatus: string, resetPage: () => void) 
         <option value="">همه‌ی وضعیت‌ها</option>
         <option value="active">فعال</option>
         <option value="suspended">تعلیق‌شده</option>
+        <option value="closed">حذف‌شده</option>
       </select>
     </div>
   )

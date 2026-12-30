@@ -233,7 +233,13 @@ final class Navigator
         return array_values(array_map(fn (Section $s): string => $s->title, array_filter($this->sections->for($context), fn (Section $s): bool => $s->open())));
     }
 
-    private function closed(Section $section): SectionAnswer
+    /** پاسخِ بخش «موردی با … پیدا نشد» بود: نام مالِ بخشِ دیگری است */
+    public function missed(): bool
+    {
+        return $this->data->named && ! $this->data->matched;
+    }
+
+    public function closed(Section $section): SectionAnswer
     {
         $result = match ($section->state) {
             'soon' => ToolResult::guide('«'.$section->title.'» هنوز آماده نیست.', [$section->about]),

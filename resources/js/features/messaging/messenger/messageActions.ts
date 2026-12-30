@@ -1,5 +1,5 @@
 import { api } from '@/shared/lib/api'
-import type { ChatMessage, SearchHit } from './types'
+import type { ChatMessage, ConversationSummary, SearchHit } from './types'
 
 /**
  * کار روی پیامِ موجود (مرحلهٔ ۶ · فاز ۱۴) — فقط تماس با API.
@@ -35,6 +35,38 @@ export const messageActions = {
       method: 'POST',
       body: { message_id: id, client_id: clientId },
     }),
+
+  // «جزئیات ۶»، بندِ ۲: چند پیام با هم، کلِ تاریخچه، خودِ گروه، بالای فهرست، و گفت‌وگوی خصوصی با نویسنده
+  forwardMany: (
+    targetId: number,
+    ids: number[],
+    clientId: string,
+  ): Promise<{ messages: ChatMessage[] }> =>
+    api(`${base(targetId)}/forward`, {
+      method: 'POST',
+      body: { message_ids: ids, client_id: clientId },
+    }),
+
+  removeMany: (conversationId: number, ids: number[]): Promise<{ messages: ChatMessage[] }> =>
+    api(`${base(conversationId)}/messages/delete`, {
+      method: 'POST',
+      body: { message_ids: ids },
+    }),
+
+  clear: (conversationId: number): Promise<{ message: string; cleared: number }> =>
+    api(`${base(conversationId)}/messages`, { method: 'DELETE' }),
+
+  dissolve: (conversationId: number): Promise<{ message: string }> =>
+    api(base(conversationId), { method: 'DELETE' }),
+
+  keepOnTop: (conversationId: number, top: boolean): Promise<{ top: boolean }> =>
+    api(`${base(conversationId)}/top`, { method: 'POST', body: { top } }),
+
+  openPrivate: (
+    conversationId: number,
+    id: number,
+  ): Promise<{ conversation: ConversationSummary }> =>
+    api(`${base(conversationId)}/messages/${id}/private`, { method: 'POST' }),
 
   // ناظرِ گروه — فقط مدیر
   moderator: (

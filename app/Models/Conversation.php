@@ -62,8 +62,11 @@ class Conversation extends Model
 
     public const SAVED = 'saved';
 
+    /** گفت‌وگوی خصوصیِ دو عضو، یا دو مدیر («جزئیات ۶»، بندِ ۲): `user_id` و `peer_id`، بی واحد؛ جز آن دو هیچ‌کس نمی‌بیند. */
+    public const DIRECT = 'direct';
+
     /** گفت‌وگوهایی که مدیر در آن‌ها طرف نیست و نمی‌بیند — مگر «ذخیره‌شده»ِ خودش. */
-    public const PRIVATE_TYPES = [self::PAIR, self::SAVED];
+    public const PRIVATE_TYPES = [self::PAIR, self::SAVED, self::DIRECT];
 
     protected $fillable = [
         'complex_id', 'type', 'key', 'title', 'unit_id', 'user_id', 'peer_id', 'members_can_post', 'created_by',
@@ -92,7 +95,7 @@ class Conversation extends Model
          */
         if ($user->role->isAdmin()) {
             $query->where(fn (Builder $q) => $q->whereNotIn('type', self::PRIVATE_TYPES)
-                ->orWhere(fn (Builder $own) => $own->where('type', self::SAVED)->where('user_id', $user->id)));
+                ->orWhere(fn (Builder $own) => self::ownPrivate($own, $user)));
 
             return;
         }
@@ -104,7 +107,11 @@ class Conversation extends Model
 
         $query->where(function (Builder $inner) use ($user, $unitIds, $asOwner, $asTenant): void {
             $inner->where('type', self::CHANNEL)
-                ->orWhere(fn (Builder $q) => $q->whereIn('type', [self::USER, self::SAVED])->where('user_id', $user->id));
+                ->orWhere(fn (Builder $q) => $q->where('type', self::USER)->where('user_id', $user->id))
+                ->orWhere(fn (Builder $q) => self::ownPrivate($q, $user))
+                // «گروهی از افراد»: عضوِ نام‌برده؛ عضویتِ فعالش را زمینه‌ی همین درخواست سنجیده است
+                ->orWhere(fn (Builder $q) => $q->where('type', self::GROUP)
+                    ->whereIn('id', DB::table('conversation_people')->where('user_id', $user->id)->select('conversation_id')));
 
             // «مالک ↔ مستأجر»: هر طرف تا وقتی خودش ساکنِ همان واحد با همان نسبت است
             if ($asOwner !== []) {
@@ -122,6 +129,35 @@ class Conversation extends Model
                 ->orWhere(fn (Builder $q) => $q->where('type', self::GROUP)
                     ->whereHas('units', fn (Builder $u) => $u->whereIn('units.id', $unitIds)));
         });
+    }
+
+    /**
+     * «ذخیره‌شده»ِ خودِ او و گفت‌وگوی خصوصی‌ای که خودش یک طرفش است — برای مدیر و عضو یکی.
+     *
+     * @param  Builder<Conversation>  $query
+     */
+    public static function ownPrivate(Builder $query, User $user): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $s) => $s->where('type', self::SAVED)->where('user_id', $user->id))
+            ->orWhere(fn (Builder $d) => $d->where('type', self::DIRECT)
+                ->where(fn (Builder $side) => $side->where('user_id', $user->id)->orWhere('peer_id', $user->id))));
+    }
+
+    /** گروه: گروهِ مجتمع یا گروهی که مدیر ساخته */
+    public function isGroup(): bool
+    {
+        return in_array($this->type, [self::CHANNEL, self::GROUP], true);
+    }
+
+    /** طرفِ دیگرِ گفت‌وگوی دونفره از دیدِ این بیننده؛ گروه، «ذخیره‌شده» و «مدیریت ساختمان» هیچ */
+    public function counterpartOf(User $user): ?User
+    {
+        return match ($this->type) {
+            self::USER => $user->role->isAdmin() ? $this->user : null,
+            self::PAIR, self::DIRECT => $this->user_id === $user->id ? $this->peer : $this->user,
+            default => null,
+        };
     }
 
     public function isVisibleTo(User $user): bool
@@ -142,6 +178,7 @@ class Conversation extends Model
             self::SAVED => $this->user_id === $user->id,
             // هر دو هنوز ساکنِ همان واحد؛ با رفتنِ یکی، تاریخچه برای ماندگار فقط خواندنی است
             self::PAIR => in_array($user->id, [$this->user_id, $this->peer_id], true) && $this->bothStillLiveHere(),
+            self::DIRECT => in_array($user->id, [$this->user_id, $this->peer_id], true) && $this->bothStillMembers(),
             // بایگانیِ پیش از ۱۰/۹: هیچ کس، حتی مدیریت — نوشتنِ تازه در گفت‌وگوی خصوصیِ هر عضو است
             self::UNIT => false,
             self::CHANNEL, self::GROUP => $user->role->isAdmin() || $this->members_can_post,
@@ -155,8 +192,18 @@ class Conversation extends Model
         return match ($this->type) {
             self::UNIT => 'این گفت‌وگوی قبلی واحد است و بایگانی شده؛ برای نوشتن به «مدیریت ساختمان» بروید.',
             self::PAIR => 'طرف دیگر این گفت‌وگو دیگر ساکن این واحد نیست؛ تاریخچه فقط خواندنی است.',
+            self::DIRECT => 'این فرد دیگر عضو این مجتمع نیست؛ تاریخچه فقط خواندنی است.',
             default => 'در این گفت‌وگو فقط مدیریت پیام می‌فرستد.',
         };
+    }
+
+    private function bothStillMembers(): bool
+    {
+        return DB::table('complex_memberships')
+            ->where('complex_id', $this->complex_id)
+            ->whereIn('user_id', [$this->user_id, $this->peer_id])
+            ->where('status', ComplexMembership::ACTIVE)
+            ->distinct()->count('user_id') === 2;
     }
 
     private function bothStillLiveHere(): bool
@@ -189,6 +236,7 @@ class Conversation extends Model
             self::PAIR => $this->user_id === $user->id
                 ? (($this->peer->name ?? '') ?: 'مستأجر').' · مستأجر'
                 : (($this->user->name ?? '') ?: 'مالک').' · مالک',
+            self::DIRECT => ($this->counterpartOf($user)->name ?? '') ?: 'عضو پیشین',
             self::SAVED => 'پیام‌های ذخیره‌شده',
             default => $this->title ?: 'گروه',
         };
@@ -204,6 +252,16 @@ class Conversation extends Model
     public function units(): BelongsToMany
     {
         return $this->belongsToMany(Unit::class, 'conversation_units');
+    }
+
+    /**
+     * عضوهای «گروهی از افراد»؛ گروهِ واحدها این‌جا کسی ندارد.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function people(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'conversation_people');
     }
 
     /** @return BelongsTo<Unit, $this> */

@@ -6,9 +6,11 @@ use App\Enums\ManagerPermission;
 use App\Enums\PlanTier;
 use App\Enums\UserRole;
 use App\Models\AdBooking;
+use App\Models\AdSpace;
 use App\Models\Complex;
 use App\Models\User;
 use App\Notifications\OperationNotification;
+use App\Services\Operations\AdTariff;
 use App\Services\Operations\ServiceSchedule;
 use App\Support\Jalali;
 use App\Support\PrivateFiles;
@@ -49,7 +51,8 @@ class AdSpacesTest extends TestCase
         $this->assertSame('free', $status());
 
         $detail = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk();
-        $detail->assertJsonPath('bookings.0.statusLabel', 'پایان‌یافته')->assertJsonPath('bookings.0.days', 31)->assertJsonPath('space.booking', null);
+        $detail->assertJsonPath('outside.total', 1)->assertJsonPath('outside.running', 0)->assertJsonPath('space.booking', null);
+        $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}/contracts")->assertOk()->assertJsonPath('data.0.statusLabel', 'پایان‌یافته')->assertJsonPath('data.0.days', 31);
         $this->assertSame(['ایجاد فضا', 'قرارداد با «کافه نمونه»'], array_column($detail->json('history'), 'summary'));
 
         $this->as($this->primary)->putJson("/api/v1/ad-spaces/{$id}", ['name' => 'بیلبورد ورودی', 'is_active' => false])->assertOk();
@@ -103,8 +106,9 @@ class AdSpacesTest extends TestCase
 
         $detail = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk();
         $this->assertNotNull($detail->json('space.cover'));
-        $this->assertSame('قرارداد', $detail->json('bookings.0.files.0.description'));
-        $url = $detail->json('bookings.0.files.0.url');
+        $detail = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}/contracts")->assertOk();
+        $this->assertSame('قرارداد', $detail->json('data.0.files.0.description'));
+        $url = $detail->json('data.0.files.0.url');
         $this->as($this->primary)->get($url)->assertOk();
         $this->as($this->owner)->get($url, ['Accept' => 'application/json'])->assertForbidden();
         $this->as($this->stranger())->get($url, ['Accept' => 'application/json'])->assertNotFound();
@@ -114,7 +118,7 @@ class AdSpacesTest extends TestCase
             $this->as($this->stranger())->post("/api/v1/ad-spaces/{$path}", ['file' => UploadedFile::fake()->image('x.jpg', 20, 20)], ['Accept' => 'application/json'])->assertNotFound();
         }
 
-        $file = $detail->json('bookings.0.files.0.id');
+        $file = $detail->json('data.0.files.0.id');
         $this->as($this->primary)->deleteJson("/api/v1/ad-spaces/files/{$file}")->assertOk();
         $this->as($this->primary)->get($url, ['Accept' => 'application/json'])->assertNotFound();
     }
@@ -156,7 +160,10 @@ class AdSpacesTest extends TestCase
         $post = fn (array $change): TestResponse => $this->as($this->primary)->postJson("/api/v1/ad-spaces/{$id}/bookings", [...$this->body(5, 9), ...$change]);
         $post(['contact_phone' => 'abc'])->assertStatus(422)->assertJsonValidationErrors('contact_phone');
         $post(['ends_on' => ServiceSchedule::today()->toDateString()])->assertStatus(422)->assertJsonValidationErrors('ends_on');
-        $post(['amount_rial' => -5])->assertStatus(422)->assertJsonValidationErrors('amount_rial');
+        foreach ([['contact_phone' => '123'], ['contact_phone' => '09121110'], ['contact_name' => 'سارا ۱۲'], ['brand' => '۱۲۳۴'], ['brand' => 'کافه <b>'], ['contract_no' => 'ق#۱']] as $bad) {
+            $post($bad)->assertStatus(422)->assertJsonValidationErrors(array_key_first($bad));
+        }
+        $this->as($this->primary)->postJson('/api/v1/ad-spaces', ['name' => 'بی‌قیمت', 'is_active' => true])->assertStatus(422)->assertJsonValidationErrors(['price_rial', 'period_days']);
         $post(['brand' => ''])->assertStatus(422)->assertJsonValidationErrors('brand');
         $this->assertSame(0, AdBooking::query()->count());
     }
@@ -202,8 +209,10 @@ class AdSpacesTest extends TestCase
         $this->book($id, 40, 50, ['show_from' => '14:00', 'show_to' => '09:00'])->assertStatus(422)->assertJsonValidationErrors('show_to');
         $this->book($id, 40, 4000)->assertStatus(422)->assertJsonValidationErrors('ends_on');
 
-        $rows = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk()->json('bookings');
-        $this->assertContains('شنبه، یکشنبه؛ ۱۴:۰۰ تا ۲۰:۰۰', array_column($rows, 'showLabel'));
+        $rows = $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}/contracts")->assertOk()->json('data');
+        $shown = array_map(fn (array $row): string => $row['showDays'].'؛ '.$row['showHours'], $rows);
+        $this->assertContains('شنبه، یکشنبه؛ ساعت ۱۴:۰۰ تا ۲۰:۰۰', $shown);
+        $this->assertContains('کل روزهای هفته؛ ساعت ۰۸:۰۰ تا ۱۴:۰۰', $shown);
     }
 
     public function test_the_schedule_shows_who_is_on_each_day_of_the_month(): void
@@ -237,8 +246,8 @@ class AdSpacesTest extends TestCase
         $list('?q='.urlencode('ناموجود'))->assertJsonPath('meta.total', 0);
         $list('?status=reserved')->assertJsonPath('meta.total', 0);
 
-        // مبلغ زیرِ پولِ رسیده نمی‌رود
-        $this->as($this->primary)->putJson("/api/v1/ad-spaces/bookings/{$booking}", ['amount_rial' => 50_000_000] + $this->body(0, 29))->assertStatus(422)->assertJsonValidationErrors('amount_rial');
+        // بازه‌ی کوتاه‌تر مبلغ را زیرِ پولِ رسیده نمی‌برد
+        $this->as($this->primary)->putJson("/api/v1/ad-spaces/bookings/{$booking}", $this->body(0, 9))->assertStatus(422)->assertJsonValidationErrors('ends_on');
 
         $this->as($this->primary)->postJson("/api/v1/ad-spaces/payments/{$first}/void", ['reason' => ''])->assertStatus(422);
         $this->as($this->primary)->postJson("/api/v1/ad-spaces/payments/{$first}/void", ['reason' => 'چک برگشت خورد'])->assertOk();
@@ -251,7 +260,7 @@ class AdSpacesTest extends TestCase
     public function test_the_yearly_report_splits_income_by_days_and_measures_use(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-12 09:00', Jalali::zone())); // ۲۱ آذر ۱۴۰۵
-        $id = $this->space(['daily_rial' => 1_000_000]);
+        $id = $this->space();
         $empty = $this->space(['name' => 'راهرو']);
         // ۲۱ آذر تا ۱۰ دی: ۱۰ روز در آذر و ۱۰ روز در دی
         $booking = $this->book($id, 0, 19)->assertCreated()->json('id');
@@ -259,11 +268,11 @@ class AdSpacesTest extends TestCase
         $this->travel(39)->days(); // چهل روز از ثبت؛ ۲۰ روزِ آخر خالی
 
         $report = $this->as($this->primary)->getJson('/api/v1/ad-spaces/report?year=1405')->assertOk();
-        $report->assertJsonPath('totals', ['contractedRial' => 90_000_000, 'receivedRial' => 20_000_000, 'owedRial' => 70_000_000, 'contracts' => 1, 'occupancy' => 25, 'missedRial' => 20_000_000 + 40 * intdiv(50_000_000, 30)]);
-        $this->assertSame([45_000_000, 45_000_000], [$report->json('months.8.contractedRial'), $report->json('months.9.contractedRial')]);
+        $report->assertJsonPath('totals', ['contractedRial' => 60_000_000, 'receivedRial' => 20_000_000, 'owedRial' => 40_000_000, 'contracts' => 1, 'occupancy' => 25, 'missedRial' => (20 + 40) * 3_000_000]);
+        $this->assertSame([30_000_000, 30_000_000], [$report->json('months.8.contractedRial'), $report->json('months.9.contractedRial')]);
         $this->assertSame(20_000_000, $report->json('months.8.receivedRial'));
         $report->assertJsonPath('spaces.0.id', $id)->assertJsonPath('spaces.0.occupancy', 50)->assertJsonPath('spaces.1.id', $empty)->assertJsonPath('spaces.1.occupancy', 0)
-            ->assertJsonPath('brands.0', ['brand' => 'کافه نمونه', 'contracts' => 1, 'contractedRial' => 90_000_000]);
+            ->assertJsonPath('brands.0', ['brand' => 'کافه نمونه', 'contracts' => 1, 'contractedRial' => 60_000_000]);
         $this->as($this->primary)->getJson('/api/v1/ad-spaces/report?year=1404')->assertOk()->assertJsonPath('totals.contractedRial', 0)->assertJsonPath('totals.occupancy', null);
     }
 
@@ -274,28 +283,96 @@ class AdSpacesTest extends TestCase
         $this->travel(5)->days();
         $this->as($this->primary)->postJson("/api/v1/ad-spaces/bookings/{$booking}/cancel", ['reason' => 'انصراف'])->assertOk();
         $this->as($this->primary)->getJson('/api/v1/ad-spaces/report')->assertOk()
-            ->assertJsonPath('totals.contractedRial', 45_000_000)->assertJsonPath('totals.owedRial', 0)->assertJsonPath('spaces.0.soldDays', 5);
+            ->assertJsonPath('totals.contractedRial', 15_000_000)->assertJsonPath('totals.owedRial', 0)->assertJsonPath('spaces.0.soldDays', 5);
     }
 
-    public function test_common_places_are_added_together_with_numbered_names(): void
+    /** «جزئیات ۶»، بندِ ۱: ۱۵ میلیون برای ۳۰ روز یعنی ماهی دقیقاً ۱۵ میلیون، در کارت و در قرارداد */
+    public function test_every_tariff_comes_from_the_one_price(): void
     {
-        $identify = fn (array $items): TestResponse => $this->as($this->primary)->postJson('/api/v1/ad-spaces/identify', ['items' => $items]);
-        $identify([['kind' => 'elevator', 'count' => 2], ['kind' => 'facade', 'count' => 1]])->assertCreated();
-        $identify([['kind' => 'elevator', 'count' => 1]])->assertCreated();
-        $data = $this->as($this->primary)->getJson('/api/v1/ad-spaces')->assertOk();
-        $this->assertEqualsCanonicalizing(['آسانسور ۱', 'آسانسور ۲', 'آسانسور ۳', 'نمای بیرونی ۱'], $data->json('data.*.name'));
-        $identify([['kind' => 'roof', 'count' => 1]])->assertStatus(422);
-        $identify([['kind' => 'stand', 'count' => 31]])->assertStatus(422);
-        foreach (['stand', 'screen', 'parking', 'corridor', 'escalator', 'entrance'] as $kind) {
-            $identify([['kind' => $kind, 'count' => 30]])->assertCreated();
+        $this->travelTo(CarbonImmutable::parse('2026-12-22 09:00', Jalali::zone())); // ۱ دی ۱۴۰۵
+        $id = $this->space(['price_rial' => 15_000_000, 'period_days' => 30, 'monthly_rial' => 60_000_000, 'daily_rial' => 3_000_000]);
+        $row = $this->as($this->primary)->getJson('/api/v1/ad-spaces')->assertOk()->json('data.0');
+        $this->assertSame([15_000_000, 500_000], [$row['monthlyRial'], $row['dailyRial']]);
+
+        // قیمتِ هفتگی و سالانه هم به همان نسبت
+        foreach ([[7, 7_000_000, 1_000_000, 30_000_000], [365, 365_000_000, 1_000_000, 30_000_000], [90, 40_000_000, 444_440, 13_333_330]] as [$days, $price, $daily, $monthly]) {
+            $this->as($this->primary)->putJson("/api/v1/ad-spaces/{$id}", ['name' => 'بیلبورد', 'price_rial' => $price, 'period_days' => $days, 'is_active' => true])->assertOk();
+            $row = $this->as($this->primary)->getJson('/api/v1/ad-spaces')->json('data.0');
+            $this->assertSame([$daily, $monthly], [$row['dailyRial'], $row['monthlyRial']]);
         }
-        $identify([['kind' => 'billboard', 'count' => 17]])->assertStatus(422)->assertJsonPath('code', 'ads.limit');
+
+        $space = AdSpace::query()->findOrFail($id)->fill(['price_rial' => 15_000_000, 'period_days' => 30]);
+        $amount = fn (string $from, string $to): ?int => AdTariff::amount($space, $from, $to);
+        $this->assertSame(15_000_000, $amount('2026-12-22', '2027-01-20')); // ۱ تا ۳۰ دی
+        $this->assertSame(15_000_000, $amount('2026-03-21', '2026-04-20')); // فروردینِ ۳۱روزه هم یک ماه است
+        $this->assertSame(45_000_000, $amount('2026-12-22', '2027-03-20')); // دی تا اسفندِ ۲۹روزه
+        $this->assertSame(180_000_000, $amount('2026-12-22', '2027-12-21')); // یک سال
+        $this->assertSame(17_500_000, $amount('2026-12-22', '2027-01-25')); // یک ماه و پنج روز
+        $this->assertSame(500_000, $amount('2026-12-22', '2026-12-22'));
+        $this->assertNull($amount('2026-12-22', '2026-12-21'));
+        $this->assertSame(40_000_000, AdTariff::amount($space->fill(['price_rial' => 40_000_000, 'period_days' => 90]), '2026-12-22', '2027-03-20'));
+    }
+
+    public function test_the_contract_amount_is_never_taken_from_the_form(): void
+    {
+        $id = $this->space();
+        $booking = $this->book($id, 0, 29, ['amount_rial' => 10_000])->assertCreated()->json('id');
+        $this->assertSame(90_000_000, AdBooking::query()->findOrFail($booking)->amount_rial);
+
+        // قیمتِ تازه قراردادِ قبلی را عوض نمی‌کند، تا وقتی بازه‌اش عوض شود
+        $this->as($this->primary)->putJson("/api/v1/ad-spaces/{$id}", ['name' => 'بیلبورد', 'price_rial' => 30_000_000, 'period_days' => 30, 'is_active' => true])->assertOk();
+        $this->as($this->primary)->putJson("/api/v1/ad-spaces/bookings/{$booking}", ['brand' => 'نام تازه'] + $this->body(0, 29))->assertOk();
+        $this->assertSame(90_000_000, AdBooking::query()->findOrFail($booking)->amount_rial);
+        $this->as($this->primary)->putJson("/api/v1/ad-spaces/bookings/{$booking}", $this->body(0, 14))->assertOk();
+        $this->assertSame(15_000_000, AdBooking::query()->findOrFail($booking)->amount_rial);
+    }
+
+    public function test_a_finished_contract_card_can_be_removed_but_the_history_keeps_it(): void
+    {
+        $id = $this->space();
+        $booking = $this->book($id, 0, 9)->assertCreated()->json('id');
+        $remove = fn (): TestResponse => $this->as($this->primary)->deleteJson("/api/v1/ad-spaces/bookings/{$booking}/card");
+        $cards = fn (): array => $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}/contracts")->assertOk()->json('data');
+        $remove()->assertStatus(409);
+        $this->as($this->primary)->postJson("/api/v1/ad-spaces/bookings/{$booking}/cancel", ['reason' => 'انصراف'])->assertOk();
+        $this->assertSame([true, 'انصراف'], [$cards()[0]['isOver'], $cards()[0]['cancelReason']]);
+        $this->as($this->stranger())->deleteJson("/api/v1/ad-spaces/bookings/{$booking}/card")->assertNotFound();
+        $remove()->assertOk();
+        $remove()->assertOk();
+        $this->assertSame([], $cards());
+        $this->as($this->primary)->getJson("/api/v1/ad-spaces/contracts?space={$id}")->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.cardRemoved', true)->assertJsonPath('data.0.cancelReason', 'انصراف');
+    }
+
+    public function test_a_full_space_opens_again_by_itself(): void
+    {
+        $id = $this->space();
+        $space = fn (): array => $this->as($this->primary)->getJson("/api/v1/ad-spaces/{$id}")->assertOk()->json('space');
+        $this->book($id, 0, 9)->assertCreated();
+        $full = $space();
+        $this->assertSame([0, Jalali::date(ServiceSchedule::today()->addDays(10)->toDateString())], [$full['outsideFree'], $full['outsideFreeFromLabel']]);
+        $this->travel(10)->days();
+        $this->assertSame([1, 'free'], [$space()['outsideFree'], $space()['status']]);
+        $this->book($id, 0, 5)->assertCreated();
+    }
+
+    public function test_a_space_and_a_contract_take_five_files(): void
+    {
+        $id = $this->space();
+        $booking = $this->book($id, 0, 5)->assertCreated()->json('id');
+        foreach (["{$id}/files", "bookings/{$booking}/files"] as $path) {
+            $send = fn (): TestResponse => $this->as($this->primary)->post("/api/v1/ad-spaces/{$path}", ['file' => UploadedFile::fake()->image('a.jpg', 20, 20)], ['Accept' => 'application/json']);
+            for ($i = 0; $i < 5; $i++) {
+                $send()->assertCreated();
+            }
+            $send()->assertStatus(422)->assertJsonPath('code', 'files.limit');
+        }
     }
 
     /** @param  array<string, mixed>  $extra */
     private function space(array $extra = []): int
     {
-        return (int) $this->as($this->primary)->postJson('/api/v1/ad-spaces', [...['name' => 'بیلبورد ورودی', 'location' => 'لابی', 'monthly_rial' => 50_000_000, 'is_active' => true], ...$extra])->assertCreated()->json('id');
+        return (int) $this->as($this->primary)->postJson('/api/v1/ad-spaces', [...['name' => 'بیلبورد ورودی', 'location' => 'لابی', 'price_rial' => 90_000_000, 'period_days' => 30, 'is_active' => true], ...$extra])->assertCreated()->json('id');
     }
 
     /** @param  array<string, mixed>  $extra */
@@ -309,7 +386,7 @@ class AdSpacesTest extends TestCase
     {
         $today = ServiceSchedule::today();
 
-        return ['brand' => 'کافه نمونه', 'contact_name' => 'سارا رابط', 'contact_phone' => '۰۹۱۲۱۱۱۰۰۰۰', 'amount_rial' => 90_000_000,
+        return ['brand' => 'کافه نمونه', 'contact_name' => 'سارا رابط', 'contact_phone' => '۰۹۱۲۱۱۱۰۰۰۰',
             'starts_on' => $today->addDays($from)->toDateString(), 'ends_on' => $today->addDays($to)->toDateString()];
     }
 

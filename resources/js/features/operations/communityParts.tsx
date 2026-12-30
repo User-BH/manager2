@@ -59,6 +59,7 @@ export function ActionButton({
   busy = false,
   danger = false,
   ariaLabel,
+  blocked,
 }: {
   label: string
   onClick: () => void
@@ -66,14 +67,19 @@ export function ActionButton({
   busy?: boolean
   danger?: boolean
   ariaLabel?: string
+  /** دلیلِ بسته‌بودن؛ دکمه کار نمی‌کند و نشانگر رویش همین را می‌گوید */
+  blocked?: string | null
 }) {
   return (
     <button
       type="button"
       aria-label={ariaLabel}
       disabled={busy}
-      onClick={onClick}
-      className="flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small font-semibold disabled:opacity-60"
+      // نه `disabled`: دکمه‌ی خاموش در صفحه‌خوان و بعضی مرورگرها دلیلش را نمی‌گوید
+      aria-disabled={blocked ? true : undefined}
+      title={blocked ?? undefined}
+      onClick={blocked ? undefined : onClick}
+      className="flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small font-semibold disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-55"
       style={{
         borderColor: 'var(--border-default)',
         color: danger ? 'var(--color-danger)' : 'var(--text-primary)',

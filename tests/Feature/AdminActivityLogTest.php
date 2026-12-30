@@ -74,9 +74,9 @@ class AdminActivityLogTest extends TestCase
         $this->assertSame('علی رضایی', $archived['userName']);
         $this->assertStringContainsString('بایگانی', $archived['description']);
 
-        $removed = $rows->firstWhere('action', 'member.deactivated');
+        $removed = $rows->firstWhere('action', 'member.erased');
         $this->assertSame('علی رضایی', $removed['userName']);
-        $this->assertSame('حذف (غیرفعال‌سازی) کاربر «کاربر حذفی»', $removed['description']);
+        $this->assertSame('حذف کامل کاربر «کاربر حذفی»', $removed['description']);
 
         // فیلترِ «کدام مدیر»
         $onlyAli = collect($this->actingAs($this->maryam)->getJson(self::INDEX.'?scope=admins&admin_id='.$this->ali->id)->json('data'));

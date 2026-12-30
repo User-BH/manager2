@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Copy, Download, Eye, EyeOff, Pencil, Pin, PinOff, Reply, Trash2 } from 'lucide-react'
 import { useClickOutside } from '@/shared/hooks'
 
+import { ForwardIcon } from './chatIcons'
 import { REACTIONS, type ChatMessage } from './types'
 
 export interface MessageMenuActions {
@@ -19,7 +20,7 @@ export interface MessageMenuActions {
   onDownload: () => void
 }
 
-/** نقطه‌ای که منو کنارش باز می‌شود (نشانگر، انگشت یا دکمه‌ی «⋯») و قابِ پیام‌ها که از آن بیرون نمی‌زند */
+/** نقطه‌ای که منو کنارش باز می‌شود (نشانگر، انگشت یا خودِ حباب) و قابِ پیام‌ها که از آن بیرون نمی‌زند */
 export interface MenuAnchor {
   x: number
   y: number
@@ -47,7 +48,7 @@ export function placeMenu(
 }
 
 /**
- * منوی پیام (مرحلهٔ ۶ · فاز ۱۴) — با دکمه‌ی «⋯»، کلیکِ راست، یا کیبورد.
+ * منوی پیام (مرحلهٔ ۶ · فاز ۱۴) — با کلیکِ راست، یک لمس در گوشی، یا کیبورد.
  *
  * 🔴 بیرون از ردیفِ پیام، روی خودِ صفحه («جزئیات ۵»، بندِ ۱۲): درونِ قابِ اسکرول بالای منوی پیامِ تصویری زیرِ سربرگ می‌ماند.
  *
@@ -60,7 +61,6 @@ export function placeMenu(
  */
 export function MessageMenu({
   message,
-  isAdmin,
   isPinned,
   anchor,
   onClose,
@@ -68,7 +68,6 @@ export function MessageMenu({
   actions,
 }: {
   message: ChatMessage
-  isAdmin: boolean
   isPinned: boolean
   anchor: MenuAnchor
   onClose: () => void
@@ -108,7 +107,7 @@ export function MessageMenu({
     }
   }, [close])
 
-  const live = !message.isDeleted && !(message.isHidden && !isAdmin)
+  const live = !message.isDeleted && !(message.isHidden && !message.canHide)
   const canReact = live && !message.isHidden
 
   function onKeyDown(event: React.KeyboardEvent) {
@@ -178,7 +177,7 @@ export function MessageMenu({
         <Item icon={Download} label="دانلود" onClick={run(actions.onDownload)} />
       )}
       {message.canEdit && <Item icon={Pencil} label="ویرایش" onClick={run(actions.onEdit)} />}
-      {message.canPin && live && (!message.isHidden || isAdmin) && (
+      {message.canPin && live && (
         <Item
           icon={isPinned ? PinOff : Pin}
           label={isPinned ? 'برداشتن سنجاق' : 'سنجاق'}
@@ -186,7 +185,7 @@ export function MessageMenu({
         />
       )}
 
-      {isAdmin && !message.isDeleted && (
+      {message.canHide && !message.isDeleted && (
         <Item
           icon={message.isHidden ? Eye : EyeOff}
           label={message.isHidden ? 'نمایش برای اعضا' : 'پنهان کردن'}
@@ -198,26 +197,6 @@ export function MessageMenu({
       )}
     </div>,
     document.body,
-  )
-}
-
-/** پیکانِ «هدایت»، قرینه‌ی «پاسخ» مثلِ تلگرام؛ درون‌خطی به همان دلیلِ `CameraIcon` در `HoldRecorder` */
-function ForwardIcon({ size = 14 }: { size?: number | string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m15 17 5-5-5-5" />
-      <path d="M4 18v-2a4 4 0 0 1 4-4h12" />
-    </svg>
   )
 }
 

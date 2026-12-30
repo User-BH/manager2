@@ -11,6 +11,7 @@ import {
   Phone,
   Repeat,
   Save,
+  Trash2,
   X,
 } from 'lucide-react'
 import { z } from 'zod'
@@ -34,6 +35,7 @@ export function ContractCard({
   heading,
   onEdit,
   onRenew,
+  removable = false,
   children,
 }: {
   contract: AdContract
@@ -41,6 +43,8 @@ export function ContractCard({
   heading?: ReactNode
   onEdit?: () => void
   onRenew?: () => void
+  /** کارتِ تمام‌شده را می‌شود از این صفحه برداشت؛ در تاریخچه می‌ماند */
+  removable?: boolean
   children?: ReactNode
 }) {
   const { call, isBusy } = useApiAction()
@@ -61,6 +65,22 @@ export function ContractCard({
       { success: 'قرارداد لغو شد.', invalidate: [queryKeys.adSpaces.all()] },
     )
   }
+
+  const removeCard = () =>
+    call(
+      `/ad-spaces/bookings/${contract.id}/card`,
+      { method: 'DELETE' },
+      {
+        confirm: {
+          title: `کارت «${contract.brand}» حذف شود؟`,
+          text: 'فقط از این صفحه برداشته می‌شود؛ قرارداد، فایل‌ها و دریافتی‌هایش در تاریخچه می‌ماند.',
+          confirmLabel: 'حذف کارت',
+          danger: true,
+        },
+        success: 'کارت حذف شد.',
+        invalidate: [queryKeys.adSpaces.all()],
+      },
+    )
 
   return (
     <li
@@ -105,6 +125,16 @@ export function ContractCard({
               onClick={() => void cancel()}
             />
           )}
+          {removable && contract.isOver && (
+            <ActionButton
+              label="حذف"
+              ariaLabel={`حذف کارت ${contract.brand}`}
+              danger
+              busy={isBusy}
+              icon={<Trash2 size={13} />}
+              onClick={() => void removeCard()}
+            />
+          )}
         </span>
       </span>
       <span className="flex flex-wrap gap-x-5 gap-y-1">
@@ -114,7 +144,7 @@ export function ContractCard({
         </span>
         <span className="flex items-center gap-1.5">
           <Clock size={13} />
-          نمایش: {contract.showLabel ?? 'هر روز، تمام‌وقت'}
+          نمایش: {contract.showDays}، {contract.showHours}
         </span>
         <a href={`tel:${contract.contactPhone}`} className="flex items-center gap-1.5">
           <Phone size={13} />
@@ -125,7 +155,15 @@ export function ContractCard({
       </span>
       <Account contract={contract} onPay={() => setPaying(true)} />
       {contract.note && <p className="whitespace-pre-line">{contract.note}</p>}
-      {contract.cancelReason && <p>دلیل لغو: {contract.cancelReason}</p>}
+      {contract.cancelReason && (
+        <p>
+          دلیل لغو: {contract.cancelReason}
+          {contract.cancelledAt && ` (${contract.cancelledAt})`}
+        </p>
+      )}
+      {contract.createdAt && (
+        <p style={{ color: 'var(--text-tertiary)' }}>ثبت: {contract.createdAt}</p>
+      )}
       {children}
       {paying && (
         <Modal open title={`دریافت از ${contract.brand}`} onClose={() => setPaying(false)}>

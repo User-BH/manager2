@@ -38,6 +38,7 @@ use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Auth\SessionRegistry;
 use App\Services\Charge\BillIssuer;
+use App\Services\Operations\AdTariff;
 use App\Support\Audit;
 use App\Support\DemoTwin;
 use App\Support\Information\UnitNumber;
@@ -479,19 +480,22 @@ class PreviewSeeder extends Seeder
     {
         $spaces = AdSpace::query()->where('complex_id', $complex->id)->whereNull('removed_at');
         if ((clone $spaces)->where('unit_places', '>', 0)->doesntExist()) {
-            $spaces->where('name', 'نمایشگر لابی')->where('capacity', 3)->first()?->fill(self::UNIT_ADS)->save();
+            (clone $spaces)->where('name', 'نمایشگر لابی')->where('capacity', 3)->first()?->fill(self::UNIT_ADS)->save();
         }
+        // نمونه‌ی قدیمی با تعرفه‌ی جداگانه‌ی ۶۰ میلیونی نوشته شده بود («جزئیات ۶»، بندِ ۱)
+        AdBooking::query()->where('complex_id', $complex->id)->where('brand', 'کافه نمونه')->where('contract_no', '1')->where('amount_rial', 180_000_000)->whereDoesntHave('payments')->with('space')->get()
+            ->each(fn (AdBooking $b) => $b->space && $b->forceFill(['amount_rial' => AdTariff::amount($b->space, $b->starts_on->toDateString(), $b->ends_on->toDateString()) ?? $b->amount_rial])->save());
     }
 
     /** دو فضای تبلیغاتی با یک قراردادِ جاری («جزئیات ۳»، بندِ ۱۹) */
     private function sampleAds(Complex $complex): void
     {
         $space = fn (array $data): AdSpace => tap(new AdSpace([...$data, 'is_active' => true]), fn (AdSpace $s) => $s->forceFill(['complex_id' => $complex->id])->save());
-        $screen = $space(['name' => 'نمایشگر لابی', 'kind' => 'screen', 'location' => 'روبه‌روی آسانسورها', 'floor' => 'همکف', 'width_cm' => 180, 'height_cm' => 100, 'is_lit' => true, 'capacity' => 3, 'daily_rial' => 3_000_000, 'monthly_rial' => 60_000_000, ...self::UNIT_ADS]);
-        $space(['name' => 'بیلبورد ورودی', 'kind' => 'billboard', 'location' => 'بالای در اصلی', 'width_cm' => 400, 'height_cm' => 150, 'monthly_rial' => 120_000_000]);
-        (new AdBooking(['brand' => 'کافه نمونه', 'contract_no' => '1', 'contact_name' => 'رابط نمونه', 'contact_phone' => '02100000106', 'amount_rial' => 180_000_000,
+        $screen = $space(['name' => 'نمایشگر لابی', 'kind' => 'screen', 'location' => 'روبه‌روی آسانسورها', 'floor' => 'همکف', 'width_cm' => 180, 'height_cm' => 100, 'is_lit' => true, 'capacity' => 3, ...self::UNIT_ADS]);
+        $space(['name' => 'بیلبورد ورودی', 'kind' => 'billboard', 'location' => 'بالای در اصلی', 'width_cm' => 400, 'height_cm' => 150, 'price_rial' => 120_000_000, 'period_days' => 30]);
+        (new AdBooking(['brand' => 'کافه نمونه', 'contract_no' => '1', 'contact_name' => 'رابط نمونه', 'contact_phone' => '02100000106',
             'starts_on' => now()->subDays(20)->toDateString(), 'ends_on' => now()->addDays(69)->toDateString(), 'show_from' => '10:00', 'show_to' => '22:00']))
-            ->forceFill(['complex_id' => $complex->id, 'ad_space_id' => $screen->id])->save();
+            ->forceFill(['complex_id' => $complex->id, 'ad_space_id' => $screen->id, 'amount_rial' => AdTariff::amount($screen, now()->subDays(20)->toDateString(), now()->addDays(69)->toDateString())])->save();
     }
 
     /** @return array{first_name: string, last_name: string, birth_date: string, national_id: string} */

@@ -26,7 +26,13 @@ enum Intent
     private const MEANING = '/(?:یعنی چ|چه معنی|معنی|به چه درد|چه کاری|چیکار|چه کار|کاربرد|منظور|توضیح بده|توضیح بد|فرق|تفاوت|برای چیه|برای چی(?!\pL)|برای چیست|چه چیزهایی|چه امکانات|به چه کار|چه فایده|چه می شود|چی میشه|چه میشود)/u';
 
     /** پرسشِ عدد و شخص، حتی با فعلِ اول‌شخص: «چقدر باید پرداخت کنم؟» */
-    private const VALUE = '/(?<!\pL)(?:چقدر|چقد|چند|چه مبلغ|کیست|کیه|چه کسی|کی است|بدانم|بدونم)(?!\pL)/u';
+    private const VALUE = '/(?<!\pL)(?:چقدر|چقد|چند|چه مبلغ|کیست|کیه|چه کسی|کی است|بدانم|بدونم|که باید)(?!\pL)/u';
+
+    /** «بیشترین هزینه برای چی بوده»، «آخرین قبض بابت چیست»: چیزی از داده می‌خواهد، نه معنیِ یک بخش */
+    private const ABOUT_DATA = '/(?<!\pL)(?:اخرین|اخری|اولین|بیشترین|کمترین|گران\S*|ارزان\S*|بالاترین|چندتا|چند|تعداد|مجموع|میانگین|امروز|دیروز|این ماه|این هفته|امسال|(?:ماه|سال|هفته) (?:گذشته|قبل|پیش))(?!\pL)/u';
+
+    /** چیزی که ساکنا نگه نمی‌دارد و باید همین گفته شود، نه «مربوط نشد» */
+    private const UNKEPT = '/(?<!\pL)صندوق/u';
 
     private const OPEN = '/(?:باز کن|بازش کن|برو به|برو تو|ببر به|منو ببر|مرا ببر|وارد شو|صفحه\S* .* (?:را|رو) (?:بیار|نشان بده|باز))/u';
 
@@ -37,7 +43,8 @@ enum Intent
         return match (true) {
             preg_match(self::OPEN, $text) === 1 => self::Open,
             preg_match(self::HOW, $text) === 1 => self::How,
-            preg_match(self::MEANING, $text) === 1, preg_match(self::ELEMENT, $text) === 1 => self::Explain,
+            preg_match(self::ELEMENT, $text) === 1, preg_match(self::UNKEPT, $text) === 1 => self::Explain,
+            preg_match(self::MEANING, $text) === 1 && preg_match(self::ABOUT_DATA, $text) !== 1 => self::Explain,
             preg_match(self::WANT, $text) === 1 && preg_match(self::VALUE, $text) !== 1 => self::How,
             default => self::Data,
         };

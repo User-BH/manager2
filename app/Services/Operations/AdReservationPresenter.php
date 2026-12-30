@@ -57,6 +57,10 @@ final class AdReservationPresenter
             'startLabel' => $row->starts_on === null ? null : Jalali::date($row->starts_on->toDateString()),
             'endLabel' => $row->ends_on === null ? null : Jalali::date($row->ends_on->toDateString()),
             'closeReason' => $row->close_reason,
+            'confirmedAt' => $row->confirmed_at === null ? null : Jalali::dateTime($row->confirmed_at),
+            // پولِ برنگشته را نمی‌شود از چشم انداخت
+            'canRemove' => ! $row->occupies() && $row->card_removed_at === null && ! $row->orders->contains('refund_state', AdOrder::REFUND_DUE),
+            'cardRemoved' => $row->card_removed_at !== null,
             'createdAt' => $row->created_at === null ? null : Jalali::dateTime($row->created_at),
             'orders' => $row->orders->map(fn (AdOrder $o): array => self::order($o, $receipts, $filesBase))->values(),
         ];

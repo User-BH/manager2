@@ -77,7 +77,7 @@ class GroupModerationTest extends TestCase
     public function test_in_the_group_only_the_manager_and_the_moderator_delete_others(): void
     {
         $first = $this->say($this->owner, $this->group, 'پیام مالک');
-        $this->remove($this->tenant, $this->group, $first)->assertForbidden()->assertJsonPath('code', 'messenger.not_yours');
+        $this->remove($this->tenant, $this->group, $first)->assertForbidden()->assertJsonPath('code', 'messenger.delete_forbidden');
 
         $this->remove($this->moderator, $this->group, $first)->assertOk()
             ->assertJsonPath('message.isDeleted', true)
@@ -88,9 +88,10 @@ class GroupModerationTest extends TestCase
         $second = $this->say($this->tenant, $this->group, 'پیام مستأجر');
         $this->remove($this->manager, $this->group, $second)->assertOk();
 
-        // هر کس پیامِ خودش را
+        // «جزئیات ۶»، بندِ ۲: عضو در گروه پیامِ خودش را هم حذف نمی‌کند
         $own = $this->say($this->tenant, $this->group, 'پیام خودم');
-        $this->remove($this->tenant, $this->group, $own)->assertOk()->assertJsonPath('message.removedByModeration', false);
+        $this->remove($this->tenant, $this->group, $own)->assertForbidden()->assertJsonPath('code', 'messenger.delete_forbidden');
+        $this->assertFalse($this->row($this->tenant, $this->group, $own)['canDelete']);
 
         // و منوی پیام همان را می‌گوید
         $third = $this->say($this->owner, $this->group, 'سوم');
@@ -197,7 +198,7 @@ class GroupModerationTest extends TestCase
 
         // برداشتنِ یکی؛ حذفِ پیامِ سنجاق‌شده سنجاقش را هم می‌برد
         $this->pin($this->moderator, $this->group, $a, false)->assertOk()->assertJsonCount(1, 'pins');
-        $this->remove($this->owner, $this->group, $b)->assertOk();
+        $this->remove($this->moderator, $this->group, $b)->assertOk();
         $this->assertSame([], $this->as($this->tenant)->getJson("/api/v1/messenger/conversations/{$this->group->id}/messages")->json('pins'));
 
         // سقف — پر کردنش از خودِ سرویس، نه HTTP: سقفِ نرخِ ارسال واقعی است و این‌جا موضوع نیست
@@ -277,7 +278,7 @@ class GroupModerationTest extends TestCase
         $this->assertNotSame($original->attachment_path, $copied->attachment_path, 'پیوست کپی است، نه ارجاع.');
 
         // حذفِ مبدأ نسخه را پاک نمی‌کند
-        $this->remove($this->owner, $this->group, $source)->assertOk();
+        $this->remove($this->manager, $this->group, $source)->assertOk();
         Storage::disk(PrivateFiles::name())->assertExists($copied->attachment_path);
         $this->as($this->tenant)->get("/api/v1/messenger/{$copy}/attachment")->assertOk();
 

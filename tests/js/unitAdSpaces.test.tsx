@@ -205,7 +205,7 @@ describe('فضاهای تبلیغاتی', () => {
     )
   })
 
-  it('فرم مدیر سهم بیرون را خودش حساب می‌کند و قیمت را فقط با سهم واحد می‌خواهد', async () => {
+  it('فرم مدیر سهم بیرون و تعرفه را خودش حساب می‌کند و قیمت همیشه لازم است', async () => {
     answers = {
       '/ad-spaces': { data: [], kinds: [{ value: 'billboard', label: 'بیلبورد' }] },
     }
@@ -224,7 +224,12 @@ describe('فضاهای تبلیغاتی', () => {
 
     await userEvent.clear(units)
     await userEvent.type(units, '0')
-    expect(screen.queryByLabelText('قیمت هر جا به ریال')).not.toBeInTheDocument()
+    // یک قیمت برای همه؛ روزانه و ماهانه نوشته نمی‌شود، حساب می‌شود
+    await userEvent.type(screen.getByLabelText('قیمت هر جا به ریال'), '15000000')
+    const rates = screen.getByLabelText('تعرفه')
+    expect(rates).toHaveTextContent(/روزانه:۵۰۰.۰۰۰ ریال/)
+    expect(rates).toHaveTextContent(/ماهانه.*:۱۵.۰۰۰.۰۰۰ ریال/)
+    expect(screen.queryByLabelText('هر واحد حداکثر چند جا')).not.toBeInTheDocument()
     expect(screen.getByText(/کارت این فضا برای واحدها فرستاده نمی‌شود/)).toBeInTheDocument()
   })
 })

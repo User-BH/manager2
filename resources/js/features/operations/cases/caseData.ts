@@ -52,7 +52,9 @@ export interface CaseRow {
   unitLabel: string
   fromManager: boolean
   visibilityLabel: string
-  reporter?: string | null
+  /** «مدیریت مجتمع»، «شما» یا نام و واحدِ ثبت‌کننده برای مدیر */
+  sender: string
+  mine: boolean
 }
 
 export interface CaseOptions {

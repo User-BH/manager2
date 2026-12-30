@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -79,18 +79,18 @@ export interface UnitsQuote {
   discountPercent: number
   needsPayment: boolean
   coverageEnds: string | null
+  /** روزِ مانده تا آخرِ آخرین تمدیدِ خریده‌شده */
+  days: number
+  planLabel: string | null
+  complexTypeLabel: string
+  /** شش مدت و درصدِ امروزشان؛ آن که به روزهای مانده می‌خورد `applied` است */
+  tiers: { months: number; percent: number; applied: boolean }[]
   periods: {
     paidUnits: number
     addedUnits: number
     days: number
-    /** طولِ کلِ دوره به روز و ماهِ خریداری‌شده‌اش */
-    span: number
-    months: number
     unitPrice: number
-    unitAmount: number
-    discountPercent: number
     listAmount: number
-    amount: number
     endsAt: string
   }[]
 }
@@ -209,7 +209,7 @@ export function SubscriptionSettings({ initialView = 'home' }: Props) {
       {active === 'units' && (
         <Panel
           title="ویرایش تعداد واحدها"
-          text="تعداد جدید واحدهای مجتمع را بنویسید. اگر بیشتر از تعداد فعلی باشد، فقط هزینه‌ی واحدهای جدید را می‌پردازید و مبلغ هر واحد همان است که هنگام خرید اشتراک بود؛ فرقی نمی‌کند چند روز از اشتراک گذشته باشد. تاریخ پایان اشتراک عوض نمی‌شود. کاهش تعداد هزینه‌ای ندارد و مبلغی هم برگردانده نمی‌شود."
+          text="تعداد جدید واحدهای مجتمع را بنویسید. اگر بیشتر از تعداد فعلی باشد، فقط هزینه‌ی واحدهای جدید را برای روزهای باقی‌مانده‌ی اشتراک می‌پردازید و همان تخفیف مدت خرید اشتراک را می‌گیرید. تاریخ پایان اشتراک عوض نمی‌شود. کاهش تعداد هزینه‌ای ندارد و مبلغی هم برگردانده نمی‌شود."
           onBack={home}
         >
           <UnitsEditor data={data} onDone={home} />
@@ -659,19 +659,7 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
         <strong>{formatNumber(quote.target - quote.current)} واحد جدید</strong> اضافه می‌شود و فقط
         هزینه‌ی همین واحدهای جدید را، برای زمان باقی‌مانده‌ی اشتراک، می‌پردازید.
       </p>
-      {quote.periods.map((period, index) => (
-        <UnitsBill
-          key={period.endsAt}
-          period={period}
-          title={
-            quote.periods.length > 1
-              ? index === 0
-                ? 'دوره‌ی فعلی'
-                : `تمدیدی که از قبل خریده‌اید (${formatNumber(index)})`
-              : null
-          }
-        />
-      ))}
+      <UnitsBill quote={quote} />
       <p style={{ color: 'var(--text-secondary)' }}>
         تاریخ پایان اشتراک عوض نمی‌شود. بعد از پرداخت، ظرفیت داشبورد بلافاصله{' '}
         {formatNumber(quote.target)} واحد (و تا {formatNumber(quote.target * 2)} عضو) می‌شود و تمدید
@@ -681,65 +669,103 @@ function UnitsExplanation({ quote }: { quote: UnitsQuote }) {
   )
 }
 
-/** صورت‌حسابِ یک دوره، سطر به سطر؛ جمعِ سطرها دقیقاً همان مبلغِ درگاه است («جزئیات ۵»، بندِ ۲) */
-function UnitsBill({
-  period,
-  title,
-}: {
-  period: UnitsQuote['periods'][number]
-  title: string | null
-}) {
-  const added = formatNumber(period.addedUnits)
-  const rows: [string, string][] = [
-    [
-      'واحدهای جدید',
-      `${formatNumber(period.paidUnits + period.addedUnits)} − ${formatNumber(period.paidUnits)} = ${added} واحد`,
-    ],
-    ['قیمت هر واحد در ماه', planPrice(period.unitPrice)],
-    [
-      'زمان باقی‌مانده',
-      `${formatNumber(period.days)} روز از ${formatNumber(period.span)} روز (تا ${period.endsAt})`,
-    ],
-    [
-      `${added} واحد × ${planPrice(period.unitPrice)} × ${formatNumber(period.months)} ماه` +
-        (period.days < period.span
-          ? ` × ${formatNumber(period.days)} ÷ ${formatNumber(period.span)}`
-          : ''),
-      planPrice(period.listAmount),
-    ],
-    ...(period.discountPercent > 0
-      ? ([
-          [
-            `تخفیف مدت باقی‌مانده (${formatNumber(period.discountPercent)}٪)`,
-            `− ${planPrice(period.listAmount - period.amount)}`,
-          ],
-        ] as [string, string][])
-      : []),
-  ]
+/** صورت‌حساب به همان ترتیبِ سند: واحدِ تازه ← روزِ مانده ← مبلغِ بی تخفیف ← تخفیف ← پرداختی («جزئیات ۶»، بندِ ۵) */
+function UnitsBill({ quote }: { quote: UnitsQuote }) {
+  const { periods, tiers } = quote
+  const several = periods.length > 1
+  const plan = [quote.planLabel && `پلن ${quote.planLabel}`, quote.complexTypeLabel]
+    .filter(Boolean)
+    .join('، ')
+  const applied = tiers.findIndex((tier) => tier.applied)
+
   return (
     <section
-      aria-label={title ?? 'محاسبه‌ی مبلغ'}
-      className="rounded-xl px-4 py-3"
+      aria-label="محاسبه‌ی مبلغ"
+      className="flex flex-col gap-3 rounded-xl px-4 py-3"
       style={{ backgroundColor: 'var(--surface-sunken)' }}
     >
-      {title && <h4 className="mb-1 font-bold">{title}</h4>}
       <dl className="flex flex-col divide-y divide-[var(--border-subtle)] tabular-nums">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4 py-1.5">
-            <dt style={{ color: 'var(--text-secondary)' }}>{label}</dt>
-            <dd className="font-semibold">{value}</dd>
-          </div>
-        ))}
+        <BillRow label="روزهای باقی‌مانده‌ی اشتراک" value={`${formatNumber(quote.days)} روز`} />
+        {periods.map((period) => {
+          const added = formatNumber(period.addedUnits)
+          const until = several ? ` (تا ${period.endsAt})` : ''
+          return (
+            <Fragment key={period.endsAt}>
+              <BillRow
+                label={`واحدهای جدید${until}`}
+                value={`${formatNumber(quote.target)} − ${formatNumber(period.paidUnits)} = ${added} واحد`}
+              />
+              <BillRow
+                label={`قیمت هر واحد در ماه (${plan})`}
+                value={planPrice(period.unitPrice)}
+              />
+              <BillRow
+                label={`مبلغ بدون تخفیف: ${added} واحد × ${planPrice(period.unitPrice)} × ${formatNumber(period.days)} روز ÷ ۳۰`}
+                value={planPrice(period.listAmount)}
+              />
+            </Fragment>
+          )
+        })}
+        {several && <BillRow label="جمع بدون تخفیف" value={planPrice(quote.listAmount)} />}
+        <BillRow
+          label={
+            quote.discountPercent > 0
+              ? `تخفیف مدت باقی‌مانده (${formatNumber(quote.discountPercent)}٪)`
+              : 'تخفیف مدت باقی‌مانده'
+          }
+          value={
+            quote.discountPercent > 0
+              ? `− ${planPrice(quote.listAmount - quote.amount)}`
+              : 'بدون تخفیف'
+          }
+        />
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 pt-2">
-          <dt className="font-bold">مبلغ این {added} واحد</dt>
+          <dt className="font-bold">
+            مبلغ قابل پرداخت برای {formatNumber(quote.target - quote.current)} واحد جدید
+          </dt>
           <dd className="text-base font-extrabold" style={{ color: 'var(--color-brand-700)' }}>
-            {planPrice(period.amount)}
+            {planPrice(quote.amount)}
           </dd>
         </div>
       </dl>
+      <div>
+        <p className="mb-1.5 text-small" style={{ color: 'var(--text-secondary)' }}>
+          تخفیف از روی روزهای باقی‌مانده حساب می‌شود و همان درصد کارت‌های خرید اشتراک است:
+        </p>
+        <ul aria-label="تخفیف هر مدت" className="flex flex-wrap gap-1.5 text-small">
+          {tiers.map((tier, index) => (
+            <li
+              key={tier.months}
+              aria-current={index === applied || undefined}
+              className="rounded-lg border px-2 py-0.5"
+              style={
+                index === applied
+                  ? {
+                      borderColor: 'var(--color-brand-500)',
+                      color: 'var(--color-brand-700)',
+                      fontWeight: 700,
+                    }
+                  : { borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }
+              }
+            >
+              {index === tiers.length - 1
+                ? `بیشتر از ${formatNumber((tiers[index - 1]?.months ?? 0) * 30)} روز`
+                : `تا ${formatNumber(tier.months * 30)} روز`}
+              : {tier.percent > 0 ? `${formatNumber(tier.percent)}٪` : 'بدون تخفیف'}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }
+
+const BillRow = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex flex-wrap items-baseline justify-between gap-x-4 py-1.5">
+    <dt style={{ color: 'var(--text-secondary)' }}>{label}</dt>
+    <dd className="font-semibold">{value}</dd>
+  </div>
+)
 
 /** خلاصه، مبلغ و دکمه‌ی پرداخت؛ فرمِ پنهانی که فقط «چه» را به درگاه می‌فرستد، نه مبلغ */
 function GatewayBox({

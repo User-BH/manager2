@@ -189,11 +189,12 @@ export const MANAGER_ROUTES: DashboardRoute[] = [
   { path: '/ad-spaces/list', page: page(operations, 'AdSpacesPage') },
   { path: '/ad-spaces/manage', page: page(operations, 'AdSpacesManagePage') },
   { path: '/ad-spaces/new', page: page(operations, 'AdSpaceFormPage') },
-  { path: '/ad-spaces/identify', page: page(operations, 'AdIdentifyPage') },
   { path: '/ad-spaces/contracts', page: page(operations, 'AdContractsPage') },
   { path: '/ad-spaces/schedule', page: page(operations, 'AdSchedulePage') },
   { path: '/ad-spaces/report', page: page(operations, 'AdReportPage') },
   { path: '/ad-spaces/:id/edit', page: page(operations, 'AdSpaceFormPage') },
+  { path: '/ad-spaces/:id/contracts', page: page(operations, 'AdSpaceContractsPage') },
+  { path: '/ad-spaces/:id/units', page: page(operations, 'AdSpaceUnitsPage') },
   /*
    * «تنظیماتِ حساب» (۱۳/۶؛ ایرادات ۱۰، بندِ ۲): فقط داشبوردِ مدیر — نه واحد (پیش از این در مسیرهای مشترک بود). سوپر
    * ادمین «تنظیماتِ حساب» اش مدیریتِ پلن‌هاست (`/system/plans`) و سرور خرید را از او هم رد می‌کند. `/new-complex`

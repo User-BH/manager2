@@ -281,6 +281,16 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::post('messenger/conversations/{conversation}/moderators', [ConversationController::class, 'moderator'])
             ->middleware('throttle:messenger-send')->middleware('manager:primary')->name('messenger.conversations.moderators');
 
+        // «جزئیات ۶»، بندِ ۲: پاک کردنِ تاریخچه (حقش در `ConversationRights`)، حذفِ گروه و سنجاقِ فهرستِ مدیر
+        Route::delete('messenger/conversations/{conversation}/messages', [ConversationController::class, 'clear'])
+            ->middleware('throttle:messenger-send')->name('messenger.conversations.clear');
+        Route::delete('messenger/conversations/{conversation}', [ConversationController::class, 'destroy'])
+            ->middleware('throttle:messenger-send')->middleware('manager:primary')->name('messenger.conversations.destroy');
+        Route::post('messenger/conversations/{conversation}/top', [ConversationController::class, 'top'])
+            ->middleware('throttle:messenger-send')->middleware('manager:primary')->name('messenger.conversations.top');
+        Route::post('messenger/conversations/{conversation}/messages/delete', [MessageActionController::class, 'destroyMany'])
+            ->middleware('throttle:messenger-send')->name('messenger.messages.destroy-many');
+
         /*
          * غنی‌سازی (مرحلهٔ ۶ · فاز ۱۴). `scopeBindings`: پیام فقط از **همین**
          * گفت‌وگو پیدا می‌شود؛ شناسه‌ی پیامِ گفت‌وگوی دیگر ۴۰۴ است.
@@ -294,6 +304,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
                 ->middleware('throttle:messenger')->name('messenger.messages.react');
             Route::post('messenger/conversations/{conversation}/messages/{message}/report', [MessageActionController::class, 'report'])
                 ->middleware('throttle:messenger-send')->name('messenger.messages.report');
+            Route::post('messenger/conversations/{conversation}/messages/{message}/private', [MessageActionController::class, 'privateChat'])
+                ->middleware('throttle:messenger-send')->name('messenger.messages.private');
         });
         Route::post('messenger/conversations/{conversation}/pin', [MessageActionController::class, 'pin'])
             // ناظرِ گروه و دو طرفِ گفت‌وگوی خصوصی هم سنجاق می‌کنند؛ حقش در `ConversationRights`
@@ -794,7 +806,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         // «اطلاعاتِ مجتمع» (مرحلهٔ ۱۰ · فاز ۷؛ بندهای ۷ و ۱۸): نوشته‌های مدیر + شمارش‌های بیرون‌آمده از داده
         Route::get('complex/information', [ComplexInformationController::class, 'show'])->name('complex.information.show');
         Route::put('complex/information', [ComplexInformationController::class, 'update'])->middleware('manager:primary')->name('complex.information.update');
-        Route::delete('complex', [ComplexInformationController::class, 'destroy'])->middleware('manager:primary')->name('complex.destroy');
 
         Route::get('join-link', [JoinLinkController::class, 'show'])->middleware('manager:primary')->name('join-link.show');
         Route::post('join-link', [JoinLinkController::class, 'store'])->middleware('manager:primary')->middleware('complex-complete')->name('join-link.store');
@@ -879,13 +890,13 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::middleware(['manager:primary', 'entitled:ad_spaces'])->group(function () {
             Route::get('ad-spaces', [AdSpaceController::class, 'index'])->name('ad-spaces.index');
             Route::post('ad-spaces', [AdSpaceController::class, 'store'])->name('ad-spaces.store');
-            Route::post('ad-spaces/identify', [AdSpaceController::class, 'identify'])->name('ad-spaces.identify');
             Route::get('ad-spaces/contracts', [AdContractController::class, 'index'])->name('ad-spaces.contracts');
             Route::get('ad-spaces/schedule', [AdContractController::class, 'schedule'])->name('ad-spaces.schedule');
             Route::get('ad-spaces/history', [AdReservationController::class, 'history'])->name('ad-spaces.history');
             Route::post('ad-spaces/reservations/{reservation}/approve', [AdReservationController::class, 'approve'])->whereNumber('reservation')->name('ad-spaces.reservations.approve');
             Route::post('ad-spaces/reservations/{reservation}/reject', [AdReservationController::class, 'reject'])->whereNumber('reservation')->name('ad-spaces.reservations.reject');
             Route::post('ad-spaces/reservations/{reservation}/cancel', [AdReservationController::class, 'cancel'])->whereNumber('reservation')->name('ad-spaces.reservations.cancel');
+            Route::delete('ad-spaces/reservations/{reservation}/card', [AdReservationController::class, 'removeCard'])->whereNumber('reservation')->name('ad-spaces.reservations.card');
             Route::post('ad-spaces/orders/{order}/refund', [AdReservationController::class, 'refund'])->name('ad-spaces.orders.refund');
             Route::get('ad-spaces/report', [AdContractController::class, 'report'])->name('ad-spaces.report');
             Route::post('ad-spaces/bookings/{booking}/payments', [AdContractController::class, 'pay'])->whereNumber('booking')->name('ad-spaces.payments.store');
@@ -894,8 +905,11 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             Route::delete('ad-spaces/files/{file}', [AdSpaceController::class, 'removeFile'])->whereNumber('file')->name('ad-spaces.files.destroy');
             Route::put('ad-spaces/bookings/{booking}', [AdSpaceController::class, 'updateBooking'])->whereNumber('booking')->name('ad-spaces.bookings.update');
             Route::post('ad-spaces/bookings/{booking}/cancel', [AdSpaceController::class, 'cancelBooking'])->whereNumber('booking')->name('ad-spaces.bookings.cancel');
+            Route::delete('ad-spaces/bookings/{booking}/card', [AdSpaceController::class, 'removeBookingCard'])->whereNumber('booking')->name('ad-spaces.bookings.card');
             Route::post('ad-spaces/bookings/{booking}/files', [AdSpaceController::class, 'addBookingFile'])->whereNumber('booking')->name('ad-spaces.bookings.files.store');
             Route::get('ad-spaces/{space}', [AdSpaceController::class, 'show'])->whereNumber('space')->name('ad-spaces.show');
+            Route::get('ad-spaces/{space}/contracts', [AdSpaceController::class, 'contracts'])->whereNumber('space')->name('ad-spaces.space-contracts');
+            Route::get('ad-spaces/{space}/reservations', [AdSpaceController::class, 'reservations'])->whereNumber('space')->name('ad-spaces.space-reservations');
             Route::put('ad-spaces/{space}', [AdSpaceController::class, 'update'])->whereNumber('space')->name('ad-spaces.update');
             Route::delete('ad-spaces/{space}', [AdSpaceController::class, 'destroy'])->whereNumber('space')->name('ad-spaces.destroy');
             Route::post('ad-spaces/{space}/bookings', [AdSpaceController::class, 'book'])->whereNumber('space')->name('ad-spaces.bookings.store');
@@ -962,6 +976,9 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
             ->name('complexes.suspend');
         Route::post('complexes/{complex}/activate', [SystemComplexController::class, 'activate'])
             ->name('complexes.activate');
+        // حذفِ همیشگیِ مجتمع و همه‌ی داشبوردهایش («جزئیات ۶»، بندِ ۴)
+        Route::delete('complexes/{complex}', [SystemComplexController::class, 'destroy'])
+            ->middleware('reauth')->name('complexes.destroy');
 
         // ۱۴/۹: نمای کلی، گزارش، رویدادها، جزئیات، کارتِ پلن و خروجیِ کامل
         Route::get('overview', [PlatformPanelController::class, 'overviewCards'])->name('overview');
@@ -1045,6 +1062,7 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         // نقش و حذفِ هر کاربرِ سامانه (فاز ۱۰)
         Route::patch('members/{user}', [MemberController::class, 'update'])
             ->middleware('reauth')->name('members.update');
+        Route::get('members/{user}/erasure', [MemberController::class, 'erasure'])->whereNumber('user')->name('members.erasure');
         Route::delete('members/{user}', [MemberController::class, 'destroy'])
             ->middleware('reauth')->name('members.destroy');
 

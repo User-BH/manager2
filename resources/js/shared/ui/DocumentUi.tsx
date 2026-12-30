@@ -196,7 +196,8 @@ export function CheckList({
                 }
                 className="h-4 w-4 shrink-0"
               />
-              <span className="min-w-0 truncate font-semibold">
+              {/* نام کامل دیده می‌شود، نه بریده: «رضا عسگری · مستأجر واحد ۱۱» */}
+              <span className="min-w-0 break-words font-semibold leading-6">
                 {toPersianDigits(option.label)}
               </span>
             </label>

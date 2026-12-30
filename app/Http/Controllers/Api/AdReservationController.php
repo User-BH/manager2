@@ -50,6 +50,14 @@ class AdReservationController extends Controller
         return response()->json(['message' => 'رزرو لغو شد. اگر مبلغی دریافت کرده‌اید، آن را به واحد برگردانید و همین‌جا ثبت کنید.']);
     }
 
+    /** کارتِ رزروِ تمام‌شده از صفحه برداشته می‌شود؛ تاریخچه می‌ماند («جزئیات ۶»، بندِ ۱) */
+    public function removeCard(int $reservation): JsonResponse
+    {
+        $this->reservations->removeCard($this->find($reservation));
+
+        return response()->json(['message' => 'کارت حذف شد؛ رزرو در تاریخچه می‌ماند.']);
+    }
+
     public function refund(CancelBookingRequest $request, string $order): JsonResponse
     {
         $row = AdOrder::query()->where('complex_id', $this->requireComplex()->id)->where('public_id', $order)->firstOrFail();

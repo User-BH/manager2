@@ -151,20 +151,19 @@ class AssistantTest extends TestCase
     {
         $owner = $this->ask($this->sara, $this->aftab, 'چه کسی مالک واحد ۳ است؟');
         $this->assertSame('found', $owner['status'], json_encode($owner, JSON_UNESCAPED_UNICODE));
-        $this->assertSame('unit.people', $owner['tool']);
-        $this->assertSame([['رضا عسگری موسوی', 'مالک']], array_map(fn ($r) => array_slice($r, 0, 2), $owner['rows']));
+        $this->assertSame('section.residents', $owner['tool']);
+        $this->assertSame('مالک واحد ۳: رضا عسگری موسوی.', $owner['headline']);
 
         $tenant = $this->ask($this->sara, $this->aftab, 'مستاجر واحد ۳ کیست؟');
-        $names = array_column($tenant['rows'], 0);
-        $this->assertSame(['لیلا مستاجری'], $names);
-        $this->assertNotContains('مستاجر رفته', $names);
+        $this->assertSame('مستأجر واحد ۳: لیلا مستاجری.', $tenant['headline']);
+        $this->assertStringNotContainsString('مستاجر رفته', $tenant['text']);
     }
 
     /** آزمونِ ۵: شماره‌ی تماس فقط برای مجاز؛ سوپر ادمین با audit */
     public function test_5_contact_numbers_only_for_whoever_may_see_them(): void
     {
         $manager = $this->ask($this->sara, $this->aftab, 'شماره تلفن مالک واحد ۳ چیست؟');
-        $this->assertSame('۰۹۱۲۱۱۱۲۲۳۳', $manager['rows'][0][3]);
+        $this->assertStringContainsString('«رضا عسگری موسوی» — موبایل ۰۹۱۲۱۱۱۲۲۳۳', $manager['headline']);
 
         $resident = $this->ask($this->leila, $this->aftab, 'شماره تلفن مالک واحد ۳ چیست؟');
         $this->assertSame('forbidden', $resident['status']);
@@ -193,13 +192,13 @@ class AssistantTest extends TestCase
         $this->pay($this->leila, 40_000, '2026-11-01 10:00:00');    // پرداختِ کسِ دیگر
 
         $mine = $this->ask($this->reza, $this->aftab, 'پرداخت‌های من در ماه آبان چه بوده است؟');
-        $this->assertSame('finance.payments', $mine['tool']);
-        $this->assertFact($mine, 'تعداد', '۲');
-        $this->assertFact($mine, 'جمع', '۱,۲۵۰,۰۰۰ تومان');
+        $this->assertSame('section.my_bills', $mine['tool']);
+        $this->assertStringContainsString('۲ پرداخت', $mine['headline']);
+        $this->assertFact($mine, 'جمع مبلغ', '۱,۲۵۰,۰۰۰ ریال');
         $this->assertStringContainsString('آبان ۱۴۰۵', (string) $mine['period']);
 
         $all = $this->ask($this->sara, $this->aftab, 'جمع پرداخت‌های آبان');
-        $this->assertFact($all, 'جمع', '۱,۲۹۰,۰۰۰ تومان');
+        $this->assertStringContainsString('۱,۲۹۰,۰۰۰', $all['headline']);
     }
 
     /** آزمونِ ۷: «ماهِ گذشته» = مهر؛ همان عددِ داشبورد */
@@ -253,7 +252,7 @@ class AssistantTest extends TestCase
         $titles = array_column($answer['rows'], 0);
         sort($titles);
         $this->assertSame(['اعلان آفتاب', 'اعلان حسابی'], $titles);
-        $this->assertFact($answer, 'خوانده‌نشده', '۲');
+        $this->assertSame('۲ اعلان خوانده‌نشده:', $answer['headline']);
     }
 
     /** آزمونِ ۱۱: مدیر درخواست‌های همین مجتمع؛ متقاضی درخواست‌های خودش */
@@ -299,11 +298,11 @@ class AssistantTest extends TestCase
         Reminder::forceCreate(['user_id' => $this->reza->id, 'complex_id' => $this->nafis->id, 'title' => 'یادآور نفیس', 'target_date' => '2026-10-29', 'lead_days' => 0, 'remind_time' => '18:00']);
 
         $answer = $this->ask($this->reza, $this->aftab, 'یادآورهای این هفته');
-        $this->assertSame('calendar', $answer['tool']);
-        $this->assertSame(['جلسه‌ی ساختمان'], array_column($answer['rows'], 2));
+        $this->assertStringContainsString('«جلسه‌ی ساختمان»', $answer['headline']);
+        $this->assertStringNotContainsString('یادآور نفیس', $answer['text']);
 
         Announcement::withoutGlobalScopes()->create(['complex_id' => $this->aftab->id, 'title' => 'قطعی آب', 'body' => 'فردا', 'audience' => 'all', 'is_active' => true, 'published_at' => now(), 'created_by' => $this->sara->id]);
-        $this->assertSame([['قطعی آب', Jalali::date(now())]], $this->ask($this->reza, $this->aftab, 'اطلاعیه‌های اخیر')['rows']);
+        $this->assertStringContainsString('«قطعی آب»', $this->ask($this->reza, $this->aftab, 'اطلاعیه‌های اخیر')['headline']);
     }
 
     /* ── امنیت و جداسازی (آزمون‌های ۱۴ تا ۲۲) ──────────────────────────────────────── */
@@ -714,7 +713,7 @@ class AssistantTest extends TestCase
         $unit = $user->currentUnits()->first();
         Payment::factory()->create([
             'complex_id' => $this->aftab->id, 'unit_id' => $unit?->id ?? $this->unit3->id, 'user_id' => $user->id, 'amount' => $amount,
-            'status' => $status->value, 'paid_at' => $paidAtUtc, 'period' => $period,
+            'method' => 'cash', 'status' => $status->value, 'paid_at' => $paidAtUtc, 'period' => $period,
         ]);
     }
 

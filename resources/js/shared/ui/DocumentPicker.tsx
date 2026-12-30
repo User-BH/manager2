@@ -41,6 +41,8 @@ export function DocumentPicker({
   error,
   extensions = DOCUMENT_EXTENSIONS,
   max = MAX_DOCUMENTS,
+  check = (file) => uploadProblem(file, extensions),
+  kinds = `عکس، PDF، ورد، اکسل یا پاورپوینت؛ هر کدام حداکثر ${formatNumber(MAX_UPLOAD_MB)} مگابایت`,
 }: {
   /** نامِ فیلد برای صفحه‌خوان */
   label: string
@@ -53,6 +55,10 @@ export function DocumentPicker({
   extensions?: readonly string[]
   /** سقفِ شمارِ فایل‌ها */
   max?: number
+  /** مشکلِ یک فایل، اگر قاعده‌اش جز سندِ معمولی است */
+  check?: (file: File) => string | null
+  /** نوع و حجمِ پذیرفته، برای خواندن */
+  kinds?: string
 }) {
   const [problem, setProblem] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -61,11 +67,11 @@ export function DocumentPicker({
 
   function add(list: FileList | null) {
     const chosen = Array.from(list ?? [])
-    const good = chosen.filter((file) => uploadProblem(file, extensions) === null)
+    const good = chosen.filter((file) => check(file) === null)
     const bad = chosen.find((file) => !good.includes(file))
     setProblem(
       bad
-        ? `«${bad.name}»: ${uploadProblem(bad, extensions)}`
+        ? `«${bad.name}»: ${check(bad)}`
         : good.length > room
           ? `حداکثر ${formatNumber(max)} فایل می‌توانید بفرستید.`
           : null,
@@ -102,9 +108,25 @@ export function DocumentPicker({
           {room === 0 ? 'سقف فایل‌ها پر شده است' : title}
         </span>
         <span className="text-small leading-6" style={{ color: 'var(--text-secondary)' }}>
-          عکس، PDF، ورد، اکسل یا پاورپوینت
-          <br />
-          تا {formatNumber(max)} فایل، هر کدام حداکثر {formatNumber(MAX_UPLOAD_MB)} مگابایت
+          {kinds}
+        </span>
+        <span
+          className="flex items-center gap-2 text-tiny"
+          style={{ color: 'var(--text-tertiary)' }}
+        >
+          <span aria-hidden className="flex gap-1">
+            {Array.from({ length: max }, (_, index) => index + 1).map((slot) => (
+              <span
+                key={slot}
+                className="h-1.5 w-6 rounded-full"
+                style={{
+                  backgroundColor:
+                    slot <= max - room ? 'var(--color-brand-500)' : 'var(--border-default)',
+                }}
+              />
+            ))}
+          </span>
+          {formatNumber(max - room)} از {formatNumber(max)} فایل
         </span>
         <input
           type="file"

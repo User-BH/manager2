@@ -66,7 +66,7 @@ final class GroupModeration
 
     private function ensureGroup(Conversation $conversation): void
     {
-        if (! in_array($conversation->type, [Conversation::CHANNEL, Conversation::GROUP], true)) {
+        if (! $conversation->isGroup()) {
             throw DomainException::invalid('ناظر فقط برای گروه است.', 'messenger.not_a_group');
         }
     }

@@ -92,8 +92,8 @@ test('«مستأجر واحد ۴» در جست‌وجوی کلی و در پیا�
   const box = manager.getByRole('searchbox', { name: 'جست‌وجوی گفت‌وگوها' })
 
   await box.fill('مستأجر واحد ۴')
-  await expect(list.getByRole('button')).toHaveCount(1)
-  await expect(list.getByRole('button', { name: /مستاجر واحد 4/ })).toBeVisible()
+  await expect(list.getByRole('listitem')).toHaveCount(1)
+  await expect(list.getByRole('button', { name: /مستاجر واحد 4/ }).first()).toBeVisible()
 
   // واحدِ ۱ مستأجر ندارد: هیچ، نه گفت‌وگوی مالکش
   await box.fill('مستأجر واحد ۱')

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Messenger\ThreadCleanup;
+
 /**
  * هدایتِ یک پیام به گفت‌وگوی مسیر (مرحلهٔ ۱۰ · فاز ۱۰؛ بندِ ۵۲).
  *
@@ -19,8 +21,12 @@ class ForwardMessageRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'message_id' => ['required', 'integer', 'min:1'],
-            'client_id' => ['nullable', 'string', 'max:40'],
+            'message_id' => ['required_without:message_ids', 'prohibits:message_ids', 'integer', 'min:1'],
+            // هدایتِ چند پیامِ انتخاب‌شده («جزئیات ۶»، بندِ ۲)
+            'message_ids' => ['array', 'min:1', 'max:'.ThreadCleanup::MAX_SELECTED],
+            'message_ids.*' => ['integer', 'min:1', 'distinct'],
+            // در چند پیام شماره‌ی هر پیام به آن افزوده می‌شود و ستون ۴۰ نویسه است
+            'client_id' => ['nullable', 'string', $this->has('message_ids') ? 'max:36' : 'max:40'],
         ];
     }
 }

@@ -2,19 +2,16 @@
 
 namespace App\Http\Requests;
 
-use App\Http\Requests\Concerns\RialAmounts;
 use App\Support\Phone;
 
-/** رزروِ فضای تبلیغاتی (۱۶/۱۱): برند، تماس، مبلغ و بازه. روی‌هم‌افتادن را `AdSpaceDesk` زیرِ قفل می‌سنجد. */
+/** رزروِ فضای تبلیغاتی (۱۶/۱۱): برند، تماس، بازه و زمانِ نمایش؛ مبلغ از تعرفه می‌آید (`AdTariff`). روی‌هم‌افتادن را `AdSpaceDesk` زیرِ قفل می‌سنجد. */
 class SaveAdBookingRequest extends BaseFormRequest
 {
-    use RialAmounts;
-
     protected function prepareForValidation(): void
     {
-        foreach (['brand', 'contact_name'] as $field) {
+        foreach (['brand', 'contact_name', 'contract_no'] as $field) {
             if (is_string($this->input($field))) {
-                $this->merge([$field => strtr($this->input($field), ['ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک'])]);
+                $this->merge([$field => strtr(trim($this->input($field)), ['ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک'])]);
             }
         }
         if ($this->filled('contact_phone')) {
@@ -26,11 +23,11 @@ class SaveAdBookingRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'brand' => ['required', 'string', 'min:2', 'max:120'],
-            'contract_no' => ['nullable', 'string', 'max:40'],
-            'contact_name' => ['nullable', 'string', 'max:120'],
-            'contact_phone' => ['required', 'regex:/^\d{3,15}$/'],
-            'amount_rial' => $this->rial(),
+            // همان سه الگو در `BookingForm.tsx` هم هست («جزئیات ۶»، بندِ ۱)
+            'brand' => ['required', 'string', 'min:2', 'max:120', 'regex:/^(?=.*\p{L})[\p{L}\p{M}\p{N}\x{200c}\s.,،&+\'()«»\/\-]+$/u'],
+            'contract_no' => ['nullable', 'string', 'max:40', 'regex:/^[\p{L}\p{N}\x{200c}\/_\- ]+$/u'],
+            'contact_name' => ['nullable', 'string', 'max:120', 'regex:/^[\p{L}\p{M}\x{200c}\s.]+$/u'],
+            'contact_phone' => ['required', 'regex:'.Phone::CONTACT],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on', $this->withinFiveYears(...)],
             // هر روز یا روزهای برگزیده‌ی هفته، و تمام‌روز یا یک بازه‌ی ساعت
@@ -45,13 +42,14 @@ class SaveAdBookingRequest extends BaseFormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['brand' => 'نام برند', 'contract_no' => 'شماره‌ی قرارداد', 'show_weekdays' => 'روزهای نمایش', 'show_from' => 'شروع نمایش', 'show_to' => 'پایان نمایش', 'contact_name' => 'نام رابط', 'contact_phone' => 'شماره تماس', 'amount_rial' => 'مبلغ', 'starts_on' => 'تاریخ شروع', 'ends_on' => 'تاریخ پایان', 'note' => 'توضیحات'];
+        return ['brand' => 'نام برند', 'contract_no' => 'شماره‌ی قرارداد', 'show_weekdays' => 'روزهای نمایش', 'show_from' => 'شروع نمایش', 'show_to' => 'پایان نمایش', 'contact_name' => 'نام رابط', 'contact_phone' => 'شماره تماس', 'starts_on' => 'تاریخ شروع', 'ends_on' => 'تاریخ پایان', 'note' => 'توضیحات'];
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['*.multiple_of' => 'مبلغ به ریال باید مضرب ۱۰ باشد.', 'show_to.after' => 'پایان نمایش باید بعد از شروع آن باشد.', 'ends_on.after_or_equal' => 'تاریخ پایان نباید قبل از شروع باشد.'];
+        return ['brand.regex' => 'نام برند باید حرف داشته باشد و نشانه‌ی نامربوط در آن نباشد.', 'contract_no.regex' => 'شماره‌ی قرارداد فقط حرف، عدد، خط تیره و ممیز دارد.',
+            'contact_name.regex' => 'نام رابط فقط از حروف است.', 'contact_phone.regex' => 'شماره موبایل (مثل 09123456789) یا شماره دفتر با کد شهر (مثل 02188776655) بنویسید.', 'show_to.after' => 'پایان نمایش باید بعد از شروع آن باشد.', 'ends_on.after_or_equal' => 'تاریخ پایان نباید قبل از شروع باشد.'];
     }
 
     /** سنجشِ ظرفیت روز به روز است؛ قراردادِ بی‌انتها آن را سنگین می‌کند و تاریخش هم به احتمالِ زیاد اشتباه است */

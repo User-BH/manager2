@@ -21,8 +21,9 @@ import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { FeatureGate, StagedFiles, useFileSender } from '../communityParts'
-import type { AdSpace, AdSpacesResponse } from './adParts'
+import { FeatureGate, FileGallery, useFileSender } from '../communityParts'
+import { AdFilePicker, useAdFileRemoval } from './AdFiles'
+import { Spec, tariff, type AdSpace, type AdSpacesResponse } from './adParts'
 
 const rial = z
   .string()
@@ -61,8 +62,6 @@ const schema = z
     name: z.string().trim().min(2, 'نام فضا را بنویسید').max(120),
     location: z.string().max(150),
     description: z.string().max(3000),
-    daily_rial: rial,
-    monthly_rial: rial,
     is_active: z.boolean(),
     book: z.boolean(),
   })
@@ -70,11 +69,11 @@ const schema = z
     const fail = (path: string, message: string) =>
       context.addIssue({ code: 'custom', path: [path], message })
     if (!between(values.unit_places, 0, Number(values.capacity) || 0))
-      return fail('unit_places', 'عددی از صفر تا تعداد کل جاها بنویسید')
-    if (Number(values.unit_places) === 0) return
+      fail('unit_places', 'عددی از صفر تا تعداد کل جاها بنویسید')
     if (values.price_rial === '') fail('price_rial', 'قیمت هر جا را بنویسید')
     if (!between(values.period_days, 1, 730)) fail('period_days', 'عددی از ۱ تا ۷۳۰ بنویسید')
-    if (!between(values.unit_limit, 1, 50)) fail('unit_limit', 'عددی از ۱ تا ۵۰ بنویسید')
+    if (Number(values.unit_places) > 0 && !between(values.unit_limit, 1, 50))
+      fail('unit_limit', 'عددی از ۱ تا ۵۰ بنویسید')
   })
 
 type Values = z.infer<typeof schema>
@@ -120,6 +119,7 @@ function SpaceForm({ space, kinds }: { space: AdSpace | null; kinds: AdSpacesRes
   const client = useQueryClient()
   const [files, setFiles] = useState<File[]>([])
   const sender = useFileSender()
+  const removeFile = useAdFileRemoval()
   const {
     register,
     setError,
@@ -143,20 +143,22 @@ function SpaceForm({ space, kinds }: { space: AdSpace | null; kinds: AdSpacesRes
       price_rial: space?.priceRial ? String(space.priceRial) : '',
       period_days: String(space?.periodDays ?? 30),
       unit_limit: String(space?.unitLimit ?? 1),
-      daily_rial: space?.dailyRial ? String(space.dailyRial) : '',
-      monthly_rial: space?.monthlyRial ? String(space.monthlyRial) : '',
       is_active: space?.isActive ?? true,
       book: false,
     },
   })
 
-  const [capacity, unitPlaces, price] = useWatch({
+  const [capacity, unitPlaces, price, period] = useWatch({
     control,
-    name: ['capacity', 'unit_places', 'price_rial'],
+    name: ['capacity', 'unit_places', 'price_rial', 'period_days'],
   })
   const total = Number(capacity) || 0
   const forUnits = Math.min(Number(unitPlaces) || 0, total)
   const outside = total - forUnits
+  const rates = {
+    priceRial: /^\d+$/.test(price) && Number(price) > 0 ? Number(price) : null,
+    periodDays: between(period, 1, 730) ? Number(period) : null,
+  }
 
   async function save({ book, ...values }: Values) {
     try {
@@ -173,8 +175,6 @@ function SpaceForm({ space, kinds }: { space: AdSpace | null; kinds: AdSpacesRes
             price_rial: number(values.price_rial),
             period_days: number(values.period_days),
             unit_limit: Number(values.unit_limit) || 1,
-            daily_rial: number(values.daily_rial),
-            monthly_rial: number(values.monthly_rial),
           },
         },
       )
@@ -188,7 +188,7 @@ function SpaceForm({ space, kinds }: { space: AdSpace | null; kinds: AdSpacesRes
       void client.invalidateQueries({ queryKey: queryKeys.adSpaces.all() })
       void navigate(
         !space && book && values.is_active && outside > 0
-          ? `/ad-spaces/${id}?book=1`
+          ? `/ad-spaces/${id}/contracts?book=1`
           : '/ad-spaces/manage',
       )
     } catch (error) {
@@ -288,63 +288,57 @@ function SpaceForm({ space, kinds }: { space: AdSpace | null; kinds: AdSpacesRes
             : 'همه‌ی جاها برای بیرون است؛ کارت این فضا برای واحدها فرستاده نمی‌شود.'}
         </p>
       </Card>
-      {forUnits > 0 && (
-        <Card
-          title="فروش به واحدها"
-          subtitle="واحد جا را انتخاب می‌کند، ده دقیقه برایش نگه داشته می‌شود و از درگاه یا با رسید می‌پردازد."
-        >
-          <div className="grid gap-3 sm:grid-cols-3">
-            <RialField
-              label="قیمت هر جا به ریال"
-              error={errors.price_rial?.message}
-              {...register('price_rial')}
-            />
-            <DigitsField
-              label="برای چند روز"
-              error={errors.period_days?.message}
-              {...register('period_days')}
-            />
+      <Card
+        title="قیمت"
+        subtitle="همین یک قیمت برای واحدها و بیرون از مجتمع است و مبلغ قراردادها خودکار از آن حساب می‌شود."
+      >
+        <div className="grid gap-3 sm:grid-cols-3">
+          <RialField
+            label="قیمت هر جا به ریال"
+            error={errors.price_rial?.message}
+            {...register('price_rial')}
+          />
+          <DigitsField
+            label="برای چند روز"
+            error={errors.period_days?.message}
+            {...register('period_days')}
+          />
+          {forUnits > 0 && (
             <DigitsField
               label="هر واحد حداکثر چند جا"
               error={errors.unit_limit?.message}
               {...register('unit_limit')}
             />
-          </div>
+          )}
+        </div>
+        {rates.priceRial !== null && rates.periodDays !== null && (
+          <dl
+            aria-label="تعرفه"
+            className="mt-3 flex flex-wrap gap-x-6 gap-y-1 rounded-xl px-4 py-3 text-small"
+            style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
+          >
+            <Spec label="روزانه" value={`${formatMoney(tariff(rates, 1) ?? 0)} ریال`} />
+            <Spec label="ماهانه (۳۰ روز)" value={`${formatMoney(tariff(rates, 30) ?? 0)} ریال`} />
+          </dl>
+        )}
+        {forUnits > 0 && (
           <p className="mt-3 text-small leading-6" style={{ color: 'var(--text-secondary)' }}>
-            سقف برای شماره‌ی واحد است و بین مالک و مستاجر مشترک: اگر ۱ باشد و یکی از آن‌ها بخرد،
-            دیگری نمی‌تواند.
+            واحد جا را انتخاب می‌کند، ده دقیقه برایش نگه داشته می‌شود و از درگاه یا با رسید
+            می‌پردازد. سقف برای شماره‌ی واحد است و بین مالک و مستاجر مشترک: اگر ۱ باشد و یکی از
+            آن‌ها بخرد، دیگری نمی‌تواند.
             {Number(price) > 0 &&
               ` درآمد این فضا اگر همه‌ی جاهای واحدها پر شود: ${formatMoney(Number(price) * forUnits)} ریال.`}
           </p>
-        </Card>
-      )}
-      {outside > 0 && (
-        <Card
-          title="تعرفه برای بیرون از مجتمع"
-          subtitle="هنگام نوشتن قرارداد، مبلغ از همین‌جا پیشنهاد می‌شود."
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <RialField
-              label="روزانه به ریال (اختیاری)"
-              error={errors.daily_rial?.message}
-              {...register('daily_rial')}
-            />
-            <RialField
-              label="ماهانه به ریال (اختیاری)"
-              error={errors.monthly_rial?.message}
-              {...register('monthly_rial')}
+        )}
+        {!space && outside > 0 && (
+          <div className="mt-4">
+            <CheckField
+              label="بعد از ایجاد، فرم قرارداد (برند، تماس و تاریخ) باز شود"
+              {...register('book')}
             />
           </div>
-          {!space && (
-            <div className="mt-4">
-              <CheckField
-                label="بعد از ایجاد، فرم قرارداد (برند، تماس، مبلغ و تاریخ) باز شود"
-                {...register('book')}
-              />
-            </div>
-          )}
-        </Card>
-      )}
+        )}
+      </Card>
       <Card>
         <CheckField
           label="فعال است: واحدها می‌بینند و قرارداد می‌پذیرد"
@@ -353,7 +347,13 @@ function SpaceForm({ space, kinds }: { space: AdSpace | null; kinds: AdSpacesRes
       </Card>
       <Card title="تصویر و فایل" subtitle="اولین تصویر، کاور کارت می‌شود">
         <div className="flex flex-col gap-4">
-          <StagedFiles files={files} onChange={setFiles} />
+          {space && <FileGallery files={space.files} onRemove={removeFile} />}
+          <AdFilePicker
+            title="تصاویر و فایل‌های فضا"
+            files={files}
+            onChange={setFiles}
+            taken={space?.files.length ?? 0}
+          />
           {sender.bar}
         </div>
       </Card>

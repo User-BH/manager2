@@ -105,15 +105,14 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
   // دو جا: یکی برای واحدها، یکی برای بیرون («جزئیات ۴»، بندِ ۱۰)
   await manager.getByLabel('تعداد کل جاها').fill('2')
   await manager.getByLabel('چند جا برای واحدهای مجتمع').fill('1')
-  await manager.getByLabel('قیمت هر جا به ریال').fill('10000000')
-  await manager.getByLabel('ماهانه به ریال (اختیاری)').fill('20000000')
+  await manager.getByLabel('قیمت هر جا به ریال').fill('20000000')
   await manager.getByLabel(/بعد از ایجاد، فرم قرارداد/).check()
   await manager.getByRole('button', { name: 'ایجاد فضا' }).click()
   const booking = manager.getByRole('dialog')
   await booking.getByLabel('نام برند').fill(brand)
-  await booking.getByLabel('شماره تماس').fill('02155667788')
+  await booking.getByLabel('شماره موبایل یا شماره دفتر').fill('02155667788')
   await booking.getByRole('button', { name: 'سه ماه' }).click()
-  await expect(booking.getByLabel('مبلغ کل به ریال (اختیاری)')).toHaveValue('60000000')
+  await expect(booking.getByText(/^۶۰.۰۰۰.۰۰۰ ریال$/)).toBeVisible()
   await booking.getByRole('button', { name: 'ثبت قرارداد' }).click()
   await expect(booking).toBeHidden()
   const deals = manager.getByRole('list', { name: 'قراردادها' })
@@ -163,9 +162,10 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
 
   await manager.goto('/ad-spaces/list')
   await manager.getByRole('link', { name: new RegExp(`${board}.*رسید منتظر تایید`) }).click()
+  await manager.getByRole('link', { name: 'مشاهده کل جاهای واحدها و خریدارها' }).click()
   await manager.getByRole('button', { name: /^تایید رسید/ }).click()
   await expect(
-    manager.getByRole('list', { name: 'رزروهای واحدها' }).getByText('خریداری شده'),
+    manager.getByRole('list', { name: 'رزروهای واحدها' }).getByText('خریداری شده').first(),
   ).toBeVisible()
   await tenant.getByRole('link', { name: 'تاریخچه' }).click()
   await expect(tenant.getByRole('list', { name: 'تاریخچه' }).getByText(board)).toBeVisible()

@@ -6,11 +6,12 @@ use App\Enums\ManagerPermission;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\Account\ManagerAuthority;
+use App\Services\Messenger\ConversationRights;
 
 /**
  * پیام‌های مسنجرِ مجتمع.
  *
- * پیام‌ها پاک نمی‌شوند، فقط مخفی می‌شوند — و این کارِ مدیر است. جداسازیِ
+ * پنهان و آشکار کردن کارِ مدیر است و ناظرِ همان گروه. جداسازیِ
  * مجتمع را `ComplexScope` انجام می‌دهد، پس اینجا فقط نقش می‌ماند.
  */
 class MessagePolicy
@@ -21,7 +22,10 @@ class MessagePolicy
      */
     public function hide(User $user, Message $message): bool
     {
-        return $user->isAdmin() && Message::query()->visibleTo($user)->whereKey($message->id)->exists();
+        // ناظر فقط در گروهِ خودش («جزئیات ۶»، بندِ ۲)
+        $may = $user->isAdmin() || ($message->conversation !== null && ConversationRights::for($message->conversation, $user)->canHide);
+
+        return $may && Message::query()->visibleTo($user)->whereKey($message->id)->exists();
     }
 
     /**

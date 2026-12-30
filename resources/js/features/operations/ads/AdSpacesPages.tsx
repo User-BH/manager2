@@ -16,7 +16,6 @@ import {
   Percent,
   Plus,
   Power,
-  ScanSearch,
   Trash2,
 } from 'lucide-react'
 import { Card, PageHeader, SectionCards } from '@/shared/ui/Card'
@@ -97,7 +96,7 @@ function Inventory() {
   if (spaces.length === 0) return null
   const sum = (of: (space: AdSpace) => number) => spaces.reduce((all, s) => all + of(s), 0)
   const rooms = sum((s) => s.capacity)
-  const worth = sum((s) => s.freeDays30 * (s.dailyRial ?? Math.floor((s.monthlyRial ?? 0) / 30)))
+  const worth = sum((s) => s.freeDays30 * (s.dailyRial ?? 0))
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -305,11 +304,9 @@ function Summary({ space }: { space: AdSpace }) {
           </span>
         </>
       )}
-      {(space.monthlyRial ?? space.dailyRial) !== null && (
+      {space.monthlyRial !== null && (
         <span style={{ color: 'var(--text-tertiary)' }}>
-          {space.monthlyRial !== null
-            ? `ماهی ${formatMoney(space.monthlyRial)} ریال`
-            : `روزی ${formatMoney(space.dailyRial ?? 0)} ریال`}
+          هر جا ماهی {formatMoney(space.monthlyRial)} ریال
         </span>
       )}
     </span>
@@ -341,14 +338,6 @@ export function AdSpacesManagePage() {
           text="اگر حتی یک جا را برای واحدها بگذارید، کارت فضا برای همه‌ی واحدها می‌رود."
           back="/ad-spaces"
         >
-          <Link
-            to="/ad-spaces/identify"
-            className="flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-small font-semibold"
-            style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
-          >
-            <ScanSearch size={15} />
-            ساخت گروهی
-          </Link>
           <Link
             to="/ad-spaces/new"
             className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-small font-bold text-white"
@@ -430,7 +419,7 @@ function ManageCard({ space }: { space: AdSpace }) {
           {formatNumber(space.unitPlaces)} جا برای واحدها، {formatNumber(outsidePlaces(space))} جا
           برای بیرون
         </span>
-        {space.priceRial !== null && space.unitPlaces > 0 && (
+        {space.priceRial !== null && (
           <span>
             هر جا {formatMoney(space.priceRial)} ریال برای {formatNumber(space.periodDays ?? 0)} روز
           </span>

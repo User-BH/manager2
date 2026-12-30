@@ -8,6 +8,7 @@ use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\UnitTenure;
 use App\Models\User;
+use App\Services\Account\ComplexClosure;
 use App\Support\DemoTwin;
 use App\Support\TenantContext;
 use Database\Seeders\PreviewSeeder;
@@ -139,12 +140,13 @@ class PreviewDashboardsTest extends TestCase
         $this->assertSame([$multi->id], DemoTwin::ids($multi->forceFill(['is_demo' => false])));
     }
 
-    /** مجتمعی که آزماینده حذف کرده با اجرای بعدی از نو ساخته می‌شود و مدیرش دوباره همان حساب است */
+    /** مجتمعِ آزمایشی‌ای که سوپر ادمین حذف کرده با اجرای بعدی از نو ساخته می‌شود و مدیرش دوباره همان حساب است */
     public function test_a_test_complex_deleted_by_a_tester_comes_back(): void
     {
         $this->enter(PreviewSeeder::MULTI, 'demo-res-basic');
         $old = Complex::where('slug', 'demo-res-basic')->value('id');
-        $this->withConfirmedPassword()->deleteJson('/api/v1/complex')->assertOk();
+        $multi = User::withoutGlobalScopes()->where('username', PreviewSeeder::MULTI)->firstOrFail();
+        app(ComplexClosure::class)->close($multi, $old);
         $this->reseed();
 
         $new = Complex::where('slug', 'demo-res-basic')->firstOrFail();

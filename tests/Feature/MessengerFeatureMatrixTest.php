@@ -70,7 +70,7 @@ class MessengerFeatureMatrixTest extends TestCase
         ],
         'Delete' => [
             'php:MessengerEnrichmentTest::test_deleting_removes_the_content_not_just_the_view',
-            'php:MessengerEnrichmentTest::test_only_the_author_deletes_and_never_a_poll_or_moderated_message',
+            'php:MessengerEnrichmentTest::test_only_the_author_deletes_in_private_and_a_deleted_poll_keeps_its_votes',
         ],
         'File messages' => [
             'php:MessengerFilesTest::test_each_kind_of_file_lands_as_its_own_type',

@@ -7,6 +7,8 @@ use App\Services\Assistant\Dashboard\Navigator;
 use App\Services\Assistant\Dashboard\SectionAnswer;
 use App\Services\Assistant\Phrasing\Phraser;
 use App\Services\Assistant\Tools\Tool;
+use App\Services\Assistant\Understanding\Analyst;
+use App\Services\Assistant\Understanding\Dialogue;
 use App\Support\Audit;
 use Illuminate\Database\QueryException;
 use PDOException;
@@ -19,7 +21,8 @@ use Throwable;
  *   (`ComplexMention`) ← راهنمای رابط و ماشین‌حساب (`Dashboard\Navigator`) ← کشفِ داده (`ToolRegistry`) ← مجوزِ ماژول (`authorize`) ← بازیابی و محاسبه (`answer`) ←
  *   تولیدِ پاسخ (`compose` + `Phraser` ِ اختیاری) ← اعتبارسنجی (`AnswerValidator`) ← پاسخ.
  *
- * هر پرسش مستقل است: مکالمه‌ی قبلی هیچ مجوز یا داده‌ای به پرسشِ تازه نمی‌دهد (بندِ ۴.۱۴). سرویس بی‌حالت است؛ دو
+ * مکالمه‌ی قبلی هیچ مجوز یا داده‌ای به پرسشِ تازه نمی‌دهد (بندِ ۴.۱۴)؛ پرسشِ دنباله («مبلغش چقدره؟») فقط موضوعش را از متنِ پرسشِ
+ * قبل می‌گیرد (`Dialogue`). سرویس بی‌حالت است؛ دو
  * پرسشِ هم‌زمان از دو زمینه چیزی مشترک ندارند.
  */
 final class Assistant
@@ -47,6 +50,8 @@ final class Assistant
         private readonly Phraser $phraser,
         private readonly AnswerValidator $validator,
         private readonly Navigator $navigator,
+        private readonly Analyst $analyst,
+        private readonly Dialogue $dialogue,
     ) {}
 
     public function ask(AssistantContext $context, string $raw): Answer
@@ -67,6 +72,9 @@ final class Assistant
             return $this->respond(ToolResult::guide($sum['expression'].' = '.$sum['value'])->linked('باز کردن «ماشین‌حساب»', '/calculator'));
         }
 
+        // «مبلغش چقدره؟» با موضوعِ پرسشِ قبل کامل می‌شود؛ فقط متن، نه داده و نه مجوز
+        $question = $this->dialogue->complete($context, $question);
+
         // راهنما داده‌ای نمی‌خواند، پس پیش از سیاستِ زمینه: «چطور مجتمعِ دیگری بسازم» پرسشِ داده‌ی آن مجتمع نیست
         if ($guide = $this->navigator->guide($context, $question)) {
             return $this->respond($guide->result, $guide->descriptor);
@@ -74,6 +82,13 @@ final class Assistant
 
         if ($blocked = $this->mentions->crossContext($context, $question)) {
             return $this->respond($blocked);
+        }
+
+        // پرسشی که شمردن، مقایسه، شرط یا یک ویژگیِ مشخص می‌خواهد همان را مستقیم می‌گیرد («جزئیات ۶»، بندِ ۳)
+        $direct = $this->attempt(fn () => $this->analyst->answer($context, $question));
+        // خطای این لایه راهِ ماژول‌ها را نمی‌بندد؛ اگر داده واقعاً در دسترس نباشد همان‌جا گفته می‌شود
+        if ($direct instanceof SectionAnswer) {
+            return $this->section($context, $question, $direct);
         }
 
         $ranked = $this->tools->ranked($question);
@@ -88,6 +103,10 @@ final class Assistant
         if ($winner === null && $ranked !== [] && ! $tied && ! $this->navigator->stronger && $section?->result->status !== ToolResult::FOUND) {
             $section = null;
         }
+        if ($section !== null && $this->navigator->missed()) {
+            $written = $this->attempt(fn () => $this->analyst->search($context, $question, strict: true));
+            $section = $written instanceof SectionAnswer ? $written : $section;
+        }
         // دو ماژولِ هم‌امتیاز: پاسخِ صریحِ یک بخش بهتر از سؤالِ تکمیلی است
         if ($section !== null) {
             return $this->section($context, $question, $section);
@@ -95,7 +114,12 @@ final class Assistant
         if ($ranked === []) {
             $element = $this->navigator->element($context, $question);
 
-            return $element !== null ? $this->respond($element->result, $element->descriptor) : $this->unsupported($context);
+            if ($element !== null) {
+                return $this->respond($element->result, $element->descriptor);
+            }
+            $written = $this->attempt(fn () => $this->analyst->search($context, $question));
+
+            return $written instanceof Answer ? $written : ($written !== null ? $this->section($context, $question, $written) : $this->unsupported($context));
         }
 
         // دو ماژولِ هم‌امتیاز: پرسش مبهم است — حدس زده نمی‌شود
@@ -107,6 +131,10 @@ final class Assistant
 
         $tool = $ranked[0]['tool'];
         if (! $tool->authorize($context)) {
+            if (($written = $this->mentioned($context, $question)) !== null) {
+                return $this->section($context, $question, $written);
+            }
+
             return $this->respond(ToolResult::forbidden($this->forbiddenFor($context)), $tool->descriptor());
         }
 
@@ -119,10 +147,25 @@ final class Assistant
             if ($better instanceof SectionAnswer) {
                 return $this->section($context, $question, $better);
             }
+            // «آقای کریمی چیکاره است»: عضوِ مجتمع نیست، سرویسکار یا یکی از دفترچه‌ی تلفن است
+            if ($result->status === ToolResult::NOT_FOUND && ($written = $this->mentioned($context, $question)) !== null) {
+                return $this->section($context, $question, $written);
+            }
         }
         $this->record($context, $question, $tool->descriptor(), $result);
 
         return $this->respond($this->navigator->link($context, $tool->descriptor()->id, $result), $tool->descriptor());
+    }
+
+    /** شخصی که عضوِ مجتمع نیست (یا این داشبورد فهرستِ اعضا ندارد)، در صفحه‌هایی که همین حساب می‌بیند: سرویس‌ها، دفترچه‌ی تلفن، … */
+    private function mentioned(AssistantContext $context, Question $question): ?SectionAnswer
+    {
+        if ($question->person === null) {
+            return null;
+        }
+        $written = $this->attempt(fn () => $this->analyst->search($context, new Question($question->original, $question->text, $question->compact, $question->unit, $question->period, null, $question->wantsContact), strict: true));
+
+        return $written instanceof SectionAnswer && $written->result->status === ToolResult::FOUND ? $written : null;
     }
 
     private function section(AssistantContext $context, Question $question, SectionAnswer $section): Answer
@@ -174,9 +217,9 @@ final class Assistant
     public static function suggestions(AssistantContext $context): array
     {
         return match (Tool::dashboardOf($context)) {
-            'platform' => ['آمار پلتفرم', 'خریدهای این ماه', 'تیکت‌های بی‌پاسخ', 'مدیر مجتمع آفتاب کیست؟', 'چطور قیمت پلن را عوض کنم؟'],
-            'manager' => ['وضعیت صندوق چیست؟', 'مجموع هزینه‌های ماه گذشته', 'چطور قبض صادر کنم؟', 'سرویس بعدی کی است؟', 'چند روز از اشتراک مانده؟', 'چه کسی مالک واحد ۳ است؟'],
-            default => ['بدهی من چقدر است؟', 'پرداخت‌های من در این ماه', 'چطور رسید واریز ثبت کنم؟', 'نگهبان امشب کیست؟', 'مشخصات واحد من'],
+            'platform' => ['چند مجتمع تجاری داریم؟', 'اشتراک کدام مجتمع زودتر تمام می‌شود؟', 'خریدهای این ماه', 'تیکت‌های بی‌پاسخ', 'آمار پلتفرم', 'چطور قیمت پلن را عوض کنم؟'],
+            'manager' => ['چند مالک و مستأجر داریم؟', 'آخرین قبض برای چه بود؟', 'کدام واحد بیشترین بدهی را دارد؟', 'هزینه‌ی این ماه نسبت به ماه قبل', 'همه‌ی سرویس‌های دوره‌ای', 'چطور قبض صادر کنم؟'],
+            default => ['بدهی من چقدر است؟', 'آخرین قبض من برای چه بود؟', 'چطور رسید واریز ثبت کنم؟', 'نگهبان امشب کیست؟', 'سرویس بعدی کی است؟', 'مشخصات واحد من'],
         };
     }
 

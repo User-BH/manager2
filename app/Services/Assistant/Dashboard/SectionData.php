@@ -6,6 +6,7 @@ use App\Services\Assistant\AssistantContext;
 use App\Services\Assistant\Period;
 use App\Services\Assistant\Question;
 use App\Services\Assistant\ToolResult;
+use App\Services\Assistant\Understanding\Values;
 use App\Support\Digits;
 use App\Support\Jalali;
 
@@ -198,7 +199,7 @@ final class SectionData
             basis: 'همان فهرست صفحه‌ی «'.$section->title.'»',
             period: $period,
             columns: array_values($columns),
-            rows: array_map(fn (array $row): array => array_map(fn (string $key): string => $this->value($row, $key, 70) ?? '—', array_keys($columns)), array_slice($rows, 0, $limit)),
+            rows: array_map(fn (array $row): array => array_map(fn (string $key): string => Values::show($row, $key, 70) ?? '—', array_keys($columns)), array_slice($rows, 0, $limit)),
             more: $total > min(count($rows), $limit),
         );
     }
@@ -213,10 +214,10 @@ final class SectionData
     {
         $columns = $read['columns'];
         $first = (string) array_key_first($columns);
-        $title = $this->value($row, $first, 90) ?? $read['noun'];
+        $title = Values::show($row, $first, 90) ?? $read['noun'];
         $own = [];
         foreach (array_slice($columns, 1) as $key => $label) {
-            $value = $this->value($row, $key, 600);
+            $value = Values::show($row, $key, 600);
             if ($value !== null) {
                 $own[] = ToolResult::fact($label, $value);
             } elseif ($this->asks($label, $words)) {
@@ -361,7 +362,7 @@ final class SectionData
             if ($unit !== null && ! $this->ofUnit($row, $read['columns'], $unit)) {
                 continue;
             }
-            $text = Words::of(implode(' ', array_map(fn (string $key): string => (string) $this->value($row, $key, 400), array_keys($read['columns']))));
+            $text = Words::of(implode(' ', array_map(fn (string $key): string => (string) Values::show($row, $key, 400), array_keys($read['columns']))));
             $hits = count(array_filter($extra, fn (string $w): bool => Words::has($w, $text)));
             if ($hits > 0 || $extra === []) {
                 $best[$hits][] = $row;
@@ -420,7 +421,7 @@ final class SectionData
             $kept = array_values(array_filter($rows, function (array $row) use ($read, $word): bool {
                 foreach ($read['columns'] as $key => $label) {
                     $flag = str_ends_with($key, '|bool');
-                    if ($flag ? data_get($row, substr($key, 0, -5)) && Words::has($word, Words::of($label)) : Words::has($word, Words::of((string) $this->value($row, $key, 400)))) {
+                    if ($flag ? data_get($row, substr($key, 0, -5)) && Words::has($word, Words::of($label)) : Words::has($word, Words::of((string) Values::show($row, $key, 400)))) {
                         return true;
                     }
                 }
@@ -443,7 +444,7 @@ final class SectionData
     {
         foreach ($columns as $key => $label) {
             if (str_contains($label, 'واحد') || $label === 'محل') {
-                $value = (string) Digits::toLatin((string) $this->value($row, $key, 200));
+                $value = (string) Digits::toLatin((string) Values::show($row, $key, 200));
                 if (preg_match('/(?<![0-9A-Za-z])'.preg_quote($unit, '/').'(?![0-9A-Za-z])/i', $value) === 1) {
                     return true;
                 }
@@ -501,7 +502,7 @@ final class SectionData
     {
         return array_slice(array_filter($columns, function (string $label, string $key) use ($rows): bool {
             foreach ($rows as $row) {
-                if ($this->value($row, $key, 70) !== null) {
+                if (Values::show($row, $key, 70) !== null) {
                     return true;
                 }
             }
@@ -519,37 +520,12 @@ final class SectionData
     {
         $facts = [];
         foreach ($labels as $key => $label) {
-            $value = $this->value($data, $key, 300);
+            $value = Values::show($data, $key, 300);
             if ($value !== null) {
                 $facts[] = ToolResult::fact($label, $value);
             }
         }
 
         return $facts;
-    }
-
-    /** @param  array<string, mixed>  $row */
-    private function value(array $row, string $spec, int $length): ?string
-    {
-        [$key, $format] = [...explode('|', $spec, 2), 'text'];
-        $value = data_get($row, $key);
-        if ($value === null || $value === '' || $value === []) {
-            return null;
-        }
-
-        $text = match ($format) {
-            'money' => Jalali::money($value).' ریال',
-            'count' => Jalali::digits(is_numeric($value) ? number_format((float) $value) : (string) $value),
-            'percent' => Jalali::digits((string) $value).'٪',
-            'bool' => $value ? 'بله' : 'خیر',
-            'date' => Jalali::dateTime((string) $value),
-            'names' => Jalali::digits(implode('، ', array_map(fn (mixed $v): string => is_array($v) ? (string) ($v['label'] ?? $v['name'] ?? '') : (string) $v, (array) $value))),
-            'phones' => implode('، ', array_filter(array_map(fn (mixed $v): string => is_array($v) && filled($v['phone'] ?? null) ? $v['name'].' '.Jalali::digits($v['phone']) : '', (array) $value))),
-            // نشانیِ اینترنتی با رقمِ لاتین می‌ماند
-            default => is_scalar($value) ? (preg_match('#^https?://#', (string) $value) === 1 ? (string) $value : Jalali::digits((string) $value)) : '',
-        };
-        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
-
-        return $text === '' ? null : (mb_strlen($text) > $length ? mb_substr($text, 0, $length - 1).'…' : $text);
     }
 }

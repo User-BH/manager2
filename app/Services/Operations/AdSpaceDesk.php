@@ -21,6 +21,9 @@ final class AdSpaceDesk
     /** سقفِ فضاهای یک مجتمع؛ فهرست بی صفحه‌بندی خوانده می‌شود */
     public const LIMIT = 200;
 
+    /** سقفِ تصویر و فایلِ هر فضا و هر قرارداد («جزئیات ۶»، بندِ ۱) */
+    public const FILES = 5;
+
     public const FREE = 'free';
 
     public const RESERVED = 'reserved';
@@ -83,8 +86,16 @@ final class AdSpaceDesk
 
             // «۶» ِ متنی هم همان شنبه است؛ سنجشِ روزها عددی است
             $booking->fill([...$data, 'show_weekdays' => isset($data['show_weekdays']) ? array_map('intval', $data['show_weekdays']) : null]);
-            if ($booking->amount_rial !== null && $booking->exists && $booking->amount_rial < $booking->load('payments')->paidRial()) {
-                throw DomainException::invalid('مبلغ قرارداد کمتر از پولی است که برایش دریافت شده.', 'ads.paid', ['amount_rial' => ['مبلغ قرارداد کمتر از پولی است که برایش دریافت شده.']]);
+            // مبلغ از تعرفه می‌آید؛ در ویرایش فقط وقتی بازه عوض شده باشد
+            if (! $booking->exists || $booking->isDirty(['starts_on', 'ends_on']) || $booking->amount_rial === null) {
+                $booking->amount_rial = AdTariff::amount($locked, $booking->starts_on->toDateString(), $booking->ends_on->toDateString());
+            }
+            if ($booking->amount_rial === null) {
+                throw DomainException::conflict('قیمت این فضا نوشته نشده است؛ اول از «ویرایش» قیمت هر جا را بنویسید.', 'ads.no_price');
+            }
+            if ($booking->exists && $booking->amount_rial < $booking->load('payments')->paidRial()) {
+                $message = 'مبلغ این بازه '.Jalali::money($booking->amount_rial).' ریال است و از پولی که برای قرارداد گرفته‌اید کمتر می‌شود.';
+                throw DomainException::invalid($message, 'ads.paid', ['ends_on' => [$message]]);
             }
             $this->ensureRoom($locked, $booking);
             if (! $booking->exists) {
@@ -159,34 +170,6 @@ final class AdSpaceDesk
         }, attempts: 3);
     }
 
-    /**
-     * «شناسایی فضاها»: از هر نوع چند فضا، با نامِ شماره‌دار، در یک نوبت.
-     *
-     * @param  list<array{kind: string, count: int}>  $items
-     */
-    public function identify(Complex $complex, array $items, User $by): int
-    {
-        return DB::transaction(function () use ($complex, $items, $by): int {
-            Complex::query()->whereKey($complex->id)->lockForUpdate()->firstOrFail();
-            $existing = AdSpace::query()->where('complex_id', $complex->id)->whereNull('removed_at')->get(['kind', 'name']);
-            $this->ensureLimit($existing->count() + array_sum(array_column($items, 'count')));
-            $names = $existing->pluck('name')->flip();
-            foreach ($items as ['kind' => $kind, 'count' => $count]) {
-                for ($made = 0, $number = 1; $made < $count; $number++) {
-                    $name = AdSpace::KINDS[$kind].' '.Jalali::digits((string) $number);
-                    if ($names->has($name)) {
-                        continue;
-                    }
-                    $names->put($name, true);
-                    (new AdSpace(['name' => $name, 'kind' => $kind, 'is_active' => true]))->forceFill(['complex_id' => $complex->id, 'created_by' => $by->id])->save();
-                    $made++;
-                }
-            }
-
-            return array_sum(array_column($items, 'count'));
-        }, attempts: 3);
-    }
-
     public function ensureLimit(int $total): void
     {
         if ($total > self::LIMIT) {
@@ -231,6 +214,16 @@ final class AdSpaceDesk
             }
             $row->forceFill(['cancelled_at' => now(), 'cancel_reason' => $reason])->save();
         }, attempts: 3);
+    }
+
+    /** برداشتنِ کارتِ قراردادِ تمام‌شده از صفحه؛ خودِ قرارداد و دریافتی‌هایش در تاریخچه می‌ماند («جزئیات ۶»، بندِ ۱) */
+    public function removeCard(AdBooking $booking): void
+    {
+        self::ensureOutside($booking);
+        if (! $booking->isOver()) {
+            throw DomainException::conflict('این قرارداد هنوز برقرار است؛ اول آن را لغو کنید.', 'ads.running');
+        }
+        $booking->forceFill(['card_removed_at' => $booking->card_removed_at ?? now()])->save();
     }
 
     /** حذفِ فضا و لغوِ قراردادها و رزروهای جاری و بعدی‌اش؛ واحدهایی که پولشان رسیده خبردار می‌شوند @return int شمارِ لغوشده‌ها */

@@ -6,6 +6,7 @@ use App\Enums\ComplexType;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CloseComplexRequest;
 use App\Http\Requests\StoreComplexRequest;
 use App\Http\Requests\StoreManagerRequest;
 use App\Http\Requests\SuspendComplexRequest;
@@ -16,6 +17,7 @@ use App\Models\ComplexMembership;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Account\ComplexClosure;
 use App\Services\Account\Membership;
 use App\Services\Assistant\AssistantCache;
 use App\Services\Subscription\PlanGate;
@@ -58,6 +60,8 @@ class ComplexController extends Controller
                 }
             }))
             ->when($request->query('type'), fn ($q, $type) => $q->where('type', $type))
+            // مجتمعِ حذف‌شده فقط با فیلترِ خودش
+            ->when($request->query('status') === 'closed', fn ($q) => $q->whereNotNull('closed_at'), fn ($q) => $q->whereNull('closed_at'))
             ->when($request->query('status') === 'active', fn ($q) => $q->where('is_active', true))
             ->when($request->query('status') === 'suspended', fn ($q) => $q->where('is_active', false))
             ->latest()->paginate(20)->withQueryString();
@@ -241,7 +245,7 @@ class ComplexController extends Controller
     public function activate(Complex $complex): JsonResponse
     {
         if ($complex->closed_at !== null) {
-            throw DomainException::conflict('این مجتمع را نخستین مدیرش حذف کرده و دوباره باز نمی‌شود؛ مدیر می‌تواند مجتمع تازه بسازد.', 'complex.closed');
+            throw DomainException::conflict('این مجتمع حذف شده و دوباره باز نمی‌شود؛ مدیر می‌تواند مجتمع تازه بسازد.', 'complex.closed');
         }
 
         $complex->update([
@@ -257,6 +261,18 @@ class ComplexController extends Controller
             'message' => 'دسترسی این مجتمع بازگردانده شد.',
             'complex' => $this->presentOne($complex->refresh()),
         ]);
+    }
+
+    /** حذفِ مجتمع: داشبوردِ مدیران و واحدها همان لحظه بسته می‌شود و برنمی‌گردد («جزئیات ۶»، بندِ ۴) */
+    public function destroy(CloseComplexRequest $request, Complex $complex, ComplexClosure $closure): JsonResponse
+    {
+        $members = $closure->close($request->user(), $complex->id, $request->validated('reason'));
+        if ((int) session('active_complex_id') === $complex->id) {
+            session()->forget('active_complex_id');
+            AssistantCache::forget($request->user());
+        }
+
+        return response()->json(['message' => 'مجتمع «'.$complex->name.'» حذف شد و داشبورد '.Jalali::digits($members).' نفر بسته شد.']);
     }
 
     /** @return array<string, mixed> */

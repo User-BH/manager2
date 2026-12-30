@@ -1,30 +1,46 @@
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2, Save } from 'lucide-react'
 import { z } from 'zod'
-import { RialField, SelectField, TextField } from '@/shared/ui/Field'
+import { PhoneField, SelectField, TextField } from '@/shared/ui/Field'
 import { JalaliDatePicker, TimeField } from '@/shared/ui/JalaliDatePicker'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { api, ApiError } from '@/shared/lib/api'
 import { formatMoney, formatNumber } from '@/shared/lib/format'
+import { contactPhone } from '@/shared/lib/iranPhone'
 import { isoTodayInTehran } from '@/shared/lib/jalali'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { WeekdaySelect } from '../communityParts'
+import { useFileSender, WeekdaySelect } from '../communityParts'
+import { AdFilePicker } from './AdFiles'
 import { addMonths, quote, type AdBooking, type AdSpace } from './adParts'
 
 const DAY = 86_400_000
 
 const schema = z
   .object({
-    brand: z.string().trim().min(2, 'نام برند را بنویسید').max(120),
-    contract_no: z.string().max(40),
-    contact_name: z.string().max(120),
-    contact_phone: z.string().trim().min(3, 'شماره تماس را بنویسید').max(20),
-    amount_rial: z
+    // همان سه الگوی `SaveAdBookingRequest`
+    brand: z
       .string()
-      .regex(/^\d*$/, 'عدد صحیح بنویسید')
-      .refine((value) => value === '' || Number(value) >= 10_000, 'حداقل ۱۰٬۰۰۰ ریال'),
+      .trim()
+      .min(2, 'نام برند را بنویسید')
+      .max(120)
+      .regex(
+        /^(?=.*\p{L})[\p{L}\p{M}\p{N}\u200c\s.,،&+'()«»/-]+$/u,
+        'نام برند باید حرف داشته باشد و نشانه‌ی نامربوط در آن نباشد',
+      ),
+    contract_no: z
+      .string()
+      .trim()
+      .max(40)
+      .regex(/^[\p{L}\p{N}\u200c/_\- ]*$/u, 'فقط حرف، عدد، خط تیره و ممیز بنویسید'),
+    contact_name: z
+      .string()
+      .trim()
+      .max(120)
+      .regex(/^[\p{L}\p{M}\u200c\s.]*$/u, 'نام را فقط با حروف بنویسید'),
+    contact_phone: contactPhone,
     starts_on: z.string().min(1, 'تاریخ شروع را انتخاب کنید'),
     ends_on: z.string().min(1, 'تاریخ پایان را انتخاب کنید'),
     days: z.enum(['all', 'some']),
@@ -65,7 +81,7 @@ export function endAfter(start: string, months: number): string {
 }
 
 /**
- * قراردادِ یک برند (۱۶/۱۱؛ «جزئیات ۳»، بندِ ۱۹). مدت با یک دکمه تاریخِ پایان و مبلغِ تعرفه را پر می‌کند؛ روز و ساعتِ نمایش جداست و
+ * قراردادِ یک برند (۱۶/۱۱؛ «جزئیات ۳»، بندِ ۱۹). مدت با یک دکمه تاریخِ پایان را پر می‌کند و مبلغ همیشه از تعرفه می‌آید («جزئیات ۶»، بندِ ۱)؛ روز و ساعتِ نمایش جداست و
  * ظرفیت را سرور می‌سنجد.
  */
 export function BookingForm({
@@ -84,6 +100,8 @@ export function BookingForm({
   onDone: () => void
 }) {
   const client = useQueryClient()
+  const [files, setFiles] = useState<File[]>([])
+  const sender = useFileSender()
   const base = booking ?? copy
   const {
     register,
@@ -99,7 +117,6 @@ export function BookingForm({
       contract_no: booking?.contractNo ?? '',
       contact_name: base?.contactName ?? '',
       contact_phone: base?.contactPhone ?? '',
-      amount_rial: base?.amountRial ? String(base.amountRial) : '',
       starts_on: booking?.startsOn ?? from ?? isoTodayInTehran(),
       ends_on: booking?.endsOn ?? '',
       days: base?.showWeekdays ? 'some' : 'all',
@@ -110,27 +127,25 @@ export function BookingForm({
       note: booking?.note ?? '',
     },
   })
-  const [startsOn, endsOn, showDays, weekdays, hours, amount] = useWatch({
+  const [startsOn, endsOn, showDays, weekdays, hours] = useWatch({
     control,
-    name: ['starts_on', 'ends_on', 'days', 'show_weekdays', 'hours', 'amount_rial'],
+    name: ['starts_on', 'ends_on', 'days', 'show_weekdays', 'hours'],
   })
-  const price = quote(space, startsOn, endsOn)
+  // قراردادِ ثبت‌شده تا وقتی بازه‌اش همان است مبلغِ خودش را نگه می‌دارد
+  const kept = booking?.startsOn === startsOn && booking.endsOn === endsOn && booking.amountRial
+  const price = kept || quote(space, startsOn, endsOn)
   const days =
     startsOn && endsOn && endsOn >= startsOn
       ? Math.round((Date.parse(endsOn) - Date.parse(startsOn)) / DAY) + 1
       : null
 
   function last(months: number) {
-    const start = startsOn || isoTodayInTehran()
-    const end = endAfter(start, months)
-    setValue('ends_on', end, { shouldValidate: true })
-    const tariff = quote(space, start, end)
-    if (tariff !== null) setValue('amount_rial', String(tariff))
+    setValue('ends_on', endAfter(startsOn || isoTodayInTehran(), months), { shouldValidate: true })
   }
 
   async function save({ days: which, hours: whole, ...values }: Values) {
     try {
-      const result = await api<{ message: string }>(
+      const result = await api<{ message: string; id?: number }>(
         booking ? `/ad-spaces/bookings/${booking.id}` : `/ad-spaces/${space.id}/bookings`,
         {
           method: booking ? 'PUT' : 'POST',
@@ -142,9 +157,13 @@ export function BookingForm({
             show_from: whole === 'some' ? values.show_from : null,
             show_to: whole === 'some' ? values.show_to : null,
             note: values.note || null,
-            amount_rial: values.amount_rial === '' ? null : Number(values.amount_rial),
           },
         },
+      )
+      await sender.send(
+        (body, options) =>
+          api(`/ad-spaces/bookings/${result.id}/files`, { method: 'POST', body, ...options }),
+        files,
       )
       toastSuccess(result.message)
       void client.invalidateQueries({ queryKey: queryKeys.adSpaces.all() })
@@ -164,10 +183,8 @@ export function BookingForm({
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="نام برند" error={errors.brand?.message} {...register('brand')} />
-        <TextField
-          label="شماره تماس"
-          inputMode="tel"
-          dir="ltr"
+        <PhoneField
+          label="شماره موبایل یا شماره دفتر"
           error={errors.contact_phone?.message}
           {...register('contact_phone')}
         />
@@ -176,17 +193,11 @@ export function BookingForm({
           error={errors.contact_name?.message}
           {...register('contact_name')}
         />
-        <RialField
-          label="مبلغ کل به ریال (اختیاری)"
-          error={errors.amount_rial?.message}
-          {...register('amount_rial')}
-        />
         <TextField
           label="شماره قرارداد (اختیاری)"
           error={errors.contract_no?.message}
           {...register('contract_no')}
         />
-        <span className="hidden sm:block" />
         <JalaliDatePicker
           opens="bottom"
           label="تاریخ شروع"
@@ -221,17 +232,22 @@ export function BookingForm({
           </button>
         ))}
         {days !== null && <span aria-live="polite">{formatNumber(days)} روز</span>}
-        {price !== null && String(price) !== amount && (
-          <button
-            type="button"
-            onClick={() => setValue('amount_rial', String(price), { shouldValidate: true })}
-            className="min-h-9 font-bold"
-            style={{ color: 'var(--color-brand-600)' }}
-          >
-            مبلغ طبق تعرفه: {formatMoney(price)} ریال
-          </button>
-        )}
       </div>
+      <p
+        aria-live="polite"
+        className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-2xl px-4 py-3 text-small"
+        style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
+      >
+        <span>
+          مبلغ قرارداد{' '}
+          <strong className="text-body tabular-nums" style={{ color: 'var(--text-primary)' }}>
+            {price === null ? 'با انتخاب تاریخ‌ها حساب می‌شود' : `${formatMoney(price)} ریال`}
+          </strong>
+        </span>
+        {space.monthlyRial !== null && (
+          <span>طبق تعرفه: ماهی {formatMoney(space.monthlyRial)} ریال</span>
+        )}
+      </p>
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-small font-extrabold" style={{ color: 'var(--text-primary)' }}>
           زمان نمایش
@@ -273,6 +289,16 @@ export function BookingForm({
         )}
       </fieldset>
       <TextField label="توضیحات (اختیاری)" error={errors.note?.message} {...register('note')} />
+      {!booking && (
+        <>
+          <AdFilePicker
+            title="فایل‌ها و تصاویر قرارداد (اختیاری)"
+            files={files}
+            onChange={setFiles}
+          />
+          {sender.bar}
+        </>
+      )}
       <button
         type="submit"
         disabled={isSubmitting}

@@ -16,6 +16,7 @@ use App\Models\Incident;
 use App\Models\IncidentAttachment;
 use App\Models\IncidentMessage;
 use App\Models\User;
+use App\Services\Account\ComplexMembers;
 use App\Services\Operations\Audience;
 use App\Services\Operations\CaseDesk;
 use App\Services\Operations\OperationsDesk;
@@ -52,11 +53,12 @@ abstract class CaseController extends Controller
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
             ->when($box === 'sent', fn ($q) => $q->where('from_manager', true))
             ->when($box === 'received', fn ($q) => $q->where('from_manager', false))
-            ->with(['units:units.id,unit_number', 'reporter:id,name', 'visibleUnits:units.id,unit_number', 'people:users.id,name'])->latest('id')->paginate(20);
+            ->with(['units:units.id,unit_number', 'reporter:id,name', 'visibleUnits:units.id,unit_number', 'people:users.id,name'])
+            ->select('incidents.*')->selectRaw(self::reporterUnit())->latest('id')->paginate(20);
         $manage = $this->cases->canManage($this->kind(), $complex, $user);
 
         return response()->json([
-            'data' => collect($page->items())->map(fn (Incident $i) => $this->summary($i, $manage))->values(),
+            'data' => collect($page->items())->map(fn (Incident $i) => $this->summary($i, $manage, $user))->values(),
             'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
             'can' => ['manage' => $manage],
             'options' => [
@@ -74,13 +76,14 @@ abstract class CaseController extends Controller
     {
         $complex = $this->requireComplex();
         $user = $request->user();
-        $row = $this->cases->visible($this->kind(), $complex, $user)->with(['units:units.id,unit_number', 'reporter:id,name', 'assignees:users.id,name', 'visibleUnits:units.id,unit_number', 'people:users.id,name', 'attachments'])->findOrFail($case);
+        $row = $this->cases->visible($this->kind(), $complex, $user)->with(['units:units.id,unit_number', 'reporter:id,name', 'assignees:users.id,name', 'visibleUnits:units.id,unit_number', 'people:users.id,name', 'attachments'])
+            ->select('incidents.*')->selectRaw(self::reporterUnit())->findOrFail($case);
         $manage = $this->cases->canManage($this->kind(), $complex, $user);
         $participant = $manage || $row->reporter_id === $user->id || $row->from_manager;
 
         return response()->json([
             'incident' => [
-                ...$this->summary($row, $manage),
+                ...$this->summary($row, $manage, $user),
                 'description' => $row->description,
                 'location' => $row->location,
                 'attachments' => $row->attachments->filter(fn (IncidentAttachment $a) => $a->hidden_at === null || $manage)->map(fn (IncidentAttachment $a) => [
@@ -210,7 +213,7 @@ abstract class CaseController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function summary(Incident $i, bool $manage): array
+    private function summary(Incident $i, bool $manage, User $viewer): array
     {
         return [
             'id' => $i->id,
@@ -226,9 +229,32 @@ abstract class CaseController extends Controller
             'unitLabel' => $i->units->isEmpty() ? 'فضای مشترک' : 'واحد '.$i->units->pluck('unit_number')->implode('، '),
             'fromManager' => $i->from_manager,
             'visibilityLabel' => $manage || $i->from_manager ? $this->recipients($i, $manage) : Incident::visibilityLabel($i->visibility),
-            // «دقیق نشان داده شود که مثلاً آقای فلان از واحد فلان این را ثبت کرده»؛ عضوِ دیگر نام را نمی‌بیند
-            ...($manage ? ['reporter' => $i->reporter?->name] : []),
+            'sender' => $this->sender($i, $manage, $viewer),
+            'mine' => $i->reporter_id === $viewer->id,
         ];
+    }
+
+    /** «از طرفِ چه کسی آمده» («جزئیات ۶»، بندِ ۷): مدیر نام و واحد را می‌بیند؛ عضوِ دیگر نامِ همسایه را نه */
+    private function sender(Incident $i, bool $manage, User $viewer): string
+    {
+        $unit = $i->getAttribute('reporter_unit');
+
+        return match (true) {
+            $i->from_manager => 'مدیریت مجتمع'.($manage && $i->reporter !== null ? ' ('.$i->reporter->name.')' : ''),
+            $i->reporter_id === $viewer->id => 'شما',
+            ! $manage => 'یکی از اعضای مجتمع',
+            default => ($i->reporter->name ?? 'عضو قبلی مجتمع').($unit !== null ? ' از واحد '.$unit : ''),
+        };
+    }
+
+    /**
+     * واحدِ خودِ ثبت‌کننده — نه واحدی که مورد درباره‌ی آن است.
+     *
+     * @return literal-string
+     */
+    private static function reporterUnit(): string
+    {
+        return ComplexMembers::unitNumberSql('incidents.reporter_id', 'incidents.complex_id').' as reporter_unit';
     }
 
     /** گیرندگان با نام برای مدیر؛ عضو نامِ گیرنده‌های دیگر را نمی‌بیند */

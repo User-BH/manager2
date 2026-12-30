@@ -134,8 +134,8 @@ class PrimaryManagerTest extends TestCase
         $this->assertSame([], app(MembershipLedger::class)->violations());
     }
 
-    /** «جزئیات ۵»، بندِ ۳: حذفِ مجتمع فقط با نخستین مدیر؛ همه همان لحظه بیرون‌اند و سوابق می‌ماند */
-    public function test_only_the_first_manager_deletes_the_complex_and_everyone_leaves_at_once(): void
+    /** «جزئیات ۶»، بندِ ۴: حذفِ مجتمع فقط با سوپر ادمین؛ همه همان لحظه بیرون‌اند و سوابق می‌ماند */
+    public function test_only_the_super_admin_deletes_the_complex_and_everyone_leaves_at_once(): void
     {
         $this->promote($this->primary, $this->owner)->assertOk();
         // این مستأجر مجتمعِ دیگری هم دارد
@@ -144,11 +144,17 @@ class PrimaryManagerTest extends TestCase
         app(MembershipLedger::class)->start($this->tenant, $other, UserRole::Owner, ComplexMembership::SOURCE_DIRECT, null, false);
         $expense = Expense::factory()->create(['complex_id' => $this->complex->id]);
 
-        $this->as($this->owner)->deleteJson('/api/v1/complex')->assertForbidden()->assertJsonPath('code', 'complex.founder_only');
-        $this->assertContains($this->as($this->tenant)->deleteJson('/api/v1/complex')->status(), [403, 423]);
+        // مدیرِ مجتمع، حتی نخستین مدیر، هیچ راهی به حذف ندارد
+        $url = "/api/v1/system/complexes/{$this->complex->id}";
+        $this->as($this->primary)->deleteJson('/api/v1/complex')->assertNotFound();
+        $this->as($this->primary)->deleteJson($url)->assertForbidden();
         $this->assertNull($this->complex->fresh()->closed_at);
 
-        $this->as($this->primary)->deleteJson('/api/v1/complex')->assertOk();
+        $admin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
+        $this->as($admin)->deleteJson($url)->assertForbidden()->assertJsonPath('code', 'auth.reauth_required');
+        $this->as($admin)->withConfirmedPassword()->deleteJson($url, ['reason' => 'درخواست هیئت مدیره'])->assertOk();
+        $this->assertSame('درخواست هیئت مدیره', $this->complex->fresh()->suspension_reason);
+        $this->flushSession();
 
         $this->assertNotNull($this->complex->fresh()->closed_at);
         $this->assertFalse($this->complex->fresh()->is_active);
@@ -167,8 +173,12 @@ class PrimaryManagerTest extends TestCase
         $this->assertDatabaseMissing('subscriptions', ['complex_id' => $this->complex->id, 'status' => 'active']);
 
         // دوباره باز نمی‌شود
-        $admin = User::factory()->create(['complex_id' => null, 'role' => UserRole::SuperAdmin, 'is_active' => true]);
-        $this->actingAs($admin)->postJson("/api/v1/system/complexes/{$this->complex->id}/activate")->assertStatus(409)->assertJsonPath('code', 'complex.closed');
+        $this->as($admin)->postJson("{$url}/activate")->assertStatus(409)->assertJsonPath('code', 'complex.closed');
+        $this->as($admin)->withConfirmedPassword()->deleteJson($url)->assertStatus(409);
+        // از فهرست می‌رود و فقط با فیلترِ خودش دیده می‌شود
+        $ids = fn (string $q): array => array_column($this->as($admin)->getJson("/api/v1/system/complexes{$q}")->assertOk()->json('data'), 'id');
+        $this->assertNotContains($this->complex->id, $ids(''));
+        $this->assertSame([$this->complex->id], $ids('?status=closed'));
     }
 
     public function test_the_last_primary_cannot_end_the_membership(): void
@@ -221,9 +231,9 @@ class PrimaryManagerTest extends TestCase
 
     public function test_the_candidates_are_listed_as_the_document_says(): void
     {
-        // مدیرِ اصلی: همه‌ی اعضا به ترتیبِ الفبا
+        // مدیرِ اصلی: خودِ مدیران بالای جدول، بعد بقیه به ترتیبِ واحد («جزئیات ۶»، بندِ ۶)
         $members = $this->as($this->primary)->getJson('/api/v1/managers/members')->assertOk()->assertJsonPath('meta.total', 3);
-        $this->assertEqualsCanonicalizing(['آرش', 'بهار', 'پریسا'], array_column($members->json('data'), 'name'));
+        $this->assertSame(['پریسا', 'بهار', 'آرش'], array_column($members->json('data'), 'name'));
         $this->assertTrue(collect($members->json('data'))->firstWhere('name', 'پریسا')['isSelf']);
 
         // مدیرِ فرعی: فقط مالک و مستأجر، به ترتیبِ واحد (۲ پیش از ۱۰)
@@ -233,6 +243,19 @@ class PrimaryManagerTest extends TestCase
 
         $this->as($this->primary)->getJson('/api/v1/managers/unit-members?search='.urlencode('آرش'))->assertOk()->assertJsonPath('meta.total', 1);
         $this->as($this->primary)->getJson('/api/v1/managers/members?search=0000003')->assertOk()->assertJsonPath('data.0.name', 'بهار');
+    }
+
+    /** مدیرِ دوم پیش از سوم، حتی اگر عضوِ تازه‌تر یا واحدش بعدتر باشد */
+    public function test_primary_managers_lead_the_table_in_the_order_they_became_managers(): void
+    {
+        $this->promote($this->primary, $this->owner)->assertOk();
+        $this->travel(1)->minutes();
+        $this->promote($this->primary, $this->tenant)->assertOk();
+
+        $names = fn (): array => array_map(fn (array $m): string => explode(' ', $m['name'])[0], $this->as($this->primary)->getJson('/api/v1/managers/members')->assertOk()->json('data'));
+        $this->assertSame(['پریسا', 'آرش', 'بهار'], $names());
+        $this->demote($this->primary, $this->owner)->assertOk();
+        $this->assertSame(['پریسا', 'بهار', 'آرش'], $names());
     }
 
     /* ── مدیرِ فرعی ─────────────────────────────────────────────────────── */

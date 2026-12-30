@@ -165,6 +165,9 @@ class Message extends Model
      */
     public function scopeVisibleTo(Builder $query, User $user): void
     {
+        // تاریخچه‌ی پاک‌شده برای هیچ‌کس نیست، حتی مدیر («جزئیات ۶»، بندِ ۲)
+        $query->whereNull('cleared_at');
+
         /*
          * 🔴 مدیر هر پیامِ مجتمع را می‌بیند **جز** پیامِ گفت‌وگوهای خصوصیِ دیگران (۱۰/۹؛ بندهای ۳۸ و ۳۹). همین
          * یک‌جا جست‌وجو، پیوست، پنهان‌کردن، واکنش و شمارِ نخوانده را می‌بندد؛ بی‌این، شناسه‌ی پیام کافی بود.
@@ -173,7 +176,7 @@ class Message extends Model
             $query->where(fn (Builder $q) => $q->whereNull('conversation_id')
                 ->orWhereNotIn('conversation_id', Conversation::query()
                     ->whereIn('type', Conversation::PRIVATE_TYPES)
-                    ->whereNot(fn (Builder $own) => $own->where('type', Conversation::SAVED)->where('user_id', $user->id))
+                    ->whereNot(fn (Builder $own) => Conversation::ownPrivate($own, $user))
                     ->select('id')));
 
             return;

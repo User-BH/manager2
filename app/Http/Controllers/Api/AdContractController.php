@@ -35,6 +35,8 @@ class AdContractController extends Controller
         $complex = $this->requireComplex();
         $today = ServiceSchedule::today()->toDateString();
         $query = AdBooking::query()->where('complex_id', $complex->id)->with(['payments', 'space:id,name,removed_at'])->orderByDesc('starts_on')->orderByDesc('id');
+        // تاریخچه‌ی یک فضا: فقط قراردادهای بیرون، با هر کارتی که از صفحه برداشته شده
+        $query->when($request->validated('space'), fn ($q, $id) => $q->where('ad_space_id', (int) $id)->whereNull('ad_reservation_id'));
         if ($request->filled('q')) {
             SearchTerm::loose($query, ['brand', 'contract_no', 'contact_name', 'contact_phone', 'space' => ['name', 'code']], (string) $request->validated('q'));
         }
@@ -50,8 +52,8 @@ class AdContractController extends Controller
         $page = $query->paginate(20);
 
         return response()->json([
-            'data' => $page->getCollection()->map(fn (AdBooking $b): array => AdSpacePresenter::contract($b) + [
-                'spaceId' => $b->ad_space_id, 'spaceName' => $b->space?->name, 'spaceRemoved' => $b->space?->removed_at !== null,
+            'data' => collect(AdSpacePresenter::contracts($complex, $page->getCollection()))->zip($page->getCollection())->map(fn ($pair): array => $pair[0] + [
+                'spaceId' => $pair[1]->ad_space_id, 'spaceName' => $pair[1]->space?->name, 'spaceRemoved' => $pair[1]->space?->removed_at !== null,
             ])->values(),
             'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
         ]);
@@ -82,6 +84,9 @@ class AdContractController extends Controller
                 'kindLabel' => AdSpace::KINDS[$s->kind] ?? AdSpace::KINDS['other'],
                 'capacity' => $s->capacity,
                 'isActive' => $s->is_active,
+                'outsidePlaces' => $s->outsidePlaces(),
+                // قراردادِ بیرون فقط در جاهای بیرون می‌نشیند؛ جای خالیِ واحدها برایش جا نیست
+                'outsideUsed' => array_map(fn (string $d): int => AdInventory::used($bookings->get($s->id, collect())->whereNull('ad_reservation_id'), $d), $dates),
                 'used' => array_map(fn (string $d): int => AdInventory::used($bookings->get($s->id, collect()), $d), $dates),
                 'bookings' => $bookings->get($s->id, collect())->map(fn (AdBooking $b): array => AdSpacePresenter::booking($b) + [
                     'shows' => array_values(array_filter($dates, fn (string $d) => AdInventory::showsOn($b, $d))),

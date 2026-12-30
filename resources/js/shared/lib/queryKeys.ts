@@ -123,6 +123,8 @@ export const queryKeys = {
     one: (id: string) => ['ad-spaces', 'one', id] as const,
     contracts: (filter: { q: string; status: string; page: number }) =>
       ['ad-spaces', 'contracts', filter] as const,
+    spaceContracts: (id: string) => ['ad-spaces', 'space-contracts', id] as const,
+    reservations: (id: string) => ['ad-spaces', 'reservations', id] as const,
     schedule: (month: string) => ['ad-spaces', 'schedule', month] as const,
     report: (year: number) => ['ad-spaces', 'report', year] as const,
     // «جزئیات ۴»، بندِ ۱۰: رزروِ واحدها

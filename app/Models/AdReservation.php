@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property CarbonInterface|null $starts_on
  * @property CarbonInterface|null $ends_on
  * @property string|null $close_reason
+ * @property Carbon|null $card_removed_at کارتش از صفحه‌ی مدیر برداشته شده؛ در تاریخچه هست
  * @property Carbon|null $created_at
  * @property-read AdSpace|null $space
  * @property-read Unit|null $unit
@@ -63,7 +64,7 @@ class AdReservation extends Model
 
     protected function casts(): array
     {
-        return ['place_no' => 'integer', 'amount_rial' => 'integer', 'days' => 'integer', 'held_until' => 'datetime', 'confirmed_at' => 'datetime', 'starts_on' => 'date', 'ends_on' => 'date'];
+        return ['place_no' => 'integer', 'amount_rial' => 'integer', 'days' => 'integer', 'held_until' => 'datetime', 'confirmed_at' => 'datetime', 'starts_on' => 'date', 'ends_on' => 'date', 'card_removed_at' => 'datetime'];
     }
 
     /** @return BelongsTo<AdSpace, $this> */

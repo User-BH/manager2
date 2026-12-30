@@ -37,6 +37,12 @@ final class UnitInfoTool extends Tool
         );
     }
 
+    public function score(Question $question): int
+    {
+        // «اجاره‌ی واحدها چقدر است» مشخصاتِ یک واحد نیست
+        return $question->unit === null && $question->mentions('اجاره') ? 0 : parent::score($question);
+    }
+
     public function answer(AssistantContext $context, Question $question): ToolResult
     {
         $unit = $this->unitFor($context, $question);

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToComplex;
 use App\Models\Concerns\NeverDeleted;
+use App\Services\Operations\AdTariff;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -22,9 +23,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $height_cm
  * @property bool $is_lit
  * @property int $capacity
- * @property int|null $daily_rial
+ * @property int|null $daily_rial از قیمت حساب می‌شود (`AdTariff`)
  * @property string|null $description
- * @property int|null $monthly_rial
+ * @property int|null $monthly_rial از قیمت حساب می‌شود (`AdTariff`)
  * @property bool $is_active
  * @property int $unit_places
  * @property int|null $price_rial
@@ -44,9 +45,18 @@ class AdSpace extends Model
         'corridor' => 'راهرو', 'screen' => 'نمایشگر دیجیتال', 'stand' => 'استند و غرفه', 'parking' => 'پارکینگ', 'other' => 'سایر',
     ];
 
-    protected $fillable = ['name', 'kind', 'code', 'location', 'floor', 'width_cm', 'height_cm', 'is_lit', 'capacity', 'description', 'daily_rial', 'monthly_rial', 'is_active', 'unit_places', 'price_rial', 'period_days', 'unit_limit'];
+    protected $fillable = ['name', 'kind', 'code', 'location', 'floor', 'width_cm', 'height_cm', 'is_lit', 'capacity', 'description', 'is_active', 'unit_places', 'price_rial', 'period_days', 'unit_limit'];
 
     protected $attributes = ['kind' => 'other', 'capacity' => 1, 'is_lit' => false, 'unit_places' => 0, 'unit_limit' => 1];
+
+    /** روزانه و ماهانه همیشه از خودِ قیمت می‌آید و جدا نوشته نمی‌شود («جزئیات ۶»، بندِ ۱) */
+    protected static function booted(): void
+    {
+        static::saving(function (self $space): void {
+            $space->daily_rial = AdTariff::for($space, 1);
+            $space->monthly_rial = AdTariff::for($space, AdTariff::MONTH);
+        });
+    }
 
     protected function casts(): array
     {

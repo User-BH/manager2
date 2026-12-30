@@ -28,6 +28,9 @@ final class ConversationParticipants
 
         if ($conversation->type === Conversation::GROUP) {
             $query->where(fn ($q) => $q->where('cm.role', UserRole::ComplexAdmin->value)
+                // «گروهی از افراد» («جزئیات ۶»، بندِ ۲)
+                ->orWhereIn('users.id', DB::table('conversation_people')
+                    ->select('user_id')->where('conversation_id', $conversation->id))
                 ->orWhereIn('users.id', DB::table('unit_user')
                     ->select('unit_user.user_id')
                     ->where('unit_user.complex_id', $conversation->complex_id)

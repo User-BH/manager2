@@ -127,6 +127,8 @@ interface PromptOptions {
   confirmLabel?: string
   /** اگر true باشد، کاربر نمی‌تواند مقدار خالی بفرستد. */
   required?: boolean
+  /** کارِ برگشت‌ناپذیر: تا دقیقاً همین نوشته نشود تأیید نمی‌شود */
+  expect?: string
 }
 
 /**
@@ -142,6 +144,7 @@ export async function promptText({
   defaultValue = '',
   confirmLabel = 'ثبت',
   required = false,
+  expect,
 }: PromptOptions): Promise<string | null> {
   const result = await fire({
     title,
@@ -153,9 +156,18 @@ export async function promptText({
     showCancelButton: true,
     confirmButtonText: confirmLabel,
     cancelButtonText: 'انصراف',
-    inputValidator: required
-      ? (value) => (value.trim() ? undefined : 'این فیلد را پر کنید.')
-      : undefined,
+    ...(expect && {
+      icon: 'warning',
+      customClass: {
+        ...(base.customClass as object),
+        confirmButton: 'swal-app-confirm swal-app-danger',
+      },
+    }),
+    inputValidator: expect
+      ? (value) => (value.trim() === expect ? undefined : `برای ادامه «${expect}» را بنویسید.`)
+      : required
+        ? (value) => (value.trim() ? undefined : 'این فیلد را پر کنید.')
+        : undefined,
   })
 
   return result.isConfirmed ? String(result.value ?? '') : null

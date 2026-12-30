@@ -15,6 +15,7 @@ import { FeatureGate } from '../communityParts'
 import { Badge } from '../operationsParts'
 import { CASE_TEXT, uploadCaseFiles, type CaseBox, type CaseDetail } from './caseData'
 import { CaseManagement } from './CaseManagement'
+import { CaseSender } from './CaseSender'
 import { CaseThread } from './CaseThread'
 
 export const IncidentDetailPage = () => <Gate box="incidents" />
@@ -71,9 +72,7 @@ function Detail({ box }: { box: CaseBox }) {
           incident.location,
           `تاریخ وقوع: ${incident.occurredOn}`,
           `شدت: ${incident.severityLabel}`,
-          incident.reporter && `ثبت‌کننده: ${incident.reporter}`,
-          incident.fromManager &&
-            (manage ? `گیرنده: ${incident.visibilityLabel}` : 'فرستنده: مدیریت'),
+          incident.fromManager && manage && `گیرنده: ${incident.visibilityLabel}`,
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -82,6 +81,9 @@ function Detail({ box }: { box: CaseBox }) {
       </PageHeader>
 
       <Card title="شرح">
+        <p className="mb-3">
+          <CaseSender row={incident} />
+        </p>
         <p
           className="whitespace-pre-wrap text-body leading-7"
           style={{ color: 'var(--text-primary)' }}

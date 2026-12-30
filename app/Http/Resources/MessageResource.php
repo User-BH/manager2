@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\MessageAudience;
+use App\Enums\UserRole;
 use App\Models\Message;
 use App\Models\MessageReaction;
 use App\Models\Unit;
@@ -32,8 +33,8 @@ class MessageResource extends JsonResource
     /** رابطه‌هایی که این خروجی می‌خواند — برای بارگذاریِ یک‌جا (بی N+1). */
     public const RELATIONS = [
         'recipientUnits:id,unit_number', 'readers:id', 'poll.options', 'poll.votes', 'replyTo', 'reactions',
-        // تصویرِ canonical ِ نویسنده (۱۰/۷) — فقط دو ستون، یک کوئری برای کلِ صفحه
-        'author:id,avatar_path',
+        // تصویرِ canonical ِ نویسنده (۱۰/۷) — یک کوئری برای کلِ صفحه؛ نقش برای «تیم ساکنا»
+        'author:id,avatar_path,role',
     ];
 
     /**
@@ -60,7 +61,7 @@ class MessageResource extends JsonResource
         $message = $this->resource;
 
         $hidden = (bool) $message->is_hidden;
-        $mayReadHidden = $this->viewer->isAdmin();
+        $mayReadHidden = $this->readsHidden();
         $isMine = $message->user_id === $this->viewer->id;
         // حذف‌شده برای همه، حتی مدیر، بی‌محتواست: متن و پیوستش واقعاً پاک شده‌اند
         $deleted = $message->isDeleted();
@@ -69,6 +70,8 @@ class MessageResource extends JsonResource
             'id' => $message->id,
             'body' => $deleted || ($hidden && ! $mayReadHidden) ? null : $message->body,
             'authorName' => $message->author_name,
+            // کلیک روی نام یا تصویرش گفت‌وگوی خصوصی باز می‌کند («جزئیات ۶»، بندِ ۲)؛ «تیم ساکنا» عضوِ مجتمع نیست
+            'canOpenPrivate' => (bool) $this->rights?->isGroup && ! $isMine && $message->author !== null && $message->author_role !== UserRole::SuperAdmin->value,
             // تصویرِ فعلیِ نویسنده، نه نسخه‌ی کپی‌شده (بندِ ۵)؛ حسابِ حذف‌شده یا بی تصویر: null
             // پیامِ مدیرِ سامانه با نامِ «تیم ساکنا» و بی تصویرِ شخصی (۲۰۲۶-۱۰-۳۰)
             'authorAvatarUrl' => $message->author?->isSuperAdmin() ? null : ProfilePhoto::url($message->author),
@@ -128,7 +131,10 @@ class MessageResource extends JsonResource
             'isDeleted' => $deleted,
             'isEdited' => ! $deleted && $message->edited_at !== null,
             'canEdit' => ! $hidden && $message->isEditableBy($this->viewer),
-            'canDelete' => ! $deleted && $message->poll === null && ($isMine ? ! $hidden : (bool) $this->rights?->canDeleteOthers),
+            // مدیر و ناظر در گروه همه را، نظرسنجی هم؛ در گفت‌وگوی خصوصی هر کس پیامِ خودش را؛ عضو در گروه هیچ‌کدام
+            'canDelete' => ! $deleted && ((bool) $this->rights?->canDeleteOthers
+                || ($isMine && ($this->rights === null || $this->rights->canDeleteOwn) && ! $hidden && $message->poll === null)),
+            'canHide' => ! $deleted && (bool) $this->rights?->canHide,
             'canPin' => ! $deleted && (! $hidden || $mayReadHidden) && (bool) $this->rights?->canPin,
             // هدایت (بندِ ۵۲): پیامِ حذف‌شده، پنهان‌شده و نظرسنجی نه
             'canForward' => ! $deleted && ! $hidden && $message->poll === null,
@@ -138,6 +144,12 @@ class MessageResource extends JsonResource
             'replyTo' => $this->replyTo($message),
             'reactions' => $deleted ? [] : $this->reactions($message),
         ];
+    }
+
+    /** متنِ پیامِ پنهان‌شده را مدیر و ناظرِ همین گروه می‌بینند تا بتوانند آشکارش کنند. */
+    private function readsHidden(): bool
+    {
+        return $this->viewer->isAdmin() || (bool) $this->rights?->canHide;
     }
 
     /**
@@ -156,7 +168,7 @@ class MessageResource extends JsonResource
             return null;
         }
 
-        $unavailable = $target->isDeleted() || ($target->is_hidden && ! $this->viewer->isAdmin());
+        $unavailable = $target->isDeleted() || ($target->is_hidden && ! $this->readsHidden());
         $summary = $target->body ?: match ($target->attachment_kind) {
             'audio' => 'پیام صوتی',
             null => 'نظرسنجی',
@@ -229,6 +241,10 @@ class MessageResource extends JsonResource
 
         if (! $this->viewer->isAdmin()) {
             return 'به شما';
+        }
+
+        if ($message->recipientUnits->isEmpty()) {
+            return 'به افراد انتخابی';
         }
 
         $labels = $message->recipientUnits

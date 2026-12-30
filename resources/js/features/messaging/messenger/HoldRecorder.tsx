@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mic } from 'lucide-react'
-import { formatNumber } from '@/shared/lib/format'
+import { cn } from '@/shared/lib/cn'
+import { LiveWave, RING, clock } from './mediaPlayers'
 
 /** هر دو: یک دقیقه، مثلِ پیام‌رسان‌های آشنا. */
 export const MAX_RECORD_SECONDS = 60
@@ -61,6 +62,7 @@ export function HoldRecorder({
   onError: (message: string | null) => void
 }) {
   const [seconds, setSeconds] = useState<number | null>(null)
+  const [stream, setStream] = useState<MediaStream | null>(null)
   const [cancelArmed, setCancelArmed] = useState(false)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -75,6 +77,7 @@ export function HoldRecorder({
     streamRef.current?.getTracks().forEach((track) => track.stop())
     streamRef.current = null
     recorderRef.current = null
+    setStream(null)
     setSeconds(null)
     setCancelArmed(false)
   }
@@ -106,9 +109,9 @@ export function HoldRecorder({
     discardRef.current = false
     const format = FORMATS[mode].find(([mime]) => MediaRecorder.isTypeSupported(mime))
 
-    let stream: MediaStream
+    let opened: MediaStream
     try {
-      stream = await navigator.mediaDevices.getUserMedia(
+      opened = await navigator.mediaDevices.getUserMedia(
         mode === 'voice'
           ? { audio: true }
           : { audio: true, video: { facingMode: 'user', width: 480, height: 480 } },
@@ -120,12 +123,12 @@ export function HoldRecorder({
 
     // رها شد پیش از آن‌که دستگاه آماده شود: چیزی ضبط نمی‌شود
     if (releasedRef.current) {
-      stream.getTracks().forEach((track) => track.stop())
+      opened.getTracks().forEach((track) => track.stop())
       onError(`دستگاه آماده است؛ برای ضبط ${label} دکمه را نگه دارید.`)
       return
     }
 
-    const recorder = new MediaRecorder(stream, {
+    const recorder = new MediaRecorder(opened, {
       ...(format ? { mimeType: format[0] } : {}),
       ...(mode === 'voice' ? { audioBitsPerSecond: 32_000 } : { videoBitsPerSecond: 600_000 }),
     })
@@ -145,7 +148,8 @@ export function HoldRecorder({
       )
     }
 
-    streamRef.current = stream
+    streamRef.current = opened
+    setStream(opened)
     recorderRef.current = recorder
     startedAtRef.current = Date.now()
     recorder.start()
@@ -195,28 +199,40 @@ export function HoldRecorder({
           role="status"
         >
           {mode === 'video' && (
-            <video
-              // عنصر پس از آماده‌شدنِ دوربین ساخته می‌شود؛ پیوندِ تصویر همین‌جاست، نه در `start`
-              ref={(element) => {
-                if (element && element.srcObject !== streamRef.current)
-                  element.srcObject = streamRef.current
-              }}
-              muted
-              playsInline
-              autoPlay
-              className="recorder-preview rounded-full object-cover"
-              aria-hidden="true"
-            />
+            <span className="recorder-round">
+              <video
+                // عنصر پس از آماده‌شدنِ دوربین ساخته می‌شود؛ پیوندِ تصویر همین‌جاست، نه در `start`
+                ref={(element) => {
+                  if (element && element.srcObject !== streamRef.current)
+                    element.srcObject = streamRef.current
+                }}
+                muted
+                playsInline
+                autoPlay
+                className="recorder-preview rounded-full object-cover"
+                aria-hidden="true"
+              />
+              <svg viewBox="0 0 100 100" className="msg-note-ring" aria-hidden="true">
+                <circle cx="50" cy="50" r="48" />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="48"
+                  className="msg-note-done"
+                  strokeDasharray={RING}
+                  strokeDashoffset={RING * (1 - seconds / MAX_RECORD_SECONDS)}
+                />
+              </svg>
+            </span>
           )}
-          <span className="flex items-center gap-2 whitespace-nowrap">
+          <span className="flex items-center gap-2.5 whitespace-nowrap">
             <span
               className="h-2 w-2 animate-pulse rounded-full"
               style={{ backgroundColor: 'var(--color-danger)' }}
               aria-hidden="true"
             />
-            <span className="tabular-nums">
-              {formatNumber(seconds)} از {formatNumber(MAX_RECORD_SECONDS)} ثانیه
-            </span>
+            <span className="tabular-nums">{clock(seconds)}</span>
+            {mode === 'voice' && <LiveWave stream={stream} />}
             <span style={{ color: cancelArmed ? 'var(--color-danger)' : 'var(--text-tertiary)' }}>
               {cancelArmed ? 'رها کنید تا لغو شود' : 'برای لغو به کنار بکشید'}
             </span>
@@ -227,7 +243,10 @@ export function HoldRecorder({
         type="button"
         aria-label={`${label}: برای ضبط نگه دارید، برای ${mode === 'voice' ? 'ویدیو' : 'صدا'} بزنید`}
         aria-pressed={recording}
-        className="flex h-11 w-11 shrink-0 touch-none select-none items-center justify-center rounded-full text-white"
+        className={cn(
+          'flex h-11 w-11 shrink-0 touch-none select-none items-center justify-center rounded-full text-white',
+          recording && 'recorder-live',
+        )}
         style={{ backgroundColor: recording ? 'var(--color-danger)' : 'var(--color-brand-500)' }}
         // منوی «نگه داشتنِ لمسی» ِ مرورگر وسطِ ضبط باز نشود
         onContextMenu={(event) => event.preventDefault()}

@@ -132,14 +132,15 @@ describe('سازنده‌ی نظرسنجی', () => {
     render(<PollComposer draft={emptyPoll()} onChange={onChange} onClose={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: /تنظیمات رأی‌گیری/ }))
-    expect(screen.getByRole('option', { name: 'فقط مستأجران' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'فقط مستأجران' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('حداکثر گزینه‌ی قابل انتخاب'), {
       target: { value: '2' },
     })
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ maxSelections: '2' }))
   })
 
-  it('بند ۶۱: گفت‌وگوی خصوصی دکمه‌ی نظرسنجی ندارد', () => {
+  /** «جزئیات ۶»، بندِ ۲: دکمه همیشه هست؛ کسی که نمی‌تواند، خاموش می‌بیندش و دلیلش را می‌خواند. */
+  it('دکمه‌ی نظرسنجی همیشه هست و برای کسی که اجازه ندارد خاموش است', () => {
     const props = {
       target: null,
       onCancelTarget: vi.fn(),
@@ -147,10 +148,15 @@ describe('سازنده‌ی نظرسنجی', () => {
       onEdit: vi.fn(() => Promise.resolve()),
       onNotice: vi.fn(),
     }
-    const { rerender } = render(<Composer isAdmin canPoll={false} {...props} />)
-    expect(screen.queryByRole('button', { name: 'ساخت نظرسنجی' })).toBeNull()
+    const { rerender } = render(<Composer pollBlocked="فقط مدیر می‌سازد." {...props} />)
+    const button = screen.getByRole('button', { name: 'نظرسنجی' })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(button)
+    expect(props.onNotice).toHaveBeenCalledWith('فقط مدیر می‌سازد.')
+    expect(screen.queryByPlaceholderText('سوال نظرسنجی…')).toBeNull()
 
-    rerender(<Composer isAdmin canPoll {...props} />)
-    expect(screen.getByRole('button', { name: 'ساخت نظرسنجی' })).toBeInTheDocument()
+    rerender(<Composer {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'نظرسنجی' }))
+    expect(screen.getByPlaceholderText('سوال نظرسنجی…')).toBeInTheDocument()
   })
 })

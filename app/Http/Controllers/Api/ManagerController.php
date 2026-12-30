@@ -21,6 +21,9 @@ use Illuminate\Http\Request;
  */
 class ManagerController extends Controller
 {
+    /** «۲»، «۲ ب»، «۱۰»: اول عددِ واحد، بعد نوشته‌اش؛ عضوِ بی واحد آخر */
+    private const UNIT_ORDER = 'CASE WHEN unit_number IS NULL THEN 1 ELSE 0 END, unit_number + 0, LENGTH(unit_number), unit_number';
+
     public function __construct(private readonly ManagerAuthority $authority) {}
 
     /** همان فهرستی که واحدها هم می‌بینند: مدیرانِ اصلی، سپس فرعی‌ها، با تواناییِ واقعی و شرحِ وظایف */
@@ -38,11 +41,17 @@ class ManagerController extends Controller
         ]);
     }
 
-    /** نامزدهای مدیریتِ اصلی: همه‌ی اعضا به ترتیبِ الفبا، صفحه‌بندی‌شده */
+    /**
+     * نامزدهای مدیریتِ اصلی («جزئیات ۶»، بندِ ۶): اول مدیرانِ اصلی — نخستین مدیر، سپس بقیه به ترتیبِ مدیر شدن — و بعد همه‌ی
+     * اعضا به ترتیبِ شماره‌ی واحد.
+     */
     public function members(Request $request): JsonResponse
     {
         $founder = $this->requireComplex()->founder_id;
-        $page = $this->people($request, ComplexMembership::ROLES)->orderBy('users.name')->orderBy('users.id')->paginate(20)->withQueryString();
+        $page = $this->people($request, ComplexMembership::ROLES)
+            ->orderByRaw("case when users.id = ? then 0 when cm.role = 'complex_admin' then 1 else 2 end", [$founder ?? 0])
+            ->orderByRaw("case when cm.role = 'complex_admin' then cm.primary_since end, case when cm.role = 'complex_admin' then cm.id end")
+            ->orderByRaw(self::UNIT_ORDER)->orderBy('users.name')->orderBy('users.id')->paginate(20)->withQueryString();
 
         return response()->json([
             'data' => array_map(fn (User $u): array => [
@@ -61,7 +70,7 @@ class ManagerController extends Controller
     public function unitMembers(Request $request): JsonResponse
     {
         $page = $this->people($request, [UserRole::Owner, UserRole::Tenant])
-            ->orderByRaw('CASE WHEN unit_number IS NULL THEN 1 ELSE 0 END, LENGTH(unit_number), unit_number')
+            ->orderByRaw(self::UNIT_ORDER)
             ->orderBy('users.name')->orderBy('users.id')->paginate(30)->withQueryString();
 
         return response()->json([

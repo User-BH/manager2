@@ -131,18 +131,21 @@ beforeEach(() => {
     discountPercent: 0,
     needsPayment: true,
     coverageEnds: '۱۴۰۵/۱۰/۰۱',
+    days: 30,
+    planLabel: 'پایه',
+    complexTypeLabel: 'مسکونی',
+    tiers: [1, 2, 3, 6, 9, 12].map((months, i) => ({
+      months,
+      percent: i * 10,
+      applied: months === 1,
+    })),
     periods: [
       {
         paidUnits: 10,
         addedUnits: 10,
         days: 30,
-        span: 30,
-        months: 1,
-        unitAmount: 50000,
         unitPrice: 50000,
-        discountPercent: 0,
         listAmount: 500000,
-        amount: 500000,
         endsAt: '۱۴۰۵/۱۰/۰۱',
       },
     ],
@@ -210,7 +213,11 @@ describe('تنظیمات اشتراک مدیر', () => {
     expect(note).toHaveTextContent('۱۰ واحد از قبل دارید و پولش پرداخت شده است')
     expect(note).toHaveTextContent('۱۰ واحد جدید اضافه می‌شود')
     expect(note).toHaveTextContent('۲۰ − ۱۰ = ۱۰ واحد')
-    expect(note).toHaveTextContent('مبلغ این ۱۰ واحد۵,۰۰۰,۰۰۰ ریال')
+    expect(note).toHaveTextContent('۱۰ واحد × ۵۰۰,۰۰۰ ریال × ۳۰ روز ÷ ۳۰۵,۰۰۰,۰۰۰ ریال')
+    expect(note).toHaveTextContent('مبلغ قابل پرداخت برای ۱۰ واحد جدید۵,۰۰۰,۰۰۰ ریال')
+    expect(within(note).getByRole('list', { name: 'تخفیف هر مدت' })).toHaveTextContent(
+      'بیشتر از ۲۷۰ روز: ۵۰٪',
+    )
     expect(note).toHaveTextContent('تاریخ پایان اشتراک عوض نمی‌شود')
     expect(state.requested.map((r) => r.path)).toContain('/subscription/units/quote?units=20')
 

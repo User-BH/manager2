@@ -28,6 +28,9 @@ interface Row {
   isActive: boolean
   /** تبلیغِ همزمانِ هر روزِ ماه */
   used: number[]
+  outsidePlaces: number
+  /** همان، فقط برای قراردادهای بیرون */
+  outsideUsed: number[]
   bookings: (AdBooking & { shows: string[] })[]
 }
 
@@ -285,22 +288,24 @@ function Day({ data, day }: { data: Schedule; day: string }) {
                 <span key={ad.id}>
                   <b style={{ color: 'var(--text-primary)' }}>{ad.brand}</b>
                   {' · '}
-                  {ad.showFrom ? faDigits(`${ad.showFrom} تا ${ad.showTo}`) : 'تمام‌وقت'}
+                  {ad.showDays}، {ad.showHours}
                   {' · '}
                   تا {ad.endLabel}
                 </span>
               ))}
-              {space.isActive && free > 0 && day >= data.today && (
-                <Link
-                  to={`/ad-spaces/${space.id}?book=1&from=${day}`}
-                  aria-label={`قرارداد از این روز برای ${space.name}`}
-                  className="flex min-h-9 items-center gap-1.5 self-start font-bold"
-                  style={{ color: 'var(--color-brand-600)' }}
-                >
-                  <Plus size={14} />
-                  قرارداد از این روز
-                </Link>
-              )}
+              {space.isActive &&
+                space.outsideUsed[index] < space.outsidePlaces &&
+                day >= data.today && (
+                  <Link
+                    to={`/ad-spaces/${space.id}/contracts?book=1&from=${day}`}
+                    aria-label={`قرارداد از این روز برای ${space.name}`}
+                    className="flex min-h-9 items-center gap-1.5 self-start font-bold"
+                    style={{ color: 'var(--color-brand-600)' }}
+                  >
+                    <Plus size={14} />
+                    قرارداد از این روز
+                  </Link>
+                )}
             </li>
           )
         })}

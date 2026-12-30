@@ -6,14 +6,15 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   AdContractsPage,
-  AdIdentifyPage,
   AdReportPage,
   AdSchedulePage,
+  AdSpaceContractsPage,
   AdSpaceDetailPage,
+  AdSpaceUnitsPage,
 } from '@/features/operations/pages'
-import { quote, sizeLabel } from '@/features/operations/ads/adParts'
+import { quote, sizeLabel, tariff } from '@/features/operations/ads/adParts'
 import { api } from '@/shared/lib/api'
-import { promptText } from '@/shared/lib/alert'
+import { confirmAction, promptText } from '@/shared/lib/alert'
 import { useAuthStore } from '@/shared/stores/authStore'
 import type { CurrentUser } from '@/shared/types'
 
@@ -28,6 +29,7 @@ vi.mock('@/shared/lib/api', () => ({
 vi.mock('@/shared/lib/alert', async (original) => ({
   ...(await original<typeof import('@/shared/lib/alert')>()),
   promptText: vi.fn(),
+  confirmAction: vi.fn(),
   toastSuccess: vi.fn(),
 }))
 
@@ -46,7 +48,8 @@ const contract = {
   showWeekdays: [6, 0],
   showFrom: '08:00',
   showTo: '14:00',
-  showLabel: 'شنبه، یکشنبه؛ ۰۸:۰۰ تا ۱۴:۰۰',
+  showDays: 'شنبه، یکشنبه',
+  showHours: 'ساعت ۰۸:۰۰ تا ۱۴:۰۰',
   note: null,
   statusLabel: 'در حال نمایش',
   statusColor: 'sky',
@@ -66,21 +69,26 @@ const space = {
   kindLabel: 'نمایشگر دیجیتال',
   capacity: 2,
   unitPlaces: 0,
-  priceRial: null,
-  periodDays: null,
+  priceRial: 15_000_000,
+  periodDays: 30,
   unitLimit: 1,
-  dailyRial: 1_000_000,
-  monthlyRial: 20_000_000,
+  dailyRial: 500_000,
+  monthlyRial: 15_000_000,
   isActive: true,
   status: 'running',
   statusLabel: 'در حال نمایش',
   statusColor: 'sky',
   usedToday: 1,
+  unitFree: 0,
+  outsideFree: 1,
+  outsideFreeFromLabel: '۱۴۰۵/۱۰/۰۸',
   sold30: 50,
   freeDays30: 30,
   files: [],
   booking: null,
 }
+
+const EMPTY = { data: [], meta: { currentPage: 1, lastPage: 1, total: 0 } }
 
 function Where() {
   const { pathname, search } = useLocation()
@@ -123,50 +131,25 @@ beforeEach(() => {
 })
 
 describe('تعرفه', () => {
-  const rates = { dailyRial: 1_000_000, monthlyRial: 20_000_000 }
+  const price = { priceRial: 15_000_000, periodDays: 30 }
 
-  it('ماه‌های کامل شمسی با ماهانه و بقیه با روزانه', () => {
-    // ۱ دی تا ۳۰ دی ۱۴۰۵، یک ماه کامل
-    expect(quote(rates, '2026-12-22', '2027-01-20')).toBe(20_000_000)
-    expect(quote(rates, '2026-12-22', '2027-01-25')).toBe(25_000_000)
-    expect(quote(rates, '2026-12-22', '2026-12-26')).toBe(5_000_000)
-    // ۲۹ روز از یک ماه کامل گران‌تر نمی‌شود
-    expect(quote(rates, '2026-12-22', '2027-01-19')).toBe(20_000_000)
+  it('ماهانه دقیقاً همان قیمت سی‌روزه است و بقیه به نسبت روز', () => {
+    expect([tariff(price, 1), tariff(price, 30)]).toEqual([500_000, 15_000_000])
+    // ۱ تا ۳۰ دی، فروردین ۳۱روزه، دی تا اسفند ۲۹روزه، یک ماه و پنج روز
+    expect(quote(price, '2026-12-22', '2027-01-20')).toBe(15_000_000)
+    expect(quote(price, '2026-03-21', '2026-04-20')).toBe(15_000_000)
+    expect(quote(price, '2026-12-22', '2027-03-20')).toBe(45_000_000)
+    expect(quote(price, '2026-12-22', '2027-01-25')).toBe(17_500_000)
+    expect(quote(price, '2026-12-22', '2026-12-22')).toBe(500_000)
+    expect(quote({ priceRial: 40_000_000, periodDays: 90 }, '2026-12-22', '2027-03-20')).toBe(
+      40_000_000,
+    )
   })
 
-  it('بی تعرفه یا با تاریخ برعکس مبلغی نمی‌گوید', () => {
-    expect(quote({ dailyRial: null, monthlyRial: null }, '2026-12-22', '2027-01-20')).toBeNull()
-    expect(quote(rates, '2026-12-22', '2026-12-21')).toBeNull()
-    expect(quote({ dailyRial: null, monthlyRial: 30_000_000 }, '2026-12-22', '2026-12-23')).toBe(
-      2_000_000,
-    )
+  it('بی قیمت یا با تاریخ برعکس مبلغی نمی‌گوید', () => {
+    expect(quote({ priceRial: null, periodDays: null }, '2026-12-22', '2027-01-20')).toBeNull()
+    expect(quote(price, '2026-12-22', '2026-12-21')).toBeNull()
     expect(sizeLabel({ widthCm: 300, heightCm: 150 })).toBe('۳ × ۱٫۵ متر')
-  })
-})
-
-describe('شناسایی فضاها', () => {
-  it('تعداد هر نوع با هم فرستاده می‌شود', async () => {
-    serve({
-      '/ad-spaces/identify': { message: 'شد' },
-      '/ad-spaces': {
-        data: [space],
-        kinds: [
-          { value: 'elevator', label: 'آسانسور' },
-          { value: 'screen', label: 'نمایشگر دیجیتال' },
-        ],
-      },
-    })
-    show(<AdIdentifyPage />)
-    expect(await screen.findByText('۱ تا ثبت شده')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'تعداد فضاها را بنویسید' })).toBeDisabled()
-    const more = screen.getByRole('button', { name: 'یک آسانسور بیشتر' })
-    await userEvent.click(more)
-    await userEvent.click(more)
-    await userEvent.click(screen.getByRole('button', { name: 'ایجاد ۲ فضا' }))
-    await waitFor(() =>
-      expect(posted('/ad-spaces/identify')).toEqual([{ items: [{ kind: 'elevator', count: 2 }] }]),
-    )
-    expect(await screen.findByTestId('where')).toHaveTextContent('/ad-spaces/list')
   })
 })
 
@@ -183,7 +166,7 @@ describe('قراردادها', () => {
     const card = await screen.findByRole('listitem', { name: 'کافه' })
     expect(within(card).getByText(/مانده ۳۰.۰۰۰.۰۰۰ ریال/)).toBeInTheDocument()
     expect(within(card).getByText('باطل شده: اشتباه')).toBeInTheDocument()
-    expect(within(card).getByText(/شنبه، یکشنبه؛ ۰۸:۰۰ تا ۱۴:۰۰/)).toBeInTheDocument()
+    expect(within(card).getByText(/شنبه، یکشنبه، ساعت ۰۸:۰۰ تا ۱۴:۰۰/)).toBeInTheDocument()
 
     await userEvent.click(within(card).getByRole('button', { name: 'ثبت دریافتی کافه' }))
     const dialog = await screen.findByRole('dialog')
@@ -216,20 +199,24 @@ describe('قراردادها', () => {
       ),
     )
     await userEvent.click(await screen.findByRole('button', { name: 'ویرایش قرارداد کافه' }))
-    expect(await screen.findByTestId('where')).toHaveTextContent('/ad-spaces/2?edit=9')
+    expect(await screen.findByTestId('where')).toHaveTextContent('/ad-spaces/2/contracts?edit=9')
   })
 
   it('تمدید همان برند و ساعت را می‌آورد و از فردای پایان شروع می‌شود', async () => {
     serve({
       '/ad-spaces/2/bookings': { message: 'شد' },
-      '/ad-spaces/2': { space, places: [], reservations: [], bookings: [contract], history: [] },
+      '/ad-spaces/contracts': EMPTY,
+      '/ad-spaces/2/contracts': { space, data: [contract] },
     })
-    show(<AdSpaceDetailPage />, '/ad-spaces/:id', '/ad-spaces/2')
+    show(<AdSpaceContractsPage />, '/ad-spaces/:id/contracts', '/ad-spaces/2/contracts')
     await userEvent.click(await screen.findByRole('button', { name: 'تمدید قرارداد کافه' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText('نام برند')).toHaveValue('کافه')
     expect(within(dialog).getByLabelText('شماره قرارداد (اختیاری)')).toHaveValue('')
+    // مبلغ جای نوشتن ندارد؛ از تعرفه می‌آید
+    expect(within(dialog).queryByLabelText(/مبلغ/)).toBeNull()
     await userEvent.click(within(dialog).getByRole('button', { name: 'یک ماه' }))
+    expect(within(dialog).getByText(/^۱۵.۰۰۰.۰۰۰ ریال$/)).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'ثبت قرارداد' }))
     await waitFor(() =>
       expect(posted('/ad-spaces/2/bookings')).toMatchObject([
@@ -238,9 +225,146 @@ describe('قراردادها', () => {
           show_weekdays: [6, 0],
           show_from: '08:00',
           show_to: '14:00',
-          amount_rial: 20_000_000,
         },
       ]),
+    )
+    expect(posted('/ad-spaces/2/bookings')[0]).not.toHaveProperty('amount_rial')
+  })
+
+  it('فضای پر قرارداد تازه نمی‌پذیرد و می‌گوید کی خالی می‌شود', async () => {
+    serve({
+      '/ad-spaces/contracts': EMPTY,
+      '/ad-spaces/2/contracts': { space: { ...space, outsideFree: 0 }, data: [contract] },
+    })
+    show(<AdSpaceContractsPage />, '/ad-spaces/:id/contracts', '/ad-spaces/2/contracts')
+    const add = await screen.findByRole('button', { name: 'قرارداد تازه' })
+    expect(add).toHaveAttribute('aria-disabled', 'true')
+    expect(add).toHaveAttribute('title', 'فضا پر است و از ۱۴۰۵/۱۰/۰۸ خالی می‌شود.')
+    await userEvent.click(add)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // قراردادِ برقرار دکمه‌ی حذف ندارد
+    expect(screen.queryByRole('button', { name: 'حذف کارت کافه' })).toBeNull()
+  })
+
+  it('ورودی‌های قرارداد با الگو سنجیده می‌شوند و حرف در شماره نمی‌نشیند', async () => {
+    serve({
+      '/ad-spaces/contracts': EMPTY,
+      '/ad-spaces/2/contracts': { space, data: [] },
+    })
+    show(<AdSpaceContractsPage />, '/ad-spaces/:id/contracts', '/ad-spaces/2/contracts')
+    await userEvent.click(await screen.findByRole('button', { name: 'قرارداد تازه' }))
+    const dialog = await screen.findByRole('dialog')
+    const phone = within(dialog).getByLabelText('شماره موبایل یا شماره دفتر')
+    await userEvent.type(phone, 'ab۰۹۱۲cd')
+    expect(phone).toHaveValue('0912')
+    await userEvent.type(within(dialog).getByLabelText('نام برند'), '1234')
+    await userEvent.type(within(dialog).getByLabelText('نام رابط (اختیاری)'), 'سارا 1')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'ثبت قرارداد' }))
+    expect(await within(dialog).findByText(/نام برند باید حرف داشته باشد/)).toBeInTheDocument()
+    expect(within(dialog).getByText('نام را فقط با حروف بنویسید')).toBeInTheDocument()
+    expect(within(dialog).getByText(/شماره موبایل \(مثل/)).toBeInTheDocument()
+    expect(posted('/ad-spaces/2/bookings')).toEqual([])
+  })
+
+  it('کارت لغوشده حذف می‌شود ولی در تاریخچه می‌ماند', async () => {
+    const cancelled = {
+      ...contract,
+      statusLabel: 'لغو شده',
+      cancelReason: 'انصراف',
+      canEdit: false,
+      isOver: true,
+    }
+    serve({
+      '/ad-spaces/bookings/9/card': { message: 'شد' },
+      '/ad-spaces/contracts': { ...EMPTY, data: [cancelled] },
+      '/ad-spaces/2/contracts': { space, data: [cancelled] },
+    })
+    vi.mocked(confirmAction).mockResolvedValue(true)
+    show(<AdSpaceContractsPage />, '/ad-spaces/:id/contracts', '/ad-spaces/2/contracts')
+    const history = await screen.findByRole('list', { name: 'تاریخچه' })
+    expect(await within(history).findAllByText('کافه')).not.toHaveLength(0)
+    expect(within(history).queryByRole('button', { name: 'حذف کارت کافه' })).toBeNull()
+    await userEvent.click(await screen.findByRole('button', { name: 'حذف کارت کافه' }))
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith('/ad-spaces/bookings/9/card', { method: 'DELETE' }),
+    )
+  })
+})
+
+describe('صفحه‌ی یک فضا', () => {
+  it('فقط خلاصه‌ی دو بخش را دارد، نه کارت‌ها و فایل‌ها', async () => {
+    serve({
+      '/ad-spaces/2': {
+        space: { ...space, capacity: 3, unitPlaces: 2, unitFree: 1 },
+        outside: {
+          total: 4,
+          running: 1,
+          upcoming: 0,
+          amountRial: 45_000_000,
+          owedRial: 0,
+          nextEnd: { name: 'کافه', label: '۱۴۰۵/۱۰/۳۰' },
+        },
+        units: { bought: 0, waiting: 0, total: 0, paidRial: 0, refundRial: 0, nextEnd: null },
+        history: [],
+      },
+    })
+    show(<AdSpaceDetailPage />, '/ad-spaces/:id', '/ad-spaces/2')
+    expect(await screen.findByText('۴ قرارداد')).toBeInTheDocument()
+    expect(screen.getByText('۲ از ۳؛ ۱ برای واحدها؛ ۱ برای بیرون')).toBeInTheDocument()
+    expect(screen.getByText(/^۱۵.۰۰۰.۰۰۰ ریال$/)).toBeInTheDocument()
+    expect(screen.queryByText(/فایل‌های فضا/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'مشاهده کل جاهای واحدها و خریدارها' })).toHaveAttribute(
+      'href',
+      '/ad-spaces/2/units',
+    )
+    expect(screen.getByRole('link', { name: 'مشاهده قراردادهای بیرون از مجتمع' })).toHaveAttribute(
+      'href',
+      '/ad-spaces/2/contracts',
+    )
+  })
+
+  it('خریدارها: تایید رسید و حذف کارت تمام‌شده', async () => {
+    const row = {
+      id: 5,
+      spaceId: 2,
+      spaceName: 'نمایشگر لابی',
+      spaceRemoved: false,
+      placeNo: 1,
+      unitLabel: 'واحد ۲۱',
+      person: 'علی',
+      phone: null,
+      status: 'review',
+      statusLabel: 'منتظر تایید رسید',
+      statusColor: 'sky',
+      isLive: true,
+      amountRial: 15_000_000,
+      days: 30,
+      title: null,
+      note: null,
+      startLabel: null,
+      endLabel: null,
+      closeReason: null,
+      createdAt: '۱۴۰۵/۱۰/۰۱',
+      orders: [],
+    }
+    const over = { ...row, id: 6, unitLabel: 'واحد ۲۲', isLive: false, status: 'confirmed' }
+    serve({
+      '/ad-spaces/reservations/': { message: 'شد' },
+      '/ad-spaces/history': EMPTY,
+      '/ad-spaces/2/reservations': {
+        space,
+        places: [{ no: 1, state: 'taken', untilLabel: null }],
+        data: [row, { ...over, canRemove: true }],
+      },
+    })
+    vi.mocked(confirmAction).mockResolvedValue(true)
+    show(<AdSpaceUnitsPage />, '/ad-spaces/:id/units', '/ad-spaces/2/units')
+    await userEvent.click(await screen.findByRole('button', { name: 'تایید رسید واحد ۲۱' }))
+    await waitFor(() => expect(posted('/ad-spaces/reservations/5/approve')).toHaveLength(1))
+    expect(screen.queryByRole('button', { name: 'حذف کارت واحد ۲۱' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'حذف کارت واحد ۲۲' }))
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith('/ad-spaces/reservations/6/card', { method: 'DELETE' }),
     )
   })
 })
@@ -261,6 +385,8 @@ describe('زمان‌بندی نمایش', () => {
             capacity: 1,
             isActive: true,
             used: [1, 0],
+            outsidePlaces: 1,
+            outsideUsed: [1, 0],
             bookings: [{ ...contract, shows: ['2026-12-28'] }],
           },
         ],
@@ -275,7 +401,7 @@ describe('زمان‌بندی نمایش', () => {
     expect(within(list).queryByText('کافه')).toBeNull()
     expect(within(list).getByRole('link', { name: /قرارداد از این روز/ })).toHaveAttribute(
       'href',
-      '/ad-spaces/2?book=1&from=2026-12-29',
+      '/ad-spaces/2/contracts?book=1&from=2026-12-29',
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'ماه بعد' }))

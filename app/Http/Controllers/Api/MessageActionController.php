@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DeleteMessagesRequest;
 use App\Http\Requests\PinMessageRequest;
 use App\Http\Requests\ReactMessageRequest;
 use App\Http\Requests\ReportMessageRequest;
@@ -11,8 +13,11 @@ use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Messenger\ConversationDirectory;
 use App\Services\Messenger\ConversationRights;
 use App\Services\Messenger\MessageActions;
+use App\Services\Messenger\PrivateChats;
+use App\Services\Messenger\ThreadCleanup;
 use App\Support\Jalali;
 use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
@@ -55,6 +60,40 @@ class MessageActionController extends Controller
         return $this->respond($message, $user, $conversation);
     }
 
+    /** حذفِ پیام‌های انتخاب‌شده (حالتِ «انتخاب پیام‌ها»)؛ یا همه یا هیچ. */
+    public function destroyMany(DeleteMessagesRequest $request, Conversation $conversation, ThreadCleanup $cleanup): JsonResponse
+    {
+        $user = $this->viewer($conversation);
+        $ids = array_map('intval', $request->validated('message_ids'));
+        $chosen = fn () => Message::query()->where('conversation_id', $conversation->id)->visibleTo($user)->whereIn('id', $ids)->orderBy('id');
+
+        // ⚠️ شناسه‌ی گفت‌وگوی دیگر یا پیامِ نادیدنی «پیدا نشد» است، نه «ممنوع»
+        abort_if($chosen()->count() !== count($ids), 404);
+
+        $cleanup->deleteMany($conversation, $chosen()->with('poll')->get(), $user);
+        $rights = ConversationRights::for($conversation, $user);
+
+        return response()->json([
+            'messages' => $chosen()->with(MessageResource::RELATIONS)->get()->map(fn (Message $m) => $this->present($m, $user, $rights))->values(),
+        ]);
+    }
+
+    /**
+     * گفت‌وگوی خصوصی با نویسنده‌ی این پیام — کلیک روی نام یا تصویرش. از راهِ **پیامی که می‌بیند**، نه با شناسه‌ی حساب، پس
+     * کسی فهرستِ اعضا را با حدسِ شماره نمی‌خواند.
+     */
+    public function privateChat(Conversation $conversation, Message $message, PrivateChats $chats, ConversationDirectory $directory): JsonResponse
+    {
+        $user = $this->viewer($conversation, $message);
+        $author = $message->author()->first();
+        if (! $conversation->isGroup()) {
+            throw DomainException::conflict('از روی پیام گروه می‌شود گفت‌وگوی خصوصی باز کرد.', 'messenger.not_a_group');
+        }
+        abort_if($author === null, 404);
+
+        return response()->json(['conversation' => $directory->present($chats->between($this->requireComplex(), $user, $author), $user)]);
+    }
+
     public function react(ReactMessageRequest $request, Conversation $conversation, Message $message): JsonResponse
     {
         $user = $this->viewer($conversation, $message);
@@ -86,12 +125,14 @@ class MessageActionController extends Controller
 
         $this->actions->pin($conversation, $message, $user, $request->boolean('pinned', true));
 
+        $rights = ConversationRights::for($conversation, $user);
+
         // فهرستِ تازه‌ی سنجاق‌ها؛ `pinned` برای کلاینتِ پیشین
         $pins = Message::query()->where('conversation_id', $conversation->id)->visibleTo($user)->whereNull('deleted_at')
             ->whereIn('id', DB::table('conversation_pins')->where('conversation_id', $conversation->id)->select('message_id'))
             ->with(MessageResource::RELATIONS)->orderByDesc('id')->get()
-            ->filter(fn (Message $m) => ! $m->is_hidden || $user->isAdmin())
-            ->map(fn (Message $m) => $this->present($m, $user))->values()->all();
+            ->filter(fn (Message $m) => ! $m->is_hidden || $rights->canHide)
+            ->map(fn (Message $m) => $this->present($m, $user, $rights))->values()->all();
 
         return response()->json(['pinned' => $pins[0] ?? null, 'pins' => $pins]);
     }
@@ -117,7 +158,7 @@ class MessageActionController extends Controller
             // مرزِ دوره‌ی سکونت: جست‌وجو پیامِ ساکنِ قبلیِ واحد را بیرون نمی‌کشد (مرحلهٔ ۹ · فاز ۶، F4)
             ->visibleTo($user)
             ->whereNull('deleted_at')
-            ->when(! $user->isAdmin(), fn ($q) => $q->where('is_hidden', false))
+            ->when(! ConversationRights::for($conversation, $user)->canHide, fn ($q) => $q->where('is_hidden', false))
             ->where(fn ($q) => SearchTerm::loose($q, ['body', 'author_name'], $term))
             ->orderByDesc('id')
             ->limit(self::SEARCH_LIMIT)

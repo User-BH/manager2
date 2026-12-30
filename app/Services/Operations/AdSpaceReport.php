@@ -87,7 +87,7 @@ final class AdSpaceReport
             $sold += min($space->capacity, AdInventory::used($bookings, $day->toDateString()));
         }
         $openDays = $days * $space->capacity;
-        $rate = AdInventory::dailyRate($space);
+        $rate = AdTariff::for($space, 1);
 
         return [
             'id' => $space->id,
@@ -109,7 +109,8 @@ final class AdSpaceReport
     {
         $start = max($from, $booking->starts_on->toDateString());
         $end = min($to, AdInventory::lastDay($booking));
-        if ($booking->amount_rial === null || $end < $start) {
+        // پولِ رزروِ لغوشده‌ی واحد کامل برمی‌گردد و درآمد نیست
+        if ($booking->amount_rial === null || $end < $start || ($booking->ad_reservation_id !== null && $booking->cancelled_at !== null)) {
             return 0;
         }
         $days = fn (string $a, string $b): int => (int) CarbonImmutable::parse($a)->diffInDays(CarbonImmutable::parse($b)) + 1;

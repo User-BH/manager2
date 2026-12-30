@@ -315,6 +315,8 @@ class SecurityHeaders
             "style-src 'self' 'unsafe-inline'",
             'img-src '.implode(' ', $imgSrc),
             "font-src 'self' data:",
+            // پیامِ صوتی و ویدیوییِ تازه‌ضبط‌شده تا رسیدنِ پاسخِ سرور از حافظه‌ی همان مرورگر پخش می‌شود
+            "media-src 'self' blob:",
             'connect-src '.implode(' ', $connectSrc),
             'frame-src '.implode(' ', $frameSrc),
             /*

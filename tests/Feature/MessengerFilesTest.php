@@ -265,6 +265,9 @@ class MessengerFilesTest extends TestCase
             'video_message' => $this->file('note.mp4', $this->mp4Header()),
         ], ['Accept' => 'application/json'])->assertCreated()->json('message.id');
         $this->assertSame('video_message', Message::withoutGlobalScopes()->find($id)->attachment_kind);
+        // فهرست نامِ فنیِ فایل را نشان نمی‌دهد
+        $row = collect($this->as($this->owner)->getJson('/api/v1/messenger/conversations')->json('data'))->firstWhere('id', $this->group->id);
+        $this->assertSame('پیام ویدیویی', $row['lastMessage']['preview']);
 
         $this->as($this->owner)->post("/api/v1/messenger/conversations/{$this->group->id}/messages", [
             'video_message' => $this->file('note.pdf', "%PDF-1.4\n%%EOF"),

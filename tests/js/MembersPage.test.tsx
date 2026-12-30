@@ -22,7 +22,8 @@ vi.mock('@/shared/lib/api', () => ({
 }))
 
 vi.mock('@/shared/lib/alert', () => ({
-  confirmAction: (...args: unknown[]) => confirmMock(...args),
+  confirmAction: vi.fn(),
+  promptText: (...args: unknown[]) => confirmMock(...args),
   toastSuccess: vi.fn(),
   alertError: vi.fn(),
   toastTopSuccess: vi.fn(),
@@ -51,6 +52,14 @@ const membersResponse = {
     { value: 'resident', label: 'ساکن' },
     { value: 'manager', label: 'مدیر' },
   ],
+}
+
+const erasure = {
+  complexes: [{ name: 'برج نور', role: 'مدیر', leavesWithoutManager: true }],
+  payments: 3,
+  paymentsTotal: '5,000,000',
+  messages: 2,
+  cases: 1,
 }
 
 beforeEach(() => {
@@ -94,19 +103,28 @@ describe('MembersPage با TanStack Query', () => {
 
   it('حذف کاربر بعد از تایید، فهرست را دوباره می‌گیرد (ابطال کش)', async () => {
     const user = userEvent.setup()
-    confirmMock.mockResolvedValue(true)
+    confirmMock.mockResolvedValue('حذف')
     renderWithQuery(<MembersPage />)
     await screen.findByText('علی محمدی')
 
     apiMock.mockClear()
-    apiMock.mockResolvedValueOnce(undefined).mockResolvedValue(membersResponse)
+    apiMock
+      .mockResolvedValueOnce(erasure)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValue(membersResponse)
 
     await user.click(screen.getByRole('button', { name: 'حذف کاربر' }))
 
     await waitFor(() => {
-      expect(apiMock.mock.calls[0][0]).toBe('/system/members/7')
-      expect((apiMock.mock.calls[0][1] as { method?: string }).method).toBe('DELETE')
+      expect(apiMock.mock.calls[1]?.[0]).toBe('/system/members/7')
+      expect((apiMock.mock.calls[1][1] as { method?: string }).method).toBe('DELETE')
     })
+    // پیش از تأیید گفته شد از کجا می‌رود، چه پاک می‌شود و کدام مجتمع بی مدیر می‌ماند
+    const asked = confirmMock.mock.calls[0][0] as { text: string; expect: string }
+    expect(asked.expect).toBe('حذف')
+    expect(asked.text).toContain('برج نور (مدیر)')
+    expect(asked.text).toContain('۳ پرداخت')
+    expect(asked.text).toContain('برج نور بدون مدیر می‌ماند')
 
     /*
      * قیدِ اصلی: پس از حذف باید درخواستِ تازه‌ای برای فهرست برود. اگر ابطالِ کش
@@ -120,14 +138,15 @@ describe('MembersPage با TanStack Query', () => {
 
   it('اگر کاربر تایید را لغو کند، هیچ درخواستی نمی‌رود', async () => {
     const user = userEvent.setup()
-    confirmMock.mockResolvedValue(false)
+    confirmMock.mockResolvedValue(null)
     renderWithQuery(<MembersPage />)
     await screen.findByText('علی محمدی')
 
     apiMock.mockClear()
+    apiMock.mockResolvedValueOnce(erasure)
     await user.click(screen.getByRole('button', { name: 'حذف کاربر' }))
 
     await waitFor(() => expect(confirmMock).toHaveBeenCalled())
-    expect(apiMock).not.toHaveBeenCalled()
+    expect(apiMock.mock.calls.map((c) => c[0])).toEqual(['/system/members/7/erasure'])
   })
 })

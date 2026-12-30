@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToComplex;
 use App\Models\Concerns\NeverDeleted;
+use App\Services\Operations\ServiceSchedule;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $contract_no
  * @property string|null $contact_name
  * @property string $contact_phone
- * @property int|null $amount_rial
+ * @property int|null $amount_rial از تعرفه (`AdTariff`)، نه از فرم
  * @property CarbonInterface $starts_on
  * @property CarbonInterface $ends_on
  * @property list<int>|null $show_weekdays
@@ -34,17 +35,19 @@ use Illuminate\Support\Carbon;
  * @property int|null $created_by
  * @property Carbon|null $cancelled_at
  * @property string|null $cancel_reason
+ * @property Carbon|null $card_removed_at کارتش از صفحه برداشته شده؛ در تاریخچه هست
+ * @property Carbon|null $created_at
  * @property-read AdSpace|null $space
  */
 class AdBooking extends Model
 {
     use BelongsToComplex, NeverDeleted;
 
-    protected $fillable = ['brand', 'contract_no', 'contact_name', 'contact_phone', 'amount_rial', 'starts_on', 'ends_on', 'show_weekdays', 'show_from', 'show_to', 'note'];
+    protected $fillable = ['brand', 'contract_no', 'contact_name', 'contact_phone', 'starts_on', 'ends_on', 'show_weekdays', 'show_from', 'show_to', 'note'];
 
     protected function casts(): array
     {
-        return ['amount_rial' => 'integer', 'starts_on' => 'date', 'ends_on' => 'date', 'show_weekdays' => 'array', 'cancelled_at' => 'datetime'];
+        return ['amount_rial' => 'integer', 'starts_on' => 'date', 'ends_on' => 'date', 'show_weekdays' => 'array', 'cancelled_at' => 'datetime', 'card_removed_at' => 'datetime'];
     }
 
     /** @return BelongsTo<AdSpace, $this> */
@@ -64,6 +67,12 @@ class AdBooking extends Model
     protected function withPaid(Builder $query): void
     {
         $query->withSum(['payments as paid_sum' => fn ($q) => $q->whereNull('voided_at')], 'amount_rial');
+    }
+
+    /** لغو شده یا روزِ آخرش گذشته */
+    public function isOver(): bool
+    {
+        return $this->cancelled_at !== null || $this->ends_on->toDateString() < ServiceSchedule::today()->toDateString();
     }
 
     /** دریافتی‌های باطل‌نشده */

@@ -15,10 +15,12 @@ use App\Models\PollOption;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Messenger\ConversationDirectory;
+use App\Services\Messenger\ConversationRights;
 use App\Services\Messenger\MessageActions;
 use App\Services\Messenger\MessageSender;
 use App\Services\Messenger\MessagingAccess;
 use App\Services\Poll\PollService;
+use App\Support\Audit;
 use App\Support\Notifications;
 use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
@@ -207,6 +209,7 @@ class MessengerController extends Controller
         $visible = Message::where('complex_id', $this->requireComplex()->id)
             ->visibleTo($user)
             ->whereKey($poll->message_id)
+            ->whereNull('deleted_at')
             ->exists();
 
         abort_unless($visible, 404);
@@ -283,7 +286,8 @@ class MessengerController extends Controller
          * 🔴 ۱۲/۶ (بندِ ۴۸): پیامِ پنهان‌شده متنش را به ساکن نمی‌دهد (`MessageResource`)؛ پیوستش هم نه — حتی با نشانیِ
          * مستقیم. مدیریت هنوز می‌بیندش تا پنهان‌کردن را برگرداند.
          */
-        $readable = ! $message->is_hidden || $user->isAdmin();
+        $readable = ! $message->is_hidden || $user->isAdmin()
+            || ($message->conversation !== null && ConversationRights::for($message->conversation, $user)->canHide);
 
         abort_unless($visible && $readable && $message->hasAttachment(), 404);
 
@@ -291,7 +295,7 @@ class MessengerController extends Controller
         return Uploads::serveAttachment($message->attachment_path, (string) $message->attachment_kind, $message->attachment_name);
     }
 
-    /** مخفی/آشکار کردن پیام توسط مدیر. */
+    /** پنهان/آشکار کردنِ پیام برای بقیه: مدیر، یا ناظر در گروهِ خودش. */
     public function toggleHide(Message $message): JsonResponse
     {
         $user = Auth::user();
@@ -307,7 +311,15 @@ class MessengerController extends Controller
         // نقلِ این پیام در پاسخ‌ها هم باید با پنهان‌شدنش عوض شود (فاز ۱۴)
         app(MessageActions::class)->touchReplies($message->id);
 
-        return response()->json(['message' => $this->present($message->fresh(), $user)]);
+        if (! $user->isAdmin()) {
+            Audit::log($message->is_hidden ? 'messenger.message_hidden' : 'messenger.message_unhidden', $message->is_hidden ? 'پنهان کردن پیام به دست ناظر' : 'آشکار کردن پیام به دست ناظر', $message, [
+                'conversation_id' => $message->conversation_id,
+            ]);
+        }
+
+        $rights = $message->conversation === null ? null : ConversationRights::for($message->conversation, $user);
+
+        return response()->json(['message' => (new MessageResource($message->fresh(MessageResource::RELATIONS), $user, $rights))->toArray(request())]);
     }
 
     /**

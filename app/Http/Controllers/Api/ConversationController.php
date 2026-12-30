@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ForwardMessageRequest;
+use App\Http\Requests\KeepConversationOnTopRequest;
 use App\Http\Requests\ReadConversationRequest;
 use App\Http\Requests\SendConversationMessageRequest;
 use App\Http\Requests\StoreConversationRequest;
@@ -30,6 +31,7 @@ use App\Services\Messenger\LiveSignal;
 use App\Services\Messenger\MessageSender;
 use App\Services\Messenger\MessagingAccess;
 use App\Services\Messenger\Presence;
+use App\Services\Messenger\ThreadCleanup;
 use App\Support\Audit;
 use App\Support\CursorPage;
 use App\Support\Notifications;
@@ -126,9 +128,10 @@ class ConversationController extends Controller
             : $this->directory->createGroup(
                 $complex,
                 trim($data['title']),
-                Unit::whereIn('id', $data['unit_ids'])->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                Unit::whereIn('id', $data['unit_ids'] ?? [])->pluck('id')->map(fn ($id) => (int) $id)->all(),
                 $request->boolean('members_can_post', true),
                 $user,
+                array_map('intval', $data['user_ids'] ?? []),
             );
 
         return response()->json(['conversation' => $this->directory->present($conversation->fresh(), $user)], 201);
@@ -188,11 +191,16 @@ class ConversationController extends Controller
                 ->where('messages.user_id', $user->id)
                 ->where('message_reads.user_id', '!=', $user->id)
                 ->max('message_reads.message_id'),
+            // تاریخچه‌ی پاک‌شده: پیام‌های تا این شماره از صفحه‌ی باز هم می‌روند («جزئیات ۶»، بندِ ۲)
+            'clearedUpTo' => $since > 0 ? (int) Message::where('conversation_id', $conversation->id)->whereNotNull('cleared_at')->max('id') : 0,
             'conversation' => $this->directory->present($conversation, $user),
             // سنجاق‌ها (۱۰/۱۰: چند تا، تازه‌ترین اول) — همان قاعده‌ی دیدِ بقیه‌ی پیام‌ها؛ `pinned` برای کلاینتِ پیشین
             'pins' => $pins = $this->pins($conversation, $user, $rights),
             'pinned' => $pins[0] ?? null,
-            'rights' => ['isModerator' => $rights->isModerator, 'canPin' => $rights->canPin, 'canDeleteOthers' => $rights->canDeleteOthers],
+            'rights' => [
+                'isModerator' => $rights->isModerator, 'canPin' => $rights->canPin, 'canDeleteOthers' => $rights->canDeleteOthers,
+                'canHide' => $rights->canHide, 'canClear' => $rights->canClear,
+            ],
             /*
              * 🔴 تغییرِ پیام‌هایی که از قبل در کلاینت‌اند (فاز ۱۴): ویرایش، حذف،
              * واکنش و پنهان‌شدن. `since` فقط پیامِ تازه می‌آورد؛ بی‌این، ویرایش یا
@@ -202,7 +210,7 @@ class ConversationController extends Controller
             'changed' => $this->changed($conversation, $user, $since, $request->integer('changed_after'), $rights),
             'serverTime' => now()->getTimestamp(),
             // شمارِ اعضای آنلاینِ گروه با همین پرسشِ ۸ ثانیه‌ای، نه پرسشِ تازه («چند نکته»، بندِ ۳)
-            'onlineCount' => in_array($conversation->type, [Conversation::CHANNEL, Conversation::GROUP], true)
+            'onlineCount' => $conversation->isGroup()
                 ? Presence::onlineCount($conversation)
                 : null,
             'canSend' => $this->canSend($conversation, $user),
@@ -249,6 +257,10 @@ class ConversationController extends Controller
         $user = Auth::user();
         $this->ensureVisible($conversation, $user);
 
+        if ($request->has('message_ids')) {
+            return $this->forwardMany($request, $conversation, $user, $sender);
+        }
+
         $source = Message::query()->visibleTo($user)->whereKey((int) $request->validated('message_id'))->first();
         abort_if($source === null, 404);
 
@@ -258,6 +270,58 @@ class ConversationController extends Controller
             ['message' => $this->present($message->fresh(MessageResource::RELATIONS), $user, ConversationRights::for($conversation, $user))],
             $created ? 201 : 200,
         );
+    }
+
+    /**
+     * چند پیامِ انتخاب‌شده، به همان ترتیبی که فرستاده شده بودند. یا همه یا هیچ: پیامِ نادیدنی یا هدایت‌ناپذیر پیش از نوشتنِ
+     * اولی رد می‌شود تا نیمی از گفت‌وگو به مقصد نرود.
+     */
+    private function forwardMany(ForwardMessageRequest $request, Conversation $conversation, User $user, MessageSender $sender): JsonResponse
+    {
+        $ids = array_map('intval', $request->validated('message_ids'));
+        $sources = Message::query()->visibleTo($user)->whereIn('id', $ids)->with('poll')->orderBy('id')->get();
+        abort_if($sources->count() !== count($ids), 404);
+
+        foreach ($sources as $source) {
+            $sender->ensureForwardable($source);
+        }
+
+        $complex = $this->requireComplex();
+        $clientId = $request->validated('client_id');
+        $rights = ConversationRights::for($conversation, $user);
+        $sent = $sources->map(fn (Message $source, int $i) => $sender->forward($complex, $conversation, $user, $source, $clientId === null ? null : $clientId.':'.$i)[0]);
+
+        return response()->json([
+            'messages' => $sent->map(fn (Message $m) => $this->present($m->fresh(MessageResource::RELATIONS), $user, $rights))->values(),
+        ], 201);
+    }
+
+    /** پاک کردنِ تاریخچه برای همه («جزئیات ۶»، بندِ ۲) — مدیرِ اصلی، یا ناظر در گروهِ خودش. */
+    public function clear(Conversation $conversation, ThreadCleanup $cleanup): JsonResponse
+    {
+        $user = Auth::user();
+        $this->ensureVisible($conversation, $user);
+
+        return response()->json(['message' => 'تاریخچه گفت‌وگو پاک شد.', 'cleared' => $cleanup->clear($conversation, $user)]);
+    }
+
+    /** حذفِ کاملِ گروهی که مدیر ساخته؛ بقیه‌ی گفت‌وگوها حذف نمی‌شوند. */
+    public function destroy(Conversation $conversation, ThreadCleanup $cleanup): JsonResponse
+    {
+        $this->ensureVisible($conversation, Auth::user());
+        $cleanup->dissolve($conversation);
+
+        return response()->json(['message' => 'گروه با همه‌ی پیام‌هایش حذف شد.']);
+    }
+
+    /** بالا نگه داشتنِ گفت‌وگو در فهرستِ همین مدیر. */
+    public function top(KeepConversationOnTopRequest $request, Conversation $conversation): JsonResponse
+    {
+        $user = Auth::user();
+        $this->ensureVisible($conversation, $user);
+        $this->directory->keepOnTop($conversation, $user, $request->boolean('top'));
+
+        return response()->json(['top' => $request->boolean('top')]);
     }
 
     /** تعیین یا برداشتنِ ناظرِ گروه (بندِ ۵۶) — فقط مدیر. */
@@ -290,7 +354,7 @@ class ConversationController extends Controller
     {
         $user = Auth::user();
         $this->ensureVisible($conversation, $user);
-        abort_unless(in_array($conversation->type, [Conversation::CHANNEL, Conversation::GROUP], true), 404);
+        abort_unless($conversation->isGroup(), 404);
 
         $page = max(1, min(1000, $request->integer('page', 1)));
         $rows = ConversationParticipants::query($conversation)
@@ -342,7 +406,7 @@ class ConversationController extends Controller
         $user = Auth::user();
         $this->ensureVisible($conversation, $user);
 
-        if (! in_array($conversation->type, [Conversation::CHANNEL, Conversation::GROUP], true)) {
+        if (! $conversation->isGroup()) {
             throw DomainException::invalid('نوشتن اعضا فقط برای گروه‌ها تنظیم می‌شود.', 'messenger.not_a_group');
         }
 
@@ -378,7 +442,7 @@ class ConversationController extends Controller
         }
 
         // «خوانده شد» لحظه‌ای فقط در گفت‌وگوی دونفره؛ در گروه هر خواننده همه را به پرسیدن می‌انداخت
-        if ($ids->isNotEmpty() && ! in_array($conversation->type, [Conversation::CHANNEL, Conversation::GROUP], true)) {
+        if ($ids->isNotEmpty() && ! $conversation->isGroup()) {
             LiveSignal::bump($conversation->id, null);
         }
 
@@ -428,7 +492,7 @@ class ConversationController extends Controller
             ->keyBy('id');
 
         return $ids->map(fn ($id) => $messages->get($id))
-            ->filter(fn (?Message $m) => $m !== null && (! $m->is_hidden || $user->isAdmin()))
+            ->filter(fn (?Message $m) => $m !== null && (! $m->is_hidden || $rights->canHide))
             ->map(fn (Message $m) => $this->present($m, $user, $rights))
             ->values()
             ->all();
@@ -469,13 +533,12 @@ class ConversationController extends Controller
             ->orderBy('users.name')
             ->get()
             ->map(function (User $member) {
-                /** @var Unit|null $unit */
-                $unit = $member->currentUnits->first();
+                $units = $member->currentUnits->pluck('unit_number')->unique()->implode('، ');
                 $role = ComplexMembers::displayedRole($member)->label();
 
                 return [
                     'id' => $member->id,
-                    'label' => $member->name.' · '.$role.($unit ? ' واحد '.$unit->unit_number : ''),
+                    'label' => $member->name.' · '.$role.($units !== '' ? ' واحد '.$units : ''),
                 ];
             })
             ->values()

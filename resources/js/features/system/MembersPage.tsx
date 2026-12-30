@@ -11,7 +11,8 @@ import { useApiAction } from '@/shared/hooks/useAction'
 import { api } from '@/shared/lib/api'
 import { useAuth } from '@/shared/stores/authStore'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { formatNumber } from '@/shared/lib/format'
+import { alertError, promptText } from '@/shared/lib/alert'
+import { formatNumber, toPersianDigits } from '@/shared/lib/format'
 
 interface Member {
   id: number
@@ -39,6 +40,28 @@ interface MembersResponse {
   roles: { value: string; label: string }[]
   // سرورِ پیش از ۱۳/۱ این کلید را نمی‌فرستد (نسخه‌های ناهم‌زمانِ کلاینت و سرور)
   demoAccounts?: DemoAccount[]
+}
+
+interface Erasure {
+  complexes: { name: string; role: string; leavesWithoutManager: boolean }[]
+  payments: number
+  paymentsTotal: string
+  messages: number
+  cases: number
+}
+
+function erasureText(scope: Erasure): string {
+  const complexes = scope.complexes.map((c) => `${c.name} (${c.role})`).join('، ')
+  const orphans = scope.complexes.filter((c) => c.leavesWithoutManager).map((c) => c.name)
+  return [
+    complexes ? `از این مجتمع‌ها بیرون می‌رود: ${complexes}.` : 'این کاربر در هیچ مجتمعی عضو نیست.',
+    `حساب، ${formatNumber(scope.payments)} پرداخت و رسید (جمع پرداخت‌های موفق ${toPersianDigits(scope.paymentsTotal)} ریال)، ${formatNumber(scope.messages)} پیام و ${formatNumber(scope.cases)} خسارت یا شکایتش برای همیشه پاک می‌شود و برنمی‌گردد.`,
+    orphans.length > 0 &&
+      `${orphans.join('، ')} بدون مدیر می‌ماند؛ بعد از حذف، از «مجتمع‌ها» مدیر تازه دعوت کنید.`,
+    'برای بستن موقت، فقط تیک «فعال» را بردارید. اگر مطمئن هستید، «حذف» را بنویسید.',
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 /**
@@ -103,19 +126,33 @@ export function MembersPage() {
     )
   }
 
-  function removeMember(member: Member) {
-    void call(
+  /**
+   * حذفِ کاملِ کاربر («جزئیات ۶»، بندِ ۴): اول گفته می‌شود از کدام مجتمع‌ها می‌رود و چه چیزی پاک می‌شود، بعد باید «حذف» نوشته
+   * شود. بستنِ برگشت‌پذیر همان تیکِ «فعال» است.
+   */
+  async function removeMember(member: Member) {
+    let scope: Erasure
+    try {
+      scope = await api<Erasure>(`/system/members/${member.id}/erasure`)
+    } catch (err) {
+      alertError(err, 'اطلاعات این کاربر خوانده نشد.')
+      return
+    }
+    const typed = await promptText({
+      title: `«${member.name || member.phone}» کامل از ساکنا حذف شود؟`,
+      text: erasureText(scope),
+      placeholder: 'حذف',
+      expect: 'حذف',
+      confirmLabel: 'برای همیشه حذف شود',
+    })
+    if (typed === null) return
+
+    await call(
       `/system/members/${member.id}`,
       { method: 'DELETE' },
       {
         key: member.id,
-        confirm: {
-          title: 'حذف کاربر',
-          text: `کاربر «${member.name || member.phone}» برای همیشه حذف شود؟`,
-          confirmLabel: 'حذف',
-          danger: true,
-        },
-        success: 'کاربر حذف شد.',
+        success: 'کاربر و همه‌ی اطلاعاتش حذف شد.',
         errorFallback: 'حذف کاربر ممکن نشد.',
         invalidate: [queryKeys.members.all()],
       },
@@ -315,8 +352,8 @@ export function MembersPage() {
 
                   <button
                     type="button"
-                    onClick={() => removeMember(member)}
-                    disabled={isPending(member.id)}
+                    onClick={() => void removeMember(member)}
+                    disabled={isPending(member.id) || member.role === 'super_admin'}
                     aria-label="حذف کاربر"
                     className="flex h-8 w-8 items-center justify-center rounded-lg border transition-colors hover:bg-(--surface-sunken) disabled:opacity-50"
                     style={{ borderColor: 'var(--border-subtle)', color: 'var(--color-danger)' }}

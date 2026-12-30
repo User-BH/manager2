@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateMemberRequest;
 use App\Http\Resources\MemberResource;
 use App\Models\ComplexMembership;
 use App\Models\User;
+use App\Services\Account\AccountErasure;
 use App\Services\Account\MembershipLedger;
 use App\Support\Audit;
 use App\Support\DemoData;
@@ -102,6 +103,11 @@ class MemberController extends Controller
 
         $target->save();
 
+        // «مرا به خاطر بسپار» نباید حسابِ خاموش را زنده نگه دارد
+        if (! $target->is_active) {
+            $target->trustedDevices()->delete();
+        }
+
         /*
          * نقش و فعال‌بودن حساسِ‌ترین تغییرِ این پنل‌اند (ارتقا تا ادمینِ کل،
          * برگرداندنِ حسابِ غیرفعال) و تا مرحلهٔ ۹ · اصلاحاتِ پس از فاز ۶ هیچ
@@ -121,42 +127,22 @@ class MemberController extends Controller
         ]);
     }
 
+    /** پیش از تأییدِ حذف: از کدام مجتمع‌ها می‌رود و چه چیزی پاک می‌شود («جزئیات ۶»، بندِ ۴) */
+    public function erasure(string $user, AccountErasure $erasure): JsonResponse
+    {
+        return response()->json($erasure->preview(User::withoutGlobalScopes()->findOrFail($user)));
+    }
+
     /**
-     * «حذفِ عضو» در پنلِ ادمینِ کل = **غیرفعال‌سازی** (مرحلهٔ ۹ · فاز ۶).
-     *
-     * رابط و مسیر همان ماندند (تصمیمِ کارفرما)؛ فقط پشتِ آن دیگر حذفِ سخت
-     * نیست. پیش از این ردیفِ `users` می‌رفت و با آن دوره‌های واحد
-     * (`cascadeOnDelete`)، ورودها، دستگاه‌ها و درخواست‌های خدمات؛ پرداخت‌ها و
-     * خریدهای اشتراک پرداخت‌کننده‌شان را گم می‌کردند (`NULL`).
-     *
-     * حالا حساب، مجتمع، نقش، دوره‌ها و همه‌ی سابقه می‌مانند و فقط `is_active`
-     * خاموش می‌شود: `EnsureActive` نشستِ باز را در درخواستِ بعدی می‌بندد و ورود
-     * رد می‌شود. برگرداندن همان ویرایشِ عضو با `is_active` است.
+     * حذفِ **کامل** و برگشت‌ناپذیرِ کاربر از ساکنا («جزئیات ۶»، بندِ ۴؛ `AccountErasure`). بستنِ برگشت‌پذیر همان خاموش کردنِ
+     * «فعال» در `update` است.
      */
-    public function destroy(string $user): JsonResponse
+    public function destroy(Request $request, string $user, AccountErasure $erasure): JsonResponse
     {
         $target = User::withoutGlobalScopes()->findOrFail($user);
+        $erasure->erase($request->user(), $target);
 
-        if ($target->id === Auth::id()) {
-            throw ValidationException::withMessages([
-                'user' => 'نمی‌توانید حساب خودتان را حذف کنید.',
-            ]);
-        }
-
-        Audit::log('member.deactivated', 'حذف (غیرفعال‌سازی) کاربر «'.$target->name.'»', $target, [
-            'name' => $target->name,
-            'phone' => $target->phone,
-            'role' => $target->role->value,
-        ]);
-
-        $target->forceFill(['is_active' => false])->save();
-
-        // «مرا به خاطر بسپار» هم نباید حساب را زنده نگه دارد
-        $target->trustedDevices()->delete();
-
-        return response()->json([
-            'message' => 'حساب کاربر غیرفعال شد؛ داده‌ها و سابقه‌اش حفظ شد.',
-        ]);
+        return response()->json(['message' => 'کاربر «'.($target->name ?: $target->phone).'» و همه‌ی اطلاعاتش از ساکنا حذف شد.']);
     }
 
     /**
