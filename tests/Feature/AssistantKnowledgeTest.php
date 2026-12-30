@@ -11,8 +11,10 @@ use App\Support\Dashboard\DashboardMenu;
 use Database\Seeders\PreviewSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\LivelyComplex;
 use Tests\TestCase;
 
 /**
@@ -246,6 +248,8 @@ class AssistantKnowledgeTest extends TestCase
 
     public function test_real_questions_get_the_right_answer_and_the_right_button(): void
     {
+        // نگهبانِ نمونه روزهای فرد شیفت دارد؛ با ساعتِ واقعی این آزمون یک روز در میان می‌افتاد
+        Carbon::setTestNow(LivelyComplex::TODAY);
         $this->seed(PreviewSeeder::class);
         $problems = [];
         foreach (self::questions() as [$dashboard, $set]) {
