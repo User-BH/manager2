@@ -117,7 +117,7 @@ class SubscriptionSettingsTest extends TestCase
             (int) $pending->amount, $pending->months, $pending->units, (int) $pending->list_amount, $pending->discount_percent, $pending->purchase_kind,
         ]);
 
-        $this->get("/subscription/callback/{$pending->id}?Authority=".self::AUTHORITY.'&Status=OK')->assertRedirectContains('checkout=success');
+        $this->get('/payment/callback?Authority='.self::AUTHORITY.'&Status=OK')->assertRedirectContains('checkout=success');
         Http::assertSent(fn ($r) => str_contains($r->url(), 'verify') && $r['amount'] === 24_000_000);
         $this->assertEquals($current->ends_at, $pending->fresh()->starts_at, 'تمدید باید از پایان دوره‌ی جاری شروع شود.');
     }
@@ -136,7 +136,7 @@ class SubscriptionSettingsTest extends TestCase
         // ۱۰ واحد × ۸۰٬۰۰۰ × ۱ ماه
         $this->assertSame([800_000, 'change'], [(int) $pending->amount, $pending->purchase_kind]);
 
-        $this->get("/subscription/callback/{$pending->id}?Authority=".self::AUTHORITY.'&Status=OK')->assertRedirectContains('checkout=success');
+        $this->get('/payment/callback?Authority='.self::AUTHORITY.'&Status=OK')->assertRedirectContains('checkout=success');
         $this->assertSame('replaced', $current->fresh()->status);
         $data = $this->actingAs($this->manager)->getJson('/api/v1/subscription/manage')->json();
         $this->assertSame('professional', $data['current']['tier']);
@@ -243,7 +243,7 @@ class SubscriptionSettingsTest extends TestCase
         $this->assertSame([500_000, 'pending', 20, 0], [(int) $pending->amount, $pending->status, $pending->units, $pending->months]);
         $this->assertSame(10, app(PlanGate::class)->purchasedUnits($this->complex->fresh()), 'قبل از پرداخت ظرفیت عوض شد.');
 
-        $this->get("/subscription/callback/{$pending->id}?Authority=".self::AUTHORITY.'&Status=OK')->assertRedirectContains('kind=units');
+        $this->get('/payment/callback?Authority='.self::AUTHORITY.'&Status=OK')->assertRedirectContains('kind=units');
         Http::assertSent(fn ($r) => str_contains($r->url(), 'verify') && $r['amount'] === 5_000_000);
 
         $this->assertSame('applied', $pending->fresh()->status);
@@ -252,7 +252,7 @@ class SubscriptionSettingsTest extends TestCase
         $this->assertSame(20, app(PlanGate::class)->purchasedUnits($this->complex->fresh()));
 
         // بازگشتِ تکراری و تکمیلِ دوباره هیچ چیزی را دوباره اعمال نمی‌کند
-        $this->get("/subscription/callback/{$pending->id}?Authority=".self::AUTHORITY.'&Status=OK')->assertRedirectContains('checkout=success');
+        $this->get('/payment/callback?Authority='.self::AUTHORITY.'&Status=OK')->assertRedirectContains('checkout=success');
         $this->assertSame('applied', app(SubscriptionRenewal::class)->complete($pending->fresh(), '77700011')->status);
         $this->assertSame(1, Subscription::query()->where('status', 'active')->count(), 'افزایش واحد نباید دوره بسازد.');
     }
@@ -287,7 +287,7 @@ class SubscriptionSettingsTest extends TestCase
         $this->assertSame(['active', 'replaced'], [$change->status, $old->fresh()->status]);
 
         // حالا پرداختِ تبِ اول تأیید می‌شود: هیچ واحدی به پلنِ تازه نمی‌رود
-        $callback = "/subscription/callback/{$units->id}?Authority=".self::AUTHORITY.'&Status=OK';
+        $callback = '/payment/callback?Authority='.self::AUTHORITY.'&Status=OK';
         $this->get($callback)->assertRedirect('/account?checkout=review&kind=units');
         $this->assertSame([10, 10], [$change->fresh()->units, $this->complex->fresh()->units_purchased], 'واحد پلن گران‌تر با قیمت پلن قبلی گرفته شد.');
         $this->assertSame(10, app(PlanGate::class)->purchasedUnits($this->complex->fresh()));

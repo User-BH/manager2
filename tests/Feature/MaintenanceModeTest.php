@@ -138,7 +138,7 @@ class MaintenanceModeTest extends TestCase
     /**
      * 🔴 بازگشتِ بانک با پرداختِ **واقعی** به کنترلر می‌رسد و تسویه می‌شود.
      *
-     * ⚠️ نسخه‌ی اولِ این تست پرداختِ ناموجود (`/pay/callback/999999`) را
+     * ⚠️ نسخه‌ی اولِ این تست پرداختِ ناموجود (شناسه‌ی `999999`) را
      * می‌زد و ۴۰۴ می‌خواست؛ خرابکاری نشان داد پوچ است: اتصالِ مدلِ مسیر
      * پیش از میدل‌ورِ تعمیر ۴۰۴ می‌دهد، پس بستنِ بازگشت هم همان ۴۰۴ را
      * می‌داد و تست سبز می‌ماند.
@@ -167,7 +167,7 @@ class MaintenanceModeTest extends TestCase
         $this->turnOn();
         auth()->logout();
 
-        $response = $this->get('/pay/callback/'.$payment->id.'?ref=FAKE-1');
+        $response = $this->get('/payment/callback?ref=FAKE-1');
 
         $this->assertNotSame(503, $response->status());
         $this->assertSame(PaymentStatus::Success, $payment->fresh()->status);

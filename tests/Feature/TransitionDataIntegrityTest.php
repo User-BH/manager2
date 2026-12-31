@@ -158,7 +158,7 @@ class TransitionDataIntegrityTest extends TestCase
             'plan' => 'res-test', 'complex_name' => 'مجتمع خودم', 'complex_type' => 'residential', 'months' => 1, 'units' => 1,
         ]);
         $intent = CheckoutIntent::sole();
-        $this->get("/checkout/callback/{$intent->public_id}?Authority={$authority}&Status=OK")
+        $this->get("/payment/callback?Authority={$authority}&Status=OK")
             // از ۱۰/۵ مقصد مجتمعِ تازه را هم دارد تا کلاینت به آن برود
             ->assertRedirect('/dashboard?checkout=success&tracking=123456789&complex='.(int) $intent->fresh()->complex_id);
 
@@ -205,7 +205,7 @@ class TransitionDataIntegrityTest extends TestCase
             }
         });
 
-        $this->get("/checkout/callback/{$intent->public_id}?Authority={$authority}&Status=OK")->assertServerError();
+        $this->get("/payment/callback?Authority={$authority}&Status=OK")->assertServerError();
 
         $person = User::withoutGlobalScopes()->findOrFail($this->person->id);
         $this->assertSame(AccountState::Initial, AccountState::of($person), 'حساب در وضعیت نیمه ماند.');
@@ -216,7 +216,7 @@ class TransitionDataIntegrityTest extends TestCase
         $this->assertSame(CheckoutIntent::PENDING, $intent->fresh()->status, 'سفارش پرداخت‌شده گم شد.');
 
         $broken = false;
-        $this->get("/checkout/callback/{$intent->public_id}?Authority={$authority}&Status=OK")
+        $this->get("/payment/callback?Authority={$authority}&Status=OK")
             // از ۱۰/۵ مقصد مجتمعِ تازه را هم دارد تا کلاینت به آن برود
             ->assertRedirect('/dashboard?checkout=success&tracking=123456789&complex='.(int) $intent->fresh()->complex_id);
 

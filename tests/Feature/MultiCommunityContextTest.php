@@ -401,6 +401,6 @@ class MultiCommunityContextTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->flushSession();
 
-        return $this->get("/checkout/callback/{$intent->public_id}?Authority={$authority}&Status={$status}");
+        return $this->get("/payment/callback?Authority={$authority}&Status={$status}");
     }
 }

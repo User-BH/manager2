@@ -248,7 +248,9 @@ class AccountPlansTest extends TestCase
 
         $failing = $this->checkout(['plan' => 'res-adv', 'months' => 1, 'confirm_change' => '1']);
         $this->assertSame(SubscriptionRenewal::CHANGE, $failing->purchase_kind);
-        $this->get("/subscription/callback/{$failing->id}?ref=NOT-THE-REF")->assertRedirectContains('checkout=failed');
+        $this->get('/payment/callback?ref=NOT-THE-REF')->assertNotFound();
+        app(SubscriptionRenewal::class)->fail($failing, 'لغو در صفحه‌ی بانک');
+        $this->assertSame('failed', $failing->fresh()->status);
         $this->assertSame(['active', 'active'], [$current->fresh()->status, $queued->fresh()->status], 'پرداخت ناموفق پلن قبلی را خاتمه داد.');
 
         $change = $this->checkout(['plan' => 'res-adv', 'months' => 1, 'confirm_change' => '1']);
@@ -345,7 +347,7 @@ class AccountPlansTest extends TestCase
 
     private function pay(Subscription $pending): TestResponse
     {
-        return $this->actingAs($this->manager)->get("/subscription/callback/{$pending->id}?ref={$pending->fresh()->ref_id}")
+        return $this->actingAs($this->manager)->get("/payment/callback?ref={$pending->fresh()->ref_id}")
             ->assertRedirectContains('checkout=success');
     }
 }

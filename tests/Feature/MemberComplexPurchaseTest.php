@@ -330,7 +330,7 @@ class MemberComplexPurchaseTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->flushSession();
 
-        return $this->get("/checkout/callback/{$intent->public_id}?Authority=".self::AUTHORITY."&Status={$status}");
+        return $this->get('/payment/callback?Authority='.self::AUTHORITY."&Status={$status}");
     }
 
     private function successUrl(CheckoutIntent $intent): string

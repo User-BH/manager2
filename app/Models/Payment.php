@@ -8,6 +8,7 @@ use App\Exceptions\DomainException;
 use App\Models\Concerns\BelongsToComplex;
 use App\Models\Concerns\NeverDeleted;
 use App\Services\Payment\GatewayOrder;
+use App\Services\Payment\GatewayReturns;
 use App\Support\PrivateFiles;
 use App\Support\Uploads;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -192,7 +193,7 @@ class Payment extends Model implements GatewayOrder
 
     public function gatewayCallbackUrl(): string
     {
-        return route('payments.callback', $this);
+        return GatewayReturns::url();
     }
 
     public function gatewayPayerPhone(): ?string
@@ -226,8 +227,12 @@ class Payment extends Model implements GatewayOrder
         return $this->gateway_receipt;
     }
 
+    /**
+     * زمانِ آخرین درخواستِ توکن، نه ساختِ ردیف: کلیکِ دوباره همان ردیف را با توکنِ تازه به بانک می‌برد و `created_at` ِ
+     * کهنه باعث می‌شد `payments:reconcile` پرداختی را که کاربر همین حالا در صفحه‌ی بانک است ناموفق کند.
+     */
     public function gatewayCreatedAt(): ?\DateTimeInterface
     {
-        return $this->created_at;
+        return $this->updated_at ?? $this->created_at;
     }
 }

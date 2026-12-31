@@ -240,7 +240,7 @@ class PolishTest extends TestCase
         config(['subscription.gateway' => 'sandbox']);
         $this->actingAs($this->admin)->post('/subscription/checkout', ['plan' => 'basic'])->assertRedirect();
         $pending = Subscription::where('method', 'online')->latest('id')->firstOrFail();
-        $this->get("/subscription/callback/{$pending->id}?ref={$pending->ref_id}")->assertRedirectContains('checkout=success');
+        $this->get("/payment/callback?ref={$pending->ref_id}")->assertRedirectContains('checkout=success');
 
         return $pending->fresh();
     }

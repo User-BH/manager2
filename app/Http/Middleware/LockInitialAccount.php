@@ -47,7 +47,7 @@ class LockInitialAccount
         // خریدِ آنلاینِ اشتراک از مسیرِ وب (مرحلهٔ ۹ · فاز ۴): تنها راهِ مدیر شدنِ حسابِ اولیه.
         // ⚠️ `*/subscription/*` با `subscription/checkout` جور نمی‌شود — پیش از آن «/» می‌خواهد.
         'subscription/checkout',
-        'checkout/callback/*',
+        'payment/callback',
         '*/subscription',
         // حسابِ خودش
         '*/profile',

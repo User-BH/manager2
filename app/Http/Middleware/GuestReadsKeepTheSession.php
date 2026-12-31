@@ -21,6 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  * تغییردهنده (ورود، ثبت‌نام) می‌سازد — هیچ‌کدام خواندنِ API نیستند. تنها استثنا `csrf-token` است که پس از ۴۱۹ عمداً
  * نشست و توکنِ تازه می‌دهد.
  *
+ * بازگشت از بانک (`gateway.return`) هم همین است، با POST: مرورگر کوکیِ `SameSite=Lax` را با POST ِ بین‌سایتی نمی‌فرستد، پس
+ * سرور مهمان می‌بیند؛ کوکیِ نشستِ تازه‌ی پاسخ، کاربر را درست پس از پرداختِ موفق بیرون می‌انداخت.
+ *
  * ⚠️ پیش از `EncryptCookies` می‌نشیند (اولِ گروهِ web): کوکی‌های پاسخ را `StartSession`، `VerifyCsrfToken` و
  * `AddQueuedCookiesToResponse` در بازگشت می‌گذارند، پس فقط لایه‌ای بیرون از همه می‌تواند برشان دارد.
  */
@@ -30,7 +33,8 @@ class GuestReadsKeepTheSession
     {
         $response = $next($request);
 
-        if (! $request->isMethodCacheable() || ! $request->is('api/*') || $request->routeIs('*csrf-token')) {
+        $guestRead = $request->isMethodCacheable() && $request->is('api/*') && ! $request->routeIs('*csrf-token');
+        if (! $guestRead && ! $request->routeIs('gateway.return')) {
             return $response;
         }
         if (Auth::guard('web')->check()) {

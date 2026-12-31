@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Contracts\PlanCapabilities;
 use App\Enums\SubscriptionPlan;
 use App\Services\Payment\GatewayOrder;
+use App\Services\Payment\GatewayReturns;
 use App\Support\PrivateFiles;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -99,7 +100,7 @@ class Subscription extends Model implements GatewayOrder
 
     public function gatewayCallbackUrl(): string
     {
-        return route('subscription.callback', $this);
+        return GatewayReturns::url();
     }
 
     public function gatewayPayerPhone(): ?string

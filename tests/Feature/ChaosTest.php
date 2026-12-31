@@ -16,6 +16,7 @@ use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Auth\OtpService;
+use App\Services\Payment\GatewayReturns;
 use App\Services\Sms\SmsManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -138,7 +139,7 @@ class ChaosTest extends TestCase
 
         [$bill, $payment] = $this->pendingOnlinePayment();
 
-        $response = $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
+        $response = $this->get($this->callbackUrl($this->samanReturn($payment)));
 
         $response->assertRedirect('/my-bills?payment=unknown');
 
@@ -174,7 +175,7 @@ class ChaosTest extends TestCase
 
         [$bill, $payment] = $this->pendingOnlinePayment();
 
-        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)))
+        $this->get($this->callbackUrl($this->samanReturn($payment)))
             ->assertRedirect('/my-bills?payment=failed');
 
         $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
@@ -193,7 +194,7 @@ class ChaosTest extends TestCase
 
         [$bill, $payment] = $this->pendingOnlinePayment();
 
-        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)))
+        $this->get($this->callbackUrl($this->samanReturn($payment)))
             ->assertRedirect('/my-bills?payment=unknown');
 
         $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
@@ -213,7 +214,7 @@ class ChaosTest extends TestCase
 
         [$bill, $payment] = $this->pendingOnlinePayment();
 
-        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)))
+        $this->get($this->callbackUrl($this->samanReturn($payment)))
             ->assertRedirect('/my-bills?payment=unknown');
 
         $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
@@ -254,12 +255,12 @@ class ChaosTest extends TestCase
         });
 
         // تلاشِ اول: قطعی
-        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
+        $this->get($this->callbackUrl($this->samanReturn($payment)));
 
         // بانک برگشته؛ دو بازگشتِ پیاپی (سرور‌به‌سرور و مرورگر)
         $down = false;
-        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
-        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
+        $this->get($this->callbackUrl($this->samanReturn($payment)));
+        $this->get($this->callbackUrl($this->samanReturn($payment)));
 
         $this->assertSame(PaymentStatus::Success, $payment->fresh()->status);
 
@@ -345,7 +346,7 @@ class ChaosTest extends TestCase
         Http::fake(fn () => throw new ConnectionException('timeout'));
 
         [, $payment] = $this->pendingOnlinePayment();
-        $this->get($this->callbackUrl($payment, $this->samanReturn($payment)));
+        $this->get($this->callbackUrl($this->samanReturn($payment)));
 
         Payment::withoutGlobalScopes()->whereKey($payment->id)
             ->update(['created_at' => now()->subHour()]);
@@ -631,15 +632,15 @@ class ChaosTest extends TestCase
     private function samanReturn(Payment $payment): array
     {
         return [
-            'State' => 'OK', 'Status' => '2', 'RefNum' => '77', 'ResNum' => (string) $payment->id,
+            'State' => 'OK', 'Status' => '2', 'RefNum' => '77', 'ResNum' => GatewayReturns::reservation($payment),
             'TerminalId' => self::SPLIT_TERMINAL,
         ];
     }
 
     /** @param  array<string, string>  $callback */
-    private function callbackUrl(Payment $payment, array $callback): string
+    private function callbackUrl(array $callback): string
     {
-        return '/pay/callback/'.$payment->id.'?'.http_build_query($callback);
+        return '/payment/callback?'.http_build_query($callback);
     }
 
     private function failingSms(): SmsManager

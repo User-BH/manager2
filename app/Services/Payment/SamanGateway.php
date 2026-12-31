@@ -70,8 +70,8 @@ class SamanGateway implements PaymentGateway, Reverifiable
             'action' => 'token',
             'TerminalId' => $this->terminal(),
             'Amount' => $amount,
-            // یکتا برای هر درخواستِ توکن (بندِ ۱)، با شماره‌ی سفارش در ابتدا — همان که بازگشت با آن سنجیده می‌شود
-            'ResNum' => $order->gatewayOrderId().'-'.base_convert((string) (int) (microtime(true) * 1000), 10, 36),
+            // یکتا برای هر درخواستِ توکن (بندِ ۱)؛ نوع، شماره و امضا — بازگشت از روی همین پیدا و سنجیده می‌شود
+            'ResNum' => GatewayReturns::reservation($order),
             'RedirectUrl' => $order->gatewayCallbackUrl(),
             'CellNumber' => $this->cellNumber($order->gatewayPayerPhone()),
             'SettlementIbanInfo' => $this->settlementInfo($amount),
@@ -131,15 +131,15 @@ class SamanGateway implements PaymentGateway, Reverifiable
          * گران بفرستد و بانک «تأیید شد» می‌گفت — چون آن تراکنش واقعاً روی
          * همین ترمینال انجام شده بود.
          *
-         * ① `ResNum`ِ بازگشتی، اگر هست، باید شماره‌ی سفارشِ خودمان باشد —
+         * ① `ResNum`ِ بازگشتی باید امضاشده و مالِ همین سفارش باشد —
          *   پیش از تأیید، تا تراکنشِ بیگانه اصلاً تأیید نشود.
          * ② مبلغِ تأییدشده (پایین) باید مبلغِ همین سفارش باشد.
          * ③ ترمینالِ بازگشتی (`TerminalId`/`MID`)، اگر هست، ترمینالِ خودمان.
          */
-        if (isset($callback['ResNum']) && ! $this->ownsResNum($order, (string) $callback['ResNum'])) {
+        if (! GatewayReturns::owns($order, (string) ($callback['ResNum'] ?? ''))) {
             Log::warning('[Saman] callback carries another order', [
                 'order' => $order->gatewayOrderId(),
-                'res_num' => (string) $callback['ResNum'],
+                'res_num' => (string) ($callback['ResNum'] ?? ''),
             ]);
 
             return null;
@@ -353,12 +353,6 @@ class SamanGateway implements PaymentGateway, Reverifiable
         }
 
         return self::PAY_URL;
-    }
-
-    private function ownsResNum(GatewayOrder $order, string $resNum): bool
-    {
-        // «۴۲-k3x9» (این درایور) یا «۴۲» (توکن‌های پیش از ۲۰۲۶-۱۰-۳۱)
-        return explode('-', $resNum, 2)[0] === (string) $order->gatewayOrderId();
     }
 
     /** نمونه‌ی مستند «9120000000» است — بی صفرِ ابتدا */

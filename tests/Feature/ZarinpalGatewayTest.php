@@ -38,7 +38,7 @@ class ZarinpalGatewayTest extends TestCase
 
             public function gatewayCallbackUrl(): string
             {
-                return 'https://sakena.test/checkout/callback/X';
+                return 'https://sakena.test/payment/callback';
             }
 
             public function gatewayPayerPhone(): ?string

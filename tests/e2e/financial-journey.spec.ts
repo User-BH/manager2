@@ -147,6 +147,32 @@ test.describe('سفر مالی', () => {
     ).toBeVisible()
   })
 
+  /*
+   * درگاهِ ساختگی با GET برمی‌گردد، ولی سامان با POST ِ بین‌سایتی: مرورگر کوکیِ نشست را نمی‌فرستد و اگر پاسخ نشستِ تازه
+   * بگذارد، کاربر درست پس از پرداخت بیرون می‌افتد. «بانک» اینجا صفحه‌ای روی دامنه‌ی دیگر است که همان فرم را می‌فرستد.
+   */
+  test('بازگشت POST از دامنه‌ی بانک کاربر را از حساب بیرون نمی‌اندازد', async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    const login = await signedIn(page, testInfo.project.name)
+    expect(login.status, `ورود ناموفق: ${login.body}`).toBe(200)
+
+    await page.route('http://bank.test/**', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<form method="post" action="${baseURL}/payment/callback"><input name="ResNum" value="unknown"><button>back</button></form>`,
+      }),
+    )
+    await page.goto('http://bank.test/pay')
+    await page.getByRole('button', { name: 'back' }).click()
+    await expect(page.getByRole('heading', { name: 'این پرداخت شناخته نشد' })).toBeVisible()
+
+    await page.goto('/my-bills')
+    await expect(page.getByText(/ریال/).first()).toBeVisible()
+    await expect(page).toHaveURL(/\/my-bills/)
+  })
+
   test('پرداخت آنلاین از درگاه ساختگی تا نتیجه', async ({ page }, testInfo) => {
     const login = await signedIn(page, testInfo.project.name)
     expect(login.status, `ورود ناموفق: ${login.body}`).toBe(200)

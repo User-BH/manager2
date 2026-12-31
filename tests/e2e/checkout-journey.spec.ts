@@ -160,7 +160,7 @@ test.describe('خرید آنلاین اشتراک', () => {
     await page.route('**/subscription/checkout', async (route) => {
       const response = await route.fetch({ maxRedirects: 0 })
       const location = new URL(response.headers()['location'])
-      expect(location.pathname).toMatch(/^\/checkout\/callback\//)
+      expect(location.pathname).toBe('/payment/callback')
       location.searchParams.set('ref', 'FAKE-FORGED')
       location.searchParams.set('success', '1')
       // WebKit پاسخِ ۳۰۲ ِ ساختگی نمی‌پذیرد؛ refresh ِ متا همان ناوبری را در هر سه موتور می‌سازد
@@ -176,10 +176,8 @@ test.describe('خرید آنلاین اشتراک', () => {
 
     await submitCheckout(page, `مجتمع جعلی ${SUFFIX[testInfo.project.name] ?? 'چهار'}`)
 
-    // سرور از وضعیتِ خودش هدایت می‌کند، نه از `success=1` ِ جعلی
-    await expect
-      .poll(() => visited.some((url) => /\/account\?checkout=failed/.test(url)))
-      .toBe(true)
+    // مرجعِ جعلی به هیچ سفارشی نمی‌خورد؛ `success=1` هم خوانده نمی‌شود
+    await expect(page.getByRole('heading', { name: 'این پرداخت شناخته نشد' })).toBeVisible()
     expect(visited.some((url) => /checkout=success/.test(url))).toBe(false)
     await page.waitForLoadState('load')
 
@@ -197,7 +195,7 @@ test.describe('خرید آنلاین اشتراک', () => {
 
     let callbackUrl = ''
     page.on('request', (request) => {
-      if (request.url().includes('/checkout/callback/')) callbackUrl = request.url()
+      if (request.url().includes('/payment/callback')) callbackUrl = request.url()
     })
 
     // بندِ ۳۴ ِ فایل ۲: پس از گذار همان حساب با همان پروفایل — نه حسابِ تازه

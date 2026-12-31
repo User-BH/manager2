@@ -16,6 +16,7 @@ use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Payment\GatewayManager;
+use App\Services\Payment\GatewayReturns;
 use App\Services\Payment\SamanGateway;
 use App\Support\Iban;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -177,7 +178,8 @@ class SamanSplitGatewayTest extends TestCase
         Http::assertSent(fn (HttpRequest $r) => $r->url() === self::TOKEN
             && $r['TerminalId'] === self::SPLIT_TERMINAL
             && $r['Amount'] === 5000000
-            && str_starts_with((string) $r['ResNum'], $payment->id.'-')
+            && GatewayReturns::owns($payment, (string) $r['ResNum'])
+            && $r['RedirectUrl'] === url('/payment/callback')
             && $r['CellNumber'] === '9120007002'
             && $r['SettlementIbanInfo'] === [[
                 'IBAN' => self::SPLIT_IBAN, 'Amount' => 5000000, 'PurchaseId' => SamanGateway::NON_GOVERNMENT_PURCHASE_ID,
@@ -233,7 +235,7 @@ class SamanSplitGatewayTest extends TestCase
             ['State' => 'OK', 'Status' => '2', 'RefNum' => 'R-9', 'TerminalId' => '999'],
         ] as $i => $callback) {
             $payment = $this->onlinePayment($this->bill(period: '1405-0'.($i + 1)));
-            $this->get('/pay/callback/'.$payment->id.'?'.http_build_query($callback + ['ResNum' => $payment->id]))
+            $this->get('/payment/callback?'.http_build_query($callback + ['ResNum' => GatewayReturns::reservation($payment)]))
                 ->assertRedirect('/my-bills?payment=failed');
             $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
         }
@@ -250,8 +252,8 @@ class SamanSplitGatewayTest extends TestCase
         $bill = $this->bill(500000);
         $payment = $this->onlinePayment($bill);
 
-        $this->get('/pay/callback/'.$payment->id.'?'.http_build_query([
-            'State' => 'OK', 'Status' => '2', 'RefNum' => 'R-OK', 'ResNum' => $payment->id.'-abc', 'TerminalId' => self::SPLIT_TERMINAL,
+        $this->get('/payment/callback?'.http_build_query([
+            'State' => 'OK', 'Status' => '2', 'RefNum' => 'R-OK', 'ResNum' => GatewayReturns::reservation($payment), 'TerminalId' => self::SPLIT_TERMINAL,
         ]))->assertRedirect('/my-bills?payment=success&tracking=R-OK');
 
         $this->assertSame(PaymentStatus::Success, $payment->fresh()->status);
@@ -271,7 +273,7 @@ class SamanSplitGatewayTest extends TestCase
 
         $account->forceFill(['status' => SettlementAccount::SUSPENDED])->save();
 
-        $this->get('/pay/callback/'.$payment->id.'?'.http_build_query(['State' => 'OK', 'RefNum' => 'R-FLY']))
+        $this->get('/payment/callback?'.http_build_query(['State' => 'OK', 'RefNum' => 'R-FLY', 'ResNum' => GatewayReturns::reservation($payment)]))
             ->assertRedirect('/my-bills?payment=success&tracking=R-FLY');
         $this->assertSame(BillStatus::Paid, $bill->fresh()->status);
     }
@@ -286,7 +288,7 @@ class SamanSplitGatewayTest extends TestCase
         Http::fake([self::VERIFY => Http::response($this->verified(5000000, 'R-LOST'))]);
         $bill = $this->bill(500000);
         $payment = $this->onlinePayment($bill, receipt: 'R-LOST');
-        Payment::withoutGlobalScopes()->whereKey($payment->id)->update(['created_at' => now()->subMinutes(20)]);
+        Payment::withoutGlobalScopes()->whereKey($payment->id)->update(['created_at' => now()->subMinutes(20), 'updated_at' => now()->subMinutes(20)]);
 
         $this->artisan('payments:reconcile')->assertSuccessful();
 
@@ -306,11 +308,15 @@ class SamanSplitGatewayTest extends TestCase
         Http::fake();
         $payment = $this->onlinePayment($this->bill());
 
-        Payment::withoutGlobalScopes()->whereKey($payment->id)->update(['created_at' => now()->subMinutes(20)]);
+        Payment::withoutGlobalScopes()->whereKey($payment->id)->update(['created_at' => now()->subMinutes(20), 'updated_at' => now()->subMinutes(20)]);
         $this->artisan('payments:reconcile')->assertSuccessful();
         $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
 
-        Payment::withoutGlobalScopes()->whereKey($payment->id)->update(['created_at' => now()->subMinutes(40)]);
+        Payment::withoutGlobalScopes()->whereKey($payment->id)->update(['created_at' => now()->subMinutes(40), 'updated_at' => now()->subMinutes(5)]);
+        $this->artisan('payments:reconcile')->assertSuccessful();
+        $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status, 'کاربر با توکنِ تازه در صفحه‌ی بانک است.');
+
+        Payment::withoutGlobalScopes()->whereKey($payment->id)->update(['updated_at' => now()->subMinutes(40)]);
         $this->artisan('payments:reconcile')->assertSuccessful();
         $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
         Http::assertNothingSent();

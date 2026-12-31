@@ -230,7 +230,7 @@ class SubscriptionFlowTest extends TestCase
         $this->assertNotNull($subscription->ref_id);
 
         $this->actingAs($this->admin)
-            ->get("/subscription/callback/{$subscription->id}?ref={$subscription->ref_id}")
+            ->get("/payment/callback?ref={$subscription->ref_id}")
             ->assertRedirectContains('checkout=success');
 
         $subscription->refresh();

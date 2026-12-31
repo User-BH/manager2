@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ComplexType;
 use App\Services\Payment\GatewayOrder;
+use App\Services\Payment\GatewayReturns;
 use DomainException as LogicDomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -182,7 +183,7 @@ class CheckoutIntent extends Model implements GatewayOrder
 
     public function gatewayCallbackUrl(): string
     {
-        return route('checkout.callback', $this);
+        return GatewayReturns::url();
     }
 
     public function gatewayPayerPhone(): ?string

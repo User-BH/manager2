@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\LedgerController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\GatewayController;
+use App\Http\Controllers\GatewayReturnController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SubscriptionCheckoutController;
@@ -231,31 +232,18 @@ Route::middleware('auth')->group(function () {
 | callbackِ واقعیِ بانک ۴۰۴ می‌گرفت؛ یعنی پولی که کسر شده هرگز تسویه
 | نمی‌شد.
 |
-| 🔴 پس این دو مسیر همان رفتارِ قبلی را نگه می‌دارند: زمینه‌ی مستأجری
-| ندارند و محافظشان همان است که بالا نوشته شده — تاییدیه‌ی خودِ درگاه به
+| 🔴 پس این مسیر همان رفتارِ قبلی را نگه می‌دارد: زمینه‌ی مستأجری
+| ندارد و محافظش همان است که بالا نوشته شده — تاییدیه‌ی خودِ درگاه به
 | علاوه‌ی محدودیتِ نرخ. هیچ مسیرِ دیگری این استثنا را ندارد.
 */
-Route::match(['get', 'post'], 'pay/callback/{payment}', [GatewayController::class, 'callback'])
+/*
+| یک نشانی برای هر چهار خرید (قبض، جای تبلیغ، تمدید و افزایشِ واحد، مجتمعِ تازه) — همان که نزدِ درگاه ثبت می‌شود.
+| سفارش از `ResNum` ِ امضاشده یا مرجعِ خودِ درگاه پیدا می‌شود (`GatewayReturns`)، نه از نشانی. سامان با POST برمی‌گردد؛
+| کوکیِ نشست در آن نمی‌آید و پاسخ هم نباید نشستِ تازه روی آن بگذارد (`GuestReadsKeepTheSession`).
+*/
+Route::match(['get', 'post'], 'payment/callback', GatewayReturnController::class)
     ->middleware('throttle:gateway-callback')
-    ->name('payments.callback')
-    ->withoutMiddleware([PreventRequestForgery::class, SetCurrentComplex::class]);
-
-// بازگشتِ خریدِ جای تبلیغ؛ `{order}` شناسه‌ی تصادفی است
-Route::match(['get', 'post'], 'ad-orders/callback/{order}', [AdGatewayController::class, 'callback'])
-    ->middleware('throttle:gateway-callback')
-    ->name('ad-orders.callback')
-    ->withoutMiddleware([PreventRequestForgery::class, SetCurrentComplex::class]);
-
-Route::match(['get', 'post'], 'subscription/callback/{subscription}', [SubscriptionCheckoutController::class, 'callback'])
-    ->middleware('throttle:gateway-callback')
-    ->name('subscription.callback')
-    ->withoutMiddleware([PreventRequestForgery::class, SetCurrentComplex::class]);
-
-// بازگشتِ خریدِ مجتمع توسطِ حسابِ اولیه (مرحلهٔ ۹ · فاز ۴) — همان سه محافظ؛
-// `{intent}` شناسه‌ی تصادفیِ `public_id` است، نه شمارنده‌ی ردیف
-Route::match(['get', 'post'], 'checkout/callback/{intent}', [SubscriptionCheckoutController::class, 'intentCallback'])
-    ->middleware('throttle:gateway-callback')
-    ->name('checkout.callback')
+    ->name('gateway.return')
     ->withoutMiddleware([PreventRequestForgery::class, SetCurrentComplex::class]);
 
 /*

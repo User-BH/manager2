@@ -172,7 +172,8 @@ class AdReservationsTest extends TestCase
         $id = $this->space();
         $held = $this->hold($this->owner, $id, 1)->json('id');
         $callback = $this->pay($this->owner, $held);
-        $this->as($this->owner)->get(strtok($callback, '?').'?ref=WRONG')->assertRedirectContains('payment=failed');
+        $this->as($this->owner)->get(strtok($callback, '?').'?ref=WRONG')->assertNotFound();
+        app(AdReservations::class)->failOnline(AdOrder::query()->sole());
         $this->assertSame(AdReservation::HELD, $this->row($held)->status);
         $this->assertSame(['busy', 'free'], $this->states($this->neighbor, $id));
         $this->get($this->pay($this->owner, $held))->assertRedirectContains('payment=success');

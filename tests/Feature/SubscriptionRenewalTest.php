@@ -68,7 +68,7 @@ class SubscriptionRenewalTest extends TestCase
 
     private function back(Subscription $subscription, string $status = 'OK', ?string $authority = null): TestResponse
     {
-        return $this->get("/subscription/callback/{$subscription->id}?Authority=".($authority ?? self::AUTHORITY)."&Status={$status}");
+        return $this->get('/payment/callback?Authority='.($authority ?? self::AUTHORITY)."&Status={$status}");
     }
 
     /** مبلغ و مدت از پلنِ سرور؛ هر عددِ کلاینت نادیده — و همان مبلغ به درگاه برای تأیید. */
@@ -132,9 +132,9 @@ class SubscriptionRenewalTest extends TestCase
         $this->assertSame('failed', $cancelled->fresh()->status);
 
         $forged = $this->start();
-        $this->get("/subscription/callback/{$forged->id}?Authority=A999&Status=OK&status=active&success=1&tracking=1")
-            ->assertRedirectContains('checkout=failed');
-        $this->assertSame('failed', $forged->fresh()->status);
+        $this->get('/payment/callback?Authority=A999&Status=OK&status=active&success=1&tracking=1')
+            ->assertNotFound();
+        $this->assertSame('pending', $forged->fresh()->status);
 
         $this->assertSame(0, Subscription::where('status', 'active')->count());
     }
@@ -176,7 +176,7 @@ class SubscriptionRenewalTest extends TestCase
         $pending = $this->start();
         $stranger = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true, 'phone' => '09125556002']);
 
-        $this->actingAs($stranger)->get("/subscription/callback/{$pending->id}?Authority=".self::AUTHORITY.'&Status=OK')->assertForbidden();
+        $this->actingAs($stranger)->get('/payment/callback?Authority='.self::AUTHORITY.'&Status=OK')->assertForbidden();
         $this->assertSame('pending', $pending->fresh()->status);
     }
 

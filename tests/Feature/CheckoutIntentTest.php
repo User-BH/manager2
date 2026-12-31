@@ -97,7 +97,7 @@ class CheckoutIntentTest extends TestCase
 
     private function returnFromGateway(CheckoutIntent $intent, string $status = 'OK', ?string $authority = null): TestResponse
     {
-        return $this->get("/checkout/callback/{$intent->public_id}?Authority=".($authority ?? self::AUTHORITY)."&Status={$status}");
+        return $this->get('/payment/callback?Authority='.($authority ?? self::AUTHORITY)."&Status={$status}");
     }
 
     /* ───────────────────── شروع: فقط قصد، نه مجتمع ───────────────────── */
@@ -129,7 +129,7 @@ class CheckoutIntentTest extends TestCase
         Http::assertSent(fn (Request $r) => $r->url() === self::REQUEST_URL
             && $r['amount'] === 6_000_000 // تومان × ۱۰ = ریال، از تعرفه‌ی واحدمحور
             && $r['merchant_id'] === 'test-merchant-id'
-            && $r['callback_url'] === route('checkout.callback', $intent));
+            && $r['callback_url'] === route('gateway.return'));
     }
 
     /* ───────────────────── موفق: همه با هم ───────────────────── */
@@ -245,7 +245,7 @@ class CheckoutIntentTest extends TestCase
         $this->start($user);
         $intent = CheckoutIntent::sole();
 
-        $this->get("/checkout/callback/{$intent->public_id}?Authority=".self::AUTHORITY
+        $this->get('/payment/callback?Authority='.self::AUTHORITY
             .'&Status=OK&success=1&status=completed&paid=true&amount=1&ref_id=123')
             ->assertRedirect('/account?checkout=failed');
 
@@ -261,8 +261,7 @@ class CheckoutIntentTest extends TestCase
         $user = $this->initial();
         $this->start($user);
 
-        $this->returnFromGateway(CheckoutIntent::sole(), 'OK', 'A99999999999999999999999999999999999')
-            ->assertRedirect('/account?checkout=failed');
+        $this->returnFromGateway(CheckoutIntent::sole(), 'OK', 'A99999999999999999999999999999999999')->assertNotFound();
 
         Http::assertNotSent(fn (Request $r) => $r->url() === self::VERIFY_URL);
         $this->assertSame(0, Complex::count());
@@ -372,8 +371,9 @@ class CheckoutIntentTest extends TestCase
         $this->start($this->initial());
         $intent = CheckoutIntent::sole();
 
-        $this->get("/checkout/callback/{$intent->id}?Authority=".self::AUTHORITY.'&Status=OK')->assertNotFound();
-        $this->assertSame(26, strlen($intent->public_id));
+        $this->get("/payment/callback?ResNum={$intent->id}&State=OK&RefNum=1")->assertNotFound();
+        $this->get("/payment/callback/{$intent->id}?Authority=".self::AUTHORITY.'&Status=OK');
+        $this->assertSame(CheckoutIntent::PENDING, $intent->fresh()->status);
     }
 
     public function test_plans_are_checked_on_the_server(): void

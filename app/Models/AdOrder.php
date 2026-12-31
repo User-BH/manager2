@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToComplex;
 use App\Models\Concerns\NeverDeleted;
 use App\Services\Payment\GatewayOrder;
+use App\Services\Payment\GatewayReturns;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -107,7 +108,7 @@ class AdOrder extends Model implements GatewayOrder
 
     public function gatewayCallbackUrl(): string
     {
-        return route('ad-orders.callback', $this);
+        return GatewayReturns::url();
     }
 
     public function gatewayPayerPhone(): ?string

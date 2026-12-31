@@ -2,6 +2,7 @@
 
 namespace App\Services\Sms;
 
+use App\Support\Digits;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -51,7 +52,7 @@ class IppanelSms implements SendsPatterns, SmsGateway
 
         $body = [
             'sending_type' => 'pattern',
-            'from_number' => (string) ($this->config['sender'] ?? ''),
+            'from_number' => $this->sender(),
             'code' => $pattern,
             'recipients' => [$this->toE164($phone)],
             'params' => [$variable => $code],
@@ -65,7 +66,7 @@ class IppanelSms implements SendsPatterns, SmsGateway
     {
         return $this->post([
             'sending_type' => 'pattern',
-            'from_number' => (string) ($this->config['sender'] ?? ''),
+            'from_number' => $this->sender(),
             'code' => $patternCode,
             'recipients' => [$this->toE164($phone)],
             'params' => $params,
@@ -76,9 +77,10 @@ class IppanelSms implements SendsPatterns, SmsGateway
     {
         $body = [
             'sending_type' => 'webservice',
-            'from_number' => (string) ($this->config['sender'] ?? ''),
+            'from_number' => $this->sender(),
             'message' => $message,
-            'recipients' => [$this->toE164($phone)],
+            // در `webservice` گیرنده‌ها درونِ `params` اند، برخلافِ پترن (مستندِ Edge، «Send Webservice SMS»)
+            'params' => ['recipients' => [$this->toE164($phone)]],
         ];
 
         return $this->post($body, 'webservice');
@@ -91,8 +93,8 @@ class IppanelSms implements SendsPatterns, SmsGateway
     {
         $this->lastError = null;
 
-        // دفترچه تلفن (اختیاری): با تنظیم‌بودنِ شناسه، شماره‌ی گیرنده ذخیره می‌شود.
-        if ($bookId = (int) ($this->config['phonebook_id'] ?? 0)) {
+        // دفترچه تلفن (اختیاری): با تنظیم‌بودنِ شناسه، شماره‌ی گیرنده ذخیره می‌شود — مستند فقط برای پترن دارد.
+        if ($kind === 'pattern' && ($bookId = (int) ($this->config['phonebook_id'] ?? 0)) !== 0) {
             $body['phonebook'] = ['id' => $bookId];
         }
 
@@ -107,8 +109,8 @@ class IppanelSms implements SendsPatterns, SmsGateway
                 'Accept' => 'application/json',
             ])->connectTimeout(5)->timeout(15)->post(self::ENDPOINT, $body);
 
-            // بعضی خطاها با HTTP 200 ولی meta.status=false برمی‌گردند.
-            if ($response->successful() && $response->json('meta.status') !== false) {
+            // بعضی خطاها با HTTP 200 ولی meta.status=false برمی‌گردند؛ پاسخِ بی `meta` (صفحه‌ی میانی) هم ارسال نیست.
+            if ($response->successful() && $response->json('meta.status') === true) {
                 return true;
             }
 
@@ -126,7 +128,7 @@ class IppanelSms implements SendsPatterns, SmsGateway
                 'status' => $response->status(),
                 'sending_type' => $body['sending_type'] ?? null,
                 'from_number' => $body['from_number'] ?? null,
-                'recipients' => $body['recipients'] ?? null,
+                'recipients' => $body['recipients'] ?? $body['params']['recipients'] ?? null,
                 'has_pattern' => isset($body['code']),
                 'apikey' => $keyHint,
                 'response' => $response->body(),
@@ -150,6 +152,14 @@ class IppanelSms implements SendsPatterns, SmsGateway
         $len = strlen($key);
 
         return $len <= 4 ? str_repeat('*', $len) : str_repeat('*', $len - 4).substr($key, -4);
+    }
+
+    /** خطِ فرستنده هم E.164 می‌خواهد؛ «3000505» یا «983000505» ِ نوشته‌شده در پنل به «+983000505» می‌رسد */
+    private function sender(): string
+    {
+        $line = trim(Digits::toLatin((string) ($this->config['sender'] ?? '')));
+
+        return $line === '' || str_starts_with($line, '+') ? $line : $this->toE164($line);
     }
 
     /** شماره‌ی ایرانی را به E.164 (+98…) تبدیل می‌کند؛ Edge API همین را می‌خواهد. */

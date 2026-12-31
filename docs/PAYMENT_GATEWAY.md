@@ -14,15 +14,39 @@
 منبع: بسته‌ی `IPG_Doc.zip` ِ کارفرما — «راهنمای استفاده از درگاه پرداخت اینترنتی» نگارشِ **۳.۶** (دی ۱۴۰۴)، «تراکنشِ
 تسویه به چند حساب» (MultiSettle)، «خریدِ دولتی با شناسه» (Government)، «neo-pg»، و مجموعه‌ی Postman.
 
+## کال‌بکِ یکتا (۲۰۲۶-۱۲-۳۱)
+
+همه‌ی خریدها — قبض و شارژ، جای تبلیغ، تمدید و افزایشِ واحد، مجتمعِ تازه — با **یک** نشانی از بانک برمی‌گردند:
+
+```
+https://sakena.ir/payment/callback
+```
+
+همین نزدِ درگاه ثبت می‌شود و روی Production از `APP_URL` ساخته می‌شود، نه از دامنه‌ی درخواست (`GatewayReturns::url`). نوعِ خرید
+در `ResNum` است: `B` قبض، `A` تبلیغ، `S` تمدید/افزایشِ واحد، `C` مجتمعِ تازه؛ سپس شماره، زمان و امضا
+(`B42-mjv0k3x9-…`). پس قبضِ ۴۲ و اشتراکِ ۴۲ حتی روی یک ترمینال به هم نمی‌چسبند، و شماره‌ی ساختگی هیچ سفارشی را پیدا
+نمی‌کند (`GatewayReturnTest`، `GatewayForgeryTest`). زرین‌پال با `Authority`، ملت با `RefId` و سندباکس با `ref` پیدا می‌شوند.
+
+سامان با POST ِ بین‌سایتی برمی‌گردد و کوکیِ `SameSite=Lax` در آن نمی‌آید؛ پاسخِ این نشانی به مهمان هیچ کوکی‌ای نمی‌گذارد تا
+نشستِ واردشده‌ی کاربر عوض نشود (`GuestReadsKeepTheSession`).
+
+### آنچه باید نزدِ سامان انجام شود
+
+1. نشانیِ بازگشتِ بالا و دامنه‌ی `sakena.ir`.
+2. IP ِ واقعیِ **سرور** (نه ابر آروان) در مشخصاتِ پذیرنده — توکن و تأیید هر دو آن را می‌سنجند (کدهای ۸ و -۱۰۶).
+3. «تسویه به چند حساب» برای ترمینالِ قبض، و اینکه ترمینالِ خریدِ پلن جداست یا همان؛ اگر همان است، تراکنشِ بی
+   `SettlementIbanInfo` باید به حسابِ ساکنا تسویه شود.
+4. neo-pg (بلوپی) اختیاری است؛ کد نشانیِ `X-IPG-Url` را خودش می‌خواند.
+
 ## جریان
 
 ```
 ساکن «پرداخت آنلاین» ── POST /pay/{bill}/online
   └─ Payment (pending، شبای مقصد روی خودِ پرداخت) ── توکن: POST sep.shaparak.ir/onlinepg/onlinepg
-       {action: token, TerminalId: ترمینالِ سکو, Amount: ریال, ResNum: «{payment}-{یکتا}», RedirectUrl, CellNumber,
+       {action: token, TerminalId: ترمینالِ سکو, Amount: ریال, ResNum: «B{payment}-{زمان}-{امضا}», RedirectUrl, CellNumber,
         SettlementIbanInfo: [{IBAN: شبای مدیر, Amount: کلِ مبلغ, PurchaseId: ۳۰ صفر}]}
   └─ فرمِ POST ِ مرورگر با Token ← صفحه‌ی پرداختِ سامان (یا نشانیِ X-IPG-Url ِ neo-pg)
-  └─ بازگشت: GET|POST /pay/callback/{payment}  (State, Status, RefNum, ResNum, TerminalId, …)
+  └─ بازگشت: GET|POST /payment/callback  (State, Status, RefNum, ResNum, TerminalId, …)
        └─ سنجشِ بازگشت ← ذخیره‌ی RefNum ← VerifyTransaction ← سنجشِ کاملِ پاسخ ← تسویه‌ی خودکارِ قبض
 ```
 

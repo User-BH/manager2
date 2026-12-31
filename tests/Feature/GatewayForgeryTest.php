@@ -15,6 +15,7 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Payment\GatewayReturns;
 use App\Services\Payment\MellatGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -114,7 +115,7 @@ class GatewayForgeryTest extends TestCase
     /** @param  array<string, string|int>  $query */
     private function returnFromBank(Payment $payment, array $query): TestResponse
     {
-        return $this->get('/pay/callback/'.$payment->id.'?'.http_build_query($query));
+        return $this->get('/payment/callback?'.http_build_query($query + ['ResNum' => GatewayReturns::reservation($payment)]));
     }
 
     private function samanVerifies(int $rial, int $code = 0, int $reverseCode = -2): void
@@ -163,9 +164,14 @@ class GatewayForgeryTest extends TestCase
         $this->samanVerifies(50000000);
         [, $payment] = $this->pending(5000000, 'saman');
 
-        $this->returnFromBank($payment, ['State' => 'OK', 'RefNum' => 'R-1', 'ResNum' => $payment->id + 1]);
+        // شماره‌ی ساختگی، بی امضا یا با امضای سفارشِ دیگر: به هیچ سفارشی نمی‌رسد و پرداختِ کسی ناموفق نمی‌شود
+        $real = GatewayReturns::reservation($payment);
+        foreach ([(string) $payment->id, $payment->id.'-k3x9', 'B'.$payment->id.'-k3x9-0000000000000000', 'S'.substr($real, 1), 'B'.($payment->id + 1).strstr($real, '-')] as $forged) {
+            $this->returnFromBank($payment, ['State' => 'OK', 'RefNum' => 'R-1', 'ResNum' => $forged])->assertNotFound();
+            $this->returnFromBank($payment, ['State' => 'Failed', 'RefNum' => '', 'ResNum' => $forged])->assertNotFound();
+        }
 
-        $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
+        $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
         Http::assertNothingSent();
     }
 
@@ -219,7 +225,7 @@ class GatewayForgeryTest extends TestCase
         $this->samanVerifies(5000000); // ۵۰۰٬۰۰۰ تومان به ریال
         [$bill, $payment] = $this->pending(500000, 'saman');
 
-        $this->returnFromBank($payment, ['State' => 'OK', 'RefNum' => 'R-3', 'ResNum' => $payment->id]);
+        $this->returnFromBank($payment, ['State' => 'OK', 'RefNum' => 'R-3']);
 
         $this->assertSame(PaymentStatus::Success, $payment->fresh()->status);
         $this->assertSame('R-3', $payment->fresh()->tracking_code);
@@ -236,7 +242,7 @@ class GatewayForgeryTest extends TestCase
         [$billA, $a] = $this->pending(500000, 'saman', '1405-03');
         [$billB, $b] = $this->pending(500000, 'saman', '1405-04');
 
-        $this->returnFromBank($a, ['State' => 'OK', 'RefNum' => 'R-SAME', 'ResNum' => $a->id]);
+        $this->returnFromBank($a, ['State' => 'OK', 'RefNum' => 'R-SAME']);
         $this->assertSame(PaymentStatus::Success, $a->fresh()->status);
 
         $this->samanVerifies(5000000, code: 2);
@@ -252,7 +258,7 @@ class GatewayForgeryTest extends TestCase
     {
         $this->samanVerifies(5000000);
         [, $a] = $this->pending(500000, 'saman');
-        $this->returnFromBank($a, ['State' => 'OK', 'RefNum' => 'R-SHARED', 'ResNum' => $a->id]);
+        $this->returnFromBank($a, ['State' => 'OK', 'RefNum' => 'R-SHARED']);
         $this->assertSame(PaymentStatus::Success, $a->fresh()->status);
 
         config(['subscription.gateway' => 'saman', 'subscription.config' => ['terminal_id' => '222']]);
@@ -263,7 +269,7 @@ class GatewayForgeryTest extends TestCase
         ]);
 
         $this->samanVerifies(5000000, code: 2);
-        $this->get('/subscription/callback/'.$subscription->id.'?'.http_build_query(['State' => 'OK', 'RefNum' => 'R-SHARED']))
+        $this->get('/payment/callback?'.http_build_query(['State' => 'OK', 'RefNum' => 'R-SHARED', 'ResNum' => GatewayReturns::reservation($subscription)]))
             ->assertRedirect('/account?checkout=failed');
 
         $this->assertSame('failed', $subscription->fresh()->status);

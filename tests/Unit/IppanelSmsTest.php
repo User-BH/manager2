@@ -61,8 +61,32 @@ class IppanelSmsTest extends TestCase
         Http::assertSent(function ($request) {
             return str_contains($request->url(), 'edge.ippanel.com/v1/api/send')
                 && $request['sending_type'] === 'webservice'
+                // مستندِ Edge: در `webservice` گیرنده‌ها درونِ `params` اند
+                && $request['params'] === ['recipients' => ['+989120000010']]
+                && ! isset($request['recipients'])
                 && str_contains($request['message'], '654321');
         });
+    }
+
+    /** خطِ فرستنده هر جور نوشته شود E.164 فرستاده می‌شود */
+    public function test_the_sender_line_is_normalised_to_e164(): void
+    {
+        Http::fake(['edge.ippanel.com/*' => Http::response(['meta' => ['status' => true]], 200)]);
+
+        foreach (['+983000505', '983000505', '3000505', ' ۳۰۰۰۵۰۵ '] as $line) {
+            (new IppanelSms(['apikey' => 'k', 'sender' => $line]))->send('09120000010', 'متن');
+        }
+
+        Http::assertSentCount(4);
+        Http::assertNotSent(fn ($request) => $request['from_number'] !== '+983000505');
+    }
+
+    /** پاسخِ ۲۰۰ ِ بی `meta` (صفحه‌ی میانیِ شبکه) ارسالِ موفق نیست */
+    public function test_a_response_without_meta_is_not_a_delivery(): void
+    {
+        Http::fake(['edge.ippanel.com/*' => Http::response('<html></html>', 200)]);
+
+        $this->assertFalse((new IppanelSms(['apikey' => 'k', 'sender' => '+983000505']))->send('09120000010', 'متن'));
     }
 
     public function test_a_meta_status_false_response_is_treated_as_failure(): void

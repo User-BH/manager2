@@ -13,6 +13,7 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Payment\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -85,13 +86,13 @@ class GatewayCallbackTest extends TestCase
         $bill = $this->makeBill();
         $payment = $this->startPayment($bill);
 
-        $this->actingAs($this->resident)->get("/pay/callback/{$payment->id}?ref={$payment->ref_id}")
+        $this->actingAs($this->resident)->get("/payment/callback?ref={$payment->ref_id}")
             ->assertRedirectContains('payment=success');
 
         $trackingAfterFirst = $payment->fresh()->tracking_code;
 
         // رفرش صفحه‌ی بازگشت: نباید دوباره با درگاه تماس گرفته شود
-        $this->actingAs($this->resident)->get("/pay/callback/{$payment->id}?ref={$payment->ref_id}")
+        $this->actingAs($this->resident)->get("/payment/callback?ref={$payment->ref_id}")
             ->assertRedirectContains('payment=success');
 
         $payment->refresh();
@@ -111,7 +112,7 @@ class GatewayCallbackTest extends TestCase
         $payment = $this->startPayment($paidBill);
 
         foreach (range(1, 3) as $ignored) {
-            $this->actingAs($this->resident)->get("/pay/callback/{$payment->id}?ref={$payment->ref_id}");
+            $this->actingAs($this->resident)->get("/payment/callback?ref={$payment->ref_id}");
         }
 
         $this->assertSame(200000.0, (float) $paidBill->fresh()->paid_amount);
@@ -124,13 +125,15 @@ class GatewayCallbackTest extends TestCase
         $bill = $this->makeBill();
         $payment = $this->startPayment($bill);
 
-        // بازگشت با ref نادرست ⇒ ناموفق
-        $this->actingAs($this->resident)->get("/pay/callback/{$payment->id}?ref=WRONG")
-            ->assertRedirectContains('payment=failed');
+        // مرجعِ ناشناس به هیچ سفارشی نمی‌خورد
+        $this->actingAs($this->resident)->get('/payment/callback?ref=WRONG')->assertNotFound();
+        $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
+
+        app(PaymentService::class)->failOnline($payment);
         $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
 
         // حالا با ref درست دوباره تلاش می‌کند؛ تراکنش مرده نباید زنده شود
-        $this->actingAs($this->resident)->get("/pay/callback/{$payment->id}?ref={$payment->ref_id}")
+        $this->actingAs($this->resident)->get("/payment/callback?ref={$payment->ref_id}")
             ->assertRedirectContains('payment=failed');
 
         $this->assertSame(PaymentStatus::Failed, $payment->fresh()->status);
@@ -148,7 +151,7 @@ class GatewayCallbackTest extends TestCase
         auth()->logout();
         session()->flush();
 
-        $this->get("/pay/callback/{$payment->id}?ref={$payment->ref_id}")
+        $this->get("/payment/callback?ref={$payment->ref_id}")
             ->assertRedirectContains('payment=success');
 
         // مهم‌ترین بخش: پول کم شده، پس قبض باید تسویه شده باشد
@@ -168,7 +171,7 @@ class GatewayCallbackTest extends TestCase
         ]);
 
         // نبودِ نشست مجاز است، ولی نشستِ شخص دیگر نه
-        $this->actingAs($stranger)->get("/pay/callback/{$payment->id}?ref={$payment->ref_id}")
+        $this->actingAs($stranger)->get("/payment/callback?ref={$payment->ref_id}")
             ->assertForbidden();
 
         $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
@@ -188,12 +191,12 @@ class GatewayCallbackTest extends TestCase
         $this->actingAs($admin)->post('/subscription/checkout', ['plan' => 'basic']);
         $subscription = Subscription::withoutGlobalScopes()->latest('id')->firstOrFail();
 
-        $this->actingAs($admin)->get("/subscription/callback/{$subscription->id}?ref={$subscription->ref_id}")
+        $this->actingAs($admin)->get("/payment/callback?ref={$subscription->ref_id}")
             ->assertRedirectContains('checkout=success');
 
         $endsAt = $subscription->fresh()->ends_at;
 
-        $this->actingAs($admin)->get("/subscription/callback/{$subscription->id}?ref={$subscription->ref_id}")
+        $this->actingAs($admin)->get("/payment/callback?ref={$subscription->ref_id}")
             ->assertRedirectContains('checkout=success');
 
         $this->assertEquals($endsAt, $subscription->fresh()->ends_at, 'بازگشت دوباره نباید دوره را تمدید کند.');
@@ -215,7 +218,7 @@ class GatewayCallbackTest extends TestCase
         auth()->logout();
         session()->flush();
 
-        $this->get("/subscription/callback/{$subscription->id}?ref={$subscription->ref_id}")
+        $this->get("/payment/callback?ref={$subscription->ref_id}")
             ->assertRedirectContains('checkout=success');
 
         $this->assertSame('active', $subscription->fresh()->status);

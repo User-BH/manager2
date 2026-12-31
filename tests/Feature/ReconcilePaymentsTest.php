@@ -96,7 +96,7 @@ class ReconcilePaymentsTest extends TestCase
         Http::assertSent(fn ($r) => $r['authority'] === self::AUTHORITY && $r['amount'] === 2_000_000);
 
         // بازگشتِ دیرِ کاربر پس از بازبینی چیزی را دوباره نمی‌سازد
-        $this->get("/subscription/callback/{$renewal->id}?Authority=".self::AUTHORITY.'&Status=OK')->assertRedirectContains('checkout=success');
+        $this->get('/payment/callback?Authority='.self::AUTHORITY.'&Status=OK')->assertRedirectContains('checkout=success');
         $this->assertSame(1, Subscription::where('status', 'active')->count());
     }
 

@@ -436,7 +436,7 @@ class DashboardToolsTest extends TestCase
         $subscription = Subscription::where('user_id', $this->admin->id)->firstOrFail();
 
         $this->actingAs($this->admin)
-            ->get("/subscription/callback/{$subscription->id}?ref={$subscription->ref_id}")
+            ->get("/payment/callback?ref={$subscription->ref_id}")
             ->assertRedirectContains('checkout=success');
 
         $subscription->refresh();
@@ -448,13 +448,13 @@ class DashboardToolsTest extends TestCase
 
         // بازگشت دوباره نباید دوره را تمدید کند
         $this->actingAs($this->admin)
-            ->get("/subscription/callback/{$subscription->id}?ref={$subscription->ref_id}")
+            ->get("/payment/callback?ref={$subscription->ref_id}")
             ->assertRedirectContains('checkout=success');
 
         $this->assertTrue($firstEndsAt->equalTo($subscription->fresh()->ends_at));
     }
 
-    public function test_a_wrong_reference_marks_the_subscription_failed(): void
+    public function test_a_wrong_reference_touches_no_subscription(): void
     {
         config(['subscription.gateway' => 'sandbox']);
 
@@ -462,10 +462,10 @@ class DashboardToolsTest extends TestCase
         $subscription = Subscription::where('user_id', $this->admin->id)->firstOrFail();
 
         $this->actingAs($this->admin)
-            ->get("/subscription/callback/{$subscription->id}?ref=NOT-THE-REF")
-            ->assertRedirectContains('checkout=failed');
+            ->get('/payment/callback?ref=NOT-THE-REF')
+            ->assertNotFound();
 
-        $this->assertSame('failed', $subscription->fresh()->status);
+        $this->assertSame('pending', $subscription->fresh()->status);
     }
 
     public function test_a_user_cannot_finish_someone_elses_checkout(): void
@@ -476,7 +476,7 @@ class DashboardToolsTest extends TestCase
         $subscription = Subscription::where('user_id', $this->admin->id)->firstOrFail();
 
         $this->actingAs($this->resident)
-            ->get("/subscription/callback/{$subscription->id}?ref={$subscription->ref_id}")
+            ->get("/payment/callback?ref={$subscription->ref_id}")
             ->assertStatus(403);
 
         $this->actingAs($this->resident)
