@@ -1,5 +1,7 @@
 export interface Announcement {
   id: number
+  /** اطلاعیه‌ی تیم ساکنا: شناسه‌اش از جدولِ دیگری است و مسیرِ خواندنش جدا */
+  fromTeam?: boolean
   title: string
   body: string
   audience: string

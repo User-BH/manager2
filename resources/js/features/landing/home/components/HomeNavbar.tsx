@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from '@/shared/lib/mpaNav'
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
+import { Link } from '@/shared/lib/mpaNav'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useToggle } from '@/shared/hooks'
@@ -43,7 +43,6 @@ const pageLinks: Array<{ id: NavbarPage; label: string; to: string }> = [
  * لینکی که به صفحه‌ی فعلی برمی‌گردد فقط جای مفید را اشغال می‌کند.
  */
 export function HomeNavbar({ page = 'home' }: { page?: NavbarPage } = {}) {
-  const navigate = useNavigate()
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, toggleMobileOpen, setMobileOpen] = useToggle(false)
 
@@ -68,11 +67,6 @@ export function HomeNavbar({ page = 'home' }: { page?: NavbarPage } = {}) {
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
-
-  function go(to: string) {
-    setMobileOpen(false)
-    navigate(to)
-  }
 
   function jump(section: string) {
     setMobileOpen(false)
@@ -122,7 +116,7 @@ export function HomeNavbar({ page = 'home' }: { page?: NavbarPage } = {}) {
 
           {/* «دمو» و «سوالات متداول» در هر سه صفحه (منهای صفحه‌ی خودشان) */}
           {links.map((link) => (
-            <NavItem key={link.id} label={link.label} onClick={() => go(link.to)} />
+            <NavItem key={link.id} label={link.label} to={link.to} />
           ))}
         </nav>
 
@@ -138,29 +132,29 @@ export function HomeNavbar({ page = 'home' }: { page?: NavbarPage } = {}) {
         <div className="hidden items-center gap-3 min-[600px]:flex">
           <ThemeToggle />
           {authenticated ? (
-            <button
-              onClick={() => go('/dashboard')}
+            <Link
+              to="/dashboard"
               className="rounded-xl px-4 py-2 text-[13.5px] font-semibold text-white shadow-sm transition-transform duration-200 hover:scale-105"
               style={{ backgroundColor: 'var(--color-brand-500)' }}
             >
               ورود به داشبورد
-            </button>
+            </Link>
           ) : (
             <>
-              <button
-                onClick={() => go('/auth')}
+              <Link
+                to="/auth"
                 className="rounded-xl px-4 py-2 text-[13.5px] font-semibold transition-colors hover:opacity-90"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 ورود
-              </button>
-              <button
-                onClick={() => go('/auth?tab=register')}
+              </Link>
+              <Link
+                to="/auth/register"
                 className="rounded-xl px-4 py-2 text-[13.5px] font-semibold text-white shadow-sm transition-transform duration-200 hover:scale-105"
                 style={{ backgroundColor: 'var(--color-brand-500)' }}
               >
                 ثبت‌نام رایگان
-              </button>
+              </Link>
             </>
           )}
         </div>
@@ -229,15 +223,11 @@ export function HomeNavbar({ page = 'home' }: { page?: NavbarPage } = {}) {
             {/* از ‎۶۰۰ تا ‎۷۶۸ ورود و ثبت‌نام در ردیفِ بالا هستند؛ تکرار نمی‌شوند */}
             <div className="flex flex-col gap-2 min-[600px]:hidden">
               {authenticated ? (
-                <MenuButton primary label="ورود به داشبورد" onClick={() => go('/dashboard')} />
+                <MenuButton primary label="ورود به داشبورد" to="/dashboard" />
               ) : (
                 <>
-                  <MenuButton label="ورود" onClick={() => go('/auth')} />
-                  <MenuButton
-                    primary
-                    label="ثبت‌نام رایگان"
-                    onClick={() => go('/auth?tab=register')}
-                  />
+                  <MenuButton label="ورود" to="/auth" />
+                  <MenuButton primary label="ثبت‌نام رایگان" to="/auth/register" />
                 </>
               )}
             </div>
@@ -256,7 +246,12 @@ export function HomeNavbar({ page = 'home' }: { page?: NavbarPage } = {}) {
               ))}
 
             {links.map((link) => (
-              <MenuButton key={link.id} label={link.label} onClick={() => go(link.to)} />
+              <MenuButton
+                key={link.id}
+                label={link.label}
+                to={link.to}
+                onClick={() => setMobileOpen(false)}
+              />
             ))}
           </div>
         </motion.div>
@@ -265,11 +260,22 @@ export function HomeNavbar({ page = 'home' }: { page?: NavbarPage } = {}) {
   )
 }
 
+/** یا به صفحه‌ای می‌رود (`to`: پیوندِ واقعی، تا خزنده و «باز کردن در زبانه‌ی تازه» هم کار کنند) یا کاری در همین صفحه می‌کند */
+type NavTarget = { to?: string; onClick?: () => void }
+
+function NavTargetElement({
+  to,
+  onClick,
+  ...rest
+}: NavTarget & { className: string; style: CSSProperties; children: ReactNode }) {
+  return to ? <Link to={to} onClick={onClick} {...rest} /> : <button onClick={onClick} {...rest} />
+}
+
 /** آیتمِ نوارِ بالا، با خطِ زیرین که از وسط باز می‌شود. */
-function NavItem({ label, onClick }: { label: string; onClick: () => void }) {
+function NavItem({ label, ...target }: { label: string } & NavTarget) {
   return (
-    <button
-      onClick={onClick}
+    <NavTargetElement
+      {...target}
       className="group relative text-[13.5px] font-medium transition-colors hover:opacity-80"
       style={{ color: 'var(--text-secondary)' }}
     >
@@ -278,29 +284,20 @@ function NavItem({ label, onClick }: { label: string; onClick: () => void }) {
         className="absolute -bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full transition-all duration-300 group-hover:w-full"
         style={{ backgroundColor: 'var(--color-brand-500)' }}
       />
-    </button>
+    </NavTargetElement>
   )
 }
 
-/**
- * دکمه‌ی منوی برگر.
- *
- * تمام‌عرض و بلند است، نه دو دکمه‌ی کنار هم: با چهار آیتم، ردیفِ دوتایی
- * یعنی متن‌ها کوچک و هدفِ لمس تنگ می‌شد.
- */
+/** آیتمِ منوی برگر: تمام‌عرض و بلند، تا هدفِ لمس تنگ نشود. */
 function MenuButton({
   label,
-  onClick,
   primary = false,
-}: {
-  label: string
-  onClick: () => void
-  primary?: boolean
-}) {
+  ...target
+}: { label: string; primary?: boolean } & NavTarget) {
   return (
-    <button
-      onClick={onClick}
-      className="w-full rounded-xl border py-2.5 text-sm font-semibold transition-transform active:scale-[0.98]"
+    <NavTargetElement
+      {...target}
+      className="w-full rounded-xl border py-2.5 text-center text-sm font-semibold transition-transform active:scale-[0.98]"
       style={
         primary
           ? {
@@ -312,6 +309,6 @@ function MenuButton({
       }
     >
       {label}
-    </button>
+    </NavTargetElement>
   )
 }

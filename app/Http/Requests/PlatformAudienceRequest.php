@@ -13,7 +13,7 @@ class PlatformAudienceRequest extends BaseFormRequest
     {
         return [
             'audience' => ['required', Rule::in(PlatformAudience::VALUES)],
-            'complex_id' => ['nullable', 'required_if:audience,complex', 'integer', 'exists:complexes,id'],
+            'complex_id' => ['nullable', 'required_if:audience,complex,manager', 'integer', 'exists:complexes,id'],
         ];
     }
 

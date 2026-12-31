@@ -192,7 +192,11 @@ class SetCurrentComplex
          * پاسخِ همگانی مالِ هیچ زمینه‌ای نیست، پس سربرگ هم نمی‌گیرد.
          */
         if (! ApiCacheHeaders::isPublic($request)) {
-            $response->headers->set(self::CONTEXT_HEADER, self::contextOf($complex->id, $role, is_array($permissions) ? $permissions : []).($disabled ? ':disabled' : ''));
+            $response->headers->set(self::CONTEXT_HEADER, self::contextOf($complex->id, $role, is_array($permissions) ? $permissions : []).match (true) {
+                ! $complex->is_active => ':suspended',
+                $disabled => ':disabled',
+                default => '',
+            });
         }
 
         return $response;

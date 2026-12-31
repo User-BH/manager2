@@ -1,10 +1,10 @@
 import { motion } from 'framer-motion'
-import { features } from '@/features/landing/content/landingContent'
+import { features } from '@/features/landing/content/features'
 import { RevealOnScroll } from './RevealOnScroll'
 
-export function FeaturesSection() {
+export default function FeaturesSection() {
   return (
-    <section id="features" className="mx-auto max-w-6xl px-4 py-20 sm:px-6" dir="rtl">
+    <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6" dir="rtl">
       <RevealOnScroll className="mx-auto max-w-xl text-center">
         <h2
           className="text-2xl font-extrabold sm:text-3xl"
@@ -13,18 +13,18 @@ export function FeaturesSection() {
           هر چه برای مدیریت مجتمع لازم دارید
         </h2>
         <p className="mt-3 text-[14.5px] leading-7" style={{ color: 'var(--text-secondary)' }}>
-          از مالی و امنیت تا ارتباط با ساکنین، یک پنل یکپارچه برای تمام نیازهای روزمره‌ی مدیریت
-          ساختمان
+          از قبض و پرداخت تا نگهبانی، قرارداد و رأی‌گیری؛ همه‌ی کارهای روزمره‌ی مجتمع مسکونی و تجاری
+          در یک داشبورد
         </p>
       </RevealOnScroll>
 
-      <div className="mt-14 grid gap-6 sm:grid-cols-2">
+      <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {features.map((feature, index) => {
           const Icon = feature.icon
           return (
             <RevealOnScroll
               key={feature.title}
-              delay={index * 0.08}
+              delay={(index % 2) * 0.08}
               direction={index % 2 === 0 ? 'right' : 'left'}
             >
               <motion.div
@@ -50,20 +50,11 @@ export function FeaturesSection() {
                 }}
               >
                 <div className="relative h-44 overflow-hidden">
-                  {/*
-                    کارتِ بی‌عکس (R32) — از مرحلهٔ ۷ · فاز ۵ هر هشت کارت عکس
-                    دارند و این شاخه فقط برای کارتِ تازه‌ی آینده می‌ماند.
-
-                    روزی که کارتی هنوز عکس ندارد، به‌جای تکرارِ عکسِ
-                    کارتِ دیگر یا گذاشتنِ تصویرِ نامربوط، پس‌زمینه‌ی برندی با
-                    آیکونِ بزرگِ کم‌رنگ می‌آید. هندسه‌ی کارت (ارتفاع، گوشه،
-                    هاور) دقیقاً یکی است، پس شبکه به‌هم نمی‌ریزد و نتیجه
-                    عمدی به‌نظر می‌رسد نه ناقص.
-                  */}
+                  {/* کارتِ تازه‌ای که هنوز تصویر ندارد: زمینه‌ی برندی با آیکونِ بزرگ */}
                   {feature.image ? (
                     <motion.img
                       src={feature.image}
-                      alt={`${feature.title} — ${feature.description}`}
+                      alt={feature.alt ?? feature.title}
                       width={900}
                       height={506}
                       loading="lazy"

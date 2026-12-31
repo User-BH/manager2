@@ -22,7 +22,6 @@ use App\Services\Account\Membership;
 use App\Services\Assistant\AssistantCache;
 use App\Services\Subscription\PlanGate;
 use App\Support\Audit;
-use App\Support\DemoData;
 use App\Support\Jalali;
 use App\Support\SearchTerm;
 use Illuminate\Http\JsonResponse;
@@ -47,10 +46,10 @@ class ComplexController extends Controller
          * ولی تعدادِ مجتمع‌های پلتفرم فقط زیاد می‌شود. بدونِ صفحه‌بندی، این
          * صفحه روزی همه‌ی رکوردها را در یک پاسخ می‌ریخت.
          */
-        // مجتمعِ آزمایشی فقط با «شاملِ دادهٔ آزمایشی» (۱۳/۱؛ «داشبورد های آزمایشی» بندِ ۴.۲)
+        // ادمینِ واقعی فقط مجتمع‌های واقعی و ادمینِ آزمایشی فقط آزمایشی‌ها را می‌بیند («جزئیات ۷»، بندِ ۲)
         $term = trim((string) $request->query('q', ''));
         $complexes = Complex::withCount(['units', 'users'])
-            ->when(! DemoData::included($request), fn ($q) => $q->operational())
+            ->seenBy($request->user())
             ->when($term !== '', fn ($q) => $q->where(function ($w) use ($term) {
                 $w->where(fn ($own) => SearchTerm::loose($own, ['name', 'brand_name', 'province', 'city'], $term))
                     ->orWhereIn('id', DB::table('complex_memberships')->where('role', UserRole::ComplexAdmin->value)
@@ -64,7 +63,7 @@ class ComplexController extends Controller
             ->when($request->query('status') === 'closed', fn ($q) => $q->whereNotNull('closed_at'), fn ($q) => $q->whereNull('closed_at'))
             ->when($request->query('status') === 'active', fn ($q) => $q->where('is_active', true))
             ->when($request->query('status') === 'suspended', fn ($q) => $q->where('is_active', false))
-            ->latest()->paginate(20)->withQueryString();
+            ->latest()->latest('id')->paginate(20)->withQueryString();
 
         // مدیرِ اصلی و اشتراکِ جاریِ همین صفحه، با دو کوئریِ ثابت (سند ۱۲)
         $ids = $complexes->getCollection()->pluck('id')->all();

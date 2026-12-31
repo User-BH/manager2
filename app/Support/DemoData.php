@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\User;
-use Illuminate\Http\Request;
 
 /**
  * مرزِ دادهٔ آزمایشی (مرحلهٔ ۱۳ · فاز ۱؛ «داشبورد های آزمایشی» بندِ ۴.۳، پیامِ کارفرما ۲۰۲۶-۱۰-۱۹ بخش‌های ۲ و ۳).
@@ -26,11 +25,11 @@ final class DemoData
     }
 
     /**
-     * «شاملِ دادهٔ آزمایشی» در فهرست و آمارِ سوپر ادمین (دستورِ ۲۰۲۶-۱۰-۲۵، بخشِ دوم): فقط با درخواستِ صریح و فقط
-     * بیرون از Production. روی Production پارامترِ `include_demo` بی‌اثر است — هر چه client بفرستد.
+     * مرزِ فهرست‌ها و آمارِ سوپر ادمین («جزئیات ۷»، بندهای ۲، ۳ و ۶): ادمینِ واقعی فقط دادهٔ واقعی و ادمینِ آزمایشی فقط دادهٔ
+     * آزمایشی را می‌بیند. انتخابی در کار نیست و از خودِ حساب می‌آید، نه از درخواست.
      */
-    public static function included(Request $request): bool
+    public static function seenBy(User $viewer): bool
     {
-        return self::allowedHere() && $request->boolean('include_demo');
+        return self::allowedHere() && $viewer->is_demo;
     }
 }

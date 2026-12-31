@@ -113,19 +113,19 @@ describe('لینک بلاگ در منو', () => {
   it('فقط وقتی سرور گفته بلاگ روشن است', () => {
     const { unmount } = render(<HomeNavbar />)
     expect(isBlogEnabled()).toBe(false)
-    expect(screen.queryByRole('button', { name: 'بلاگ' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'بلاگ' })).not.toBeInTheDocument()
     unmount()
 
     enableBlog()
     render(<HomeNavbar />)
     expect(isBlogEnabled()).toBe(true)
-    expect(screen.getByRole('button', { name: 'بلاگ' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'بلاگ' })).toBeInTheDocument()
   })
 
   it('روی خود بلاگ، لینک «بلاگ» نیست', () => {
     enableBlog()
 
     render(<HomeNavbar page="blog" />)
-    expect(screen.queryByRole('button', { name: 'بلاگ' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'بلاگ' })).not.toBeInTheDocument()
   })
 })

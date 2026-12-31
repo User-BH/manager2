@@ -296,6 +296,37 @@ button:disabled {
     white-space: nowrap;
 }
 
+/*
+ * متنِ سرورسایدِ صفحه‌های عمومی («جزئیات ۷»، بندِ ۱۰): زیرِ حالتِ بارگذاری و بیرون از دیدِ اول، تا پیش از React نپرد؛ بی جاوااسکریپت
+ * همین خوانده می‌شود.
+ */
+.boot-shell:has(+ .static-content) {
+    min-height: 100vh;
+}
+
+.static-content {
+    max-width: 48rem;
+    margin-inline: auto;
+    padding: 2rem 1rem;
+    line-height: 2;
+    color: var(--text-secondary);
+}
+
+.static-content :is(h1, h2, h3) {
+    margin-block: 1.25rem 0.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.static-content a {
+    color: var(--color-brand-600);
+}
+
+.static-content img {
+    max-width: 12rem;
+    height: auto;
+}
+
 @keyframes boot-shell-in {
     to {
         opacity: 1;

@@ -101,18 +101,22 @@ $authView = [
     'lcpImage' => 'resources/images/auth-background.webp',
     'lcpMedia' => '(min-width: 1024px)',
 ];
-Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function () use ($authView) {
+// فقط «ورود» و «ثبت‌نام» ایندکس می‌شوند؛ کد، دعوت، QR و درِ مدیرانِ سامانه نه
+$privateSeo = [...config('seo.auth'), 'robots' => 'noindex,follow'];
+Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function () use ($authView, $privateSeo) {
     Route::view('/auth', 'public.auth', $authView)->name('login');
-    Route::view('/auth/verify', 'public.auth', $authView);
+    // ثبت‌نام، صفحه‌ی خودش («جزئیات ۷»، بندِ ۱۰): عنوان، توضیح و آدرسِ متعارفِ جدا برای نتایجِ جستجو
+    Route::view('/auth/register', 'public.auth', [...$authView, 'seo' => config('seo.register')])->name('register');
+    Route::view('/auth/verify', 'public.auth', [...$authView, 'seo' => $privateSeo]);
     /*
      * درِ ورودِ دو مدیرِ سامانه (۲۰۲۶-۱۰-۳۰): نام کاربری + رمز + Authenticator. هیچ پیوندی در سایت به آن نیست؛ Preview یک
      * در دارد (`/auth`، نام کاربریِ حساب‌های نمونه)، پس آن‌جا به همان می‌رود.
      */
-    Route::get('/auth/admin', fn () => Preview::active() ? redirect('/auth') : view('public.auth', $authView))
+    Route::get('/auth/admin', fn () => Preview::active() ? redirect('/auth') : view('public.auth', [...$authView, 'seo' => $privateSeo]))
         ->name('admin.login.page');
     // پیوندِ دعوت (مرحلهٔ ۹ · فاز ۶): همان island؛ توکن پس از `#` و هرگز به سرور نمی‌رسد.
     // کاربرِ واردشده با `guest` به داشبورد می‌رود — دعوت همان‌جا منتظر است.
-    Route::view('/invite', 'public.auth', $authView);
+    Route::view('/invite', 'public.auth', [...$authView, 'seo' => $privateSeo]);
 });
 
 /*
@@ -122,7 +126,7 @@ Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function (
 | درخواست وارد شده — باید همین صفحه را ببیند و درخواست بفرستد، نه اینکه به داشبورد پرت شود و QR گم شود.
 | صفحه هیچ دسترسی‌ای نمی‌دهد: نامِ مجتمع از `join-link/preview` و درخواست از `join-requests`، هر دو در سرور.
 */
-Route::view('/join', 'public.auth', $authView)->middleware('cache.headers:no_store;private');
+Route::view('/join', 'public.auth', [...$authView, 'seo' => $privateSeo])->middleware('cache.headers:no_store;private');
 
 // نشانیِ قدیمیِ ورود با نام کاربری (۱۳/۱): یک نشانی برای ورود، `/auth` — در Preview همان فرمِ نام کاربری (۲۰۲۶-۱۰-۲۹)
 // فقط GET (نه `Route::redirect` که همه‌ی فعل‌ها را می‌پذیرد و مسیرِ تغییردهنده‌ی بی‌سقف می‌ساخت — `AbusePreventionTest`)

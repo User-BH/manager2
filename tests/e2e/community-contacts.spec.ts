@@ -115,7 +115,7 @@ test('دفترچه، مدیران، دعوت چندشماره و طرح چاپی
   await expect(field).toHaveValue(/\/join#[A-Za-z0-9_-]{22}$/)
   const guest = await (await browser.newContext()).newPage()
   await guest.goto(await field.inputValue())
-  await expect(guest).toHaveURL(/\/auth\?tab=register$/)
+  await expect(guest).toHaveURL(/\/auth\/register$/)
   await expect(guest.getByText(/^برای پیوستن به «/).filter({ visible: true })).toBeVisible()
 
   // ── طرحِ چاپی: در چاپ فقط پوستر ──

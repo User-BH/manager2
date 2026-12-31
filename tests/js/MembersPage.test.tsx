@@ -32,7 +32,6 @@ vi.mock('@/shared/lib/alert', () => ({
 }))
 
 const { MembersPage } = await import('@/features/system/MembersPage')
-const { useAuthStore } = await import('@/shared/stores/authStore')
 
 const membersResponse = {
   data: [
@@ -40,18 +39,10 @@ const membersResponse = {
       id: 7,
       name: 'علی محمدی',
       phone: '09123456789',
-      role: 'resident',
-      roleLabel: 'ساکن',
       isActive: true,
-      complex: null,
-      registeredAt: '۱۴۰۵/۰۱/۰۱',
     },
   ],
   meta: { total: 1, page: 1, lastPage: 1 },
-  roles: [
-    { value: 'resident', label: 'ساکن' },
-    { value: 'manager', label: 'مدیر' },
-  ],
 }
 
 const erasure = {
@@ -68,19 +59,25 @@ beforeEach(() => {
   apiMock.mockResolvedValue(membersResponse)
 })
 
-describe('کلید «شامل داده‌ی آزمایشی» (۲۰۲۶-۱۰-۲۵، بخش دوم)', () => {
-  it('فقط وقتی سرور `demoData` را اعلام کند دیده می‌شود — روی Production نه', async () => {
-    useAuthStore.setState({ user: null })
-    const { unmount } = renderWithQuery(<MembersPage />)
-    await screen.findByText('علی محمدی')
-    expect(screen.queryByLabelText(/شامل داده‌ی آزمایشی/)).toBeNull()
-    unmount()
-
-    useAuthStore.setState({ user: { isSuperAdmin: true, demoData: true } as never })
+describe('جدول کاربران («جزئیات ۷»، بندِ ۳)', () => {
+  it('هر ردیف «حذف»، «تعلیق» و «نمای کلی» دارد و فرد تعلیق‌شده «خارج کردن از تعلیق»', async () => {
+    apiMock.mockResolvedValue({
+      ...membersResponse,
+      data: [
+        membersResponse.data[0],
+        { ...membersResponse.data[0], id: 8, name: 'مینا راد', isActive: false },
+      ],
+    })
     renderWithQuery(<MembersPage />)
     await screen.findByText('علی محمدی')
-    expect(screen.getByLabelText(/شامل داده‌ی آزمایشی/)).toBeInTheDocument()
-    useAuthStore.setState({ user: null })
+
+    for (const name of ['حذف علی محمدی', 'تعلیق علی محمدی', 'خارج کردن از تعلیق مینا راد'])
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'نمای کلی علی محمدی' })).toHaveAttribute(
+      'href',
+      '/system/members/7',
+    )
+    expect(screen.queryByLabelText(/شامل داده‌ی آزمایشی/)).toBeNull()
   })
 })
 
@@ -113,7 +110,7 @@ describe('MembersPage با TanStack Query', () => {
       .mockResolvedValueOnce(undefined)
       .mockResolvedValue(membersResponse)
 
-    await user.click(screen.getByRole('button', { name: 'حذف کاربر' }))
+    await user.click(screen.getByRole('button', { name: 'حذف علی محمدی' }))
 
     await waitFor(() => {
       expect(apiMock.mock.calls[1]?.[0]).toBe('/system/members/7')
@@ -144,7 +141,7 @@ describe('MembersPage با TanStack Query', () => {
 
     apiMock.mockClear()
     apiMock.mockResolvedValueOnce(erasure)
-    await user.click(screen.getByRole('button', { name: 'حذف کاربر' }))
+    await user.click(screen.getByRole('button', { name: 'حذف علی محمدی' }))
 
     await waitFor(() => expect(confirmMock).toHaveBeenCalled())
     expect(apiMock.mock.calls.map((c) => c[0])).toEqual(['/system/members/7/erasure'])

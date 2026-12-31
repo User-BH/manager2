@@ -45,13 +45,13 @@ class ReceivedRequestTest extends TestCase
         $request = $this->send();
         $this->assertNull($this->as($this->applicant)->getJson('/api/v1/join-requests/mine')->json('data.0.complexName'));
 
-        // در صندوقِ هیچ‌یک از دو مجتمع نیست؛ عدد و اعلان در هر دو داشبورد و داشبوردِ اولیه هست
+        // در صندوقِ هیچ‌یک از دو مجتمع نیست؛ عددِ آدمک همه‌جا هست ولی اعلانش فقط در داشبوردِ اولیه («جزئیات ۷»، بندِ ۸)
         foreach ([':'.$this->first->id, ':'.$this->second->id] as $pin) {
             $this->as($this->manager, $pin)->getJson('/api/v1/join-requests')->assertOk()->assertJsonCount(0, 'data');
         }
         foreach ([':'.$this->first->id, ':'.$this->second->id, ':initial'] as $pin) {
             $this->as($this->manager, $pin)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 1);
-            $this->assertSame('/invitations', $this->as($this->manager, $pin)->getJson('/api/v1/notifications')->json('items.0.link'), $pin);
+            $this->assertSame($pin === ':initial' ? '/invitations' : null, $this->as($this->manager, $pin)->getJson('/api/v1/notifications')->json('items.0.link'), $pin);
         }
 
         $list = $this->as($this->manager, ':initial')->getJson('/api/v1/received-requests')->assertOk();

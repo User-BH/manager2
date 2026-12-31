@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Services\Blog\PublicBlog;
 use App\Services\Features\FeatureFlags;
 use App\Support\Preview;
+use App\Support\PublicContent;
+use App\Support\SiteLinks;
 use Illuminate\Http\Response;
 
 /**
@@ -17,7 +19,8 @@ use Illuminate\Http\Response;
 class SeoController extends Controller
 {
     /**
-     * آدرس‌های عمومیِ قابلِ ایندکس. /auth عمداً نیست (noindex است).
+     * آدرس‌های عمومیِ قابلِ ایندکس. ورود و ثبت‌نام از «جزئیات ۷» (بندِ ۱۰) هستند تا زیرِ نتیجه‌ی «ساکنا» دیده شوند؛
+     * کد، دعوت و QR نیستند.
      *
      * ⚠️ این فهرست **تنها** منبعِ «قابلِ ایندکس» است: هم نقشه‌ی سایت از آن
      * ساخته می‌شود و هم `SecurityHeaders` هر پاسخِ بیرون از آن را
@@ -28,6 +31,8 @@ class SeoController extends Controller
         ['loc' => '/', 'priority' => '1.0', 'changefreq' => 'weekly'],
         ['loc' => '/demo', 'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => '/support', 'priority' => '0.7', 'changefreq' => 'monthly'],
+        ['loc' => '/auth', 'priority' => '0.9', 'changefreq' => 'monthly'],
+        ['loc' => '/auth/register', 'priority' => '0.9', 'changefreq' => 'monthly'],
     ];
 
     /** فایل‌های متنیِ خودِ سئو؛ خزنده باید بخواندشان و noindex رویشان بی‌معناست. */
@@ -48,6 +53,12 @@ class SeoController extends Controller
             || $path === '/blog' || str_starts_with($path, '/blog/');
     }
 
+    /** ضبطِ جلسه (Clarity) روی صفحه‌های عمومی مجاز است، نه روی ورود و ثبت‌نام که شماره و کد در آن نوشته می‌شود. */
+    public static function allowsRecording(string $path): bool
+    {
+        return self::isIndexable($path) && ! str_starts_with('/'.trim($path, '/').'/', '/auth/');
+    }
+
     public function robots(): Response
     {
         // Preview (مرحلهٔ ۹ · فاز ۸): هیچ خزنده‌ای، هیچ نقشه‌ی سایتی
@@ -58,13 +69,11 @@ class SeoController extends Controller
         $sitemap = rtrim(config('app.url'), '/').'/sitemap.xml';
 
         /*
-         * 🔴 `/auth` و `/dashboard` عمداً Disallow **نیستند** (مرحلهٔ ۵ · فاز ۷).
+         * 🔴 `/dashboard` و مسیرهای خصوصیِ دیگر عمداً Disallow **نیستند** (مرحلهٔ ۵ · فاز ۷).
          *
          * صفحه‌ای که در robots.txt بسته باشد، خزنده اصلاً بازش نمی‌کند و پس
          * noindexِ آن را هم نمی‌بیند؛ گوگل آدرسِ لخت را اگر جایی لینک شده
-         * باشد باز هم ایندکس می‌کند. `/auth` از صفحه‌ی خانه لینک دارد و
-         * دقیقاً همین وضع را داشت. تازه `/dashboard` فقط یکی از ده‌ها مسیرِ
-         * خصوصی بود (`/units`، `/bills`، …).
+         * باشد باز هم ایندکس می‌کند.
          *
          * حالا محافظ خودِ پاسخ است: هر مسیرِ بیرون از
          * `SeoController::PUBLIC_PATHS` هدرِ `X-Robots-Tag: noindex` می‌گیرد.
@@ -103,13 +112,23 @@ class SeoController extends Controller
         $base = rtrim(config('app.url'), '/');
         $today = now()->toDateString();
 
+        // تصویرهای «تور پنل» با عنوانشان، برای جستجوی تصویرِ گوگل («جزئیات ۷»، بندِ ۱۰)
+        $tour = array_map(fn (array $item) => "/images/tour/{$item['image']}.webp", PublicContent::tour());
+
         $urls = '';
         foreach (self::PUBLIC_PATHS as $p) {
+            $changed = match ($p['loc']) {
+                '/' => PublicContent::changedOn('pages/features.json', 'pages/panel-tour.json'),
+                '/demo' => PublicContent::changedOn('pages/demo.json', 'pages/panel-tour.json'),
+                '/support' => PublicContent::changedOn('support-topics.json'),
+                default => null,
+            };
             $urls .= "  <url>\n"
                 ."    <loc>{$base}{$p['loc']}</loc>\n"
-                ."    <lastmod>{$today}</lastmod>\n"
+                .($changed ? "    <lastmod>{$changed}</lastmod>\n" : '')
                 ."    <changefreq>{$p['changefreq']}</changefreq>\n"
                 ."    <priority>{$p['priority']}</priority>\n"
+                .($p['loc'] === '/demo' ? $this->images($base, $tour) : '')
                 ."  </url>\n";
         }
 
@@ -130,16 +149,25 @@ class SeoController extends Controller
             }
 
             foreach ($posts as $post) {
-                $urls .= "  <url>\n    <loc>{$base}{$post['loc']}</loc>\n    <lastmod>{$post['lastmod']}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>\n  </url>\n";
+                $urls .= "  <url>\n    <loc>{$base}{$post['loc']}</loc>\n    <lastmod>{$post['lastmod']}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>\n".$this->images($base, $post['images'])."  </url>\n";
             }
         }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
-            .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n"
+            .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n"
             .$urls
             .'</urlset>'."\n";
 
         return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    /** @param  list<string>  $paths */
+    private function images(string $base, array $paths): string
+    {
+        return implode('', array_map(
+            fn (string $path) => "    <image:image><image:loc>{$base}".e($path)."</image:loc></image:image>\n",
+            array_values(array_unique($paths)),
+        ));
     }
 
     /**
@@ -153,48 +181,49 @@ class SeoController extends Controller
         $brand = config('brand');
         $base = rtrim(config('app.url'), '/');
 
+        // امکانات، پیوندها و پرسش‌ها از همان متنِ صفحه‌ها («جزئیات ۷»، بندِ ۱۰) تا این فایل از محصول عقب نماند
+        $features = implode("\n", array_map(fn (array $f) => "- **{$f['title']}**: {$f['description']}", PublicContent::features()));
+        $links = implode("\n", array_map(fn (array $l) => "- [{$l['title']}]({$base}{$l['path']}): {$l['description']}", SiteLinks::all()));
+        $faq = implode("\n\n", array_map(
+            fn (array $q) => "### {$q['question']}\n".PublicContent::plain($q['answer']),
+            PublicContent::faq(),
+        ));
+
         $body = <<<MD
-# {$brand['name']} — {$brand['tagline']}
+# {$brand['name']} (Sakena) — {$brand['tagline']}
 
 > {$brand['description']}
 
-{$brand['name']} یک نرم‌افزار ابری برای مدیران ساختمان، اعضای هیئت مدیره و مجتمع‌های مسکونی و تجاری در ایران است. کارهای تکراری و کاغذی مدیریت ساختمان — صدور شارژ و قبض، جمع‌آوری وجه، اطلاع‌رسانی و حسابداری — را در یک پنل ساده و یکپارچه انجام می‌دهد.
+{$brand['name']} یک سامانه‌ی آنلاین برای مدیریت ساختمان در ایران است که مجتمع‌های مسکونی و تجاری، از ساختمان چند واحدی تا پاساژ و برج اداری، را پوشش می‌دهد. مدیر، مالک و مستأجر هر کدام داشبورد خودشان را دارند و یک نفر با همان یک حساب می‌تواند در چند مجتمع باشد.
 
 ## این سایت برای چه کسانی است
 - مدیران و هیئت مدیره‌ی مجتمع‌های مسکونی و آپارتمان‌ها
 - مدیران مجتمع‌های تجاری، پاساژها و ساختمان‌های اداری
-- شرکت‌های خدمات مدیریت ساختمان (پراپرتی منیجمنت)
-- ساکنین و مالکینی که می‌خواهند قبض شارژ خود را آنلاین ببینند و پرداخت کنند
+- مالک‌ها و مستأجرهایی که می‌خواهند قبضشان را ببینند، پرداخت کنند و با مدیر در تماس باشند
 
-## امکانات اصلی
-- صدور قبض و شارژ ماهانه با هشت روش محاسبه (ثابت، متراژ، نفرات، ضریب و…)
-- پرداخت آنلاین از طریق درگاه بانکی و ثبت و تایید رسید
-- جریمه‌ی دیرکرد، تخفیف و بخشودگی برای هر واحد
-- اطلاعیه و پیام‌رسان داخلی بین مدیر و ساکنین
-- مدیریت واحدها، مالکین و مستاجرین
-- گزارش مالی، مانده‌ی صندوق و فهرست بدهکاران
-- دسترسی نقش‌محور، ورود بی‌رمز با کد پیامکی و بکاپ‌گیری
+## امکانات
+{$features}
 
 ## لینک‌ها
-- [صفحه اصلی]({$base}/): معرفی کامل پلتفرم و شروع رایگان
-- [دمو]({$base}/demo): ویدیوی نمایش کار با پنل
-- [پشتیبانی و سوالات متداول]({$base}/support): پاسخ پرسش‌های پرتکرار، قوانین و حریم خصوصی
-- [ورود و ثبت‌نام]({$base}/auth): ساخت حساب رایگان مدیر ساختمان
+{$links}
 
 ## هزینه
-راه‌اندازی و ثبت‌نام رایگان است؛ برای امکانات پیشرفته پلن‌های اشتراکی وجود دارد.
+ساخت حساب رایگان است و مالک و مستأجر هیچ هزینه‌ای به {$brand['name']} نمی‌دهند. مدیر برای مجتمعش یکی از سه پلن پایه، حرفه‌ای یا پیشرفته را بر اساس تعداد واحد و مدت می‌خرد.
+
+## پرسش‌های متداول
+{$faq}
 
 MD;
 
         /*
-         * بلاگ (مرحلهٔ ۶ · فاز ۱۱): پیوندِ بلاگ و تازه‌ترین مقاله‌ها — همان چیزی
+         * بلاگ (مرحلهٔ ۶ · فاز ۱۱): پیوندِ بلاگ و همه‌ی مقاله‌ها — همان چیزی
          * که دستیار باید هنگامِ پاسخ به «چطور شارژ را حساب کنم؟» پیدا کند.
          */
         if (app(FeatureFlags::class)->enabled('blog')) {
-            $latest = app(PublicBlog::class)->page(1)['items'];
+            $posts = app(PublicBlog::class)->titles();
 
-            $body .= "\n## بلاگ\n- [بلاگ]({$base}/blog): راهنما و تجربه‌ی مدیریت ساختمان\n";
-            foreach (array_slice($latest, 0, 10) as $post) {
+            $body .= "\n## بلاگ\n- [بلاگ]({$base}/blog): راهنمای مدیریت ساختمان و آموزش کار با داشبورد\n";
+            foreach ($posts as $post) {
                 $body .= "- [{$post['title']}]({$base}{$post['url']})\n";
             }
         }

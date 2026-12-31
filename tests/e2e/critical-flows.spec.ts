@@ -35,6 +35,9 @@ test.describe('صفحه‌ی اصلی', () => {
     await page.goto('/')
 
     await expect(page.locator('h1').first()).toBeVisible()
+    // بخش‌های زیرِ تا با رسیدنِ اسکرول می‌آیند («ویژگی‌ها» از «جزئیات ۷»)
+    await page.locator('#features').scrollIntoViewIfNeeded()
+    await expect(page.locator('#features h3').first()).toBeVisible()
     expect(await page.locator('section').count()).toBeGreaterThan(3)
     expect(errors, 'خطای کنسول').toEqual([])
   })

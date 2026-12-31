@@ -41,6 +41,8 @@ class Observability
         'ga4_api_secret',
         'gtm_container_id',
         'clarity_project_id',
+        'google_site_verification',
+        'bing_site_verification',
     ];
 
     /**
@@ -130,6 +132,11 @@ class Observability
             'clarity' => [
                 'project_id' => self::value('clarity_project_id', config('observability.clarity.project_id')),
             ],
+            // «جزئیات ۷»، بندِ ۱۰: اثباتِ مالکیت در کنسول‌های جستجو، بی دست‌زدن به فایل‌های سرور
+            'search' => [
+                'google' => self::value('google_site_verification', config('observability.search.google')),
+                'bing' => self::value('bing_site_verification', config('observability.search.bing')),
+            ],
         ];
     }
 
@@ -184,6 +191,8 @@ class Observability
             'ga4_api_secret' => config('observability.ga4.api_secret'),
             'gtm_container_id' => config('observability.gtm.container_id'),
             'clarity_project_id' => config('observability.clarity.project_id'),
+            'google_site_verification' => config('observability.search.google'),
+            'bing_site_verification' => config('observability.search.bing'),
         ];
 
         $result = [];
@@ -282,6 +291,13 @@ class Observability
                 'enabled' => ! empty($config['clarity']['project_id']),
                 'source' => $panelSources['clarity_project_id']['source'],
                 'docsUrl' => 'https://clarity.microsoft.com/',
+            ],
+            [
+                'id' => 'search',
+                'label' => 'Google Search Console',
+                'enabled' => ! empty($config['search']['google']),
+                'source' => $panelSources['google_site_verification']['source'],
+                'docsUrl' => 'https://search.google.com/search-console',
             ],
         ];
     }

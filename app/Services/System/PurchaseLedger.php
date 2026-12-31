@@ -3,7 +3,10 @@
 namespace App\Services\System;
 
 use App\Models\CheckoutIntent;
+use App\Models\Complex;
 use App\Models\Subscription;
+use App\Models\User;
+use App\Support\DemoData;
 use App\Support\Jalali;
 use App\Support\PlatformMoney;
 use App\Support\SearchTerm;
@@ -20,7 +23,8 @@ use Illuminate\Support\Str;
  * لغوشده، بازپرداخت‌شده). قصدی که به اشتراک رسیده فقط یک بار، از همان اشتراک، شمرده می‌شود.
  *
  * ─── آنچه این‌جا خرید نیست ──────────────────────────────────────────────
- * «فعال‌سازیِ دستی» (هدیه، بی پول) و مجتمع‌های آزمایشی — همان قاعده‌ی `PlatformOverview`، تا دو عدد از یک چیز نباشد.
+ * «فعال‌سازیِ دستی» (هدیه، بی پول). دادهٔ آزمایشی را فقط ادمینِ آزمایشی می‌بیند (`for`) — همان قاعده‌ی `PlatformOverview`، تا دو
+ * عدد از یک چیز نباشد.
  *
  * ─── زمان و پول ─────────────────────────────────────────────────────────
  * خریدِ موفق مالِ لحظه‌ی پرداختش است و بقیه مالِ لحظه‌ی ثبتشان. ماه و سال شمسی‌اند و مرزشان به وقتِ تهران؛ پس در SQL با مرزهای
@@ -37,6 +41,17 @@ final class PurchaseLedger
     public const STATES = [
         'paid' => 'موفق', 'pending' => 'در انتظار پرداخت', 'failed' => 'ناموفق', 'canceled' => 'لغوشده', 'refunded' => 'بازپرداخت‌شده',
     ];
+
+    private bool $demo = false;
+
+    /** دفترِ سمتِ همین سوپر ادمین: واقعی یا آزمایشی («جزئیات ۷») */
+    public function for(User $viewer): self
+    {
+        $ledger = clone $this;
+        $ledger->demo = DemoData::seenBy($viewer);
+
+        return $ledger;
+    }
 
     /**
      * @param  array{kind?: string|null, state?: string|null, search?: string|null}  $filters
@@ -114,7 +129,9 @@ final class PurchaseLedger
      */
     public function attention(): array
     {
-        $intents = CheckoutIntent::query()->with('user:id,name,phone')
+        $buyers = User::withoutGlobalScopes()->select('id')->where('is_demo', true);
+        $side = fn ($q) => $this->demo ? $q->whereIn('user_id', $buyers) : $q->whereNotIn('user_id', $buyers);
+        $intents = CheckoutIntent::query()->with('user:id,name,phone')->where($side)
             ->where(fn ($q) => $q->where('status', CheckoutIntent::PAID)
                 ->orWhere(fn ($p) => $p->where('status', CheckoutIntent::PENDING)->whereNotNull('authority')->where('created_at', '<', now()->subMinutes(30))))
             ->orderBy('id')->get()
@@ -131,7 +148,8 @@ final class PurchaseLedger
                 'at' => Jalali::dateTime($i->created_at),
             ]);
 
-        $units = Subscription::withoutGlobalScopes()->with(['user:id,name,phone', 'complex', 'planRef'])->where('status', 'paid')->orderBy('id')->get()
+        $units = Subscription::withoutGlobalScopes()->with(['user:id,name,phone', 'complex', 'planRef'])->where('status', 'paid')
+            ->whereIn('complex_id', Complex::withoutGlobalScopes()->select('id')->where('is_demo', $this->demo))->orderBy('id')->get()
             ->map(fn (Subscription $s): array => [
                 'id' => 'subscription-'.$s->id,
                 'refundable' => false,
@@ -177,7 +195,9 @@ final class PurchaseLedger
     /** دفترِ یکی‌شده: هر ردیف یک خرید */
     private function rows(): Builder
     {
-        $operational = fn (Builder $q) => $q->whereNull('complexes.id')->orWhere('complexes.is_demo', false);
+        // خریدی که هنوز مجتمعی نساخته از روی خریدارش شناخته می‌شود
+        $operational = fn (Builder $q) => $q->where('complexes.is_demo', $this->demo)
+            ->orWhere(fn (Builder $w) => $w->whereNull('complexes.id')->whereRaw('coalesce(users.is_demo, 0) = ?', [(int) $this->demo]));
 
         $subscriptions = DB::table('subscriptions')
             ->leftJoin('complexes', 'complexes.id', '=', 'subscriptions.complex_id')

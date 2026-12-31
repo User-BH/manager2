@@ -10,6 +10,7 @@ use App\Services\Blog\BlogImporter;
 use App\Services\Blog\BlogWriter;
 use App\Services\Blog\PublicBlog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -206,6 +207,8 @@ class BlogSearchTest extends TestCase
     public function test_every_shipped_article_opens_through_the_api_with_a_clean_description(): void
     {
         app(BlogImporter::class)->import();
+        // بیش از سقفِ دقیقه مقاله هست؛ خودِ سقف را آزمون‌های محدودسازی می‌سنجند
+        $this->withoutMiddleware(ThrottleRequests::class);
 
         foreach (BlogPost::all() as $post) {
             $description = $this->getJson('/api/blog/posts/'.rawurlencode($post->slug))

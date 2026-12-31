@@ -128,7 +128,7 @@ function joinRoutes(node: React.ReactNode) {
   return wrap(
     <Routes>
       <Route path="/join" element={node} />
-      <Route path="/auth" element={<p>فرم ثبت‌نام</p>} />
+      <Route path="/auth/register" element={<p>فرم ثبت‌نام</p>} />
     </Routes>,
     '/join',
   )

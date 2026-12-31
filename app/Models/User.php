@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Services\Account\MembershipLedger;
+use App\Support\DemoData;
 use App\Support\PersianName;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -116,6 +117,17 @@ class User extends Authenticatable
     public function scopeOperational(Builder $query): Builder
     {
         return $query->where('users.is_demo', false);
+    }
+
+    /**
+     * کاربرانِ سمتِ همین سوپر ادمین: واقعی یا آزمایشی (`DemoData::seenBy`)، بی مدیرانِ خودِ سامانه
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeSeenBy(Builder $query, User $viewer): Builder
+    {
+        return $query->where('users.is_demo', DemoData::seenBy($viewer))->where('users.role', '!=', UserRole::SuperAdmin->value);
     }
 
     /** @return BelongsTo<Complex, $this> */

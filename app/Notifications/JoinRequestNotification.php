@@ -26,13 +26,14 @@ class JoinRequestNotification extends Notification
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
-        // با شماره‌ی خودِ مدیر آمده: اعلانِ حسابی (بی `complexId`)، در هر داشبوردی که باشد؛ پاسخ در داشبوردِ اولیه
+        // با شماره‌ی خودِ مدیر آمده: اعلانِ داشبوردِ اولیه، همان‌جا که پاسخ می‌گیرد («جزئیات ۷»، بندِ ۸)
         if ($this->request->recipient_id !== null) {
             return [
                 'type' => 'join_request.received',
                 'title' => 'درخواست جدید عضویت',
                 'body' => $this->applicantName.' با شماره موبایل شما درخواست عضویت داده است. برای پاسخ، از منوی حساب به «داشبورد اولیه» بروید.',
                 'receivedRequestId' => $this->request->id,
+                'complexId' => 0,
             ];
         }
 

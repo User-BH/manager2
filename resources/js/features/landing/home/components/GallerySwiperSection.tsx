@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { ZoomIn } from 'lucide-react'
-import { panelTourItems } from '@/shared/constants/images'
+import { panelTourItems } from '@/shared/constants/panelTour'
 import { PANEL_TOUR } from '@/features/landing/content/sections'
 import { RevealOnScroll } from './RevealOnScroll'
 import { GalleryLightbox } from './GalleryLightbox'
@@ -55,17 +55,9 @@ export function GallerySwiperSection() {
           >
             {PANEL_TOUR.name}
           </h2>
-          {/*
-            ─── «تور پنل» به‌جای «مجتمع شما، بخش به بخش» (مرحلهٔ ۷ · فاز ۵) ───
-            قاب‌ها دیگر عکسِ لابی و بام نیستند؛ تصویرِ واقعیِ صفحه‌های خودِ
-            ساکنا‌اند. چیدمان، انیمیشن، تعدادِ قاب‌ها (۸) و لایت‌باکس همان
-            ماند — خواسته‌ی ممیزی این بود که فقط تصویر و عنوان و متن عوض شوند.
-            متنِ قبلی «کنترلِ تردد» و «بودجه‌ی سالانه» را هم وعده می‌داد که
-            هیچ‌کدام ساخته نشده‌اند.
-          */}
           <p className="mt-3 text-[14.5px] leading-7" style={{ color: 'var(--text-secondary)' }}>
-            صفحه‌های واقعی ساکنا، همان‌طور که مدیر و ساکن می‌بینند — از داشبورد و نمودارها تا
-            پیام‌رسان، اعلان‌ها و قبض. روی هر قاب بزنید تا بزرگ‌تر ببینید و توضیحش را بخوانید.
+            صفحه‌های واقعی ساکنا، همان‌طور که مدیر، مالک و مستأجر می‌بینند. روی هر قاب بزنید تا
+            بزرگ‌تر ببینید و توضیحش را بخوانید.
           </p>
         </RevealOnScroll>
       </div>
@@ -84,7 +76,7 @@ export function GallerySwiperSection() {
               >
                 <img
                   src={item.src}
-                  alt={item.title}
+                  alt={`${item.title} در داشبورد ساکنا`}
                   width={800}
                   height={1000}
                   loading="lazy"

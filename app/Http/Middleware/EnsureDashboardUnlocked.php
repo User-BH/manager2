@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureDashboardUnlocked
 {
     private const CODES = [
+        DashboardLock::SUSPENDED => 'complex.suspended',
         DashboardLock::DISABLED => 'membership.disabled',
         DashboardLock::PERSONAL => 'account.incomplete',
         DashboardLock::EXPIRED => 'subscription.expired',
@@ -43,8 +44,8 @@ class EnsureDashboardUnlocked
             $complex = $id === null ? null : Complex::withoutGlobalScopes()->find($id);
         }
 
-        // اعلان‌ها فقط برای کاربرِ غیرفعال بسته‌اند؛ برای بقیه قفل‌ها (و کوئری‌هایشان) سنجیده نمی‌شوند
-        if ($request->routeIs(...DashboardLock::CLOSED_WHEN_DISABLED) && ($complex === null || ! $this->locks->disabled($user, $complex))) {
+        // اعلان‌ها فقط برای کاربرِ غیرفعال و مجتمعِ تعلیق‌شده بسته‌اند؛ برای بقیه قفل‌ها (و کوئری‌هایشان) سنجیده نمی‌شوند
+        if ($request->routeIs(...DashboardLock::CLOSED_WHEN_DISABLED) && ($complex === null || ! $this->locks->closed($user, $complex))) {
             return $next($request);
         }
 

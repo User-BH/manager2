@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\CanonicalUrl;
+use App\Support\PublicContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -25,7 +26,7 @@ class SeoTest extends TestCase
      */
     public static function indexablePages(): array
     {
-        return [['/'], ['/demo'], ['/support']];
+        return [['/'], ['/demo'], ['/support'], ['/auth'], ['/auth/register']];
     }
 
     /**
@@ -236,14 +237,75 @@ class SeoTest extends TestCase
     }
 
     /**
-     * صفحه‌ی ورود نباید ایندکس شود.
-     *
-     * ⚠️ فرمِ ورود در نتایج جستجو نه فایده‌ای دارد نه باید داشته باشد؛ و
-     * اگر ایندکس شود، اعتبارِ صفحه‌ی فرود را هم می‌گیرد.
+     * ورود و ثبت‌نام دو صفحه‌ی جدا و ایندکس‌شدنی‌اند («جزئیات ۷»، بندِ ۱۰) تا زیرِ نتیجه‌ی «ساکنا» بیایند؛ کد، دعوت و QR نه.
      */
-    public function test_the_auth_page_is_not_indexable(): void
+    public function test_login_and_register_are_separate_indexable_pages(): void
     {
-        $this->get('/auth')->assertSee('name="robots" content="noindex,follow"', false);
+        $login = (string) $this->get('/auth')->assertOk()->getContent();
+        $register = (string) $this->get('/auth/register')->assertOk()->getContent();
+
+        foreach (['/auth' => $login, '/auth/register' => $register] as $path => $html) {
+            $this->assertStringContainsString('name="robots" content="index,follow', $html);
+            $this->assertStringContainsString('<link rel="canonical" href="'.CanonicalUrl::base().$path.'">', $html);
+        }
+        $this->assertStringContainsString('<h1>ورود به ساکنا</h1>', $login);
+        $this->assertStringContainsString('<h1>ثبت‌نام در ساکنا</h1>', $register);
+
+        // جاوااسکریپت عنوان را عوض نمی‌کند: گوگل عنوانِ پس از رندر را می‌خواند
+        $page = (string) file_get_contents(resource_path('js/features/auth/AuthPage.tsx'));
+        $this->assertStringContainsString("login: '".config('seo.auth.title')."'", $page);
+        $this->assertStringContainsString("register: '".config('seo.register.title')."'", $page);
+
+        foreach (['/auth/verify', '/invite', '/join'] as $path) {
+            $this->get($path)->assertSee('name="robots" content="noindex,follow"', false);
+        }
+    }
+
+    /**
+     * خزنده‌ی بی‌جاوااسکریپت همان متنی را می‌خواند که صفحه نشان می‌دهد («جزئیات ۷»، بندِ ۱۰)؛ پیش از این `#root` خالی بود.
+     */
+    public function test_public_pages_carry_their_real_text_in_the_server_html(): void
+    {
+        $home = html_entity_decode((string) $this->get('/')->getContent());
+        foreach (PublicContent::features() as $feature) {
+            $this->assertStringContainsString($feature['description'], $home);
+        }
+
+        $demo = html_entity_decode((string) $this->get('/demo')->getContent());
+        foreach (PublicContent::demoCards() as $card) {
+            $this->assertStringContainsString($card['description'], $demo);
+        }
+
+        $support = html_entity_decode((string) $this->get('/support')->getContent());
+        foreach (PublicContent::faq() as $entry) {
+            $this->assertStringContainsString($entry['question'], $support);
+        }
+
+        // پیوندهای اصلی در هر صفحه، و هیچ ویدیویی که فایلش نیست
+        foreach (['/', '/demo', '/support', '/auth'] as $page) {
+            $html = (string) $this->get($page)->getContent();
+            $this->assertStringContainsString('<a href="/auth/register">', $html);
+            $this->assertStringContainsString('"alternateName"', $html);
+            $this->assertSame(1, substr_count($html, '<h1'), "«{$page}» باید یک h1 داشته باشد.");
+        }
+        $this->assertSame(is_file(public_path('videos/demo.mp4')), str_contains($demo, 'VideoObject'));
+    }
+
+    /** نامِ برند اولِ عنوان است تا گوگل «ساکنا» را غلطِ املاییِ واژه‌ی دیگری نگیرد. */
+    public function test_the_home_title_starts_with_the_brand(): void
+    {
+        $this->assertStringContainsString('<title>'.config('brand.name').' |', (string) $this->get('/')->getContent());
+    }
+
+    /** هر تصویرِ نقشه‌ی سایت فایلِ واقعی دارد. */
+    public function test_the_sitemap_lists_real_images(): void
+    {
+        preg_match_all('#<image:loc>https?://[^/]+(/images/[^<]+)</image:loc>#', (string) $this->get('/sitemap.xml')->getContent(), $m);
+
+        $this->assertGreaterThanOrEqual(30, count($m[1]));
+        foreach ($m[1] as $path) {
+            $this->assertFileExists(public_path(ltrim($path, '/')));
+        }
     }
 
     /**

@@ -63,8 +63,8 @@ class BlogPages
                  * «بلاگ ساکنا | ساکنا» بود: نامِ برند دو بار، هیچ موضوعی.
                  */
                 'title' => ($search === null && $category === null && $tag === null
-                    ? 'بلاگ مدیریت ساختمان و مجتمع مسکونی و تجاری'
-                    : $heading).($result['page'] > 1 ? ' — صفحه‌ی '.$result['page'] : '').' | '.config('brand.name'),
+                    ? 'بلاگ '.config('brand.name').' | راهنمای مدیریت ساختمان مسکونی و تجاری'
+                    : $heading.' | بلاگ '.config('brand.name')).($result['page'] > 1 ? ' — صفحه‌ی '.$result['page'] : ''),
                 'description' => $this->listingDescription($category, $tag, $result['page']),
                 // هر صفحه‌ی فهرست متعارفِ خودش است (نه صفحه‌ی اول)؛ جست‌وجو ایندکس نمی‌شود
                 'canonical' => $pageUrl($result['page']),
@@ -109,7 +109,8 @@ class BlogPages
                 'preview' => $preview,
             ],
             'seo' => [
-                'title' => $post['metaTitle'].' | بلاگ '.config('brand.name'),
+                // عنوانِ بلند با پسوندِ کوتاه‌تر، تا نامِ برند در نتایجِ جستجو بریده نشود
+                'title' => $post['metaTitle'].(mb_strlen($post['metaTitle']) > 45 ? ' | ' : ' | بلاگ ').config('brand.name'),
                 'description' => $post['metaDescription'],
                 'og_type' => 'article',
                 'og_image' => $post['cover'] ? CanonicalUrl::base().$post['cover'] : null,

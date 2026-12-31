@@ -31,7 +31,7 @@ class PurchaseController extends Controller
     public function index(PurchaseReportRequest $request): JsonResponse
     {
         $period = $request->period();
-        $report = $this->ledger->report($period, $request->filters());
+        $report = $this->ledger->for($request->user())->report($period, $request->filters());
 
         return response()->json([
             'period' => $period,
@@ -46,18 +46,19 @@ class PurchaseController extends Controller
     public function overview(PurchaseReportRequest $request): JsonResponse
     {
         $year = (int) substr($request->period(), 0, 4);
-        $months = $this->ledger->months($year);
+        $ledger = $this->ledger->for($request->user());
+        $months = $ledger->months($year);
 
         return response()->json([
             'year' => $year,
-            'years' => $this->ledger->years(),
+            'years' => $ledger->years(),
             'currentPeriod' => Jalali::currentPeriod(),
             'months' => $months,
             'count' => array_sum(array_column($months, 'count')),
             'totalLabel' => PlatformMoney::label(array_sum(array_column($months, 'total'))),
             'kinds' => self::options(PurchaseLedger::KINDS),
             'states' => self::options(PurchaseLedger::STATES),
-            'attention' => $this->ledger->attention(),
+            'attention' => $ledger->attention(),
         ]);
     }
 

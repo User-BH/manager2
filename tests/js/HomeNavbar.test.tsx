@@ -12,9 +12,23 @@ vi.mock('@/shared/lib/scroll', () => ({ scrollToSection: vi.fn() }))
  */
 const navigate = vi.fn()
 
+interface LinkProps {
+  to: string
+  children?: React.ReactNode
+  onClick?: () => void
+}
+
 vi.mock('@/shared/lib/mpaNav', () => ({
-  Link: ({ to, children }: { to: string; children?: React.ReactNode }) => (
-    <a href={to}>{children}</a>
+  Link: ({ to, children, onClick }: LinkProps) => (
+    <a
+      href={to}
+      onClick={(event) => {
+        event.preventDefault()
+        onClick?.()
+      }}
+    >
+      {children}
+    </a>
   ),
   useNavigate: () => navigate,
 }))
@@ -51,9 +65,9 @@ describe('HomeNavbar', () => {
   it('به مهمان دکمه‌های ورود و ثبت‌نام نشان می‌دهد', () => {
     render(<HomeNavbar />)
 
-    expect(screen.getByRole('button', { name: 'ورود' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'ثبت‌نام رایگان' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'ورود به داشبورد' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ورود' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ثبت‌نام رایگان' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'ورود به داشبورد' })).not.toBeInTheDocument()
   })
 
   /**
@@ -64,9 +78,9 @@ describe('HomeNavbar', () => {
     signIn()
     render(<HomeNavbar />)
 
-    expect(screen.getByRole('button', { name: 'ورود به داشبورد' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'ورود' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'ثبت‌نام رایگان' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ورود به داشبورد' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'ورود' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'ثبت‌نام رایگان' })).not.toBeInTheDocument()
   })
 
   // ── دکمه‌ی تم بیرون از منو (R31) ────────────────────────────────────────
@@ -110,36 +124,38 @@ describe('HomeNavbar', () => {
   it('در صفحه‌ی فرود هر دو مقصد در هدر هستند', () => {
     render(<HomeNavbar />)
 
-    expect(screen.getByRole('button', { name: 'دمو' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'سوالات متداول' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'دمو' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'سوالات متداول' })).toBeInTheDocument()
   })
 
-  it('«سوالات متداول» به همان بخش در صفحه‌ی پشتیبانی می‌رود', async () => {
+  it('«سوالات متداول» به همان بخش در صفحه‌ی پشتیبانی می‌رود', () => {
     render(<HomeNavbar />)
-    await userEvent.click(screen.getByRole('button', { name: 'سوالات متداول' }))
 
     // بخش است و نه صفحه‌ی جدا؛ `?topic=faq` همان را باز و به آن اسکرول می‌کند
-    expect(navigate).toHaveBeenCalledWith('/support?topic=faq')
+    expect(screen.getByRole('link', { name: 'سوالات متداول' })).toHaveAttribute(
+      'href',
+      '/support?topic=faq',
+    )
   })
 
   it('در صفحه‌ی دمو، آیتم «دمو» حذف می‌شود', async () => {
     render(<HomeNavbar page="demo" />)
 
-    expect(screen.queryByRole('button', { name: 'دمو' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'سوالات متداول' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'دمو' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'سوالات متداول' })).toBeInTheDocument()
 
     await openMenu()
-    expect(within(menuPanel()).queryByRole('button', { name: 'دمو' })).toBeNull()
+    expect(within(menuPanel()).queryByRole('link', { name: 'دمو' })).toBeNull()
   })
 
   it('در صفحه‌ی پشتیبانی، آیتم «سوالات متداول» حذف می‌شود', async () => {
     render(<HomeNavbar page="support" />)
 
-    expect(screen.queryByRole('button', { name: 'سوالات متداول' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'دمو' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'سوالات متداول' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'دمو' })).toBeInTheDocument()
 
     await openMenu()
-    expect(within(menuPanel()).queryByRole('button', { name: 'سوالات متداول' })).toBeNull()
+    expect(within(menuPanel()).queryByRole('link', { name: 'سوالات متداول' })).toBeNull()
   })
 
   // ── محتوای منوی برگر (R31) ──────────────────────────────────────────────
@@ -152,11 +168,9 @@ describe('HomeNavbar', () => {
     render(<HomeNavbar />)
     await openMenu()
 
-    expect(
-      within(menuPanel())
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['ورود', 'ثبت‌نام رایگان', 'ویژگی‌ها', 'تور پنل', 'نظرات', 'دمو', 'سوالات متداول'])
+    expect(Array.from(menuPanel().querySelectorAll('a, button')).map((b) => b.textContent)).toEqual(
+      ['ورود', 'ثبت‌نام رایگان', 'ویژگی‌ها', 'تور پنل', 'نظرات', 'دمو', 'سوالات متداول'],
+    )
   })
 
   it('بخش‌های صفحه فقط در منوی صفحه‌ی اصلی‌اند', async () => {
@@ -171,18 +185,16 @@ describe('HomeNavbar', () => {
     render(<HomeNavbar />)
     await openMenu()
 
-    expect(
-      within(menuPanel())
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['ورود به داشبورد', 'ویژگی‌ها', 'تور پنل', 'نظرات', 'دمو', 'سوالات متداول'])
+    expect(Array.from(menuPanel().querySelectorAll('a, button')).map((b) => b.textContent)).toEqual(
+      ['ورود به داشبورد', 'ویژگی‌ها', 'تور پنل', 'نظرات', 'دمو', 'سوالات متداول'],
+    )
   })
 
   it('کلیک روی آیتم منو، منو را می‌بندد', async () => {
     render(<HomeNavbar />)
     await openMenu()
 
-    await userEvent.click(within(menuPanel()).getByRole('button', { name: 'دمو' }))
+    await userEvent.click(within(menuPanel()).getByRole('link', { name: 'دمو' }))
 
     // منوی بازمانده روی صفحه، مقصدِ بعدی را می‌پوشاند
     expect(screen.getByRole('button', { name: 'منو' })).toHaveAttribute('aria-expanded', 'false')

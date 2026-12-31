@@ -10,25 +10,29 @@ use App\Models\AuditLog;
 use App\Models\BlogPost;
 use App\Models\BlogPostView;
 use App\Models\Complex;
+use App\Models\ComplexMembership;
 use App\Models\Feedback;
 use App\Models\Plan;
 use App\Models\PlatformEvent;
 use App\Models\PlatformExport;
-use App\Models\SettlementAccount;
 use App\Models\Subscription;
 use App\Models\SupportTicket;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Account\MembershipLedger;
 use App\Services\Auth\PasswordConfirmation;
 use App\Services\Blog\BlogViews;
 use App\Services\System\PlatformEvents;
 use App\Services\System\PlatformOverview;
 use App\Services\System\PlatformRange;
+use App\Services\System\SiteVisits;
 use App\Services\Units\TenureService;
+use App\Support\Jalali;
 use App\Support\PrivateFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\TestPlans;
@@ -72,7 +76,8 @@ class PlatformPanelTest extends TestCase
         $plan = $this->plan(PlanTier::Advanced);
         foreach ([
             '/api/v1/system/overview', '/api/v1/system/stats/report', '/api/v1/system/stats/export', '/api/v1/system/events',
-            "/api/v1/system/complexes/{$this->complex->id}/details", "/api/v1/system/complexes/{$this->complex->id}/units",
+            "/api/v1/system/complexes/{$this->complex->id}/details", "/api/v1/system/complexes/{$this->complex->id}/information",
+            "/api/v1/system/complexes/{$this->complex->id}/people", "/api/v1/system/complexes/{$this->complex->id}/people/{$this->owner->id}/unit",
             "/api/v1/system/members/{$this->owner->id}/details", '/api/v1/system/pricing', '/api/v1/system/purchases', '/api/v1/system/purchases/overview', '/api/v1/system/platform-exports',
         ] as $path) {
             $this->as($this->manager)->getJson($path)->assertForbidden();
@@ -121,20 +126,48 @@ class PlatformPanelTest extends TestCase
         $this->assertSame(1, $cards['complexes_total']['value']);
     }
 
-    public function test_plan_money_stays_separate_and_unmeasured_values_are_never_invented(): void
+    /** «جزئیات ۷»، بندِ ۶: هدیه فروش نیست، و بازدید و زمانِ پاسخ عددِ واقعی دارند. */
+    public function test_the_report_counts_real_sales_visits_and_reply_time(): void
     {
         $plan = $this->plan(PlanTier::Professional);
-        $sub = new Subscription(['complex_id' => $this->complex->id, 'plan_id' => $plan->id, 'plan' => 'pro', 'status' => 'active', 'method' => 'manual', 'amount' => 900000, 'months' => 1, 'starts_at' => now(), 'ends_at' => now()->addMonth(), 'paid_at' => now()]);
-        $sub->save();
+        $row = ['complex_id' => $this->complex->id, 'plan_id' => $plan->id, 'plan' => 'pro', 'status' => 'active', 'method' => 'manual', 'amount' => 900000, 'months' => 1, 'starts_at' => now(), 'ends_at' => now()->addMonth(), 'paid_at' => now()];
+        (new Subscription($row))->save();
+        $report = fn () => $this->as($this->admin)->getJson('/api/v1/system/stats/report?range=30d')->assertOk();
+        $this->assertSame(0, $report()->json('sales.success'));
+        $this->assertNull($report()->json('operations.avgFirstResponse'));
 
-        $report = $this->as($this->admin)->getJson('/api/v1/system/stats/report?range=30d')->assertOk();
-        $this->assertSame(1, $report->json('sales.success'));
-        $this->assertEquals(9000000, $report->json('sales.revenue'));
-        $this->assertEquals(9000000, $report->json('sales.average'));
-        $this->assertSame($plan->name, $report->json('sales.byPlan.0.plan'));
-        $this->assertNull($report->json('views.uniqueVisitors'));
-        $this->assertNull($report->json('views.pageViews'));
-        $this->assertNull($report->json('operations.avgFirstResponse'));
+        // همان ردیف با روشِ آنلاین؛ نگهبانِ مدل فقط پرداختِ واقعی را می‌پذیرد، پس مستقیم
+        DB::table('subscriptions')->insert([...$row, 'method' => 'online', 'created_at' => now(), 'updated_at' => now()]);
+        $ticket = new SupportTicket(['title' => 'تیکت', 'topic' => 'other']);
+        $ticket->forceFill(['user_id' => $this->owner->id, 'status' => 'answered', 'priority' => 'normal', 'last_activity_at' => now(), 'created_at' => now()->subMinutes(90)])->save();
+        foreach ([['internal', 85], ['public', 30], ['public', 5]] as [$visibility, $ago]) {
+            DB::table('support_ticket_messages')->insert(['support_ticket_id' => $ticket->id, 'author_id' => $this->admin->id, 'kind' => 'reply', 'visibility' => $visibility, 'from_staff' => true, 'body' => 'پاسخ', 'created_at' => now()->subMinutes($ago), 'updated_at' => now()]);
+        }
+
+        $data = $report();
+        $this->assertSame(1, $data->json('sales.success'));
+        $this->assertEquals(9000000, $data->json('sales.revenue'));
+        $this->assertEquals(9000000, $data->json('sales.average'));
+        $this->assertSame($plan->name, $data->json('sales.byPlan.0.plan'));
+        $this->assertSame([60, '۱ ساعت'], [$data->json('operations.avgFirstResponse'), $data->json('operations.avgFirstResponseLabel')]);
+        $this->assertSame([0, 0], [$data->json('views.pageViews'), $data->json('views.uniqueVisitors')]);
+    }
+
+    /** بازدید فقط برای صفحه‌ی HTML ِ مرورگر؛ ربات، API و خودِ سوپر ادمین نه. IP ذخیره نمی‌شود. */
+    public function test_page_visits_are_counted_without_bots_or_raw_addresses(): void
+    {
+        $visit = fn (string $path, string $agent, string $ip) => $this->withServerVariables(['REMOTE_ADDR' => $ip])->withHeaders(['User-Agent' => $agent])->get($path);
+        $visit('/support', 'Mozilla/5.0 Chrome', '10.0.0.1')->assertOk();
+        $visit('/support', 'Mozilla/5.0 Chrome', '10.0.0.1')->assertOk();
+        $visit('/login', 'Mozilla/5.0 Safari', '10.0.0.2')->assertOk();
+        $visit('/support', 'Googlebot/2.1', '10.0.0.3')->assertOk();
+        $visit('/robots.txt', 'Mozilla/5.0 Chrome', '10.0.0.4');
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 Chrome'])->getJson('/api/v1/plans');
+        $this->as($this->admin)->withHeaders(['User-Agent' => 'Mozilla/5.0 Edge'])->get('/support')->assertOk();
+
+        $views = SiteVisits::between(now(Jalali::zone())->toDateString(), now(Jalali::zone())->toDateString());
+        $this->assertSame(['pageViews' => 3, 'uniqueVisitors' => 2], $views);
+        $this->assertStringNotContainsString('10.0.0', (string) json_encode(DB::table('site_visits')->get()));
     }
 
     public function test_the_report_exports_with_safe_cells_and_a_private_response(): void
@@ -148,26 +181,39 @@ class PlatformPanelTest extends TestCase
 
     /* ── جزئیات ───────────────────────────────────────────────────────── */
 
-    public function test_the_complex_page_reads_canonical_data_and_masks_the_iban(): void
+    /** «جزئیات ۷»، بندِ ۲: «نمای کلی» ِ مجتمع — همان فرمِ مدیر، فقط خواندنی، و فهرستِ مدیر و واحدها. */
+    public function test_the_complex_overview_shows_the_managers_form_and_everyone_in_it(): void
     {
-        SettlementAccount::query()->withoutGlobalScopes()->insert(['complex_id' => $this->complex->id, 'iban' => 'IR820540102680020817909002', 'holder_name' => 'صاحب حساب', 'status' => 'approved', 'created_at' => now(), 'updated_at' => now()]);
-        $response = $this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/details")->assertOk();
-
-        $this->assertSame('مجتمع نمونه', $response->json('identity.name'));
-        $this->assertSame(1, $response->json('structure.units'));
-        $this->assertSame(1, $response->json('structure.occupied'));
-        $this->assertSame(0, $response->json('structure.vacant'));
-        $this->assertSame('مدیر نمونه', $response->json('managers.0.name'));
-        $this->assertStringNotContainsString('0817909002', (string) $response->json('settlement.iban'));
-        $this->assertStringNotContainsString('IR820540102680020817909002', $response->getContent());
+        $this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/details")->assertOk()->assertJsonPath('name', 'مجتمع نمونه');
+        $form = $this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/information")->assertOk()->json();
+        $this->assertEquals($this->as($this->manager)->getJson('/api/v1/complex/information')->assertOk()->json(), $form);
         $this->assertSame(1, AuditLog::query()->where('action', 'system.complex_viewed')->count());
+
+        // واحدِ ۹ پیش از ۵۱ و ۵۱ پیش از ۱۰۰؛ مدیر همیشه اول
+        foreach (['100', '9'] as $i => $number) {
+            $unit = Unit::factory()->create(['complex_id' => $this->complex->id, 'unit_number' => $number]);
+            $tenant = User::factory()->create(['complex_id' => $this->complex->id, 'role' => UserRole::Tenant, 'is_active' => true, 'phone' => '0912000096'.$i, 'name' => 'مستأجر '.$number]);
+            app(TenureService::class)->open($unit, $tenant, ResidentRelation::Tenant, 100, now()->subYear());
+        }
+        $people = fn (string $query = '') => collect($this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/people{$query}")->assertOk()->json('data'))
+            ->map(fn (array $p) => $p['name'].' · '.$p['roleLabel'].' · '.$p['unitNumber'])->all();
+        $this->assertSame(['مدیر نمونه · مدیر · ', 'مستأجر 9 · مستأجر · 9', 'مالک نمونه · مالک · 51', 'مستأجر 100 · مستأجر · 100'], $people());
+        $this->assertSame(['مدیر نمونه · مدیر · '], $people('?filter=managers'));
+        $this->assertSame(['مالک نمونه · مالک · 51'], $people('?filter=owners'));
+        $this->assertCount(2, $people('?filter=tenants'));
+        $this->assertCount(3, $people('?filter=units'));
+        $this->assertSame(['مالک نمونه · مالک · 51'], $people('?q=09120000952'));
+        $this->assertSame(['مالک نمونه · مالک · 51'], $people('?q='.urlencode('مالك نمونه')));
+
+        $unit = $this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/people/{$this->owner->id}/unit")->assertOk()->json();
+        $this->assertSame('مالک نمونه', $unit['person']['name']);
+        $mine = $this->as($this->owner)->getJson('/api/v1/my-unit/information')->assertOk()->json();
+        unset($unit['person']);
+        $this->assertEquals($mine, $unit);
+
         $this->assertSame([$this->complex->id], array_column($this->as($this->admin)->getJson('/api/v1/system/complexes?q='.urlencode('مدیر نمونه'))->assertOk()->json('data'), 'id'));
-
-        $units = $this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/units")->assertOk();
-        $this->assertSame('51', $units->json('data.0.number'));
-        $this->assertSame('مالک نمونه', $units->json('data.0.residents.0.name'));
-        $this->assertSame('مالک', $units->json('data.0.residents.0.relation'));
-
+        $stranger = User::factory()->create(['complex_id' => null, 'role' => UserRole::Owner]);
+        $this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/people/{$stranger->id}/unit")->assertNotFound();
         $this->as($this->admin)->getJson('/api/v1/system/complexes/999999/details')->assertNotFound();
     }
 
@@ -185,22 +231,24 @@ class PlatformPanelTest extends TestCase
         $this->assertSame([$this->complex->id], $ids('q=09120000951'));
     }
 
-    public function test_the_account_page_shows_history_without_secrets_or_private_messages(): void
+    /** بندِ ۳: همه‌ی «اطلاعات کاربر» و مجتمع‌هایش؛ رمز درهم‌ریخته است و فقط بود و نبودش گفته می‌شود. */
+    public function test_the_account_page_shows_the_profile_and_every_complex_without_the_password(): void
     {
-        $this->owner->forceFill(['password' => 'سری'])->save();
-        $ticket = new SupportTicket(['title' => 'تیکت نمونه', 'topic' => 'other']);
-        $ticket->forceFill(['user_id' => $this->owner->id, 'status' => 'new', 'priority' => 'normal', 'last_activity_at' => now()])->save();
+        $this->owner->forceFill(['password' => 'سری', 'email' => 'owner@example.com'])->save();
+        $second = Complex::factory()->create(['name' => 'برج دوم', 'type' => 'commercial']);
+        app(MembershipLedger::class)->start($this->owner, $second, UserRole::Tenant, ComplexMembership::SOURCE_DIRECT, activate: false);
 
         $response = $this->as($this->admin)->getJson("/api/v1/system/members/{$this->owner->id}/details")->assertOk();
-        $this->assertSame('مجتمع نمونه', $response->json('memberships.0.complex'));
-        $this->assertTrue($response->json('memberships.0.isCurrent'));
-        $this->assertSame('51', $response->json('units.0.unit'));
-        $this->assertSame('تیکت نمونه', $response->json('tickets.0.title'));
+        $this->assertSame('09120000952', $response->json('profile.phone'));
+        $this->assertSame('owner@example.com', $response->json('profile.email'));
+        foreach (['firstName', 'lastName', 'nationalId', 'birthDate'] as $key) {
+            $this->assertArrayHasKey($key, $response->json('profile'), $key);
+        }
+        $this->assertSame([['برج دوم', 'مستاجر', 'تجاری'], ['مجتمع نمونه', 'مالک', 'مسکونی']], array_map(fn (array $c) => [$c['name'], $c['roleLabel'], $c['typeLabel']], $response->json('complexes')));
 
         $text = (string) json_encode($response->json(), JSON_UNESCAPED_UNICODE);
-        $this->assertStringNotContainsString('password', $text);
+        $this->assertStringNotContainsString((string) $this->owner->fresh()?->password, $text);
         $this->assertStringNotContainsString('remember_token', $text);
-        $this->assertArrayNotHasKey('messages', $response->json());
         $this->assertSame(1, AuditLog::query()->where('action', 'system.member_viewed')->count());
     }
 
@@ -208,18 +256,19 @@ class PlatformPanelTest extends TestCase
 
     public function test_every_audit_row_carries_the_request_id(): void
     {
-        $this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/details", ['X-Request-Id' => 'abc-123'])->assertOk();
+        $this->as($this->admin)->getJson("/api/v1/system/complexes/{$this->complex->id}/information", ['X-Request-Id' => 'abc-123'])->assertOk();
         $this->assertNotNull(AuditLog::query()->where('action', 'system.complex_viewed')->sole()->getAttribute('request_id'));
     }
 
     /* ── مرکزِ رویدادها ───────────────────────────────────────────────── */
 
-    public function test_real_actions_create_one_event_each_and_demo_data_creates_none(): void
+    public function test_real_actions_create_one_event_each_and_demo_events_stay_on_their_side(): void
     {
         $complex = Complex::factory()->create(['name' => 'جدید']);
         Complex::factory()->create(['is_demo' => true, 'name' => 'آزمایشی']);
         $this->assertSame(1, PlatformEvent::query()->where('type', 'complex.created')->where('subject_id', $complex->id)->count());
-        $this->assertSame(0, PlatformEvent::query()->where('title', 'like', '%آزمایشی%')->count());
+        $this->assertTrue(PlatformEvent::query()->where('title', 'like', '%آزمایشی%')->sole()->is_demo);
+        $this->assertNotContains('مجتمع جدید: آزمایشی', array_column($this->as($this->admin)->getJson('/api/v1/system/events')->assertOk()->json('data'), 'title'));
 
         // تکرارِ همان رخداد اعلانِ تازه نمی‌سازد
         PlatformEvents::record('backup.failed', PlatformEvent::CRITICAL, 'الف', null, null, null, null, 'same-key');
@@ -247,8 +296,23 @@ class PlatformPanelTest extends TestCase
         $this->assertCount(2, $this->as($other)->getJson('/api/v1/system/events')->json('data'), 'حذف فقط برای همان مدیر.');
         $this->assertNotNull(PlatformEvent::find($critical->id));
 
+        // زنگوله و صفحه یک صندوق‌اند: عددشان یکی است و «خواندن همه» در هر کدام دیگری را صفر می‌کند («جزئیات ۷»، بندهای ۴ و ۸)
+        $bell = $this->as($other)->getJson('/api/v1/notifications?limit=5')->assertOk();
+        $this->assertSame([2, ['event', 'event']], [$bell->json('unreadCount'), array_column($bell->json('items'), 'kind')]);
+        $this->assertContains('/system/backup', array_column($bell->json('items'), 'link'));
+
         $cards = collect(app(PlatformOverview::class)->cards(PlatformRange::make('30d'), $other))->keyBy('key');
         $this->assertSame(1, $cards['events_important']['value']);
+
+        $this->as($other)->postJson('/api/v1/notifications/read-all')->assertOk()->assertJsonPath('unreadCount', 0);
+        $this->assertSame([], $this->as($other)->getJson('/api/v1/system/events?unread=1')->json('data'));
+        PlatformEvents::record('feedback.received', PlatformEvent::INFO, 'بازخورد دوم');
+        $this->as($other)->postJson('/api/v1/system/events/read-all')->assertOk()->assertJsonPath('unreadCount', 0);
+        $this->assertSame(0, $this->as($other)->getJson('/api/v1/notifications')->json('unreadCount'));
+
+        $this->as($other)->postJson('/api/v1/system/events/clear')->assertOk()->assertJsonPath('unreadCount', 0);
+        $this->assertSame([], $this->as($other)->getJson('/api/v1/system/events')->json('data'));
+        $this->assertCount(2, $this->as($this->admin)->getJson('/api/v1/system/events')->json('data'), 'پاک کردن فقط برای همان مدیر.');
     }
 
     /* ── بازدیدِ مقاله ────────────────────────────────────────────────── */
@@ -275,7 +339,7 @@ class PlatformPanelTest extends TestCase
         $views->record(Request::create('/blog/maghale', 'GET', [], [], [], ['HTTP_USER_AGENT' => 'Googlebot', 'REMOTE_ADDR' => '10.0.0.2']), 'maghale');
         $views->record(Request::create('/blog/maghale', 'GET', [], [], [], ['HTTP_USER_AGENT' => 'Mozilla/5.0 Safari', 'REMOTE_ADDR' => '10.0.0.3']), 'maghale');
 
-        $this->assertSame(2, BlogPostView::query()->where('blog_post_id', $post->id)->sum('views'));
+        $this->assertSame(2, (int) BlogPostView::query()->where('blog_post_id', $post->id)->sum('views'));
         $this->assertSame(2, $this->as($this->admin)->getJson('/api/v1/system/stats/report?range=7d')->json('views.blogViews'));
         $row = collect($this->as($this->admin)->getJson('/api/v1/system/blog/posts')->assertOk()->json('data'))->firstWhere('id', $post->id);
         $this->assertSame(2, $row['views']);

@@ -317,7 +317,7 @@ describe('محتوای پشتیبانی', () => {
   it('FAQ گوگل از همان فایلی می‌آید که صفحه نشان می‌دهد', () => {
     const blade = readFileSync('resources/views/public/support.blade.php', 'utf8')
 
-    expect(blade).toContain("resource_path('content/support-topics.json')")
+    expect(blade).toContain('PublicContent::faq()')
     // 🔴 پیش از این پنج پرسشِ جدا اینجا نوشته شده بود که روی صفحه نبودند
     expect(blade).not.toContain('هزینه استفاده از ساکنا چقدر است؟')
   })

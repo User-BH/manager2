@@ -19,8 +19,9 @@ class UpdateMemberRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'role' => ['required', Rule::in(array_keys(UserRole::options()))],
-            'is_active' => ['boolean'],
+            // تعلیق و خروج از تعلیق فقط `is_active` را می‌فرستد («جزئیات ۷»، بندِ ۳)
+            'role' => ['sometimes', 'required', Rule::in(array_keys(UserRole::options()))],
+            'is_active' => ['required_without:role', 'boolean'],
         ];
     }
 

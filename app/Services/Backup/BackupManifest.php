@@ -144,6 +144,7 @@ final class BackupManifest
         'platform_events',
         'platform_event_reads',
         'blog_post_views',
+        'site_visits',
         // گفت‌وگو پیش از پیام: پیام به آن اشاره می‌کند (مرحلهٔ ۶ · فاز ۱۲)
         'conversations',
         'conversation_units',

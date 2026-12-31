@@ -9,6 +9,7 @@ import { ErrorState } from '@/shared/ui/PageState'
 import { FormSkeleton } from '@/shared/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
+import { SmsPanel } from './PlatformSmsPanel'
 import { SmsPatternsCard, type SmsTemplateRow } from './SmsPatternsCard'
 import { useDocumentTitle } from '@/shared/hooks'
 import { api, ApiError } from '@/shared/lib/api'
@@ -121,7 +122,7 @@ export function SmsPage() {
           پنل پیامک
         </h1>
         <p className="mt-1 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          سامانهٔ ارسال پیامک — فقط برای کد یک‌بارمصرف ورود و بازیابی رمز (OTP)
+          اتصال سامانه‌ی پیامک، الگوهای پیامک و پیامک عمومی به کاربران
         </p>
       </header>
 
@@ -339,6 +340,8 @@ export function SmsPage() {
           </button>
         </div>
       </Card>
+
+      <SmsPanel />
     </div>
   )
 }

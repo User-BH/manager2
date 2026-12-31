@@ -22,6 +22,8 @@ class ComplexClosedNotification extends Notification
             'type' => 'complex.closed',
             'title' => 'مجتمع «'.$this->complexName.'» حذف شد',
             'body' => 'ساکنا این مجتمع را حذف کرد و داشبورد شما در آن بسته شده است. برای پیگیری از «پشتیبانی سامانه» پیام بدهید.',
+            // داشبوردِ خودش دیگر نیست؛ در داشبوردِ اولیه
+            'complexId' => 0,
         ];
     }
 }

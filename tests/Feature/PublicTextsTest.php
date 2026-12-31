@@ -25,7 +25,7 @@ class PublicTextsTest extends TestCase
         $files = [
             resource_path('content/support-topics.json'), app_path('Services/Support/KnowledgeBase.php'),
             resource_path('js/features/landing/demo/DemoPage.tsx'), resource_path('js/features/landing/content/landingContent.ts'),
-            resource_path('js/features/registrant/guideContent.ts'), ...(glob(resource_path('content/blog/*.md')) ?: []),
+            resource_path('js/features/registrant/guideContent.ts'), ...(glob(resource_path('content/blog/*.md')) ?: []), ...(glob(resource_path('content/pages/*.json')) ?: []),
         ];
         $this->assertGreaterThanOrEqual(20, count($files));
 

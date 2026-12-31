@@ -59,9 +59,35 @@ function jumpTo(top: number): void {
   window.scrollTo({ top, behavior: 'instant' as ScrollBehavior })
 }
 
+/** چند لحظه پس از رسیدن هم مقصد نگه داشته می‌شود */
+const HOLD_MS = 2500
+let release = () => {}
+
+/**
+ * بخشِ تنبلی که **پس از** پایانِ حرکت می‌رسد و با جای‌گیرش یک خط فرق دارد، در سافاری (که لنگرِ اسکرول ندارد) عنوان را جابه‌جا
+ * می‌کرد (سنجیده در WebKit: ‎۲۳px). تا وقتی کاربر خودش دست نزده، با هر تغییرِ قدِ صفحه دوباره روی مقصد می‌ایستیم.
+ */
+function hold(destination: () => number): void {
+  if (typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(() => jumpTo(destination()))
+  const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+  const stop = () => {
+    observer.disconnect()
+    window.clearTimeout(timer)
+    inputs.forEach((name) => window.removeEventListener(name, stop))
+  }
+  const timer = window.setTimeout(stop, HOLD_MS)
+  release = stop
+  inputs.forEach((name) => window.addEventListener(name, stop, { passive: true }))
+  observer.observe(document.body)
+}
+
 function scrollToPosition(destination: () => number): void {
   const clamp = (top: number) =>
     Math.max(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight))
+
+  // حرکتِ تازه نگه‌داشتنِ مقصدِ قبلی را رها می‌کند
+  release()
 
   // اگر کاربر کاهش حرکت را روشن کرده، بدون انیمیشن می‌پریم
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -91,6 +117,7 @@ function scrollToPosition(destination: () => number): void {
       activeAnimation = window.requestAnimationFrame(step)
     } else {
       activeAnimation = null
+      hold(() => clamp(destination()))
     }
   }
 

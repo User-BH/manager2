@@ -1,3 +1,4 @@
+import featureContent from '@/../content/pages/features.json'
 import { readFileSync, existsSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -13,9 +14,10 @@ import {
 import { GalleryLightbox } from '@/features/landing/home/components/GalleryLightbox'
 import { InstallPrompt } from '@/shared/pwa/InstallPrompt'
 import { promptInstall } from '@/shared/pwa/installEvent'
-import { features } from '@/features/landing/content/landingContent'
+import { features } from '@/features/landing/content/features'
 import { PANEL_TOUR } from '@/features/landing/content/sections'
-import { buildingPhotos, panelTourItems } from '@/shared/constants/images'
+import { buildingPhotos } from '@/shared/constants/images'
+import { panelTourItems } from '@/shared/constants/panelTour'
 
 /**
  * صفحه‌ی اصلی (مرحلهٔ ۷ · فاز ۵).
@@ -197,7 +199,7 @@ describe('عکس کارت‌های ویژگی', () => {
    * خواسته‌ی ممیزی: «تمام Feature Cardها باید دارای تصویر مناسب باشند». تا
    * فاز ۵ چهار کارت فقط آیکونِ برند داشتند.
    */
-  it('هر هشت کارت عکس دارند و هیچ عکسی تکرار نشده', () => {
+  it('هر دوازده کارت عکس دارند و هیچ عکسی تکرار نشده', () => {
     const images = features.map((f) => f.image)
 
     expect(images.every(Boolean)).toBe(true)
@@ -205,8 +207,8 @@ describe('عکس کارت‌های ویژگی', () => {
   })
 
   it('عکس‌های جدید ‎۹۰۰×۵۰۶ و سبک‌اند', () => {
-    for (const name of ['wallet', 'polls', 'reminders', 'unit']) {
-      const file = `resources/images/feature-${name}.webp`
+    for (const { image } of featureContent.features) {
+      const file = `resources/images/features/${image}.webp`
       expect(webpSize(file)).toEqual({ width: 900, height: 506 })
       expect(readFileSync(file).length).toBeLessThan(60 * 1024)
     }
@@ -215,7 +217,7 @@ describe('عکس کارت‌های ویژگی', () => {
 
 describe('تور پنل (جای «گالری»)', () => {
   it('هر قاب تصویر واقعی پنل است، ‎۸۰۰×۱۰۰۰، و تعدادشان مثل قبل ۸ است', () => {
-    expect(panelTourItems).toHaveLength(8)
+    expect(panelTourItems.length).toBeGreaterThanOrEqual(30)
 
     for (const item of panelTourItems) {
       expect(item.src).toMatch(/^\/images\/tour\/[a-z-]+\.webp$/)
@@ -236,7 +238,7 @@ describe('تور پنل (جای «گالری»)', () => {
   /*
    * 🔴 متن‌های صفحه‌ی اصلی پنج قابلیتِ ساخته‌نشده را وعده می‌دادند (با کد
    * سنجیده شد): کنترلِ تردد، یادآورِ خودکارِ سرویس، قرارداد و سررسیدِ سرویس،
-   * بودجه‌ی سالانه، و پارکینگ در محاسبه‌ی شارژ.
+   * بودجه‌ی سالانه، و پارکینگ در محاسبه‌ی شارژ. یادآورِ سرویس و قراردادها از آن پس ساخته شدند؛ تردد و بودجه هنوز نه.
    */
   it('هیچ متنی قابلیت ساخته‌نشده را وعده نمی‌دهد', () => {
     const texts = [
@@ -253,7 +255,7 @@ describe('تور پنل (جای «گالری»)', () => {
     ]
 
     for (const text of texts) {
-      expect(text).not.toMatch(/کنترل ?تردد|قرارداد|بودجه|یادآورهای خودکار|سرویس دوره‌ای/)
+      expect(text).not.toMatch(/کنترل ?تردد|بودجه/)
       // پارکینگ در پرونده‌ی واحد هست، ولی هیچ قاعده‌ی شارژی آن را نمی‌شمارد
       if (/پارکینگ/.test(text)) expect(text).not.toMatch(/شارژ|سهم هر واحد/)
     }

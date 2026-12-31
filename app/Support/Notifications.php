@@ -120,7 +120,7 @@ class Notifications
     private static function unreadPlatform(User $user): Builder
     {
         return PlatformAnnouncement::query()->visibleTo($user)
-            ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id)->where(fn ($r) => $r->whereNotNull('read_at')->orWhereNotNull('hidden_at')));
+            ->withoutRead($user);
     }
 
     /**
@@ -128,8 +128,10 @@ class Notifications
      *
      * اعلانِ لاراول مالِ حساب است، نه مجتمع. تا ۱۲/۴ کسی که مدیرِ الف و ساکنِ ب است در داشبوردِ واحدِ ب درخواستِ
      * عضویت و درخواستِ خدماتِ الف را می‌دید (نام و واحدِ ساکنانِ الف)، و برعکس قبضِ ب را در داشبوردِ مدیرِ الف.
-     * اعلانِ مجتمعی `complexId` دارد و فقط در زمینه‌ی همان مجتمع دیده، شمرده و خوانده می‌شود؛ اعلانِ حسابی (ورود
-     * از دستگاهِ تازه، تغییرِ شماره، پاسخِ بازخورد، سلامتِ سامانه) بی `complexId` است و همه‌جا.
+     * اعلانِ مجتمعی `complexId` دارد و فقط در زمینه‌ی همان مجتمع دیده، شمرده و خوانده می‌شود. «داشبورد اولیه» هم داشبوردی جداست و
+     * `complexId` ِ صفر دارد: دعوت، درخواستِ رسیده با شماره‌ی خودِ شخص و حذفِ مجتمع فقط همان‌جا می‌آیند («جزئیات ۷»، بندِ ۸)؛ نشانِ آدمک
+     * در هر داشبورد عددشان را دارد. فقط هشدارِ امنیتِ خودِ حساب (ورود از دستگاهِ تازه، تغییرِ شماره یا ایمیل) و پاسخِ بازخورد بی
+     * `complexId` است و همه‌جا، چون مالِ هیچ داشبوردی نیست.
      *
      * @template TQuery of \Illuminate\Database\Eloquent\Builder<\Illuminate\Notifications\DatabaseNotification>|\Illuminate\Database\Eloquent\Relations\MorphMany<\Illuminate\Notifications\DatabaseNotification, User>
      *
@@ -139,7 +141,7 @@ class Notifications
     public static function inContext($query, User $user)
     {
         return $query->whereNull('hidden_at')->where(fn ($q) => $q->whereNull('data->complexId')
-            ->when($user->complex_id !== null, fn ($q) => $q->orWhere('data->complexId', $user->complex_id)));
+            ->orWhere('data->complexId', (int) $user->complex_id));
     }
 
     /**
@@ -241,7 +243,7 @@ class Notifications
      *
      * @param  array<string, mixed>  $data
      */
-    private static function linkFor(array $data): ?string
+    public static function linkFor(array $data): ?string
     {
         return match (true) {
             isset($data['billId']) => '/my-bills',
@@ -310,7 +312,8 @@ class Notifications
     }
 
     /**
-     * اطلاعیه‌ی پلتفرم به شکلِ یکسان با بقیه‌ی اعلان‌ها؛ برچسبِ «تیم ساکنا» همیشه با خودش است (سوپر ادمین ۲۸). یک کوئری، با وضعیتِ خواندن.
+     * اطلاعیه‌ی پلتفرم به شکلِ یکسان با بقیه‌ی اعلان‌ها؛ نامِ «تیم ساکنا» همیشه با خودش است (سوپر ادمین ۲۸). کلیک به همان اطلاعیه در
+     * بخشِ «اطلاعیه‌ها» ِ این داشبورد می‌برد؛ داشبوردِ اولیه چنین بخشی ندارد و متنِ کامل همین‌جاست.
      *
      * @param  array{0: \DateTimeInterface, 1: \DateTimeInterface}|null  $range
      * @return array<int, array<string, mixed>>
@@ -319,26 +322,25 @@ class Notifications
     {
         return PlatformAnnouncement::query()->visibleTo($user)
             ->when($range, fn ($q, array $between) => $q->whereBetween('publish_at', $between))
-            ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id)->whereNotNull('hidden_at'))
-            ->withExists(['reads as is_read' => fn ($q) => $q->where('user_id', $user->id)->whereNotNull('read_at')])
+            ->withoutRead($user, onlyHidden: true)
+            ->withExists(['reads as is_read' => fn ($q) => $q->where('user_id', $user->id)->where('complex_id', (int) $user->complex_id)->whereNotNull('read_at')])
             ->latest('publish_at')->limit($limit)->get()
             ->map(fn (PlatformAnnouncement $a) => [
                 'id' => 'p:'.$a->id,
                 'kind' => 'platform',
-                'title' => $a->title,
-                'excerpt' => 'این اطلاعیه از طرف تیم ساکنا ارسال شده است. '.Str::limit(preg_replace('/\s+/u', ' ', $a->body) ?? '', $excerpt),
+                'title' => $a->publicTitle(),
+                'excerpt' => Str::limit(preg_replace('/\s+/u', ' ', $a->body) ?? '', $excerpt),
                 'isPinned' => false,
                 'isRead' => (bool) $a->getAttribute('is_read'),
                 'publishedAt' => $a->publish_at ? Jalali::dateTime($a->publish_at) : null,
                 'sortAt' => $a->publish_at ? $a->publish_at->timestamp : 0,
-                // بی پیوندی که تیم ساکنا گذاشته باشد، کلیک جایی نمی‌برد («جزئیات ۵»، بندِ ۷)
-                'link' => $a->link,
+                'link' => $user->complex_id === null ? null : '/announcements/list?focus=p'.$a->id,
             ])->all();
     }
 
     public static function markPlatform(User $user, PlatformAnnouncement $announcement, string $column): void
     {
-        $row = PlatformAnnouncementRead::query()->firstOrNew(['platform_announcement_id' => $announcement->id, 'user_id' => $user->id]);
+        $row = PlatformAnnouncementRead::query()->firstOrNew(['platform_announcement_id' => $announcement->id, 'user_id' => $user->id, 'complex_id' => (int) $user->complex_id]);
         $row->forceFill([$column => now(), 'read_at' => $row->read_at ?? now()])->save();
     }
 
@@ -354,7 +356,7 @@ class Notifications
             $count++;
         }
 
-        foreach (PlatformAnnouncement::query()->visibleTo($user)->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id)->whereNotNull('hidden_at'))->limit(500)->get(['id']) as $platform) {
+        foreach (PlatformAnnouncement::query()->visibleTo($user)->withoutRead($user, onlyHidden: true)->limit(500)->get(['id']) as $platform) {
             self::markPlatform($user, $platform, 'hidden_at');
             $count++;
         }
@@ -461,15 +463,17 @@ class Notifications
         );
     }
 
-    /** فقط اطلاعیه‌های مجتمع */
+    /** اطلاعیه‌های مجتمع و تیم ساکنا در همین داشبورد */
     public static function markAnnouncementsRead(User $user): int
     {
+        $platform = self::unreadPlatform($user)->limit(500)->get(['id']);
+        $platform->each(fn (PlatformAnnouncement $a) => self::markPlatform($user, $a, 'read_at'));
         $unread = self::unreadAnnouncements($user)->pluck('id');
         if ($unread->isNotEmpty()) {
             // دو «خواندن همه» ِ هم‌زمان خطای کلیدِ یکتا نمی‌دهد
             AnnouncementRead::query()->insertOrIgnore($unread->map(fn ($id) => ['announcement_id' => $id, 'user_id' => $user->id, 'read_at' => now()])->all());
         }
 
-        return $unread->count();
+        return $unread->count() + $platform->count();
     }
 }

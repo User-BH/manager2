@@ -16,6 +16,8 @@ export interface SupportEntry {
   /** متن؛ `**این**` پررنگ نمایش داده می‌شود. */
   answer: string
   channel?: SupportChannel
+  /** سرگروهِ پرسش‌های متداول («جزئیات ۷»، بندِ ۹)؛ فهرستِ بلند را بخش‌بخش می‌کند */
+  group?: string
 }
 
 export interface SupportTopic {
@@ -73,6 +75,7 @@ export const supportTopics: SupportTopic[] = content.topics.flatMap((topic) => {
           question: entry.question,
           answer: entry.answer,
           ...(isChannel(channel) ? { channel } : {}),
+          ...('group' in entry ? { group: entry.group } : {}),
         }
       }),
     },

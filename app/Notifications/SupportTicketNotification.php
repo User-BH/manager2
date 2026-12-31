@@ -36,6 +36,8 @@ class SupportTicketNotification extends Notification
                 : 'وضعیت تیکت شما: '.$this->ticket->status->label(),
             'body' => $this->ticket->title,
             'ticketId' => $this->ticket->id,
+            // فقط در داشبوردی که تیکت از آن ثبت شده
+            'complexId' => (int) $this->ticket->complex_id,
         ];
     }
 }

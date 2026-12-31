@@ -5,7 +5,6 @@ namespace App\Services\Assistant;
 use App\Enums\UserRole;
 use App\Models\Complex;
 use App\Models\User;
-use App\Support\DemoData;
 
 /**
  * زمینه‌ی یک پرسش (بندهای ۴.۸ و ۴.۹): هویتِ ثابتِ حساب + زمینه‌ی فعالِ **سرور** (مجتمع و نقشِ عضویتِ همان نشست).
@@ -47,12 +46,6 @@ final class AssistantContext
     public function key(): string
     {
         return ($this->complex->id ?? 'platform').':'.$this->role->value;
-    }
-
-    /** داده‌ی آزمایشی فقط بیرون از Production و فقط برای حسابِ آزمایشی (همان قاعده‌ی فهرست‌های سوپر ادمین) */
-    public function includesDemoData(): bool
-    {
-        return DemoData::allowedHere() && (bool) $this->user->is_demo;
     }
 
     public function currency(): string

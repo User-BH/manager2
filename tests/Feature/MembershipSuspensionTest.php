@@ -89,6 +89,22 @@ class MembershipSuspensionTest extends TestCase
         $this->assertSame([], app(MembershipLedger::class)->violations());
     }
 
+    /** «جزئیات ۷»، بندِ ۲: تعلیقِ **مجتمع** کسی را که مجتمعِ دیگری هم دارد گیر نمی‌اندازد */
+    public function test_a_suspended_complex_still_lets_its_member_reach_the_account_support_and_the_other_complex(): void
+    {
+        $this->a->update(['is_active' => false, 'suspension_reason' => 'بدهی اشتراک']);
+        DB::table('users')->where('id', $this->person->id)->update(['complex_id' => $this->a->id]);
+        $person = $this->person->fresh();
+
+        $this->actingAs($person)->getJson('/api/v1/dashboard')->assertForbidden()->assertJson(['complexSuspended' => true]);
+        $this->actingAs($person)->getJson('/api/v1/notifications')->assertStatus(423);
+        $this->actingAs($person)->getJson('/api/v1/me')->assertOk();
+        $this->actingAs($person)->getJson('/api/v1/support/starters')->assertOk();
+
+        $this->actingAs($person)->postJson('/api/v1/account/context', ['complex_id' => $this->b->id])->assertOk();
+        $this->actingAs($person->fresh())->getJson('/api/v1/dashboard')->assertOk();
+    }
+
     public function test_an_open_session_loses_the_suspended_complex_on_its_very_next_request(): void
     {
         // فقط عضوِ الف (عضویتِ ب پایان یافت) و در همان زمینه وارد شده

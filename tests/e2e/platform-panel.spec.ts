@@ -59,33 +59,59 @@ test('نمای کلی، جزئیات مجتمع و حساب، گزارش و رو
 
   // ── مجتمع‌ها: جست‌وجو و جزئیات ──
   await page.goto('/system/complexes')
-  await page.getByLabel('جست‌وجوی مجتمع').fill('مجتمع اسناد')
-  await page.getByRole('link', { name: 'مجتمع اسناد سرتاسری' }).first().click()
+  await page.getByPlaceholder(/نام مجتمع/).fill('مجتمع اسناد')
+  await page.getByRole('link', { name: 'نمای کلی مجتمع اسناد سرتاسری' }).click()
   await expect(page).toHaveURL(/\/system\/complexes\/\d+$/)
   await expect(page.getByRole('heading', { name: 'مجتمع اسناد سرتاسری' })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'مدیران' })).toContainText('اسناد مدیر')
-  await expect(page.getByRole('list', { name: 'واحدها' })).toContainText('واحد 71')
 
-  // ── جزئیاتِ حساب از روی مدیر ──
-  await page.getByRole('list', { name: 'مدیران' }).getByRole('link').first().click()
+  // ── دو کارتِ «نمای کلی»: فرمِ مدیر فقط خواندنی است و واحدها با سمتشان می‌آیند («جزئیات ۷»، بندِ ۲) ──
+  await page.getByRole('link', { name: /^اطلاعات مجتمع/ }).click()
+  await expect(page).toHaveURL(/\/information$/)
+  await expect(page.getByLabel('شهر')).toBeVisible()
+  await expect(page.getByRole('button', { name: /ذخیره/ })).toHaveCount(0)
+  await page.getByRole('link', { name: 'بازگشت' }).click()
+  await page.getByRole('link', { name: /^اطلاعات واحدها/ }).click()
+  await expect(page).toHaveURL(/\/people$/)
+  await expect(page.getByRole('row').filter({ hasText: 'اسناد مدیر' })).toContainText('مدیر')
+  await expect(page.getByRole('row').filter({ hasText: '۷۱' }).first()).toBeVisible()
+
+  // ── کاربران: مشخصات و مجتمع‌ها؛ از رمز فقط «ثبت شده / نشده» (بندِ ۳) ──
+  await page.goto('/system/members')
+  await page.getByPlaceholder(/نام یا شماره موبایل/).fill('09120000151')
+  await expect(page.getByRole('link', { name: /^نمای کلی/ })).toHaveCount(1)
+  await page.getByRole('link', { name: /^نمای کلی/ }).click()
   await expect(page).toHaveURL(/\/system\/members\/\d+$/)
-  await expect(page.getByRole('list', { name: 'عضویت‌ها' })).toContainText('مجتمع اسناد سرتاسری')
-  await expect(page.getByText('password')).toHaveCount(0)
+  await expect(page.getByRole('cell', { name: /مجتمع اسناد سرتاسری/ })).toBeVisible()
+  await expect(page.getByLabel('رمز عبور')).toHaveValue(/^ثبت (شده|نشده)$/)
 
-  // ── گزارش: «اندازه‌گیری نشده» به‌جای عددِ ساختگی، و پیوندِ خروجی ──
+  // ── «تنظیمات حساب»: هر مجتمع دکمه‌ی فعال‌سازیِ دستیِ خودش را دارد (بندِ ۱) ──
+  await page.goto('/system/plans')
+  const manual = page.getByRole('region', { name: 'فعال‌سازی دستی پلن برای یک مجتمع' })
+  await manual.getByRole('textbox').first().fill('مجتمع اسناد')
+  await manual.getByRole('button', { name: 'فعال‌سازی دستی پلن مجتمع اسناد سرتاسری' }).click()
+  await expect(page.getByRole('dialog').getByLabel('پلن')).toBeVisible()
+  await expect(page.getByRole('dialog').getByLabel('مدت')).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // ── گزارش: هر عدد واقعی است (بازدیدِ همین اجرا هم شمرده شده؛ «جزئیات ۷»، بندِ ۶)، و پیوندِ خروجی ──
   await page.goto('/system/stats')
   await expect(page.getByText('بازدیدکننده یکتا')).toBeVisible()
-  await expect(page.getByText('اندازه‌گیری نشده').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'بازدید در بازه' })).toContainText(
+    /بازدید صفحه\s*[۱-۹]/,
+  )
+  await expect(page.getByText('اندازه‌گیری نشده')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'خروجی Excel' })).toHaveAttribute(
     'href',
     /format=xlsx/,
   )
 
-  // ── مرکزِ رویدادها ──
+  // ── «اعلان‌ها» ِ سوپر ادمین: «همه را خواندم» شمارِ زنگوله را هم صفر می‌کند (بندهای ۴ و ۸) ──
   await page.goto('/system/events')
-  await expect(page.getByRole('heading', { name: 'مرکز رویدادها' })).toBeVisible()
-  await page.getByLabel('اهمیت').selectOption('critical')
-  await page.getByLabel('اهمیت').selectOption('')
+  await expect(page.getByRole('heading', { name: 'اعلان‌ها', level: 1 })).toBeVisible()
+  await page.getByRole('button', { name: 'همه را خواندم' }).click()
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: /اعلان خوانده‌نشده/ }),
+  ).toHaveCount(0)
 
   expect(errors, 'خطای JavaScript').toEqual([])
 })

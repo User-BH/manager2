@@ -7,6 +7,7 @@ use App\Http\Requests\NotificationHistoryRequest;
 use App\Models\Announcement;
 use App\Models\AnnouncementRead;
 use App\Models\PlatformAnnouncement;
+use App\Services\System\PlatformInbox;
 use App\Support\Jalali;
 use App\Support\Notifications;
 use App\Support\SearchTerm;
@@ -38,6 +39,11 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         $limit = min(max((int) $request->integer('limit', 3), 1), 10);
+
+        // زنگوله‌ی سوپر ادمین همان آیتمِ «اعلان‌ها» ِ خودش است، نه اعلان‌های داشبوردِ مجتمع («جزئیات ۷»، بندِ ۴)
+        if ($user->isSuperAdmin()) {
+            return response()->json([...PlatformInbox::counts($user), 'items' => PlatformInbox::recent($user, $limit)]);
+        }
 
         $recent = Notifications::recent($user, $limit);
         $readIds = Notifications::bellReadIds($user, $recent->pluck('id'));
@@ -243,7 +249,9 @@ class NotificationController extends Controller
 
     public function clear(): JsonResponse
     {
-        return $this->counters(['cleared' => Notifications::clearAll(Auth::user())]);
+        $user = Auth::user();
+
+        return $this->counters(['cleared' => $user->isSuperAdmin() ? PlatformInbox::markAll($user, hide: true) : Notifications::clearAll($user)]);
     }
 
     /**
@@ -253,12 +261,19 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
 
+        if ($user->isSuperAdmin()) {
+            return response()->json([...$extra, ...PlatformInbox::counts($user)]);
+        }
+
         return response()->json([...$extra, 'unreadCount' => Notifications::unreadCount($user), ...Notifications::invitationCounts($user)]);
     }
 
     public function readAll(Request $request): JsonResponse
     {
         $user = Auth::user();
+        if ($user->isSuperAdmin()) {
+            return $this->counters(['marked' => PlatformInbox::markAll($user)]);
+        }
 
         // «خواندن همه» ِ صفحه‌ی اطلاعیه‌ها فقط اطلاعیه‌ها را می‌خواند، نه اعلان‌های شخصی را
         if ($request->string('scope')->toString() === 'announcements') {

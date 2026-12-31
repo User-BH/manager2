@@ -61,7 +61,7 @@ final class PersonLookupTool extends Tool
         $term = SearchTerm::parse($name);
 
         $ids = $context->isPlatform()
-            ? User::query()->when(! $context->includesDemoData(), fn ($q) => $q->operational())
+            ? User::query()->seenBy($context->user)
                 ->where(fn ($q) => SearchTerm::loose($q, ['users.name'], $term->text))->select('users.id')
             : CommunityLookup::membersMatching((int) $context->complex?->id, $term, self::ROLES);
 

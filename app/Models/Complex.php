@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\EncryptedJson;
 use App\Enums\ComplexType;
 use App\Models\Concerns\KeepsHistory;
+use App\Support\DemoData;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -119,6 +120,17 @@ class Complex extends Model
     public function scopeOperational(Builder $query): Builder
     {
         return $query->where('complexes.is_demo', false);
+    }
+
+    /**
+     * مجتمع‌های سمتِ همین سوپر ادمین: واقعی یا آزمایشی (`DemoData::seenBy`)
+     *
+     * @param  Builder<Complex>  $query
+     * @return Builder<Complex>
+     */
+    public function scopeSeenBy(Builder $query, User $viewer): Builder
+    {
+        return $query->where('complexes.is_demo', DemoData::seenBy($viewer));
     }
 
     /**

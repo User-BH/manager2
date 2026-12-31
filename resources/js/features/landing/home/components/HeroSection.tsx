@@ -82,7 +82,7 @@ export function HeroSection() {
           >
             {/* «شروع رایگان» برای کسی که از قبل حساب دارد بی‌معناست (R18) */}
             <button
-              onClick={() => navigate(authenticated ? '/dashboard' : '/auth?tab=register')}
+              onClick={() => navigate(authenticated ? '/dashboard' : '/auth/register')}
               className="group flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-900/10 transition-transform duration-200 hover:scale-105"
               style={{ backgroundColor: 'var(--color-brand-500)' }}
             >

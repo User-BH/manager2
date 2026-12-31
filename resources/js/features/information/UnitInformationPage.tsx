@@ -7,8 +7,8 @@ import { toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
 import { useAuth } from '@/shared/stores/authStore'
-import { SchemaForm } from './SchemaForm'
-import type { SchemaField } from './formSchema'
+import { SchemaForm } from '@/shared/information/SchemaForm'
+import type { SchemaField } from '@/shared/information/formSchema'
 import { useInformationSaved } from './useInformationSaved'
 
 interface Response {

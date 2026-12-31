@@ -54,6 +54,8 @@ build() {
     for app in site preview; do
         dc exec -T "$app" sh -c 'mkdir -p storage/app/private storage/logs storage/framework/cache/data storage/framework/sessions storage/framework/views && chown -R www-data:www-data storage'
         artisan "$app" migrate --force --no-interaction | tail -1
+        # پوشه‌ی storage با هر بیلد تازه است؛ مقاله‌ها و تصویرهایشان مثلِ استقرارِ واقعی وارد می‌شوند
+        artisan "$app" blog:import --no-interaction | tail -1
         artisan "$app" optimize >/dev/null
         artisan "$app" queue:restart >/dev/null
     done

@@ -858,8 +858,8 @@ class AuthController extends Controller
             'usesPassword' => $user->usesPassword(),
             // «ورود با ایمیل» دارد (۱۶/۴): تأییدِ دوباره با رمز هم برایش ممکن است
             'emailLogin' => $user->hasEmailLogin(),
-            // کلیدِ «شاملِ دادهٔ آزمایشی» فقط جایی که سرور هم آن را می‌پذیرد (`DemoData::included`)؛ روی Production نه
-            'demoData' => $user->isSuperAdmin() && DemoData::allowedHere(),
+            // کلیدِ «شامل دادهٔ آزمایشی» برداشته شد («جزئیات ۷»)؛ فقط برای نسخه‌ی کهنه‌ی رابط در گوشی
+            'demoData' => false,
             // نشستِ سوپر ادمینِ Production بی TOTP: رابط فقط راه‌اندازیِ عاملِ دوم را پیش می‌گذارد (`EnsureAdminTwoFactor`)
             'twoFactorSetupRequired' => $this->twoFactor->setupRequired($user),
             // دکمه‌ی دستیار (۱۳/۸): همان دروازه‌ی API — اولیه هرگز، مجتمع فقط با پلنِ پیشرفته (`AssistantAccess`)

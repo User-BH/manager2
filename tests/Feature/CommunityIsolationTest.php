@@ -138,6 +138,15 @@ class CommunityIsolationTest extends TestCase
             // نقش و دسترسیِ مدیر (۱۶/۷): مالِ همان مجتمع
             ManagerRoleNotification::class => [new ManagerRoleNotification(ManagerRoleNotification::PROMOTED, $this->a->id, 'م'), $this->a->id],
         ];
+        // «جزئیات ۷»، بندِ ۸: داشبوردِ اولیه هم داشبوردی جداست (`complexId` ِ صفر)
+        $initial = [
+            // دعوتِ مدیرِ مجتمعِ دیگر (۱۳/۵): مجتمعِ مقصد هنوز زمینه‌ی گیرنده نیست و پاسخش در داشبوردِ اولیه است
+            InvitationReceivedNotification::class => new InvitationReceivedNotification($this->joinA),
+            // حذفِ مجتمع («جزئیات ۵»): دیگر مجتمعی نیست که در زمینه‌اش دیده شود
+            ComplexClosedNotification::class => new ComplexClosedNotification('م'),
+            // تیکتی که از داشبوردِ اولیه ثبت شده؛ تیکتِ یک مجتمع فقط در همان مجتمع
+            SupportTicketNotification::class => new SupportTicketNotification((new SupportTicket)->forceFill(['id' => 1, 'title' => 'ت', 'status' => 'answered']), SupportTicketNotification::REPLIED),
+        ];
         $account = [
             NewDeviceLoginNotification::class => new NewDeviceLoginNotification('Firefox', null),
             PhoneChangedNotification::class => new PhoneChangedNotification('09127770299'),
@@ -146,26 +155,25 @@ class CommunityIsolationTest extends TestCase
             SystemHealthNotification::class => new SystemHealthNotification('ok', []),
             // پاسخِ بازخورد: سکو به حساب پاسخ می‌دهد، نه مجتمع — بی نمونه‌سازی چون مدلِ بازخورد لازم دارد
             FeedbackReplyNotification::class => null,
-            // دعوتِ مدیرِ مجتمعِ دیگر (۱۳/۵): مجتمعِ مقصد هنوز زمینه‌ی گیرنده نیست — حسابی، در هر زمینه
-            InvitationReceivedNotification::class => new InvitationReceivedNotification($this->joinA),
-            // حذفِ مجتمع («جزئیات ۵»): دیگر مجتمعی نیست که در زمینه‌اش دیده شود
-            ComplexClosedNotification::class => new ComplexClosedNotification('م'),
-            // تیکتِ پشتیبانی (۱۴/۴): مالِ حساب است، نه مجتمع — در هر زمینه‌ای به همان حساب
-            SupportTicketNotification::class => new SupportTicketNotification((new SupportTicket)->forceFill(['id' => 1, 'title' => 'ت', 'status' => 'answered']), SupportTicketNotification::REPLIED),
             SupportTicketAdminNotification::class => new SupportTicketAdminNotification((new SupportTicket)->forceFill(['id' => 1, 'title' => 'ت']), SupportTicketAdminNotification::OPENED),
         ];
 
         foreach ($community as $class => [$notification, $complexId]) {
             $this->assertSame($complexId, $notification->toArray($this->sara)['complexId'] ?? null, $class);
         }
+        foreach ($initial as $class => $notification) {
+            $this->assertSame(0, $notification->toArray($this->sara)['complexId'] ?? null, $class);
+        }
+        $ticket = (new SupportTicket)->forceFill(['id' => 2, 'title' => 'ت', 'status' => 'answered', 'complex_id' => $this->joinA->complex_id]);
+        $this->assertSame($this->joinA->complex_id, (new SupportTicketNotification($ticket, SupportTicketNotification::REPLIED))->toArray($this->sara)['complexId']);
         foreach (array_filter($account) as $class => $notification) {
             $this->assertArrayNotHasKey('complexId', $notification->toArray($this->sara), $class);
         }
 
         $declared = collect(glob(app_path('Notifications/*.php')))
             ->map(fn (string $file) => 'App\\Notifications\\'.basename($file, '.php'))->sort()->values()->all();
-        $decided = collect([...array_keys($community), ...array_keys($account)])->sort()->values()->all();
-        $this->assertSame($declared, $decided, 'کلاس اعلان جدید بدون تصمیم «مجتمعی یا حسابی».');
+        $decided = collect([...array_keys($community), ...array_keys($initial), ...array_keys($account)])->sort()->values()->all();
+        $this->assertSame($declared, $decided, 'کلاس اعلان جدید بدون تصمیم «مجتمعی، داشبورد اولیه یا حسابی».');
     }
 
     /** خواندن هم در همان زمینه: اعلانِ الف در ب نه خوانده می‌شود نه با «همه را خواندم» بلعیده. */

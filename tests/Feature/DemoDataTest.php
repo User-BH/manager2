@@ -11,6 +11,7 @@ use App\Models\Complex;
 use App\Models\ComplexMembership;
 use App\Models\Message;
 use App\Models\Plan;
+use App\Models\PlatformEvent;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
@@ -19,6 +20,8 @@ use App\Services\Account\Membership;
 use App\Services\Account\MembershipLedger;
 use App\Services\Auth\AdminTwoFactor;
 use App\Services\Auth\Totp;
+use App\Services\System\PlatformEvents;
+use App\Support\DemoData;
 use App\Support\SessionContext;
 use App\Support\TenantContext;
 use Database\Seeders\PreviewSeeder;
@@ -400,40 +403,39 @@ class DemoDataTest extends TestCase
 
     /* ── بندِ دوم: فهرست و آمارِ سوپر ادمین ───────────────────────────── */
 
-    public function test_super_admin_lists_and_stats_leave_demo_data_out_by_default(): void
+    /** «جزئیات ۷»، بندهای ۲، ۳ و ۶: هر سوپر ادمین فقط سمتِ خودش را می‌بیند؛ کلیدی برای قاطی کردنشان نیست. */
+    public function test_each_super_admin_sees_only_their_own_side(): void
     {
         $real = Complex::factory()->create();
+        $person = User::factory()->create(['complex_id' => $real->id, 'role' => UserRole::ComplexAdmin, 'is_active' => true]);
         $admin = $this->realAdmin();
 
-        $members = $this->actingAs($admin)->getJson('/api/v1/system/members')->assertOk();
-        $this->assertSame([$admin->id], collect($members->json('data'))->pluck('id')->all(), 'دادهٔ آزمایشی در فهرست عادی کاربران آمد.');
+        foreach (['', '?include_demo=1'] as $query) {
+            $this->assertSame([$person->id], array_column($this->actingAs($admin)->getJson('/api/v1/system/members'.$query)->assertOk()->json('data'), 'id'));
+            $this->assertSame([$real->id], array_column($this->actingAs($admin)->getJson('/api/v1/system/complexes'.$query)->assertOk()->json('data'), 'id'));
+            $stats = $this->actingAs($admin)->getJson('/api/v1/system/stats'.$query)->assertOk();
+            $this->assertSame([1, 1, 0, 0], [$stats->json('complexes.total'), $stats->json('people.total'), $stats->json('complexes.units'), $stats->json('money.activeSubscriptions')]);
+            $this->assertSame([1, 1], array_values(collect($this->actingAs($admin)->getJson('/api/v1/system/stats/report?range=30d')->json())->pipe(fn ($r) => [$r['complexes']['total'], $r['users']['total']])));
+        }
 
-        $withDemo = $this->actingAs($admin)->getJson('/api/v1/system/members?include_demo=1')->assertOk();
-        $this->assertGreaterThan(1, $withDemo->json('meta.total'));
-        $this->assertTrue(collect($withDemo->json('data'))->contains('isDemo', true));
+        $demo = $this->account(PreviewSeeder::ADMIN);
+        $members = $this->actingAs($demo)->getJson('/api/v1/system/members')->assertOk();
+        $this->assertGreaterThan(20, $members->json('meta.total'));
+        $this->assertNotContains($person->id, array_column($members->json('data'), 'id'));
+        $names = array_column($members->json('data'), 'name');
+        $sorted = $names;
+        sort($sorted, SORT_STRING);
+        $this->assertSame($sorted, $names, 'فهرست به ترتیب الفبا نیست.');
 
-        $complexes = $this->actingAs($admin)->getJson('/api/v1/system/complexes')->assertOk();
-        $this->assertSame([$real->id], collect($complexes->json('data'))->pluck('id')->all());
-        // شش مجتمعِ آزمایشی + مجتمعِ واقعی
-        $this->assertSame(7, $this->actingAs($admin)->getJson('/api/v1/system/complexes?include_demo=1')->json('meta.total'));
-
-        $stats = $this->actingAs($admin)->getJson('/api/v1/system/stats')->assertOk();
-        $this->assertSame(1, $stats->json('complexes.total'));
-        $this->assertSame(1, $stats->json('people.total'));
-        $this->assertSame(0, $stats->json('complexes.units'));
-        $this->assertSame(0, $stats->json('money.activeSubscriptions'));
-
-        $statsWithDemo = $this->actingAs($admin)->getJson('/api/v1/system/stats?include_demo=1')->assertOk();
-        $this->assertSame(7, $statsWithDemo->json('complexes.total'));
-
-        $this->assertTrue($this->actingAs($admin)->getJson('/api/v1/me')->json('user.demoData'));
+        // شش مجتمعِ آزمایشی، بی مجتمعِ واقعی
+        $this->assertSame(6, $this->actingAs($demo)->getJson('/api/v1/system/complexes')->json('meta.total'));
+        $this->assertSame(6, $this->actingAs($demo)->getJson('/api/v1/system/stats')->json('complexes.total'));
+        $this->assertSame(6, $this->actingAs($demo)->getJson('/api/v1/system/stats/report?range=30d')->json('complexes.total'));
+        $this->assertFalse($this->actingAs($demo)->getJson('/api/v1/me')->json('user.demoData'));
     }
 
-    /**
-     * بندِ دوم: سوپر ادمینِ Production هیچ داده‌ی آزمایشی نمی‌گیرد — حتی اگر داده‌ی نشان‌داری به پایگاه‌داده‌اش رسیده
-     * باشد و client پارامترِ `include_demo` را بفرستد. بخشِ «حساب‌های آزمایشی» هم نیست و رابط کلیدش را نشان نمی‌دهد.
-     */
-    public function test_on_production_include_demo_is_ignored_and_the_demo_section_is_absent(): void
+    /** روی Production حتی حسابی با نشانِ آزمایشی هم دادهٔ آزمایشی نمی‌گیرد. */
+    public function test_on_production_demo_data_is_never_shown(): void
     {
         $real = Complex::factory()->create();
         $admin = $this->realAdmin();
@@ -443,38 +445,23 @@ class DemoDataTest extends TestCase
         $admin = $admin->fresh();
         $this->app['env'] = 'production';
 
-        foreach (['', '?include_demo=1', '?include_demo=true'] as $query) {
-            $members = $this->actingAs($admin)->getJson('/api/v1/system/members'.$query)->assertOk();
-            $this->assertSame([$admin->id], collect($members->json('data'))->pluck('id')->all(), "داده‌ی آزمایشی با «{$query}» روی Production آمد.");
-            $this->assertSame([], $members->json('demoAccounts'));
-
-            $complexes = $this->actingAs($admin)->getJson('/api/v1/system/complexes'.$query)->assertOk();
-            $this->assertSame([$real->id], collect($complexes->json('data'))->pluck('id')->all());
-
-            $stats = $this->actingAs($admin)->getJson('/api/v1/system/stats'.$query)->assertOk();
-            $this->assertSame(1, $stats->json('complexes.total'));
-            $this->assertSame(1, $stats->json('people.total'));
-        }
-
-        // جست‌وجو هم: نامِ حسابِ آزمایشی پیدا نمی‌شود
-        $search = $this->actingAs($admin)->getJson('/api/v1/system/members?include_demo=1&q='.urlencode('آزمایشی'))->assertOk();
-        $this->assertSame([], $search->json('data'));
-
-        $this->assertFalse($this->actingAs($admin)->getJson('/api/v1/me')->json('user.demoData'));
+        $this->assertSame([], $this->actingAs($admin)->getJson('/api/v1/system/members')->assertOk()->json('data'));
+        $this->assertSame([], $this->actingAs($admin)->getJson('/api/v1/system/members?q='.urlencode('آزمایشی'))->assertOk()->json('data'));
+        $this->assertSame([$real->id], array_column($this->actingAs($admin)->getJson('/api/v1/system/complexes')->assertOk()->json('data'), 'id'));
+        $this->assertSame(1, $this->actingAs($admin)->getJson('/api/v1/system/stats')->assertOk()->json('complexes.total'));
+        $this->assertFalse(DemoData::seenBy($this->account(PreviewSeeder::ADMIN)));
     }
 
-    public function test_the_demo_section_lists_the_three_loginable_demo_accounts_once_each(): void
+    /** بندِ ۸: اعلان‌های یک داشبورد به داشبوردِ دیگرِ همان شخص نمی‌رود، در داده‌ی آزمایشی هم. */
+    public function test_the_two_admins_do_not_share_events(): void
     {
-        $admin = $this->account(PreviewSeeder::ADMIN);
+        $admin = $this->realAdmin();
+        PlatformEvents::record('system.error', PlatformEvent::WARNING, 'رویداد واقعی');
+        $titles = fn (User $u) => array_column($this->actingAs($u)->getJson('/api/v1/system/events')->assertOk()->json('data'), 'title');
 
-        $section = collect($this->actingAs($admin)->getJson('/api/v1/system/members')->assertOk()->json('demoAccounts'))
-            ->keyBy('username');
-
-        $this->assertEqualsCanonicalizing([PreviewSeeder::INITIAL, PreviewSeeder::MULTI, PreviewSeeder::SINGLE], $section->keys()->all());
-        $this->assertSame(0, $section[PreviewSeeder::INITIAL]['communities']);
-        $this->assertSame(6, $section[PreviewSeeder::MULTI]['communities']);
-        $this->assertSame(1, $section[PreviewSeeder::SINGLE]['communities']);
-        $this->assertSame('داشبورد آزمایشی چندمجتمعی', $section[PreviewSeeder::MULTI]['name']);
+        $this->assertSame(['رویداد واقعی'], $titles($admin));
+        $this->assertNotContains('رویداد واقعی', $titles($this->account(PreviewSeeder::ADMIN)));
+        $this->assertNotSame([], $titles($this->account(PreviewSeeder::ADMIN)));
     }
 
     private function account(string $username): User

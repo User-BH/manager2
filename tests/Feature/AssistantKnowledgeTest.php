@@ -233,7 +233,7 @@ class AssistantKnowledgeTest extends TestCase
         ]];
         yield 'سکو' => ['سکو', [
             ['آمار پلتفرم', 'found', 'مجتمع فعال', '/system/stats'],
-            ['همه کاربران', 'not_found', 'کاربری'],
+            ['همه کاربران', 'found', 'کاربر'],
             ['فروش این ماه', 'not_found', 'هیچ خریدی در', '/system/purchases'],
             ['چطور قیمت پلن را عوض کنم؟', 'found', 'ذخیره‌ی قیمت‌ها', '/system/plans'],
             ['تخفیف یک‌ساله چقدر است؟', 'found', '۵۰٪', '/system/plans'],

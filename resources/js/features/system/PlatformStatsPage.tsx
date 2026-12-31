@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Activity,
@@ -11,7 +10,6 @@ import {
   Wallet,
 } from 'lucide-react'
 import { api } from '@/shared/lib/api'
-import { useAuth } from '@/shared/stores/authStore'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
 import { PlatformReportCard } from './panel/PlatformReportCard'
@@ -55,16 +53,9 @@ const ANALYTICS_LABELS: Record<string, string> = {
 export function PlatformStatsPage() {
   useDocumentTitle('آمار پلتفرم')
 
-  // دادهٔ آزمایشی پیش‌فرض بیرون است و سرور کنارش می‌گذارد (۱۳/۱)
-  const [includeDemo, setIncludeDemo] = useState(false)
-  // روی Production سرور این کلید را نادیده می‌گیرد؛ پس نشانش هم نمی‌دهیم
-  const demoData = useAuth().user?.demoData === true
-
   const { data, error, isLoading, refetch } = useQuery({
-    // کلیدِ مشترک دست نمی‌خورد (باندلِ همه‌ی صفحه‌ها)؛ گزینه فقط به انتهای کلیدِ همین صفحه می‌چسبد
-    queryKey: [...queryKeys.system.stats(), { includeDemo }],
-    queryFn: ({ signal }) =>
-      api<Stats>(`/system/stats${includeDemo ? '?include_demo=1' : ''}`, { signal }),
+    queryKey: queryKeys.system.stats(),
+    queryFn: ({ signal }) => api<Stats>('/system/stats', { signal }),
   })
 
   if (isLoading) return <InlineSpinner />
@@ -83,21 +74,6 @@ export function PlatformStatsPage() {
           نمای کلی همه‌ی مجتمع‌ها، کاربران، درآمد و سلامت سامانه
         </p>
       </header>
-
-      {demoData && (
-        <label
-          className="flex items-center gap-1.5 text-[12px]"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded"
-            checked={includeDemo}
-            onChange={(e) => setIncludeDemo(e.target.checked)}
-          />
-          شامل داده‌ی آزمایشی
-        </label>
-      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

@@ -206,12 +206,23 @@ export function SupportPage() {
                     const key = `${topic.id}-${entryIndex}`
                     const isOpen = openEntry === key
 
+                    const heading =
+                      entry.group !== topic.entries[entryIndex - 1]?.group && entry.group
+
                     return (
                       <div
                         key={key}
                         className="border-b last:border-b-0"
                         style={{ borderColor: 'var(--border-subtle)' }}
                       >
+                        {heading && (
+                          <h3
+                            className="px-3 pb-1 pt-5 text-small font-extrabold"
+                            style={{ color: topic.color }}
+                          >
+                            {heading}
+                          </h3>
+                        )}
                         <button
                           onClick={() => setOpenEntry(isOpen ? null : key)}
                           aria-expanded={isOpen}

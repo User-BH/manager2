@@ -1,323 +1,235 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight } from 'lucide-react'
-import { Card } from '@/shared/ui/Card'
+import { Building2, DoorOpen, Eye } from 'lucide-react'
+import {
+  ComplexInformationForm,
+  type ComplexInformation,
+} from '@/shared/information/ComplexInformationForm'
+import {
+  UnitInformationForm,
+  type MyUnitInformation,
+} from '@/shared/information/UnitInformationForm'
+import { PageHeader, SectionCards } from '@/shared/ui/Card'
 import { ErrorState } from '@/shared/ui/PageState'
-import { TableSkeleton } from '@/shared/ui/Skeleton'
-import { Pager, type PageMeta } from '@/shared/ui/Pager'
-import { ToneBadge } from '@/shared/ui/DocumentUi'
-import { api } from '@/shared/lib/api'
-import { formatMoney, formatNumber } from '@/shared/lib/format'
-import { queryKeys } from '@/shared/lib/queryKeys'
+import { FilterSelect, SearchInput } from '@/shared/ui/SearchInput'
+import { FormSkeleton } from '@/shared/ui/Skeleton'
+import { useInfiniteList } from '@/shared/hooks/useInfiniteList'
 import { useDocumentTitle } from '@/shared/hooks'
-import { AuditList, Fact } from './panelParts'
+import { api } from '@/shared/lib/api'
+import { formatNumber, toPersianDigits } from '@/shared/lib/format'
+import { queryKeys } from '@/shared/lib/queryKeys'
+import type { PageMeta } from '@/shared/ui/Pager'
+import { PanelTable, RowAction, StateMark } from './tableParts'
 
-interface ComplexDetail {
-  identity: {
-    id: number
-    name: string
-    brandName: string | null
-    typeLabel: string
-    address: string | null
-    city: string | null
-    province: string | null
-    postalCode: string | null
-    description: string | null
-    facilities: string[]
-    isActive: boolean
-    suspensionReason: string | null
-    isComplete: boolean
-    createdAt: string | null
-  }
-  structure: {
-    buildings: number
-    blocks: number
-    floors: number | null
-    units: number
-    occupied: number
-    vacant: number
-    structure: string | null
-    commonAreas: string | null
-    members: number
-  }
-  managers: {
-    id: number
-    name: string
-    phone: string | null
-    accountActive: boolean
-    isPrimary: boolean
-    status: string
-    startedAt: string | null
-    endedAt: string | null
-    lastSeenAt: string | null
-    permissions: string[]
-  }[]
-  subscriptions: {
-    id: number
-    plan: string
-    statusLabel: string
-    amount: number
-    startsAt: string | null
-    endsAt: string | null
-    paidAt: string | null
-    reference: string | null
-  }[]
-  settlement: {
-    holder: string
-    iban: string
-    status: string
-    submittedAt: string | null
-  } | null
-  backups: number
-  history: {
-    id: number
-    action: string
-    description: string | null
-    actor: string | null
-    at: string | null
-    requestId: string | null
-  }[]
-}
-
-interface UnitRow {
+interface Header {
   id: number
-  number: string
-  block: string | null
-  floor: number | null
-  area: string | number | null
-  type: string | null
-  rooms: number | null
-  parking: string | null
-  storage: string | null
-  occupancy: string | null
-  isComplete: boolean
-  residents: { id: number; name: string; relation: string; isCurrent: boolean }[]
+  name: string
+  typeLabel: string
+  isSuspended: boolean
+  isClosed: boolean
+  createdAt: string | null
 }
 
-function UnitsCard({ complexId }: { complexId: string }) {
-  const [page, setPage] = useState(1)
-  const { data } = useQuery({
-    queryKey: queryKeys.platform.list(`complex-units:${complexId}`, page),
-    queryFn: ({ signal }) =>
-      api<{ data: UnitRow[]; meta: PageMeta }>(
-        `/system/complexes/${complexId}/units?page=${page}`,
-        {
-          signal,
-        },
-      ),
+function useHeader(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.platform.list(`complex:${id}`, 1),
+    queryFn: ({ signal }) => api<Header>(`/system/complexes/${id}/details`, { signal }),
   })
+}
+
+/** «نمای کلی» ِ یک مجتمع («جزئیات ۷»، بندِ ۲): دو کارتِ «اطلاعات مجتمع» و «اطلاعات واحدها»؛ همه فقط خواندنی */
+export function ComplexDetailPage() {
+  const { id } = useParams()
+  useDocumentTitle('نمای کلی مجتمع')
+  const { data, error, isLoading, refetch } = useHeader(id)
+
+  if (isLoading) return <FormSkeleton />
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
+  if (!data) return null
 
   return (
-    <Card title="واحدها">
-      {!data ? (
-        <TableSkeleton />
-      ) : (
-        <ul
-          aria-label="واحدها"
-          className="flex flex-col gap-2 text-small"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          {data.data.map((unit) => (
-            <li
-              key={unit.id}
-              className="flex flex-col gap-1 rounded-xl px-3 py-2"
-              style={{ backgroundColor: 'var(--surface-sunken)' }}
-            >
-              <strong style={{ color: 'var(--text-primary)' }}>واحد {unit.number}</strong>
-              <span className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-                {[
-                  unit.block && `بلوک ${unit.block}`,
-                  unit.floor != null && `طبقه ${formatNumber(unit.floor)}`,
-                  unit.type,
-                  unit.rooms != null && `${formatNumber(unit.rooms)} اتاق`,
-                  unit.parking && `پارکینگ ${unit.parking}`,
-                  unit.storage && `انباری ${unit.storage}`,
-                  unit.isComplete ? 'تکمیل‌شده' : 'اطلاعات ناقص',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-              <span>
-                {unit.residents.length === 0
-                  ? 'بدون ساکن'
-                  : unit.residents.map((r) => (
-                      <Link
-                        key={`${r.id}-${r.relation}`}
-                        to={`/system/members/${r.id}`}
-                        className="me-2 underline"
-                      >
-                        {r.name} ({r.relation}
-                        {r.isCurrent ? '' : '، قبلی'})
-                      </Link>
-                    ))}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {data && <Pager meta={data.meta} onChange={setPage} noun="واحد" />}
-    </Card>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={data.name}
+        back="/system/complexes"
+        text={
+          <>
+            {[data.typeLabel, data.createdAt && `ثبت در ${data.createdAt}`]
+              .filter(Boolean)
+              .join(' · ')}
+            {data.isSuspended && <StateMark label={data.isClosed ? 'حذف‌شده' : 'تعلیق‌شده'} />}
+          </>
+        }
+      />
+      <SectionCards
+        cards={[
+          {
+            to: `/system/complexes/${id}/information`,
+            icon: Building2,
+            title: 'اطلاعات مجتمع',
+            text: 'همان فرمی که مدیر در داشبوردش پر کرده است، فقط برای خواندن.',
+          },
+          {
+            to: `/system/complexes/${id}/people`,
+            icon: DoorOpen,
+            title: 'اطلاعات واحدها',
+            text: 'مدیران، مالک‌ها و مستأجرهای این مجتمع به ترتیب شماره‌ی واحد.',
+          },
+        ]}
+      />
+    </div>
   )
 }
 
-/** جزئیاتِ کاملِ مجتمع برای سوپر ادمین (سند ۱۴–۱۵): فقط خواندن از داده‌ی اصلی؛ شبا پوشیده است و هر مشاهده در audit می‌ماند. */
-export function ComplexDetailPage() {
-  useDocumentTitle('جزئیات مجتمع')
-  const { id = '' } = useParams()
+export function ComplexInformationView() {
+  const { id } = useParams()
+  useDocumentTitle('اطلاعات مجتمع')
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.platform.list(`complex:${id}`, 1),
-    queryFn: ({ signal }) => api<ComplexDetail>(`/system/complexes/${id}/details`, { signal }),
+    queryKey: queryKeys.platform.list(`complex:${id}:information`, 1),
+    queryFn: ({ signal }) =>
+      api<ComplexInformation>(`/system/complexes/${id}/information`, { signal }),
   })
 
   return (
     <div className="flex flex-col gap-5">
-      <Link
-        to="/system/complexes"
-        className="flex items-center gap-1 text-small"
-        style={{ color: 'var(--text-secondary)' }}
-      >
-        <ArrowRight size={14} />
-        مجتمع‌ها
-      </Link>
-      {isLoading && <TableSkeleton />}
+      <PageHeader
+        title={data?.information.name ?? 'اطلاعات مجتمع'}
+        text="این فرم فقط خواندنی است؛ مدیر مجتمع آن را در داشبورد خودش ویرایش می‌کند."
+        back={`/system/complexes/${id}`}
+      />
+      {isLoading && <FormSkeleton />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
-      {data && (
-        <>
-          <header className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-              {data.identity.name}
-            </h1>
-            <ToneBadge
-              label={data.identity.isActive ? 'فعال' : 'تعلیق‌شده'}
-              color={data.identity.isActive ? 'emerald' : 'rose'}
+      {data && <ComplexInformationForm data={data} />}
+    </div>
+  )
+}
+
+interface Person {
+  key: string
+  userId: number
+  name: string
+  phone: string | null
+  role: string
+  roleLabel: string
+  unitNumber: string | null
+}
+
+const FILTERS = [
+  ['managers', 'مدیران'],
+  ['units', 'واحدها'],
+  ['owners', 'مالک‌ها'],
+  ['tenants', 'مستأجرها'],
+] as const
+
+/** «اطلاعات واحدها»: اول مدیران و بعد واحدها به ترتیبِ شماره؛ هر مالک و هر مستأجر یک ردیف */
+export function ComplexPeoplePage() {
+  const { id } = useParams()
+  useDocumentTitle('اطلاعات واحدها')
+  const header = useHeader(id)
+  const [q, setQ] = useState('')
+  const [filter, setFilter] = useState('')
+  const list = useInfiniteList<Person>(
+    queryKeys.platform.list(`complex:${id}:people:${filter}:${q}`, 0),
+    async (page, signal) => {
+      const query = new URLSearchParams({ page: String(page), q, filter })
+      const { data, meta } = await api<{ data: Person[]; meta: PageMeta }>(
+        `/system/complexes/${id}/people?${query.toString()}`,
+        { signal },
+      )
+      return { items: data, meta }
+    },
+    (row) => row.key,
+  )
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="اطلاعات واحدها"
+        text={[header.data?.name, !list.isLoading && `${formatNumber(list.total)} ردیف`]
+          .filter(Boolean)
+          .join(' · ')}
+        back={`/system/complexes/${id}`}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput placeholder="نام، موبایل یا شماره واحد…" onSearch={setQ} />
+        <FilterSelect
+          label="فیلتر"
+          all="همه"
+          value={filter}
+          options={FILTERS}
+          onChange={setFilter}
+        />
+      </div>
+      <PanelTable
+        label="اطلاعات واحدها"
+        list={list}
+        keyOf={(row) => row.key}
+        empty={q || filter ? 'کسی با این مشخصات پیدا نشد.' : 'هنوز کسی عضو این مجتمع نشده است.'}
+        columns={[
+          { title: 'نام و نام خانوادگی', strong: true, cell: (row) => row.name || '—' },
+          {
+            title: 'شماره موبایل',
+            cell: (row) => <bdi>{row.phone ? toPersianDigits(row.phone) : '—'}</bdi>,
+          },
+          { title: 'سمت', cell: (row) => row.roleLabel },
+          {
+            title: 'شماره واحد',
+            cell: (row) =>
+              row.role === 'complex_admin'
+                ? '—'
+                : row.unitNumber
+                  ? toPersianDigits(row.unitNumber)
+                  : 'واحد ننوشته',
+          },
+        ]}
+        actions={(row) =>
+          row.role === 'complex_admin' ? null : (
+            <RowAction
+              label="نمای کلی"
+              name={row.name}
+              icon={Eye}
+              tone="brand"
+              to={`/system/complexes/${id}/people/${row.userId}`}
             />
-          </header>
+          )
+        }
+      />
+    </div>
+  )
+}
 
-          <Card title="اطلاعات هویتی">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Fact label="شناسه">{formatNumber(data.identity.id)}</Fact>
-              <Fact label="نوع">{data.identity.typeLabel}</Fact>
-              <Fact label="نام تجاری">{data.identity.brandName}</Fact>
-              <Fact label="استان و شهر">
-                {[data.identity.province, data.identity.city].filter(Boolean).join('، ') || null}
-              </Fact>
-              <Fact label="کد پستی">{data.identity.postalCode}</Fact>
-              <Fact label="آدرس">{data.identity.address}</Fact>
-              <Fact label="تکمیل اطلاعات">{data.identity.isComplete ? 'کامل' : 'ناقص'}</Fact>
-              <Fact label="تاریخ ایجاد">{data.identity.createdAt}</Fact>
-              <Fact label="دلیل تعلیق">{data.identity.suspensionReason}</Fact>
-              <Fact label="امکانات">{data.identity.facilities.join('، ') || null}</Fact>
-            </div>
-          </Card>
+/** «نمای کلی» ِ یک واحد: همان فرمِ «اطلاعات واحد» که خودش پر کرده */
+export function ComplexUnitView() {
+  const { id, userId } = useParams()
+  useDocumentTitle('اطلاعات واحد')
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: queryKeys.platform.list(`complex:${id}:unit:${userId}`, 1),
+    queryFn: ({ signal }) =>
+      api<MyUnitInformation & { person: { name: string; phone: string | null } }>(
+        `/system/complexes/${id}/people/${userId}/unit`,
+        { signal },
+      ),
+  })
 
-          <Card title="اطلاعات ساختاری">
-            <div className="grid gap-3 sm:grid-cols-4">
-              <Fact label="ساختمان">{formatNumber(data.structure.buildings)}</Fact>
-              <Fact label="بلوک">{formatNumber(data.structure.blocks)}</Fact>
-              <Fact label="بالاترین طبقه">
-                {data.structure.floors === null ? null : formatNumber(data.structure.floors)}
-              </Fact>
-              <Fact label="واحد">{formatNumber(data.structure.units)}</Fact>
-              <Fact label="واحد دارای ساکن">{formatNumber(data.structure.occupied)}</Fact>
-              <Fact label="واحد خالی">{formatNumber(data.structure.vacant)}</Fact>
-              <Fact label="عضو فعال">{formatNumber(data.structure.members)}</Fact>
-              <Fact label="بخش‌های مشترک">{data.structure.commonAreas}</Fact>
-            </div>
-          </Card>
-
-          <Card title="مدیران">
-            <ul
-              aria-label="مدیران"
-              className="flex flex-col gap-2 text-small"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              {data.managers.map((m) => (
-                <li key={`${m.id}-${m.startedAt}`}>
-                  <Link
-                    to={`/system/members/${m.id}`}
-                    className="font-bold"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    {m.name}
-                  </Link>
-                  {m.isPrimary && ' · مدیر اصلی'}
-                  {` · ${m.status}`}
-                  {m.phone && (
-                    <span dir="ltr" className="ms-1">
-                      {m.phone}
-                    </span>
-                  )}
-                  <p className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-                    {[
-                      m.startedAt && `شروع: ${m.startedAt}`,
-                      m.endedAt && `پایان: ${m.endedAt}`,
-                      m.lastSeenAt && `آخرین فعالیت: ${m.lastSeenAt}`,
-                      m.accountActive ? null : 'حساب غیرفعال',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                  <p className="text-tiny" style={{ color: 'var(--text-tertiary)' }}>
-                    {m.permissions.join('، ') || 'بدون مجوز'}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </Card>
-
-          <UnitsCard complexId={id} />
-
-          <Card title="اشتراک و پرداخت پلن">
-            {data.subscriptions.length === 0 ? (
-              <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-                سفارشی ثبت نشده است.
-              </p>
-            ) : (
-              <ul
-                aria-label="اشتراک‌ها"
-                className="flex flex-col gap-1.5 text-small"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                {data.subscriptions.map((s) => (
-                  <li key={s.id}>
-                    <strong style={{ color: 'var(--text-primary)' }}>{s.plan}</strong>
-                    {` · ${s.statusLabel} · ${formatMoney(s.amount)} ریال`}
-                    {[s.startsAt && ` · از ${s.startsAt}`, s.endsAt && ` تا ${s.endsAt}`]
-                      .filter(Boolean)
-                      .join('')}
-                    {s.reference && (
-                      <span dir="ltr" className="ms-1 text-tiny">
-                        {s.reference}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card title="حساب تسهیم">
-            {data.settlement ? (
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Fact label="صاحب حساب">{data.settlement.holder}</Fact>
-                <Fact label="شبا (پوشیده)">
-                  <span dir="ltr">{data.settlement.iban}</span>
-                </Fact>
-                <Fact label="وضعیت">{data.settlement.status}</Fact>
-              </div>
-            ) : (
-              <p className="text-small" style={{ color: 'var(--text-tertiary)' }}>
-                حسابی ثبت نشده است.
-              </p>
-            )}
-          </Card>
-
-          <Card title="تاریخچه">
-            <AuditList rows={data.history} />
-          </Card>
-        </>
-      )}
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={data?.person.name ?? 'اطلاعات واحد'}
+        text={
+          data &&
+          [
+            data.person.phone && toPersianDigits(data.person.phone),
+            data.savedAt ? 'فقط خواندنی' : 'این عضو هنوز فرمش را پر نکرده است.',
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        }
+        back={`/system/complexes/${id}/people`}
+      />
+      {isLoading && <FormSkeleton />}
+      {error && <ErrorState error={error} onRetry={() => void refetch()} />}
+      {data && <UnitInformationForm data={data} />}
     </div>
   )
 }

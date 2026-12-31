@@ -7,7 +7,7 @@ import { ForbiddenPage } from '@/features/error/ForbiddenPage'
 import { GalleryLightbox } from '@/features/landing/home/components/GalleryLightbox'
 import { SupportWheel } from '@/features/landing/support/SupportWheel'
 import { supportTopics } from '@/features/landing/support/supportContent'
-import { panelTourItems } from '@/shared/constants/images'
+import { panelTourItems } from '@/shared/constants/panelTour'
 
 /**
  * چهار باگِ بصریِ تأییدشده (R33).

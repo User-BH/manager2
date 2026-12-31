@@ -109,6 +109,8 @@ function expectedContext(user: {
   // مدیرِ فرعی (۱۶/۷): گرفتن یا دادنِ دسترسی هم زمینه را عوض می‌کند تا بخشِ بسته‌شده باز نماند
   const granted = user.role === 'complex_admin' ? '' : user.managerPermissions?.join()
   // «غیرفعال کردن کاربر» هم: داشبوردِ باز همان لحظه بسته یا باز می‌شود، نه با رفرشِ بعدی
-  const disabled = user.lock?.code === 'disabled' ? ':disabled' : ''
-  return (granted ? `${context}:${granted}` : context) + disabled
+  // تعلیقِ مجتمع به دستِ ساکنا هم (`DashboardLock`؛ قفلِ تعلیق بر غیرفعال مقدم است)
+  const code = user.lock?.code
+  const closed = code === 'disabled' || code === 'suspended' ? `:${code}` : ''
+  return (granted ? `${context}:${granted}` : context) + closed
 }

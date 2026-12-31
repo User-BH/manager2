@@ -13,6 +13,7 @@ use App\Jobs\SendPlatformSmsCampaign;
 use App\Models\Announcement;
 use App\Models\Bill;
 use App\Models\Complex;
+use App\Models\ComplexMembership;
 use App\Models\Expense;
 use App\Models\NotificationSetting;
 use App\Models\PlatformAnnouncement;
@@ -22,6 +23,7 @@ use App\Models\SmsCampaign;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\OperationNotification;
+use App\Services\Account\MembershipLedger;
 use App\Services\Auth\PasswordConfirmation;
 use App\Services\Operations\OperationsDesk;
 use App\Services\Operations\ServiceSchedule;
@@ -29,6 +31,7 @@ use App\Services\Sms\SmsManager;
 use App\Services\Units\TenureService;
 use App\Support\Jalali;
 use App\Support\PrivateFiles;
+use App\Support\SessionContext;
 use App\Support\SystemSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -288,7 +291,8 @@ class ComplexCommunicationsTest extends TestCase
         $this->as($this->owner)->postJson('/api/v1/notifications/clear')->assertOk()->assertJsonPath('cleared', 0);
         $this->assertSame([], $this->as($this->owner)->getJson('/api/v1/notifications/history')->json('items'));
         $this->assertNotNull(PlatformAnnouncement::find($notice->id));
-        $this->assertSame(1, $this->as($this->tenant)->getJson('/api/v1/announcements')->json('meta.total'));
+        // اطلاعیه‌ی مجتمع و اطلاعیه‌ی تیم ساکنا
+        $this->assertSame(2, $this->as($this->tenant)->getJson('/api/v1/announcements')->json('meta.total'));
 
         Announcement::withoutGlobalScopes()->create(['complex_id' => $this->complex->id, 'title' => 'ب', 'body' => 'متن', 'audience' => 'all', 'is_active' => true, 'published_at' => now()]);
         $this->assertSame(1, $this->as($this->owner)->getJson('/api/v1/notifications')->json('unreadCount'));
@@ -401,23 +405,79 @@ class ComplexCommunicationsTest extends TestCase
 
     /* ── اطلاعیه‌ی رسمیِ پلتفرم ────────────────────────────────────────── */
 
-    public function test_a_platform_notice_is_only_for_super_admins_to_write_and_starts_as_a_draft(): void
+    /** «جزئیات ۷»، بندِ ۵: ثبت یعنی فرستادن؛ در «اطلاعیه‌ها» و اعلانِ داشبورد می‌آید و نامش می‌گوید از تیم ساکناست. */
+    public function test_a_platform_notice_is_only_for_super_admins_and_is_sent_at_once(): void
     {
         $this->as($this->manager)->postJson('/api/v1/system/platform-announcements', $this->noticeBody())->assertForbidden();
 
         $id = $this->as($this->admin)->postJson('/api/v1/system/platform-announcements', $this->noticeBody())->assertCreated()->json('id');
-        $this->assertSame(0, $this->as($this->owner)->getJson('/api/v1/notifications')->json('unreadCount'));
-
-        $this->as($this->admin)->postJson("/api/v1/system/platform-announcements/{$id}/publish")->assertOk();
-        $this->as($this->admin)->postJson("/api/v1/system/platform-announcements/{$id}/publish")->assertStatus(409);
 
         $items = $this->as($this->owner)->getJson('/api/v1/notifications')->assertOk();
         $this->assertSame(1, $items->json('unreadCount'));
-        $this->assertSame('platform', $items->json('items.0.kind'));
-        $this->assertStringContainsString('از طرف تیم ساکنا', $items->json('items.0.excerpt'));
+        $this->assertSame(['platform', "/announcements/list?focus=p{$id}"], [$items->json('items.0.kind'), $items->json('items.0.link')]);
+        $this->assertStringContainsString('از طرف تیم ساکنا', $items->json('items.0.title'));
+
+        $list = $this->as($this->owner)->getJson("/api/v1/announcements?focus=p{$id}")->assertOk();
+        $this->assertSame([$id, true, false, 1], [$list->json('data.0.id'), $list->json('data.0.fromTeam'), $list->json('data.0.isRead'), $list->json('unreadCount')]);
+        $this->assertStringContainsString('از طرف تیم ساکنا', $list->json('data.0.title'));
+        // صفحه‌ی «ارسال اطلاعیه» ِ مدیر فقط اطلاعیه‌های خودِ مجتمع را دارد
+        $this->assertSame(0, $this->as($this->manager)->getJson('/api/v1/announcements?scope=own')->json('meta.total'));
 
         $this->as($this->owner)->postJson("/api/v1/notifications/platform/{$id}/read")->assertOk()->assertJsonPath('unreadCount', 0);
         $this->assertSame(1, $this->as($this->admin)->getJson('/api/v1/system/platform-announcements')->json('data.0.seenCount'));
+    }
+
+    public function test_the_notice_type_can_be_written_by_hand(): void
+    {
+        $this->as($this->admin)->postJson('/api/v1/system/platform-announcements', $this->noticeBody(['kind' => 'other']))->assertStatus(422)->assertJsonValidationErrors('kind_label');
+        $this->as($this->admin)->postJson('/api/v1/system/platform-announcements', $this->noticeBody(['kind' => 'other', 'kind_label' => 'مسابقه']))->assertCreated();
+        $this->assertSame('مسابقه', $this->as($this->admin)->getJson('/api/v1/system/platform-announcements')->json('data.0.kindLabel'));
+        $this->assertSame('مسابقه', $this->as($this->owner)->getJson('/api/v1/announcements')->json('data.0.audienceLabel'));
+    }
+
+    /** مدیرِ دو مجتمع در هر دو داشبوردِ مدیر، ولی نه در مجتمعی که آن‌جا فقط واحد است. */
+    public function test_a_managers_notice_follows_the_role_in_each_dashboard(): void
+    {
+        $second = Complex::factory()->create();
+        $home = Complex::factory()->create();
+        app(MembershipLedger::class)->start($this->manager, $second, UserRole::ComplexAdmin, ComplexMembership::SOURCE_DIRECT, activate: false);
+        app(MembershipLedger::class)->start($this->manager, $home, UserRole::Owner, ComplexMembership::SOURCE_DIRECT, activate: false);
+        app(TenureService::class)->open(Unit::factory()->create(['complex_id' => $home->id, 'unit_number' => '7']), $this->manager, ResidentRelation::Owner, 100, now()->subYear());
+        TestPlans::subscribe($second);
+        TestPlans::subscribe($home);
+        $this->publishedNotice(['audience' => 'managers', 'title' => 'مدیران']);
+        $this->publishedNotice(['audience' => 'manager', 'complex_id' => $second->id, 'title' => 'فقط مدیر دوم']);
+
+        $count = function (string $pin): int {
+            $this->as($this->manager);
+            $this->defaultCookies = [];
+
+            return $this->withCredentials()->withCookie(SessionContext::COOKIE, $this->manager->id.':'.$pin)->getJson('/api/v1/announcements')->assertOk()->json('meta.total');
+        };
+        $this->assertSame([1, 2, 0], [$count((string) $this->complex->id), $count((string) $second->id), $count((string) $home->id)]);
+
+        // خواندن در یک داشبورد، داشبوردِ دیگر را خوانده نمی‌کند
+        $notice = PlatformAnnouncement::query()->where('title', 'مدیران')->sole();
+        $this->withCookie(SessionContext::COOKIE, $this->manager->id.':'.$second->id)->postJson("/api/v1/notifications/platform/{$notice->id}/read")->assertOk()->assertJsonPath('unreadCount', 1);
+        $this->withCookie(SessionContext::COOKIE, $this->manager->id.':'.$this->complex->id)->getJson('/api/v1/notifications')->assertJsonPath('unreadCount', 1);
+    }
+
+    public function test_notices_are_deleted_one_by_one_or_all_and_leave_every_dashboard(): void
+    {
+        $first = $this->publishedNotice(['title' => 'یکم']);
+        $this->publishedNotice(['title' => 'دوم']);
+        $old = $this->publishedNotice(['title' => 'پارسال', 'publish_at' => now()->subYear()]);
+
+        $this->as($this->manager)->deleteJson("/api/v1/system/platform-announcements/{$first->id}")->assertForbidden();
+        $this->as($this->manager)->deleteJson('/api/v1/system/platform-announcements')->assertForbidden();
+        $year = explode('-', Jalali::currentPeriod())[0];
+        $this->assertSame(2, $this->as($this->admin)->getJson("/api/v1/system/platform-announcements?date={$year}")->assertOk()->json('meta.total'));
+
+        $this->as($this->admin)->deleteJson("/api/v1/system/platform-announcements/{$first->id}")->assertOk();
+        $this->assertSame(2, $this->as($this->owner)->getJson('/api/v1/announcements')->json('meta.total'));
+        $this->as($this->admin)->deleteJson('/api/v1/system/platform-announcements')->assertOk()->assertJsonPath('deleted', 2);
+        $this->assertSame(0, $this->as($this->owner)->getJson('/api/v1/notifications')->json('unreadCount'));
+        $this->assertNull(PlatformAnnouncement::find($old->id));
     }
 
     public function test_platform_notices_never_push_a_personal_notification_out_of_the_bell(): void
@@ -440,36 +500,25 @@ class ComplexCommunicationsTest extends TestCase
         $residents = $this->publishedNotice(['audience' => 'residents', 'title' => 'ساکنان']);
         $complex = $this->publishedNotice(['audience' => 'complex', 'complex_id' => $other->id, 'title' => 'مجتمع دیگر']);
 
-        $titles = fn (User $u) => array_column($this->as($u)->getJson('/api/v1/notifications/history')->json('items'), 'title');
+        $titles = fn (User $u) => str_replace(' · از طرف تیم ساکنا', '', array_column($this->as($u)->getJson('/api/v1/notifications/history')->json('items'), 'title'));
         $this->assertSame(['مدیران'], $titles($this->manager));
         $this->assertSame(['ساکنان'], $titles($this->owner));
         $this->assertEqualsCanonicalizing(['ساکنان', 'مجتمع دیگر'], $titles($stranger));
+        // سوپر ادمین فرستنده است و زنگوله‌اش رویدادهای خودِ سامانه را دارد
+        $this->assertNotContains('platform', array_column($this->as($this->admin)->getJson('/api/v1/notifications?limit=10')->json('items'), 'kind'));
 
         $this->as($this->owner)->postJson("/api/v1/notifications/platform/{$managers->id}/read")->assertNotFound();
         $this->as($this->owner)->postJson("/api/v1/notifications/platform/{$complex->id}/hide")->assertNotFound();
         $this->assertNotNull($residents->id);
     }
 
-    public function test_a_cancelled_expired_or_future_notice_is_not_shown_and_the_reason_stays(): void
+    public function test_an_expired_or_future_notice_is_not_shown(): void
     {
         $this->publishedNotice(['title' => 'آینده', 'publish_at' => now()->addDay()]);
         $this->publishedNotice(['title' => 'منقضی', 'expires_at' => now()->subMinute()]);
         $live = $this->publishedNotice(['title' => 'زنده']);
 
-        $this->assertSame(['زنده'], array_column($this->as($this->owner)->getJson('/api/v1/notifications/history')->json('items'), 'title'));
-
-        $this->as($this->admin)->postJson("/api/v1/system/platform-announcements/{$live->id}/cancel", ['reason' => 'خ'])->assertStatus(422);
-        $this->as($this->admin)->postJson("/api/v1/system/platform-announcements/{$live->id}/cancel", ['reason' => 'متن اشتباه بود'])->assertOk();
-        $this->assertSame(0, $this->as($this->owner)->getJson('/api/v1/notifications')->json('unreadCount'));
-        $this->assertSame('متن اشتباه بود', PlatformAnnouncement::find($live->id)?->cancel_reason);
-    }
-
-    public function test_a_platform_link_must_stay_inside_the_app(): void
-    {
-        foreach (['https://evil.ir', '//evil.ir', 'javascript:alert(1)'] as $link) {
-            $this->as($this->admin)->postJson('/api/v1/system/platform-announcements', $this->noticeBody(['link' => $link]))->assertStatus(422)->assertJsonValidationErrors('link');
-        }
-        $this->as($this->admin)->postJson('/api/v1/system/platform-announcements', $this->noticeBody(['link' => '/account']))->assertCreated();
+        $this->assertSame([$live->publicTitle()], array_column($this->as($this->owner)->getJson('/api/v1/notifications/history')->json('items'), 'title'));
     }
 
     /* ── پیامکِ عمومی ──────────────────────────────────────────────────── */

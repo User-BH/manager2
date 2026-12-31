@@ -27759,6 +27759,70 @@
                 "description": "فقط برای نقش: super_admin"
             }
         },
+        "/api/v1/system/complexes/{complex}/information": {
+            "get": {
+                "summary": "api.system.complexes.information",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [
+                    {
+                        "name": "complex",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin"
+            }
+        },
         "/api/v1/system/complexes/{complex}/manager-invitation": {
             "post": {
                 "summary": "api.system.complexes.manager-invitation",
@@ -27846,6 +27910,142 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/system/complexes/{complex}/people": {
+            "get": {
+                "summary": "api.system.complexes.people",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [
+                    {
+                        "name": "complex",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin"
+            }
+        },
+        "/api/v1/system/complexes/{complex}/people/{user}/unit": {
+            "get": {
+                "summary": "api.system.complexes.people.unit",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [
+                    {
+                        "name": "complex",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin"
             }
         },
         "/api/v1/system/complexes/{complex}/select": {
@@ -28078,22 +28278,13 @@
                 }
             }
         },
-        "/api/v1/system/complexes/{complex}/units": {
+        "/api/v1/system/events": {
             "get": {
-                "summary": "api.system.complexes.units",
+                "summary": "api.system.events.index",
                 "tags": [
                     "system"
                 ],
-                "parameters": [
-                    {
-                        "name": "complex",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
+                "parameters": [],
                 "responses": {
                     "200": {
                         "description": "موفق"
@@ -28142,9 +28333,9 @@
                 "description": "فقط برای نقش: super_admin"
             }
         },
-        "/api/v1/system/events": {
-            "get": {
-                "summary": "api.system.events.index",
+        "/api/v1/system/events/clear": {
+            "post": {
+                "summary": "api.system.events.clear",
                 "tags": [
                     "system"
                 ],
@@ -29223,6 +29414,12 @@
                                     },
                                     "clarity_project_id": {
                                         "type": "string"
+                                    },
+                                    "google_site_verification": {
+                                        "type": "string"
+                                    },
+                                    "bing_site_verification": {
+                                        "type": "string"
                                     }
                                 }
                             }
@@ -29570,80 +29767,6 @@
                 }
             }
         },
-        "/api/v1/system/plans/revoke": {
-            "post": {
-                "summary": "api.system.plans.revoke",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقش: super_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "complex_id": {
-                                        "type": "string",
-                                        "description": "مجتمع"
-                                    }
-                                },
-                                "required": [
-                                    "complex_id"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/system/plans/{plan}/toggle": {
             "patch": {
                 "summary": "api.system.plans.toggle",
@@ -29760,7 +29883,30 @@
                         }
                     }
                 },
-                "description": "فقط برای نقش: super_admin"
+                "description": "فقط برای نقش: super_admin",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "q": {
+                                        "type": "string",
+                                        "description": "جستجو"
+                                    },
+                                    "date": {
+                                        "type": "string",
+                                        "description": "تاریخ"
+                                    },
+                                    "page": {
+                                        "type": "number"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             },
             "post": {
                 "summary": "api.system.platform-announcements.store",
@@ -29833,6 +29979,10 @@
                                         "type": "string",
                                         "description": "نوع"
                                     },
+                                    "kind_label": {
+                                        "type": "string",
+                                        "description": "عنوان نوع"
+                                    },
                                     "audience": {
                                         "type": "string",
                                         "description": "مخاطب"
@@ -29840,18 +29990,6 @@
                                     "complex_id": {
                                         "type": "number",
                                         "description": "مجتمع"
-                                    },
-                                    "link": {
-                                        "type": "string",
-                                        "description": "لینک"
-                                    },
-                                    "publish_at": {
-                                        "type": "string",
-                                        "description": "زمان انتشار"
-                                    },
-                                    "expires_at": {
-                                        "type": "string",
-                                        "description": "زمان انقضا"
                                     }
                                 },
                                 "required": [
@@ -29864,6 +30002,59 @@
                         }
                     }
                 }
+            },
+            "delete": {
+                "summary": "api.system.platform-announcements.clear",
+                "tags": [
+                    "system"
+                ],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "موفق"
+                    },
+                    "422": {
+                        "description": "خطای اعتبارسنجی",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "عبور از محدودیت نرخ",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "وارد نشده‌اید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "دسترسی ندارید",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "فقط برای نقش: super_admin"
             }
         },
         "/api/v1/system/platform-announcements/preview": {
@@ -29945,205 +30136,8 @@
             }
         },
         "/api/v1/system/platform-announcements/{announcement}": {
-            "put": {
-                "summary": "api.system.platform-announcements.update",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [
-                    {
-                        "name": "announcement",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقش: super_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "title": {
-                                        "type": "string",
-                                        "description": "عنوان"
-                                    },
-                                    "body": {
-                                        "type": "string",
-                                        "description": "متن"
-                                    },
-                                    "kind": {
-                                        "type": "string",
-                                        "description": "نوع"
-                                    },
-                                    "audience": {
-                                        "type": "string",
-                                        "description": "مخاطب"
-                                    },
-                                    "complex_id": {
-                                        "type": "number",
-                                        "description": "مجتمع"
-                                    },
-                                    "link": {
-                                        "type": "string",
-                                        "description": "لینک"
-                                    },
-                                    "publish_at": {
-                                        "type": "string",
-                                        "description": "زمان انتشار"
-                                    },
-                                    "expires_at": {
-                                        "type": "string",
-                                        "description": "زمان انقضا"
-                                    }
-                                },
-                                "required": [
-                                    "title",
-                                    "body",
-                                    "kind",
-                                    "audience"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/system/platform-announcements/{announcement}/cancel": {
-            "post": {
-                "summary": "api.system.platform-announcements.cancel",
-                "tags": [
-                    "system"
-                ],
-                "parameters": [
-                    {
-                        "name": "announcement",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "موفق"
-                    },
-                    "422": {
-                        "description": "خطای اعتبارسنجی",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "عبور از محدودیت نرخ",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "وارد نشده‌اید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "دسترسی ندارید",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                },
-                "description": "فقط برای نقش: super_admin",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "reason": {
-                                        "type": "string",
-                                        "description": "دلیل"
-                                    }
-                                },
-                                "required": [
-                                    "reason"
-                                ]
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/system/platform-announcements/{announcement}/publish": {
-            "post": {
-                "summary": "api.system.platform-announcements.publish",
+            "delete": {
+                "summary": "api.system.platform-announcements.destroy",
                 "tags": [
                     "system"
                 ],

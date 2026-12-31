@@ -138,7 +138,7 @@ test.describe('سفر مدیریت', () => {
   test('ثبت‌نام با کد تأیید، و ورود با حساب جدید', async ({ page }, testInfo) => {
     const phone = phoneFor('0935', testInfo.project.name)
 
-    await page.goto('/auth?tab=register')
+    await page.goto('/auth/register')
 
     // نام و نام خانوادگیِ جدا (مرحلهٔ ۹ · فاز ۳)
     await visible(page.getByPlaceholder('مثلاً علی')).fill('ساکن')
@@ -202,21 +202,37 @@ test.describe('سفر مدیریت', () => {
     expect(await signIn(page, '09120000001')).toBe(200)
     const managerPhone = phoneFor('0935', testInfo.project.name)
 
-    await page.goto('/system/complexes')
-    await page.getByRole('button', { name: 'مجتمع جدید' }).click()
-
+    /*
+     * دکمه‌ی «مجتمع جدید» با «جزئیات ۷» از پنل برداشته شد (هر ردیف فقط تعلیق، حذف و نمای کلی)؛ مجتمع و دعوتِ مدیر با همان API
+     * ساخته می‌شود و پنل باید مجتمعِ تازه را نشان بدهد.
+     */
     const name = `مجتمع سرتاسری ${RUN}-${ENGINE[testInfo.project.name] ?? '9'}`
-    await page.getByLabel('نام مجتمع').fill(name)
-    await page.getByLabel('نوع مجتمع').selectOption('residential')
-    // نه نام و نه رمزِ مدیر
-    await expect(page.getByLabel('رمز عبور مدیر')).toHaveCount(0)
-    await page.getByLabel('شماره موبایل مدیر').fill(managerPhone)
-    await page.getByRole('button', { name: 'ساخت مجتمع' }).click()
-
-    const link = await page.getByRole('textbox', { name: 'لینک دعوت', exact: true }).inputValue()
+    const made = await page.evaluate(
+      async (body) => {
+        const xsrf = decodeURIComponent(
+          (document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ?? '',
+        )
+        const res = await fetch('/api/v1/system/complexes', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': xsrf,
+          },
+          body: JSON.stringify(body),
+        })
+        return { status: res.status, link: ((await res.json()) as { link: string }).link }
+      },
+      { name, type: 'residential', admin_phone: managerPhone },
+    )
+    expect(made.status).toBe(201)
+    const { link } = made
     expect(link).toMatch(/\/invite#[A-Za-z0-9_-]{43}$/)
-    await page.getByRole('button', { name: 'تمام شد' }).click()
-    await expect(page.getByText(name).first()).toBeVisible()
+
+    await page.goto('/system/complexes')
+    await page.getByPlaceholder(/نام مجتمع/).fill(name)
+    await expect(page.getByRole('row').filter({ hasText: name })).toContainText('بدون مدیر')
 
     // ── دارنده‌ی پیوند، بی‌نشست: پیوند فقط پیش‌نمایش است ──
     await page.context().clearCookies()
@@ -228,7 +244,7 @@ test.describe('سفر مدیریت', () => {
 
     // دعوت‌شده‌ی بی‌حساب از همین‌جا به فرمِ ثبت‌نام می‌رسد
     await page.getByRole('link', { name: 'ثبت‌نام با همین شماره' }).click()
-    await expect(page).toHaveURL(/\/auth\?tab=register$/)
+    await expect(page).toHaveURL(/\/auth\/register$/)
     await expect(visible(page.getByPlaceholder('مثلاً علی'))).toBeVisible()
 
     // ── ورود با حسابی که صاحبِ شماره خودش ساخت؛ دعوت منتظر است (OTP ِ ورود در این محیط خاموش است) ──

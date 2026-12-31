@@ -1205,7 +1205,7 @@ class PhaseRegressionMapTest extends TestCase
                 'SecureInvitationTest', 'test_the_super_admin_creates_a_complex_with_a_manager_invitation', '۹',
             ],
             '۱۵ مقاله‌ی واقعی و اجرای دوباره‌ی بی‌اثر' => [
-                'BlogImporterTest', 'test_fifteen_real_articles_are_imported_and_a_second_run_changes_nothing', '۷',
+                'BlogImporterTest', 'test_all_real_articles_are_imported_and_a_second_run_changes_nothing', '۷',
             ],
             'تاریخ مقاله‌ها پخش در امسال و پارسال' => [
                 'BlogImporterTest', 'test_dates_are_spread_over_this_year_and_last_and_none_is_in_the_future', '۷',
@@ -1417,7 +1417,7 @@ class PhaseRegressionMapTest extends TestCase
                 'DemoDataTest', 'test_switching_through_the_six_contexts_applies_each_role_and_isolates_the_data', '۱۳',
             ],
             '🔴 ۱۳/۱: روی Production «شامل دادهٔ آزمایشی» بی‌اثر است' => [
-                'DemoDataTest', 'test_on_production_include_demo_is_ignored_and_the_demo_section_is_absent', '۱۳',
+                'DemoDataTest', 'test_on_production_demo_data_is_never_shown', '۱۳',
             ],
             '🔴 ۱۳/۱: جست‌وجوی نام کاربران همه را برنمی‌گرداند' => [
                 'SystemMemberSearchTest', 'test_a_name_search_returns_only_matching_names', '۱۳',
@@ -1442,7 +1442,7 @@ class PhaseRegressionMapTest extends TestCase
                 'AdminTwoFactorTest', 'test_on_production_an_unenrolled_admin_session_reaches_only_the_setup', '۱۳',
             ],
             '🔴 ۱۳/۱: دادهٔ آزمایشی پیش‌فرض بیرون از فهرست و آمار سوپر ادمین' => [
-                'DemoDataTest', 'test_super_admin_lists_and_stats_leave_demo_data_out_by_default', '۱۳',
+                'DemoDataTest', 'test_each_super_admin_sees_only_their_own_side', '۱۳',
             ],
             '🔴 ۱۳/۱: seed دوباره رمز تغییرکرده را برنمی‌گرداند' => [
                 'DemoDataTest', 'test_seeding_again_creates_nothing_and_keeps_a_changed_password', '۱۳',

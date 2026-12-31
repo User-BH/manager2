@@ -19,6 +19,7 @@ use App\Http\Middleware\EnsurePreviewSafety;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\GuestReadsKeepTheSession;
 use App\Http\Middleware\LockInitialAccount;
+use App\Http\Middleware\RecordSiteVisit;
 use App\Http\Middleware\RecordSlowRequests;
 use App\Http\Middleware\RequirePasswordConfirmation;
 use App\Http\Middleware\SecurityHeaders;
@@ -235,6 +236,8 @@ return Application::configure(basePath: dirname(__DIR__))
              * اضافه شود خودبه‌خود قفل است، مگر صریحاً مستثنا شود.
              */
             LockInitialAccount::class,
+            // شمارشِ بازدیدِ صفحه‌ها پس از رفتنِ پاسخ («جزئیات ۷»، بندِ ۶)
+            RecordSiteVisit::class,
         ]);
 
         /*

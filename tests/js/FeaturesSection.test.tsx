@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
-import { FeaturesSection } from '@/features/landing/home/components/FeaturesSection'
-import { features } from '@/features/landing/content/landingContent'
-import { panelTourItems } from '@/shared/constants/images'
+import FeaturesSection from '@/features/landing/home/components/FeaturesSection'
+import { features } from '@/features/landing/content/features'
+import { panelTourItems } from '@/shared/constants/panelTour'
 
 /**
- * هشت کارتِ ویژگی و گالریِ توضیح‌دار (R32).
+ * دوازده کارتِ ویژگی و گالریِ توضیح‌دار (R32).
  *
  * ─── چرا این تست‌ها وجود دارند ──────────────────────────────────────────────
  * این بخش «ویترین» است و خرابی‌اش خطا نمی‌دهد: کارتی که عکسش نیاید فقط
@@ -14,8 +14,8 @@ import { panelTourItems } from '@/shared/constants/images'
  * می‌شود که کاربر ثبت‌نام کرده باشد. پس شکلِ داده اینجا قفل می‌شود.
  */
 describe('کارت‌های ویژگی', () => {
-  it('دقیقاً هشت کارت دارد', () => {
-    expect(features).toHaveLength(8)
+  it('دقیقاً دوازده کارت دارد («جزئیات ۷»، بندِ ۹)', () => {
+    expect(features).toHaveLength(12)
   })
 
   it('هر کارت عنوان و توضیح پرمحتوا دارد', () => {
@@ -38,17 +38,18 @@ describe('کارت‌های ویژگی', () => {
   })
 
   /**
-   * چهار کارتِ تازه هنوز عکس ندارند و کارفرما تهیه‌شان را به بعد موکول
-   * کرده. مهم این است که هیچ عکسی **دو بار** استفاده نشود؛ تکرارِ عکس
-   * بدتر از نبودنش است چون شبیهِ اشتباه به‌نظر می‌رسد.
+   * هر کارت تصویرِ خودش را دارد و هیچ تصویری **دو بار** استفاده نمی‌شود؛
+   * تکرارِ عکس بدتر از نبودنش است چون شبیهِ اشتباه به‌نظر می‌رسد.
    */
   it('هیچ عکسی بین دو کارت تکرار نشده', () => {
     const images = features.map((f) => f.image).filter(Boolean)
 
+    expect(images).toHaveLength(features.length)
+
     expect(new Set(images).size).toBe(images.length)
   })
 
-  it('همه‌ی هشت کارت رندر می‌شوند، با عکس یا بدون آن', () => {
+  it('همه‌ی کارت‌ها رندر می‌شوند، با عکس یا بدون آن', () => {
     render(<FeaturesSection />)
 
     for (const feature of features) {

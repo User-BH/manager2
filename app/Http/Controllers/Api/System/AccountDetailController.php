@@ -2,225 +2,151 @@
 
 namespace App\Http\Controllers\Api\System;
 
-use App\Enums\ManagerPermission;
+use App\Enums\ComplexType;
 use App\Enums\UserRole;
+use App\Http\Controllers\Api\ComplexInformationController;
+use App\Http\Controllers\Api\UnitInformationController;
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
-use App\Models\Backup;
+use App\Http\Resources\ProfileResource;
 use App\Models\Complex;
 use App\Models\ComplexMembership;
-use App\Models\SettlementAccount;
-use App\Models\Subscription;
-use App\Models\SupportTicket;
-use App\Models\Unit;
 use App\Models\User;
+use App\Services\Units\UnitDeclarations;
 use App\Support\Audit;
-use App\Support\Iban;
 use App\Support\Jalali;
-use App\Support\PlatformMoney;
 use App\Support\SearchTerm;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * صفحه‌های جزئیاتِ مجتمع و حساب برای سوپر ادمین (۱۴/۹؛ سند ۱۴–۱۵، ۱۸). فقط خواندن از داده‌ی canonical؛ هیچ عددی جدا نگه داشته نمی‌شود. شبا پوشیده است، پیام‌های
- * خصوصی و رمز هرگز نمی‌آیند و دیدنِ جزئیات حقِ تغییرِ نقش نمی‌دهد. هر مشاهده ردِ audit دارد.
+ * «نمای کلی» ِ یک مجتمع و یک کاربر برای سوپر ادمین («جزئیات ۷»، بندهای ۲ و ۳). فقط خواندن، از همان داده و همان فرمی که مدیر و واحد در
+ * داشبوردِ خودشان می‌بینند. رمزِ عبور درهم‌ریخته ذخیره می‌شود و هیچ‌کس، حتی سوپر ادمین، نمی‌بیندش؛ فقط گفته می‌شود ثبت شده یا نه. هر مشاهده
+ * ردِ audit دارد.
  */
 class AccountDetailController extends Controller
 {
-    public function complex(Request $request, int $complex): JsonResponse
+    /** سربرگِ نمای کلیِ مجتمع؛ خودِ اطلاعات در دو کارتِ زیرش است */
+    public function complex(int $complex): JsonResponse
     {
-        $row = Complex::withoutGlobalScopes()->findOrFail($complex);
-        Audit::log('system.complex_viewed', 'مشاهده‌ی جزئیات مجتمع', $row, [], $row->id);
-
-        $units = Unit::withoutGlobalScopes()->where('complex_id', $row->id);
-        $occupied = DB::table('unit_user')->where('complex_id', $row->id)->where('is_current', true)->distinct()->count('unit_id');
-        $unitTotal = (clone $units)->count();
-
-        $managers = DB::table('complex_memberships as cm')->join('users', 'users.id', '=', 'cm.user_id')
-            ->where('cm.complex_id', $row->id)
-            ->where(fn ($q) => $q->where('cm.role', UserRole::ComplexAdmin->value)->orWhereNotNull('cm.permissions'))
-            ->orderByRaw("case when cm.role = 'complex_admin' then 0 else 1 end")->orderBy('cm.started_at')
-            ->get(['users.id', 'users.name', 'users.phone', 'users.is_active', 'users.last_seen_at', 'cm.status', 'cm.role', 'cm.permissions', 'cm.started_at', 'cm.ended_at']);
-
-        $settlement = SettlementAccount::withoutGlobalScopes()->where('complex_id', $row->id)->latest('id')->first();
-        $subscriptions = Subscription::withoutGlobalScopes()->where('complex_id', $row->id)->with('planRef:id,name')->latest('id')->limit(30)->get();
+        $row = $this->find($complex);
 
         return response()->json([
-            'identity' => [
-                'id' => $row->id,
-                'name' => $row->name,
-                'brandName' => $row->brand_name,
-                'typeLabel' => $row->type->label(),
-                'address' => $row->address,
-                'city' => $row->city,
-                'province' => $row->province,
-                'postalCode' => $row->postal_code,
-                'description' => $row->description,
-                'facilities' => $row->facilities ?? [],
-                'isActive' => (bool) $row->is_active,
-                'suspensionReason' => $row->suspension_reason,
-                'isComplete' => $row->information_completed_at !== null,
-                'createdAt' => $row->created_at ? Jalali::dateTime($row->created_at) : null,
-            ],
-            'structure' => [
-                'buildings' => DB::table('buildings')->where('complex_id', $row->id)->count(),
-                'blocks' => (clone $units)->whereNotNull('block')->where('block', '!=', '')->distinct()->count('block'),
-                'floors' => (clone $units)->max('floor'),
-                'units' => $unitTotal,
-                'occupied' => $occupied,
-                'vacant' => max(0, $unitTotal - $occupied),
-                'structure' => $row->structure,
-                'commonAreas' => $row->common_areas,
-                'members' => DB::table('complex_memberships')->where('complex_id', $row->id)->where('status', ComplexMembership::ACTIVE)->count(),
-            ],
-            'managers' => $managers->map(fn ($m) => [
-                'id' => $m->id,
-                'name' => $m->name,
-                'phone' => $m->phone,
-                'accountActive' => (bool) $m->is_active,
-                'isPrimary' => $m->role === UserRole::ComplexAdmin->value,
-                'status' => $m->status,
-                'startedAt' => $m->started_at ? Jalali::dateTime($m->started_at) : null,
-                'endedAt' => $m->ended_at ? Jalali::dateTime($m->ended_at) : null,
-                'lastSeenAt' => $m->last_seen_at ? Jalali::dateTime($m->last_seen_at) : null,
-                'permissions' => $m->role === UserRole::ComplexAdmin->value ? ['همه‌ی مجوزها'] : self::permissionLabels($m->permissions),
-            ])->values(),
-            'subscriptions' => $subscriptions->map(fn (Subscription $s) => [
-                'id' => $s->id,
-                'plan' => $s->planLabel(),
-                'statusLabel' => $s->statusLabel(),
-                'amount' => PlatformMoney::RIALS * (float) $s->amount,
-                'startsAt' => $s->starts_at ? Jalali::date($s->starts_at) : null,
-                'endsAt' => $s->ends_at ? Jalali::date($s->ends_at) : null,
-                'paidAt' => $s->paid_at ? Jalali::dateTime($s->paid_at) : null,
-                'reference' => $s->ref_id,
-            ])->values(),
-            // شبا فقط پوشیده؛ تغییرش مسیرِ بررسیِ خودش را دارد (سند ۱۴.۶)
-            'settlement' => $settlement ? [
-                'holder' => $settlement->holder_name,
-                'iban' => Iban::masked($settlement->iban),
-                'status' => $settlement->status,
-                'submittedAt' => $settlement->submitted_at ? Jalali::dateTime($settlement->submitted_at) : null,
-            ] : null,
-            'backups' => Backup::withoutGlobalScopes()->where('complex_id', $row->id)->count(),
-            'history' => AuditLog::query()->where('complex_id', $row->id)->with('user:id,name')->latest('id')->limit(40)->get()
-                ->map(fn (AuditLog $a) => self::auditRow($a))->values(),
+            'id' => $row->id,
+            'name' => $row->name,
+            'typeLabel' => $row->type->label(),
+            'isSuspended' => ! $row->is_active,
+            'isClosed' => $row->closed_at !== null,
+            'suspensionReason' => $row->suspension_reason,
+            'createdAt' => $row->created_at ? Jalali::date($row->created_at) : null,
         ]);
     }
 
-    /** فهرستِ صفحه‌بندی‌شده‌ی واحدها با ساکنانِ جاری (سند ۱۴.۴) */
-    public function complexUnits(Request $request, int $complex): JsonResponse
+    /** کارتِ «اطلاعات مجتمع»: همان فرمِ داشبوردِ مدیر */
+    public function complexInformation(int $complex, ComplexInformationController $form): JsonResponse
     {
-        $row = Complex::withoutGlobalScopes()->findOrFail($complex);
-        $term = trim((string) $request->query('q', ''));
+        $row = $this->find($complex);
+        Audit::log('system.complex_viewed', 'مشاهده‌ی اطلاعات مجتمع', $row, [], $row->id);
 
-        $page = Unit::withoutGlobalScopes()->where('complex_id', $row->id)
-            ->when($term !== '', fn ($q) => SearchTerm::loose($q, ['unit_number', DB::raw("'واحد'"), 'residents' => ['users.name']], $term))
-            ->with(['residents' => fn ($q) => $q->withoutGlobalScopes()->select('users.id', 'users.name')])
-            ->orderByRaw('unit_number + 0, length(unit_number), unit_number')->paginate(20);
+        return response()->json($form->payload($row));
+    }
+
+    /**
+     * کارتِ «اطلاعات واحدها»: مدیرانِ اصلی و بعد واحدها به ترتیبِ شماره؛ مالک و مستأجر هر کدام یک ردیف. عضوی که هنوز به واحدی وصل
+     * نشده در انتها می‌آید.
+     */
+    public function people(Request $request, int $complex): JsonResponse
+    {
+        $row = $this->find($complex);
+        $filter = (string) $request->query('filter', '');
+        $managers = $filter === '' || $filter === 'managers';
+        $residents = $filter !== 'managers';
+
+        $query = DB::query()->fromSub($this->managers($row->id)->when(! $managers, fn (Builder $q) => $q->whereRaw('0 = 1'))
+            ->unionAll($this->residents($row->id)->when(! $residents, fn (Builder $q) => $q->whereRaw('0 = 1'))), 'people')
+            ->when($filter === 'owners', fn (Builder $q) => $q->where('role', UserRole::Owner->value))
+            ->when($filter === 'tenants', fn (Builder $q) => $q->where('role', UserRole::Tenant->value));
+        SearchTerm::people($query, [
+            'name' => 'people.name', 'phone' => 'people.phone', 'unit' => 'people.unit_number', 'role' => 'people.role',
+            'labels' => [UserRole::ComplexAdmin->value => 'مدیر', UserRole::Owner->value => 'مالک', UserRole::Tenant->value => 'مستأجر'],
+        ], (string) $request->query('q', ''));
+
+        $page = $query->orderBy('section')->orderByRaw('unit_number is null, unit_number + 0, length(unit_number), unit_number')
+            ->orderBy('role')->orderBy('name')->orderBy('user_id')->paginate(30);
 
         return response()->json([
-            'data' => collect($page->items())->map(fn (Unit $u) => [
-                'id' => $u->id,
-                'number' => $u->unit_number,
-                'block' => $u->block,
-                'floor' => $u->floor,
-                'area' => $u->area,
-                'type' => $row->type->label(),
-                'rooms' => $u->rooms_count,
-                'parking' => $u->parking_numbers,
-                'storage' => $u->storage_numbers,
-                'occupancy' => $u->occupancy_status?->value,
-                'isComplete' => $u->information_completed_at !== null,
-                'residents' => $u->residents->map(fn (User $r) => [
-                    'id' => $r->id,
-                    'name' => $r->name,
-                    'relation' => self::relationLabel($r->pivot->relation ?? null),
-                    'isCurrent' => (bool) ($r->pivot->is_current ?? false),
-                ])->sortByDesc('isCurrent')->values(),
-            ])->values(),
+            'data' => array_map(fn (object $p): array => [
+                'key' => $p->section.':'.$p->user_id.':'.$p->unit_id,
+                'userId' => (int) $p->user_id,
+                'name' => $p->name,
+                'phone' => $p->phone,
+                'role' => $p->role,
+                'roleLabel' => match ($p->role) {
+                    UserRole::ComplexAdmin->value => 'مدیر',
+                    UserRole::Owner->value => 'مالک',
+                    default => 'مستأجر',
+                },
+                'unitNumber' => $p->unit_number,
+            ], array_values($page->items())),
             'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
         ]);
+    }
+
+    /** «نمای کلی» ِ یک واحد: همان فرمِ «اطلاعات واحد» که مالک یا مستأجر پر کرده */
+    public function unitInformation(int $complex, int $user, UnitInformationController $form, UnitDeclarations $declarations): JsonResponse
+    {
+        $row = $this->find($complex);
+        abort_unless(ComplexMembership::withoutGlobalScopes()->live()->where('complex_id', $row->id)->where('user_id', $user)->exists(), 404);
+        $person = User::withoutGlobalScopes()->findOrFail($user);
+        Audit::log('system.unit_viewed', 'مشاهده‌ی اطلاعات واحد «'.$person->name.'»', $person, [], $row->id);
+
+        return response()->json([...$form->minePayload($person, $row, $declarations), 'person' => ['name' => $person->name, 'phone' => $person->phone]]);
     }
 
     public function member(int $user): JsonResponse
     {
         $row = User::withoutGlobalScopes()->findOrFail($user);
-        Audit::log('system.member_viewed', 'مشاهده‌ی جزئیات حساب', $row);
-
-        $memberships = ComplexMembership::query()->withoutGlobalScopes()->where('user_id', $row->id)->with(['complex' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'name')])->latest('started_at')->get();
-        $units = DB::table('unit_user')->join('units', 'units.id', '=', 'unit_user.unit_id')->join('complexes', 'complexes.id', '=', 'unit_user.complex_id')
-            ->where('unit_user.user_id', $row->id)->orderByDesc('unit_user.is_current')->orderByDesc('unit_user.id')->limit(50)
-            ->get(['units.unit_number', 'complexes.name as complex', 'unit_user.relation', 'unit_user.is_current', 'unit_user.start_date', 'unit_user.end_date']);
+        Audit::log('system.member_viewed', 'مشاهده‌ی اطلاعات کاربر', $row);
 
         return response()->json([
-            'profile' => [
-                'id' => $row->id,
-                'name' => $row->name,
-                'phone' => $row->phone,
-                'username' => $row->getAttribute('username'),
-                'roleLabel' => $row->role->label(),
-                'isActive' => (bool) $row->is_active,
-                'phoneVerified' => $row->getAttribute('phone_verified_at') !== null,
-                'createdAt' => $row->created_at ? Jalali::dateTime($row->created_at) : null,
-                'lastSeenAt' => $row->getAttribute('last_seen_at') ? Jalali::dateTime($row->getAttribute('last_seen_at')) : null,
-            ],
-            'memberships' => $memberships->map(fn (ComplexMembership $m) => [
-                'id' => $m->id,
-                'complexId' => $m->complex_id,
-                'complex' => $m->complex?->name,
-                'roleLabel' => $m->role->label(),
-                'status' => $m->status,
-                'isPrimary' => $m->role === UserRole::ComplexAdmin,
-                'isCurrent' => $m->status !== ComplexMembership::ENDED,
-                'startedAt' => Jalali::dateTime($m->started_at),
-                'endedAt' => $m->ended_at ? Jalali::dateTime($m->ended_at) : null,
-                'endReason' => $m->end_reason,
-            ])->values(),
-            'units' => $units->map(fn ($u) => [
-                'unit' => $u->unit_number,
-                'complex' => $u->complex,
-                'relation' => self::relationLabel($u->relation),
-                'isCurrent' => (bool) $u->is_current,
-                'from' => $u->start_date ? Jalali::date($u->start_date) : null,
-                'to' => $u->end_date ? Jalali::date($u->end_date) : null,
-            ])->values(),
-            'tickets' => SupportTicket::query()->where('user_id', $row->id)->latest('id')->limit(20)->get(['id', 'title', 'status', 'created_at'])
-                ->map(fn (SupportTicket $t) => ['id' => $t->id, 'title' => $t->title, 'statusLabel' => $t->status->label()])->values(),
-            'history' => AuditLog::query()->where('subject_type', User::class)->where('subject_id', $row->id)->with('user:id,name')->latest('id')->limit(30)->get()
-                ->map(fn (AuditLog $a) => self::auditRow($a))->values(),
+            'profile' => (new ProfileResource($row))->toArray(request()),
+            // خودِ رمز خواندنی نیست؛ فقط این‌که گذاشته یا نه
+            'passwordSet' => $row->hasEmailLogin() || $row->usesPassword(),
+            'complexes' => DB::table('complex_memberships as cm')->join('complexes', 'complexes.id', '=', 'cm.complex_id')
+                ->where('cm.user_id', $row->id)->whereIn('cm.status', ComplexMembership::LIVE)
+                ->orderBy('complexes.name')->get(['cm.id', 'cm.complex_id', 'cm.role', 'cm.status', 'complexes.name', 'complexes.type'])
+                ->map(fn (object $m): array => [
+                    'id' => (int) $m->id,
+                    'complexId' => (int) $m->complex_id,
+                    'name' => $m->name,
+                    'roleLabel' => UserRole::from($m->role)->label(),
+                    'typeLabel' => ComplexType::from($m->type)->label(),
+                    'isSuspended' => $m->status !== ComplexMembership::ACTIVE,
+                ])->values(),
         ]);
     }
 
-    /** @return array<string, mixed> */
-    private static function auditRow(AuditLog $a): array
+    private function managers(int $complex): Builder
     {
-        return [
-            'id' => $a->id,
-            'action' => $a->action,
-            'description' => $a->description,
-            'actor' => $a->user?->name,
-            'at' => $a->created_at ? Jalali::dateTime($a->created_at) : null,
-            'requestId' => $a->getAttribute('request_id'),
-        ];
+        return DB::table('complex_memberships as cm')->join('users', 'users.id', '=', 'cm.user_id')
+            ->where('cm.complex_id', $complex)->whereIn('cm.status', ComplexMembership::LIVE)->where('cm.role', UserRole::ComplexAdmin->value)
+            ->selectRaw('0 as section, users.id as user_id, users.name as name, users.phone as phone, cm.role as role, null as unit_id, null as unit_number');
     }
 
-    /** @return list<string> */
-    private static function permissionLabels(?string $stored): array
+    private function residents(int $complex): Builder
     {
-        $values = json_decode((string) $stored, true);
-
-        return is_array($values)
-            ? array_values(array_filter(array_map(fn ($v) => ManagerPermission::tryFrom((string) $v)?->label(), $values)))
-            : [];
+        return DB::table('complex_memberships as cm')->join('users', 'users.id', '=', 'cm.user_id')
+            ->leftJoin('unit_user as uu', fn ($join) => $join->on('uu.user_id', '=', 'cm.user_id')->on('uu.complex_id', '=', 'cm.complex_id')->where('uu.is_current', true))
+            ->leftJoin('units', 'units.id', '=', 'uu.unit_id')
+            ->where('cm.complex_id', $complex)->whereIn('cm.status', ComplexMembership::LIVE)
+            ->where(fn (Builder $q) => $q->whereIn('cm.role', [UserRole::Owner->value, UserRole::Tenant->value])->orWhereNotNull('uu.id'))
+            // نسبت از خودِ واحد است؛ مدیری که مالکِ واحدی هم هست این‌جا «مالک» است
+            ->selectRaw('1 as section, users.id as user_id, users.name as name, users.phone as phone, coalesce(uu.relation, cm.role) as role, units.id as unit_id, units.unit_number as unit_number');
     }
 
-    private static function relationLabel(mixed $relation): string
+    private function find(int $complex): Complex
     {
-        $value = $relation instanceof \BackedEnum ? $relation->value : $relation;
-
-        return $value === 'owner' ? 'مالک' : ($value === 'tenant' ? 'مستأجر' : '—');
+        return Complex::withoutGlobalScopes()->findOrFail($complex);
     }
 }

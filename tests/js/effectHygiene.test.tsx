@@ -173,8 +173,8 @@ describe('زبانه‌ی صفحه‌ی ورود', () => {
     return screen.queryAllByRole('heading', { name }).length
   }
 
-  const LOGIN = 'ورود به پنل مدیریت'
-  const REGISTER = 'ساخت حساب مجتمع جدید'
+  const LOGIN = 'ورود به ساکنا'
+  const REGISTER = 'ثبت‌نام در ساکنا'
 
   it('زبانه‌ی آغازین را از آدرس می‌گیرد', () => {
     renderAuth('/auth?tab=register')

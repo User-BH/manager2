@@ -15,7 +15,8 @@ import { api, ApiError } from '@/shared/lib/api'
 import { alertError, confirmAction, promptText, toastError, toastSuccess } from '@/shared/lib/alert'
 import { formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { AUDIENCES, STATUS_COLOR, askReason, type Option } from './platformParts'
+import { ComplexPicker } from './panel/ComplexPicker'
+import { AUDIENCES, STATUS_COLOR, askReason, needsComplex } from './platformParts'
 
 interface CampaignRow {
   id: number
@@ -39,7 +40,6 @@ interface SmsResponse {
   data: CampaignRow[]
   meta: PageMeta
   texts: { id: number; title: string; body: string }[]
-  complexes: Option[]
   lineReady: boolean
   maxRecipients: number
 }
@@ -86,7 +86,10 @@ export function SmsPanel() {
       not_promotional: false,
     },
   })
-  const [audience, scheduledAt] = useWatch({ control, name: ['audience', 'scheduled_at'] })
+  const [audience, scheduledAt, complexId] = useWatch({
+    control,
+    name: ['audience', 'scheduled_at', 'complex_id'],
+  })
   const refresh = () => void client.invalidateQueries({ queryKey: queryKeys.platform.all() })
 
   async function preview() {
@@ -203,7 +206,7 @@ export function SmsPanel() {
       {isLoading && <TableSkeleton />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {data && (
-        <Card title="کمپین جدید">
+        <Card title="پیامک عمومی" subtitle="متن دلخواه برای گروهی از کاربران، از خط جدا">
           <form
             onChange={() => setCount(null)}
             onSubmit={handleSubmit(onSubmit)}
@@ -218,8 +221,8 @@ export function SmsPanel() {
                   color: 'var(--tone-warning-fg)',
                 }}
               >
-                خط جدای پیامک عمومی تنظیم نشده است. آن را در «پنل پیامک» وارد کنید؛ خط خدماتی برای
-                این کار نیست.
+                خط جدای پیامک عمومی تنظیم نشده است. آن را در فرم بالای همین صفحه وارد کنید؛ خط
+                خدماتی برای این کار نیست.
               </p>
             )}
             {data.texts.length > 0 && (
@@ -262,13 +265,14 @@ export function SmsPanel() {
               ذخیره به‌عنوان متن آماده
             </button>
             <SelectField label="گیرندگان" options={AUDIENCES} {...register('audience')} />
-            {audience === 'complex' && (
-              <SelectField
-                label="مجتمع"
-                placeholder="انتخاب کنید…"
-                options={data.complexes}
+            {needsComplex(audience) && (
+              <ComplexPicker
+                value={complexId ?? ''}
                 error={errors.complex_id?.message}
-                {...register('complex_id')}
+                onChange={(id) => {
+                  setCount(null)
+                  setValue('complex_id', id)
+                }}
               />
             )}
             <DateTimeField
@@ -297,7 +301,7 @@ export function SmsPanel() {
         </Card>
       )}
       {data && (
-        <Card title="سابقه">
+        <Card title="سابقه‌ی پیامک‌های عمومی">
           {data.data.length === 0 ? (
             <EmptyState message="کمپینی ثبت نشده است." />
           ) : (

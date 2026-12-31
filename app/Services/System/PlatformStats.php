@@ -5,6 +5,7 @@ namespace App\Services\System;
 use App\Enums\ComplexType;
 use App\Enums\IncidentStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\UserRole;
 use App\Models\Bill;
 use App\Models\Complex;
 use App\Models\ErrorEvent;
@@ -13,6 +14,7 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\DemoData;
 use App\Support\Jalali;
 use App\Support\PlatformMoney;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,18 +41,15 @@ class PlatformStats
     /** طولِ نمودارِ رشد (ماه). */
     private const TREND_MONTHS = 6;
 
-    /**
-     * دادهٔ آزمایشی به‌طورِ پیش‌فرض بیرون است («داشبورد های آزمایشی» بندِ ۴.۲؛ مرحلهٔ ۱۳ · فاز ۱): هر عدد فقط مجتمع‌ها،
-     * حساب‌ها و ردیف‌های عملیاتی را می‌شمارد، مگر سوپر ادمین صریحاً «شاملِ دادهٔ آزمایشی» را بخواهد.
-     */
-    private bool $includeDemo = false;
+    /** سمتِ بیننده: ادمینِ واقعی فقط دادهٔ واقعی، ادمینِ آزمایشی فقط دادهٔ آزمایشی («جزئیات ۷»، بندِ ۶) */
+    private bool $demo = false;
 
     /**
      * @return array<string, mixed>
      */
-    public function all(bool $includeDemo = false): array
+    public function all(User $viewer): array
     {
-        $this->includeDemo = $includeDemo;
+        $this->demo = DemoData::seenBy($viewer);
 
         return [
             'complexes' => $this->complexes(),
@@ -78,7 +77,7 @@ class PlatformStats
              */
             'residential' => $complexes->where('type', ComplexType::Residential)->count(),
             'commercial' => $complexes->where('type', ComplexType::Commercial)->count(),
-            'units' => $this->real(Unit::withoutGlobalScopes())->count(),
+            'units' => Unit::withoutGlobalScopes()->whereIn('complex_id', $this->realComplexes(Complex::withoutGlobalScopes())->select('id'))->count(),
         ];
     }
 
@@ -93,22 +92,11 @@ class PlatformStats
      */
     private function people(): array
     {
-        $since = now()->subDays(30);
-
         return [
             'total' => $this->realUsers(User::withoutGlobalScopes())->count(),
             'active' => $this->realUsers(User::withoutGlobalScopes())->where('is_active', true)->count(),
-            /*
-             * معیارِ «درگیر بودن» از خودِ فعالیت خوانده می‌شود و نه از یک
-             * ستونِ `last_seen_at`: چنین ستونی باید در هر درخواست نوشته
-             * می‌شد و برای عددی که ماهی یک بار نگاه می‌شود، هزینه‌ی
-             * سنگینی است.
-             */
-            'engaged' => $this->realUsers(User::withoutGlobalScopes())
-                ->where(fn ($q) => $q
-                    ->whereHas('payments', fn ($p) => $p->where('created_at', '>=', $since))
-                    ->orWhereHas('reportedCases', fn ($r) => $r->where('created_at', '>=', $since)))
-                ->count(),
+            // همان معیارِ «کاربر فعال» در گزارشِ بازه
+            'engaged' => $this->realUsers(User::withoutGlobalScopes())->where('is_active', true)->where('last_seen_at', '>=', now()->subDays(30))->count(),
             'openCases' => $this->real(Incident::withoutGlobalScopes())->where('status', '!=', IncidentStatus::Resolved)->count(),
         ];
     }
@@ -126,7 +114,7 @@ class PlatformStats
             'paymentsVolume' => (float) (clone $paid)->sum('amount'),
             'paymentsThisPeriod' => (float) (clone $paid)->where('period', $period)->sum('amount'),
 
-            // بدهیِ معوقِ کلِ پلتفرم — مجموعِ ماندهٔ قبض‌های تسویه‌نشده
+            // ماندهٔ قبض‌های تسویه‌نشده‌ی همه‌ی مجتمع‌ها
             'outstanding' => (float) $this->real(Bill::withoutGlobalScopes())
                 ->where('status', '!=', 'paid')
                 ->sum(DB::raw('total_amount - paid_amount')),
@@ -137,10 +125,10 @@ class PlatformStats
              * ساختمان‌هاست که فقط از سامانه رد می‌شود.
              */
             'subscriptionRevenue' => PlatformMoney::RIALS * (float) $this->real(Subscription::withoutGlobalScopes())
-                ->whereNotNull('paid_at')
+                ->whereNotNull('paid_at')->where('method', '!=', 'manual')
                 ->sum('amount'),
             'activeSubscriptions' => $this->real(Subscription::withoutGlobalScopes())
-                ->whereNotNull('paid_at')
+                ->where('status', 'active')
                 ->where('ends_at', '>=', now())
                 ->count(),
         ];
@@ -202,8 +190,8 @@ class PlatformStats
     }
 
     /**
-     * ردیف‌هایی که مالِ مجتمعِ آزمایشی نیستند. ردیفِ بی‌مجتمع (مثلاً اشتراکِ پیش از ساختِ مجتمع) عملیاتی است: `NOT IN`
-     * روی `NULL` نتیجه‌ی نامعلوم می‌دهد و آن ردیف را بی‌صدا بیرون می‌انداخت.
+     * ردیف‌های مجتمع‌های سمتِ بیننده. ردیفِ بی‌مجتمع (مثلاً اشتراکِ پیش از ساختِ مجتمع) واقعی است: `NOT IN` روی `NULL` نتیجه‌ی نامعلوم
+     * می‌دهد و آن ردیف را بی‌صدا بیرون می‌انداخت.
      *
      * @template TModel of Model
      *
@@ -212,30 +200,32 @@ class PlatformStats
      */
     private function real(Builder $query, string $column = 'complex_id'): Builder
     {
-        if ($this->includeDemo) {
-            return $query;
-        }
-
         $demo = Complex::withoutGlobalScopes()->select('id')->where('is_demo', true);
 
-        return $query->where(fn (Builder $q) => $q->whereNull($column)->orWhereNotIn($column, $demo));
+        return $this->demo
+            ? $query->whereIn($column, $demo)
+            : $query->where(fn (Builder $q) => $q->whereNull($column)->orWhereNotIn($column, $demo));
     }
 
     /**
+     * بی مجتمع‌های حذف‌شده، مثلِ فهرستِ «مجتمع‌ها»
+     *
      * @param  Builder<Complex>  $query
      * @return Builder<Complex>
      */
     private function realComplexes(Builder $query): Builder
     {
-        return $this->includeDemo ? $query : $query->where('is_demo', false);
+        return $query->where('is_demo', $this->demo)->whereNull('closed_at');
     }
 
     /**
+     * بی مدیرانِ سامانه، مثلِ فهرستِ «کاربران»
+     *
      * @param  Builder<User>  $query
      * @return Builder<User>
      */
     private function realUsers(Builder $query): Builder
     {
-        return $this->includeDemo ? $query : $query->where('is_demo', false);
+        return $query->where('is_demo', $this->demo)->where('role', '!=', UserRole::SuperAdmin->value);
     }
 }

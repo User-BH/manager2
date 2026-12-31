@@ -102,7 +102,7 @@ export function DateSelects({
       {withDay && (
         <FilterSelect
           label="روز"
-          all="همه‌ی روزها"
+          all="روز"
           value={day}
           options={Array.from({ length: days }, (_, i) => [i + 1, toPersianDigits(String(i + 1))])}
           onChange={(next) => pick(year, month, Number(next))}
@@ -110,14 +110,15 @@ export function DateSelects({
       )}
       <FilterSelect
         label="ماه"
-        all="همه‌ی ماه‌ها"
+        // سه سلکتِ کنارِ هم در موبایل جای «همه‌ی …» را ندارند و متن بریده می‌شد
+        all={withDay ? 'ماه' : 'همه‌ی ماه‌ها'}
         value={month}
         options={JALALI_MONTHS.map((name, i) => [i + 1, name])}
         onChange={(next) => pick(year, Number(next), Number(next) ? day : 0)}
       />
       <FilterSelect
         label="سال"
-        all={yearRequired ? null : 'همه‌ی سال‌ها'}
+        all={yearRequired ? null : withDay ? 'سال' : 'همه‌ی سال‌ها'}
         value={year}
         options={years.map((y) => [y, toPersianDigits(String(y))])}
         onChange={(next) => (Number(next) ? pick(Number(next), month, day) : onChange(''))}

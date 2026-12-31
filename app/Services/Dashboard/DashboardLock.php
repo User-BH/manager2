@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 /**
  * ترتیبِ قفل‌های داشبورد — یک سرچشمه برای سرور و رابط (مرحلهٔ ۱۶ · فاز ۱).
  *
+ *   ۰. تعلیقِ مجتمع به دستِ ساکنا  داشبوردِ همین مجتمع برای همه‌ی اعضا؛ حساب، پشتیبانی و رفتن به مجتمعِ دیگر باز («جزئیات ۷»، بندِ ۲).
  *   ۰. غیرفعال به دستِ مدیر      فقط داشبوردِ همین مجتمع؛ جز پشتیبانی و حسابِ خودِ شخص همه بسته، حتی اعلان، تقویم و دستیار.
  *   ۱. اطلاعاتِ شخصی ناقص        همه‌ی داشبوردها؛ فقط حساب و پروفایل (آدمک) باز.
  *   ۲. اشتراکِ منقضی             «امکانات غیرقابلِ استفاده، داده و تاریخچه می‌ماند»: نمای کلی، تمدید، بکاپ و پشتیبانی.
@@ -28,6 +29,9 @@ use Illuminate\Http\Request;
  */
 final class DashboardLock
 {
+    /** سوپر ادمین مجتمع را تعلیق کرده است */
+    public const SUSPENDED = 'suspended';
+
     /** مدیر داشبوردِ این عضو را در همین مجتمع بسته است («جزئیات ۱»، بندِ ۱۲) */
     public const DISABLED = 'disabled';
 
@@ -50,7 +54,7 @@ final class DashboardLock
         '*.support.*', '*.feedback.store', '*.client-errors.store', '*.web-vitals.store',
     ];
 
-    /** آن‌چه هیچ قفلِ دیگری نمی‌بندد ولی «غیرفعال کردنِ کاربر» می‌بندد */
+    /** آن‌چه هیچ قفلِ دیگری نمی‌بندد ولی «غیرفعال کردنِ کاربر» و تعلیقِ مجتمع می‌بندند */
     public const CLOSED_WHEN_DISABLED = ['*.notifications.*'];
 
     /** نمای کلیِ مدیر: داشبورد، اشتراک، اطلاعاتِ مجتمع، اطلاعاتِ بانکی و دعوت */
@@ -80,6 +84,14 @@ final class DashboardLock
     {
         if ($user->isSuperAdmin()) {
             return null;
+        }
+
+        if ($complex !== null && ! $complex->is_active) {
+            return $this->lock(self::SUSPENDED, 'این مجتمع تعلیق شده است',
+                'دسترسی به «'.$complex->name.'» موقتاً بسته است و اطلاعات آن محفوظ می‌ماند.'
+                    .($complex->suspension_reason ? ' دلیل: '.rtrim($complex->suspension_reason, '. ').'.' : '')
+                    .' مجتمع‌های دیگر شما باز هستند. برای پیگیری از «پشتیبانی سامانه» پیام بدهید.',
+                null, ['support'], []);
         }
 
         if ($complex !== null && $this->disabled($user, $complex)) {
@@ -155,11 +167,19 @@ final class DashboardLock
     /** @param  array{code: string, routes: list<string>}  $lock */
     public static function allows(array $lock, Request $request): bool
     {
-        if ($lock['code'] === self::DISABLED && $request->routeIs(...self::CLOSED_WHEN_DISABLED)) {
+        if (in_array($lock['code'], [self::SUSPENDED, self::DISABLED], true) && $request->routeIs(...self::CLOSED_WHEN_DISABLED)) {
             return false;
         }
 
         return $request->routeIs(...self::ALWAYS_OPEN, ...$lock['routes']);
+    }
+
+    /**
+     * مجتمعِ تعلیق‌شده یا عضوِ غیرفعال: داشبورد کامل بسته، حتی اعلان‌ها
+     */
+    public function closed(User $user, Complex $complex): bool
+    {
+        return ! $complex->is_active || $this->disabled($user, $complex);
     }
 
     /**

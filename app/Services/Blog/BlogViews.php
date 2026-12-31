@@ -17,11 +17,16 @@ final class BlogViews
 {
     private const BOTS = '/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|curl|wget|python|httpclient/i';
 
+    public static function isBot(string $agent): bool
+    {
+        return preg_match(self::BOTS, $agent) === 1;
+    }
+
     public function record(Request $request, string $slug): void
     {
         try {
             $agent = (string) $request->userAgent();
-            if ($agent === '' || preg_match(self::BOTS, $agent) === 1) {
+            if ($agent === '' || self::isBot($agent)) {
                 return;
             }
 

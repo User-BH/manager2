@@ -93,6 +93,8 @@ export default defineConfig({
               test: /shared[\\/](layout[\\/]ThemeToggle|ui[\\/]Tooltip)\.tsx/,
               priority: 5,
             },
+            // دو فایلِ ۳۰۰ بایتی که همیشه با هم می‌آیند («جزئیات ۷»): یک درخواست کمتر
+            { name: 'Logo', test: /[\\/]Logo(Mark)?\.tsx/, priority: 5 },
           ],
         },
       },

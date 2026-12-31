@@ -133,7 +133,6 @@ class SubscriptionActivationTest extends TestCase
             'POST subscription/units',                                // ۱۶/۳: فقط تغییرِ بی‌پرداختِ تعداد؛ فعال‌سازی و افزایشِ پولی نه
             'POST subscription/{subscription}/cancel',                // لغوِ اشتراکِ خودِ مجتمع، نه فعال‌سازی
             'POST system/plans/grant',                                // اهدا: ردیفِ تازه‌ی manual
-            'POST system/plans/revoke',                               // غیرفعال‌سازی
             'POST system/subscriptions/{subscription}/approve',       // ۴۱۰
             'POST system/subscriptions/{subscription}/reject',        // ۴۱۰
         ], $writes);

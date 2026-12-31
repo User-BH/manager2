@@ -57,8 +57,8 @@ final class ComplexMention
     }
 
     /**
-     * مجتمع‌هایی که سوپر ادمین در زمینه‌ی سکو با نام پرسیده — داده‌ی آزمایشی فقط بیرون از Production و برای حسابِ
-     * آزمایشی (`AssistantContext::includesDemoData`).
+     * مجتمع‌هایی که سوپر ادمین در زمینه‌ی سکو با نام پرسیده — فقط سمتِ خودش: ادمینِ واقعی مجتمعِ واقعی و
+     * ادمینِ آزمایشی مجتمعِ آزمایشی (`Complex::seenBy`).
      *
      * @return Collection<int, Complex>
      */
@@ -70,7 +70,7 @@ final class ComplexMention
         }
 
         return Complex::query()
-            ->when(! $context->includesDemoData(), fn ($q) => $q->operational())
+            ->seenBy($context->user)
             ->where('name', 'like', '%'.$this->distinctive($phrase).'%')
             ->orderBy('name')
             ->limit(6)

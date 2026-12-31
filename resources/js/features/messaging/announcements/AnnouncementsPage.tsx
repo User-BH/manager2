@@ -9,6 +9,7 @@ import { CardListSkeleton } from '@/shared/ui/Skeleton'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
+import { useInboxSync } from '@/shared/hooks/useInboxSync'
 import { useNotifications } from '@/shared/stores/notificationStore'
 import { api } from '@/shared/lib/api'
 import { alertError, confirmAction, toastSuccess } from '@/shared/lib/alert'
@@ -25,7 +26,8 @@ export const ManageAnnouncementsPage = () => <Announcements manage />
 function Announcements({ manage }: { manage: boolean }) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const focusId = Number(params.get('focus')) || null
+  // «p12» یعنی اطلاعیه‌ی تیم ساکنا
+  const focus = /^p?\d+$/.exec(params.get('focus') ?? '')?.[0] ?? ''
 
   useDocumentTitle(manage ? 'ایجاد اطلاعیه' : 'اطلاعیه‌ها')
 
@@ -38,17 +40,33 @@ function Announcements({ manage }: { manage: boolean }) {
    * پیشوندِ `announcements` را می‌زنند و همه‌ی صفحه‌ها را می‌گیرند.
    */
   const [page, setPage] = useState(1)
+  const queryKey = queryKeys.announcements.list(page, manage ? 'own' : focus)
 
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.announcements.list(page, focusId),
+    queryKey,
     queryFn: ({ signal }) =>
       api<AnnouncementsResponse>(
-        `/announcements?page=${page}${focusId ? `&focus=${focusId}` : ''}`,
+        `/announcements?page=${page}${manage ? '&scope=own' : ''}${focus ? `&focus=${focus}` : ''}`,
         { signal },
       ),
     placeholderData: keepPreviousData,
   })
-  const { markAnnouncementRead, refresh } = useNotifications()
+  const { markAnnouncementRead, markRead, refresh } = useNotifications()
+  const sync = useInboxSync()
+
+  /** اطلاعیه‌ی مجتمع و تیم ساکنا دو مسیرِ خواندن دارند */
+  const read = (row: Announcement) =>
+    row.fromTeam
+      ? markRead({
+          id: `p:${row.id}`,
+          kind: 'platform',
+          title: row.title,
+          excerpt: '',
+          isPinned: false,
+          isRead: false,
+          publishedAt: null,
+        })
+      : markAnnouncementRead(row.id)
 
   /*
    * ورود از دراپ‌داون اعلان‌ها با ?focus=ID: همان اطلاعیه در دید قرار
@@ -56,36 +74,35 @@ function Announcements({ manage }: { manage: boolean }) {
    * و در فهرست بلند نمی‌فهمید کدام یکی بود.
    */
   useEffect(() => {
-    if (!focusId || !data) return
+    if (!focus || !data) return
 
-    const element = document.getElementById(`announcement-${focusId}`)
+    const element = document.getElementById(`announcement-${focus}`)
     element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 
-    const target = data.data.find((item) => item.id === focusId)
-    if (target && !target.isRead) void markAnnouncementRead(focusId).then(() => refetch())
+    const target = data.data.find((item) => rowKey(item) === focus)
+    if (target && !target.isRead) void read(target).then(sync)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusId, data])
+  }, [focus, data])
 
   async function handleReadOne(announcement: Announcement) {
     if (announcement.isRead) return
 
     // خوش‌بینانه: فوری «خوانده» علامت بخورد و از شمارنده کم شود
-    queryClient.setQueryData<AnnouncementsResponse>(
-      queryKeys.announcements.list(page, focusId),
-      (current) =>
-        current
-          ? {
-              ...current,
-              data: current.data.map((a) =>
-                a.id === announcement.id ? { ...a, isRead: true } : a,
-              ),
-              unreadCount: Math.max(0, current.unreadCount - 1),
-            }
-          : current,
+    queryClient.setQueryData<AnnouncementsResponse>(queryKey, (current) =>
+      current
+        ? {
+            ...current,
+            data: current.data.map((a) =>
+              rowKey(a) === rowKey(announcement) ? { ...a, isRead: true } : a,
+            ),
+            unreadCount: Math.max(0, current.unreadCount - 1),
+          }
+        : current,
     )
 
     try {
-      await markAnnouncementRead(announcement.id)
+      await read(announcement)
+      sync()
     } catch {
       void refetch()
     }
@@ -96,8 +113,7 @@ function Announcements({ manage }: { manage: boolean }) {
     try {
       await api('/notifications/read-all', { method: 'POST', body: { scope: 'announcements' } })
       toastSuccess('همه‌ی اطلاعیه‌ها خوانده شد.')
-      void refresh()
-      void refetch()
+      sync()
     } catch (err) {
       alertError(err, 'خواندن همه ممکن نشد.')
     }
@@ -137,18 +153,16 @@ function Announcements({ manage }: { manage: boolean }) {
     if (!ok) return
 
     // خوش‌بینانه: فوری از فهرست برداشته می‌شود؛ با شکست، از سرور بازمی‌گردد.
-    queryClient.setQueryData<AnnouncementsResponse>(
-      queryKeys.announcements.list(page, focusId),
-      (current) =>
-        current
-          ? {
-              ...current,
-              data: current.data.filter((a) => a.id !== announcement.id),
-              unreadCount: announcement.isRead
-                ? current.unreadCount
-                : Math.max(0, current.unreadCount - 1),
-            }
-          : current,
+    queryClient.setQueryData<AnnouncementsResponse>(queryKey, (current) =>
+      current
+        ? {
+            ...current,
+            data: current.data.filter((a) => a.id !== announcement.id),
+            unreadCount: announcement.isRead
+              ? current.unreadCount
+              : Math.max(0, current.unreadCount - 1),
+          }
+        : current,
     )
 
     try {
@@ -220,8 +234,8 @@ function Announcements({ manage }: { manage: boolean }) {
             <div className="flex flex-col gap-3">
               {data.data.map((announcement, index) => (
                 <motion.article
-                  key={announcement.id}
-                  id={`announcement-${announcement.id}`}
+                  key={rowKey(announcement)}
+                  id={`announcement-${rowKey(announcement)}`}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.3) }}
@@ -319,6 +333,7 @@ function Announcements({ manage }: { manage: boolean }) {
                         </h2>
 
                         <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                          {announcement.fromTeam && `${announcement.audienceLabel} · `}
                           {announcement.publishedAt} · گیرنده: {announcement.recipients}
                           {!announcement.isActive && ' · غیرفعال'}
                           {announcement.expiresOnLabel &&
@@ -373,6 +388,9 @@ function Announcements({ manage }: { manage: boolean }) {
     </div>
   )
 }
+
+/** شناسه‌ی اطلاعیه‌ی تیم ساکنا با اطلاعیه‌ی مجتمع یکی نمی‌شود */
+const rowKey = (row: Announcement) => (row.fromTeam ? `p${row.id}` : String(row.id))
 
 function FileLinks({ files }: { files: Announcement['files'] }) {
   if (files.length === 0) return null

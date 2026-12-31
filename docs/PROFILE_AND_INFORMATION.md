@@ -56,7 +56,7 @@
 
 - سرور قواعد، نامِ فیلدها و پیام‌ها را می‌سازد (`ValidatesInformationForm`)؛
 - `CompletionPolicy` فهرستِ «مانده» ِ قفل را می‌دهد؛
-- رابط همان فهرست را در پاسخ می‌گیرد و Zod و فرمش را می‌سازد (`features/information/formSchema.ts` و `SchemaForm.tsx`):
+- رابط همان فهرست را در پاسخ می‌گیرد و Zod و فرمش را می‌سازد (`shared/information/formSchema.ts` و `SchemaForm.tsx`):
   یک کادر با دو کادرِ درونی، الزامی و اختیاری.
 
 افزودنِ فیلد یعنی یک سطر در `InformationForms`. فیلدی که ستون ندارد خودبه‌خود در `details` ِ JSON می‌نشیند.

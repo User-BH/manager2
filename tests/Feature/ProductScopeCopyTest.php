@@ -141,10 +141,10 @@ class ProductScopeCopyTest extends TestCase
      */
     public function test_the_messenger_card_describes_the_messenger_that_exists(): void
     {
-        $content = (string) file_get_contents(base_path('resources/js/features/landing/content/landingContent.ts'));
+        $content = (string) file_get_contents(base_path('resources/content/pages/features.json'));
 
         $this->assertStringNotContainsString('ساکن فقط به مدیریت پیام می‌دهد', $content);
-        foreach (['کانال', 'گروه', 'گفت‌وگوی خصوصی', 'پیام صوتی'] as $capability) {
+        foreach (['گروه مجتمع', 'گفت‌وگوی خصوصی', 'پیام صوتی', 'رأی'] as $capability) {
             $this->assertStringContainsString($capability, $content);
         }
     }

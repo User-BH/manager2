@@ -9,8 +9,12 @@ export const AUDIENCES: Option[] = [
   { value: 'all', label: 'همه‌ی کاربران' },
   { value: 'managers', label: 'همه‌ی مدیران مجتمع‌ها' },
   { value: 'residents', label: 'همه‌ی اعضای واحدها' },
+  { value: 'manager', label: 'مدیر یک مجتمع' },
   { value: 'complex', label: 'اعضای یک مجتمع' },
 ]
+
+/** مخاطب‌هایی که باید مجتمعشان انتخاب شود */
+export const needsComplex = (audience: string) => audience === 'manager' || audience === 'complex'
 
 export const STATUS_COLOR: Record<string, string> = {
   draft: 'amber',

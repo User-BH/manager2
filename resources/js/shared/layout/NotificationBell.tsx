@@ -6,6 +6,7 @@ import { IconButton } from '@/shared/ui/IconButton'
 import { TOOL_SIZE } from '@/shared/config/topBar'
 import { useNotifications } from '@/shared/stores/notificationStore'
 import { useClickOutside } from '@/shared/hooks'
+import { useInboxSync } from '@/shared/hooks/useInboxSync'
 import { openTarget } from '@/shared/lib/accountContext'
 import { formatNumber } from '@/shared/lib/format'
 import { useAuth } from '@/shared/stores/authStore'
@@ -38,8 +39,10 @@ export function NotificationBell() {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { user } = useAuth()
-  // مدیر داشبوردِ این عضو را بسته است («جزئیات ۱»، بندِ ۱۲)
-  const disabled = user?.lock?.code === 'disabled'
+  // مدیر داشبوردِ این عضو را بسته («جزئیات ۱»، بندِ ۱۲) یا ساکنا مجتمع را تعلیق کرده است
+  const lock = user?.lock?.code
+  const disabled = lock === 'disabled' || lock === 'suspended'
+  const sync = useInboxSync()
 
   const { unreadCount, items, markRead, markAllRead } = useNotifications()
 
@@ -69,7 +72,7 @@ export function NotificationBell() {
   }
 
   function openItem(item: NotificationItem) {
-    if (!item.isRead) void markRead(item)
+    if (!item.isRead) void markRead(item).then(sync)
 
     setOpen(false)
 
@@ -164,7 +167,7 @@ export function NotificationBell() {
 
               {unreadCount > 0 && (
                 <button
-                  onClick={() => void markAllRead()}
+                  onClick={() => void markAllRead().then(sync)}
                   className="flex items-center gap-1 text-[11px] font-semibold transition-opacity hover:opacity-75"
                   style={{ color: 'var(--color-brand-600)' }}
                 >
@@ -178,7 +181,9 @@ export function NotificationBell() {
               <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                 <Lock size={22} style={{ color: 'var(--text-tertiary)' }} />
                 <p className="text-[12px] leading-6" style={{ color: 'var(--text-secondary)' }}>
-                  اعلان‌ها بسته است؛ مدیر مجتمع داشبورد شما را غیرفعال کرده است.
+                  {lock === 'suspended'
+                    ? 'اعلان‌ها بسته است؛ این مجتمع تعلیق شده است.'
+                    : 'اعلان‌ها بسته است؛ مدیر مجتمع داشبورد شما را غیرفعال کرده است.'}
                 </p>
               </div>
             ) : items.length === 0 ? (
@@ -267,7 +272,8 @@ export function NotificationBell() {
               <button
                 onClick={() => {
                   setOpen(false)
-                  void navigate('/notifications')
+                  // «اعلان‌ها» ِ سوپر ادمین آیتمِ خودش در پنلِ سامانه است («جزئیات ۷»، بندِ ۴)
+                  void navigate(user?.isSuperAdmin ? '/system/events' : '/notifications')
                 }}
                 className="flex w-full items-center justify-center gap-1 py-2.5 text-[12px] font-bold transition-colors hover:bg-(--surface-sunken)"
                 style={{

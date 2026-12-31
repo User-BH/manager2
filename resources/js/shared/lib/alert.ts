@@ -1,4 +1,5 @@
 import type { SweetAlertOptions, SweetAlertResult } from 'sweetalert2'
+import { toPersianDigits } from '@/shared/lib/format'
 import { ApiError } from './api'
 import { errorUx } from './errorUx'
 
@@ -127,6 +128,8 @@ interface PromptOptions {
   confirmLabel?: string
   /** اگر true باشد، کاربر نمی‌تواند مقدار خالی بفرستد. */
   required?: boolean
+  /** کمترین طولِ متن؛ سرور کوتاه‌تر از این را نمی‌پذیرد */
+  minLength?: number
   /** کارِ برگشت‌ناپذیر: تا دقیقاً همین نوشته نشود تأیید نمی‌شود */
   expect?: string
 }
@@ -144,6 +147,7 @@ export async function promptText({
   defaultValue = '',
   confirmLabel = 'ثبت',
   required = false,
+  minLength,
   expect,
 }: PromptOptions): Promise<string | null> {
   const result = await fire({
@@ -165,9 +169,14 @@ export async function promptText({
     }),
     inputValidator: expect
       ? (value) => (value.trim() === expect ? undefined : `برای ادامه «${expect}» را بنویسید.`)
-      : required
-        ? (value) => (value.trim() ? undefined : 'این فیلد را پر کنید.')
-        : undefined,
+      : minLength
+        ? (value) =>
+            value.trim().length >= minLength
+              ? undefined
+              : `حداقل ${toPersianDigits(String(minLength))} حرف بنویسید.`
+        : required
+          ? (value) => (value.trim() ? undefined : 'این فیلد را پر کنید.')
+          : undefined,
   })
 
   return result.isConfirmed ? String(result.value ?? '') : null

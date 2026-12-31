@@ -15,7 +15,7 @@ import { expect, test, type Page } from '@playwright/test'
  * بازگشت/جلو که ممیزی صریحاً خواسته بود.
  */
 
-const REGISTER = '/auth?tab=register'
+const REGISTER = '/auth/register'
 
 function termsLink(page: Page) {
   return page.getByRole('link', { name: 'قوانین و مقررات استفاده از پنل' }).locator('visible=true')
@@ -49,7 +49,7 @@ test.describe('قوانین در ثبت‌نام', () => {
 
     expect(popups, 'تب یا پنجره‌ی جدید باز شد').toEqual([])
     expect(navigated, 'صفحه عوض شد').toBe(false)
-    expect(new URL(page.url()).pathname).toBe('/auth')
+    expect(new URL(page.url()).pathname).toBe('/auth/register')
   })
 
   test('فرم نیمه‌پر و تیک قوانین با باز و بسته‌کردن دست نمی‌خورند', async ({ page }) => {
@@ -80,7 +80,7 @@ test.describe('قوانین در ثبت‌نام', () => {
 
     await page.goBack()
     await expect(dialog(page)).toBeHidden()
-    await expect(page).toHaveURL(/\/auth\?tab=register$/)
+    await expect(page).toHaveURL(/\/auth\/register$/)
 
     await page.goForward()
     await expect(dialog(page)).toBeVisible()
@@ -115,7 +115,7 @@ test.describe('قوانین در ثبت‌نام', () => {
 
   test('آدرس مستقیم و بارگذاری دوباره پنجره را باز نشان می‌دهند', async ({ page }) => {
     await page.goto('/')
-    await page.goto(`${REGISTER}&terms=1`)
+    await page.goto(`${REGISTER}?terms=1`)
     await expect(dialog(page)).toBeVisible()
 
     await page.reload()
@@ -124,7 +124,7 @@ test.describe('قوانین در ثبت‌نام', () => {
     // بستن پارامتر را پاک می‌کند بی‌آنکه کاربر را از سایت بیرون ببرد
     await page.getByRole('button', { name: 'بستن' }).click()
     await expect(dialog(page)).toBeHidden()
-    await expect(page).toHaveURL(/\/auth\?tab=register$/)
+    await expect(page).toHaveURL(/\/auth\/register$/)
     await page.goBack()
     await expect(page).toHaveURL(/\/$/)
   })

@@ -90,7 +90,9 @@ describe('تنظیمات حساب', () => {
   const serve = (put: () => Promise<unknown>) =>
     api.mockImplementation((path: string, init?: { method?: string }) => {
       if (path === '/system/pricing') return init?.method ? put() : Promise.resolve(pricing)
-      return Promise.resolve({ plans: [], complexes: [] })
+      if (path.startsWith('/system/complexes'))
+        return Promise.resolve({ data: [], meta: { currentPage: 1, lastPage: 1, total: 0 } })
+      return Promise.resolve({ plans: [] })
     })
 
   it('هر دوازده عدد را با نسخه‌ی دیده‌شده می‌فرستد؛ رقم فارسی و جداکننده هم پذیرفته می‌شود', async () => {

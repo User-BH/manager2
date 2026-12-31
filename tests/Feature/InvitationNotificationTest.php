@@ -63,7 +63,7 @@ class InvitationNotificationTest extends TestCase
         $notification = $this->sara->notifications()->sole();
         $this->assertSame('invitation.received', $notification->data['type']);
         $this->assertSame($invitation->id, $notification->data['invitationId']);
-        $this->assertArrayNotHasKey('complexId', $notification->data, 'اعلان دعوت حسابی است، نه مجتمعی.');
+        $this->assertSame(0, $notification->data['complexId'], 'اعلان دعوت مالِ داشبورد اولیه است، نه مجتمع دعوت‌کننده.');
         $this->assertSame('دعوت به «مجتمع تجاری نفیس»', $notification->data['title']);
         $this->assertStringContainsString('کاوه مدیری', $notification->data['body']);
         $this->assertStringContainsString('مدیر مجتمع', $notification->data['body']);
@@ -75,18 +75,20 @@ class InvitationNotificationTest extends TestCase
         $this->assertSame(1, DatabaseNotification::count());
     }
 
-    /** ۳: نشانِ خوانده‌نشده — زنگوله و آدمک — از داده‌ی واقعی؛ و در هر زمینه‌ی همان حساب. */
-    public function test_the_unread_badge_counts_the_real_notification_in_every_context(): void
+    /** ۳: عددِ آدمک در هر زمینه؛ خودِ اعلان فقط در داشبوردِ اولیه که پاسخش آن‌جاست («جزئیات ۷»، بندِ ۸). */
+    public function test_the_unread_badge_counts_the_real_notification_in_its_own_dashboard(): void
     {
         $this->invite();
 
         foreach ([null, $this->sara->id.':initial'] as $pin) {
             $this->as($this->sara, $pin)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 1);
-            $bell = $this->as($this->sara, $pin)->getJson('/api/v1/notifications?limit=5')->assertOk();
-            $this->assertSame(1, $bell->json('unreadCount'));
-            $this->assertSame(1, $bell->json('pendingInvitations'));
-            $this->assertSame(['personal', '/invitations'], [$bell->json('items.0.kind'), $bell->json('items.0.link')]);
         }
+        $elsewhere = $this->as($this->sara)->getJson('/api/v1/notifications?limit=5')->assertOk();
+        $this->assertSame([0, 1, []], [$elsewhere->json('unreadCount'), $elsewhere->json('pendingInvitations'), $elsewhere->json('items')]);
+
+        $bell = $this->as($this->sara, $this->sara->id.':initial')->getJson('/api/v1/notifications?limit=5')->assertOk();
+        $this->assertSame([1, 1], [$bell->json('unreadCount'), $bell->json('pendingInvitations')]);
+        $this->assertSame(['personal', '/invitations'], [$bell->json('items.0.kind'), $bell->json('items.0.link')]);
     }
 
     /** ۴ و ۵: در داشبوردِ اولیه باز می‌شود و جزئیاتِ واقعیِ دعوت را دارد. */
@@ -111,7 +113,9 @@ class InvitationNotificationTest extends TestCase
         $this->invite();
         $id = $this->sara->notifications()->sole()->id;
 
-        $this->as($this->sara)->postJson("/api/v1/notifications/personal/{$id}/read")->assertOk();
+        // از داشبوردِ آفتاب پیدا نیست
+        $this->as($this->sara)->postJson("/api/v1/notifications/personal/{$id}/read")->assertNotFound();
+        $this->as($this->sara, $this->sara->id.':initial')->postJson("/api/v1/notifications/personal/{$id}/read")->assertOk();
         $this->as($this->sara)->getJson('/api/v1/invitations')->assertOk();
 
         $this->assertFalse(ComplexMembership::withoutGlobalScopes()->where('user_id', $this->sara->id)->where('complex_id', $this->nafis->id)->exists());
@@ -171,8 +175,8 @@ class InvitationNotificationTest extends TestCase
         $this->assertSame(0, $bell->json('pendingInvitations'));
     }
 
-    /** ۱۱: اعلانِ مجتمعیِ «آفتاب» فقط در آفتاب؛ اعلانِ دعوت (حسابی) در آفتاب، نفیس و داشبوردِ اولیه — بی نسبت دادن به مجتمعی. */
-    public function test_community_notifications_stay_apart_and_the_invitation_is_everywhere(): void
+    /** ۱۱: اعلانِ مجتمعیِ «آفتاب» فقط در آفتاب؛ اعلانِ دعوت فقط در داشبوردِ اولیه («جزئیات ۷»، بندِ ۸). */
+    public function test_every_dashboard_has_only_its_own_notifications(): void
     {
         $this->sara->notify(new JoinRequestNotification(ComplexInvitation::create([
             'complex_id' => $this->aftab->id, 'phone' => '09127775506', 'role' => UserRole::Owner,
@@ -188,9 +192,10 @@ class InvitationNotificationTest extends TestCase
         $this->assertContains('درخواست جدید عضویت', $titles($this->sara->id.':'.$this->aftab->id));
         $this->assertNotContains('درخواست جدید عضویت', $titles($this->sara->id.':'.$bagh->id));
         $this->assertNotContains('درخواست جدید عضویت', $titles($this->sara->id.':initial'));
-        foreach ([$this->sara->id.':'.$this->aftab->id, $this->sara->id.':'.$bagh->id, $this->sara->id.':initial'] as $pin) {
-            $this->assertContains('دعوت به «مجتمع تجاری نفیس»', $titles($pin), $pin);
+        foreach ([$this->sara->id.':'.$this->aftab->id, $this->sara->id.':'.$bagh->id] as $pin) {
+            $this->assertNotContains('دعوت به «مجتمع تجاری نفیس»', $titles($pin), $pin);
         }
+        $this->assertSame(['دعوت به «مجتمع تجاری نفیس»'], $titles($this->sara->id.':initial'));
     }
 
     /** ۱۲ و ۱۳: خواندن شمار را درست کم می‌کند و پس از بارگذاریِ دوباره همان می‌ماند — نه دوباره‌شماری. */
@@ -199,13 +204,13 @@ class InvitationNotificationTest extends TestCase
         $this->invite();
         $id = $this->sara->notifications()->sole()->id;
 
-        $read = $this->as($this->sara)->postJson("/api/v1/notifications/personal/{$id}/read")->assertOk();
+        $read = $this->as($this->sara, $this->sara->id.':initial')->postJson("/api/v1/notifications/personal/{$id}/read")->assertOk();
         $this->assertSame([0, 1], [$read->json('unreadCount'), $read->json('pendingInvitations')]);
 
         foreach (range(1, 2) as $refresh) {
             // دعوت هنوز زنده است: خواندن ≠ پاسخ؛ نشانِ آدمک تا پاسخ می‌ماند («جزئیات ۱»، بندِ ۲۲)
             $this->as($this->sara)->getJson('/api/v1/me')->assertJsonPath('user.pendingInvitations', 1);
-            $this->assertSame(0, $this->as($this->sara)->getJson('/api/v1/notifications')->json('unreadCount'), "بار {$refresh}");
+            $this->assertSame(0, $this->as($this->sara, $this->sara->id.':initial')->getJson('/api/v1/notifications')->json('unreadCount'), "بار {$refresh}");
         }
 
         // دعوتِ دوباره (دعوتِ قبلی باطل می‌شود) اعلانِ تازه است و نشان همان ۱

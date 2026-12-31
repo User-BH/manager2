@@ -91,7 +91,6 @@ class ReviewCoverageTest extends TestCase
         $admin = $this->user(UserRole::ComplexAdmin);
 
         $this->actingAs($admin)->putJson('/api/v1/system/pricing', [])->assertForbidden();
-        $this->actingAs($admin)->postJson('/api/v1/system/plans/revoke', [])->assertForbidden();
         $this->actingAs($admin)->patchJson('/api/v1/system/plans/1/toggle')->assertForbidden();
     }
 

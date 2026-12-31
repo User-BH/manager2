@@ -16,7 +16,8 @@ export type MenuItemState = 'open' | 'locked' | 'soon' | 'blocked'
 
 /** قفلِ فعالِ داشبورد از `/me` (مرحلهٔ ۱۶ · فاز ۱؛ `DashboardLock`) */
 export interface DashboardLockState {
-  code: 'disabled' | 'personal' | 'expired' | 'complex_info' | 'unit_info' | 'capacity'
+  code:
+    'suspended' | 'disabled' | 'personal' | 'expired' | 'complex_info' | 'unit_info' | 'capacity'
   title: string
   message: string
   action: { label: string; path: string } | null
@@ -106,8 +107,6 @@ export interface CurrentUser {
   usesPassword?: boolean
   /** «ورود با ایمیل» ثبت و تأیید شده (۱۶/۴) */
   emailLogin?: boolean
-  /** سوپر ادمین بیرون از Production: کلیدِ «شاملِ دادهٔ آزمایشی» معنا دارد (سرور هم همین را می‌سنجد) */
-  demoData?: boolean
   /** سوپر ادمینِ Production بی Authenticator: فقط راه‌اندازیِ عاملِ دوم باز است (سرور بقیه را می‌بندد) */
   twoFactorSetupRequired?: boolean
   /** دستیارِ داخلی (۱۳/۸) — همان دروازه‌ی API: داشبوردِ اولیه هرگز، مجتمع فقط با پلنِ پیشرفته */
@@ -261,7 +260,7 @@ export interface RecentSearch {
  */
 export interface NotificationItem {
   id: string
-  kind: 'announcement' | 'personal' | 'platform' | 'messenger'
+  kind: 'announcement' | 'personal' | 'platform' | 'messenger' | 'event'
   title: string
   excerpt: string
   isPinned: boolean

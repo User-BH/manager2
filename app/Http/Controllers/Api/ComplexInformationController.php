@@ -57,8 +57,12 @@ class ComplexInformationController extends Controller
         ]);
     }
 
-    /** @return array<string, mixed> */
-    private function payload(Complex $complex): array
+    /**
+     * سوپر ادمین هم همین را، فقط خواندنی، می‌بیند (`System\AccountDetailController`).
+     *
+     * @return array<string, mixed>
+     */
+    public function payload(Complex $complex): array
     {
         $fields = InformationForms::complex($complex->type);
         $values = [];
@@ -109,16 +113,16 @@ class ComplexInformationController extends Controller
     private function derived(Complex $complex): array
     {
         // دامنه‌ی مستأجر همین مجتمع را می‌دهد؛ شرطِ صریح فقط برای خواننده‌ی کد
-        $units = Unit::query()->where('complex_id', $complex->id);
+        $units = Unit::withoutGlobalScopes()->where('complex_id', $complex->id);
         $current = DB::table('unit_user')->where('complex_id', $complex->id)->where('is_current', true);
 
         $unitsCount = (clone $units)->count();
         $occupied = (clone $current)->distinct()->count('unit_id');
 
         return [
-            'buildings' => Building::where('complex_id', $complex->id)->count(),
+            'buildings' => Building::withoutGlobalScopes()->where('complex_id', $complex->id)->count(),
             'blocks' => (clone $units)->whereNotNull('block')->distinct()->count('block'),
-            'floors' => (int) (Building::where('complex_id', $complex->id)->max('floors_count') ?? (clone $units)->max('floor') ?? 0),
+            'floors' => (int) (Building::withoutGlobalScopes()->where('complex_id', $complex->id)->max('floors_count') ?? (clone $units)->max('floor') ?? 0),
             'units' => $unitsCount,
             // نوع مالِ مجتمع است: همه‌ی واحدهای مجتمعِ تجاری فضای تجاری‌اند، حتی واحدی که مدیر بی اطلاعات ساخته
             'commercialSpaces' => $complex->type === ComplexType::Commercial ? $unitsCount : (clone $units)->whereIn('unit_type', self::COMMERCIAL_UNIT_TYPES)->count(),

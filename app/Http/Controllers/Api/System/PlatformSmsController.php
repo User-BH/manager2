@@ -9,12 +9,12 @@ use App\Http\Requests\PlatformAudienceRequest;
 use App\Http\Requests\SavePlatformSmsTextRequest;
 use App\Http\Requests\SendPlatformSmsRequest;
 use App\Jobs\SendPlatformSmsCampaign;
-use App\Models\Complex;
 use App\Models\PlatformSmsCampaign;
 use App\Models\PlatformSmsText;
 use App\Services\Platform\PlatformAudience;
 use App\Services\Sms\SmsManager;
 use App\Support\Audit;
+use App\Support\DemoData;
 use App\Support\Jalali;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -51,7 +51,6 @@ class PlatformSmsController extends Controller
             ])->values(),
             'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
             'texts' => PlatformSmsText::query()->orderBy('title')->limit(100)->get(['id', 'title', 'body'])->values(),
-            'complexes' => Complex::query()->orderBy('name')->limit(500)->get(['id', 'name'])->map(fn (Complex $x) => ['value' => $x->id, 'label' => $x->name])->values(),
             'lineReady' => $sms->campaignLineReady(),
             'maxRecipients' => SendPlatformSmsCampaign::MAX_RECIPIENTS,
         ]);
@@ -60,9 +59,9 @@ class PlatformSmsController extends Controller
     public function preview(PlatformAudienceRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $complexId = $data['audience'] === PlatformAudience::COMPLEX ? (int) $data['complex_id'] : null;
+        $complexId = in_array($data['audience'], PlatformAudience::ONE_COMPLEX, true) ? (int) $data['complex_id'] : null;
 
-        return response()->json(['count' => PlatformAudience::smsRecipients($data['audience'], $complexId)->count()]);
+        return response()->json(['count' => PlatformAudience::smsRecipients($data['audience'], $complexId, DemoData::seenBy($request->user()))->count()]);
     }
 
     public function store(SendPlatformSmsRequest $request, SmsManager $sms): JsonResponse
@@ -76,8 +75,8 @@ class PlatformSmsController extends Controller
             return response()->json(['message' => 'همین درخواست پیش‌تر ثبت شده است.', 'id' => $existing->id]);
         }
 
-        $complexId = $data['audience'] === PlatformAudience::COMPLEX ? (int) $data['complex_id'] : null;
-        $count = PlatformAudience::smsRecipients($data['audience'], $complexId)->count();
+        $complexId = in_array($data['audience'], PlatformAudience::ONE_COMPLEX, true) ? (int) $data['complex_id'] : null;
+        $count = PlatformAudience::smsRecipients($data['audience'], $complexId, DemoData::seenBy($request->user()))->count();
         if ($count === 0) {
             throw ValidationException::withMessages(['audience' => 'این گروه گیرنده‌ای ندارد.']);
         }

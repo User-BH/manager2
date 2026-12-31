@@ -37,6 +37,9 @@ class UpdateObservabilityRequest extends BaseFormRequest
             'ga4_api_secret' => ['nullable', 'string', 'max:200'],
             'gtm_container_id' => ['nullable', 'string', 'max:50', 'regex:/^GTM-[A-Z0-9]+$/i'],
             'clarity_project_id' => ['nullable', 'string', 'max:50', 'alpha_num'],
+            // فقط مقدارِ `content`؛ خودِ تگ در `<head>` چاپ می‌شود، پس هیچ نشانه‌ی HTML پذیرفته نیست
+            'google_site_verification' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'bing_site_verification' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
         ];
     }
 
@@ -52,6 +55,8 @@ class UpdateObservabilityRequest extends BaseFormRequest
             'ga4_measurement_id.regex' => 'شناسه‌ی GA4 باید با G- شروع شود، مثل G-XXXXXXXXXX.',
             'gtm_container_id.regex' => 'شناسه‌ی GTM باید با GTM- شروع شود، مثل GTM-XXXXXXX.',
             'clarity_project_id.alpha_num' => 'شناسه‌ی Clarity فقط حرف و عدد است.',
+            'google_site_verification.regex' => 'فقط کد داخل content را بنویسید، نه خود تگ را.',
+            'bing_site_verification.regex' => 'فقط کد داخل content را بنویسید، نه خود تگ را.',
         ];
     }
 }

@@ -296,18 +296,42 @@ class PublicBlog
             ->all());
     }
 
-    /** @return array<int, array{loc: string, lastmod: string}> */
+    /**
+     * عنوان و نشانیِ همه‌ی مقاله‌ها برای `llms.txt`.
+     *
+     * @return list<array{title: string, url: string}>
+     */
+    public function titles(): array
+    {
+        return BlogCache::remember('titles', fn (): array => BlogPost::visible()
+            ->orderByDesc('published_at')->orderByDesc('id')
+            ->get(['title', 'slug'])
+            ->map(fn (BlogPost $post) => ['title' => $post->title, 'url' => '/blog/'.rawurlencode($post->slug)])
+            ->all());
+    }
+
+    /** @return array<int, array{loc: string, lastmod: string, images: list<string>}> */
     public function sitemap(): array
     {
         return BlogPost::visible()
             ->orderByDesc('published_at')
             ->orderByDesc('id')
-            ->get(['slug', 'updated_at'])
+            ->get(['slug', 'updated_at', 'cover_path', 'body_html'])
             ->map(fn (BlogPost $post) => [
                 'loc' => '/blog/'.rawurlencode($post->slug),
                 'lastmod' => $post->updated_at->toDateString(),
+                // جلد و تصویرهای متن برای جستجوی تصویر («جزئیات ۷»، بندِ ۱۰)
+                'images' => $this->images($post),
             ])
             ->all();
+    }
+
+    /** @return list<string> */
+    private function images(BlogPost $post): array
+    {
+        preg_match_all('/<img[^>]+src="('.preg_quote(BlogRenderer::MEDIA_PREFIX, '/').'[^"]+)"/', $post->body_html, $found);
+
+        return [...($post->cover_path ? [BlogRenderer::MEDIA_PREFIX.basename($post->cover_path)] : []), ...$found[1]];
     }
 
     /**

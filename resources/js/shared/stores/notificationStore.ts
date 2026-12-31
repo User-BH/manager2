@@ -54,8 +54,9 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   isLoading: true,
 
   refresh: async () => {
-    // عضوِ غیرفعال‌شده اعلان ندارد (`DashboardLock::CLOSED_WHEN_DISABLED`)؛ درخواستِ بی‌ثمر نمی‌رود
-    if (useAuthStore.getState().user?.lock?.code === 'disabled') {
+    // عضوِ غیرفعال و مجتمعِ تعلیق‌شده اعلان ندارند (`DashboardLock::CLOSED_WHEN_DISABLED`)؛ درخواستِ بی‌ثمر نمی‌رود
+    const lock = useAuthStore.getState().user?.lock?.code
+    if (lock === 'disabled' || lock === 'suspended') {
       set({ unreadCount: 0, items: [], isLoading: false })
       return
     }
@@ -125,11 +126,13 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       return
     }
 
-    // اطلاعیه‌ی تیم ساکنا (۱۴/۸) مسیرِ خودش را دارد؛ شمارنده را پاسخِ سرور می‌سازد
-    if (item.kind === 'platform') {
-      await api(`/notifications/platform/${item.id.slice(2)}/read`, { method: 'POST' }).catch(
-        () => null,
-      )
+    // اطلاعیه‌ی تیم ساکنا (۱۴/۸) و رویدادِ سامانه مسیرِ خودشان را دارند؛ شمارنده را پاسخِ سرور می‌سازد
+    if (item.kind === 'platform' || item.kind === 'event') {
+      const id = item.id.slice(2)
+      await api(
+        item.kind === 'event' ? `/system/events/${id}/read` : `/notifications/platform/${id}/read`,
+        { method: 'POST' },
+      ).catch(() => null)
       return get().refresh()
     }
 

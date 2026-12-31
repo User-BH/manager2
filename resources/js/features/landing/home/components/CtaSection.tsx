@@ -36,7 +36,7 @@ export function CtaSection() {
           */}
           <div className="relative z-10 mt-9 flex flex-col items-center">
             <button
-              onClick={() => navigate(authenticated ? '/dashboard' : '/auth?tab=register')}
+              onClick={() => navigate(authenticated ? '/dashboard' : '/auth/register')}
               className="group relative z-10 inline-flex items-center gap-2 rounded-2xl bg-white px-7 py-3.5 text-sm font-bold shadow-lg transition-transform duration-200 hover:scale-105"
               style={{ color: 'var(--color-brand-600)' }}
             >

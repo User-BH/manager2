@@ -34,7 +34,7 @@ class PrivacyAndIndexingTest extends TestCase
     /** سطح‌های خصوصی — از هر نوع پاسخ: HTML، JSON، ریدایرکت، ۴۰۴ِ SPA. */
     private const PRIVATE_PATHS = [
         '/dashboard', '/units', '/bills/5', '/settings/complex', '/messenger',
-        '/auth', '/auth/verify', '/auth/forgot', '/offline',
+        '/auth/verify', '/auth/forgot', '/auth/admin', '/invite', '/join', '/offline',
         '/api/v1/me', '/bills/1/invoice.pdf', '/no-such-page', '/demo/extra',
     ];
 
@@ -120,7 +120,7 @@ class PrivacyAndIndexingTest extends TestCase
 
         $this->assertStringContainsString('clarity.ms', (string) $this->get('/')->headers->get('Content-Security-Policy'));
 
-        foreach (['/dashboard', '/auth', '/bills/5', '/api/v1/me'] as $path) {
+        foreach (['/dashboard', '/auth', '/auth/register', '/bills/5', '/api/v1/me'] as $path) {
             $csp = (string) $this->get($path)->headers->get('Content-Security-Policy');
             $this->assertStringNotContainsString('clarity', $csp, "{$path} نباید ضبط جلسه را مجاز کند");
         }

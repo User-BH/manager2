@@ -12,11 +12,14 @@ use App\Http\Resources\AnnouncementResource;
 use App\Models\Announcement;
 use App\Models\Complex;
 use App\Models\ComplexFile;
+use App\Models\PlatformAnnouncement;
 use App\Services\Account\ManagerAuthority;
 use App\Services\Messenger\AttachmentPolicy;
 use App\Services\Operations\Audience;
 use App\Services\Operations\ComplexFiles;
+use App\Services\Platform\PlatformAudience;
 use App\Support\Audit;
+use App\Support\Jalali;
 use App\Support\Notifications;
 use App\Support\Uploads;
 use Illuminate\Http\JsonResponse;
@@ -29,40 +32,66 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AnnouncementController extends Controller
 {
+    /**
+     * اطلاعیه‌های مجتمع و، در صفحه‌ی دیدن، اطلاعیه‌های تیم ساکنا برای همین داشبورد («جزئیات ۷»، بندِ ۵) در یک فهرست به ترتیبِ زمان.
+     */
     public function index(Request $request): JsonResponse
     {
         $user = Auth::user();
-        // از زنگوله یا جستجو آمده: همان اطلاعیه اول می‌آید، حتی اگر در صفحه‌های بعد باشد
-        $focus = max(0, $request->integer('focus'));
+        // از زنگوله یا جستجو آمده: همان اطلاعیه اول می‌آید، حتی اگر در صفحه‌های بعد باشد؛ «p12» اطلاعیه‌ی تیم ساکناست
+        $focus = (string) $request->query('focus', '');
 
         // مدیر و مدیرِ فرعیِ دارای همین مجوز همه را می‌بینند تا پیگیری کنند (۱۶/۷)
         $manage = app(ManagerAuthority::class)->allows($user, ManagerPermission::Announcements);
-        $announcements = Announcement::query()
-            ->when(! $manage, fn ($q) => $q->visibleTo($user))
-            ->with(['visibleUnits:units.id,unit_number', 'people:users.id,name'])
-            ->when($focus > 0, fn ($q) => $q->orderByRaw('case when id = ? then 0 else 1 end', [$focus]))
-            ->orderByDesc('is_pinned')
-            ->orderByDesc('published_at')
-            ->paginate(15);
+        $own = Announcement::query()->when(! $manage, fn ($q) => $q->visibleTo($user))
+            ->selectRaw("'own' as source, announcements.id as id, is_pinned, published_at")->toBase();
+        $team = PlatformAnnouncement::query()->visibleTo($user)->withoutRead($user, onlyHidden: true)
+            ->when($request->query('scope') === 'own', fn ($q) => $q->whereRaw('0 = 1'))
+            ->selectRaw("'team' as source, platform_announcements.id as id, 0 as is_pinned, publish_at as published_at")->toBase();
 
+        $page = DB::query()->fromSub($own->unionAll($team), 'listed')
+            ->when(preg_match('/^(p?)(\d{1,18})$/', $focus, $target) === 1, fn ($q) => $q->orderByRaw('case when source = ? and id = ? then 0 else 1 end', [$target[1] === 'p' ? 'team' : 'own', (int) $target[2]]))
+            ->orderByDesc('is_pinned')->orderByDesc('published_at')->orderByDesc('id')->paginate(15);
+        $rows = collect($page->items());
+        $ids = $rows->where('source', 'own')->pluck('id')->all();
+
+        $announcements = Announcement::query()->with(['visibleUnits:units.id,unit_number', 'people:users.id,name'])->findMany($ids)->keyBy('id');
         // کدام‌یک از همین صفحه را کاربر خوانده است (یک کوئری، نه N کوئری)
-        $readIds = Notifications::readIds($user, collect($announcements->items())->pluck('id'));
-
-        $files = $this->files(collect($announcements->items())->pluck('id')->all());
+        $readIds = Notifications::readIds($user, $ids);
+        $files = $this->files($ids);
+        $fromTeam = PlatformAnnouncement::query()->withExists(['reads as is_read' => fn ($q) => $q->where('user_id', $user->id)->where('complex_id', (int) $user->complex_id)->whereNotNull('read_at')])
+            ->findMany($rows->where('source', 'team')->pluck('id'))->keyBy('id');
 
         return response()->json([
-            'data' => collect($announcements->items())
-                ->map(fn (Announcement $a) => $this->present($a, in_array($a->id, $readIds, true), $files))->values(),
+            'data' => $rows->map(fn (object $row): array => $row->source === 'team'
+                ? self::presentTeam($fromTeam[$row->id])
+                : $this->present($announcements[$row->id], in_array((int) $row->id, $readIds, true), $files))->values(),
             // فقط اطلاعیه‌ها؛ عددِ زنگوله پیام و اعلانِ شخصی هم دارد («جزئیات ۴»، بندِ ۱۲)
-            'unreadCount' => Notifications::unreadAnnouncementCount($user),
-            'meta' => [
-                'currentPage' => $announcements->currentPage(),
-                'lastPage' => $announcements->lastPage(),
-                'total' => $announcements->total(),
-            ],
+            'unreadCount' => Notifications::unreadAnnouncementCount($user) + Notifications::unreadPlatformCount($user),
+            'meta' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total()],
             'canManage' => $manage,
             'audienceOptions' => $this->audienceOptions(),
         ]);
+    }
+
+    /**
+     * همان شکلِ اطلاعیه‌ی مجتمع، بی چیزی برای ویرایش؛ شناسه‌اش از جدولِ دیگری است و `fromTeam` مسیرِ خواندنش را جدا می‌کند.
+     *
+     * @return array<string, mixed>
+     */
+    private static function presentTeam(PlatformAnnouncement $a): array
+    {
+        return [
+            'id' => $a->id, 'fromTeam' => true, 'title' => $a->publicTitle(), 'body' => $a->body, 'audience' => $a->audience, 'audienceLabel' => $a->kindLabel(),
+            'isPinned' => false, 'isActive' => true, 'isRead' => (bool) $a->getAttribute('is_read'),
+            'publishedAt' => $a->publish_at ? Jalali::dateTime($a->publish_at) : null, 'expiresOn' => null, 'expiresOnLabel' => null, 'isExpired' => false, 'editedAt' => null,
+            'files' => [], 'recipients' => match ($a->audience) {
+                PlatformAudience::MANAGERS, PlatformAudience::MANAGER => 'مدیر مجتمع',
+                PlatformAudience::RESIDENTS => 'اعضای واحدها',
+                PlatformAudience::COMPLEX => 'اعضای مجتمع',
+                default => 'همه‌ی کاربران ساکنا',
+            }, 'userIds' => [], 'unitIds' => [],
+        ];
     }
 
     /** برای صفحه‌ی ویرایش؛ همان مرزِ نوشتن */

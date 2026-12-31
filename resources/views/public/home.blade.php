@@ -1,6 +1,10 @@
 {{-- صفحه‌ی خانه (island). متادیتا و JSON-LDِ سازمان/محصول از layout می‌آید. --}}
 @extends('layouts.public')
 
+@section('static')
+    @include('public.static.home')
+@endsection
+
 {{--
     نشانِ اعتمادِ الکترونیکی (اینماد).
 

@@ -461,7 +461,6 @@ class MassAssignmentTest extends TestCase
         'SavePlatformAnnouncementRequest.php' => ['complex_id'],
         // ۱۴/۸: فقط برای شمارشِ مخاطبان؛ مسیرش سوپر ادمین است
         'PlatformAudienceRequest.php' => ['complex_id'],
-        'RevokePlanRequest.php' => ['complex_id'],
 
         // ── رفتن به مجتمعِ دیگر (۱۰/۳): شناسه فقط «کدام» است؛ اجازه از عضویتِ فعالِ خودِ حساب ──
         'SwitchContextRequest.php' => ['complex_id'],

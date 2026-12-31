@@ -1,25 +1,14 @@
+import { Suspense, lazy, useState } from 'react'
 import { Link } from '@/shared/lib/mpaNav'
 import { motion } from 'framer-motion'
-import {
-  ArrowRight,
-  BadgePercent,
-  Building2,
-  LayoutDashboard,
-  Megaphone,
-  MessageSquare,
-  Receipt,
-  ShieldCheck,
-  Wallet,
-  type LucideIcon,
-  BarChart3,
-  Bell,
-  ClipboardList,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+import { LazyVisible } from '@/shared/ui/LazyVisible'
 import { heroImages } from '@/shared/constants/images'
 import { HomeNavbar } from '../home/components/HomeNavbar'
 import { FloatingActions } from '../home/components/FloatingActions'
 import { DemoSignboard } from './DemoSignboard'
-import { VideoPlayer, type VideoChapter } from './VideoPlayer'
+import { DemoTour } from './DemoTour'
+import type { VideoChapter } from './VideoPlayer'
 import { isViewerAuthenticated } from '@/shared/lib/viewer'
 
 /** فصل‌های ویدیو — روی نوار پیشرفت هم نشانه می‌خورند. */
@@ -32,80 +21,9 @@ const chapters: VideoChapter[] = [
   { at: 75, label: 'گزارش‌ها' },
 ]
 
-interface DemoFeature {
-  icon: LucideIcon
-  title: string
-  description: string
-}
-
-const features: DemoFeature[] = [
-  {
-    icon: LayoutDashboard,
-    title: 'داشبورد یکپارچه',
-    description:
-      'بدهی کل ساکنین، وضعیت پرداخت قبض‌ها و فهرست بدهکاران در یک نگاه؛ چه نماهایی و به چه ترتیبی دیده شوند با خودتان است.',
-  },
-  {
-    icon: Building2,
-    title: 'واحدها و ساکنین',
-    description:
-      'ثبت متراژ، طبقه، تعداد نفرات و پارکینگ هر واحد، با امکان چند مالک برای یک واحد و نگه‌داشتن سابقه‌ی جابه‌جایی‌ها.',
-  },
-  {
-    icon: Receipt,
-    title: 'صدور قبض و شارژ',
-    description:
-      'مبلغ کل را وارد می‌کنید و سهم هر واحد مساوی، بر اساس متراژ، نفرات، موقعیت یا مبلغ دلخواه حساب می‌شود؛ قبل از صدور همه را می‌بینید.',
-  },
-  {
-    icon: Wallet,
-    title: 'پرداخت آنلاین و رسید',
-    description:
-      'اتصال به درگاه بانکی برای پرداخت مستقیم، یا آپلود رسید توسط ساکن و تایید آن توسط مدیر — هر دو مسیر ثبت و پیگیری می‌شود.',
-  },
-  {
-    icon: BadgePercent,
-    title: 'جریمه‌ی دیرکرد و بازپرداخت',
-    description:
-      'جریمه‌ی هر قبض هنگام صدور تعیین و بعد از مهلت خودکار اعمال می‌شود؛ مبلغ اضافه‌ی پرداختی هم گم نمی‌شود و به‌عنوان بازپرداخت ثبت می‌ماند.',
-  },
-  {
-    icon: Megaphone,
-    title: 'اطلاعیه‌ها',
-    description:
-      'اطلاعیه را برای همه، مالکین، مستاجرها، چند واحد یا چند نفر منتشر کنید؛ خوانده‌شدن هر اطلاعیه برای هر کاربر جداگانه دنبال می‌شود.',
-  },
-  {
-    icon: MessageSquare,
-    title: 'پیام‌رسان داخلی',
-    description:
-      'ساکن فقط به مدیریت پیام می‌دهد و مدیر به همه یا به چند واحد انتخابی؛ با پیوست فایل، رسید خوانده‌شدن و امکان پنهان‌کردن پیام توسط مدیر.',
-  },
-  {
-    icon: BarChart3,
-    title: 'نظرسنجی و تصمیم‌گیری',
-    description:
-      'حق رأی با همه‌ی ساکنین یا فقط مالکان؛ شمارش نفری، هر واحد یک رأی، یا وزنی بر اساس متراژ — همراه با حد نصاب و درصد مشارکت.',
-  },
-  {
-    icon: ClipboardList,
-    title: 'شکایات، خسارات و حوادث',
-    description:
-      'ساکن موضوع را با دسته و عکس ثبت می‌کند، مدیر همان‌جا پاسخ می‌دهد و وضعیتش تا «حل‌شده» جلو می‌رود؛ فقط کسانی می‌بینند که مدیر تعیین کند.',
-  },
-  {
-    icon: Bell,
-    title: 'یادآوری و اعلان',
-    description:
-      'یادآور سررسید قبض داخل پنل، تنظیم اعلان برای هر کاربر، و پیامک یادآوری فقط برای واحدهای بدهکار.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'دسترسی نقش‌محور و بکاپ',
-    description:
-      'ادمین کل، مدیر مجتمع، مالک و مستاجر هرکدام فقط چیزی را می‌بینند که به آن‌ها مربوط است؛ به‌همراه بکاپ‌گیری و بازیابی.',
-  },
-]
+/** پخش‌کننده فقط وقتی بار می‌شود که فایلِ ویدیو روی سرور هست (`demo.blade.php` می‌گوید)؛ تا آن روز تورِ تصویری می‌آید */
+const VideoPlayer = lazy(() => import('./VideoPlayer').then((m) => ({ default: m.VideoPlayer })))
+const hasDemoVideo = () => document.querySelector('meta[name="demo-video"]') !== null
 
 /**
  * صفحه‌ی دمو — مقصد دکمه‌ی «مشاهده دمو» در صفحه‌ی اصلی.
@@ -116,6 +34,8 @@ const features: DemoFeature[] = [
  */
 export function DemoPage() {
   const authenticated = isViewerAuthenticated()
+  // فصل‌ها فقط وقتی معنا دارند که خودِ ویدیو باشد
+  const [video, setVideo] = useState(hasDemoVideo)
 
   return (
     <div style={{ backgroundColor: 'var(--surface-canvas)' }}>
@@ -149,8 +69,8 @@ export function DemoPage() {
             className="mx-auto mt-4 max-w-xl text-[15px] leading-8"
             style={{ color: 'var(--text-secondary)' }}
           >
-            در این ویدیوی کوتاه، از داشبورد تا صدور قبض و پرداخت و اطلاعیه‌ها را می‌بینید؛ همان
-            مسیری که یک مدیر ساختمان هر ماه طی می‌کند.
+            همه‌ی بخش‌های داشبورد را با عکس واقعی ببینید؛ از صدور قبض و پرداخت آنلاین تا نگهبانی،
+            رزرو مشاعات و دستیار هوش مصنوعی.
           </p>
         </DemoSignboard>
 
@@ -161,30 +81,39 @@ export function DemoPage() {
           transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
           className="mt-4"
         >
-          <VideoPlayer
-            src="/videos/demo.mp4"
-            poster={heroImages.buildingNight}
-            chapters={chapters}
-          />
+          {video ? (
+            <Suspense fallback={<div className="aspect-video w-full" />}>
+              <VideoPlayer
+                src="/videos/demo.mp4"
+                poster={heroImages.buildingNight}
+                chapters={chapters}
+                onMissing={() => setVideo(false)}
+              />
+            </Suspense>
+          ) : (
+            <DemoTour />
+          )}
         </motion.div>
 
         {/* ---------- فصل‌ها ---------- */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="mt-5 flex flex-wrap justify-center gap-2"
-        >
-          {chapters.map((chapter) => (
-            <span
-              key={chapter.at}
-              className="rounded-full border px-3 py-1 text-[11.5px] font-medium"
-              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}
-            >
-              {chapter.label}
-            </span>
-          ))}
-        </motion.div>
+        {video && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="mt-5 flex flex-wrap justify-center gap-2"
+          >
+            {chapters.map((chapter) => (
+              <span
+                key={chapter.at}
+                className="rounded-full border px-3 py-1 text-[11.5px] font-medium"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}
+              >
+                {chapter.label}
+              </span>
+            ))}
+          </motion.div>
+        )}
 
         {/* ---------- توضیح امکانات ---------- */}
         <div className="mt-16">
@@ -192,50 +121,14 @@ export function DemoPage() {
             className="text-center text-2xl font-extrabold"
             style={{ color: 'var(--text-primary)' }}
           >
-            چه چیزهایی در ویدیو می‌بینید
+            داخل ساکنا چه چیزهایی هست
           </h2>
 
-          {/* این کارت‌ها عمداً بی‌انیمیشن‌اند: نه ورودِ پلکانی، نه بالاآمدن با
-              هاور — کاملاً ثابت می‌مانند. */}
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            {features.map((feature) => {
-              const Icon = feature.icon
-              return (
-                <article
-                  key={feature.title}
-                  className="rounded-2xl border p-5"
-                  style={{
-                    borderColor: 'var(--border-subtle)',
-                    backgroundColor: 'var(--surface-base)',
-                  }}
-                >
-                  <span
-                    className="flex h-10 w-10 items-center justify-center rounded-xl"
-                    style={{
-                      backgroundColor:
-                        'color-mix(in srgb, var(--color-brand-500) 13%, transparent)',
-                      color: 'var(--color-brand-600)',
-                    }}
-                  >
-                    <Icon size={19} />
-                  </span>
-
-                  <h3
-                    className="mt-3.5 text-[15px] font-bold"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    {feature.title}
-                  </h3>
-                  <p
-                    className="mt-2 text-[13px] leading-7"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    {feature.description}
-                  </p>
-                </article>
-              )
-            })}
-          </div>
+          <LazyVisible
+            load={() => import('./DemoCards')}
+            height={4547}
+            heightClass="mt-8 h-[4547px] sm:h-[2364px] lg:h-[1740px]"
+          />
         </div>
 
         {/* ---------- فراخوان ---------- */}
@@ -269,7 +162,7 @@ export function DemoPage() {
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
-              to={authenticated ? '/dashboard' : '/auth?tab=register'}
+              to={authenticated ? '/dashboard' : '/auth/register'}
               className="group flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold text-white shadow-lg transition-transform duration-200 hover:scale-105"
               style={{ backgroundColor: 'var(--color-brand-500)' }}
             >

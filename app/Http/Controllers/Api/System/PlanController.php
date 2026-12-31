@@ -5,16 +5,15 @@ namespace App\Http\Controllers\Api\System;
 use App\Enums\SubscriptionPlan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GrantPlanRequest;
-use App\Http\Requests\RevokePlanRequest;
 use App\Http\Resources\PlanResource;
 use App\Models\Complex;
 use App\Models\Plan;
 use App\Models\Subscription;
-use App\Services\Subscription\PlanGate;
 use App\Support\Audit;
 use App\Support\Jalali;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 /**
  * پلن‌های اشتراک برای ادمینِ کل: دیدن، روشن و خاموش‌کردن، و فعال‌سازیِ دستیِ یک پلن برای یک مجتمع (بدونِ پرداخت).
@@ -24,26 +23,12 @@ use Illuminate\Support\Facades\Auth;
  */
 class PlanController extends Controller
 {
-    public function __construct(protected PlanGate $plans) {}
-
     public function index(): JsonResponse
     {
         $plans = Plan::query()->orderBy('sort_order')->orderBy('id')->get();
 
-        $complexes = Complex::orderBy('name')->get()->map(function (Complex $c) {
-            $active = $this->plans->activeSubscription($c);
-
-            return [
-                'id' => $c->id,
-                'name' => $c->name,
-                'activePlan' => $active ? $active->planLabel() : null,
-                'activeUntil' => $active?->ends_at ? Jalali::date($active->ends_at) : null,
-            ];
-        });
-
         return response()->json([
             'plans' => $plans->map(fn (Plan $p) => $this->present($p))->values(),
-            'complexes' => $complexes->values(),
         ]);
     }
 
@@ -64,8 +49,12 @@ class PlanController extends Controller
     {
         $data = $request->validated();
 
-        $complex = Complex::findOrFail($data['complex_id']);
+        $complex = Complex::query()->whereNull('closed_at')->findOrFail($data['complex_id']);
         $plan = Plan::findOrFail($data['plan_id']);
+        // پلنِ مسکونی روی مجتمعِ تجاری (یا برعکس) امکاناتِ نوعِ دیگر را باز می‌کرد
+        if ($plan->complex_type !== null && $plan->complex_type !== $complex->type) {
+            throw ValidationException::withMessages(['plan_id' => 'این پلن برای مجتمع '.$plan->complex_type->label().' است.']);
+        }
         $months = $data['months'] ?? max(1, $plan->months);
 
         // اشتراکِ فعالِ قبلی لغو می‌شود تا هم‌پوشانی نداشته باشیم.
@@ -105,24 +94,6 @@ class PlanController extends Controller
             'message' => 'پلن «'.$plan->name.'» برای مجتمع «'.$complex->name.'» تا '
                 .Jalali::date($subscription->ends_at).' فعال شد.',
         ], 201);
-    }
-
-    /** غیرفعال‌سازیِ دستیِ اشتراکِ فعالِ یک مجتمع. */
-    public function revoke(RevokePlanRequest $request): JsonResponse
-    {
-        $data = $request->validated();
-
-        $count = Subscription::where('complex_id', $data['complex_id'])
-            ->where('status', 'active')
-            ->update(['status' => 'canceled']);
-
-        if ($count > 0) {
-            Audit::log('subscription.revoked', 'غیرفعال‌سازی دستی اشتراک توسط ادمین کل', null, ['count' => $count], (int) $data['complex_id']);
-        }
-
-        return response()->json([
-            'message' => $count > 0 ? 'اشتراک مجتمع غیرفعال شد.' : 'این مجتمع اشتراک فعالی نداشت.',
-        ]);
     }
 
     /**

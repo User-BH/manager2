@@ -75,6 +75,8 @@ createRoot(document.getElementById('root')!).render(
         <Suspense fallback={null}>
           <Routes>
             <Route path="/auth" element={usernameOnly ? <UsernameLoginPage /> : <AuthPage />} />
+            {/* ثبت‌نام، صفحه‌ی خودش در نتایجِ جستجو («جزئیات ۷»، بندِ ۱۰)؛ همان صفحه با زبانه‌ی دیگر */}
+            <Route path="/auth/register" element={usernameOnly ? toLogin : <AuthPage />} />
             <Route path="/auth/verify" element={usernameOnly ? toLogin : <VerifyOtpPage />} />
             {/* «فراموشیِ رمز» دیگر نیست (۲۰۲۶-۱۰-۳۰): کاربران رمز ندارند */}
             <Route path="/auth/forgot" element={toLogin} />

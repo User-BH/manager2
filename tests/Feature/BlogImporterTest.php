@@ -35,11 +35,11 @@ class BlogImporterTest extends TestCase
         ]);
     }
 
-    public function test_fifteen_real_articles_are_imported_and_a_second_run_changes_nothing(): void
+    public function test_all_real_articles_are_imported_and_a_second_run_changes_nothing(): void
     {
         $first = app(BlogImporter::class)->import();
 
-        $this->assertGreaterThanOrEqual(15, count($first['created']));
+        $this->assertGreaterThanOrEqual(80, count($first['created']));
         $this->assertSame(count($first['created']), BlogPost::visible()->count());
 
         $second = app(BlogImporter::class)->import();
@@ -51,6 +51,7 @@ class BlogImporterTest extends TestCase
     {
         app(BlogImporter::class)->import();
         $post = BlogPost::firstOrFail();
+        $this->travel(1)->hours();
         $post->update(['title' => 'عنوانی که ادمین عوض کرده']);
 
         app(BlogImporter::class)->import();
@@ -59,6 +60,22 @@ class BlogImporterTest extends TestCase
         app(BlogImporter::class)->import(force: true);
         $this->assertNotSame('عنوانی که ادمین عوض کرده', $post->fresh()->title);
         $this->assertSame(1, BlogPost::where('slug', $post->slug)->count(), 'بازنویسی مقاله‌ی تکراری ساخت');
+    }
+
+    /** مقاله‌ای که کسی ویرایشش نکرده با متنِ تازه‌ی کد به‌روز می‌شود، بی آن‌که مقاله‌ی دوم بسازد («جزئیات ۷»، بندِ ۹). */
+    public function test_an_untouched_article_follows_the_new_text_in_the_code(): void
+    {
+        app(BlogImporter::class)->import();
+        $post = BlogPost::firstOrFail();
+        $title = $post->title;
+        BlogPost::whereKey($post->id)->toBase()->update(['title' => 'متنِ نسخه‌ی قبلیِ کد']);
+        $this->travel(1)->days();
+
+        $report = app(BlogImporter::class)->import();
+        $this->assertSame([$post->slug], $report['updated']);
+        $this->assertSame($title, $post->fresh()->title);
+
+        $this->assertSame([], app(BlogImporter::class)->import()['updated']);
     }
 
     public function test_dates_are_spread_over_this_year_and_last_and_none_is_in_the_future(): void
@@ -126,7 +143,7 @@ class BlogImporterTest extends TestCase
                 if (str_starts_with($path, '/blog/')) {
                     $this->assertContains(substr($path, 6), $slugs, "لینک شکسته در {$post->slug}: {$href}");
                 } else {
-                    $this->assertContains($path, ['/demo', '/support', '/auth'], "مقصد ناشناخته در {$post->slug}: {$href}");
+                    $this->assertContains($path, ['/demo', '/support', '/auth', '/auth/register'], "مقصد ناشناخته در {$post->slug}: {$href}");
                 }
             }
         }
@@ -173,6 +190,6 @@ class BlogImporterTest extends TestCase
         $this->assertStringContainsString('aria-label="صفحه‌ی ۲"', $html);
 
         $second = $this->get('/blog?page=2')->assertOk()->getContent();
-        $this->assertSame(BlogPost::count() - 10, substr_count($second, '<article class="blog-card'));
+        $this->assertSame(10, substr_count($second, '<article class="blog-card'));
     }
 }

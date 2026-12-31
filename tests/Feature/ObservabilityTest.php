@@ -64,6 +64,21 @@ class ObservabilityTest extends TestCase
         $this->assertSame('env', Observability::forPanel()['ga4_measurement_id']['source']);
     }
 
+    /** کدِ تأییدِ گوگل و بینگ از پنل در `<head>` ِ صفحه‌ی اصلی چاپ می‌شود؛ خودِ تگ پذیرفته نیست («جزئیات ۷»، بندِ ۱۰) */
+    public function test_search_engine_verification_codes_reach_the_page_head(): void
+    {
+        $admin = $this->superAdmin();
+        $this->actingAs($admin)->putJson('/api/v1/system/observability', ['google_site_verification' => '<meta name="x">'])
+            ->assertJsonValidationErrors('google_site_verification');
+        $this->actingAs($admin)->putJson('/api/v1/system/observability', [
+            'google_site_verification' => 'abc_DEF-123', 'bing_site_verification' => 'B1NG',
+        ])->assertOk();
+
+        $this->get('/')->assertOk()
+            ->assertSee('<meta name="google-site-verification" content="abc_DEF-123">', false)
+            ->assertSee('<meta name="msvalidate.01" content="B1NG">', false);
+    }
+
     public function test_panel_value_overrides_env(): void
     {
         config()->set('observability.ga4.measurement_id', 'G-FROMENV');

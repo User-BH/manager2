@@ -10,7 +10,6 @@ use Database\Seeders\PreviewSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\LivelyComplex;
 use Tests\TestCase;
 
@@ -177,8 +176,6 @@ class AssistantUnderstandingTest extends TestCase
 
     public function test_the_platform_gets_the_answer_itself(): void
     {
-        DB::table('complexes')->update(['is_demo' => false]);
-        DB::table('users')->where('username', '!=', 'demo.admin')->orWhereNull('username')->update(['is_demo' => false]);
         $this->actingAs(User::withoutGlobalScopes()->where('username', 'demo.admin')->firstOrFail());
         $this->expectAnswers(self::PLATFORM, fresh: true);
     }

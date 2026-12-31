@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Mail, ShieldCheck, Smartphone } from 'lucide-react'
@@ -10,7 +10,6 @@ import { LogoMark } from '@/shared/common/LogoMark'
 import { authBackgroundImage } from '@/shared/constants/images'
 import { useAuth } from '@/shared/stores/authStore'
 import { safeInternalPath } from '@/shared/lib/safeRedirect'
-import { useDocumentTitle } from '@/shared/hooks'
 import { BRAND_NAME } from '@/shared/config/brand'
 import { authLeaveMessage } from '@/shared/lib/leaveToAuth'
 import { afterSignIn, joiningComplex } from './joinCode'
@@ -22,6 +21,10 @@ const EmailLoginForm = lazy(() =>
   import('./rarePages').then((m) => ({ default: m.EmailLoginForm })),
 )
 
+const TITLES = {
+  login: 'ورود به ساکنا | داشبورد مدیر، مالک و مستأجر',
+  register: 'ثبت‌نام در ساکنا | ساخت حساب با شماره موبایل',
+}
 const SLIDE = { type: 'spring', stiffness: 260, damping: 30 } as const
 
 /**
@@ -40,26 +43,24 @@ export function AuthPage() {
   const navigate = useNavigate()
 
   /*
-   * ⚠️ زبانه‌ی فعال از **آدرس** خوانده می‌شود، نه از یک حالتِ موازی.
+   * ⚠️ زبانه‌ی فعال از **آدرس** خوانده می‌شود، نه از یک حالتِ موازی (R49).
    *
-   * پیش از این هم `useState` بود و هم افکتی که با هر تغییرِ آدرس
-   * دوباره رویش می‌نوشت — یعنی دو منبعِ حقیقت برای یک چیز، و یک رندرِ
-   * اضافه با زبانه‌ی **قبلی** هر بار که آدرس عوض می‌شد.
-   *
-   * حالا آدرس تنها منبع است. `replace` عمدی است: عوض‌کردنِ زبانه یک
-   * گامِ تازه در تاریخچه نمی‌سازد، پس دکمه‌ی بازگشتِ مرورگر کاربر را به
-   * صفحه‌ی قبلی می‌برد نه به زبانه‌ی قبلی — همان رفتارِ پیشین.
+   * «جزئیات ۷»، بندِ ۱۰: ثبت‌نام نشانیِ خودش را دارد (`/auth/register`) تا در نتایجِ جستجو صفحه‌ای جدا از «ورود» باشد؛
+   * `?tab=register` ِ پیوندهای قدیمی هم همان زبانه را باز می‌کند. `replace` عمدی است: عوض‌کردنِ زبانه گامِ تازه‌ای در
+   * تاریخچه نمی‌سازد و «بازگشت» کاربر را به صفحه‌ی قبلی می‌برد.
    */
-  const tab: AuthTab = searchParams.get('tab') === 'register' ? 'register' : 'login'
+  const tab: AuthTab =
+    location.pathname === '/auth/register' || searchParams.get('tab') === 'register'
+      ? 'register'
+      : 'login'
 
   function setTab(next: AuthTab) {
-    setSearchParams(
-      (params) => {
-        params.set('tab', next)
-        params.delete('method')
-        return params
-      },
-      { replace: true },
+    const params = new URLSearchParams(searchParams)
+    params.delete('tab')
+    params.delete('method')
+    void navigate(
+      { pathname: next === 'register' ? '/auth/register' : '/auth', search: params.toString() },
+      { replace: true, state: location.state as unknown },
     )
   }
 
@@ -80,7 +81,13 @@ export function AuthPage() {
     )
   }
 
-  useDocumentTitle(tab === 'login' ? 'ورود به پنل' : 'ثبت‌نام')
+  /*
+   * همان عنوانِ سرور (`config/seo.php`؛ `SeoTest` برابری‌شان را می‌سنجد): گوگل عنوانِ پس از اجرای جاوااسکریپت را هم می‌خواند و «ورود | ساکنا»
+   * جای عنوانِ کامل می‌نشست («جزئیات ۷»، بندِ ۱۰).
+   */
+  useEffect(() => {
+    document.title = TITLES[tab]
+  }, [tab])
 
   /*
    * ─── پنجره‌ی قوانین (مرحلهٔ ۷ · فاز ۶) ─────────────────────────────────
@@ -137,14 +144,14 @@ export function AuthPage() {
   const heading = (
     <div className="mb-2 text-center">
       <h1 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-        {isLogin ? 'ورود به پنل مدیریت' : 'ساخت حساب مجتمع جدید'}
+        {isLogin ? 'ورود به ساکنا' : 'ثبت‌نام در ساکنا'}
       </h1>
       <p className="mt-1.5 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
         {isLogin
           ? byEmail
             ? 'ایمیل و رمزی را که قبلاً در «اطلاعات کاربری» ثبت کرده‌اید وارد کنید'
             : 'شماره موبایلتان را وارد کنید تا کد ورود پیامک شود؛ رمز لازم نیست'
-          : 'در کمتر از ۵ دقیقه پنل مجتمع خود را راه‌اندازی کنید'}
+          : 'با یک شماره موبایل؛ برای مدیر، مالک و مستأجر رایگان است'}
       </p>
     </div>
   )

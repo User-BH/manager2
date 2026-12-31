@@ -36,8 +36,8 @@ use RuntimeException;
  * ⚠️ متن از همان `BlogWriter` ِ پنل می‌گذرد: مارک‌داونِ امن، فهرستِ مطالب،
  * متنِ جست‌وجو و **زمانِ مطالعه از حجمِ واقعیِ متن** — نه عددِ دستی.
  *
- * ⚠️ مقاله‌ای که نامکش هست دست نمی‌خورد (ممکن است ادمین ویرایشش کرده باشد)،
- * مگر با `force`.
+ * ⚠️ مقاله‌ای که ادمین ویرایشش کرده دست نمی‌خورد، مگر با `force`. مقاله‌ای که از روزِ واردشدن دست‌نخورده مانده با نسخه‌ی تازه‌ی کد
+ * به‌روز می‌شود («جزئیات ۷»، بندِ ۹)؛ وگرنه متن و عکسِ قدیمیِ داشبورد برای همیشه روی سایت می‌ماند.
  */
 class BlogImporter
 {
@@ -74,7 +74,7 @@ class BlogImporter
 
             $existing = BlogPost::where('slug', $article['slug'])->first();
 
-            if ($existing !== null && ! $force) {
+            if ($existing !== null && ! $force && ! $this->outdated($existing, $article)) {
                 /*
                  * 🔴 مرحلهٔ ۸ · فاز ۳: مقاله‌ی موجود دست نمی‌خورد، ولی تصویرهایش
                  * **بررسی و ترمیم** می‌شوند. پیش از این تصویر فقط هنگامِ ساختِ
@@ -89,7 +89,7 @@ class BlogImporter
             }
 
             DB::transaction(function () use ($article, $existing): void {
-                $this->writer->save($existing, [
+                $post = $this->writer->save($existing, [
                     'title' => $article['title'],
                     'slug' => $article['slug'],
                     'excerpt' => $article['excerpt'],
@@ -102,6 +102,9 @@ class BlogImporter
                     'meta_title' => null,
                     'meta_description' => $article['meta_description'],
                 ], $this->author());
+
+                // «دست‌نخورده» یعنی این دو برابرند؛ به‌روزشدن از کد ویرایشِ ادمین نیست
+                BlogPost::whereKey($post->id)->toBase()->update(['created_at' => $post->updated_at]);
             });
 
             $report[$existing === null ? 'created' : 'updated'][] = $article['slug'];
@@ -114,6 +117,35 @@ class BlogImporter
         }
 
         return $report;
+    }
+
+    /**
+     * اثرِ انگشتِ پنج مقاله‌ای که مهاجرتِ ریالی (`RialTexts::convertArticles`) عوض کرد: `updated_at` ِ آن‌ها تازه‌تر است ولی کسی ویرایششان
+     * نکرده، پس متنِ تازه‌ی کد را می‌گیرند. اگر ادمین دست زده باشد اثرِ انگشت فرق می‌کند و مقاله همان می‌ماند.
+     */
+    private const RIAL_VERSIONS = [
+        'd42bb43a1758b320cb653934d78b432acfd1d39e',
+        '8ff36a04962ec30aac5989bfd78c4c3f54cb3d7e',
+        '5cc43aac0b047362725e5aff667a8656b419692f',
+        'd16d42fea58f2650752bdaff4b5bb953da8ad6e8',
+        '6b2070b9f191eed53385fbf8c43a787811f00c5c',
+    ];
+
+    /**
+     * از روزِ واردشدن کسی دستش نزده و متن یا تصویرش در کد عوض شده؟
+     *
+     * @param  array{title: string, excerpt: string, cover: string, body: string, ...}  $article
+     */
+    private function outdated(BlogPost $post, array $article): bool
+    {
+        $edited = $post->created_at->diffInSeconds($post->updated_at, true) > 5;
+        if ($edited && ! in_array(sha1(implode("\n", [$post->title, $post->excerpt, $post->cover_path, $post->body])), self::RIAL_VERSIONS, true)) {
+            return false;
+        }
+
+        return $post->title !== $article['title'] || $post->excerpt !== $article['excerpt']
+            || $post->body !== $this->withImages($article['body'])
+            || $post->cover_path !== 'blog/'.$this->storeImage($article['cover']);
     }
 
     /**

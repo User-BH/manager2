@@ -647,17 +647,20 @@ class AuthorizationAttackTest extends TestCase
 
         // ── پلتفرم: عمداً فرامجتمعی، و پشتِ نقشِ super_admin ──
         // ۱۳/۱: +۱ برای زیرپرسشِ «مجتمع‌های آزمایشی» که از همه‌ی آمارها کنار گذاشته می‌شوند
-        'app/Services/System/PlatformStats.php' => [15, 'آمار کل پلتفرم؛ فقط ادمین کل'],
+        'app/Services/System/PlatformStats.php' => [16, 'آمار کل پلتفرم؛ فقط ادمین کل'],
         // ۱۴/۹: پنلِ سوپر ادمین — مسیرها فقط `role:super_admin`
-        'app/Services/System/PlatformOverview.php' => [14, 'نمای کلی و گزارش کل پلتفرم؛ فقط ادمین کل'],
-        'app/Http/Controllers/Api/System/AccountDetailController.php' => [11, 'جزئیات هر مجتمع و حساب برای ادمین کل؛ فقط خواندن'],
+        'app/Services/System/PlatformOverview.php' => [10, 'نمای کلی و گزارش کل پلتفرم؛ فقط ادمین کل'],
+        'app/Http/Controllers/Api/System/AccountDetailController.php' => [4, 'جزئیات هر مجتمع و حساب برای ادمین کل؛ فقط خواندن'],
+        // «جزئیات ۷»: نشانِ آزمایشیِ همان مجتمع و حساب برای جداکردنِ رویدادِ واقعی از آزمایشی
+        'app/Services/System/PlatformEvents.php' => [2, 'نشان آزمایشیِ مجتمع یا حساب همان رویداد؛ خروجی فقط برای ادمین کل'],
+        // «جزئیات ۷»، بندِ ۲: همان فرم را ادمینِ کل هم می‌خواند؛ هر سه با `complex_id` ِ همان مجتمع
+        'app/Http/Controllers/Api/ComplexInformationController.php' => [3, 'شمارش واحد و ساختمانِ همان مجتمع با `complex_id` صریح؛ مدیر از دامنه‌ی خودش و ادمین کل از نمای کلی'],
         'app/Http/Controllers/Api/System/ComplexController.php' => [2, 'اشتراک جاری مجتمع‌های همین صفحه برای ادمین کل؛ و نوع واحدهای همان مجتمع با `complex_id` هنگام تغییر نوعش'],
-        // ۱۳/۱: +۱ برای بخشِ «حساب‌های آزمایشی» (حساب‌های نشان‌دارِ همه‌ی مجتمع‌ها)
         // ۲۰۲۶-۱۰-۲۹: «فعالیتِ مدیران» — فهرستِ سوپر ادمین‌ها (بی مجتمع) برای فیلترِ «کدام مدیر»
         'app/Http/Controllers/Api/System/AuditLogController.php' => [1, 'مدیران سامانه (سوپر ادمین، بدون مجتمع) برای فیلتر لاگ؛ role:super_admin'],
-        'app/Http/Controllers/Api/System/MemberController.php' => [5, 'فهرست کاربران همه‌ی مجتمع‌ها؛ role:super_admin'],
+        'app/Http/Controllers/Api/System/MemberController.php' => [4, 'فهرست کاربران همه‌ی مجتمع‌ها؛ role:super_admin'],
         // ۱۶/۱۲: «خریدها» — دفترِ همه‌ی مجتمع‌ها؛ فقط خواندن
-        'app/Services/System/PurchaseLedger.php' => [2, 'خریدهای همه‌ی مجتمع‌ها برای ادمین کل؛ role:super_admin، فقط خواندن'],
+        'app/Services/System/PurchaseLedger.php' => [4, 'خریدهای همه‌ی مجتمع‌ها برای ادمین کل؛ role:super_admin، فقط خواندن'],
 
         // ── پیش از آنکه کاربر عضوِ مجتمعی باشد ──
         // یکی کمتر از پیش: بررسیِ «قبلاً ثبت شده» در گامِ اولِ ثبت‌نام برداشته شد (شمارشِ حساب)

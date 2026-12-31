@@ -986,10 +986,13 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::get('stats/export', [PlatformPanelController::class, 'exportReport'])->middleware('throttle:backups')->name('stats.export');
         Route::get('events', [PlatformPanelController::class, 'events'])->name('events.index');
         Route::post('events/read-all', [PlatformPanelController::class, 'readAllEvents'])->name('events.read-all');
+        Route::post('events/clear', [PlatformPanelController::class, 'clearEvents'])->name('events.clear');
         Route::post('events/{event}/read', [PlatformPanelController::class, 'readEvent'])->whereNumber('event')->name('events.read');
         Route::post('events/{event}/hide', [PlatformPanelController::class, 'hideEvent'])->whereNumber('event')->name('events.hide');
         Route::get('complexes/{complex}/details', [AccountDetailController::class, 'complex'])->whereNumber('complex')->name('complexes.details');
-        Route::get('complexes/{complex}/units', [AccountDetailController::class, 'complexUnits'])->whereNumber('complex')->name('complexes.units');
+        Route::get('complexes/{complex}/information', [AccountDetailController::class, 'complexInformation'])->whereNumber('complex')->name('complexes.information');
+        Route::get('complexes/{complex}/people', [AccountDetailController::class, 'people'])->whereNumber('complex')->name('complexes.people');
+        Route::get('complexes/{complex}/people/{user}/unit', [AccountDetailController::class, 'unitInformation'])->whereNumber(['complex', 'user'])->name('complexes.people.unit');
         Route::get('members/{user}/details', [AccountDetailController::class, 'member'])->whereNumber('user')->name('members.details');
         Route::get('platform-exports', [PlatformExportController::class, 'index'])->name('platform-exports.index');
         Route::post('platform-exports', [PlatformExportController::class, 'store'])->middleware(['reauth', 'throttle:backups'])->name('platform-exports.store');
@@ -1018,13 +1021,12 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::put('sms/patterns', [SmsController::class, 'patterns'])
             ->middleware('reauth')->name('sms.patterns');
 
-        // ۱۴/۸: اطلاعیه‌ی رسمیِ پلتفرم
+        // ۱۴/۸ و «جزئیات ۷»: اطلاعیه‌ی تیم ساکنا؛ با ثبت فرستاده می‌شود
         Route::get('platform-announcements', [PlatformAnnouncementController::class, 'index'])->name('platform-announcements.index');
         Route::post('platform-announcements/preview', [PlatformAnnouncementController::class, 'preview'])->name('platform-announcements.preview');
         Route::post('platform-announcements', [PlatformAnnouncementController::class, 'store'])->name('platform-announcements.store');
-        Route::put('platform-announcements/{announcement}', [PlatformAnnouncementController::class, 'update'])->name('platform-announcements.update');
-        Route::post('platform-announcements/{announcement}/publish', [PlatformAnnouncementController::class, 'publish'])->name('platform-announcements.publish');
-        Route::post('platform-announcements/{announcement}/cancel', [PlatformAnnouncementController::class, 'cancel'])->name('platform-announcements.cancel');
+        Route::delete('platform-announcements', [PlatformAnnouncementController::class, 'clear'])->name('platform-announcements.clear');
+        Route::delete('platform-announcements/{announcement}', [PlatformAnnouncementController::class, 'destroy'])->whereNumber('announcement')->name('platform-announcements.destroy');
         // ۱۴/۸: پیامکِ عمومی از خطِ جدا (د-۸)؛ ارسال با تأییدِ دوباره
         Route::get('platform-sms', [PlatformSmsController::class, 'index'])->name('platform-sms.index');
         Route::post('platform-sms/preview', [PlatformSmsController::class, 'preview'])->name('platform-sms.preview');
@@ -1071,7 +1073,6 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::put('pricing', [PricingController::class, 'update'])->middleware('reauth')->name('pricing.update');
         Route::get('plans', [PlanController::class, 'index'])->name('plans.index');
         Route::post('plans/grant', [PlanController::class, 'grant'])->name('plans.grant');
-        Route::post('plans/revoke', [PlanController::class, 'revoke'])->name('plans.revoke');
         Route::patch('plans/{plan}/toggle', [PlanController::class, 'toggle'])->name('plans.toggle');
 
         // «خریدها» (۱۶/۱۲): جمعِ ماهانه و سالانه با جزئیات — فقط دیدن

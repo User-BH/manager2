@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Complex;
+use App\Services\Dashboard\DashboardLock;
 use App\Support\ComplexResolver;
 use Closure;
 use Illuminate\Http\Request;
@@ -25,6 +26,11 @@ use Symfony\Component\HttpFoundation\Response;
  * برخلافِ `EnsureActive` (که کاربرِ غیرفعال را logout می‌کند)، اینجا کاربر
  * تقصیری ندارد و حسابش سالم است؛ فقط ساختمانش معلق شده. خروجِ اجباری
  * باعث می‌شد گمان کند حسابش حذف شده. نشست می‌ماند و پیامِ روشن می‌گیرد.
+ *
+ * ─── چه چیزی باز می‌ماند («جزئیات ۷»، بندِ ۲) ───────────────────────────────
+ * تا پیش از این **هر** درخواستِ عضو رد می‌شد، حتی `/me` و تعویضِ مجتمع؛ کسی که مجتمعِ سالمِ دیگری هم داشت در همان صفحه‌ی خطا گیر
+ * می‌کرد. حالا پوسته‌ی سایت، حسابِ خودِ شخص، رفتن به مجتمعِ دیگر و پشتیبانی باز است و خودِ داشبورد را `DashboardLock` با کارتِ «این مجتمع
+ * تعلیق شده است» می‌بندد. هر دادهٔ مجتمع همین‌جا رد می‌شود.
  */
 class EnsureComplexActive
 {
@@ -33,6 +39,11 @@ class EnsureComplexActive
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+
+        // صفحه‌های عمومی و پوسته‌ی رابط داده‌ای ندارند؛ حساب و پشتیبانی را هیچ قفلی نمی‌بندد
+        if (! in_array('auth', $request->route()?->gatherMiddleware() ?? [], true) || $request->routeIs(...DashboardLock::ALWAYS_OPEN)) {
+            return $next($request);
+        }
 
         // ادمینِ کل و کاربرِ بی‌مجتمع (حالتِ اولیه‌ی R21) از این قاعده بیرونند
         if (! $user || $user->isSuperAdmin()) {
@@ -63,7 +74,7 @@ class EnsureComplexActive
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => $message,
-                // کلاینت با این پرچم صفحه‌ی تعلیق نشان می‌دهد، نه خطای معمولی
+                'code' => 'complex.suspended',
                 'complexSuspended' => true,
             ], 403);
         }

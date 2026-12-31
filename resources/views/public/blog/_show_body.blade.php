@@ -79,7 +79,7 @@
         <p>صفحه‌ی دمو بخش‌های اصلی پنل را نشان می‌دهد؛ ساختن حساب هم رایگان است و کارت بانکی نمی‌خواهد.</p>
         <div class="blog-cta-actions">
             <a class="blog-cta-primary" href="/demo">مشاهده‌ی دمو</a>
-            <a class="blog-cta-secondary" href="/auth?tab=register">ساخت حساب رایگان</a>
+            <a class="blog-cta-secondary" href="/auth/register">ساخت حساب رایگان</a>
         </div>
     </aside>
 

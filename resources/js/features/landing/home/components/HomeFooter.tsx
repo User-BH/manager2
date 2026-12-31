@@ -140,7 +140,7 @@ export function HomeFooter() {
               ...(isBlogEnabled() ? [{ label: 'بلاگ', to: '/blog' }] : []),
               authenticated
                 ? { label: 'ورود به داشبورد', to: '/dashboard' }
-                : { label: 'ورود به پنل', to: '/auth' },
+                : { label: 'ورود به ساکنا', to: '/auth' },
             ]}
           />
 

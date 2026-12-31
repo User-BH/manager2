@@ -192,8 +192,7 @@ export const queryKeys = {
   // ── ارتباطات ─────────────────────────────────────────────────────────────
   announcements: {
     all: () => ['announcements'] as const,
-    list: (page: number, focus: number | null = null) =>
-      ['announcements', 'list', page, focus] as const,
+    list: (page: number, focus: string) => ['announcements', 'list', page, focus] as const,
     form: (id: string) => ['announcements', 'form', id] as const,
     audience: () => ['announcements', 'audience'] as const,
   },
@@ -262,8 +261,7 @@ export const queryKeys = {
   // ── پنلِ ادمینِ کل ────────────────────────────────────────────────────────
   members: {
     all: () => ['members'] as const,
-    list: (params: { q?: string; page?: number; includeDemo?: boolean } = {}) =>
-      ['members', 'list', params] as const,
+    list: (params: { q?: string } = {}) => ['members', 'list', params] as const,
   },
 
   // دعوت‌های دریافتیِ کاربر در «حالتِ اولیه» (R21)
@@ -298,7 +296,7 @@ export const queryKeys = {
     ads: () => ['system', 'ads'] as const,
     auditLogs: (params: { query?: string } = {}) => ['system', 'audit-logs', params] as const,
     backups: () => ['system', 'backups'] as const,
-    complexes: (params: { page?: number; includeDemo?: boolean } = {}) =>
+    complexes: (params: { q?: string; status?: string } = {}) =>
       ['system', 'complexes', params] as const,
     plans: () => ['system', 'plans'] as const,
     // قیمتِ هر واحد و تخفیفِ مدت‌ها (۱۶/۱۲)

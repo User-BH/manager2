@@ -30,48 +30,12 @@
 
 // —— دارایی‌های عبوری از Vite (هش‌دار) ——
 import authBackground from '@/../images/auth-background.webp'
-import featureCommunity from '@/../images/feature-community.webp'
-import featureMaintenance from '@/../images/feature-maintenance.webp'
-import featurePayments from '@/../images/feature-payments.webp'
-import featurePolls from '@/../images/feature-polls.webp'
-import featureReminders from '@/../images/feature-reminders.webp'
-import featureSecurity from '@/../images/feature-security.webp'
-import featureUnit from '@/../images/feature-unit.webp'
-import featureWallet from '@/../images/feature-wallet.webp'
 import heroBuilding from '@/../images/hero-building.webp'
 
 export const heroImages = {
   buildingMain: heroBuilding,
   /** آدرسِ ثابت: `demo.blade.php` همین نام را به‌عنوان poster صدا می‌زند. */
   buildingNight: '/images/hero-building-night.webp',
-}
-
-/**
- * عکسِ کارت‌های ویژگی.
- *
- * چهار تای آخر در مرحلهٔ ۷ · فاز ۵ آمدند (با اجازه‌ی جدای کارفرما برای هر
- * دانلود)؛ همه از Unsplash، زیرِ Unsplash License (استفاده‌ی تجاری آزاد،
- * ذکرِ نام لازم نیست ولی اینجا ثبت است). ۱۲۰۰px دانلود و به ۹۰۰×۵۰۶ WebP
- * تبدیل شدند — همان ابعادی که `<img>`ِ کارت اعلام می‌کند:
- *
- *   wallet    — Jonas Leupe        unsplash.com/photos/0IVop5v4MMU   ‎۱۷KB
- *   polls     — Dylan Gillis       unsplash.com/photos/KdeqA3aTnBY   ‎۳۴KB
- *   reminders — Vitaly Gariev      unsplash.com/photos/NtFfR3xULbQ   ‎۲۲KB
- *   unit      — Jakub Zerdzicki    unsplash.com/photos/bqUZEAeWuok   ‎۱۳KB
- *
- * ⚠️ سه نامزدِ دیگر کنار گذاشته شدند: عکسی با Apple Pay و American Express
- * (روشِ پرداختی که ساکنا ندارد)، صندوقِ رأیِ انتخاباتِ فرانسه (سیاسی)، و دو
- * عکسِ دستِ بالا که از مراسمِ کلیسا بودند.
- */
-export const featureImages = {
-  security: featureSecurity,
-  payments: featurePayments,
-  community: featureCommunity,
-  maintenance: featureMaintenance,
-  wallet: featureWallet,
-  polls: featurePolls,
-  reminders: featureReminders,
-  unit: featureUnit,
 }
 
 export interface GalleryItem {
@@ -81,84 +45,6 @@ export interface GalleryItem {
   /** برچسب‌های کوتاه که در پنل کناریِ لایت‌باکس نشان داده می‌شوند. */
   tags: string[]
 }
-
-/**
- * «تور پنل» — تصویرِ واقعیِ بخش‌های خودِ ساکنا (مرحلهٔ ۷ · فاز ۵).
- *
- * ─── چرا این‌ها جای عکس‌های ساختمان نشستند ─────────────────────────────────
- * بخشِ گالری عکسِ لابی و نما و بام نشان می‌داد و زیرِ هر کدام قابلیتی از
- * پنل را تعریف می‌کرد — یعنی بازدیدکننده خودِ نرم‌افزار را هرگز نمی‌دید. حالا
- * هر قاب همان صفحه‌ی واقعی است.
- *
- * ─── این تصویرها چطور ساخته شدند ───────────────────────────────────────────
- * از همین برنامه، با دادهٔ نمایشیِ `DemoSeeder` (مجتمعِ «آفتاب»)؛ پیام‌ها،
- * رأی‌ها، درخواست و هزینه‌های ماه‌های قبل از راهِ **همان API**ِ خودِ برنامه
- * ثبت شدند، نه با دست‌کاریِ پایگاه‌داده. پنجره‌ی ‎۷۲۰×۹۰۰ (تمِ روشن)، خروجیِ
- * ‎۸۰۰×۱۰۰۰ — همان نسبتِ ۴:۵ِ قاب‌های نوار. هر توضیح با کد سنجیده شده و چیزی
- * جز آنچه در تصویر و در برنامه هست ادعا نمی‌کند.
- *
- * ⚠️ «بلاگ» در فهرستِ پیشنهادیِ ممیزی بود ولی هنوز مقاله‌ای ندارد (فاز ۷)؛
- * تصویرِ بلاگِ خالی تبلیغِ بدی است. جایش «قبض‌های من» نشست و پس از فاز ۷
- * می‌شود عوضش کرد.
- */
-export const panelTourItems: GalleryItem[] = [
-  {
-    src: '/images/tour/dashboard.webp',
-    title: 'داشبورد مدیر',
-    description:
-      'صفحه‌ای که مدیر هر روز با آن شروع می‌کند: درآمد و هزینه‌ی همین ماه، بدهی کل ساکنین و نظرسنجی‌های باز — همه برای دوره‌ی جاری.',
-    tags: ['داشبورد', 'مدیر مجتمع'],
-  },
-  {
-    src: '/images/tour/charts.webp',
-    title: 'نمودارها و آمار',
-    description:
-      'روند درآمد و هزینه در شش ماه اخیر و وضعیت پرداخت قبض‌های همین دوره. عددها از همان هزینه‌ها، درآمدها و پرداخت‌هایی می‌آیند که در پنل ثبت شده‌اند.',
-    tags: ['گزارش مالی', 'نمودار'],
-  },
-  {
-    src: '/images/tour/messenger.webp',
-    title: 'پیام‌رسان و نظرسنجی',
-    description:
-      'کانال «همه‌ی اهالی» برای اطلاع‌رسانی، در کنار گروه‌ها و گفت‌وگوی خصوصی هر واحد با مدیریت. نظرسنجی هم داخل همین پیام‌ها برگزار می‌شود؛ با «هر واحد یک رأی»، شمارش نفری یا وزن بر اساس متراژ.',
-    tags: ['پیام‌رسان', 'نظرسنجی'],
-  },
-  {
-    src: '/images/tour/notifications.webp',
-    title: 'اعلان‌ها',
-    description:
-      'تأیید رسید پرداخت، تغییر وضعیت درخواست، پیام جدید روی درخواست و اطلاعیه‌های ساختمان، همه در یک فهرست. از زبانه‌ی «تنظیمات» هم می‌شود تعیین کرد کدام اعلان‌ها برسند.',
-    tags: ['اعلان', 'درخواست'],
-  },
-  {
-    src: '/images/tour/bills.webp',
-    title: 'قبض‌های من',
-    description:
-      'ساکن بدهی فعلی و قبض هر دوره را می‌بیند، ریز محاسبه و پرداخت‌ها را باز می‌کند، فاکتور PDF می‌گیرد و از همان‌جا پرداخت می‌کند.',
-    tags: ['قبض', 'پرداخت'],
-  },
-  {
-    src: '/images/tour/calculator.webp',
-    title: 'ماشین‌حساب مهندسی',
-    description:
-      'ماشین‌حسابی داخل خود پنل، با تابع‌های مهندسی و تاریخچه‌ی محاسبه‌ها؛ برای حساب‌وکتاب سریع بی‌آنکه از پنل بیرون بروید.',
-    tags: ['ابزار', 'محاسبه'],
-  },
-  {
-    src: '/images/tour/assistant.webp',
-    title: 'دستیار پشتیبانی',
-    description:
-      'در صفحه‌ی اصلی، دمو و پشتیبانی همیشه در دسترس است: پرسش‌های رایج درباره‌ی ثبت‌نام، هزینه‌ها، شارژ و پرداخت را همان لحظه جواب می‌دهد و اگر پاسخی نداشت، راه تماس با پشتیبانی را نشان می‌دهد.',
-    tags: ['پشتیبانی', 'پرسش‌های رایج'],
-  },
-  {
-    src: '/images/tour/demo.webp',
-    title: 'صفحه‌ی دمو',
-    description:
-      'قبل از ساختن حساب، بخش‌های اصلی پنل — از داشبورد و صدور قبض تا پیام‌رسان و نظرسنجی — در یک صفحه معرفی شده‌اند.',
-    tags: ['دمو', 'معرفی'],
-  },
-]
 
 /**
  * عکس‌های ساختمان — دیگر در صفحه‌ی اصلی نیستند (فاز ۵).

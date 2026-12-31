@@ -120,7 +120,7 @@ export function InvitePage() {
 
       <div className="flex flex-col gap-2">
         <Link
-          to="/auth?tab=register"
+          to="/auth/register"
           replace
           className="block rounded-xl py-3 text-center text-sm font-bold text-white"
           style={{ backgroundColor: 'var(--color-brand-500)' }}

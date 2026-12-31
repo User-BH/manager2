@@ -11,6 +11,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\JoinRequestNotification;
 use App\Services\Account\MembershipLedger;
+use App\Support\SessionContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -259,8 +260,9 @@ class JoinRequestTest extends TestCase
         $this->assertCount(0, $resident->fresh()->notifications);
         $this->assertCount(0, $foreignManager->fresh()->notifications);
 
-        // در فهرستِ اعلان‌های داشبورد، با پیوند به دعوت‌های داشبوردِ اولیه
-        $this->actingAs($this->manager)->getJson('/api/v1/notifications')->assertOk()
+        // در اعلان‌های داشبوردِ اولیه، با پیوند به دعوت‌ها؛ در داشبوردِ مجتمع نیست («جزئیات ۷»، بندِ ۸)
+        $this->actingAs($this->manager)->getJson('/api/v1/notifications')->assertOk()->assertJsonPath('items', []);
+        $this->actingAs($this->manager)->withCredentials()->withCookie(SessionContext::COOKIE, $this->manager->id.':initial')->getJson('/api/v1/notifications')->assertOk()
             ->assertJsonFragment(['title' => 'درخواست جدید عضویت', 'link' => '/invitations']);
     }
 

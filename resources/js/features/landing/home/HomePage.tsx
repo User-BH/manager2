@@ -2,7 +2,6 @@ import { ScrollProgressBar } from './components/ScrollProgressBar'
 import { HomeNavbar } from './components/HomeNavbar'
 import { HeroSection } from './components/HeroSection'
 import { StatsSection } from './components/StatsSection'
-import { FeaturesSection } from './components/FeaturesSection'
 import { CtaSection } from './components/CtaSection'
 import { HomeFooter } from './components/HomeFooter'
 import { FloatingActions } from './components/FloatingActions'
@@ -40,7 +39,14 @@ export function HomePage() {
           height={200}
           heightClass="h-[200px] sm:h-[248px] lg:h-[280px]"
         />
-        <FeaturesSection />
+        {/* «ویژگی‌ها» هم تنبل شد («جزئیات ۷»): دوازده کارت با متن و آیکون زیرِ تا؛ متنشان از اول در HTML ِ سرور هست */}
+        <LazyVisible
+          id="features"
+          load={() => import('./components/FeaturesSection')}
+          height={4770}
+          // سنجیده در ۳۲۰ تا ۱۴۴۰ (`responsive.spec`)؛ متنِ کارت‌ها با هر عرض جورِ دیگری می‌شکند. مرزها با rem تا ترتیبشان با sm و lg درست بماند
+          heightClass="h-[5157px] min-[21.875rem]:h-[4890px] min-[23.5rem]:h-[4770px] min-[25.3rem]:h-[4690px] min-[31.25rem]:h-[4330px] sm:h-[2674px] md:h-[2531px] min-[53.75rem]:h-[2459px] lg:h-[1913px] min-[71.875rem]:h-[1794px]"
+        />
         <LazyVisible
           id="panel-tour"
           load={() => import('./components/GallerySwiperSection')}

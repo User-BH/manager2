@@ -121,7 +121,7 @@ test('QR عمومی: اسکن ← درخواست ← هنوز عضو نیست �
 
   // ── مهمانِ دارنده‌ی QR: یک‌راست به ثبت‌نام، با نامِ مجتمع و بی هیچ دسترسی ──
   await page.goto(link)
-  await expect(page).toHaveURL(/\/auth\?tab=register$/)
+  await expect(page).toHaveURL(/\/auth\/register$/)
   await expect(
     page.getByText(`برای پیوستن به «${complexName}»`).filter({ visible: true }),
   ).toBeVisible()

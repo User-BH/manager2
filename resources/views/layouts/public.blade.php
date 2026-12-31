@@ -1,5 +1,6 @@
 @php
     $brand = config('brand');
+    $verification = \App\Support\Observability::config()['search'];
     $seo = array_merge(config('seo.default'), $seo ?? []);
     /*
      * ⚠️ آدرس‌ها از `APP_URL` می‌آیند، نه از هدرِ درخواست.
@@ -20,6 +21,8 @@
         '@type' => 'Organization',
         '@id' => $base.'/#organization',
         'name' => $brand['name'],
+        // نام‌های دیگرِ همین برند، تا موتورِ جستجو «ساکنا» را غلطِ املاییِ واژه‌ی دیگری نگیرد («جزئیات ۷»، بندِ ۱۰)
+        'alternateName' => $brand['alternate_names'],
         'url' => $base.'/',
         'logo' => $base.'/icons/icon-192.png',
         'description' => $brand['description'],
@@ -38,6 +41,7 @@
         '@id' => $base.'/#website',
         'url' => $base.'/',
         'name' => $brand['name'],
+        'alternateName' => $brand['alternate_names'],
         'inLanguage' => 'fa-IR',
         'publisher' => ['@id' => $base.'/#organization'],
     ];
@@ -50,10 +54,7 @@
         'url' => $base.'/',
         'inLanguage' => 'fa-IR',
         'description' => $brand['description'],
-        'featureList' => [
-            'صدور قبض و شارژ ماهانه', 'پرداخت آنلاین و ثبت رسید', 'اطلاعیه و پیام‌رسان داخلی',
-            'مدیریت واحدها و ساکنین', 'گزارش مالی و صندوق', 'ورود دومرحله‌ای امن',
-        ],
+        'featureList' => array_column(\App\Support\PublicContent::features(), 'title'),
         'offers' => [
             '@type' => 'Offer',
             'price' => '0',
@@ -82,7 +83,20 @@
         default => [],
     };
 
-    $graph = ['@context' => 'https://schema.org', '@graph' => [$organization, $website, $product]];
+    // صفحه‌های اصلی با نامِ روشن؛ همان پیوندهایی که در HTML هم هستند (`public/static/links`)
+    $navigation = [
+        '@type' => 'ItemList',
+        '@id' => $base.'/#navigation',
+        'itemListElement' => array_map(fn (array $link, int $i) => [
+            '@type' => 'SiteNavigationElement',
+            'position' => $i + 1,
+            'name' => $link['title'],
+            'description' => $link['description'],
+            'url' => $base.$link['path'],
+        ], \App\Support\SiteLinks::all(), array_keys(\App\Support\SiteLinks::all())),
+    ];
+
+    $graph = ['@context' => 'https://schema.org', '@graph' => [$organization, $website, $product, $navigation]];
 
     if ($breadcrumbs !== []) {
         $graph['@graph'][] = [
@@ -125,7 +139,10 @@
     @isset($seo['next'])
         <link rel="next" href="{{ $seo['next'] }}">
     @endisset
-    <meta name="robots" content="{{ $seo['robots'] ?? 'index,follow,max-image-preview:large,max-snippet:-1' }}">
+    @foreach (array_filter(['google-site-verification' => $verification['google'], 'msvalidate.01' => $verification['bing']]) as $name => $code)
+        <meta name="{{ $name }}" content="{{ $code }}">
+    @endforeach
+    <meta name="robots" content="{{ $seo['robots'] ?? 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1' }}">
 
     {{-- Open Graph (فیسبوک، تلگرام، لینکدین، …) --}}
     <meta property="og:type" content="{{ $seo['og_type'] ?? 'website' }}">
@@ -236,7 +253,7 @@
         حالتِ بارگذاری فقط برای صفحه‌ای که کلش React است (مرحلهٔ ۷ · فاز ۳).
         بلاگ محتوایش را سرورساید دارد (`content`)؛ آنجا چیزی نباید رویش بنشیند.
     --}}
-    <div id="root">@unless (View::hasSection('content'))@include('partials.boot-shell')@endunless</div>
+    <div id="root">@unless (View::hasSection('content'))@include('partials.boot-shell')@hasSection('static')<div class="static-content">@yield('static')</div>@endif @endunless</div>
 
     {{-- محتوای سرورسایدِ صفحه (بلاگ): خزنده بدونِ جاوااسکریپت همین را می‌خواند --}}
     @yield('content')

@@ -22,6 +22,7 @@ import { api } from '@/shared/lib/api'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { formatNumber } from '@/shared/lib/format'
 import { ErrorList } from './ErrorList'
+import { ServiceGuide } from './ServiceGuide'
 
 /**
  * پایش و تحلیل — تنظیمات و گزارش‌ها.
@@ -103,6 +104,14 @@ const GROUPS = [
     hint: 'شناسه‌ی پروژه در Settings ← Overview.',
     fields: [{ key: 'clarity_project_id', label: 'Project ID', placeholder: 'abcdefghij' }],
   },
+  {
+    title: 'Google Search Console و Bing',
+    hint: 'برای دیده شدن ساکنا در نتیجه‌ی جستجو؛ فقط کد داخل content را بنویسید.',
+    fields: [
+      { key: 'google_site_verification', label: 'کد تأیید گوگل', placeholder: 'AbC123…' },
+      { key: 'bing_site_verification', label: 'کد تأیید بینگ (اختیاری)', placeholder: '1A2B3C…' },
+    ],
+  },
 ] as const
 
 export function ObservabilityPage() {
@@ -132,6 +141,8 @@ export function ObservabilityPage() {
       <SummaryCards summary={data.summary} />
       <QueueHealth queue={data.summary.queue} />
       <ServiceCards services={data.services} />
+
+      <ServiceGuide />
 
       <SettingsForm fields={data.fields} />
 

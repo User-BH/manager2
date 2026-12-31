@@ -19,33 +19,85 @@ interface Report {
     residential: number
     commercial: number
     suspended: number
+    units: number
   }
   sales: {
     orders: number
     success: number
     failed: number
     revenue: number
-    average: number | null
+    average: number
     byPlan: { plan: string; purchases: number; revenue: number }[]
   }
-  views: {
-    blogViews: number
-    pageViews: number | null
-    sessions: number | null
-    uniqueVisitors: number | null
-  }
+  views: { blogViews: number; pageViews: number; uniqueVisitors: number }
   operations: {
     tickets: number
     ticketsOpen: number
     errors: number
     failedJobs: number
-    avgFirstResponse: number | null
+    avgFirstResponseLabel: string
   }
 }
 
-const count = (value: number | null) => (value === null ? 'اندازه‌گیری نشده' : formatNumber(value))
+const rials = (value: number) => `${formatMoney(value)} ریال`
 
-/** گزارشِ بازه‌دار و خروجی (۱۴/۹؛ سند ۳۸–۴۲): هر عدد از داده‌ی واقعی؛ آنچه سنجیده نمی‌شود صریحاً «اندازه‌گیری نشده» است. */
+/** هر فیلدِ گزارش، دسته‌بندی‌شده؛ «در بازه» فقط روی آن‌هایی که به بازه وابسته‌اند */
+function sections(data: Report): { title: string; facts: [string, string][] }[] {
+  const { users, complexes, sales, views, operations } = data
+  const n = formatNumber
+  return [
+    {
+      title: 'کاربران',
+      facts: [
+        ['کل کاربران', n(users.total)],
+        ['ثبت‌نام در بازه', n(users.registered)],
+        ['فعال در ۳۰ روز اخیر', n(users.active)],
+        ['تعلیق‌شده', n(users.inactive)],
+      ],
+    },
+    {
+      title: 'مجتمع‌ها',
+      facts: [
+        ['کل مجتمع‌ها', n(complexes.total)],
+        ['مجتمع جدید در بازه', n(complexes.created)],
+        ['مسکونی', n(complexes.residential)],
+        ['تجاری', n(complexes.commercial)],
+        ['تعلیق‌شده', n(complexes.suspended)],
+        ['کل واحدها', n(complexes.units)],
+      ],
+    },
+    {
+      title: 'فروش پلن در بازه',
+      facts: [
+        ['سفارش پلن', n(sales.orders)],
+        ['خرید موفق', n(sales.success)],
+        ['پرداخت ناموفق', n(sales.failed)],
+        ['مبلغ خرید پلن', rials(sales.revenue)],
+        ['متوسط هر خرید', rials(sales.average)],
+      ],
+    },
+    {
+      title: 'بازدید در بازه',
+      facts: [
+        ['بازدید صفحه', n(views.pageViews)],
+        ['بازدیدکننده یکتا', n(views.uniqueVisitors)],
+        ['بازدید مقاله', n(views.blogViews)],
+      ],
+    },
+    {
+      title: 'پشتیبانی و سلامت',
+      facts: [
+        ['تیکت در بازه', n(operations.tickets)],
+        ['تیکت باز', n(operations.ticketsOpen)],
+        ['میانگین اولین پاسخ', operations.avgFirstResponseLabel],
+        ['خطا در بازه', n(operations.errors)],
+        ['کار ناموفق صف', n(operations.failedJobs)],
+      ],
+    },
+  ]
+}
+
+/** «گزارش بازه» و خروجیِ آن (۱۴/۹؛ «جزئیات ۷»، بندِ ۶): هر عدد از داده‌ی واقعیِ سمتِ همین ادمین است */
 export function PlatformReportCard() {
   const [range, setRange] = useState<RangeValue>({ range: '30d', from: '', to: '' })
   const query = rangeQuery(range)
@@ -81,28 +133,20 @@ export function PlatformReportCard() {
               </span>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-4">
-              <Fact label="ثبت‌نام در بازه">{formatNumber(data.users.registered)}</Fact>
-              <Fact label="کاربر فعال (۳۰ روز)">{formatNumber(data.users.active)}</Fact>
-              <Fact label="مجتمع جدید">{formatNumber(data.complexes.created)}</Fact>
-              <Fact label="مسکونی / تجاری">
-                {`${formatNumber(data.complexes.residential)} / ${formatNumber(data.complexes.commercial)}`}
-              </Fact>
-              <Fact label="سفارش پلن">{formatNumber(data.sales.orders)}</Fact>
-              <Fact label="خرید موفق">{formatNumber(data.sales.success)}</Fact>
-              <Fact label="پرداخت ناموفق">{formatNumber(data.sales.failed)}</Fact>
-              <Fact label="مبلغ خرید پلن">{`${formatMoney(data.sales.revenue)} ریال`}</Fact>
-              <Fact label="متوسط مبلغ">
-                {data.sales.average === null ? null : `${formatMoney(data.sales.average)} ریال`}
-              </Fact>
-              <Fact label="بازدید مقاله">{formatNumber(data.views.blogViews)}</Fact>
-              <Fact label="بازدید صفحه">{count(data.views.pageViews)}</Fact>
-              <Fact label="بازدیدکننده یکتا">{count(data.views.uniqueVisitors)}</Fact>
-              <Fact label="تیکت در بازه">{formatNumber(data.operations.tickets)}</Fact>
-              <Fact label="تیکت باز">{formatNumber(data.operations.ticketsOpen)}</Fact>
-              <Fact label="خطا در بازه">{formatNumber(data.operations.errors)}</Fact>
-              <Fact label="میانگین زمان پاسخ">{count(data.operations.avgFirstResponse)}</Fact>
-            </div>
+            {sections(data).map(({ title, facts }) => (
+              <section key={title} aria-label={title}>
+                <h3 className="mb-2 text-small font-bold" style={{ color: 'var(--text-primary)' }}>
+                  {title}
+                </h3>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                  {facts.map(([label, value]) => (
+                    <Fact key={label} label={label}>
+                      {value}
+                    </Fact>
+                  ))}
+                </div>
+              </section>
+            ))}
 
             {data.sales.byPlan.length > 0 && (
               <ul aria-label="فروش به تفکیک پلن" className="flex flex-col gap-2 text-small">

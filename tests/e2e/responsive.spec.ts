@@ -73,8 +73,12 @@ test.describe('هدر در ‎۶۰۰ تا ‎۷۶۸', () => {
             ? ['سوالات متداول']
             : ['دمو']
       for (const name of expected) {
+        // بخش‌های همین صفحه دکمه‌اند و صفحه‌های دیگر پیوندِ واقعی («جزئیات ۷»، بندِ ۱۰)
         await expect(
-          header.getByRole('button', { name, exact: true }).locator('visible=true'),
+          header
+            .getByRole('button', { name, exact: true })
+            .or(header.getByRole('link', { name, exact: true }))
+            .locator('visible=true'),
         ).toBeInViewport()
       }
     })
@@ -133,15 +137,16 @@ test.describe('هدر در ‎۶۰۰ تا ‎۷۶۸', () => {
  */
 test('جای‌گیر بخش‌های تنبل صفحه‌ی اصلی هم‌قد محتوای واقعی است', async ({ page }) => {
   /*
-   * ⚠️ چانکِ سه بخش نگه داشته می‌شود تا «پیش» واقعاً جای‌گیر باشد. روی
+   * ⚠️ چانکِ چهار بخش نگه داشته می‌شود تا «پیش» واقعاً جای‌گیر باشد. روی
    * موبایل تبلیغ نزدیکِ بالای صفحه است و همان لحظه بار می‌شد؛ اندازه‌ی «پیش»
    * آن‌وقت نیمه‌ی راهِ آماده‌شدنِ اسلایدر بود، نه جای‌گیر.
    */
-  const held = /\/(AdBannerSection|GallerySwiperSection|TestimonialsSection)-[\w-]+\.js$/
+  const held =
+    /\/(AdBannerSection|FeaturesSection|GallerySwiperSection|TestimonialsSection)-[\w-]+\.js$/
   await page.route(held, () => {})
   await page.goto('/')
   await page.waitForLoadState('domcontentloaded')
-  await expect(page.locator('main > div')).toHaveCount(3)
+  await expect(page.locator('main > div')).toHaveCount(4)
 
   const heights = () =>
     page.evaluate(() =>
@@ -162,7 +167,7 @@ test('جای‌گیر بخش‌های تنبل صفحه‌ی اصلی هم‌ق�
   await page.waitForTimeout(800)
   const after = await heights()
 
-  expect(after.length).toBe(3)
+  expect(after.length).toBe(4)
   after.forEach((real, i) => {
     expect(
       Math.abs(real - before[i]),
@@ -455,7 +460,7 @@ test.describe('موبایل واقعی', () => {
     isMobile,
   }) => {
     // ورود فقط یک فیلد دارد (شماره، بی رمز — ۲۰۲۶-۱۰-۳۰)؛ فرمِ ثبت‌نام با نام و نام خانوادگی و شماره همان قاعده را می‌سنجد
-    await page.goto('/auth?tab=register')
+    await page.goto('/auth/register')
     // ⚠️ فرم را React می‌سازد؛ در WebKit دیرتر از رویدادِ load. بدونِ صبر، شمارش صفر بود
     await expect(page.getByPlaceholder('مثلاً محمدی').filter({ visible: true })).toBeVisible()
 

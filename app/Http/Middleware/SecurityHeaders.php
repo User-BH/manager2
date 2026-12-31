@@ -196,7 +196,7 @@ class SecurityHeaders
             'Content-Security-Policy' => $this->contentSecurityPolicy(
                 $nonce,
                 (array) $request->attributes->get(self::FORM_TARGETS_KEY, []),
-                SeoController::isIndexable($request->getPathInfo()),
+                SeoController::allowsRecording($request->getPathInfo()),
             ),
         ];
 
@@ -289,6 +289,11 @@ class SecurityHeaders
             // Sentry گزارش را به زیردامنه‌ی ingest خودش می‌فرستد
             $connectSrc[] = 'https://*.ingest.sentry.io';
             $connectSrc[] = 'https://*.sentry.io';
+            // نمونه‌ی خودمان (GlitchTip یا Sentry ِ self-hosted) همان DSN را روی میزبانِ دیگری می‌سازد («جزئیات ۷»، بندِ ۷)
+            $host = parse_url((string) $config['sentryDsn'], PHP_URL_HOST);
+            if (is_string($host) && ! str_ends_with($host, '.sentry.io')) {
+                $connectSrc[] = 'https://'.$host;
+            }
         }
 
         /*

@@ -72,8 +72,12 @@ class UnitInformationController extends Controller
         ]);
     }
 
-    /** @return array<string, mixed> */
-    private function minePayload(User $user, Complex $complex, UnitDeclarations $declarations): array
+    /**
+     * سوپر ادمین هم همین را برای یک عضو، فقط خواندنی، می‌بیند (`System\AccountDetailController`).
+     *
+     * @return array<string, mixed>
+     */
+    public function minePayload(User $user, Complex $complex, UnitDeclarations $declarations): array
     {
         $fields = InformationForms::unit($complex->type);
         $declaration = $declarations->of($user, $complex->id);

@@ -97,7 +97,7 @@ export function JoinPage() {
     return () => controller.abort()
   }, [code, resuming, send])
 
-  if (state.kind === 'guest') return <Navigate to="/auth?tab=register" replace />
+  if (state.kind === 'guest') return <Navigate to="/auth/register" replace />
 
   if (state.kind === 'loading') {
     return (

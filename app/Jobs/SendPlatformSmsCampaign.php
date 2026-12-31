@@ -6,6 +6,7 @@ use App\Models\PlatformSmsCampaign;
 use App\Models\PlatformSmsRecipient;
 use App\Services\Platform\PlatformAudience;
 use App\Services\Sms\SmsManager;
+use App\Support\DemoData;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -86,7 +87,7 @@ class SendPlatformSmsCampaign extends BaseJob
 
     private function enroll(PlatformSmsCampaign $campaign): void
     {
-        PlatformAudience::smsRecipients($campaign->audience, $campaign->complex_id)->select('id')->orderBy('id')->limit(self::MAX_RECIPIENTS)
+        PlatformAudience::smsRecipients($campaign->audience, $campaign->complex_id, $campaign->sender !== null && DemoData::seenBy($campaign->sender))->select('id')->orderBy('id')->limit(self::MAX_RECIPIENTS)
             ->chunk(1000, function ($users) use ($campaign): void {
                 DB::table('platform_sms_recipients')->insertOrIgnore($users->map(fn ($user) => [
                     'platform_sms_campaign_id' => $campaign->id,

@@ -161,8 +161,9 @@ class QueryProfileTest extends TestCase
             fn () => $this->actingAs($this->admin)->getJson('/api/v1/announcements')->assertOk(),
         );
 
-        // +۱ از فاز ۹ِ مرحلهٔ ۵: خواندنِ ثابتِ پرچمِ حالتِ تعمیر؛ +۲ از ۱۶/۱۰: گیرنده‌ها (واحد و افراد)، هرکدام یک کوئری برای کلِ صفحه
-        $this->assertQueryBudget($profile, 11, 'GET /announcements');
+        // +۱ از فاز ۹ِ مرحلهٔ ۵: خواندنِ ثابتِ پرچمِ حالتِ تعمیر؛ +۲ از ۱۶/۱۰: گیرنده‌ها (واحد و افراد)، هرکدام یک کوئری برای کلِ صفحه؛
+        // +۲ از «جزئیات ۷»، بندِ ۵: اطلاعیه‌های تیم ساکنا در همین فهرست (ترتیبِ مشترک و عددِ خوانده‌نشده)
+        $this->assertQueryBudget($profile, 13, 'GET /announcements');
     }
 
     public function test_payments_review_list_does_not_scale_queries_with_rows(): void

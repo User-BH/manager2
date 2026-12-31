@@ -110,34 +110,33 @@ test('اطلاعیه‌ی واحدی، پیامک الگویی و اطلاعیه
   await expect(manager.getByText('مصرف سهمیه')).toBeVisible()
   await expect(manager.getByText(/آب ساختمان روز فردا/)).toBeVisible()
 
-  // ── سوپر ادمین: پیش‌نویس، انتشار ──
+  // ── سوپر ادمین: نوشتن و فرستادن («جزئیات ۷»، بندِ ۵) ──
   const admin = await signedIn(browser, ADMIN)
   await admin.goto('/system/communications')
-  await admin.getByRole('button', { name: 'اطلاعیه‌ی جدید' }).click()
+  await admin.getByRole('button', { name: 'اطلاعیه جدید' }).click()
   const officialForm = admin.getByRole('dialog')
   await officialForm.getByLabel('عنوان').fill(official)
   await officialForm.getByLabel('متن', { exact: true }).fill('امکانات جدید اضافه شد')
   await officialForm.getByLabel('مخاطب').selectOption('residents')
-  await officialForm.getByRole('button', { name: 'ذخیره' }).click()
+  await officialForm.locator('button[type="submit"]').click()
   await expect(officialForm).toBeHidden()
-  await admin.getByRole('button', { name: `انتشار ${official}` }).click()
-  await expect(admin.getByText('اطلاعیه منتشر شد')).toBeVisible()
+  const history = admin.getByRole('list', { name: 'اطلاعیه‌های فرستاده‌شده' })
+  await expect(history.getByRole('listitem').filter({ hasText: official })).toBeVisible()
 
   // ── کاربر با برچسبِ تیم ساکنا می‌بیند و از فهرستش برمی‌دارد؛ مدیرِ بی واحد این مخاطب نیست ──
   await tenant.goto('/notifications')
   const item = tenant.getByRole('listitem').filter({ hasText: official })
-  await expect(item).toContainText('این اطلاعیه از طرف تیم ساکنا ارسال شده است')
+  await expect(item).toContainText('از طرف تیم ساکنا')
   await item.getByRole('button', { name: `حذف اعلان ${official}` }).click()
   await expect(tenant.getByRole('listitem').filter({ hasText: official })).toHaveCount(0)
   await manager.goto('/notifications')
   await expect(manager.getByRole('heading', { name: 'اعلان‌ها' })).toBeVisible()
   await expect(manager.getByText(official)).toHaveCount(0)
 
-  // ── لغو با دلیل: از اعلانِ همه بیرون می‌رود و سفرهای بعدی را شلوغ نمی‌کند ──
-  await admin.getByRole('button', { name: `لغو ${official}` }).click()
-  await admin.getByPlaceholder('دلیل').fill('پایان آزمون')
-  await admin.getByRole('button', { name: 'لغو کن' }).click()
-  await expect(admin.getByRole('button', { name: `لغو ${official}` })).toHaveCount(0)
+  // ── حذف از تاریخچه: از داشبوردِ گیرنده‌ها هم برداشته می‌شود و سفرهای بعدی را شلوغ نمی‌کند ──
+  await admin.getByRole('button', { name: `حذف اطلاعیه ${official}` }).click()
+  await admin.getByRole('button', { name: 'حذف کن' }).click()
+  await expect(history.getByRole('listitem').filter({ hasText: official })).toHaveCount(0)
 
   // داشبوردِ باز تا پایانِ اجرا درخواست می‌زند و به سرورِ تک‌نخی‌ِ آزمون و سفرهای بعدی فشار می‌آورد
   await Promise.all([manager, tenant, neighbor, admin].map((page) => page.context().close()))
