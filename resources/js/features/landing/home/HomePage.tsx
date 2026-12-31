@@ -43,21 +43,21 @@ export function HomePage() {
         <LazyVisible
           id="features"
           load={() => import('./components/FeaturesSection')}
-          height={4770}
-          // سنجیده در ۳۲۰ تا ۱۴۴۰ (`responsive.spec`)؛ متنِ کارت‌ها با هر عرض جورِ دیگری می‌شکند. مرزها با rem تا ترتیبشان با sm و lg درست بماند
-          heightClass="h-[5157px] min-[21.875rem]:h-[4890px] min-[23.5rem]:h-[4770px] min-[25.3rem]:h-[4690px] min-[31.25rem]:h-[4330px] sm:h-[2674px] md:h-[2531px] min-[53.75rem]:h-[2459px] lg:h-[1913px] min-[71.875rem]:h-[1794px]"
+          height={4714}
+          // سنجیده در ۳۲۰ تا ۱۴۴۰ با نمای لمسی (`responsive.spec`)؛ متنِ کارت‌ها با هر عرض جورِ دیگری می‌شکند. مرزها با rem تا ترتیبشان با sm و lg درست بماند
+          heightClass="h-[5109px] min-[21.25rem]:h-[4966px] min-[22rem]:h-[4842px] min-[23rem]:h-[4770px] min-[24rem]:h-[4714px] min-[25.3rem]:h-[4666px] min-[26.25rem]:h-[4594px] min-[29rem]:h-[4450px] min-[34rem]:h-[4354px] sm:h-[2674px] md:h-[2531px] min-[53.75rem]:h-[2459px] lg:h-[1913px] min-[71.875rem]:h-[1794px]"
         />
         <LazyVisible
           id="panel-tour"
           load={() => import('./components/GallerySwiperSection')}
           height={686}
-          heightClass="h-[686px] sm:h-[662px]"
+          heightClass="h-[686px] min-[25.3rem]:h-[658px] sm:h-[662px]"
         />
         <LazyVisible
           id="testimonials"
           load={() => import('./components/TestimonialsSection')}
           height={602}
-          heightClass="h-[602px] sm:h-[594px]"
+          heightClass="h-[634px] min-[22rem]:h-[602px] min-[29rem]:h-[574px] sm:h-[594px]"
         />
         <CtaSection />
       </main>
