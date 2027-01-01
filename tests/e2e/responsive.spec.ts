@@ -530,12 +530,14 @@ test.describe('موبایل واقعی', () => {
 test('کارت هیرو در هیچ جای اسکرول بریده نمی‌شود', async ({ page }) => {
   await page.goto('/')
   await page.locator('main section img').first().scrollIntoViewIfNeeded()
-  await page.getByRole('button', { name: /^ساختمان ساکنا/ }).press('Enter')
-  await expect(page.locator('.hero-live-card')).toBeVisible()
+  const building = page.getByRole('button', { name: /^ساختمان ساکنا/ })
 
   const height = await page.evaluate(() => document.querySelector('main section')!.clientHeight)
   for (const part of [0, 0.25, 0.5, 0.75, 0.95]) {
     await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), height * part)
+    // متن پس از پنج ثانیه می‌رود؛ برای هر جای اسکرول تازه باز می‌شود (بی جابه‌جا کردنِ صفحه)
+    await building.evaluate((button: HTMLButtonElement) => button.click())
+    await expect(page.locator('.hero-live-card')).toBeAttached()
     await expect
       .poll(() =>
         page.evaluate(() => {

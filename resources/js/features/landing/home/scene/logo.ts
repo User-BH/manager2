@@ -10,14 +10,13 @@ interface LogoLook {
   ribbon: readonly [string, number, number]
   towers: readonly [string, number, number]
   glow: number
-  haze?: number
 }
 
 /** لوگوی کاملِ ساکنا از شیشه‌ی ضخیم: روبانِ بالا، روبانِ پایین با چاکش و سه ساختمان با پنجره‌های خالی */
-export function createLogo({ height, depth, ribbon, towers, glow, haze }: LogoLook) {
+export function createLogo({ height, depth, ribbon, towers, glow }: LogoLook) {
   const group = new Group()
   const glass = ([color, opacity, edge]: readonly [string, number, number]) =>
-    glassMaterial({ color, opacity, edge, glow, haze, reach: LOGO_HEIGHT / 2 })
+    glassMaterial({ color, opacity, edge, glow, reach: LOGO_HEIGHT / 2 })
   const ribbonGlass = glass(ribbon)
   const towerGlass = glass(towers)
   const add = (

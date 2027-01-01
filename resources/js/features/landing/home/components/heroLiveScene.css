@@ -40,31 +40,6 @@
   opacity: 1;
 }
 
-.hero-live-pause {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid rgb(160 240 210 / 0.28);
-  border-radius: 999px;
-  background-color: rgb(5 43 36 / 0.6);
-  color: #eafff6;
-  cursor: pointer;
-  animation: hero-live-fade 0.6s ease-out both;
-}
-
-.hero-live-pause:hover {
-  background-color: rgb(5 43 36 / 0.85);
-}
-
-.hero-live-pause:focus-visible {
-  outline: 3px solid var(--color-brand-400);
-  outline-offset: 2px;
-}
-
 /*
  * شیشه‌ی تیره با رنگ‌های خودِ صحنه (سبزِ لوگو، نورِ گرمِ پنجره)؛ در تمِ روشن و تیره یکی است، چون جزئی از تصویر است نه صفحه.
  * بیشترش از قاب بیرون می‌زند تا میدانِ جلوی ساختمان پیدا بماند، پس آن‌قدر تیره است که روی زمینه‌ی روشنِ صفحه هم متن خوانا بماند.
@@ -88,7 +63,7 @@
   backdrop-filter: blur(14px) saturate(1.3);
   transform: translateX(-50%);
   pointer-events: none;
-  animation: hero-live-card 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hero-live-card 5s linear both;
 }
 
 /* آیکون مثلِ یک پنجره‌ی روشنِ همان ساختمان */
@@ -141,10 +116,24 @@
   }
 }
 
+/* پنج ثانیه، هم‌اندازه‌ی SHOWN_MS: می‌آید، می‌ماند و پیش از برداشته شدن محو می‌شود */
 @keyframes hero-live-card {
-  from {
+  0% {
     opacity: 0;
     transform: translate(-50%, 0.75rem);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  9% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  92% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
   }
 }
 
@@ -160,7 +149,6 @@
   }
 
   .hero-live-card,
-  .hero-live-pause,
   .hero-live-hint {
     animation: none;
   }

@@ -7,6 +7,7 @@ import {
   Object3D,
   PlaneGeometry,
   ShaderMaterial,
+  Vector2,
 } from 'three'
 
 const OUTPUT = /* glsl */ `
@@ -32,7 +33,14 @@ export const skyMaterial = () =>
   new ShaderMaterial({
     depthTest: false,
     depthWrite: false,
-    uniforms: { uYaw: { value: 0 }, uLift: { value: 0 }, uTime: { value: 0 } },
+    uniforms: {
+      uYaw: { value: 0 },
+      uLift: { value: 0 },
+      uTime: { value: 0 },
+      uFlash: { value: new Color(0, 0, 0) },
+      uShow: { value: 0 },
+      uFlashAt: { value: new Vector2(0.5, 0.8) },
+    },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       void main() {
@@ -42,6 +50,9 @@ export const skyMaterial = () =>
     `,
     fragmentShader: /* glsl */ `
       uniform float uYaw, uLift, uTime;
+      uniform vec3 uFlash;
+      uniform float uShow;
+      uniform vec2 uFlashAt;
       varying vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
@@ -71,6 +82,10 @@ export const skyMaterial = () =>
         float spot = smoothstep(0.12, 0.0, length(fract(cell) - 0.5));
         float twinkle = 0.6 + 0.4 * sin(uTime * (1.0 + star * 2.0) + star * 90.0);
         c += spot * step(0.965, star) * twinkle * smoothstep(0.66, 0.95, y) * 0.8;
+
+        c *= 1.0 - 0.72 * uShow;
+        vec2 away = (vUv - uFlashAt) * vec2(1.1, 1.0);
+        c += uFlash * (0.012 + 0.16 * exp(-dot(away, away) * 11.0)) * (0.6 + cloud * 0.8);
         gl_FragColor = vec4(c, 1.0);
         ${OUTPUT}
       }
@@ -228,11 +243,9 @@ interface GlassOptions {
   glow: number
   /** نیمِ بلندیِ شکل در فضای خودش؛ نوار نور از پایین تا بالای آن می‌رود */
   reach: number
-  /** صفحه‌ی مهِ دوردست: چقدر در رنگِ آسمان حل شود */
-  haze?: number
 }
 
-export function glassMaterial({ color, opacity, edge, glow, reach, haze = 0 }: GlassOptions) {
+export function glassMaterial({ color, opacity, edge, glow, reach }: GlassOptions) {
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -243,7 +256,6 @@ export function glassMaterial({ color, opacity, edge, glow, reach, haze = 0 }: G
       uEdge: { value: edge },
       uGlow: { value: glow },
       uReach: { value: reach },
-      uHaze: { value: haze },
       uSweep: { value: -2 },
     } satisfies Record<string, IUniform>,
     vertexShader: /* glsl */ `
@@ -262,7 +274,7 @@ export function glassMaterial({ color, opacity, edge, glow, reach, haze = 0 }: G
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor;
-      uniform float uOpacity, uEdge, uGlow, uReach, uHaze, uSweep;
+      uniform float uOpacity, uEdge, uGlow, uReach, uSweep;
       varying vec3 vN, vV, vW;
       varying vec2 vP;
       varying float vSideness;
@@ -285,7 +297,6 @@ export function glassMaterial({ color, opacity, edge, glow, reach, haze = 0 }: G
         float sweep = exp(-pow((line / uReach - uSweep) * 5.5, 2.0));
         c += vec3(0.75, 1.0, 0.88) * sweep * 0.9;
         float a = mix(uOpacity, uEdge, max(side, fresnel)) + sweep * 0.3 + shine * 0.3;
-        c = mix(c, vec3(0.30, 0.27, 0.42), uHaze);
         gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
         ${OUTPUT}
       }

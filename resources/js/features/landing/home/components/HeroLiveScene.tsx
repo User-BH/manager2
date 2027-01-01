@@ -11,9 +11,7 @@ import {
   Lock,
   Megaphone,
   MessageCircle,
-  Pause,
   Phone,
-  Play,
   Receipt,
   ShieldCheck,
   Smartphone,
@@ -27,29 +25,26 @@ import {
 import { useMediaQuery } from '@/shared/hooks'
 import { toPersianDigits } from '@/shared/lib/format'
 import { units } from '../scene/layout'
+import { REST, paneUnder, rayAt } from '../scene/pick'
 import { unitEvents, type Topic } from '../scene/unitEvents'
 import { useBuildingTurn } from './useBuildingTurn'
 import { useHeroScene } from './useHeroScene'
 import './heroLiveScene.css'
 
 /**
- * «چراغِ خانه‌ها»: ساختمانِ سه‌بعدیِ ساکنا در هیرو.
+ * ساختمانِ سه‌بعدیِ ساکنا در هیرو.
  *
- * ساختمان با ماوس یا انگشت از همه طرف می‌چرخد و هر پنجره‌اش حرفِ خودش را درباره‌ی یکی از امکاناتِ ساکنا دارد. پیش از آن سه اتفاق
- * خودکار می‌آید (شارژ، آسانسور، اطلاعیه) و چراغِ همه‌ی خانه‌ها روشن می‌شود.
+ * همیشه آرام می‌چرخد و با ماوس یا انگشت به هر طرف می‌رود. هر پنجره حرفِ خودش را درباره‌ی یکی از امکاناتِ ساکنا دارد؛ متن فقط با
+ * زدنِ خودِ پنجره می‌آید و پس از چند ثانیه می‌رود. زدنِ لوگوی شیشه‌ایِ بام فشفشه پرتاب می‌کند.
  *
  * عکسِ پوستر در خودِ `HeroSection` است و از همین صحنه گرفته شده؛ three تنها پس از آرام گرفتنِ صفحه می‌آید و رویش می‌نشیند. بی
- * WebGL یا با اینترنتِ قطع، عکس می‌ماند و لمس هم همان متن‌ها را نشان می‌دهد.
+ * WebGL عکس می‌ماند و پنجره‌هایش باز هم جواب می‌دهند.
  */
 
-interface Moment {
-  /** با هر اتفاق عوض می‌شود تا حرکتِ کارت از نو اجرا شود */
-  id: number
-  unit?: number
-  icon: LucideIcon
-  title: string
-  note: string
-}
+/** متن و قابِ طلایی پس از این مدت خودشان می‌روند؛ پویانماییِ کارت در CSS هم همین‌قدر است */
+const SHOWN_MS = 5000
+/** ارفاقِ دورِ قابِ پنجره به متر؛ پنجره‌ها روی موبایل از انگشت باریک‌ترند */
+const SLACK = { mouse: 0.08, touch: 0.32 }
 
 const icons: Record<Topic, LucideIcon> = {
   bill: Receipt,
@@ -77,109 +72,60 @@ const icons: Record<Topic, LucideIcon> = {
   panel: LayoutDashboard,
 }
 
-/** متنش «شارژ واحد … پرداخت شد» است و در نمای روبه‌رو دیده می‌شود */
-const FIRST_UNIT = 2
-/** پس از دورِ معرفی */
-const STORY_START = 4900
-
-const momentOf = (id: number, unit: number): Moment => {
+const textOf = (unit: number) => {
   const { topic, title, note } = unitEvents[unit - 1]
   const number = toPersianDigits(unit)
-  return {
-    id,
-    unit,
-    icon: icons[topic],
-    title: title.replace('#', number),
-    note: note.replace('#', number),
-  }
-}
-
-const elevatorMoment: Moment = {
-  id: 2,
-  icon: ClipboardList,
-  title: 'خرابی آسانسور برطرف شد',
-  note: 'از ثبت تا نتیجه، با شماره‌ی پیگیری',
-}
-
-const noticeMoment: Moment = {
-  id: 3,
-  icon: Bell,
-  title: 'اطلاعیه‌ی جدید برای همه‌ی ساکنین',
-  note: 'یک بار بنویسید، به همه می‌رسد',
+  return { Icon: icons[topic], title: title.replace('#', number), note: note.replace('#', number) }
 }
 
 export default function HeroLiveScene() {
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const { rootRef, canvasRef, sceneRef, stage, seen } = useHeroScene(reduced)
-  const [moment, setMoment] = useState<Moment | null>(null)
-  const [lit, setLit] = useState<ReadonlySet<number>>(new Set())
-  const [allLit, setAllLit] = useState(false)
-  const [touches, setTouches] = useState(0)
-  const [paused, setPaused] = useState(false)
-
+  const { rootRef, canvasRef, sceneRef, stage } = useHeroScene(reduced)
   const { stageRef, draggedRef, turned, setTurned, handlers } = useBuildingTurn(sceneRef)
+  /** `id` با هر زدن عوض می‌شود تا زدنِ دوباره‌ی همان پنجره هم پنج ثانیه‌ی تازه بگیرد */
+  const [picked, setPicked] = useState<{ id: number; unit: number } | null>(null)
+  const [touches, setTouches] = useState(0)
 
-  const touched = touches > 0
-  const ready = stage !== 'loading'
-  const everyone = ready && (allLit || reduced)
-
   useEffect(() => {
-    if (!ready || !seen || touched || reduced) return
-    const scene = sceneRef.current
-    const start = scene && stage === 'live' ? STORY_START : 900
-    if (!turned) scene?.intro()
-    const steps = [
-      window.setTimeout(() => {
-        setLit(new Set([FIRST_UNIT]))
-        setMoment(momentOf(1, FIRST_UNIT))
-      }, start),
-      window.setTimeout(() => {
-        scene?.cabin(true)
-        setMoment(elevatorMoment)
-      }, start + 3400),
-      window.setTimeout(() => {
-        scene?.sweep()
-        setMoment(noticeMoment)
-      }, start + 7100),
-      window.setTimeout(() => setAllLit(true), start + 7700),
-    ]
-    return () => steps.forEach((step) => window.clearTimeout(step))
-    // چرخاندن داستان را از نو شروع نمی‌کند
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, seen, touched, reduced, stage])
-
-  const selected = moment?.unit ?? null
-  useEffect(() => {
-    const scene = sceneRef.current
-    scene?.light(everyone ? 'all' : lit)
-    if (reduced) scene?.cabin(true)
-  }, [sceneRef, lit, everyone, reduced, stage])
-  useEffect(() => {
-    sceneRef.current?.select(selected)
-  }, [sceneRef, selected, stage])
-  useEffect(() => {
-    sceneRef.current?.spin((everyone || touched) && !paused)
-  }, [sceneRef, everyone, touched, paused, stage])
+    sceneRef.current?.select(picked?.unit ?? null)
+    if (!picked) return
+    const timer = window.setTimeout(() => setPicked(null), SHOWN_MS)
+    return () => window.clearTimeout(timer)
+  }, [sceneRef, picked])
 
   const show = (unit: number) => {
-    setLit((current) => new Set(current).add(unit))
-    setMoment(momentOf(10 + touches, unit))
+    setPicked({ id: touches, unit })
     setTouches(touches + 1)
   }
 
   const onPress = (event: MouseEvent<HTMLButtonElement>) => {
-    // رها کردنِ ماوس پس از چرخاندن، کلیک نیست
-    if (draggedRef.current && event.detail !== 0) return
-    const box = stageRef.current?.getBoundingClientRect()
     const scene = sceneRef.current
     // صفحه‌کلید و صفحه‌خوان نقطه‌ی لمس ندارند: هر بار یک واحدِ دیگر، و ساختمان خودش به همان سمت می‌چرخد
-    if (event.detail === 0 || !box?.width || !scene) {
-      const unit = ((FIRST_UNIT + touches * 17) % units.length) + 1
+    if (event.detail === 0) {
+      const unit = ((touches * 17 + 2) % units.length) + 1
       scene?.face(unit)
       show(unit)
       return
     }
-    show(scene.pick((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height))
+    // رها کردنِ ماوس پس از چرخاندن، کلیک نیست
+    const box = stageRef.current?.getBoundingClientRect()
+    if (draggedRef.current || !box?.width) return
+    const x = (event.clientX - box.left) / box.width
+    const y = (event.clientY - box.top) / box.height
+    const finger = (event.nativeEvent as globalThis.PointerEvent).pointerType === 'touch'
+    const slack = finger ? SLACK.touch : SLACK.mouse
+
+    if (stage !== 'live' || !scene) {
+      const pane = paneUnder(rayAt(REST, x, y, box.width / box.height), slack)
+      if (pane) show(pane.unit)
+      return
+    }
+    const hit = scene.pick(x, y, slack)
+    if (hit?.kind === 'logo') {
+      scene.celebrate()
+      setTouches(touches + 1)
+    }
+    if (hit?.kind === 'unit') show(hit.unit)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -196,9 +142,7 @@ export default function HeroLiveScene() {
     setTurned(true)
   }
 
-  const current = moment ?? (reduced && ready ? noticeMoment : null)
-  const Icon = current?.icon
-  const live = stage === 'live'
+  const text = picked && textOf(picked.unit)
 
   return (
     <div ref={rootRef} className="hero-live" data-stage={stage}>
@@ -213,34 +157,22 @@ export default function HeroLiveScene() {
         onContextMenu={(event) => event.preventDefault()}
       >
         <canvas ref={canvasRef} className="hero-live-canvas" aria-hidden="true" />
-        {everyone && (!touched || !turned) && (
+        {stage !== 'loading' && !touches && !turned && (
           <span className="hero-live-hint" aria-hidden="true">
-            {live && !turned ? 'بچرخانید و روی پنجره‌ها بزنید' : 'روی پنجره‌ها بزنید'}
+            {stage === 'live' ? 'بچرخانید؛ روی پنجره یا لوگو بزنید' : 'روی پنجره‌ها بزنید'}
           </span>
         )}
       </button>
 
-      {live && !reduced && (everyone || touched) && (
-        <button
-          type="button"
-          className="hero-live-pause"
-          aria-label={paused ? 'ادامه‌ی چرخش خودکار ساختمان' : 'توقف چرخش خودکار ساختمان'}
-          onClick={() => setPaused(!paused)}
-        >
-          {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-        </button>
-      )}
-
-      {/* اتفاق‌های خودکار برای صفحه‌خوان اعلام نمی‌شوند؛ فقط پاسخِ لمسِ خودِ کاربر */}
-      <div aria-live={touched ? 'polite' : 'off'}>
-        {current && Icon && (
-          <div key={current.id} className="hero-live-card" data-unit={current.unit} dir="rtl">
+      <div aria-live="polite">
+        {picked && text && (
+          <div key={picked.id} className="hero-live-card" data-unit={picked.unit} dir="rtl">
             <span className="hero-live-icon">
-              <Icon size={18} aria-hidden="true" />
+              <text.Icon size={18} aria-hidden="true" />
             </span>
             <span>
-              <span className="hero-live-title">{current.title}</span>
-              <span className="hero-live-note">{current.note}</span>
+              <span className="hero-live-title">{text.title}</span>
+              <span className="hero-live-note">{text.note}</span>
             </span>
           </div>
         )}

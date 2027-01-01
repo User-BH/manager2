@@ -40,7 +40,6 @@ export function useHeroScene(reduced: boolean) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<HeroScene | null>(null)
   const [stage, setStage] = useState<'loading' | 'live' | 'photo'>('loading')
-  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined')
   const ready = stage !== 'loading'
 
   useEffect(() => {
@@ -62,61 +61,54 @@ export function useHeroScene(reduced: boolean) {
             reduced,
             initiallyLit,
             onReady: () => setStage('live'),
-            onTooSlow: () => {
-              sceneRef.current?.dispose()
-              sceneRef.current = null
-              setStage('photo')
-            },
           })
         })
         .catch(() => {
           if (!gone) setStage('photo')
         })
     })
-    // با از دست رفتنِ کارت گرافیک عکس دوباره پیدا می‌شود
+    // با از دست رفتنِ کارت گرافیک عکس پیدا می‌شود و با برگشتنش صحنه؛ three خودش منابع را از نو می‌سازد
     const lost = () => setStage('photo')
+    const restored = () => {
+      if (!sceneRef.current) return
+      sceneRef.current.restored()
+      setStage('live')
+    }
     canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restored)
     return () => {
       gone = true
       stop()
       canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
       sceneRef.current?.dispose()
       sceneRef.current = null
     }
   }, [reduced])
 
-  // روی موبایل ساختمان زیرِ متن است؛ داستان وقتی شروع می‌شود که دیده شود. بیرون از دید هیچ فریمی کشیده نمی‌شود
+  // بیرون از دید فریمی کشیده نمی‌شود؛ کمی پیش از رسیدن به دید دوباره راه می‌افتد تا هیچ‌وقت ایستاده دیده نشود
   useEffect(() => {
     const node = rootRef.current
     if (!node || !ready) return
-    let visible = typeof IntersectionObserver === 'undefined'
-    const apply = () => sceneRef.current?.run(visible && !document.hidden)
-    apply()
-    document.addEventListener('visibilitychange', apply)
     const size =
       typeof ResizeObserver === 'undefined'
         ? null
         : new ResizeObserver(() => sceneRef.current?.resize())
     size?.observe(node)
-    const view =
-      typeof IntersectionObserver === 'undefined'
-        ? null
-        : new IntersectionObserver(
-            (entries) => {
-              const entry = entries[entries.length - 1]
-              visible = entry.isIntersecting
-              if (entry.isIntersecting && (entry.intersectionRatio ?? 1) >= 0.5) setSeen(true)
-              apply()
-            },
-            { threshold: [0, 0.5] },
-          )
-    view?.observe(node)
+    if (typeof IntersectionObserver === 'undefined') {
+      sceneRef.current?.run(true)
+      return () => size?.disconnect()
+    }
+    const view = new IntersectionObserver(
+      (entries) => sceneRef.current?.run(entries[entries.length - 1].isIntersecting),
+      { rootMargin: '250px' },
+    )
+    view.observe(node)
     return () => {
-      document.removeEventListener('visibilitychange', apply)
       size?.disconnect()
-      view?.disconnect()
+      view.disconnect()
     }
   }, [ready])
 
-  return { rootRef, canvasRef, sceneRef, stage, seen }
+  return { rootRef, canvasRef, sceneRef, stage }
 }
