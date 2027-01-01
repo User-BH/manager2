@@ -5,6 +5,7 @@ import { ArrowLeft, PlayCircle } from 'lucide-react'
 import { heroHighlights } from '@/features/landing/content/landingContent'
 import { heroImages as imageUrls } from '@/shared/constants/images'
 import { isViewerAuthenticated } from '@/shared/lib/viewer'
+import { LazyVisible } from '@/shared/ui/LazyVisible'
 import { HeroInstallButton } from '@/shared/pwa/HeroInstallButton'
 
 export function HeroSection() {
@@ -17,13 +18,13 @@ export function HeroSection() {
     offset: ['start start', 'end start'],
   })
 
-  // افکت پارالاکس: تصویر کمی کندتر از محتوای متنی اسکرول می‌شود
-  const imageY = useTransform(scrollYProgress, [0, 1], ['0%', '18%'])
+  // افکت پارالاکس: تصویر کمی کندتر از محتوای متنی اسکرول می‌شود. بیش از این، کارتِ پایینِ تصویر به لبه‌ی بخش می‌رسد و بریده می‌شود
+  const imageY = useTransform(scrollYProgress, [0, 1], ['0%', '4%'])
   const contentY = useTransform(scrollYProgress, [0, 1], ['0%', '-8%'])
   const contentOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0])
 
   return (
-    <section ref={sectionRef} className="relative overflow-hidden pb-16 pt-28 sm:pb-24 sm:pt-32">
+    <section ref={sectionRef} className="relative overflow-hidden pb-24 pt-28 sm:pt-32">
       {/* پس‌زمینه گرادینت دکوراتیو */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[600px]"
@@ -126,29 +127,29 @@ export function HeroSection() {
           initial={{ opacity: 0, scale: 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className="relative"
+          className="relative mx-auto w-full max-w-[34rem]"
         >
           <div
             className="absolute -inset-4 -z-10 rounded-[2rem] opacity-60 blur-2xl"
             style={{ backgroundColor: 'var(--color-brand-200)' }}
           />
-          <div
-            className="group overflow-hidden rounded-[1.75rem] border shadow-2xl"
-            style={{ borderColor: 'var(--border-subtle)' }}
-          >
+          {/* همان نسبتِ خودِ عکس: لوگوی روی بام نباید از بالا بریده شود */}
+          <div className="aspect-[19/17] overflow-hidden rounded-[1.75rem] shadow-2xl">
             {/* تصویر بالای صفحه: زودتر از همه لازم است، پس نه lazy بلکه
                 با اولویت بالا بارگذاری می‌شود. width/height واقعی هم
                 گذاشته شده تا چیدمان هنگام لود نپرد. */}
             <img
               src={imageUrls.buildingMain}
-              alt="نمای شبانه‌ی یک مجتمع مدرن"
-              width={1100}
-              height={1466}
+              alt="مجتمع ساکنا در غروب؛ نام ساکنا بالای ورودی و لوگوی شیشه‌ای ساکنا روی بام"
+              width={1280}
+              height={1146}
               fetchPriority="high"
               decoding="async"
-              className="h-[340px] w-full object-cover transition-transform duration-700 group-hover:scale-105 sm:h-[420px]"
+              className="h-full w-full object-cover"
             />
           </div>
+          {/* ساختمانِ سه‌بعدی پس از خودِ عکس می‌آید و رویش می‌نشیند؛ عکس بی آن هم کامل است */}
+          <LazyVisible load={() => import('./HeroLiveScene')} height={0} placeholder={<></>} />
         </motion.div>
       </div>
     </section>

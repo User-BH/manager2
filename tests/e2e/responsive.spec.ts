@@ -522,3 +522,28 @@ test.describe('موبایل واقعی', () => {
     expect(behaviour.main).toBe('auto')
   })
 })
+
+/**
+ * 🔴 کارتِ اتفاق‌ها از لبه‌ی پایینِ عکسِ هیرو بیرون می‌زند و بخش `overflow-hidden` است. عکس هنگامِ اسکرول کمی پایین می‌لغزد؛ با
+ * لغزشِ ‎۱۸٪ ِ قبلی کارت در موبایل و تبلت تا ‎۲۰px بریده می‌شد. فقط در حینِ اسکرول پیداست، نه در بالای صفحه.
+ */
+test('کارت هیرو در هیچ جای اسکرول بریده نمی‌شود', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('main section img').first().scrollIntoViewIfNeeded()
+  await page.getByRole('button', { name: /^ساختمان ساکنا/ }).press('Enter')
+  await expect(page.locator('.hero-live-card')).toBeVisible()
+
+  const height = await page.evaluate(() => document.querySelector('main section')!.clientHeight)
+  for (const part of [0, 0.25, 0.5, 0.75, 0.95]) {
+    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), height * part)
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const bottom = (selector: string) =>
+            document.querySelector(selector)!.getBoundingClientRect().bottom
+          return Math.round(bottom('main section') - bottom('.hero-live-card'))
+        }),
+      )
+      .toBeGreaterThanOrEqual(8)
+  }
+})

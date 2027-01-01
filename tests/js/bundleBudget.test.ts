@@ -195,6 +195,8 @@ describe.skipIf(!built)('بودجه‌ی باندل', () => {
       recharts: 'recharts-wrapper',
       swiper: 'swiper-slide',
       sweetalert2: 'swal2-container',
+      // ساختمانِ سه‌بعدیِ هیرو پس از آرام گرفتنِ صفحه می‌آید
+      three: 'WebGLRenderer',
     }
 
     for (const item of report) {
