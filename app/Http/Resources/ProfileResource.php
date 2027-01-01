@@ -42,8 +42,8 @@ class ProfileResource extends JsonResource
             'phone' => $user->phone,
             // مانده‌های قفلِ «اطلاعاتِ شخصی» — همان فهرستِ `DashboardLock` (۱۶/۴)
             'personalMissing' => app(CompletionPolicy::class)->personalMissing($user),
-            'email' => $user->email,
-            'emailLogin' => $user->hasEmailLogin(),
+            'username' => $user->username,
+            'passwordLogin' => $user->hasPasswordLogin(),
             'nationalId' => $user->national_id,
             'birthDate' => $user->birth_date?->toDateString(),
             'birthDateLabel' => $user->birth_date ? Jalali::date($user->birth_date) : null,

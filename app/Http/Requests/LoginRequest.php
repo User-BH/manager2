@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
  *
  * شناسه دو نوع دارد و نوعش را **خودِ درخواست** می‌گوید، نه شکلِ ورودی (مرحلهٔ ۱۳ · فاز ۱):
  * - `phone` (پیش‌فرض): کاربرانِ سایت اصلی با شماره و کدِ پیامکی، بی رمز (۲۰۲۶-۱۰-۳۰)؛
- * - `username`: فقط حساب‌های آزمایشیِ Preview، با رمز. دو مدیرِ سامانه از `AdminLoginRequest` (`/auth/admin`). قالبش در کنترلر سنجیده نمی‌شود تا پاسخِ نام کاربریِ
+ * - `username`: با رمز («جزئیات ۸»، بندِ ۶). دو مدیرِ سامانه از `AdminLoginRequest` (`/auth/admin`). قالبش در کنترلر سنجیده نمی‌شود تا پاسخِ نام کاربریِ
  *   بدقالب با «نام کاربری یا رمزِ نادرست» یکی بماند و چیزی درباره‌ی وجودِ حساب نگوید.
  */
 class LoginRequest extends BaseFormRequest
@@ -30,7 +30,7 @@ class LoginRequest extends BaseFormRequest
             'identifier_type' => ['sometimes', 'string', Rule::in([self::PHONE, self::USERNAME])],
             'phone' => ['required_unless:identifier_type,'.self::USERNAME, 'nullable', 'string'],
             'username' => ['required_if:identifier_type,'.self::USERNAME, 'nullable', 'string', 'max:64'],
-            // رمز فقط برای حسابِ نمونه‌ی Preview (نام کاربری)؛ کاربرانِ سایت اصلی با شماره و کدِ پیامکی، بی رمز (۲۰۲۶-۱۰-۳۰)
+            // رمز فقط با نام کاربری؛ ورود با شماره کدِ پیامکی است و رمز ندارد
             'password' => ['required_if:identifier_type,'.self::USERNAME, 'nullable', 'string'],
         ];
     }

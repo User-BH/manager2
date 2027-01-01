@@ -6,6 +6,7 @@ import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { useDocumentTitle } from '@/shared/hooks'
 import { themeAttributes, useAuthStore } from '@/shared/stores/authStore'
+import { setNotificationSound } from '@/shared/lib/notificationSound'
 import type { DashboardThemes, SurfaceTheme } from '@/shared/types'
 import { Card } from '@/shared/ui/Card'
 import { CheckField } from '@/shared/ui/Field'
@@ -52,6 +53,8 @@ function SettingsForm({ data }: { data: Preferences }) {
   const refresh = useAuthStore((state) => state.refresh)
   const [widgets, setWidgets] = useState(data.widgets)
   const [themes, setThemes] = useState(data.themes)
+  const savedSound = useAuthStore((state) => state.user?.notificationSound !== false)
+  const [sound, setSound] = useState(savedSound)
   const [saving, setSaving] = useState(false)
 
   async function save() {
@@ -61,6 +64,7 @@ function SettingsForm({ data }: { data: Preferences }) {
         method: 'PUT',
         body: { widgets: widgets.map(({ key, visible }) => ({ key, visible })), themes },
       })
+      if (sound !== savedSound) await setNotificationSound(sound)
       await Promise.all([
         client.invalidateQueries({ queryKey: queryKeys.dashboard.all() }),
         client.invalidateQueries({ queryKey: queryKeys.dashboardPreferences() }),
@@ -125,6 +129,20 @@ function SettingsForm({ data }: { data: Preferences }) {
             </li>
           ))}
         </ul>
+      </Card>
+
+      <Card
+        title="صدای اعلان"
+        subtitle="با رسیدن هر اعلان تازه و هنگام ورود به داشبورد، اگر اعلان خوانده‌نشده داشته باشید، صدای کوتاهی پخش می‌شود."
+      >
+        <CheckField
+          label="پخش صدای اعلان"
+          checked={sound}
+          onChange={(event) => setSound(event.target.checked)}
+        />
+        <p className="mt-2 text-xs leading-6" style={{ color: 'var(--text-tertiary)' }}>
+          این تنظیم برای همه‌ی داشبوردهای شما، در سایت و اپلیکیشن، یکی است.
+        </p>
       </Card>
 
       <Card title="تم و رنگ" subtitle="حالت روشن و تاریک همان دکمه‌ی نوار بالا است">

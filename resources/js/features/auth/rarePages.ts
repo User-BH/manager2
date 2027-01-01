@@ -5,5 +5,5 @@
 export { default as UsernameLoginPage } from './UsernameLoginPage'
 // گامِ دومِ سوپر ادمین با Authenticator (۲۰۲۶-۱۰-۲۵): همان چانکِ ورود با نام کاربری
 export { default as TwoFactorLoginPage } from './TwoFactorLoginPage'
-// «ورود با ایمیل» زیرِ فرمِ شماره (مرحلهٔ ۱۶ · فاز ۴)
-export { EmailLoginForm } from './components/EmailLoginForm'
+// «ورود با رمز عبور» زیرِ فرمِ شماره («جزئیات ۸»، بندِ ۶)
+export { PasswordLoginForm } from './components/PasswordLoginForm'

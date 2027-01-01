@@ -1,8 +1,12 @@
-import { expect, type Browser, type Page } from '@playwright/test'
+import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 
 /** داشبوردِ یک حساب در زمینه‌ی مرورگرِ خودش */
-export async function signedIn(browser: Browser, phone: string): Promise<Page> {
-  const page = await (await browser.newContext()).newPage()
+export async function signedIn(
+  browser: Browser,
+  phone: string,
+  options?: BrowserContextOptions,
+): Promise<Page> {
+  const page = await (await browser.newContext(options)).newPage()
   await page.goto('/auth')
 
   const status = await page.evaluate(async (number) => {

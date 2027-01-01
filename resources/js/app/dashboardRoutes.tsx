@@ -342,6 +342,8 @@ export const PLATFORM_ROUTES: DashboardRoute[] = [
   },
   { path: '/system/sms', page: page(systemPages, 'SmsPage') },
   { path: '/system/events', page: page(panel, 'SystemEventsPage') },
+  { path: '/system/complexes/deleted', page: page(panel, 'DeletedComplexesPage') },
+  { path: '/system/members/deleted', page: page(panel, 'DeletedMembersPage') },
   { path: '/system/complexes/:id', page: page(panel, 'ComplexDetailPage') },
   { path: '/system/complexes/:id/information', page: page(panel, 'ComplexInformationView') },
   { path: '/system/complexes/:id/people', page: page(panel, 'ComplexPeoplePage') },

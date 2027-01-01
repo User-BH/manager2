@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\NotificationHistoryRequest;
+use App\Http\Requests\NotificationSoundRequest;
 use App\Models\Announcement;
 use App\Models\AnnouncementRead;
 use App\Models\PlatformAnnouncement;
@@ -266,6 +267,15 @@ class NotificationController extends Controller
         }
 
         return response()->json([...$extra, 'unreadCount' => Notifications::unreadCount($user), ...Notifications::invitationCounts($user)]);
+    }
+
+    /** قطع و وصلِ صدای اعلان («جزئیات ۸»، بندِ ۵)؛ روی خودِ حساب، پس در سایت و اپ و همه‌ی داشبوردها یکی است */
+    public function sound(NotificationSoundRequest $request): JsonResponse
+    {
+        $on = $request->boolean('enabled');
+        $request->user()->forceFill(['notification_sound' => $on])->saveQuietly();
+
+        return response()->json(['enabled' => $on, 'message' => $on ? 'صدای اعلان روشن شد.' : 'صدای اعلان قطع شد.']);
     }
 
     public function readAll(Request $request): JsonResponse

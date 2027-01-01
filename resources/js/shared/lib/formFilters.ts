@@ -24,6 +24,15 @@ export function filterNationalId(value: string): FilterResult {
   }
 }
 
+/** نام کاربریِ خودِ کاربر: فقط حرفِ انگلیسی؛ حرفِ بزرگ بی هشدار کوچک می‌شود */
+export function filterUsername(value: string): FilterResult {
+  const lower = value.toLowerCase()
+  return {
+    ...build(lower, lower.replace(/[^a-z]/g, '').slice(0, 32)),
+    hint: 'نام کاربری فقط با حروف انگلیسی نوشته می‌شود.',
+  }
+}
+
 /** رمزِ عبور بی فاصله و بی حرفِ فارسی */
 export function filterVisibleAscii(value: string): FilterResult {
   return { ...build(value, value.replace(/[^\x21-\x7E]/g, '')), hint: filterHints.asciiPassword }

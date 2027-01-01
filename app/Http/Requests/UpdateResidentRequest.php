@@ -50,7 +50,7 @@ class UpdateResidentRequest extends BaseFormRequest
         return [
             'unit_id.required' => 'برای مالک و مستأجر انتخاب واحد لازم است.',
             'phone.prohibited' => 'شماره‌ی حساب را فقط خود کاربر دارد؛ مدیر آن را عوض نمی‌کند.',
-            'email.prohibited' => 'ایمیل حساب را خود کاربر در پروفایلش تعیین می‌کند.',
+            'email.prohibited' => 'ساکنا ایمیل کاربران را نمی‌گیرد.',
             'national_id.prohibited' => 'کد ملی حساب را خود کاربر در پروفایلش تعیین می‌کند.',
             'password.prohibited' => 'رمز حساب را فقط خود کاربر عوض می‌کند.',
         ];

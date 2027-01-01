@@ -1,5 +1,5 @@
 import { Check, Circle } from 'lucide-react'
-import { PASSWORD_RULES } from './emailLoginSchema'
+import { PASSWORD_RULES } from './credentialsSchema'
 
 const LEVELS = [
   { label: 'خیلی ضعیف', color: 'var(--color-danger)' },

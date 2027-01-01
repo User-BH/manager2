@@ -260,24 +260,18 @@ class AuthHardeningTest extends TestCase
         $this->assertDatabaseMissing('complexes', ['name' => 'مجتمع نو']);
     }
 
-    /* ── ایمیل: فقط ایمیلِ تأییدشده، و فقط از درِ خودش ─────────────────────────────── */
+    /* ── ایمیل راهِ ورود نیست («جزئیات ۸»، بندِ ۶) ─────────────────────────────── */
 
-    /**
-     * تا ۱۶/۳ ایمیل اصلاً عاملِ ورود نبود و این آزمون همین را قفل می‌کرد، با این قرار که «اگر کسی ایمیل را به ورود وصل کند،
-     * همین‌جا می‌شکند و آن‌وقت تأییدِ ایمیل لازم می‌شود». کارفرما در مرحلهٔ ۱۶ «ورود با ایمیل» را خواست؛ پس قاعده‌ی تازه:
-     * ایمیل فقط وقتی راهِ ورود است که با کد **تأیید** شده باشد، و فقط از `login/email` (سناریوها: `EmailLoginTest`).
-     */
-    public function test_only_a_verified_email_is_an_authentication_factor(): void
+    /** حساب فقط با شماره یا نام کاربری پیدا می‌شود؛ ایمیلِ مانده از پیش، حتی تأییدشده، هیچ دری را باز نمی‌کند */
+    public function test_an_email_is_never_an_authentication_factor(): void
     {
         $authSource = File::get(app_path('Http/Controllers/Api/AuthController.php'));
-
-        $this->assertSame(1, substr_count($authSource, "where('email'"), 'جست‌وجوی حساب با ایمیل فقط در یک در ورود');
+        $this->assertStringNotContainsString("where('email'", $authSource);
         $this->assertStringNotContainsString('Auth::attempt', $authSource);
 
-        // همان ایمیل و رمزِ درست، بی تأیید: نه
-        $this->user->forceFill(['email' => 'someone@example.com', 'email_verified_at' => null, 'password' => Hash::make('Sakena#2026')])->save();
-        $this->assertFalse($this->user->hasEmailLogin());
-        $this->postJson('/api/login/email', ['email' => 'someone@example.com', 'password' => 'Sakena#2026'])->assertStatus(422);
+        $this->user->forceFill(['email' => 'someone@example.com', 'email_verified_at' => now(), 'password' => Hash::make('Sakena#2026')])->save();
+        $this->assertFalse($this->user->hasPasswordLogin());
+        $this->postJson('/api/login', ['identifier_type' => 'username', 'username' => 'someone@example.com', 'password' => 'Sakena#2026'])->assertStatus(422);
     }
 
     public function test_the_phone_door_does_not_accept_an_email(): void

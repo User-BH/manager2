@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { ContactAvatar } from '@/shared/common/ContactAvatar'
@@ -139,6 +139,30 @@ describe('لایت‌باکس گالری', () => {
 
     expect(panel).toBeTruthy()
     expect(panel?.className).toContain('min-h-0')
+  })
+
+  /** «جزئیات ۸»، بندِ ۴ */
+  it('هر تصویر کوچک بوردر دارد و عنوانش با هاور دیده می‌شود', () => {
+    const onNavigate = vi.fn()
+    render(
+      <GalleryLightbox
+        items={panelTourItems}
+        index={0}
+        onClose={vi.fn()}
+        onNavigate={onNavigate}
+      />,
+    )
+    const thumb = screen.getByRole('button', { name: panelTourItems[3].title })
+    expect(thumb.className).toContain('border-2')
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    fireEvent.mouseEnter(thumb)
+    expect(screen.getByRole('tooltip')).toHaveTextContent(panelTourItems[3].title)
+    fireEvent.mouseLeave(thumb)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    fireEvent.click(thumb)
+    expect(onNavigate).toHaveBeenCalledWith(3)
   })
 
   it('ارتفاع‌ها با واحد dvh بسته می‌شوند، نه vh', () => {

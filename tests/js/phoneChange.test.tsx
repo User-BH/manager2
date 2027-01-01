@@ -1,12 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PhoneField } from '@/features/profile/PhoneField'
-import { EmailLoginCard } from '@/features/profile/EmailLoginCard'
+import { CredentialsCard } from '@/features/profile/CredentialsCard'
 
 /**
- * دو تغییرِ کد‌دارِ «اطلاعات کاربری»: موبایل و ایمیل + رمزِ ورود. هر دو
- * دوگامی‌اند، کد در پنجره‌ی خودش وارد می‌شود («جزئیات ۱»، بندِ ۲۳)، هیچ شناسه‌ی حسابی از کلاینت نمی‌رود و تا تأییدِ کد چیزی «عوض‌شده» نشان داده نمی‌شود.
+ * دو راهِ ورود در «اطلاعات کاربری»: موبایل (دوگامی، کد در پنجره‌ی خودش؛ «جزئیات ۱»، بندِ ۲۳) و نام کاربری + رمز («جزئیات ۸»، بندِ ۶).
+ * هیچ شناسه‌ی حسابی از کلاینت نمی‌رود.
  */
 
 const calls = vi.hoisted(() => ({
@@ -117,59 +117,59 @@ describe('تغییر شماره‌ی حساب', () => {
   })
 })
 
-describe('فرم «ایمیل و رمز عبور»', () => {
-  const email = () => screen.getByLabelText('ایمیل')
+describe('فرم «نام کاربری و رمز عبور»', () => {
+  const username = () => screen.getByLabelText('نام کاربری')
   const password = () => screen.getByLabelText('رمز عبور')
   const repeat = () => screen.getByLabelText('تکرار رمز عبور')
-  const submit = () => screen.getByRole('button', { name: 'ثبت ایمیل و رمز عبور' })
+  const submit = () => screen.getByRole('button', { name: 'ثبت نام کاربری و رمز عبور' })
+  const PATH = '/profile/credentials'
 
-  it('سه ورودی، سپس کد در پنجره؛ ایمیل با حروف کوچک می‌رود و تکرار رمز نه', async () => {
+  it('قاعده‌ی نام کاربری نوشته شده؛ با حروف کوچک می‌رود و تکرار رمز نه', async () => {
     const onChanged = vi.fn()
-    render(<EmailLoginCard email={null} active={false} onChanged={onChanged} />)
+    render(<CredentialsCard username={null} active={false} onChanged={onChanged} />)
+    expect(screen.getByText(/فقط با حروف انگلیسی نوشته شود/)).toHaveTextContent(
+      'عدد، نماد، فاصله و حروف فارسی مجاز نیست',
+    )
+    expect(screen.queryByText(/ایمیل/)).toBeNull()
     expect(screen.queryByRole('button', { name: /ویرایش/ })).toBeNull()
 
-    await userEvent.type(email(), 'Ali@Example.com')
+    await userEvent.type(username(), 'AliRezaei')
     await userEvent.type(password(), 'Sakena#2026')
     await userEvent.type(repeat(), 'Sakena#2026')
     expect(screen.getByRole('meter', { name: 'قدرت رمز' })).toHaveAttribute('aria-valuetext', 'قوی')
     await userEvent.click(submit())
 
-    const dialog = await screen.findByRole('dialog', { name: 'تأیید ایمیل' })
-    expect(dialog).toHaveTextContent('ali@example.com')
-    await userEvent.type(screen.getByLabelText('کد ایمیلی'), '123456')
-    expect(onChanged).not.toHaveBeenCalled()
-    await userEvent.click(screen.getByRole('button', { name: /تأیید کد/ }))
-
     await waitFor(() => expect(onChanged).toHaveBeenCalledOnce())
     expect(calls.list).toEqual([
-      { path: '/profile/email-login', body: { email: 'ali@example.com', password: 'Sakena#2026' } },
-      { path: '/profile/email-login/verify', body: { code: '123456' } },
+      { path: PATH, body: { username: 'alirezaei', password: 'Sakena#2026' } },
     ])
     // رمز پس از ثبت در صفحه نمی‌ماند
     expect(password()).toHaveValue('')
   })
 
   it('بعد از ثبت هر سه ورودی قفل‌اند تا «ویرایش»', async () => {
-    render(<EmailLoginCard email="ali@example.com" active onChanged={vi.fn()} />)
-    for (const field of [email(), password(), repeat()]) expect(field).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'ثبت ایمیل و رمز عبور' })).toBeNull()
+    render(<CredentialsCard username="alirezaei" active onChanged={vi.fn()} />)
+    for (const field of [username(), password(), repeat()]) expect(field).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'ثبت نام کاربری و رمز عبور' })).toBeNull()
 
-    await userEvent.click(screen.getByRole('button', { name: 'ویرایش ایمیل و رمز' }))
-    for (const field of [email(), password(), repeat()]) expect(field).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'ویرایش نام کاربری و رمز' }))
+    for (const field of [username(), password(), repeat()]) expect(field).toBeEnabled()
     expect(submit()).toBeInTheDocument()
   })
 
-  it('حرف فارسی تایپ نمی‌شود؛ رمز کوتاه و تکرار متفاوت زیر همان ورودی گفته می‌شود', async () => {
-    render(<EmailLoginCard email={null} active={false} onChanged={vi.fn()} />)
+  it('نویسه‌ی نامجاز تایپ نمی‌شود؛ نام و رمز کوتاه و تکرار متفاوت زیر همان ورودی گفته می‌شود', async () => {
+    render(<CredentialsCard username={null} active={false} onChanged={vi.fn()} />)
 
-    await userEvent.type(email(), 'علیali@example.com')
-    expect(email()).toHaveValue('ali@example.com')
+    await userEvent.type(username(), 'علی1a_l.i')
+    expect(username()).toHaveValue('ali')
     await userEvent.type(password(), 'رمزabc')
     expect(password()).toHaveValue('abc')
     await userEvent.type(repeat(), 'abd')
     await userEvent.click(submit())
+    expect(await screen.findByText(/نام کاربری باید ۴ تا ۳۲ حرف انگلیسی باشد/)).toBeTruthy()
     expect(await screen.findByText('رمز عبور باید حداقل ۸ کاراکتر باشد.')).toBeTruthy()
 
+    await userEvent.type(username(), 'rezaei')
     await userEvent.type(password(), '12345')
     await userEvent.click(submit())
     expect(await screen.findByText('تکرار رمز عبور با رمز عبور یکی نیست.')).toBeTruthy()
@@ -179,11 +179,22 @@ describe('فرم «ایمیل و رمز عبور»', () => {
     await userEvent.clear(repeat())
     await userEvent.type(repeat(), 'abc12345')
     await userEvent.click(submit())
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    await waitFor(() => expect(calls.list).toHaveLength(1))
+  })
+
+  it('رمزی که همان نام کاربری است فرستاده نمی‌شود', async () => {
+    render(<CredentialsCard username={null} active={false} onChanged={vi.fn()} />)
+    await userEvent.type(username(), 'alirezaei')
+    await userEvent.type(password(), 'AliRezaei')
+    await userEvent.type(repeat(), 'AliRezaei')
+    await userEvent.click(submit())
+    expect(await screen.findByText('رمز عبور نباید همان نام کاربری باشد.')).toBeTruthy()
+    expect(calls.list).toHaveLength(0)
   })
 
   it('تکرار رمز پیش از نوشته شدن قرمز نمی‌شود، ولی با تغییر رمز دوباره سنجیده می‌شود', async () => {
-    render(<EmailLoginCard email={null} active={false} onChanged={vi.fn()} />)
+    render(<CredentialsCard username={null} active={false} onChanged={vi.fn()} />)
+    await userEvent.type(username(), 'alirezaei')
     await userEvent.type(password(), 'Sakena#2026')
     await userEvent.click(repeat())
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
@@ -195,38 +206,13 @@ describe('فرم «ایمیل و رمز عبور»', () => {
     expect(await screen.findByText('تکرار رمز عبور با رمز عبور یکی نیست.')).toBeTruthy()
   })
 
-  it('ایمیل نامعتبر فرستاده نمی‌شود و خطای سرور زیر همان ورودی می‌نشیند', async () => {
-    render(<EmailLoginCard email={null} active={false} onChanged={vi.fn()} />)
-    await userEvent.type(email(), 'ali@example')
+  it('خطای سرور زیر همان ورودی می‌نشیند', async () => {
+    calls.fail = { path: PATH, errors: { username: ['این نام کاربری قبلاً گرفته شده است.'] } }
+    render(<CredentialsCard username={null} active={false} onChanged={vi.fn()} />)
+    await userEvent.type(username(), 'alirezaei')
     await userEvent.type(password(), 'Sakena#2026')
     await userEvent.type(repeat(), 'Sakena#2026')
     await userEvent.click(submit())
-    expect(await screen.findByText('ایمیل معتبر نیست.')).toBeTruthy()
-    expect(calls.list).toHaveLength(0)
-
-    calls.fail = { path: '/profile/email-login', errors: { email: ['کمی صبر کنید.'] } }
-    await userEvent.type(email(), '.com')
-    await userEvent.click(submit())
-    expect(await screen.findByText('کمی صبر کنید.')).toBeTruthy()
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('ارسال دوباره بعد از ۶۰ ثانیه همان ایمیل و رمز را می‌فرستد', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    try {
-      render(<EmailLoginCard email="ali@example.com" active={false} onChanged={vi.fn()} />)
-      fireEvent.change(password(), { target: { value: 'Sakena#2026' } })
-      fireEvent.change(repeat(), { target: { value: 'Sakena#2026' } })
-      fireEvent.click(submit())
-      await screen.findByLabelText('کد ایمیلی')
-      expect(screen.queryByRole('button', { name: /ارسال دوباره/ })).toBeNull()
-
-      for (let i = 0; i < 61; i++) await act(() => vi.advanceTimersByTimeAsync(1000))
-      fireEvent.click(screen.getByRole('button', { name: /ارسال دوباره/ }))
-      await waitFor(() => expect(calls.list).toHaveLength(2))
-      expect(calls.list[1]).toEqual(calls.list[0])
-    } finally {
-      vi.useRealTimers()
-    }
+    expect(await screen.findByText('این نام کاربری قبلاً گرفته شده است.')).toBeTruthy()
   })
 })

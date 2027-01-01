@@ -230,7 +230,7 @@ describe('تاریخچه بعد از ورود', () => {
       'components/LoginForm.tsx',
       'components/RegisterForm.tsx',
       'VerifyOtpPage.tsx',
-      'UsernameLoginPage.tsx',
+      'components/PasswordLoginForm.tsx',
       'TwoFactorLoginPage.tsx',
     ]) {
       // مقصد از ۱۰/۵ `afterSignIn()` است (برگشت به صفحه‌ی پیوستنِ QR)؛ قاعده همان `replace` می‌ماند

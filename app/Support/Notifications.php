@@ -130,7 +130,7 @@ class Notifications
      * عضویت و درخواستِ خدماتِ الف را می‌دید (نام و واحدِ ساکنانِ الف)، و برعکس قبضِ ب را در داشبوردِ مدیرِ الف.
      * اعلانِ مجتمعی `complexId` دارد و فقط در زمینه‌ی همان مجتمع دیده، شمرده و خوانده می‌شود. «داشبورد اولیه» هم داشبوردی جداست و
      * `complexId` ِ صفر دارد: دعوت، درخواستِ رسیده با شماره‌ی خودِ شخص و حذفِ مجتمع فقط همان‌جا می‌آیند («جزئیات ۷»، بندِ ۸)؛ نشانِ آدمک
-     * در هر داشبورد عددشان را دارد. فقط هشدارِ امنیتِ خودِ حساب (ورود از دستگاهِ تازه، تغییرِ شماره یا ایمیل) و پاسخِ بازخورد بی
+     * در هر داشبورد عددشان را دارد. فقط هشدارِ امنیتِ خودِ حساب (ورود از دستگاهِ تازه، تغییرِ شماره یا رمز) و پاسخِ بازخورد بی
      * `complexId` است و همه‌جا، چون مالِ هیچ داشبوردی نیست.
      *
      * @template TQuery of \Illuminate\Database\Eloquent\Builder<\Illuminate\Notifications\DatabaseNotification>|\Illuminate\Database\Eloquent\Relations\MorphMany<\Illuminate\Notifications\DatabaseNotification, User>
@@ -247,7 +247,7 @@ class Notifications
     {
         return match (true) {
             isset($data['billId']) => '/my-bills',
-            // پاسخ به بازخورد، ورود از دستگاهِ تازه و تغییرِ شماره یا ایمیل صفحه‌ای ندارند: متنشان همان‌جا کامل است و کلیک جایی
+            // پاسخ به بازخورد، ورود از دستگاهِ تازه و تغییرِ شماره یا رمز صفحه‌ای ندارند: متنشان همان‌جا کامل است و کلیک جایی
             // نمی‌برد («جزئیات ۵»، بندِ ۷)
             isset($data['feedbackReplyId']) => null,
             // تیکتِ پشتیبانی (۱۴/۴؛ سندِ اولیه ۱۱.۶): کاربر به همان تیکت، سوپر ادمین به همان تیکت در صفِ خودش
@@ -265,7 +265,7 @@ class Notifications
             isset($data['reminderId']) => '/calendar?date='.($data['occurrence'] ?? ''),
             // یادآورِ تمدیدِ اشتراک (۱۶/۳): «تنظیماتِ اشتراک»
             isset($data['subscriptionReminderId']) => '/account',
-            in_array($data['type'] ?? null, ['security.new_device', 'account.email_login_changed', 'account.phone_changed'], true) => null,
+            in_array($data['type'] ?? null, ['security.new_device', 'account.credentials_changed', 'account.email_login_changed', 'account.phone_changed'], true) => null,
             ($data['type'] ?? null) === 'system_health' => '/system/observability',
             // ظرفیتِ پر و تغییرِ نقشِ مدیر نشانیِ خودشان را دارند؛ فقط مسیرِ درونِ سایت
             isset($data['url']) && preg_match('~^/(?!/)~', (string) $data['url']) === 1 => (string) $data['url'],

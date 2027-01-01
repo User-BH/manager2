@@ -9,9 +9,9 @@ export interface ProfileFields {
   phone: string | null
   /** فیلدهای لازمِ مانده؛ خالی یعنی قفلِ «اطلاعاتِ شخصی» باز است (۱۶/۴) */
   personalMissing: string[]
-  email: string | null
-  /** «ورود با ایمیل» ثبت و تأیید شده */
-  emailLogin: boolean
+  username: string | null
+  /** «ورود با رمز عبور» ثبت شده */
+  passwordLogin: boolean
   nationalId: string | null
   birthDate: string | null
   role: string

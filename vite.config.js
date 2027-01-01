@@ -6,7 +6,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 /** آیکون‌های صفحه‌های بارگذاریِ اول، و خودِ سازنده‌ی آیکون (`createLucideIcon`) */
 const FIRST_LOAD_ICONS =
-  /lucide-react(?!.*[\\/]icons[\\/])|lucide-react.+[\\/]icons[\\/](arrow-left|arrow-right|arrow-up|badge-percent|bell|building-2|chart-column|check|chevron-down|circle-alert|circle-check|circle-play|circle-question-mark|clipboard-list|cloud-off|download|external-link|eye|eye-off|file-text|image|layout-dashboard|life-buoy|link-2|loader-circle|log-in|mail|map-pin|maximize|megaphone|message-circle|message-square|message-square-heart|minimize|moon|pause|phone|play|receipt|refresh-cw|rotate-ccw|send|share-2|shield-check|smartphone|sparkles|sun|triangle-alert|user|user-plus|users-round|volume-2|volume-x|wallet|wifi|x)\.\w+$/
+  /lucide-react(?!.*[\\/]icons[\\/])|lucide-react.+[\\/]icons[\\/](arrow-left|arrow-right|arrow-up|badge-percent|bell|building-2|chart-column|check|chevron-down|circle-alert|circle-check|circle-play|circle-question-mark|clipboard-list|cloud-off|download|external-link|eye|eye-off|file-text|image|layout-dashboard|life-buoy|link-2|loader-circle|lock|log-in|mail|map-pin|maximize|megaphone|message-circle|message-square|message-square-heart|minimize|moon|pause|phone|play|receipt|refresh-cw|rotate-ccw|send|share-2|shield-check|smartphone|sparkles|sun|triangle-alert|user|user-plus|users-round|volume-2|volume-x|wallet|wifi|x)\.\w+$/
 
 export default defineConfig({
   plugins: [

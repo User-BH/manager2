@@ -16,7 +16,7 @@ interface MemberDetail {
     firstName: string | null
     lastName: string | null
     phone: string | null
-    email: string | null
+    username: string | null
     nationalId: string | null
     birthDateLabel: string | null
     isActive: boolean
@@ -56,7 +56,7 @@ export function MemberDetailPage() {
     ['نام', profile.firstName || EMPTY],
     ['نام خانوادگی', profile.lastName || EMPTY],
     ['شماره موبایل', digits(profile.phone)],
-    ['ایمیل', profile.email || EMPTY],
+    ['نام کاربری', profile.username || EMPTY],
     ['رمز عبور', data.passwordSet ? 'ثبت شده' : 'ثبت نشده'],
     ['کد ملی', digits(profile.nationalId)],
     ['تاریخ تولد', digits(profile.birthDateLabel)],

@@ -38,7 +38,6 @@ class ResidentResource extends JsonResource
             'name' => $user->name,
             'avatarUrl' => ProfilePhoto::url($user),
             'phone' => $user->phone,
-            'email' => $user->email,
             'nationalId' => $user->national_id,
             // نقشِ عضویتِ همین مجتمع (۱۰/۳)، نه نقشِ زمینه‌ی فعالِ ساکن
             'role' => ComplexMembers::displayedRole($user)->value,

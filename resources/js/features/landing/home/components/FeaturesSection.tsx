@@ -55,8 +55,8 @@ export default function FeaturesSection() {
                     <motion.img
                       src={feature.image}
                       alt={feature.alt ?? feature.title}
-                      width={900}
-                      height={506}
+                      width={1200}
+                      height={675}
                       loading="lazy"
                       decoding="async"
                       variants={{ rest: { scale: 1 }, hover: { scale: 1.08 } }}

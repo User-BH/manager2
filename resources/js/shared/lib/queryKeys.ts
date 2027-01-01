@@ -298,6 +298,9 @@ export const queryKeys = {
     backups: () => ['system', 'backups'] as const,
     complexes: (params: { q?: string; status?: string } = {}) =>
       ['system', 'complexes', params] as const,
+    // تاریخچه‌ی «حذف شده‌ها» («جزئیات ۸»، بندِ ۱)
+    deleted: (kind: string, params: { q: string; date: string }) =>
+      ['system', 'deleted', kind, params] as const,
     plans: () => ['system', 'plans'] as const,
     // قیمتِ هر واحد و تخفیفِ مدت‌ها (۱۶/۱۲)
     pricing: () => ['system', 'pricing'] as const,

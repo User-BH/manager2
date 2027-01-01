@@ -821,12 +821,12 @@ class PhaseRegressionMapTest extends TestCase
             '🔴 مدیر شماره و رمز ساکن را عوض نمی‌کند (هیچ مسیری)' => [
                 'PhoneChangeTest', 'test_a_manager_cannot_change_a_residents_phone_or_password', '۹',
             ],
-            // ۱۶/۱۲ (ت-۱): صفِ «بازیابیِ حساب» برداشته شد و «ورود با ایمیل» جایش است؛ محافظِ همان سه موضوع این‌ها هستند
-            '🔴 کسی که شماره‌ی قبلی را ندارد با رمز ایمیل هویتش را تأیید می‌کند' => [
-                'EmailLoginTest', 'test_someone_without_the_old_phone_can_confirm_with_the_email_password', '۹',
+            // ۱۶/۱۲ (ت-۱): صفِ «بازیابیِ حساب» برداشته شد و «ورود با رمز عبور» جایش است؛ محافظِ همان سه موضوع این‌ها هستند
+            '🔴 کسی که شماره‌ی قبلی را ندارد با رمز عبور هویتش را تأیید می‌کند' => [
+                'PasswordLoginTest', 'test_someone_without_the_old_phone_can_confirm_with_the_password', '۹',
             ],
-            '🔴 ایمیل و رمز فقط بعد از کد ایمیلی ذخیره می‌شود' => [
-                'EmailLoginTest', 'test_the_email_and_password_are_saved_only_after_the_emailed_code', '۹',
+            '🔴 نشستِ قدیمی بی کدِ پیامکی رمز نمی‌گذارد' => [
+                'PasswordLoginTest', 'test_an_old_session_must_confirm_before_setting_a_password', '۹',
             ],
             '🔴 مسیرهای صف بازیابی حساب دیگر نیستند' => [
                 'PricingAndPurchasesTest', 'test_the_account_recovery_queue_is_gone_but_its_records_stay', '۹',
@@ -1397,8 +1397,8 @@ class PhaseRegressionMapTest extends TestCase
             '🔴 ۱۳/۱: نشست حساب آزمایشی روی Production بریده می‌شود' => [
                 'UsernameLoginTest', 'test_an_existing_demo_session_is_cut_off_in_production', '۱۳',
             ],
-            '🔴 ۱۳/۱: کاربر واقعی با نام کاربری وارد نمی‌شود' => [
-                'UsernameLoginTest', 'test_a_real_user_cannot_sign_in_with_a_username_even_if_one_is_set', '۱۳',
+            '🔴 ۱۳/۱: پیام ورود با نام کاربری نمی‌گوید حساب هست یا نه' => [
+                'PasswordLoginTest', 'test_every_failure_reads_the_same', '۱۳',
             ],
             '🔴 ۱۳/۱: سوپر ادمین با نام کاربری هم کد ورود می‌خواهد' => [
                 'UsernameLoginTest', 'test_a_real_super_admin_signs_in_only_through_the_admin_door', '۱۳',
@@ -1635,8 +1635,8 @@ class PhaseRegressionMapTest extends TestCase
             'selectMenu' => ['۸/۵', 'Home/End، Esc بدون تغییر، و Tab انتخاب می‌کند و می‌رود'],
             // مرحلهٔ ۹ · فاز ۳ و ۱۶/۴: فرمِ «اطلاعات شخصی» دو بخشِ نام می‌فرستد و `name`، ایمیل و شماره را نه
             'personalInfo' => ['۹/۳', 'نه `name`، نه ایمیل و نه شماره'],
-            // ۱۶/۴: «ورود با ایمیل» در همان فرم، و کدِ نادرست کسی را وارد نمی‌کند
-            'emailLogin' => ['۱۶/۴', 'ایمیل و رمز درست ← کد در همان صفحه ← ورود'],
+            // «جزئیات ۸»: «ورود با رمز عبور» در همان فرم
+            'passwordLogin' => ['۱۶/۴', 'نام کاربری و رمز درست ← ورود، بی کد'],
             // نسخه‌ی جدای فرمِ بازخورد (بودجه‌ی باندل) از قاعده‌ی مشترک جدا نمی‌افتد
             'personName' => ['۹/۳', 'الگوی هر دو نسخه یکی است'],
             // مرحلهٔ ۹ · فاز ۵: خریدِ حسابِ اولیه فقط آنلاین؛ مبلغ از سرور

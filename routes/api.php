@@ -22,11 +22,11 @@ use App\Http\Controllers\Api\ComplaintController;
 use App\Http\Controllers\Api\ComplexInformationController;
 use App\Http\Controllers\Api\ContractController;
 use App\Http\Controllers\Api\ConversationController;
+use App\Http\Controllers\Api\CredentialsController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DashboardOverviewController;
 use App\Http\Controllers\Api\DashboardPreferenceController;
 use App\Http\Controllers\Api\DocumentController;
-use App\Http\Controllers\Api\EmailLoginController;
 use App\Http\Controllers\Api\FeatureFlagController;
 use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\GuardController;
@@ -73,6 +73,7 @@ use App\Http\Controllers\Api\System\BackupController as SystemBackupController;
 use App\Http\Controllers\Api\System\BlogCategoryController;
 use App\Http\Controllers\Api\System\BlogPostController;
 use App\Http\Controllers\Api\System\ComplexController as SystemComplexController;
+use App\Http\Controllers\Api\System\DeletionHistoryController;
 use App\Http\Controllers\Api\System\FeedbackController as SystemFeedbackController;
 use App\Http\Controllers\Api\System\MemberController;
 use App\Http\Controllers\Api\System\ObservabilityController;
@@ -109,14 +110,11 @@ use Illuminate\Support\Facades\Route;
 // --- مهمان ---
 // محدودیت نرخ (تعریف در AppServiceProvider) جلوی حدس‌زدن رمز و کد، و
 // مصرف بی‌رویه‌ی اعتبار پیامک را می‌گیرد.
-// گام ۱ ورود: شماره (کدِ پیامکی، بی رمز — ۲۰۲۶-۱۰-۳۰) یا نام کاربری + رمزِ حسابِ نمونه‌ی Preview
+// گام ۱ ورود: شماره (کدِ پیامکی، بی رمز — ۲۰۲۶-۱۰-۳۰) یا نام کاربری + رمز («جزئیات ۸»، بندِ ۶)
 // (دستگاهِ مورداعتماد گامِ کد را رد می‌کند).
 Route::post('login', [AuthController::class, 'login'])
     ->middleware('throttle:login')->name('login');
-// گام ۱ ِ «ورود با ایمیل» (۱۶/۴): ایمیل + رمز ← کدِ ایمیلی. گامِ دوم و ارسالِ دوباره همان دو مسیرِ پایین؛ نشست می‌داند کدام است
-Route::post('login/email', [AuthController::class, 'loginWithEmail'])
-    ->middleware('throttle:email-login')->name('login.email');
-// گام ۲ ورود: تایید کد پیامکی یا ایمیلی
+// گام ۲ ورود: تایید کد پیامکی
 Route::post('login/verify', [AuthController::class, 'loginVerify'])
     ->middleware('throttle:otp-verify')->name('login.verify');
 Route::post('login/resend', [AuthController::class, 'loginResend'])
@@ -357,6 +355,8 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
      */
     Route::get('notifications/history', [NotificationController::class, 'history'])
         ->name('notifications.history');
+    // صدای اعلان: برای همه‌ی داشبوردهای حساب («جزئیات ۸»، بندِ ۵)
+    Route::put('notifications/sound', [NotificationController::class, 'sound'])->name('notifications.sound');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     // ۱۴/۸: حذفِ نمایشی و اطلاعیه‌ی پلتفرم؛ منبع دست نمی‌خورد
     Route::post('notifications/clear', [NotificationController::class, 'clear'])->name('notifications.clear');
@@ -461,11 +461,9 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         ->middleware(['throttle:phone-change', 'throttle:otp-request'])->name('profile.phone.start');
     Route::post('profile/phone/verify', [PhoneChangeController::class, 'confirm'])
         ->middleware('throttle:otp-verify')->name('profile.phone.verify');
-    // ایمیل و رمزِ «ورود با ایمیل» (۱۶/۴): کدِ همان ایمیل؛ تا تأیید چیزی عوض نمی‌شود
-    Route::post('profile/email-login', [EmailLoginController::class, 'start'])
-        ->middleware('throttle:email-register')->name('profile.email-login.start');
-    Route::post('profile/email-login/verify', [EmailLoginController::class, 'confirm'])
-        ->middleware('throttle:otp-verify')->name('profile.email-login.verify');
+    // نام کاربری و رمزِ «ورود با رمز عبور» («جزئیات ۸»، بندِ ۶): پشتِ تأییدِ دوباره، پس نشستِ بازمانده راهِ ورودِ همیشگی نمی‌سازد
+    Route::put('profile/credentials', [CredentialsController::class, 'update'])
+        ->middleware(['reauth', 'throttle:password-change'])->name('profile.credentials');
     // عضویت‌های خودِ حساب و تعویضِ مجتمعِ فعال (مرحلهٔ ۱۰ · فاز ۳)
     Route::get('account/memberships', [AccountContextController::class, 'index'])->name('account.memberships');
     Route::post('account/context', [AccountContextController::class, 'switch'])->name('account.context');
@@ -989,6 +987,9 @@ Route::middleware(['auth', 'presence', 'dashboard-lock'])->group(function () {
         Route::post('events/clear', [PlatformPanelController::class, 'clearEvents'])->name('events.clear');
         Route::post('events/{event}/read', [PlatformPanelController::class, 'readEvent'])->whereNumber('event')->name('events.read');
         Route::post('events/{event}/hide', [PlatformPanelController::class, 'hideEvent'])->whereNumber('event')->name('events.hide');
+        // «حذف شده‌ها» («جزئیات ۸»، بندِ ۱)
+        Route::get('complexes/deleted', [DeletionHistoryController::class, 'complexes'])->name('complexes.deleted');
+        Route::get('members/deleted', [DeletionHistoryController::class, 'members'])->name('members.deleted');
         Route::get('complexes/{complex}/details', [AccountDetailController::class, 'complex'])->whereNumber('complex')->name('complexes.details');
         Route::get('complexes/{complex}/information', [AccountDetailController::class, 'complexInformation'])->whereNumber('complex')->name('complexes.information');
         Route::get('complexes/{complex}/people', [AccountDetailController::class, 'people'])->whereNumber('complex')->name('complexes.people');

@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   AdSpaceContractsPage,
@@ -116,6 +116,108 @@ describe('قراردادها', () => {
       ]),
     )
     expect(vi.mocked(api).mock.calls.some(([path]) => path.includes('/people'))).toBe(false)
+  })
+
+  /** «جزئیات ۸»، بندِ ۸: آیکون، نامِ پوشه در مسیر و دکمه‌ی بازگشتِ گوشی همه یک تاریخچه را می‌پیمایند */
+  describe('بازگشت و جلو در پوشه‌ها', () => {
+    const level = (ids: number[], child?: number) => ({
+      ...emptyShelf,
+      path: ids.map((id) => ({ id, name: `پوشه ${id}` })),
+      folders: child ? [{ id: child, name: `پوشه ${child}`, items: 0 }] : [],
+    })
+    const shelves = {
+      '/contracts/shelves/mine?folder=1': level([1], 2),
+      '/contracts/shelves/mine?folder=2': level([1, 2], 3),
+      '/contracts/shelves/mine?folder=3': level([1, 2, 3]),
+      '/contracts/shelves/mine': level([], 1),
+    }
+    /** دکمه‌ی بازگشتِ گوشی یا مرورگر */
+    let browser: ReturnType<typeof useNavigate>
+    function Spy() {
+      browser = useNavigate()
+      return null
+    }
+    const current = (name: string) =>
+      waitFor(() =>
+        expect(
+          within(screen.getByRole('navigation', { name: 'مسیر پوشه' })).getByRole('button', {
+            current: 'page',
+          }),
+        ).toHaveTextContent(name),
+      )
+    const back = () => screen.getByRole('button', { name: 'بازگشت به پوشه‌ی قبلی' })
+    const forward = () => screen.getByRole('button', { name: 'رفتن به پوشه‌ی بعدی' })
+    const enter = async (id: number) =>
+      userEvent.click(await screen.findByRole('button', { name: `بازکردن پوشه‌ی پوشه ${id}` }))
+
+    function start(entries: string[]) {
+      serve(shelves)
+      useAuthStore.setState({
+        user: { id: 1, role: 'owner', managerPermissions: [] } as unknown as CurrentUser,
+        isLoading: false,
+      })
+      render(
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={entries}>
+            <Spy />
+            <Routes>
+              <Route path="/contracts" element={<ContractsPage />} />
+              <Route path="*" element={<p>جای دیگر</p>} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      )
+    }
+
+    it('آیکون‌ها یک پوشه عقب و جلو می‌روند و در دو سر مسیر خاموش‌اند', async () => {
+      start(['/contracts'])
+      await current('همه‌ی پوشه‌ها')
+      expect(back()).toBeDisabled()
+      expect(forward()).toBeDisabled()
+
+      await enter(1)
+      await enter(2)
+      await current('پوشه 2')
+      await userEvent.click(back())
+      await current('پوشه 1')
+      await userEvent.click(forward())
+      await current('پوشه 2')
+      expect(forward()).toBeDisabled()
+      await userEvent.click(back())
+      await userEvent.click(back())
+      await current('همه‌ی پوشه‌ها')
+      expect(back()).toBeDisabled()
+      expect(forward()).toBeEnabled()
+    })
+
+    it('دکمه‌ی بازگشت گوشی اول تا ابتدای مسیر می‌رود و بعد از صفحه بیرون', async () => {
+      start(['/home', '/contracts'])
+      await enter(1)
+      await enter(2)
+      await enter(3)
+      await current('پوشه 3')
+      // پرش با نامِ پوشه گامِ تازه نمی‌سازد
+      await userEvent.click(screen.getByRole('button', { name: 'پوشه 1' }))
+      await current('پوشه 1')
+      await act(async () => browser(-1))
+      await current('همه‌ی پوشه‌ها')
+      await act(async () => browser(-1))
+      expect(await screen.findByText('جای دیگر')).toBeInTheDocument()
+    })
+
+    it('پوشه‌ای که با نشانی مستقیم باز شده هم پله‌پله برمی‌گردد', async () => {
+      start(['/home', '/contracts?folder=3'])
+      await waitFor(() => expect(back()).toBeEnabled())
+      await current('پوشه 3')
+      await act(async () => browser(-1))
+      await current('پوشه 2')
+      await act(async () => browser(-2))
+      await current('همه‌ی پوشه‌ها')
+      await act(async () => browser(-1))
+      expect(await screen.findByText('جای دیگر')).toBeInTheDocument()
+    })
   })
 
   it('هر فایل با توضیح خودش فرستاده می‌شود', async () => {

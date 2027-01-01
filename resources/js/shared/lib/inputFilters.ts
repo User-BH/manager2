@@ -118,13 +118,4 @@ export const filterHints = {
   iranMobile: 'شماره موبایل با ۰۹ شروع می‌شود.',
   asciiPassword: 'رمز فقط با حروف انگلیسی، عدد و نماد.',
   otp: 'فقط عدد وارد کنید.',
-  email: 'ایمیل فقط با حروف انگلیسی، عدد و نماد نوشته می‌شود.',
 } as const
-
-/** نشانیِ ایمیل: حرفِ فارسی و فاصله ندارد */
-export function filterEmail(value: string): FilterResult {
-  return {
-    ...build(value, value.replace(/[^\x21-\x7E]/g, '').slice(0, 190)),
-    hint: filterHints.email,
-  }
-}

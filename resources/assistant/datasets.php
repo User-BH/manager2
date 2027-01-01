@@ -224,7 +224,7 @@ return [
         ],
         [
             'get' => 'residents', 'list' => 'data', 'noun' => 'ساکن', 'many' => 'ساکنین', 'like' => '(?<!.)(?!.*(?:نشین|بدهی|بدهکار|اجاره|قرارداد|حذف|قبلی|سابق|تبلیغ)).*(?:(?:مالک|مستا?جر|ساکن)\S*|(?:چند|تعداد) (?:نفر|عضو|ادم)\S*.*(?:مجتمع|ساختمان|اینجا|عضو|هست|داریم))', 'also' => 'مالک مستاجر ساکن نفر', 'words' => 'ساکن، ساکنین، عضو مجتمع، اعضای مجتمع، مالک، مستاجر، صاحبان واحد، لیست مالک، لیست مستاجر، کسبوکار، چند نفر عضو',
-            'fields' => ['name' => 'نام', 'units|names' => 'واحد', 'roleLabel' => 'نقش', 'phone' => 'موبایل', 'businessName' => 'کسب‌وکار', 'businessType' => 'نوع کسب‌وکار', 'isActive|bool' => 'فعال', 'email' => 'ایمیل'],
+            'fields' => ['name' => 'نام', 'units|names' => 'واحد', 'roleLabel' => 'نقش', 'phone' => 'موبایل', 'businessName' => 'کسب‌وکار', 'businessType' => 'نوع کسب‌وکار', 'isActive|bool' => 'فعال'],
             'show' => ['name', 'units', 'roleLabel', 'phone'], 'roles' => ['title' => 'name', 'who' => 'name', 'unit' => 'units|names', 'phone' => 'phone', 'type' => 'businessType'], 'names' => ['businessName' => 'مغازه، شغل'], 'open' => '/residents/{id}', 'count' => 'مجتمع {n} دارد',
             'views' => [['مالک\S*', '=مالک', 'role', '=', 'owner'], ['مستا?جر\S*', '=مستأجر', 'role', '=', 'tenant'], ['غیر ?فعال', 'غیرفعال', 'isActive', '=', false], ['بدون (?:شماره|موبایل|تلفن)', 'بدون شماره', 'phone', 'empty']],
         ],
@@ -357,9 +357,9 @@ return [
         'roles' => ['title' => 'values.floor|floor'], 'ask' => ['.*طبقه' => 'values.floor|floor'],
     ]],
     'profile' => [[
-        'get' => 'profile', 'list' => '.', 'single' => true, 'sensitive' => true, 'noun' => 'اطلاعات حساب شما', 'words' => 'کد ملی من، ایمیل من، تاریخ تولد من', 'like' => '(?:کد ملی|کدملی|ایمیل|تاریخ تولد|تولد)\S*|شماره (?:من|خودم|موبایلم|موبایل من)(?!\pL)|(?:اسم|نام) (?:من|خودم)(?!\pL)|اسمم', 'not' => 'چطور|عوض|تغییر|ویرایش|ثبت کن|سایت|فوتر',
-        'fields' => ['profile.name' => 'نام', 'profile.phone' => 'موبایل', 'profile.email' => 'ایمیل', 'profile.nationalId' => 'کد ملی', 'profile.birthDateLabel' => 'تاریخ تولد', 'profile.roleLabel' => 'نقش', 'profile.joinedAt' => 'عضو از'],
-        'roles' => ['title' => 'profile.name'], 'ask' => ['کد ?ملی' => 'profile.nationalId', 'ایمیل' => 'profile.email', '.*تولد' => 'profile.birthDateLabel', 'شماره' => 'profile.phone', '(?:اسم|نام)' => 'profile.name'],
+        'get' => 'profile', 'list' => '.', 'single' => true, 'sensitive' => true, 'noun' => 'اطلاعات حساب شما', 'words' => 'کد ملی من، نام کاربری من، تاریخ تولد من', 'like' => '(?:کد ملی|کدملی|نام کاربری|تاریخ تولد|تولد)\S*|شماره (?:من|خودم|موبایلم|موبایل من)(?!\pL)|(?:اسم|نام) (?:من|خودم)(?!\pL)|اسمم', 'not' => 'چطور|عوض|تغییر|ویرایش|ثبت کن|سایت|فوتر',
+        'fields' => ['profile.name' => 'نام', 'profile.phone' => 'موبایل', 'profile.username' => 'نام کاربری', 'profile.nationalId' => 'کد ملی', 'profile.birthDateLabel' => 'تاریخ تولد', 'profile.roleLabel' => 'نقش', 'profile.joinedAt' => 'عضو از'],
+        'roles' => ['title' => 'profile.name'], 'ask' => ['کد ?ملی' => 'profile.nationalId', '(?:نام|اسم) کاربری' => 'profile.username', '.*تولد' => 'profile.birthDateLabel', 'شماره' => 'profile.phone', '(?:اسم|نام)' => 'profile.name'],
     ]],
 
     // ── پلتفرم ───────────────────────────────────────────────────────────────────────────────────────

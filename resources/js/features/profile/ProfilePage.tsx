@@ -9,7 +9,7 @@ import { api } from '@/shared/lib/api'
 import { queryKeys } from '@/shared/lib/queryKeys'
 import { BRAND_NAME } from '@/shared/config/brand'
 import { useAuth } from '@/shared/stores/authStore'
-import { EmailLoginCard } from './EmailLoginCard'
+import { CredentialsCard } from './CredentialsCard'
 import { PersonalInfoForm } from './PersonalInfoForm'
 import { ProfilePhotoControl } from './ProfilePhotoControl'
 import type { ProfileResponse } from './types'
@@ -18,10 +18,10 @@ import type { ProfileResponse } from './types'
 const AdminAccountCards = lazy(() => import('./AdminAccountCards'))
 
 /**
- * «اطلاعات کاربری» — آیکونِ آدمک در همه‌ی داشبوردها: تصویر و تاریخِ عضویت، «اطلاعات شخصی»، «ایمیل و رمز عبور» و هیچ آیتمِ دیگری
+ * «اطلاعات کاربری» — آیکونِ آدمک در همه‌ی داشبوردها: تصویر و تاریخِ عضویت، «اطلاعات شخصی»، «نام کاربری و رمز عبور» و هیچ آیتمِ دیگری
  * («جزئیات ۱»، بندِ ۲۳: بخشِ نشست‌ها و دستگاه‌ها کامل برداشته شد). حسابِ نمونه‌ی Preview همان را می‌بیند که حسابِ واقعی.
  *
- * دو مدیرِ سامانه با ایمیل وارد نمی‌شوند (ع-۱۳)؛ به‌جای بخشِ سوم رمز و Authenticator دارند.
+ * دو مدیرِ سامانه نام کاربری‌شان را از این‌جا عوض نمی‌کنند؛ به‌جای بخشِ سوم رمز و Authenticator دارند.
  */
 export function ProfilePage() {
   const { user, refresh } = useAuth()
@@ -82,7 +82,11 @@ export function ProfilePage() {
           <AdminAccountCards />
         </Suspense>
       ) : (
-        <EmailLoginCard email={profile.email} active={profile.emailLogin} onChanged={changed} />
+        <CredentialsCard
+          username={profile.username}
+          active={profile.passwordLogin}
+          onChanged={changed}
+        />
       )}
     </div>
   )

@@ -418,10 +418,9 @@ class MassAssignmentTest extends TestCase
         'ReorderDashboardRequest.php' => ['user_id'],
         // «جزئیات ۱»، بندِ ۱۰: مقصدِ متقاضی، فقط از میانِ مجتمع‌هایی که خودِ مدیر در آن‌ها مدیرِ اصلی است (`JoinRequests`)
         'ApproveReceivedRequest.php' => ['complex_id'],
-        // ── ۱۶/۴: رمزِ «ورود با ایمیل» ِ خودِ درخواست‌کننده، پس از کدِ همان ایمیل؛ در گامِ کد و برای شناسه‌ها `prohibited` ──
-        'StartEmailLoginRequest.php' => ['password', 'user_id'],
-        'ConfirmEmailLoginRequest.php' => ['password'],
-        'EmailLoginAttemptRequest.php' => ['password'],
+        // ── «جزئیات ۸»: نام کاربری و رمزِ خودِ درخواست‌کننده، پشتِ تأییدِ دوباره؛ شناسه‌ی حساب `prohibited` ──
+        'UpdateCredentialsRequest.php' => ['password', 'user_id'],
+        'NotificationSoundRequest.php' => ['user_id'],
 
         // ── مرحلهٔ ۹ · فاز ۶: `prohibited` — نامِ ستون در قواعد هست تا **رد** شود ──
         // مدیر دیگر برای کسی رمز نمی‌گذارد؛ دعوت می‌فرستد (F5)

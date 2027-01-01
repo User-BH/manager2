@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, BellOff, CheckCheck, ChevronLeft, Lock, Pin } from 'lucide-react'
+import { Bell, BellOff, CheckCheck, ChevronLeft, Lock, Pin, Volume2, VolumeX } from 'lucide-react'
 import { IconButton } from '@/shared/ui/IconButton'
 import { TOOL_SIZE } from '@/shared/config/topBar'
 import { useNotifications } from '@/shared/stores/notificationStore'
+import { setNotificationSound } from '@/shared/lib/notificationSound'
 import { useClickOutside } from '@/shared/hooks'
 import { useInboxSync } from '@/shared/hooks/useInboxSync'
 import { openTarget } from '@/shared/lib/accountContext'
 import { formatNumber } from '@/shared/lib/format'
+import { alertError, toastSuccess } from '@/shared/lib/alert'
 import { useAuth } from '@/shared/stores/authStore'
 import type { NotificationItem } from '@/shared/types'
 
@@ -43,6 +45,7 @@ export function NotificationBell() {
   const lock = user?.lock?.code
   const disabled = lock === 'disabled' || lock === 'suspended'
   const sync = useInboxSync()
+  const sound = user?.notificationSound !== false
 
   const { unreadCount, items, markRead, markAllRead } = useNotifications()
 
@@ -156,7 +159,10 @@ export function NotificationBell() {
               className="flex items-center justify-between gap-2 border-b px-3.5 py-2.5"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
-              <p className="text-[12.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
+              <p
+                className="flex-1 text-[12.5px] font-bold"
+                style={{ color: 'var(--text-primary)' }}
+              >
                 اعلان‌ها
                 {unreadCount > 0 && (
                   <span className="mr-1 font-medium" style={{ color: 'var(--text-tertiary)' }}>
@@ -175,6 +181,23 @@ export function NotificationBell() {
                   خواندهٔ همه
                 </button>
               )}
+              {/* همان کلیدِ «تنظیمات داشبورد»؛ این‌جا هم هست چون داشبوردِ اولیه آن صفحه را ندارد */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={sound}
+                aria-label="صدای اعلان"
+                title={sound ? 'قطع صدای اعلان' : 'وصل صدای اعلان'}
+                onClick={() =>
+                  void setNotificationSound(!sound).then(toastSuccess, (error: unknown) =>
+                    alertError(error, 'صدای اعلان تغییر نکرد.'),
+                  )
+                }
+                className="-my-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-(--surface-sunken)"
+                style={{ color: sound ? 'var(--color-brand-600)' : 'var(--text-tertiary)' }}
+              >
+                {sound ? <Volume2 size={15} /> : <VolumeX size={15} />}
+              </button>
             </div>
 
             {disabled ? (

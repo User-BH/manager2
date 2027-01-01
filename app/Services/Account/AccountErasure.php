@@ -48,6 +48,7 @@ final class AccountErasure
     public function __construct(
         private readonly MembershipLedger $ledger,
         private readonly TenureService $tenures,
+        private readonly DeletionHistory $history,
     ) {}
 
     /**
@@ -95,6 +96,7 @@ final class AccountErasure
                 'user_id' => $target->id, 'name' => $target->name, 'phone' => $target->phone, 'role' => $target->role->value, 'by' => $by->id,
             ]);
 
+            $this->history->user($by, $target);
             $this->leaveComplexes($by, $target);
             $this->erasePayments($target->id);
             $this->eraseMessages($target->id);

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import type { GalleryItem } from '@/shared/constants/images'
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap'
+import { TourThumbs } from './TourThumbs'
 
 /** چند برابر شدنِ تصویر زیر ذره‌بین. */
 const ZOOM_FACTOR = 2.4
@@ -288,30 +289,7 @@ export function GalleryLightbox({
               </motion.div>
 
               {/* بندانگشتی‌ها برای پرش سریع */}
-              <div className="mt-auto flex flex-wrap gap-2 pt-7">
-                {items.map((thumb, thumbIndex) => (
-                  <button
-                    key={thumb.src}
-                    onClick={() => onNavigate(thumbIndex)}
-                    aria-label={thumb.title}
-                    className="h-11 w-9 overflow-hidden rounded-lg border-2 transition-all duration-200 hover:scale-110"
-                    style={{
-                      borderColor: thumbIndex === index ? 'var(--color-brand-500)' : 'transparent',
-                      opacity: thumbIndex === index ? 1 : 0.55,
-                    }}
-                  >
-                    <img
-                      src={thumb.src}
-                      alt=""
-                      width={800}
-                      height={1000}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
+              <TourThumbs items={items} index={index} onPick={onNavigate} />
             </div>
           </motion.div>
         </motion.div>

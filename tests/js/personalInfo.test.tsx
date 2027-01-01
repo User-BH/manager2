@@ -38,8 +38,8 @@ function profile(overrides: Partial<ProfileFields> = {}): ProfileFields {
     needsName: false,
     phone: '09120000002',
     personalMissing: [],
-    email: null,
-    emailLogin: false,
+    username: null,
+    passwordLogin: false,
     nationalId: '0012345679',
     birthDate: '1990-05-04',
     role: 'owner',
@@ -172,22 +172,22 @@ describe('صفحه‌ی «اطلاعات کاربری»', () => {
   }
 
   /** سند: «فقط همین‌ها و هیچ آیتمِ دیگری» — فهرستِ صریحِ سند، نه خودِ پیکربندی */
-  it('دقیقاً سه بخش دارد: تصویر با تاریخ عضویت، اطلاعات شخصی، ایمیل و رمز عبور', async () => {
+  it('دقیقاً سه بخش دارد: تصویر با تاریخ عضویت، اطلاعات شخصی، نام کاربری و رمز عبور', async () => {
     renderPage()
 
     const photo = await screen.findByRole('region', { name: 'تصویر پروفایل' })
     expect(photo).toHaveTextContent('عضو ساکنا از ۱۴۰۵/۰۷/۱۵')
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'اطلاعات شخصی',
-      'ایمیل و رمز عبور',
+      'نام کاربری و رمز عبور',
     ])
     expect(apiMock.mock.calls.map(([path]) => path)).toEqual(['/profile'])
   })
 
-  it('مدیر سامانه با ایمیل وارد نمی‌شود: فرم ایمیل نمی‌بیند (ع-۱۳)', async () => {
+  it('مدیر سامانه نام کاربری‌اش را این‌جا عوض نمی‌کند', async () => {
     renderPage({ usesPassword: true, isSuperAdmin: true })
 
     expect(await screen.findByText('تغییر رمز عبور', { selector: 'h2' })).toBeInTheDocument()
-    expect(screen.queryByText('ایمیل و رمز عبور')).toBeNull()
+    expect(screen.queryByText('نام کاربری و رمز عبور')).toBeNull()
   })
 })

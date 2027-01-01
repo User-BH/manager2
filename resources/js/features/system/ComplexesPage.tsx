@@ -8,7 +8,7 @@ import { useApiAction } from '@/shared/hooks/useAction'
 import { promptText } from '@/shared/lib/alert'
 import { formatNumber } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { PanelTable, RowAction, StateMark } from './panel/tableParts'
+import { DeletedLink, PanelTable, RowAction, StateMark } from './panel/tableParts'
 import { useComplexList, type ComplexRow } from './panel/useComplexList'
 
 /** همان کفِ سرور (`SuspendComplexRequest`)؛ این متن به اعضای مجتمع نشان داده می‌شود */
@@ -73,7 +73,9 @@ export function ComplexesPage() {
       <PageHeader
         title="مجتمع‌ها"
         text={list.isLoading ? 'در حال بارگذاری…' : `${formatNumber(list.total)} مجتمع`}
-      />
+      >
+        <DeletedLink to="/system/complexes/deleted" />
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput placeholder="نام مجتمع، نام یا شماره‌ی مدیر…" onSearch={setQ} />

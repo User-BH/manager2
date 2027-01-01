@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { api } from '@/shared/lib/api'
+import { heard } from '@/shared/lib/notificationSound'
 import { useAuthStore } from './authStore'
 import type { NotificationItem, NotificationsResponse } from '@/shared/types'
 
@@ -21,6 +22,7 @@ interface Counts {
 
 /** شمارنده‌های پاسخِ «خوانده شد» — نشانِ آدمک فقط وقتی سرور گفت عوض می‌شود */
 function counts(response: Counts): Partial<NotificationState> {
+  heard(response.unreadCount)
   return response.pendingInvitations === undefined
     ? { unreadCount: response.unreadCount }
     : { unreadCount: response.unreadCount, pendingInvitations: response.pendingInvitations }
@@ -28,6 +30,10 @@ function counts(response: Counts): Partial<NotificationState> {
 
 /** هر چند وقت یک‌بار شمارنده دوباره خوانده شود. */
 const POLL_MS = 60_000
+
+/** تبِ پنهان برای صدای اعلان کندتر می‌پرسد و پس از نیم ساعت می‌خوابد، تا خروجِ خودکارِ نشستِ بی‌کار سرِ جایش بماند */
+const HIDDEN_POLL_MS = 180_000
+const HIDDEN_LIMIT_MS = 30 * 60_000
 
 interface NotificationState {
   unreadCount: number
@@ -37,7 +43,8 @@ interface NotificationState {
   pendingInvitations: number | null
   items: NotificationItem[]
   isLoading: boolean
-  refresh: () => Promise<void>
+  /** `background`: پرسشِ تبِ پنهان — کاربر «آنلاین» شمرده نمی‌شود */
+  refresh: (background?: boolean) => Promise<void>
   /** اطلاعیه‌ی همگانی — صفحه‌ی اطلاعیه‌ها هم از همین استفاده می‌کند. */
   markAnnouncementRead: (id: number) => Promise<void>
   /** اعلانِ شخصی (نتیجه‌ی بررسیِ رسید و مانندش). */
@@ -53,7 +60,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   items: [],
   isLoading: true,
 
-  refresh: async () => {
+  refresh: async (background = false) => {
     // عضوِ غیرفعال و مجتمعِ تعلیق‌شده اعلان ندارند (`DashboardLock::CLOSED_WHEN_DISABLED`)؛ درخواستِ بی‌ثمر نمی‌رود
     const lock = useAuthStore.getState().user?.lock?.code
     if (lock === 'disabled' || lock === 'suspended') {
@@ -61,7 +68,10 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       return
     }
     try {
-      const response = await api<NotificationsResponse>('/notifications?limit=3')
+      const response = await api<NotificationsResponse>(
+        background ? '/notifications?limit=3&background=1' : '/notifications?limit=3',
+      )
+      heard(response.unreadCount)
       set({
         unreadCount: response.unreadCount,
         pendingInvitations: response.pendingInvitations ?? null,
@@ -158,8 +168,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
 /*
  * راه‌اندازی: اولین خواندن + نظرسنجیِ دوره‌ای. این ماژول فقط داخل داشبورد
- * import می‌شود، پس polling هم فقط همان‌جا زنده است. وقتی تب پنهان است
- * درخواست زده نمی‌شود تا تبِ پس‌زمینه بی‌دلیل به سرور فشار نیاورد.
+ * import می‌شود، پس polling هم فقط همان‌جا زنده است. تبِ پنهان سه برابر کندتر
+ * و فقط تا نیم ساعت می‌پرسد (صدای اعلان)؛ با صدای خاموش هیچ.
  */
 let bootstrapped = false
 function bootstrapNotifications(): void {
@@ -167,14 +177,24 @@ function bootstrapNotifications(): void {
   bootstrapped = true
 
   void useNotificationStore.getState().refresh()
+  let hiddenAt = 0
+  let askedAt = Date.now()
   window.setInterval(() => {
-    if (document.visibilityState === 'visible') void useNotificationStore.getState().refresh()
+    const now = Date.now()
+    const hidden = document.visibilityState !== 'visible'
+    if (hidden) {
+      const silent = useAuthStore.getState().user?.notificationSound === false
+      hiddenAt ||= now
+      if (silent || now - hiddenAt > HIDDEN_LIMIT_MS || now - askedAt < HIDDEN_POLL_MS) return
+    } else hiddenAt = 0
+    askedAt = now
+    void useNotificationStore.getState().refresh(hidden)
   }, POLL_MS)
 
   /*
    * ⚠️ بازگشت به تب و وصل‌شدنِ دوباره (مرحلهٔ ۵ · فاز ۶ · بندِ ۵۳).
    *
-   * polling در تبِ پنهان عمداً می‌خوابد؛ ولی پس از بازگشت تا شصت ثانیه عددِ
+   * polling در تبِ پنهان کند است؛ ولی پس از بازگشت تا شصت ثانیه عددِ
    * کهنه نشان داده می‌شد — همان لحظه‌ای که کاربر آمده ببیند چه خبر است.
    * همین‌طور پس از قطعیِ اینترنت.
    */

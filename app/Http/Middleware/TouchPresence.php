@@ -23,6 +23,8 @@ class TouchPresence
 
         if ($user instanceof User
             && $request->attributes->has(SetCurrentComplex::COMPLEX)
+            // پرسشِ تبِ پنهان برای صدای اعلان («جزئیات ۸»، بندِ ۵) یعنی کسی پای صفحه نیست
+            && ! $request->boolean('background')
             && ! $request->routeIs('logout', '*.logout', 'presence.offline', '*.presence.offline')) {
             Presence::touch($user);
         }

@@ -155,7 +155,7 @@ class ProfilePhotoTest extends TestCase
 
         // بی آن دو، ویرایشِ نقش و واحد مثلِ قبل
         $this->as($this->manager)->putJson("/api/v1/residents/{$this->owner->id}", ['role' => 'owner', 'unit_id' => $unit->id])
-            ->assertOk()->assertJsonPath('resident.email', 'owner@example.com');
+            ->assertOk()->assertJsonMissingPath('resident.email');
     }
 
     /* ── کمکی ──────────────────────────────────────────────────────────── */

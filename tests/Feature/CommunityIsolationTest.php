@@ -19,7 +19,7 @@ use App\Notifications\BillChangedNotification;
 use App\Notifications\BillDueReminderNotification;
 use App\Notifications\CapacityFullNotification;
 use App\Notifications\ComplexClosedNotification;
-use App\Notifications\EmailLoginChangedNotification;
+use App\Notifications\CredentialsChangedNotification;
 use App\Notifications\FeedbackReplyNotification;
 use App\Notifications\InvitationReceivedNotification;
 use App\Notifications\JoinRequestNotification;
@@ -151,7 +151,7 @@ class CommunityIsolationTest extends TestCase
             NewDeviceLoginNotification::class => new NewDeviceLoginNotification('Firefox', null),
             PhoneChangedNotification::class => new PhoneChangedNotification('09127770299'),
             // راهِ ورود مالِ حساب است (۱۶/۴)
-            EmailLoginChangedNotification::class => new EmailLoginChangedNotification('al***@example.com'),
+            CredentialsChangedNotification::class => new CredentialsChangedNotification('alirezaei'),
             SystemHealthNotification::class => new SystemHealthNotification('ok', []),
             // پاسخِ بازخورد: سکو به حساب پاسخ می‌دهد، نه مجتمع — بی نمونه‌سازی چون مدلِ بازخورد لازم دارد
             FeedbackReplyNotification::class => null,

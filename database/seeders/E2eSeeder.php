@@ -354,8 +354,8 @@ class E2eSeeder extends Seeder
         }
         $user->fill(['complex_id' => null, 'first_name' => $firstName, 'last_name' => 'سرتاسری', ...self::PERSONAL,
             'password' => Hash::make('password'), 'role' => UserRole::Owner, 'is_active' => true, 'terms_accepted_at' => now()])->save();
-        // تأییدِ دوباره‌ی کارهای حساس با رمزِ «ورود با ایمیل»: کدِ پیامکی سه بار در ده دقیقه است
-        $user->forceFill(['email' => $phone.'@e2e.test', 'email_verified_at' => now()])->save();
+        // تأییدِ دوباره‌ی کارهای حساس با رمزِ «ورود با رمز عبور»: کدِ پیامکی سه بار در ده دقیقه است
+        $user->forceFill(['username' => 'e2e'.strtr(substr($phone, -4), '0123456789', 'abcdefghij')])->save();
         app(MembershipLedger::class)->start($user, $complex, $role, ComplexMembership::SOURCE_DIRECT);
 
         return $user;

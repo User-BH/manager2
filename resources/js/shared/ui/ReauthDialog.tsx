@@ -26,11 +26,11 @@ export function ReauthDialog() {
 
   if (user?.usesPassword) return <PasswordForm settle={settle} />
 
-  return <MemberForm settle={settle} hasPassword={user?.emailLogin === true} />
+  return <MemberForm settle={settle} hasPassword={user?.passwordLogin === true} />
 }
 
 /**
- * کاربرِ سایت: کدِ پیامکی، و اگر «ورود با ایمیل» دارد (۱۶/۴) رمزِ همان هم — کسی که شماره‌ی قبلی‌اش را از دست داده با ایمیل
+ * کاربرِ سایت: کدِ پیامکی، و اگر «ورود با رمز عبور» دارد رمزِ همان هم — کسی که شماره‌ی قبلی‌اش را از دست داده با رمز
  * وارد می‌شود و بی این راه هرگز به «تغییرِ شماره» نمی‌رسید.
  */
 function MemberForm({
@@ -48,7 +48,7 @@ function MemberForm({
       className="w-fit py-1 text-small font-semibold"
       style={{ color: 'var(--color-brand-600)' }}
     >
-      {byPassword ? 'تأیید با کد پیامکی' : 'به شماره‌ام دسترسی ندارم؛ تأیید با رمز ورود با ایمیل'}
+      {byPassword ? 'تأیید با کد پیامکی' : 'به شماره‌ام دسترسی ندارم؛ تأیید با رمز عبور'}
     </button>
   ) : null
 

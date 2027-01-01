@@ -178,13 +178,13 @@
 
 ## ۷. بقیه‌ی موضوع‌ها
 
-| موضوع                                  | سند                                                      |
-| -------------------------------------- | -------------------------------------------------------- |
-| دعوت، QR، لینک، عضویت و ظرفیت          | [MEMBERSHIP.md](MEMBERSHIP.md)                           |
-| فرم‌ها، ورود با ایمیل و اطلاعات کاربری | [PROFILE_AND_INFORMATION.md](PROFILE_AND_INFORMATION.md) |
-| API ماشین‌خوان                         | `public/openapi.json` (`php artisan openapi:generate`)   |
-| امنیت                                  | [SECURITY_AUDIT.md](SECURITY_AUDIT.md)، بخش ۴ گزارش      |
-| PWA و آفلاین                           | [OFFLINE.md](OFFLINE.md)                                 |
-| آزمون‌ها                               | [TESTING.md](TESTING.md)                                 |
-| تأییدنشده‌ها                           | [NOT_VERIFIED.md](NOT_VERIFIED.md)                       |
-| گزارش نهایی                            | [STAGE16_REPORT.md](STAGE16_REPORT.md)                   |
+| موضوع                                     | سند                                                      |
+| ----------------------------------------- | -------------------------------------------------------- |
+| دعوت، QR، لینک، عضویت و ظرفیت             | [MEMBERSHIP.md](MEMBERSHIP.md)                           |
+| فرم‌ها، ورود با رمز عبور و اطلاعات کاربری | [PROFILE_AND_INFORMATION.md](PROFILE_AND_INFORMATION.md) |
+| API ماشین‌خوان                            | `public/openapi.json` (`php artisan openapi:generate`)   |
+| امنیت                                     | [SECURITY_AUDIT.md](SECURITY_AUDIT.md)، بخش ۴ گزارش      |
+| PWA و آفلاین                              | [OFFLINE.md](OFFLINE.md)                                 |
+| آزمون‌ها                                  | [TESTING.md](TESTING.md)                                 |
+| تأییدنشده‌ها                              | [NOT_VERIFIED.md](NOT_VERIFIED.md)                       |
+| گزارش نهایی                               | [STAGE16_REPORT.md](STAGE16_REPORT.md)                   |

@@ -80,13 +80,46 @@ export function installSnapshot(): InstallSnapshot {
  *
  * ⚠️ `accepted` یعنی کاربر «نصب» را زد، نه این‌که نصب تمام شد؛ «نصب‌شده» فقط با `appinstalled` ِ مرورگر.
  */
-export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
+export async function promptInstall(): Promise<
+  'accepted' | 'dismissed' | 'unavailable' | 'blocked'
+> {
   const { event } = snapshot
   if (!event) return 'unavailable'
 
   set({ event: null, offerCard: false })
-  await event.prompt()
+  try {
+    await event.prompt()
+  } catch {
+    // مهلتِ ژستِ کاربر گذشته بود (`NotAllowedError`): رویداد مصرف نشده و با کلیکِ بعدی کار می‌کند
+    set({ event })
+    return 'blocked'
+  }
   const { outcome } = await event.userChoice
 
   return outcome
+}
+
+/** مرورگری که نصبِ مستقیم دارد (کروم، اج، سامسونگ، اپرا) — حتی اگر پیشنهادش هنوز نرسیده باشد */
+export function canOfferInstall(): boolean {
+  return typeof window !== 'undefined' && 'onbeforeinstallprompt' in window
+}
+
+/**
+ * کاربر پیش از رسیدنِ پیشنهادِ مرورگر دکمه را زده («جزئیات ۸»، بندِ ۲): تا `timeout` صبر می‌شود و با رسیدنش `true` برمی‌گردد. کمتر
+ * از پنج ثانیه، چون کروم ژستِ کاربر را همان‌قدر معتبر می‌داند.
+ */
+export function waitForOffer(timeout = 4500): Promise<boolean> {
+  if (snapshot.event) return Promise.resolve(true)
+
+  return new Promise((resolve) => {
+    const finish = (arrived: boolean) => {
+      window.clearTimeout(timer)
+      unsubscribe()
+      resolve(arrived)
+    }
+    const unsubscribe = subscribeInstall(() => {
+      if (snapshot.event) finish(true)
+    })
+    const timer = window.setTimeout(() => finish(false), timeout)
+  })
 }

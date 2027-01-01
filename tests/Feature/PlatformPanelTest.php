@@ -234,13 +234,14 @@ class PlatformPanelTest extends TestCase
     /** بندِ ۳: همه‌ی «اطلاعات کاربر» و مجتمع‌هایش؛ رمز درهم‌ریخته است و فقط بود و نبودش گفته می‌شود. */
     public function test_the_account_page_shows_the_profile_and_every_complex_without_the_password(): void
     {
-        $this->owner->forceFill(['password' => 'سری', 'email' => 'owner@example.com'])->save();
+        $this->owner->forceFill(['password' => 'سری', 'username' => 'alirezaei'])->save();
         $second = Complex::factory()->create(['name' => 'برج دوم', 'type' => 'commercial']);
         app(MembershipLedger::class)->start($this->owner, $second, UserRole::Tenant, ComplexMembership::SOURCE_DIRECT, activate: false);
 
         $response = $this->as($this->admin)->getJson("/api/v1/system/members/{$this->owner->id}/details")->assertOk();
         $this->assertSame('09120000952', $response->json('profile.phone'));
-        $this->assertSame('owner@example.com', $response->json('profile.email'));
+        $this->assertSame('alirezaei', $response->json('profile.username'));
+        $this->assertTrue($response->json('passwordSet'));
         foreach (['firstName', 'lastName', 'nationalId', 'birthDate'] as $key) {
             $this->assertArrayHasKey($key, $response->json('profile'), $key);
         }

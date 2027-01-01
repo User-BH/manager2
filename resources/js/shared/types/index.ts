@@ -105,8 +105,10 @@ export interface CurrentUser {
   isSuperAdmin: boolean
   /** رمز دارد (مدیرِ سامانه یا حسابِ نمونه‌ی Preview)؛ بقیه با کدِ پیامکی (۲۰۲۶-۱۰-۳۰) */
   usesPassword?: boolean
-  /** «ورود با ایمیل» ثبت و تأیید شده (۱۶/۴) */
-  emailLogin?: boolean
+  /** «ورود با رمز عبور» ثبت شده («جزئیات ۸»، بندِ ۶) */
+  passwordLogin?: boolean
+  /** صدای اعلان در همه‌ی داشبوردها («جزئیات ۸»، بندِ ۵) */
+  notificationSound?: boolean
   /** سوپر ادمینِ Production بی Authenticator: فقط راه‌اندازیِ عاملِ دوم باز است (سرور بقیه را می‌بندد) */
   twoFactorSetupRequired?: boolean
   /** دستیارِ داخلی (۱۳/۸) — همان دروازه‌ی API: داشبوردِ اولیه هرگز، مجتمع فقط با پلنِ پیشرفته */

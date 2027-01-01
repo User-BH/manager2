@@ -9,7 +9,7 @@ import { api } from '@/shared/lib/api'
 import { alertError, promptText } from '@/shared/lib/alert'
 import { formatNumber, toPersianDigits } from '@/shared/lib/format'
 import { queryKeys } from '@/shared/lib/queryKeys'
-import { PanelTable, RowAction, StateMark } from './panel/tableParts'
+import { DeletedLink, PanelTable, RowAction, StateMark } from './panel/tableParts'
 
 interface Member {
   id: number
@@ -60,7 +60,7 @@ export function MembersPage() {
     (row) => row.id,
   )
   const { call, isPending } = useApiAction()
-  const invalidate = [queryKeys.members.all()]
+  const invalidate = [queryKeys.members.all(), queryKeys.system.all()]
   const nameOf = (row: Member) => row.name || (row.phone ?? 'کاربر')
 
   const toggle = (row: Member) =>
@@ -117,7 +117,9 @@ export function MembersPage() {
       <PageHeader
         title="کاربران"
         text={list.isLoading ? 'در حال بارگذاری…' : `${formatNumber(list.total)} کاربر`}
-      />
+      >
+        <DeletedLink to="/system/members/deleted" />
+      </PageHeader>
       <SearchInput placeholder="نام یا شماره موبایل…" onSearch={setQ} />
       <PanelTable
         label="کاربران"

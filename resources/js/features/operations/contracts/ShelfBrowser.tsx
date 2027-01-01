@@ -1,7 +1,18 @@
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, Download, FileText, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  Download,
+  FileText,
+  Pencil,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { EmptyState, ErrorState } from '@/shared/ui/PageState'
 import { CardListSkeleton } from '@/shared/ui/Skeleton'
@@ -19,6 +30,7 @@ import {
   useFileSender,
   type OwnedFile,
 } from '../communityParts'
+import { useShelfTrail } from './useShelfTrail'
 
 interface Folder {
   id: number
@@ -37,18 +49,18 @@ interface Shelf {
 }
 
 /**
- * پوشه‌های قرارداد (۱۶/۱۱): «مثلِ پوشه‌ی کامپیوتر» — پوشه در پوشه، و در هرکدام فایل با توضیح. پوشه‌ی باز در نشانیِ صفحه است تا
- * دکمه‌ی بازگشتِ مرورگر یک پوشه بالا برود. مجوزِ هر قفسه را سرور در هر درخواست می‌سنجد.
+ * پوشه‌های قرارداد (۱۶/۱۱): «مثلِ پوشه‌ی کامپیوتر» — پوشه در پوشه، و در هرکدام فایل با توضیح. پوشه‌ی باز در نشانیِ صفحه است و
+ * دکمه‌ی بازگشتِ گوشی و مرورگر یک پوشه بالا می‌رود (`useShelfTrail`). مجوزِ هر قفسه را سرور در هر درخواست می‌سنجد.
  */
 export function ShelfBrowser({ shelf, title }: { shelf: string; title: string }) {
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const folder = params.get('folder') ?? ''
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: queryKeys.contracts.shelf(shelf, folder),
     queryFn: ({ signal }) =>
       api<Shelf>(`/contracts/shelves/${shelf}?folder=${encodeURIComponent(folder)}`, { signal }),
   })
-  const open = (id: number | null) => setParams(id === null ? {} : { folder: String(id) })
+  const trail = useShelfTrail(folder, data?.path)
 
   return (
     <Card
@@ -56,23 +68,42 @@ export function ShelfBrowser({ shelf, title }: { shelf: string; title: string })
       actions={<NewFolder shelf={shelf} parent={folder ? Number(folder) : null} />}
     >
       <div className="flex flex-col gap-5">
-        <nav
-          aria-label="مسیر پوشه"
-          className="flex flex-wrap items-center gap-1 rounded-xl px-3 py-2 text-small"
+        <div
+          className="flex items-center gap-2 rounded-xl px-2 py-2 text-small"
           style={{ backgroundColor: 'var(--surface-sunken)', color: 'var(--text-secondary)' }}
         >
-          <Crumb label="همه‌ی پوشه‌ها" current={!folder} onClick={() => open(null)} />
-          {data?.path.map((step, index) => (
-            <span key={step.id} className="flex items-center gap-1">
-              <ChevronLeft size={13} aria-hidden />
-              <Crumb
-                label={step.name}
-                current={index === data.path.length - 1}
-                onClick={() => open(step.id)}
-              />
-            </span>
-          ))}
-        </nav>
+          <div className="flex shrink-0 gap-1">
+            <StepButton
+              label="بازگشت به پوشه‌ی قبلی"
+              icon={<ArrowRight size={16} />}
+              disabled={!trail.canGoBack}
+              onClick={() => trail.up(1)}
+            />
+            <StepButton
+              label="رفتن به پوشه‌ی بعدی"
+              icon={<ArrowLeft size={16} />}
+              disabled={!trail.canGoForward}
+              onClick={trail.forward}
+            />
+          </div>
+          <nav aria-label="مسیر پوشه" className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+            <Crumb
+              label="همه‌ی پوشه‌ها"
+              current={!folder}
+              onClick={() => trail.up(data?.path.length ?? 0)}
+            />
+            {data?.path.map((step, index) => (
+              <span key={step.id} className="flex min-w-0 items-center gap-1">
+                <ChevronLeft size={13} className="shrink-0" aria-hidden />
+                <Crumb
+                  label={step.name}
+                  current={index === data.path.length - 1}
+                  onClick={() => trail.up(data.path.length - 1 - index)}
+                />
+              </span>
+            ))}
+          </nav>
+        </div>
 
         {isLoading && <CardListSkeleton items={2} />}
         {error && <ErrorState error={error} onRetry={() => void refetch()} />}
@@ -85,7 +116,12 @@ export function ShelfBrowser({ shelf, title }: { shelf: string; title: string })
                 className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
               >
                 {data.folders.map((row) => (
-                  <FolderTile key={row.id} shelf={shelf} folder={row} onOpen={() => open(row.id)} />
+                  <FolderTile
+                    key={row.id}
+                    shelf={shelf}
+                    folder={row}
+                    onOpen={() => trail.open(row.id)}
+                  />
                 ))}
               </ul>
             )}
@@ -106,6 +142,37 @@ export function ShelfBrowser({ shelf, title }: { shelf: string; title: string })
         )}
       </div>
     </Card>
+  )
+}
+
+/** آیکون‌های بازگشت و جلو؛ در راست‌به‌چپ «بازگشت» رو به راست است */
+function StepButton({
+  label,
+  icon,
+  disabled,
+  onClick,
+}: {
+  label: string
+  icon: ReactNode
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-9 w-9 items-center justify-center rounded-lg border transition-colors hover:border-[var(--color-brand-500)] disabled:pointer-events-none disabled:opacity-40"
+      style={{
+        borderColor: 'var(--border-default)',
+        backgroundColor: 'var(--surface-base)',
+        color: 'var(--text-primary)',
+      }}
+    >
+      {icon}
+    </button>
   )
 }
 

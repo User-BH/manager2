@@ -67,7 +67,7 @@ describe('دکمه‌ی نصب Hero', () => {
 
     await user.click(screen.getByTestId('hero-install'))
     expect(prompt).toHaveBeenCalledOnce()
-    expect(await screen.findByText('در انتظار مرورگر…')).toBeInTheDocument()
+    expect(await screen.findByText('در حال نصب…')).toBeInTheDocument()
     expect(screen.queryByText('اپلیکیشن نصب شد')).toBeNull()
 
     act(() => {
@@ -113,6 +113,48 @@ describe('دکمه‌ی نصب Hero', () => {
     // دوباره زدن، راهنما را می‌بندد
     await user.click(button)
     await waitFor(() => expect(screen.queryByTestId('hero-install-help')).toBeNull())
+  })
+
+  /* «جزئیات ۸»، بندِ ۲ */
+  it('کلیک پیش از رسیدن پیشنهاد: دکمه آماده می‌شود و با رسیدن رویداد پنجره خودش باز می‌شود', async () => {
+    Object.defineProperty(window, 'onbeforeinstallprompt', { configurable: true, value: null })
+    const user = userEvent.setup()
+    render(<HeroInstallButton />)
+
+    await user.click(screen.getByTestId('hero-install'))
+    expect(await screen.findByText('در حال آماده‌سازی نصب…')).toBeInTheDocument()
+    const { prompt } = offer('accepted')
+    await waitFor(() => expect(prompt).toHaveBeenCalledOnce())
+    expect(await screen.findByText('در حال نصب…')).toBeInTheDocument()
+    delete (window as { onbeforeinstallprompt?: unknown }).onbeforeinstallprompt
+  })
+
+  it('مهلت ژست کاربر گذشته بود: رویداد می‌ماند و کلیک بعدی نصب می‌کند', async () => {
+    const user = userEvent.setup()
+    render(<HeroInstallButton />)
+    const { prompt } = offer('accepted')
+    prompt.mockRejectedValueOnce(new DOMException('gesture', 'NotAllowedError'))
+
+    await user.click(screen.getByTestId('hero-install'))
+    expect(screen.getByTestId('hero-install')).toHaveTextContent('نصب اپلیکیشن')
+    await user.click(screen.getByTestId('hero-install'))
+    expect(prompt).toHaveBeenCalledTimes(2)
+    expect(await screen.findByText('در حال نصب…')).toBeInTheDocument()
+  })
+
+  it('از قبل نصب است: پیام روشن و هیچ پنجره‌ی نصبی', async () => {
+    Object.defineProperty(window.navigator, 'getInstalledRelatedApps', {
+      configurable: true,
+      value: () => Promise.resolve([{ platform: 'webapp' }]),
+    })
+    const user = userEvent.setup()
+    render(<HeroInstallButton />)
+
+    await user.click(screen.getByTestId('hero-install'))
+    expect(await screen.findByTestId('hero-install-help')).toHaveTextContent(
+      'از قبل روی این دستگاه نصب است',
+    )
+    delete (window.navigator as { getInstalledRelatedApps?: unknown }).getInstalledRelatedApps
   })
 
   it('سافاری iOS: راهنمای مشروط «Add to Home Screen»', async () => {

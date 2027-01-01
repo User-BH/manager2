@@ -64,17 +64,6 @@ class UsernameLoginTest extends TestCase
         $this->assertNull($user->fresh()->username);
     }
 
-    public function test_a_real_user_cannot_sign_in_with_a_username_even_if_one_is_set(): void
-    {
-        $this->account(['phone' => '09121234567', 'role' => UserRole::Owner, 'username' => 'ali.real']);
-
-        $this->postJson('/api/v1/login', ['identifier_type' => 'username', 'username' => 'ali.real', 'password' => self::PASSWORD])
-            ->assertStatus(422)
-            ->assertJsonPath('errors.username.0', 'نام کاربری یا رمز عبور نادرست است.');
-
-        $this->assertGuest();
-    }
-
     /* ── ۲ ─────────────────────────────────────────────────────────────── */
 
     /**

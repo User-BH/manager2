@@ -76,6 +76,7 @@ class LockInitialAccount
          * کاربر را لمس می‌کند (`$user->notifications()`)، نه داده‌ی مجتمع.
          */
         '*/notifications/read-all',
+        '*/notifications/sound',
         '*/notifications/personal/*/read',
         /*
          * بازگشت از داشبوردِ اولیه به مجتمعِ قبلی **بی خروج** (مرحلهٔ ۱۳ · فاز ۳؛ ایرادات ۱۱، بندِ ۵.۸) — برای حسابِ

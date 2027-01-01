@@ -1,46 +1,33 @@
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { BadgeCheck, Eye, EyeOff, Loader2, Mail, Pencil, X } from 'lucide-react'
-import { z } from 'zod'
+import { BadgeCheck, Eye, EyeOff, KeyRound, Loader2, Pencil, X } from 'lucide-react'
 import { Card } from '@/shared/ui/Card'
 import { TextField } from '@/shared/ui/Field'
-import { Modal } from '@/shared/ui/Modal'
 import { api, ApiError } from '@/shared/lib/api'
 import { alertError, toastSuccess } from '@/shared/lib/alert'
-import { filterEmail } from '@/shared/lib/inputFilters'
-import { filterVisibleAscii } from '@/shared/lib/formFilters'
-import { emailPassword, loginEmail, PASSWORD_MIN } from './emailLoginSchema'
-import { InlineCode } from './InlineCode'
+import { filterUsername, filterVisibleAscii } from '@/shared/lib/formFilters'
+import { credentialsSchema, type CredentialsValues, PASSWORD_MIN } from './credentialsSchema'
 import { PasswordStrength } from './PasswordStrength'
 import { useTypingHints } from './useTypingHints'
 import { toPersianDigits } from '@/shared/lib/format'
 
-const schema = z
-  .object({ email: loginEmail, password: emailPassword, repeat: z.string() })
-  .refine((values) => values.password === values.repeat, {
-    path: ['repeat'],
-    message: 'تکرار رمز عبور با رمز عبور یکی نیست.',
-  })
-type Values = z.infer<typeof schema>
-
 const MASK = '••••••••'
 
 /**
- * فرمِ «ایمیل و رمز عبور» («جزئیات ۱»، بندِ ۲۳): ایمیل، رمز و تکرارِ رمز ← «ثبت» ← پنجره‌ی کدِ ایمیلی ← تأیید. تا تأییدِ کد هیچ‌کدام
- * عوض نمی‌شود. پس از ثبت، ورودی‌ها قفل‌اند تا «ویرایش» زده شود؛ تغییرِ بعدی هم همین راه است.
+ * فرمِ «نام کاربری و رمز عبور» («جزئیات ۸»، بندِ ۶): راهِ دومِ ورود، کنارِ موبایل و کدِ پیامکی. پس از ثبت، ورودی‌ها قفل‌اند تا
+ * «ویرایش» زده شود؛ تغییرِ بعدی هم همین راه است.
  */
-export function EmailLoginCard({
-  email,
+export function CredentialsCard({
+  username,
   active,
   onChanged,
 }: {
-  email: string | null
+  username: string | null
   active: boolean
   onChanged: () => void
 }) {
   const [editing, setEditing] = useState(false)
-  const [pending, setPending] = useState<(Values & { devCode: string | null }) | null>(null)
   const [visible, setVisible] = useState(false)
   const { limit, hintFor } = useTypingHints()
   const {
@@ -52,46 +39,46 @@ export function EmailLoginCard({
     trigger,
     control,
     formState: { errors, isSubmitting },
-  } = useForm<Values>({
-    resolver: zodResolver(schema),
+  } = useForm<CredentialsValues>({
+    resolver: zodResolver(credentialsSchema),
     mode: 'onTouched',
-    defaultValues: { email: email ?? '', password: '', repeat: '' },
+    defaultValues: { username: username ?? '', password: '', repeat: '' },
   })
   const password = useWatch({ control, name: 'password' })
   const locked = active && !editing
 
-  async function request(values: Values) {
-    const result = await api<{ message: string; devCode: string | null }>('/profile/email-login', {
-      method: 'POST',
-      body: { email: values.email, password: values.password },
-    })
-    setPending({ ...values, devCode: result.devCode })
-  }
-
-  const start = handleSubmit(async (values) => {
+  const save = handleSubmit(async ({ username: name, password: secret }) => {
     try {
-      await request(values)
+      // نشستِ قدیمی اول «تأیید دوباره» می‌خواهد؛ `api` پنجره‌اش را خودش باز می‌کند و همین درخواست را دوباره می‌فرستد
+      const result = await api<{ message: string; username: string }>('/profile/credentials', {
+        method: 'PUT',
+        body: { username: name, password: secret },
+      })
+      toastSuccess(result.message)
+      reset({ username: result.username, password: '', repeat: '' })
+      setEditing(false)
+      onChanged()
     } catch (error) {
       if (error instanceof ApiError && Object.keys(error.errors).length > 0) {
         Object.entries(error.errors).forEach(([field, messages]) => {
-          setError(field as keyof Values, { message: messages[0] })
+          setError(field as keyof CredentialsValues, { message: messages[0] })
         })
         return
       }
-      alertError(error, 'ثبت ایمیل ممکن نشد.')
+      alertError(error, 'ثبت نام کاربری و رمز ممکن نشد.')
     }
   })
 
   function toggle() {
-    reset({ email: email ?? '', password: '', repeat: '' })
+    reset({ username: username ?? '', password: '', repeat: '' })
     setEditing(!editing)
   }
 
   return (
-    <Card title="ایمیل و رمز عبور" delay={0.1}>
+    <Card title="نام کاربری و رمز عبور" delay={0.1}>
       <p className="mb-4 text-[13px] leading-7" style={{ color: 'var(--text-secondary)' }}>
-        اگر موبایلتان همراهتان نیست یا شماره‌تان عوض شده است، می‌توانید با ایمیل و رمز عبور وارد
-        حساب خود شوید. برای فعال شدن این روش، ایمیل و یک رمز عبور ثبت کنید.
+        با نام کاربری و رمز عبور، بدون کد پیامکی هم وارد حساب خود می‌شوید؛ مثلاً وقتی موبایلتان
+        همراهتان نیست یا شماره‌تان عوض شده است.
       </p>
       {active && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -100,12 +87,12 @@ export function EmailLoginCard({
             style={{ color: 'var(--state-success)' }}
           >
             <BadgeCheck size={16} />
-            ورود با ایمیل فعال است.
+            ورود با رمز عبور فعال است.
           </span>
           <button
             type="button"
             onClick={toggle}
-            aria-label={editing ? 'انصراف از ویرایش ایمیل و رمز' : 'ویرایش ایمیل و رمز'}
+            aria-label={editing ? 'انصراف از ویرایش نام کاربری و رمز' : 'ویرایش نام کاربری و رمز'}
             className="flex min-h-10 items-center gap-1.5 rounded-xl border px-4 text-[13px] font-bold"
             style={{
               borderColor: 'var(--border-default)',
@@ -118,26 +105,27 @@ export function EmailLoginCard({
         </div>
       )}
 
-      <form onSubmit={(event) => void start(event)} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={(event) => void save(event)} className="flex flex-col gap-4" noValidate>
         <TextField
-          label="ایمیل"
-          // `email` جای نشانگر را به پالایه نمی‌دهد
+          label="نام کاربری"
           type="text"
-          inputMode="email"
-          autoComplete="email"
+          autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="name@example.com"
+          placeholder="alirezaei"
           dir="ltr"
           disabled={locked}
-          error={errors.email?.message ?? hintFor('email')}
-          {...limit('email', filterEmail, register('email'))}
+          error={errors.username?.message ?? hintFor('username')}
+          {...limit('username', filterUsername, register('username'))}
         />
 
         {!locked && (
           <p className="text-[12.5px] leading-6" style={{ color: 'var(--text-tertiary)' }}>
-            رمز عبور حداقل {toPersianDigits(PASSWORD_MIN)} کاراکتر باشد. می‌توانید از حروف کوچک و
-            بزرگ انگلیسی، عدد و نماد استفاده کنید.
+            نام کاربری باید فقط با حروف انگلیسی نوشته شود (۴ تا ۳۲ حرف)؛ عدد، نماد، فاصله و حروف
+            فارسی مجاز نیست.
+            <br />
+            رمز عبور حداقل {toPersianDigits(PASSWORD_MIN)} کاراکتر انگلیسی باشد. می‌توانید از حروف
+            کوچک و بزرگ، عدد و نماد استفاده کنید.
           </p>
         )}
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
@@ -190,40 +178,16 @@ export function EmailLoginCard({
               className="flex w-fit items-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold text-white disabled:opacity-60"
               style={{ backgroundColor: 'var(--color-brand-500)' }}
             >
-              {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Mail size={15} />}
-              ثبت ایمیل و رمز عبور
+              {isSubmitting ? (
+                <Loader2 size={15} className="animate-spin" />
+              ) : (
+                <KeyRound size={15} />
+              )}
+              ثبت نام کاربری و رمز عبور
             </button>
           </>
         )}
       </form>
-
-      <Modal open={pending !== null} title="تأیید ایمیل" onClose={() => setPending(null)}>
-        {pending && (
-          <>
-            <p className="mb-4 text-[13px] leading-7" style={{ color: 'var(--text-secondary)' }}>
-              کد ۶ رقمی به <bdi className="break-all font-bold">{pending.email}</bdi> فرستاده شد.
-              اگر ایمیل را نمی‌بینید، پوشه‌ی هرزنامه را هم نگاه کنید.
-            </p>
-            <InlineCode
-              label="کد ایمیلی"
-              devCode={pending.devCode}
-              onConfirm={async (code) => {
-                const result = await api<{ message: string }>('/profile/email-login/verify', {
-                  method: 'POST',
-                  body: { code },
-                })
-                toastSuccess(result.message)
-                reset({ email: pending.email, password: '', repeat: '' })
-                setPending(null)
-                setEditing(false)
-                onChanged()
-              }}
-              onResend={() => request(pending)}
-              onCancel={() => setPending(null)}
-            />
-          </>
-        )}
-      </Modal>
     </Card>
   )
 }

@@ -26,12 +26,13 @@ use LogicException;
  * @property UserRole $role
  * @property int|null $complex_id
  * @property bool $is_active
- * @property string|null $email راهِ دومِ ورود — فقط اگر `email_verified_at` دارد (`hasEmailLogin`)
+ * @property string|null $email بازنشسته از «جزئیات ۸» (بندِ ۶): نه نوشته می‌شود، نه نشان داده می‌شود و نه راهِ ورود است
  * @property Carbon|null $email_verified_at
  * @property string|null $national_id
  * @property Carbon|null $birth_date
  * @property Carbon|null $last_seen_at آخرین درخواستِ داشبورد — فقط `Presence` می‌نویسد و می‌خواند
- * @property string|null $username شناسه‌ی ورودِ سوپر ادمین و حسابِ آزمایشی (۱۳/۱)؛ نه در `fillable`
+ * @property string|null $username شناسه‌ی «ورود با رمز عبور»؛ نه در `fillable`
+ * @property bool $notification_sound صدای اعلان در همه‌ی داشبوردهای این حساب («جزئیات ۸»، بندِ ۵)
  * @property bool $is_demo نشانگرِ سمتِ سرورِ حسابِ آزمایشی (۱۳/۱)؛ فقط seeder ِ Preview می‌نویسد، نه در `fillable`
  * @property string|null $two_factor_secret کلیدِ TOTP ِ سوپر ادمین — رمزنگاری‌شده، پنهان، فقط `AdminTwoFactor`
  * @property string|null $two_factor_pending_secret کلیدِ تازه تا تأیید — رمزنگاری‌شده، پنهان
@@ -70,6 +71,7 @@ class User extends Authenticatable
             'terms_accepted_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'is_demo' => 'boolean',
+            'notification_sound' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_pending_secret' => 'encrypted',
             'two_factor_pending_at' => 'datetime',
@@ -80,11 +82,6 @@ class User extends Authenticatable
     }
 
     /**
-     * ورود با نام کاربری فقط برای حسابِ آزمایشیِ Preview (پیامِ کارفرما ۲۰۲۶-۱۰-۱۹، بخش ۳). سوپر ادمینِ واقعی از
-     * ۲۰۲۶-۱۰-۲۹ (بندِ ۲) با شماره + رمز + Authenticator وارد می‌شود و کاربرِ واقعی با شماره و کدِ پیامکی — هر دو حتی
-     * اگر روزی نام کاربری داشته باشند.
-     */
-    /**
      * حسابی که رمز دارد و با رمز تأیید می‌شود (۲۰۲۶-۱۰-۳۰): دو مدیرِ سامانه و حساب‌های نمونه‌ی Preview (که با نام کاربری +
      * رمز وارد می‌شوند و شماره ندارند). بقیه‌ی کاربران رمز ندارند — ورود و تأییدِ دوباره با کدِ پیامکی.
      */
@@ -94,17 +91,12 @@ class User extends Authenticatable
     }
 
     /**
-     * «ورود با ایمیل» ثبت شده (مرحلهٔ ۱۶ · فاز ۴): ایمیلِ **تأییدشده** و رمزی که خودِ کاربر همراهش گذاشت (`EmailLogin`).
-     * ایمیلِ تأییدنشده راهِ ورود نیست، و مدیرِ سامانه درِ خودش را دارد (ع-۱۳).
+     * «ورود با رمز عبور» دارد («جزئیات ۸»، بندِ ۶): نام کاربری و رمزی که خودِ کاربر گذاشته (`PasswordLogin`) یا حسابِ نمونه‌ی Preview.
+     * نام کاربری هیچ‌وقت بی رمز نوشته نمی‌شود، پس بودنش کافی است. مدیرِ سامانه درِ خودش را دارد (`/auth/admin`).
      */
-    public function hasEmailLogin(): bool
+    public function hasPasswordLogin(): bool
     {
-        return $this->email !== null && $this->email_verified_at !== null && ! $this->isSuperAdmin();
-    }
-
-    public function signsInByUsername(): bool
-    {
-        return $this->username !== null && $this->is_demo;
+        return $this->username !== null && ($this->is_demo || ! $this->isSuperAdmin());
     }
 
     /**

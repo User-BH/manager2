@@ -52,6 +52,16 @@ test('قرارداد یک نفر، پوشه‌های خصوصی واحد، و ف
   // بازگشتِ مرورگر یک پوشه بالا می‌رود
   await manager.goBack()
   await expect(manager.getByRole('button', { name: `بازکردن پوشه‌ی ${folder}` })).toBeVisible()
+  // آیکون‌های کنارِ مسیر همان تاریخچه را می‌پیمایند («جزئیات ۸»، بندِ ۸)
+  await manager.getByRole('button', { name: 'رفتن به پوشه‌ی بعدی' }).click()
+  await expect(files.getByText('نسخه‌ی امضاشده')).toBeVisible()
+  await manager.getByRole('button', { name: 'بازگشت به پوشه‌ی قبلی' }).click()
+  await expect(manager.getByRole('button', { name: 'بازگشت به پوشه‌ی قبلی' })).toBeDisabled()
+  // از ابتدای مسیر، بازگشتِ گوشی از خودِ صفحه بیرون می‌رود
+  await manager.goBack()
+  await expect(manager).toHaveURL(/\/contracts(\?.*)?$/)
+  await manager.goForward()
+  await expect(manager.getByRole('button', { name: `بازکردن پوشه‌ی ${folder}` })).toBeVisible()
 
   // ── همان مبلغ در «تعیین اجاره‌بها» ──
   await manager.goto('/rent/amounts')

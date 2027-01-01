@@ -15,41 +15,41 @@
 
 «آماده» = `IMPLEMENTATION READY — ENVIRONMENT VERIFICATION REQUIRED`: کد و آزمون هست و یک سرویسِ بیرونی مانده است.
 
-| قابلیت                                            | وضعیت                           | شاهد                                                                                   | محدودیت                               |
-| ------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------- |
-| منوی پنج داشبورد از سرور، عینِ اسناد              | VERIFIED                        | `DashboardMenuTest`، `DashboardsDocumentTest`، `dashboardMenu.test`                    | —                                     |
-| ترتیبِ قفل‌ها                                     | VERIFIED                        | `DashboardLockTest`، `CompletionLockTest`، `dashboardLockGate.test`                    | —                                     |
-| قابلیت به تفکیکِ نوع و پلن                        | VERIFIED                        | `EntitlementTest::test_the_matrix_is_exactly_the_document`                             | —                                     |
-| قیمتِ واحدمحور و جادوی پنج‌مرحله‌ایِ خرید         | VERIFIED                        | `UnitPricingTest`، `registrantPurchase.test`، `checkout-journey.spec`                  | با درگاهِ آزمایشی                     |
-| تمدید، تغییرِ پلن، افزایش و کاهشِ واحد، یادآور    | VERIFIED                        | `SubscriptionSettingsTest`، `SubscriptionRenewalTest`، `accountSettings.test`          | با درگاهِ آزمایشی                     |
-| ورود با موبایل و ثبت‌نام                          | VERIFIED                        | `PhoneLoginTest`، `authSchemas.test`                                                   | پیامکِ واقعی به سرویس‌دهنده بند است   |
-| ورود با ایمیل + رمز + کد                          | آماده                           | `EmailLoginTest`، `emailLogin.test`، `email-login.spec`                                | مشخصاتِ فرستنده‌ی ایمیل نرسیده (ع-۱۲) |
-| اطلاعاتِ کاربری، تغییرِ شماره، ایمیل و رمز        | VERIFIED                        | `PhoneChangeTest`، `EmailLoginTest`، `profileAndInformation.test`                      | —                                     |
-| فرمِ مجتمع و واحد، مسکونی و تجاری                 | VERIFIED                        | `CommunityAndUnitInformationTest`، `UnitDeclarationTest`                               | —                                     |
-| تنظیماتِ داشبورد: چینش، پنهان‌کردن و تم           | VERIFIED                        | `DashboardPreferenceTest`، `dashboardSettings.test`                                    | —                                     |
-| دعوت با QR، لینک، شماره و Excel؛ ظرفیت            | VERIFIED                        | `InvitationsAndResidentsTest`، `invitations.spec`، `public-join.spec`                  | —                                     |
-| ساکنین و دفترچه‌ی تلفن                            | VERIFIED                        | `InvitationsAndResidentsTest`، `CommunityContactsTest`، `invitationsAndResidents.test` | —                                     |
-| چند مدیرِ اصلی و مدیرِ فرعی با هفت مجوز           | VERIFIED                        | `PrimaryManagerTest`، `managers.spec`، `management-journey.spec`                       | —                                     |
-| صدور و تقسیمِ قبض، جریمه، ویرایش و حذف            | VERIFIED                        | `BillIssueTest`، `bills.test`، `bills-journey.spec`                                    | —                                     |
-| بررسیِ پرداخت‌ها، پرداختِ یک‌جا، تاریخچه          | VERIFIED                        | `BillPaymentTest`، `RefundLedgerTest`، `PaymentStateMachineTest`                       | درگاهِ واقعی سنجیده نشده              |
-| گزارش با نمودار، PDF و Excel                      | VERIFIED                        | `BillPaymentTest`، `LedgerTest`، `commercial-finance-journey.spec`                     | —                                     |
-| اجاره‌بها، دستی و خودکار (تجاری)                  | VERIFIED                        | `RentTest`، `ledgerRent.test`                                                          | —                                     |
-| هزینه‌ها و درآمدهای مدیر و، جدا، واحد (تجاری)     | VERIFIED                        | `LedgerTest`                                                                           | —                                     |
-| آیین‌نامه، سرویس‌های دوره‌ای، نگهبانی             | VERIFIED                        | `RulesBoardTest`، `ComplexOperationsTest`، `operations-journey.spec`                   | —                                     |
-| اطلاعیه، خسارات و حوادث، شکایات                   | VERIFIED                        | `CommunityCasesTest`، `ComplexCommunicationsTest`، `community-journey.spec`            | —                                     |
-| رزروِ مشاعات                                      | VERIFIED                        | `AmenityBookingTest`، `AmenityConcurrencyTest`                                         | —                                     |
-| پیام‌رسان و نظرسنجی                               | VERIFIED                        | `MessengerAudienceTest`، `PollRulesTest`، `messenger-journey.spec`                     | —                                     |
-| قراردادها با پوشه (تجاری)                         | VERIFIED                        | `ContractsTest`، `contractsPages.test`، `contracts-journey.spec`                       | —                                     |
-| فضاهای تبلیغاتی (تجاری)                           | VERIFIED                        | `AdSpacesTest`                                                                         | —                                     |
-| سوپر ادمین: تنظیماتِ حساب، خریدها، نمای کلی       | VERIFIED                        | `PricingAndPurchasesTest`، `systemBilling.test`، `platform-panel.spec`                 | —                                     |
-| پیامکِ یادآوریِ مدیر                              | آماده                           | `SmsCampaignTest`                                                                      | ارسالِ واقعی به سرویس‌دهنده بند است   |
-| ریسپانسیو در شش اندازه، راست‌به‌چپ                | VERIFIED                        | `dashboard-sizes.spec`، `responsive.spec`                                              | شبیه‌سازی است، نه گوشیِ واقعی         |
-| PWA                                               | VERIFIED                        | `PwaTest`، `CachePolicyTest`، `serviceWorkerPolicy.test`، `offline.spec`               | نصب روی گوشیِ واقعی سنجیده نشده       |
-| «اطلاعات بانکی» ِ مجتمع                           | OPEN                            | آیتمِ منو با «به‌زودی»                                                                 | سند: «بعداً می‌گویم» (ع-۵)            |
-| پیامک در داشبوردِ واحد                            | OPEN                            | آیتمِ منو با «به‌زودی»                                                                 | جزئیاتی در اسناد نیست (ع-۱۱)          |
-| جزئیاتِ تازه‌ی «حساب‌های تسهیم»                   | OPEN                            | صفحه‌ی پیشین دست نخورد                                                                 | سند: «بعداً می‌گویم» (ع-۶)            |
-| Mixed-Use                                         | INTENTIONALLY NOT BUILT         | [COMPLEX_TYPES.md](COMPLEX_TYPES.md)                                                   | تصمیمِ کارفرما (ع-۴)                  |
-| درگاهِ واقعی، سرورِ آزمایشی، Safari و گوشیِ واقعی | BLOCKED BY EXTERNAL ENVIRONMENT | [NOT_VERIFIED.md](NOT_VERIFIED.md) بخش‌های ۱، ۳، ۱۰ و ۱۳                               | —                                     |
+| قابلیت                                            | وضعیت                           | شاهد                                                                                      | محدودیت                             |
+| ------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------- |
+| منوی پنج داشبورد از سرور، عینِ اسناد              | VERIFIED                        | `DashboardMenuTest`، `DashboardsDocumentTest`، `dashboardMenu.test`                       | —                                   |
+| ترتیبِ قفل‌ها                                     | VERIFIED                        | `DashboardLockTest`، `CompletionLockTest`، `dashboardLockGate.test`                       | —                                   |
+| قابلیت به تفکیکِ نوع و پلن                        | VERIFIED                        | `EntitlementTest::test_the_matrix_is_exactly_the_document`                                | —                                   |
+| قیمتِ واحدمحور و جادوی پنج‌مرحله‌ایِ خرید         | VERIFIED                        | `UnitPricingTest`، `registrantPurchase.test`، `checkout-journey.spec`                     | با درگاهِ آزمایشی                   |
+| تمدید، تغییرِ پلن، افزایش و کاهشِ واحد، یادآور    | VERIFIED                        | `SubscriptionSettingsTest`، `SubscriptionRenewalTest`، `accountSettings.test`             | با درگاهِ آزمایشی                   |
+| ورود با موبایل و ثبت‌نام                          | VERIFIED                        | `PhoneLoginTest`، `authSchemas.test`                                                      | پیامکِ واقعی به سرویس‌دهنده بند است |
+| ورود با ایمیل + رمز + کد                          | برداشته شد («جزئیات ۸»، بندِ ۶) | جایش «ورود با رمز عبور»: `PasswordLoginTest`، `passwordLogin.test`، `password-login.spec` | —                                   |
+| اطلاعاتِ کاربری، تغییرِ شماره، ایمیل و رمز        | VERIFIED                        | `PhoneChangeTest`، `PasswordLoginTest`، `profileAndInformation.test`                      | —                                   |
+| فرمِ مجتمع و واحد، مسکونی و تجاری                 | VERIFIED                        | `CommunityAndUnitInformationTest`، `UnitDeclarationTest`                                  | —                                   |
+| تنظیماتِ داشبورد: چینش، پنهان‌کردن و تم           | VERIFIED                        | `DashboardPreferenceTest`، `dashboardSettings.test`                                       | —                                   |
+| دعوت با QR، لینک، شماره و Excel؛ ظرفیت            | VERIFIED                        | `InvitationsAndResidentsTest`، `invitations.spec`، `public-join.spec`                     | —                                   |
+| ساکنین و دفترچه‌ی تلفن                            | VERIFIED                        | `InvitationsAndResidentsTest`، `CommunityContactsTest`، `invitationsAndResidents.test`    | —                                   |
+| چند مدیرِ اصلی و مدیرِ فرعی با هفت مجوز           | VERIFIED                        | `PrimaryManagerTest`، `managers.spec`، `management-journey.spec`                          | —                                   |
+| صدور و تقسیمِ قبض، جریمه، ویرایش و حذف            | VERIFIED                        | `BillIssueTest`، `bills.test`، `bills-journey.spec`                                       | —                                   |
+| بررسیِ پرداخت‌ها، پرداختِ یک‌جا، تاریخچه          | VERIFIED                        | `BillPaymentTest`، `RefundLedgerTest`، `PaymentStateMachineTest`                          | درگاهِ واقعی سنجیده نشده            |
+| گزارش با نمودار، PDF و Excel                      | VERIFIED                        | `BillPaymentTest`، `LedgerTest`، `commercial-finance-journey.spec`                        | —                                   |
+| اجاره‌بها، دستی و خودکار (تجاری)                  | VERIFIED                        | `RentTest`، `ledgerRent.test`                                                             | —                                   |
+| هزینه‌ها و درآمدهای مدیر و، جدا، واحد (تجاری)     | VERIFIED                        | `LedgerTest`                                                                              | —                                   |
+| آیین‌نامه، سرویس‌های دوره‌ای، نگهبانی             | VERIFIED                        | `RulesBoardTest`، `ComplexOperationsTest`، `operations-journey.spec`                      | —                                   |
+| اطلاعیه، خسارات و حوادث، شکایات                   | VERIFIED                        | `CommunityCasesTest`، `ComplexCommunicationsTest`، `community-journey.spec`               | —                                   |
+| رزروِ مشاعات                                      | VERIFIED                        | `AmenityBookingTest`، `AmenityConcurrencyTest`                                            | —                                   |
+| پیام‌رسان و نظرسنجی                               | VERIFIED                        | `MessengerAudienceTest`، `PollRulesTest`، `messenger-journey.spec`                        | —                                   |
+| قراردادها با پوشه (تجاری)                         | VERIFIED                        | `ContractsTest`، `contractsPages.test`، `contracts-journey.spec`                          | —                                   |
+| فضاهای تبلیغاتی (تجاری)                           | VERIFIED                        | `AdSpacesTest`                                                                            | —                                   |
+| سوپر ادمین: تنظیماتِ حساب، خریدها، نمای کلی       | VERIFIED                        | `PricingAndPurchasesTest`، `systemBilling.test`، `platform-panel.spec`                    | —                                   |
+| پیامکِ یادآوریِ مدیر                              | آماده                           | `SmsCampaignTest`                                                                         | ارسالِ واقعی به سرویس‌دهنده بند است |
+| ریسپانسیو در شش اندازه، راست‌به‌چپ                | VERIFIED                        | `dashboard-sizes.spec`، `responsive.spec`                                                 | شبیه‌سازی است، نه گوشیِ واقعی       |
+| PWA                                               | VERIFIED                        | `PwaTest`، `CachePolicyTest`، `serviceWorkerPolicy.test`، `offline.spec`                  | نصب روی گوشیِ واقعی سنجیده نشده     |
+| «اطلاعات بانکی» ِ مجتمع                           | OPEN                            | آیتمِ منو با «به‌زودی»                                                                    | سند: «بعداً می‌گویم» (ع-۵)          |
+| پیامک در داشبوردِ واحد                            | OPEN                            | آیتمِ منو با «به‌زودی»                                                                    | جزئیاتی در اسناد نیست (ع-۱۱)        |
+| جزئیاتِ تازه‌ی «حساب‌های تسهیم»                   | OPEN                            | صفحه‌ی پیشین دست نخورد                                                                    | سند: «بعداً می‌گویم» (ع-۶)          |
+| Mixed-Use                                         | INTENTIONALLY NOT BUILT         | [COMPLEX_TYPES.md](COMPLEX_TYPES.md)                                                      | تصمیمِ کارفرما (ع-۴)                |
+| درگاهِ واقعی، سرورِ آزمایشی، Safari و گوشیِ واقعی | BLOCKED BY EXTERNAL ENVIRONMENT | [NOT_VERIFIED.md](NOT_VERIFIED.md) بخش‌های ۱، ۳، ۱۰ و ۱۳                                  | —                                   |
 
 ## ۳. چه عوض شد
 
@@ -151,7 +151,7 @@ git diff --name-status 090d595..HEAD
 
 ### شکست‌های این فاز و علتشان
 
-- `email-login.spec` (Chromium، CI ِ `91923e7`) و `platform-panel.spec` (WebKit، CI ِ `2c48bbd`): هر دو خطای خودِ آزمون که پیش از رسیدنِ
+- آزمونِ سرتاسریِ «ورود با ایمیل» (Chromium، CI ِ `91923e7`) و `platform-panel.spec` (WebKit، CI ِ `2c48bbd`): هر دو خطای خودِ آزمون که پیش از رسیدنِ
   پاسخِ سرور صفحه را ترک می‌کرد؛ حالا منتظرِ همان پاسخ می‌مانند.
 - `managers.spec` و `calendar.spec` (WebKit، CI ِ `2c48bbd`): رقابتِ دو ناوبری، و سقفِ ۳۰ ثانیه‌ای که برای سه تعویضِ مجتمع کم بود.
 - `contracts-journey.spec` (WebKit، همان اجرا): **ایرادِ واقعیِ رابط** — کارتِ «نصب اپ» روی دکمه‌های ته‌ی صفحه می‌نشست و هیچ

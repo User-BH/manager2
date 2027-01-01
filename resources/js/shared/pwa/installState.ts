@@ -31,9 +31,9 @@
  * بارگذاری برنمی‌گردد: پس از هر بار دیده‌شدن، دکمه‌ی نصب تا ۳ روز و راهنما
  * تا ۱۴ روز دوباره نمی‌آید.
  *
- * `getInstalledRelatedApps` عمداً به کار نرفت: فقط در کرومیوم است، همان‌جا
- * که ② از قبل قطعی است، و نشانیِ مطلقِ manifest را در `related_applications`
- * می‌خواهد که به دامنه‌ی استقرار گره می‌خورد.
+ * `getInstalledRelatedApps` («جزئیات ۸»، بندِ ۲) فقط با کلیکِ دکمه‌ی نصب پرسیده می‌شود: در کرومیوم می‌گوید اپ از قبل نصب است تا
+ * به‌جای دانلودِ دوباره پیامِ درست بیاید. نشانیِ مطلقِ manifest ِ دو دامنه در `related_applications` است؛ روی دامنه‌ی دیگر (توسعه)
+ * پاسخش خالی است و همان نشانه‌های بالا می‌ماند.
  */
 
 export type InstallGuide = 'ios' | 'macos-safari' | 'firefox-android'
@@ -88,6 +88,19 @@ export function runningInstalled(): boolean {
   const iosStandalone = (window.navigator as { standalone?: boolean }).standalone === true
 
   return app || iosStandalone
+}
+
+/** اپ روی این دستگاه نصب است؟ نشانه‌ی قطعیِ مرورگر، و اگر نداشت همان که این مرورگر پیش‌تر دیده */
+export async function installedOnDevice(): Promise<boolean> {
+  if (read().installedSeen) return true
+  const nav = window.navigator as Navigator & {
+    getInstalledRelatedApps?: () => Promise<unknown[]>
+  }
+  try {
+    return ((await nav.getInstalledRelatedApps?.()) ?? []).length > 0
+  } catch {
+    return false
+  }
 }
 
 /** ③ مرورگری که نصب دارد ولی رویدادش را نه — کدام راهنما؟ */

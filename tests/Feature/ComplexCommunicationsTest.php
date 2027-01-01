@@ -221,7 +221,7 @@ class ComplexCommunicationsTest extends TestCase
     public function test_every_notification_that_has_a_page_links_to_it(): void
     {
         $expected = [
-            'security.new_device' => null, 'account.phone_changed' => null, 'account.email_login_changed' => null,
+            'security.new_device' => null, 'account.phone_changed' => null, 'account.credentials_changed' => null, 'account.email_login_changed' => null,
             'system_health' => '/system/observability', 'complex.capacity_full' => '/residents', 'evil' => null,
         ];
         foreach (array_keys($expected) as $type) {

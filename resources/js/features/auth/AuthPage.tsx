@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, Mail, ShieldCheck, Smartphone } from 'lucide-react'
+import { ArrowRight, Lock, ShieldCheck, Smartphone } from 'lucide-react'
 import { LoginForm } from './components/LoginForm'
 import { RegisterForm } from './components/RegisterForm'
 import { AuthTabs } from './components/AuthTabs'
@@ -17,8 +17,8 @@ import { afterSignIn, joiningComplex } from './joinCode'
 type AuthTab = 'login' | 'register'
 
 const TermsDialog = lazy(() => import('./components/TermsDialog'))
-const EmailLoginForm = lazy(() =>
-  import('./rarePages').then((m) => ({ default: m.EmailLoginForm })),
+const PasswordLoginForm = lazy(() =>
+  import('./rarePages').then((m) => ({ default: m.PasswordLoginForm })),
 )
 
 const TITLES = {
@@ -65,15 +65,15 @@ export function AuthPage() {
   }
 
   /*
-   * «ورود با ایمیل» زیرِ همان فرم (مرحلهٔ ۱۶ · فاز ۴) — مثلِ زبانه، در آدرس: بارگذاریِ دوباره همان فرم را نشان می‌دهد و
+   * «ورود با رمز عبور» زیرِ همان فرم («جزئیات ۸»، بندِ ۶) — مثلِ زبانه، در آدرس: بارگذاریِ دوباره همان فرم را نشان می‌دهد و
    * گامِ تازه‌ای در تاریخچه نمی‌سازد.
    */
-  const byEmail = tab === 'login' && searchParams.get('method') === 'email'
+  const byPassword = tab === 'login' && searchParams.get('method') === 'password'
 
-  function setByEmail(next: boolean) {
+  function setByPassword(next: boolean) {
     setSearchParams(
       (params) => {
-        if (next) params.set('method', 'email')
+        if (next) params.set('method', 'password')
         else params.delete('method')
         return params
       },
@@ -148,8 +148,8 @@ export function AuthPage() {
       </h1>
       <p className="mt-1.5 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
         {isLogin
-          ? byEmail
-            ? 'ایمیل و رمزی را که قبلاً در «اطلاعات کاربری» ثبت کرده‌اید وارد کنید'
+          ? byPassword
+            ? 'نام کاربری و رمزی را که در «اطلاعات کاربری» ساخته‌اید وارد کنید'
             : 'شماره موبایلتان را وارد کنید تا کد ورود پیامک شود؛ رمز لازم نیست'
           : 'با یک شماره موبایل؛ برای مدیر، مالک و مستأجر رایگان است'}
       </p>
@@ -216,9 +216,9 @@ export function AuthPage() {
       */}
       {!isLogin ? (
         <RegisterForm key="register" onOpenTerms={openTerms} />
-      ) : byEmail ? (
+      ) : byPassword ? (
         <Suspense fallback={<div className="h-72" aria-busy="true" />}>
-          <EmailLoginForm key="email" />
+          <PasswordLoginForm key="password" />
         </Suspense>
       ) : (
         <LoginForm key="login" />
@@ -226,12 +226,12 @@ export function AuthPage() {
       {isLogin && (
         <button
           type="button"
-          onClick={() => setByEmail(!byEmail)}
+          onClick={() => setByPassword(!byPassword)}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-[13px] font-semibold"
           style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
         >
-          {byEmail ? <Smartphone size={16} /> : <Mail size={16} />}
-          {byEmail ? 'ورود با شماره موبایل' : 'ورود با ایمیل'}
+          {byPassword ? <Smartphone size={16} /> : <Lock size={16} />}
+          {byPassword ? 'ورود با شماره موبایل' : 'ورود با رمز عبور'}
         </button>
       )}
       {switcher}
@@ -294,7 +294,7 @@ export function AuthPage() {
             <div className="mt-5 flex items-center gap-2 text-sm text-white/85">
               <ShieldCheck size={16} />
               {isLogin
-                ? 'ورود بی‌رمز با کد یک‌بارمصرف پیامکی'
+                ? 'ورود با کد یک‌بارمصرف پیامکی یا رمز عبور'
                 : 'اطلاعات شما با بالاترین استاندارد امنیتی محافظت می‌شود'}
             </div>
           </motion.div>

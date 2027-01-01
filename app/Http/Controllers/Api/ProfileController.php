@@ -59,7 +59,7 @@ class ProfileController extends Controller
         $data = $request->validated();
 
         // شماره‌ی تلفن عمداً اینجا قابل تغییر نیست: کلید ورود به سامانه است و
-        // عوض کردنش باید با تایید پیامکی انجام شود، نه با یک فرم ساده. ایمیل هم (`EmailLoginController`).
+        // عوض کردنش باید با تایید پیامکی انجام شود، نه با یک فرم ساده. نام کاربری هم (`CredentialsController`).
         $user->update($data);
 
         return response()->json([

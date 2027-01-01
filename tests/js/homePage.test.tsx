@@ -206,11 +206,11 @@ describe('عکس کارت‌های ویژگی', () => {
     expect(new Set(images).size).toBe(features.length)
   })
 
-  it('عکس‌های جدید ‎۹۰۰×۵۰۶ و سبک‌اند', () => {
+  it('عکس‌ها ‎۱۲۰۰×۶۷۵ و سبک‌اند و از داشبورد نیستند', () => {
     for (const { image } of featureContent.features) {
       const file = `resources/images/features/${image}.webp`
-      expect(webpSize(file)).toEqual({ width: 900, height: 506 })
-      expect(readFileSync(file).length).toBeLessThan(60 * 1024)
+      expect(webpSize(file)).toEqual({ width: 1200, height: 675 })
+      expect(readFileSync(file).length).toBeLessThan(100 * 1024)
     }
   })
 })

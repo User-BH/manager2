@@ -60,7 +60,7 @@ test.describe('هدر در ‎۶۰۰ تا ‎۷۶۸', () => {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
 
-      const menu = page.getByRole('button', { name: 'منو' })
+      const menu = page.getByRole('button', { name: 'منو', exact: true })
       await expect(menu).toBeVisible()
       await menu.click()
 
@@ -93,7 +93,7 @@ test.describe('هدر در ‎۶۰۰ تا ‎۷۶۸', () => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
-    await page.getByRole('button', { name: 'منو' }).click()
+    await page.getByRole('button', { name: 'منو', exact: true }).click()
     await page
       .getByRole('banner')
       .getByRole('button', { name: 'تور پنل', exact: true })
@@ -351,7 +351,7 @@ test.describe('اندازه‌ها', () => {
       await entry.first().click()
     } else {
       // نمای فشرده: اول باید منو باز شود
-      await page.getByRole('button', { name: 'منو' }).click()
+      await page.getByRole('button', { name: 'منو', exact: true }).click()
       await entry.first().click()
     }
 
@@ -391,7 +391,7 @@ test.describe('اندازه‌ها', () => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
-    const menu = page.getByRole('button', { name: 'منو' })
+    const menu = page.getByRole('button', { name: 'منو', exact: true })
 
     await expect(menu, 'دکمه‌ی منو با برچسب دسترسی پیدا نشد').toBeVisible()
     await menu.click()

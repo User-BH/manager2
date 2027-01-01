@@ -30,9 +30,10 @@ class UpdateProfileRequest extends BaseFormRequest
              */
             'national_id' => ['nullable', NationalId::rule()],
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'before:today', 'after:1900-01-01'],
-            // شماره، ایمیل و رمز مسیرهای امنِ خودشان را دارند (کدِ پیامکی / کدِ ایمیلی / رمزِ فعلی)
+            // شماره، نام کاربری و رمز مسیرهای امنِ خودشان را دارند؛ ایمیل از «جزئیات ۸» دیگر گرفته نمی‌شود
             'phone' => ['prohibited'],
             'email' => ['prohibited'],
+            'username' => ['prohibited'],
             'password' => ['prohibited'],
         ];
     }
@@ -47,7 +48,8 @@ class UpdateProfileRequest extends BaseFormRequest
             'last_name.regex' => 'نام خانوادگی فقط با حروف فارسی نوشته شود.',
             'birth_date.before' => 'تاریخ تولد نمی‌تواند در آینده باشد.',
             'birth_date.after' => 'تاریخ تولد معتبر نیست.',
-            'email.prohibited' => 'ایمیل را از فرم «ایمیل و رمز عبور» و با کد ایمیلی ثبت کنید.',
+            'email.prohibited' => 'ساکنا دیگر ایمیل نمی‌گیرد؛ نام کاربری و رمز عبور بگذارید.',
+            'username.prohibited' => 'نام کاربری را از فرم «نام کاربری و رمز عبور» ثبت کنید.',
             'phone.prohibited' => 'شماره را از «تغییر شماره» و با کد پیامکی عوض کنید.',
             'password.prohibited' => 'رمز را از «تغییر رمز عبور» و با رمز فعلی عوض کنید.',
         ];

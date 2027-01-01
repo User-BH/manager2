@@ -112,7 +112,7 @@ class AccountDetailController extends Controller
         return response()->json([
             'profile' => (new ProfileResource($row))->toArray(request()),
             // خودِ رمز خواندنی نیست؛ فقط این‌که گذاشته یا نه
-            'passwordSet' => $row->hasEmailLogin() || $row->usesPassword(),
+            'passwordSet' => $row->hasPasswordLogin() || $row->usesPassword(),
             'complexes' => DB::table('complex_memberships as cm')->join('complexes', 'complexes.id', '=', 'cm.complex_id')
                 ->where('cm.user_id', $row->id)->whereIn('cm.status', ComplexMembership::LIVE)
                 ->orderBy('complexes.name')->get(['cm.id', 'cm.complex_id', 'cm.role', 'cm.status', 'complexes.name', 'complexes.type'])

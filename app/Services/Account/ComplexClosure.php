@@ -26,6 +26,7 @@ final class ComplexClosure
     public function __construct(
         private readonly MembershipLedger $ledger,
         private readonly TenureService $tenures,
+        private readonly DeletionHistory $history,
     ) {}
 
     /** @return int شمارِ کسانی که داشبوردشان بسته شد */
@@ -38,6 +39,7 @@ final class ComplexClosure
                 throw DomainException::conflict('این مجتمع قبلاً حذف شده است.', 'complex.closed');
             }
 
+            $this->history->complex($by, $complex, $reason);
             $complex->forceFill([
                 'closed_at' => now(),
                 'is_active' => false,

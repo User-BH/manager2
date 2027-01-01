@@ -106,7 +106,7 @@ test.describe('دکمه‌ی نصب در Hero', () => {
 
     await button(page).click()
     expect(await prompted(page)).toBe(1)
-    await expect(button(page)).toHaveText(/در انتظار مرورگر/)
+    await expect(button(page)).toHaveText(/در حال نصب/)
     await expect(button(page)).not.toHaveText(/نصب شد/)
 
     await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
@@ -139,9 +139,36 @@ test.describe('دکمه‌ی نصب در Hero', () => {
     await home(page)
     await button(page).click()
 
-    await expect(help(page)).toContainText('نصب مستقیم را پیشنهاد نمی‌دهد')
+    // چند ثانیه منتظرِ پیشنهادِ مرورگر می‌ماند («جزئیات ۸»، بندِ ۲)
+    await expect(button(page)).toHaveText(/در حال آماده‌سازی نصب/)
+    await expect(help(page)).toContainText('نصب مستقیم را پیشنهاد نمی‌دهد', { timeout: 10_000 })
     await expect(button(page)).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByText('اپلیکیشن نصب شد')).toHaveCount(0)
+  })
+
+  test('کلیک پیش از رسیدن پیشنهاد مرورگر: با رسیدنش پنجره خودش باز می‌شود، بدون کلیک دوم', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'فقط کرومیوم پیشنهاد نصب دارد')
+
+    await home(page)
+    await button(page).click()
+    await browserOffersInstall(page, 'accepted')
+    await expect.poll(() => prompted(page)).toBe(1)
+    await expect(button(page)).toHaveText(/در حال نصب/)
+  })
+
+  test('از قبل نصب است: پیام روشن، نه دانلود دوباره', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'getInstalledRelatedApps', {
+        configurable: true,
+        value: () => Promise.resolve([{ platform: 'webapp' }]),
+      })
+    })
+    await home(page)
+    await button(page).click()
+    await expect(help(page)).toContainText('از قبل روی این دستگاه نصب است')
   })
 
   // ── ۷: راهنمای مرورگرِ بی نصبِ مستقیم ─────────────────────────────────

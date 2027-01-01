@@ -50,9 +50,6 @@ export const nameField = z
   .max(255, 'نام بیش از حد طولانی است.')
   .regex(NAME_PATTERN, 'نام فقط می‌تواند شامل حروف باشد.')
 
-/** ایمیل اختیاری. */
-export const optionalEmail = z.union([z.literal(''), z.string().trim().email('ایمیل معتبر نیست.')])
-
 /** کد ملی اختیاری با بررسی رقم کنترلی. */
 export const optionalNationalId = z
   .union([z.literal(''), z.string().trim()])

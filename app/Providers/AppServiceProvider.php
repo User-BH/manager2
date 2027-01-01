@@ -17,7 +17,6 @@ use App\Services\Assistant\Phrasing\Phraser;
 use App\Services\Assistant\ToolRegistry;
 use App\Services\ErrorRecorder;
 use App\Services\System\PlatformEvents;
-use App\Support\EmailAddress;
 use App\Support\EnvironmentGuard;
 use App\Support\Jalali;
 use App\Support\Phone;
@@ -170,12 +169,23 @@ class AppServiceProvider extends ServiceProvider
          * ورود با رمز: ۵ تلاش در دقیقه برای هر شناسه، و ۲۰ در دقیقه برای هر IP. شناسه‌ی نام کاربری (۱۳/۱) کلیدِ
          * خودش را دارد؛ بی آن همه‌ی تلاش‌های نام کاربری پشتِ یک IP یک سهمیه می‌شدند و برای هر نام کاربری جدا نه.
          */
-        RateLimiter::for('login', fn (Request $request) => [
-            Limit::perMinute(5)->by($request->input('identifier_type') === 'username' || $request->routeIs('admin.login')
-                ? 'username:'.Username::normalize((string) $request->input('username')).'|'.$request->ip()
-                : $this->phoneKey($request)),
-            Limit::perMinute(20)->by($request->ip()),
-        ]);
+        RateLimiter::for('login', function (Request $request): array {
+            $admin = $request->routeIs('admin.login');
+            // ورودیِ بدشکل (آرایه) را خودِ فرم رد می‌کند؛ این‌جا فقط نباید بشکند
+            $typed = is_string($request->input('username')) ? $request->input('username') : '';
+            $username = $admin || $request->input('identifier_type') === 'username' ? Username::normalize($typed) : null;
+
+            return [
+                Limit::perMinute(5)->by($username !== null ? 'username:'.$username.'|'.$request->ip() : $this->phoneKey($request)),
+                Limit::perMinute(20)->by($request->ip()),
+                /*
+                 * «ورود با رمز عبور» گامِ دومی ندارد («جزئیات ۸»، بندِ ۶): حدسِ پخش‌شده روی هزار IP هم سقف دارد. ورود با شماره از این
+                 * سقف جداست، پس پر کردنش صاحبِ حساب را بیرون نگه نمی‌دارد. مدیرِ سامانه عاملِ دوم دارد و این سقف را نه، تا کسی نتواند
+                 * با تلاشِ عمدی درِ او را ببندد.
+                 */
+                ...($username !== null && ! $admin ? [Limit::perHour(30)->by('username-hour:'.$username)] : []),
+            ];
+        });
 
         /*
          * درخواست کد پیامکی سخت‌گیرانه‌ترین است، چون هر درخواست یک پیامکِ
@@ -205,30 +215,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay(60)->by('otp-day-ip:'.$request->ip()),
         ]);
 
-        /*
-         * «ورود با ایمیل» (۱۶/۴): حدسِ رمز. پنج در دقیقه برای هر ایمیل و IP، بیست برای هر IP، و سی در ساعت برای هر ایمیل
-         * از **همه‌ی** IPها — بی این آخری، حدسِ پخش‌شده روی هزار IP سقفی نداشت. ورود با شماره از این سقف جداست، پس پر
-         * کردنش صاحبِ حساب را بیرون نگه نمی‌دارد.
-         */
-        RateLimiter::for('email-login', function (Request $request): array {
-            $email = (string) EmailAddress::normalize((string) $request->input('email'));
-
-            return [
-                Limit::perMinute(5)->by('email:'.$email.'|'.$request->ip()),
-                Limit::perMinute(20)->by('email-ip:'.$request->ip()),
-                Limit::perHour(30)->by('email-hour:'.$email),
-            ];
-        });
-
         // شماره‌ی واحد را عوض‌کردن دوره باز و بسته می‌کند؛ آزمودنِ پیاپیِ شماره‌ها برای یافتنِ جای خالی نباید رایگان باشد (۱۶/۵)
         RateLimiter::for('unit-information', fn (Request $request) => [
             Limit::perMinutes(10, 20)->by('unit-information:'.$request->user()?->id),
-        ]);
-
-        // ثبتِ ایمیل: هر درخواست یک ایمیل به نشانیِ دلخواه می‌فرستد؛ حساب نباید ابزارِ ایمیل‌باران شود
-        RateLimiter::for('email-register', fn (Request $request) => [
-            Limit::perMinutes(10, 5)->by('email-register:'.$request->user()?->id),
-            Limit::perDay(20)->by('email-register-day:'.$request->user()?->id),
         ]);
 
         // تایید کد: کد ۵ رقمی است، پس تعداد تلاش باید کم بماند

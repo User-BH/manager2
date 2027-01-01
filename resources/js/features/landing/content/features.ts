@@ -26,8 +26,14 @@ export interface Feature {
 }
 
 /**
- * تصویرِ کارت‌های ویژگی («جزئیات ۷»، بندِ ۹): بریده‌ای از صفحه‌ی واقعیِ همان قابلیت در داشبورد، روی زمینه‌ی رنگی. کلید همان `image` در
- * `resources/content/pages/features.json` است.
+ * عکسِ کارت‌های ویژگی («جزئیات ۸»، بندِ ۳): عکسِ واقعیِ مرتبط با موضوعِ هر کارت، نه تصویرِ داشبورد — تصویرِ داشبورد فقط مالِ «تور پنل»
+ * است. همه از Unsplash زیرِ Unsplash License (استفاده‌ی تجاری آزاد) با `images.unsplash.com/photo-<شناسه>`، بریده و روی سرورِ خودمان.
+ * کلید همان `image` در `resources/content/pages/features.json` است:
+ *
+ *   bills 1554224155-8d04cb21cd6c · online-payment 1563013544-824ae1b704d3 · services-guard 1621905251189-08b45d6a269e
+ *   incidents 1607472586893-edb57bdc0e39 · messenger 1520333789090-1afc82db536a · amenities 1575429198097-0414ec08e8cd
+ *   calendar 1633526543814-9718c8922b7a · assistant 1485827404703-89b55fcc595e · ad-spaces 1557858310-9052820906f7
+ *   finance 1460925895917-afdab827c52f · contracts 1450101499163-c8848c66ca85 · unit-history 1560518883-ce09059eeffa
  */
 const featureFiles = import.meta.glob<string>('@/../images/features/*.webp', {
   eager: true,

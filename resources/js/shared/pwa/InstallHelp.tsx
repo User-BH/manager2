@@ -1,16 +1,16 @@
-import { Info, Share } from 'lucide-react'
+import { CheckCircle2, Info, Share } from 'lucide-react'
 import type { InstallGuide } from './installState'
 import { GUIDE_STEPS } from './installGuides'
 
 /** چرا دکمه‌ی نصب پنجره‌ی مرورگر را باز نکرد */
-export type InstallHelpKind = InstallGuide | 'unavailable' | 'dismissed'
+export type InstallHelpKind = InstallGuide | 'unavailable' | 'dismissed' | 'installed'
 
 /**
  * راهنمای کنارِ دکمه‌ی نصبِ Hero (مرحلهٔ ۱۳ · فاز ۲) — **تنبل**: فقط وقتی کسی دکمه را می‌زند و مرورگر نصبِ مستقیم را
  * پیشنهاد نداده.
  *
  * هیچ‌کدام ادعای نصب نمی‌کند: راهنمای iOS و سافاری و فایرفاکسِ اندروید مشروط است («اگر هنوز…»)، چون آن مرورگرها
- * نمی‌گویند ساکنا نصب است یا نه؛ «در دسترس نیست» فقط راهِ دیگر را می‌گوید؛ «انصراف» فقط می‌گوید نصب انجام نشد.
+ * نمی‌گویند ساکنا نصب است یا نه؛ «از قبل نصب است» فقط با نشانه‌ی خودِ مرورگر می‌آید؛ «در دسترس نیست» فقط راهِ دیگر را می‌گوید؛ «انصراف» فقط می‌گوید نصب انجام نشد.
  */
 export default function InstallHelp({
   kind,
@@ -33,10 +33,21 @@ export default function InstallHelp({
       }}
     >
       <span className="mt-0.5 shrink-0" style={{ color: 'var(--color-brand-600)' }} aria-hidden>
-        {kind === 'unavailable' || kind === 'dismissed' ? <Info size={16} /> : <Share size={16} />}
+        {kind === 'installed' ? (
+          <CheckCircle2 size={16} />
+        ) : kind === 'unavailable' || kind === 'dismissed' ? (
+          <Info size={16} />
+        ) : (
+          <Share size={16} />
+        )}
       </span>
       <p className="flex-1">
-        {kind === 'dismissed' ? (
+        {kind === 'installed' ? (
+          <>
+            اپلیکیشن ساکنا از قبل روی این دستگاه نصب است و دوباره دانلود نمی‌شود. از آیکون ساکنا در
+            صفحه‌ی گوشی یا فهرست برنامه‌های کامپیوتر بازش کنید.
+          </>
+        ) : kind === 'dismissed' ? (
           <>
             نصب انجام نشد. هر وقت خواستید دوباره همین دکمه یا نشان نصب در نوار آدرس مرورگر را بزنید.
           </>
