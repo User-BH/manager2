@@ -17,7 +17,7 @@ writeFileSync(
   entry,
   `import { createHeroScene } from '${scene}/createHeroScene'
 import { initiallyLit } from '${scene}/layout'
-Object.assign(window, { render: (canvas, onReady) => createHeroScene({ canvas, reduced: true, initiallyLit, onReady, anyRenderer: true }) })`,
+Object.assign(window, { render: (canvas, onReady) => createHeroScene({ canvas, reduced: true, initiallyLit, onReady, context: canvas.getContext('webgl2', { antialias: true }) }) })`,
 )
 
 const bundle = await rolldown({ input: entry, resolve: { modules: [resolve('node_modules')] } })

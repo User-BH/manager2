@@ -43,14 +43,14 @@ export interface HeroScene {
 
 export interface HeroSceneOptions {
   canvas: HTMLCanvasElement
+  /** از پیش ساخته‌شده؛ اگر three خودش بسازد و نشود، در کنسول خطا می‌نویسد */
+  context: WebGL2RenderingContext
   reduced: boolean
   /** واحدهایی که از همان اول روشن‌اند، عینِ عکسِ پوستر */
   initiallyLit: ReadonlySet<number>
   onReady: () => void
   /** دستگاه حتی با کمترین وضوح هم نمی‌کشد */
   onTooSlow?: () => void
-  /** رندرِ نرم‌افزاری هم قبول است (فقط برای گرفتنِ پوستر) */
-  anyRenderer?: boolean
 }
 
 const DISTANCE = 69
@@ -104,18 +104,15 @@ function createRing() {
 
 export function createHeroScene({
   canvas,
+  context,
   reduced,
   initiallyLit,
   onReady,
   onTooSlow,
-  anyRenderer = false,
 }: HeroSceneOptions): HeroScene {
   const renderer = new WebGLRenderer({
     canvas,
-    antialias: true,
-    powerPreference: 'high-performance',
-    // بی کارتِ گرافیک، صحنه صفحه را سنگین می‌کرد؛ آن‌جا عکس می‌ماند
-    failIfMajorPerformanceCaveat: !anyRenderer,
+    context,
   })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.12
@@ -306,18 +303,20 @@ export function createHeroScene({
     renderer.render(scene, camera)
   }
 
-  /** گوشیِ ضعیف: به‌جای پرشِ تصویر، وضوح یک پله پایین می‌آید */
+  /** گوشیِ ضعیف: به‌جای پرشِ تصویر، وضوح یک پله پایین می‌آید؛ اگر باز هم نکشد عکس جایش را می‌گیرد */
   const watchSpeed = (ms: number) => {
     counted += 1
-    slow += ms
-    if (counted < 45) return
-    if (slow / counted > 70 && ratio <= 1) onTooSlow?.()
-    if (slow / counted > 27 && ratio > 1) {
+    // یک مکثِ تکی (برگشتن به برگه، اولین رسم) نباید به حسابِ کندیِ همیشگی گذاشته شود
+    slow += Math.min(ms, 250)
+    if (counted < 45 && slow < 1200) return
+    const average = slow / counted
+    counted = 0
+    slow = 0
+    if (average > 110 || (average > 70 && ratio <= 1)) onTooSlow?.()
+    else if (average > 27 && ratio > 1) {
       ratio = Math.max(1, ratio * 0.78)
       resize()
     }
-    counted = 0
-    slow = 0
   }
 
   const tick = (now: number) => {

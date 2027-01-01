@@ -27,10 +27,19 @@ const scene = {
 }
 let options: HeroSceneOptions | null = null
 let broken = false
+const imported = vi.fn()
+const getContext = vi.fn()
+/** کروم نامِ واقعیِ رندرکننده را پشتِ افزونه نگه می‌دارد */
+const chromeWith = (gpu: string) => ({
+  RENDERER: 1,
+  getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 2 }),
+  getParameter: (key: number) => (key === 2 ? gpu : 'WebKit WebGL'),
+})
 
 vi.mock('@/features/landing/home/scene/createHeroScene', () => ({
   createHeroScene: (given: HeroSceneOptions) => {
-    if (broken) throw new Error('WebGL is not available')
+    imported()
+    if (broken) throw new Error('scene failed')
     options = given
     return scene
   },
@@ -74,6 +83,9 @@ const textOf = (unit: number) => {
 beforeEach(() => {
   options = null
   broken = false
+  imported.mockClear()
+  getContext.mockReturnValue(chromeWith('ANGLE (NVIDIA GeForce RTX 3060)'))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(getContext)
   watchers = []
   Object.values(scene).forEach((mock) => mock.mockClear())
   vi.useFakeTimers()
@@ -205,11 +217,21 @@ describe('صحنه‌ی زنده‌ی هیرو', () => {
     expect(scene.run).toHaveBeenLastCalledWith(false)
   })
 
-  it('بی WebGL عکس می‌ماند و لمس باز هم متن واحدها را نشان می‌دهد', async () => {
-    broken = true
+  it.each([
+    ['بی WebGL', () => getContext.mockReturnValue(null), 0],
+    [
+      'با WebGL نرم‌افزاری',
+      () => getContext.mockReturnValue(chromeWith('ANGLE (Google, SwiftShader driver)')),
+      0,
+    ],
+    ['با خطای خود صحنه', () => void (broken = true), 1],
+  ])('%s عکس می‌ماند و لمس باز هم متن واحدها را نشان می‌دهد', async (_, spoil, tries) => {
+    spoil()
     const { container } = await open()
     await wait(100)
     expect(container.querySelector('[data-stage="photo"]')).not.toBeNull()
+    // بی WebGL سراغِ three هم نمی‌رود، وگرنه در کنسول خطا می‌نویسد
+    expect(imported).toHaveBeenCalledTimes(tries)
     fireEvent.click(building(), { detail: 1 })
     expect(screen.getByText(textOf(3))).toBeInTheDocument()
   })
